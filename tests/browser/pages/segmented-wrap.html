@@ -1,0 +1,21 @@
+<!-- A segmented control with more segments than fit, and a state sentence
+     longer than its line (#156). Specs: segmented-wrap.spec.ts. -->
+<main style="padding: 1rem; display: grid; gap: 1rem">
+  <void-segmented-control id="seg" value="d" aria-label="Range">
+    <void-segmented-control-item value="a">Last twenty-four hours</void-segmented-control-item>
+    <void-segmented-control-item value="b">Previous seven days</void-segmented-control-item>
+    <void-segmented-control-item value="c">Previous thirty days</void-segmented-control-item>
+    <void-segmented-control-item value="d">Previous ninety days</void-segmented-control-item>
+    <void-segmented-control-item value="e">Calendar year to date</void-segmented-control-item>
+    <void-segmented-control-item value="f">Everything ever recorded</void-segmented-control-item>
+  </void-segmented-control>
+  <void-segmented-control id="short" value="a" aria-label="View">
+    <void-segmented-control-item value="a">List</void-segmented-control-item>
+    <void-segmented-control-item value="b">Grid</void-segmented-control-item>
+  </void-segmented-control>
+  <void-segmented-control id="one" value="a" aria-label="One" style="width: 9rem">
+    <void-segmented-control-item value="a">Supercalifragilisticexpialidocious configuration</void-segmented-control-item>
+  </void-segmented-control>
+  <void-state id="state" color="success">Tracking the satellite through the whole of the pass, with the antenna locked on and no dropped frames reported since acquisition of signal</void-state>
+  <void-state id="plain" color="info">Idle</void-state>
+</main>
