@@ -73,7 +73,7 @@ export const WithDisabledItem: Story = {
   `,
 };
 
-/** Segments that do not fit on a line wrap onto more rows; a label longer than a row wraps in its segment. */
+// Segments that do not fit on a line wrap onto more rows; a label longer than a row wraps in its segment.
 export const Wrapping: Story = {
   render: () => html`
     <div style="width: 20rem; max-width: 100%">
