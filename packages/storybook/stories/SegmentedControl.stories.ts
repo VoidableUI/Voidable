@@ -73,6 +73,20 @@ export const WithDisabledItem: Story = {
   `,
 };
 
+/** Segments that do not fit on a line wrap onto more rows; a label longer than a row wraps in its segment. */
+export const Wrapping: Story = {
+  render: () => html`
+    <div style="width: 20rem; max-width: 100%">
+      <void-segmented-control value="d" aria-label="Range">
+        <void-segmented-control-item value="a">Last twenty-four hours</void-segmented-control-item>
+        <void-segmented-control-item value="b">Previous seven days</void-segmented-control-item>
+        <void-segmented-control-item value="c">Previous thirty days</void-segmented-control-item>
+        <void-segmented-control-item value="d">Previous ninety days</void-segmented-control-item>
+      </void-segmented-control>
+    </div>
+  `,
+};
+
 export const ManyOptions: Story = {
   render: () => html`
     <void-segmented-control value="1h">

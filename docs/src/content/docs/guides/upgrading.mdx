@@ -216,6 +216,12 @@ Nothing breaks. Two elements are new: [`<void-code>`](/components/code/), a code
 - **New messages**: `code.copy`, `code.copied`, `diff.added` and `diff.removed`, in English, French and Arabic. A locale you registered yourself falls back to English for them until you add the four.
 - **If you styled `<pre>`, `<ins>` or `<del>` yourself** inside another Voidable component, nothing changes: the theme styles them only inside `<void-code>` and `<void-diff-line>`.
 
+## 0.15.0
+
+- **Segmented control.** Nothing breaks. Segments that do not fit on a line now wrap onto more rows (and a label longer than a row wraps inside its segment) instead of scrolling sideways inside the control; arrow keys and the selected fill are unchanged.
+- **`void-state`.** A state sentence longer than its line wraps, with the dot centred on the first line; it used to stay on one line.
+- **Errors in a field.** A `void-field` with `error` now draws the error border on number, action, multiselect, tags, colour, compose and file-upload controls too, as it already did for inputs, selects, textareas and the combobox.
+
 ## 4. Check again
 
 Run `voidable check` until it reports nothing, then run your application with the development warnings loaded and open each page once: a clean console means the markup is right.
