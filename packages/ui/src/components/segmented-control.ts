@@ -149,8 +149,18 @@ export class VoidSegmentedControl extends InternalsFormControl(VoidElement) {
     items.forEach((item, i) => item._apply(i === checked, i === stop, off || item.disabled));
   }
 
+  /** True when the author set `aria-disabled="true"` on the host (disabled but still focusable). */
+  private get _authorDisabled(): boolean {
+    return this.getAttribute('aria-disabled') === 'true';
+  }
+
+  /** True when selection must not change (`disabled`, disabled fieldset, or host `aria-disabled="true"`). */
+  private get _blocked(): boolean {
+    return this.formDisabled || this._authorDisabled;
+  }
+
   private _select(item: VoidSegmentedControlItem): void {
-    if (item.disabled || this.formDisabled || item.value === this.value) return;
+    if (item.disabled || item.getAttribute('aria-disabled') === 'true' || this._blocked || item.value === this.value) return;
     this.value = item.value;
     this._syncItems();
     this.dispatchEvent(new CustomEvent('void-change', {
@@ -167,7 +177,7 @@ export class VoidSegmentedControl extends InternalsFormControl(VoidElement) {
 
   private _handleKeydown = (e: KeyboardEvent): void => {
     const action = actionFor(this, e);
-    if ((action !== 'next' && action !== 'previous') || this.formDisabled) return;
+    if ((action !== 'next' && action !== 'previous') || this._blocked) return;
     const items = this._items;
     const focused = (e.target as Element | null)?.closest?.('void-segmented-control-item') as VoidSegmentedControlItem | null;
     const forward = action === 'next';

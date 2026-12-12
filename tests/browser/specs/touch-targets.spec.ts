@@ -235,6 +235,31 @@ coarse.describe('coarse pointer', () => {
     expect(await page.evaluate(() => (window as any).__hit)).toBe(true);
   });
 
+  coarse('link button: tapping the centre or the extended edge hits the inner link and navigates', async ({ page }) => {
+    const r = await rect(page, '#b-link-a');
+    expect(await tapAt(page, '#b-link-a', { x: r.x + r.width / 2, y: r.y + r.height / 2 })).toBe(true);
+    expect(new URL(page.url()).hash).toBe('#b-link');
+
+    await page.evaluate(() => {
+      history.replaceState(null, '', `${location.pathname}${location.search}`);
+    });
+    const r2 = await rect(page, '#b-link-a');
+    expect(await tapAt(page, '#b-link-a', outside(r2, 'bottom', 2))).toBe(true);
+    expect(new URL(page.url()).hash).toBe('#b-link');
+  });
+
+  coarse('native button inside void-button: tapping the centre hits the inner button', async ({ page }) => {
+    const r = await rect(page, '#b-native-btn');
+    expect(await tapAt(page, '#b-native-btn', { x: r.x + r.width / 2, y: r.y + r.height / 2 })).toBe(true);
+  });
+
+  coarse('link button with data-hit-target="off": a tap outside the link misses it', async ({ page }) => {
+    const r = await rect(page, '#b-link-a');
+    await page.evaluate(() => document.documentElement.setAttribute('data-hit-target', 'off'));
+    await settle(page);
+    expect(await tapAt(page, '#b-link-a', outside(r, 'bottom', 2))).not.toBe(true);
+  });
+
   coarse('the area stops at its size: a tap well outside goes to nothing', async ({ page }) => {
     const r = await rect(page, '#b-md');
     expect(await tapAt(page, '#b-md', outside(r, 'bottom', 12))).not.toBe(true);

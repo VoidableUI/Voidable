@@ -399,4 +399,31 @@ describe('VoidSegmentedControl', () => {
       expect(checked(el)).toEqual(['false', 'true', 'false']);
     });
   });
+
+  describe('aria-disabled', () => {
+    it('blocks click and arrow-key selection while host aria-disabled="true" and restores when removed', async () => {
+      const el = await mount({ value: 'a' });
+      el.setAttribute('aria-disabled', 'true');
+      let fired = 0;
+      el.addEventListener('void-change', () => fired++);
+
+      expect(itemsOf(el)[0]!.getAttribute('tabindex')).toBe('0');
+      itemsOf(el)[1]!.click();
+      press(el, 'ArrowRight');
+      expect(el.value).toBe('a');
+      expect(fired).toBe(0);
+
+      el.removeAttribute('aria-disabled');
+      itemsOf(el)[1]!.click();
+      expect(el.value).toBe('b');
+      expect(fired).toBe(1);
+    });
+
+    it('blocks click selection on an item with aria-disabled="true"', async () => {
+      const el = await mount({ value: 'a' });
+      itemsOf(el)[1]!.setAttribute('aria-disabled', 'true');
+      itemsOf(el)[1]!.click();
+      expect(el.value).toBe('a');
+    });
+  });
 });
