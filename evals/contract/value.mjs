@@ -38,7 +38,7 @@ export const VALUE_REFLECTION = {
     secret: { html: '<void-field label="Secret"><void-action-input type="password" name="p"></void-action-input></void-field>', user: [{ fill: { label: 'Secret', text: 'hunter2' } }], text: 'hunter2' },
   },
   'void-compose-input': {
-    html: '<void-compose-input aria-label="Message"></void-compose-input>',
+    html: '<void-compose-input aria-label="Message"><void-compose-input-actions><void-button type="submit">Send</void-button></void-compose-input-actions></void-compose-input>',
     user: [{ fill: { label: 'Message', text: 'hello' } }], afterUser: 'hello',
     set: 'draft', afterSet: 'draft', write: { attribute: 'from attribute', property: 'from attribute' },
   },

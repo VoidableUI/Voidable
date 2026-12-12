@@ -40,7 +40,6 @@ registerMessages('ar', {
   'chart.maximum': 'الحد الأقصى',
   'colorPicker.label': 'منتقي الألوان',
   'composeInput.placeholder': 'اكتب رسالة...',
-  'composeInput.send': 'إرسال',
   'combobox.placeholder': 'بحث...',
   'combobox.empty': 'لم يتم العثور على خيارات',
   'code.copy': 'نسخ الشيفرة',

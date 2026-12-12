@@ -1420,17 +1420,24 @@ defmodule VoidableUI.Components do
   end
 
   # ---------------------------------------------------------------------------
-  # ComposeInput (interactive — void-input, void-submit)
+  # ComposeInput (interactive — void-input, void-change, void-submit)
   # ---------------------------------------------------------------------------
 
-  @doc "Renders a `<void-compose-input>` chat-style input."
+  @doc "Renders a `<void-compose-input>` chat-style input with optional `-description` and `-actions` parts."
   attr :id, :string, default: nil
   attr :value, :string, default: nil
   attr :placeholder, :string, default: nil
+  attr :name, :string, default: nil
   attr :disabled, :boolean, default: false
+  attr :readonly, :boolean, default: false
+  attr :required, :boolean, default: false
+  attr :sending, :boolean, default: false
+  attr :rows, :integer, default: nil
+  attr :max_rows, :integer, default: nil
   attr :maxlength, :integer, default: nil
   attr :events, :any, default: nil, doc: @events_doc
   attr :rest, :global
+  slot :inner_block
 
   def compose_input(assigns) do
     ~H"""
@@ -1438,12 +1445,18 @@ defmodule VoidableUI.Components do
       id={@id || auto_id("void-compose-input", @rest)}
       value={@value}
       placeholder={@placeholder}
+      name={@name}
       disabled={@disabled}
+      readonly={@readonly}
+      required={@required}
+      sending={@sending}
+      rows={@rows}
+      max-rows={@max_rows}
       maxlength={@maxlength}
       phx-hook={void_hook(@events)}
-      data-void-events={void_events(@events, "void-input,void-submit")}
+      data-void-events={void_events(@events, "void-input,void-change,void-submit")}
       {@rest}
-    />
+    >{render_slot(@inner_block)}</void-compose-input>
     """
   end
 

@@ -75,7 +75,12 @@ export const CONTRACT = {
     state: ['open (reflected)', 'aria-expanded and aria-activedescendant on the inner combobox', 'role="listbox" on the void-combobox-content part', 'role="option" on the void-option children, aria-selected="true" on the chosen one, active on the highlighted one, hidden on the ones the text filters out', 'value (reflected)'],
     probe: { html: '<void-field label="Fruit"><void-combobox name="f"><void-combobox-content><void-option value="a">Apple</void-option><void-option value="b">Banana</void-option></void-combobox-content></void-combobox></void-field>', fill: { label: 'Fruit', text: 'ban' }, clickOption: 'Banana', event: 'void-change' },
   },
-  'void-compose-input': { role: null, name: 'void-field label or aria-label / aria-labelledby on the host (moved onto it), on the inner textarea', state: ['value (reflected)'], gaps: ['no role on the host; the send button has no stable name'] },
+  'void-compose-input': {
+    role: null,
+    name: 'void-field label or aria-label / aria-labelledby on the host (moved onto it), on the inner textarea',
+    state: ['value (reflected)', 'empty host attribute while value is empty', 'sending (reflected)', 'aria-describedby token to void-compose-input-description (preserved alongside void-field)'],
+    gaps: ['no role on the host; author supplies the submit control in void-compose-input-actions'],
+  },
   'void-date-picker': {
     role: 'inner',
     name: 'void-field label or aria-label / aria-labelledby on the host (moved onto it), on the inner role="combobox" input (aria-label falls back to the placeholder)',

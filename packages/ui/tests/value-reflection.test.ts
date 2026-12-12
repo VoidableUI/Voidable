@@ -6,6 +6,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { VoidInput } from '../src/components/input.js';
 import { VoidTextarea } from '../src/components/textarea.js';
 import { VoidActionInput } from '../src/components/action-input.js';
+import { VoidButton } from '../src/components/button.js';
 import { VoidComposeInput } from '../src/components/compose-input.js';
 import { VoidSlider } from '../src/components/slider.js';
 import { VoidGauge } from '../src/components/gauge.js';
@@ -22,6 +23,7 @@ import { VoidToggle } from '../src/components/toggle.js';
 
 const defs: Array<[string, CustomElementConstructor]> = [
   ['void-input', VoidInput], ['void-textarea', VoidTextarea], ['void-action-input', VoidActionInput],
+  ['void-button', VoidButton],
   ['void-compose-input', VoidComposeInput], ['void-slider', VoidSlider], ['void-gauge', VoidGauge],
   ['void-pin-input', VoidPinInput], ['void-radio-group', VoidRadioGroup], ['void-radio', VoidRadio],
   ['void-select', VoidSelect], ['void-combobox', VoidCombobox], ['void-multiselect', VoidMultiselect],
@@ -154,11 +156,14 @@ describe('secrets stay out of the attribute', () => {
 
 describe('void-compose-input', () => {
   it('reflects the draft and clears the attribute value after a send', async () => {
-    const el = await mount<VoidComposeInput>('<void-compose-input></void-compose-input>', 'void-compose-input');
+    const el = await mount<VoidComposeInput>(
+      '<void-compose-input aria-label="Message"><void-compose-input-actions><void-button type="submit">Send</void-button></void-compose-input-actions></void-compose-input>',
+      'void-compose-input',
+    );
     type(el.querySelector('textarea')!, 'hello');
     await settle(el);
     expect(el.getAttribute('value')).toBe('hello');
-    el.querySelector<HTMLButtonElement>('.void-compose-input-send')!.click();
+    el.querySelector<HTMLElement>('void-button[type="submit"]')!.click();
     await settle(el);
     expect(el.getAttribute('value')).toBe('');
   });

@@ -105,7 +105,7 @@ test.describe('host labelling', () => {
     ['void-slider', ''],
     ['void-tags-input', ''],
     ['void-action-input', ''],
-    ['void-compose-input', ''],
+    ['void-compose-input', '<void-compose-input-actions><void-button type="submit">Send</void-button></void-compose-input-actions>'],
   ];
   for (const [tag, inner] of CASES) {
     test(`${tag}: aria-label and aria-labelledby on the host name its control`, async ({ page }) => {

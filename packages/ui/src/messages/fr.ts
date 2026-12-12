@@ -39,7 +39,6 @@ registerMessages('fr', {
   'chart.maximum': 'Maximum',
   'colorPicker.label': 'Sélecteur de couleur',
   'composeInput.placeholder': 'Écrivez un message…',
-  'composeInput.send': 'Envoyer',
   'combobox.placeholder': 'Rechercher…',
   'combobox.empty': 'Aucune option trouvée',
   'code.copy': 'Copier le code',
