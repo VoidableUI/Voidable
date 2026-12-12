@@ -261,6 +261,10 @@ Nothing breaks. Two new components and one CSS-only pattern are added:
 
 - **`<void-switch block>` and inline label styling.** `<void-switch block>` fills the width of its container with child label content grouped on the start edge and the switch track pinned to the end edge (keep child content to text and icons only; use `<void-rows>` and `<void-row>` when a row needs a separate caption or its own actions). React `Switch` adds `block`; HEEx `<.switch>` adds `block` and an optional inner block. Visual change: a `<void-switch>` with child label text now applies gap, control typography (`sm`/`md`/`lg`), and `flex-shrink: 0` on `.void-switch-track` (switches with no child text are unchanged).
 
+## 0.18.0
+
+- **[`<void-prose>`](/patterns/prose/) pattern.** New CSS-only container for rendered markdown HTML (`h1`–`h6`, `p`, `a`, lists, task lists, blockquotes, inline `code`, wrapped `pre` blocks, rules, plain tables, responsive `img`) scoped with `:where()` child chains so nested Voidable components are left alone. Supports `compact`, `width="full"`, and `preserve` (as-written `pre-wrap` text in the body font).
+
 ## Table sorting, filtering and selection (0.12)
 
 Nothing breaks. `void-table` gains `data-sort` on header cells, `sort`, `sort-direction`, `filter`, `filter-columns`, `selectable`, `value`, `manual`, `total-rows`, `all-selected` and `keys` on the host, the parts `<void-table-filter>`, `<void-table-empty>`, `<void-table-selection>` and `<void-table-select-all>`, and the events `void-sort`, `void-filter` and `void-change`. A table that uses none of them behaves, and costs, as before. Two things to know if you already did this by hand: a table with a `name` and `selectable` is now a form control (one entry per selected row), and `[hidden]` on a `<tr>` is respected in a stacked table. A table without `selectable` submits nothing and ignores `required`, though it is listed in `form.elements`. Select-all by keyboard is the `selectAll` key action, which has no default key: write `keys='{"selectAll":["Control+a","Meta+a"]}'` to turn it on. See [Table](/components/table/).

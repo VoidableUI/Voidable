@@ -568,3 +568,62 @@ export const ReactionBar: Story = {
       </void-section>
     `),
 };
+
+export const Prose: Story = {
+  render: () =>
+    inPage(html`
+      <void-prose>
+        <h1>Deployment summary</h1>
+        <p>Service switched to the standby node with <code>--graceful</code> enabled. See the <a href="#details">notes</a> below.</p>
+        <blockquote><p>Verify link health before resuming automated schedules.</p></blockquote>
+        <ul>
+          <li>Check primary health probe</li>
+          <li>Confirm queue drain</li>
+        </ul>
+        <ul>
+          <li><input type="checkbox" checked disabled /> Health check verified</li>
+          <li><input type="checkbox" disabled /> Handoff logged</li>
+        </ul>
+        <pre><code>void-prose[width="full"] { max-inline-size: none; }</code></pre>
+        <hr />
+        <table>
+          <thead>
+            <tr><th>Channel</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Primary</td><td>Active</td></tr>
+            <tr><td>Backup</td><td>Ready</td></tr>
+          </tbody>
+        </table>
+      </void-prose>
+    `),
+};
+
+export const ProseCompact: Story = {
+  render: () =>
+    inPage(html`
+      <div style="max-width: 24rem;">
+        <void-prose compact width="full">
+          <h2>Reply note</h2>
+          <p>Compact rhythm scales headings cleanly and tightens block spacing inside narrow cards or message rows.</p>
+          <ul>
+            <li>Line one with <code>inline code</code></li>
+            <li>Line two with a <a href="#more">reference link</a></li>
+          </ul>
+          <pre><code>{"status":"ok","nodes":4,"region":"north"}</code></pre>
+        </void-prose>
+      </div>
+    `),
+};
+
+export const ProsePreserve: Story = {
+  render: () =>
+    inPage(html`
+      <div style="max-width: 24rem;">
+        <void-prose preserve>First line preserved
+  Indented detail line
+URL: https://example.invalid/very/long/status/endpoint/path/without/any/whitespace
+Done</void-prose>
+      </div>
+    `),
+};
