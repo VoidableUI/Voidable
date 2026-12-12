@@ -104,6 +104,7 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
     tags: [...PART_TAGS, 'void-option'],
     onChange: () => {
       this._wire();
+      if (this.open) this._overlay.reposition();
       this._scheduleSubmitCheck();
       if (!this.#wiring) this.requestUpdate();
     },
@@ -118,6 +119,7 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
     },
     anchor: (): HTMLElement => this.formNativeControl() ?? this,
     anchorRect: () => this.getCaretRect(),
+    placement: () => ({ side: 'top', align: 'start' }),
     attr: (el, name, value) => this._parts.set(el, name, value),
     style: (el, p, v) => this._parts.style(el, p, v),
     // Focus always remains in the textarea (aria-activedescendant tracks the highlight).
@@ -682,14 +684,14 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
   }
 
   private _selectOption(opt: VoidOption): void {
-    this._close('select');
     this.dispatchEvent(
       new CustomEvent('void-select', {
         bubbles: true,
         composed: true,
-        detail: { value: opt.value, item: opt },
+        detail: { value: opt.value || opt.getAttribute('value') || '', item: opt },
       }),
     );
+    this._close('select');
   }
 
   private _onChange(e: Event): void {
@@ -719,6 +721,12 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
     const suggestions = this._suggestions();
     const open = this.open && !!suggestions;
     if (open) {
+      this.#wiring = true;
+      try {
+        this._parts.sync();
+      } finally {
+        this.#wiring = false;
+      }
       const sAction = actionFor(this, e, composeInputSuggestionsKeys);
       if (sAction === 'next' || sAction === 'previous') {
         if (this._eligibleOptions.length) {

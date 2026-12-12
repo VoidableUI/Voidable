@@ -563,5 +563,42 @@ describe('VoidComposeInput', () => {
       expect(inputs.at(-1)).toEqual({ value: 'Hello @alice あ', composing: true });
       ta.dispatchEvent(new Event('compositionend', { bubbles: true }));
     });
+
+    it('syncs dynamically replaced options before immediate Tab and fires void-select before void-close', async () => {
+      const el = await mountComposer(`
+        <void-compose-input open value="@" aria-label="Message">
+          <void-compose-input-actions>
+            <void-button type="submit">Send</void-button>
+          </void-compose-input-actions>
+          <void-compose-input-suggestions>
+            <void-option value="stale">Stale</void-option>
+          </void-compose-input-suggestions>
+        </void-compose-input>
+      `);
+      const ta = el.querySelector('textarea')!;
+      const suggestions = el.querySelector('void-compose-input-suggestions')!;
+      const events: string[] = [];
+      let selectedValue = '';
+      el.addEventListener('void-select', (e) => {
+        selectedValue = (e as CustomEvent<{ value: string }>).detail.value;
+        events.push(`select:${selectedValue}`);
+      });
+      el.addEventListener('void-close', (e) => {
+        events.push(`close:${(e as CustomEvent<{ reason: string }>).detail.reason}`);
+      });
+
+      // Replace options dynamically (also simulating an option whose property hasn't upgraded/reflected yet) and press Tab immediately.
+      suggestions.innerHTML = '';
+      const fresh = document.createElement('void-option');
+      fresh.setAttribute('value', 'fresh-item');
+      fresh.textContent = 'Fresh Item';
+      Object.defineProperty(fresh, 'value', { value: '', configurable: true });
+      suggestions.appendChild(fresh);
+
+      ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+      expect(selectedValue).toBe('fresh-item');
+      expect(events).toEqual(['select:fresh-item', 'close:select']);
+      expect(el.open).toBe(false);
+    });
   });
 });

@@ -173,7 +173,9 @@ test('caret-anchored autocomplete tracks multiline caret/scroll and keeps focus 
   expect(rect1).not.toBeNull();
   expect(box1).not.toBeNull();
   expect(Math.abs(box1!.x - rect1.left)).toBeLessThanOrEqual(24);
-  expect(box1!.y).toBeGreaterThanOrEqual(rect1.bottom - 2);
+  const above = box1!.y + box1!.height <= rect1.top + 2;
+  const below = box1!.y >= rect1.bottom - 2;
+  expect(above || below).toBe(true);
 
   // Move caret back to line 1: popover tracks the moved caret upward.
   await page.evaluate(() => {
@@ -433,4 +435,108 @@ test('inline composer keeps textarea minimum width on narrow screens and sizes c
   await settle(page);
   const taHeight3 = (await narrowTa.boundingBox())!.height;
   expect(taHeight3).toBeGreaterThan(taHeight1 + 20);
+});
+
+test('dynamic option replacement + immediate Tab dispatches void-select before void-close', async ({ page }) => {
+  await mount(page, `
+    <void-field label="Message">
+      <void-compose-input id="ci" value="@" open>
+        <void-compose-input-actions>
+          <void-button variant="filled" size="sm" type="submit">Send</void-button>
+        </void-compose-input-actions>
+        <void-compose-input-suggestions>
+          <void-option value="stale">Stale</void-option>
+        </void-compose-input-suggestions>
+      </void-compose-input>
+    </void-field>
+  `);
+
+  const ta = page.getByRole('textbox', { name: 'Message' });
+  await ta.click();
+
+  await page.evaluate(() => {
+    const el = document.getElementById('ci')!;
+    const suggestions = el.querySelector('void-compose-input-suggestions')!;
+    (window as any).__order = [];
+    el.addEventListener('void-select', (e: any) => (window as any).__order.push(`select:${e.detail.value}`));
+    el.addEventListener('void-close', (e: any) => (window as any).__order.push(`close:${e.detail.reason}`));
+
+    suggestions.innerHTML = '<void-option value="alice">Alice</void-option><void-option value="bob">Bob</void-option>';
+  });
+
+  await ta.press('Tab');
+  expect(await page.evaluate(() => (window as any).__order)).toEqual(['select:alice', 'close:select']);
+});
+
+test('open suggestions popover uses dark-theme overlay tokens and fixed popover positioning', async ({ page }) => {
+  await page.evaluate(() => {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  });
+
+  await mount(page, `
+    <void-compose-input id="ci" aria-label="Message" value="@a" open>
+      <void-compose-input-actions>
+        <void-button variant="filled" size="sm" type="submit">Send</void-button>
+      </void-compose-input-actions>
+      <void-compose-input-suggestions>
+        <void-option value="ada">Ada Lovelace</void-option>
+      </void-compose-input-suggestions>
+    </void-compose-input>
+  `);
+
+  const styles = await page.locator('void-compose-input-suggestions').evaluate((el) => {
+    const cs = getComputedStyle(el);
+    const root = getComputedStyle(document.documentElement);
+    return {
+      position: cs.position,
+      margin: cs.margin,
+      opacity: cs.opacity,
+      backgroundColor: cs.backgroundColor,
+      borderTopWidth: cs.borderTopWidth,
+      borderTopStyle: cs.borderTopStyle,
+      floatSurface: root.getPropertyValue('--void-float-surface').trim(),
+    };
+  });
+
+  expect(styles.position).toBe('fixed');
+  expect(styles.margin).toBe('0px');
+  expect(styles.opacity).toBe('1');
+  expect(styles.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+  expect(styles.backgroundColor).not.toBe('transparent');
+  expect(styles.floatSurface).toBeTruthy();
+  expect(parseFloat(styles.borderTopWidth)).toBeGreaterThan(0);
+  expect(styles.borderTopStyle).toBe('solid');
+});
+
+test('bottom-docked inline composer opens suggestions upward and stays flush above caret when filtered', async ({ page }) => {
+  const options10 = Array.from({ length: 10 }, (_, i) => `<void-option value="u${i}">User ${i}</void-option>`).join('');
+  await mount(page, `
+    <div style="position: fixed; inset-inline: 16px; inset-block-end: 16px;">
+      <void-compose-input id="docked" inline aria-label="Chat" value="@" open>
+        <void-compose-input-actions>
+          <void-button variant="filled" size="sm" type="submit">Send</void-button>
+        </void-compose-input-actions>
+        <void-compose-input-suggestions>${options10}</void-compose-input-suggestions>
+      </void-compose-input>
+    </div>
+  `);
+
+  const suggestions = page.locator('#docked void-compose-input-suggestions');
+  await expect(suggestions).toBeVisible();
+  const rect10 = await page.evaluate(() => (document.getElementById('docked') as any).getCaretRect());
+  const box10 = (await suggestions.boundingBox())!;
+  expect(await suggestions.getAttribute('data-void-placed')).toBe('top');
+  expect(box10.y + box10.height).toBeLessThanOrEqual(rect10.top + 2);
+
+  await page.evaluate(() => {
+    const s = document.querySelector('#docked void-compose-input-suggestions')!;
+    s.innerHTML = '<void-option value="u0">User 0</void-option>';
+  });
+  await settle(page);
+
+  const rect1 = await page.evaluate(() => (document.getElementById('docked') as any).getCaretRect());
+  const box1 = (await suggestions.boundingBox())!;
+  expect(await suggestions.getAttribute('data-void-placed')).toBe('top');
+  expect(box1.y + box1.height).toBeLessThanOrEqual(rect1.top + 2);
+  expect(rect1.top - (box1.y + box1.height)).toBeLessThanOrEqual(24);
 });
