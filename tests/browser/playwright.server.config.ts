@@ -43,6 +43,7 @@ export default defineConfig({
     timeout: 600_000,
     stdout: 'pipe' as const,
     stderr: 'pipe' as const,
+    gracefulShutdown: { signal: 'SIGTERM' as const, timeout: 5_000 },
   })),
   projects: names.map((n) => ({
     name: n,
