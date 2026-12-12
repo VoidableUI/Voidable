@@ -268,8 +268,14 @@ export const keysMeta = {
     browser: [['Characters, Left Arrow, Right Arrow, Backspace', 'Edit the text, in the native field.']],
   },
   'void-compose-input': {
-    actions: { send: 'Sends the message (`void-submit`). Shift + Enter, which is not bound, adds a new line.' },
-    essential: ['send'],
+    actions: {
+      send: 'Sends the message (`void-submit`) when suggestions are closed. Shift + Enter, which is not bound, adds a new line.',
+      next: 'While suggestions are open, highlights the next `<void-option>`.',
+      previous: 'While suggestions are open, highlights the previous `<void-option>`.',
+      activate: 'While suggestions are open, selects the highlighted `<void-option>` (`void-select`).',
+      close: 'Closes the suggestions popover (`void-close` with `reason` `escape`).',
+    },
+    essential: ['send', 'activate'],
     browser: [['Characters, Enter with Shift, arrows', 'Edit the text, in the native field.']],
   },
   'void-editable': {

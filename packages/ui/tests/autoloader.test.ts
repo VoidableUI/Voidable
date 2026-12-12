@@ -32,6 +32,6 @@ describe('@voidable/ui/autoloader', () => {
       expect(tag).toMatch(/^void-[a-z0-9-]+$/);
       expect(typeof modules[name], `${tag} -> ${name}`).toBe('function');
     }
-    expect(tags['void-option']).toBe('multiselect');
+    expect(tags['void-option']).toBe('option');
   });
 });

@@ -50,7 +50,8 @@ void-hover-card:not(:defined) > void-hover-card-content,
 void-dropdown-menu:not(:defined) > void-dropdown-menu-content,
 void-tooltip:not(:defined) > void-tooltip-content,
 void-multiselect:not(:defined) > void-multiselect-content,
-void-combobox:not(:defined) > void-combobox-content {
+void-combobox:not(:defined) > void-combobox-content,
+void-compose-input:not(:defined) > void-compose-input-suggestions {
   display: none;
 }
 

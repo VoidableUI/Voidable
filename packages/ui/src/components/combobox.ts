@@ -10,7 +10,7 @@ import { isFocusParked, ProjectionController } from '../projection.js';
 import { actionFor, edgeEnabled, stepEnabled } from '../keyboard.js';
 import { keysConverter, type KeyOverrides } from '../keys.js';
 import { comboboxKeys } from '../keymaps/pickers.js';
-import { optionLabel, VoidOption } from './multiselect.js';
+import { optionLabel, VoidOption } from './option.js';
 
 /**
  * Filterable dropdown for long option lists like country selectors, user assignment fields, and tag pickers.

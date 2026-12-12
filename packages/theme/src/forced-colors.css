@@ -88,7 +88,8 @@
   }
 
   void-segmented-control-item[aria-checked="true"],
-  .void-calendar-day.selected {
+  .void-calendar-day.selected,
+  void-compose-input-suggestions > void-option[active] {
     background: Highlight;
     color: HighlightText;
   }
