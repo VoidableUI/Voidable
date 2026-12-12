@@ -425,5 +425,28 @@ describe('VoidSegmentedControl', () => {
       itemsOf(el)[1]!.click();
       expect(el.value).toBe('a');
     });
+
+    it('preserves initial-markup aria-disabled="true" across formSync and disabled toggles', async () => {
+      const host = document.createElement('div');
+      host.innerHTML = `<void-segmented-control aria-disabled="true" value="a">
+        <void-segmented-control-item value="a">A</void-segmented-control-item>
+        <void-segmented-control-item value="b">B</void-segmented-control-item>
+      </void-segmented-control>`;
+      document.body.appendChild(host);
+      const el = host.querySelector(TAG) as VoidSegmentedControl;
+      await el.updateComplete;
+      await Promise.all(itemsOf(el).map((i) => i.updateComplete));
+
+      expect(el.getAttribute('aria-disabled')).toBe('true');
+      itemsOf(el)[1]!.click();
+      press(el, 'ArrowRight');
+      expect(el.value).toBe('a');
+
+      el.disabled = true;
+      await el.updateComplete;
+      el.disabled = false;
+      await el.updateComplete;
+      expect(el.getAttribute('aria-disabled')).toBe('true');
+    });
   });
 });
