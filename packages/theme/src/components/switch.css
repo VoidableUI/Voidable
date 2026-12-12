@@ -4,14 +4,25 @@ void-switch {
 
   display: inline-flex;
   align-items: center;
+  gap: var(--void-space-2);
   cursor: pointer;
+  font-family: var(--void-font-sans);
+  font-size: var(--void-control-text);
+  color: var(--void-color-text);
   user-select: none;
+}
+
+void-switch[block] {
+  display: flex;
+  width: 100%;
+  min-block-size: var(--void-hit-target);
 }
 
 .void-switch-track {
   position: relative;
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
   width: 2.25rem;
   height: 1.25rem;
   background: var(--_void-tone-subtle);
@@ -19,6 +30,10 @@ void-switch {
   border-radius: var(--void-radius-full);
   transition: background var(--void-duration-fast) var(--void-ease-in-out),
               border-color var(--void-duration-fast) var(--void-ease-in-out);
+}
+
+void-switch[block] .void-switch-track {
+  margin-inline-start: auto;
 }
 
 .void-switch-thumb {
@@ -59,10 +74,12 @@ void-switch[color="success"] { --_void-tone: var(--void-color-success); }
 void-switch[color="info"]    { --_void-tone: var(--void-color-info); }
 void-switch[color="notice"]  { --_void-tone: var(--void-color-notice); }
 
+void-switch[size="sm"] { font-size: var(--void-text-xs); }
 void-switch[size="sm"] .void-switch-track { width: 1.75rem; height: 1rem; }
 void-switch[size="sm"] .void-switch-thumb { width: 0.625rem; height: 0.625rem; }
 void-switch[size="sm"][checked] .void-switch-thumb { transform: translateX(calc(var(--_void-dir, 1) * 0.75rem)); }
 
+void-switch[size="lg"] { font-size: var(--void-text-base); }
 void-switch[size="lg"] .void-switch-track { width: 2.75rem; height: 1.5rem; }
 void-switch[size="lg"] .void-switch-thumb { width: 1.125rem; height: 1.125rem; }
 void-switch[size="lg"][checked] .void-switch-thumb { transform: translateX(calc(var(--_void-dir, 1) * 1.25rem)); } /* token-ok: track size, not a control height */
@@ -83,8 +100,8 @@ void-switch[disabled] {
    taps. It costs nothing on a fine pointer (the rules are inside the media
    query). --void-hit-target: 0px turns it off. */
 @media (any-pointer: coarse) {
-  void-switch { position: relative; }
-  void-switch::after {
+  void-switch:not([block]) { position: relative; }
+  void-switch:not([block])::after {
     content: ""; position: absolute; inset: 50% auto auto 50%; translate: -50% -50%;
     min-inline-size: var(--void-hit-target);
     min-block-size: var(--void-hit-target);

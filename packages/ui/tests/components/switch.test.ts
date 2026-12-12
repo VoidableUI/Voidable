@@ -42,6 +42,10 @@ describe('VoidSwitch', () => {
     it('size defaults to "md"', () => {
       expect(el.size).toBe('md');
     });
+
+    it('block defaults to false', () => {
+      expect(el.block).toBe(false);
+    });
   });
 
   describe('ARIA and accessibility', () => {
@@ -108,6 +112,18 @@ describe('VoidSwitch', () => {
       el.click();
       el.click();
       expect(el.checked).toBe(false);
+    });
+
+    it('reflects block and keeps child label text before the track', async () => {
+      el.block = true;
+      el.textContent = 'Email alerts';
+      await el.updateComplete;
+      expect(el.hasAttribute('block')).toBe(true);
+      const track = el.querySelector('.void-switch-track');
+      expect(track).not.toBeNull();
+      expect(el.firstChild?.textContent).toBe('Email alerts');
+      el.click();
+      expect(el.checked).toBe(true);
     });
   });
 

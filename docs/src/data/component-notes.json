@@ -158,7 +158,7 @@
     "events": {
       "void-change": "Fires when the user flips the switch. `detail.checked` is the new state and `detail.value` its value."
     },
-    "children": "The label text."
+    "children": "Optional label content: text and icons only (every child becomes part of the switch's accessible name, and nested links or buttons are not reachable). Without children, name the switch with `aria-label`. Use `block` to fill the container with the track pinned to the end edge; use `void-rows` and `void-row` when a row needs a separate caption or its own actions."
   },
   "void-tags-input": {
     "group": "forms",

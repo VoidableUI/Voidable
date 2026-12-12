@@ -238,8 +238,10 @@ defmodule VoidableUI.Components do
   attr :disabled, :boolean, default: false
   attr :color, :string, default: nil
   attr :size, :string, default: nil
+  attr :block, :boolean, default: false
   attr :events, :any, default: nil, doc: @events_doc
   attr :rest, :global
+  slot :inner_block
 
   def switch(assigns) do
     ~H"""
@@ -249,10 +251,11 @@ defmodule VoidableUI.Components do
       disabled={@disabled}
       color={@color}
       size={@size}
+      block={@block}
       phx-hook={void_hook(@events)}
       data-void-events={void_events(@events, "void-change")}
       {@rest}
-    />
+    >{render_slot(@inner_block)}</void-switch>
     """
   end
 
