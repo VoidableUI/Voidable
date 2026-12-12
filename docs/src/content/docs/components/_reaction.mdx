@@ -1,0 +1,39 @@
+---
+title: Reaction
+description: A pressable reaction pill with an optional count and cancelable void-change event. Live examples.
+---
+
+import Example from '../../../components/Example.astro';
+
+A `<void-reaction>` is a pressable toggle pill whose visible glyph or image sits in its child content (`<void-reaction value="👍" count="3" pressed>👍</void-reaction>`). The `count` is drawn in CSS via `attr(count)` so children are never moved or wrapped.
+
+## Basic reaction bar
+
+Clicking or pressing Enter/Space flips `pressed`, steps `count`, and fires a cancelable `void-change` event with `{ value, pressed, count }`. Call `event.preventDefault()` when a server or policy check rejects the toggle so the pill keeps its previous state.
+
+export const basic = `
+<void-reaction-bar>
+  <void-reaction value="👍" count="3" pressed>👍</void-reaction>
+  <void-reaction value="🎉" count="1">🎉</void-reaction>
+  <void-reaction value="🚀" count="2" variant="filled" pressed>🚀</void-reaction>
+</void-reaction-bar>`;
+
+export const basicJsx = `
+import { Reaction } from '@voidable/ui-react';
+
+<void-reaction-bar>
+  <Reaction
+    value="👍"
+    count={3}
+    pressed
+    onVoidChange={(e) => {
+      if (!canReact) e.preventDefault();
+    }}
+  >👍</Reaction>
+</void-reaction-bar>`;
+
+<Example html={basic} jsx={basicJsx} />
+
+## Inside a tooltip
+
+`<void-reaction>` writes only `role="button"`, `tabindex`, `aria-pressed`, `aria-disabled`, and its accessible name on the host—never `aria-describedby` or `title`—so wrapping it in `<void-tooltip-trigger>` cleanly shows who reacted on hover or focus.

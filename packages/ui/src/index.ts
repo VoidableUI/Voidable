@@ -55,6 +55,9 @@ export { VoidComposeInput } from './components/compose-input.js';
 export { VoidSidebar } from './components/sidebar.js';
 export { VoidToggle } from './components/toggle.js';
 export { VoidToggleGroup } from './components/toggle-group.js';
+export { VoidReaction } from './components/reaction.js';
+export { VoidEmojiPicker } from './components/emoji-picker.js';
+export type { EmojiCategory, EmojiEntry } from './emoji-data.js';
 export { VoidSegmentedControl, VoidSegmentedControlItem } from './components/segmented-control.js';
 export { VoidStat } from './components/stat.js';
 

@@ -54,6 +54,8 @@
 @import './components/segmented-control.css' layer(components.void.components);
 @import './components/toggle.css' layer(components.void.components);
 @import './components/toggle-group.css' layer(components.void.components);
+@import './components/reaction.css' layer(components.void.components);
+@import './components/emoji-picker.css' layer(components.void.components);
 @import './components/stat.css' layer(components.void.components);
 
 @import './components/calendar.css' layer(components.void.components);

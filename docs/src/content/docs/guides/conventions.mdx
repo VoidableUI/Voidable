@@ -9,8 +9,8 @@ Each rule below says why it is the rule. When you add a component, follow them; 
 
 ## Events
 
-**`void-change` always carries `detail.value`**, the component's new value in the type of its `value` property: a string for a text field or a single choice, a number for a slider or number input, an array for a multi-value control (checkbox group, multiselect, file upload). A control whose state is a boolean also carries that state under its attribute's name, beside `value`: `{ value, checked }` for a checkbox, switch and radio, `{ value, pressed }` for a toggle. Extra keys are allowed (`previous` on a number input and a carousel, `date` on a calendar and date picker, `index` on a carousel) but never replace `value`.
-*Why*: one handler, `(e) => save(e.detail.value)`, works on every control; the boolean under its own name matches what the element exposes (`el.checked`).
+**`void-change` always carries `detail.value`**, the component's new value in the type of its `value` property: a string for a text field or a single choice, a number for a slider or number input, an array for a multi-value control (checkbox group, multiselect, file upload). A control whose state is a boolean also carries that state under its attribute's name, beside `value`: `{ value, checked }` for a checkbox, switch and radio, `{ value, pressed }` for a toggle, `{ value, pressed, count }` for a reaction. Extra keys are allowed (`previous` on a number input and a carousel, `date` on a calendar and date picker, `index` on a carousel) but never replace `value`. Where an update may be rejected by a server or application policy (such as `<void-reaction>`), `void-change` is cancelable: `preventDefault()` keeps the previous state instead of mutating it.
+*Why*: one handler, `(e) => save(e.detail.value)`, works on every control; the boolean under its own name matches what the element exposes (`el.checked`), and a cancelable `void-change` lets optimistic UI reject cleanly without reverting after a morph.
 
 **`void-input` per edit, `void-change` on commit**, as the native `input` and `change` events. Every text-entry control (input, textarea, action input, compose input, number input, PIN input, editable) fires `void-input` on each keystroke; `void-change` fires when the value is committed (focus leaves after a change, Enter in an editable, a step button). A control with no in-between state (switch, checkbox, select, tabs) fires only `void-change`.
 *Why*: it is the model every web developer already knows, and a live search and a save-on-blur form need different moments.
@@ -90,6 +90,8 @@ There is no attribute called `position`: it meant four different things. `start`
 **A word a component writes is a message, never a literal in the component.** Every accessible name, placeholder, error and table header comes from the catalogue in `@voidable/ui/messages` (`msg(this, 'pagination.next')`), in the language of the element's closest `lang`, and has an entry in `packages/ui/cem/messages-meta.js`, which the build checks against the sources. A component that writes no words does not import the module.
 *Why*: a string in a template cannot be translated, and one that cannot be found cannot be reviewed; with one catalogue the Translation guide, the reference and `voidable ref` list every word from one place.
 
+**Named exception for large data catalogs.** Large reference datasets (such as the localized emoji names and search keywords in `<void-emoji-picker>`) do not belong in the core `@voidable/ui/messages` catalogue: they ship as lazy per-locale data modules so applications that do not use that component pay nothing in their core bundle. The component's own UI chrome strings (labels, search placeholder, empty state, category headings) still live in `@voidable/ui/messages`.
+
 **What the author writes wins.** An `aria-label`, a `placeholder`, a `label`, a `heading`, a part: the message is only the default for the one element that has none, and the component never overwrites a name it did not write itself (`nameHost` in the module does this for names on the host). The manifest records which attribute replaces which message (`voidMessages`), so the reference can say "named by `aria-label`, default from messages".
 *Why*: the author knows what the control is for ("Search orders"), and an overridden default must not come back when `lang` changes.
 
@@ -147,6 +149,7 @@ The vocabulary:
 | `submit`, `send` | Confirm an edit; send a message |
 | `leave` | Leave an open panel with Tab |
 | `next`, `previous`, `first`, `last` | Move between items |
+| `previousColumn`, `nextColumn`, `previousRow`, `nextRow`, `startOfRow`, `endOfRow` | Move across a 2D grid (cell by cell, row by row, or to the row's ends) |
 | `nextPage`, `previousPage` | Move a page of items |
 | `typeahead` | Jump to the item that starts with the typed characters |
 | `increment`, `decrement` | Step a number |

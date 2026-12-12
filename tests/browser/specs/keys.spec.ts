@@ -57,6 +57,11 @@ const setup: Record<string, { target?: string; action?: string; prepare?: string
   'void-tooltip': { action: 'close', prepare: 'el.open = true' },
   'void-hover-card': { action: 'close', prepare: 'el.open = true' },
   'void-menu-item': { target: 'void-menu-item' },
+  'void-emoji-picker': {
+    target: '.void-emoji-picker-cell[tabindex="0"], .void-emoji-picker-cell',
+    action: 'nextColumn',
+    markup: '<void-emoji-picker emojis=\'[{"emoji":"👍","label":"Thumbs up","category":"gestures"},{"emoji":"🎉","label":"Party popper","category":"objects"}]\'></void-emoji-picker>',
+  },
 };
 
 const html = (tag: string): string => {

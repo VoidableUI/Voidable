@@ -402,3 +402,11 @@ void-dropdown-menu[block] {
   display: flex;
   width: auto;
 }
+
+/* ── void-reaction-bar: wrapping strip of reactions and an optional add-reaction trigger ── */
+void-reaction-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--void-space-1);
+}

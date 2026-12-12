@@ -236,6 +236,17 @@ These changes make the role and name each component exposes match the WAI-ARIA p
 - **Hamburger `void-open` reason**: Enter and Space now report `keyboard`, as every other overlay does, and a click still reports `trigger`. A handler that compared `detail.reason` with `trigger` to mean "the user opened it" must accept both; `void-close` is still `trigger`.
 - **Date picker** takes a typed date. The field was read-only; it is a text field now, so Space types a space once text has been typed (it still opens the calendar on an untouched field, as Enter does), and a typed date is read on blur and Enter in `format` or as ISO. A refused date keeps the text and sets `error` (the new attribute, with `aria-invalid` and a described-by message) and blocks form submission; `void-change` fires only for a date that was taken, and `detail.date` is `null` when the field is cleared. If you wrapped the field to keep users from typing, listen for `void-change` as before: nothing else changed.
 
+## 0.15.0
+
+### Reactions and emoji picker
+
+Nothing breaks. Two new components and one CSS-only pattern are added:
+
+- [`<void-reaction>`](/components/reaction/): pressable reaction pill (`value`, `pressed`, `count`, `label`, `disabled`, `size`, `variant`, `color`) with child glyph content (`<void-reaction value="👍" count="3" pressed>👍</void-reaction>`) and CSS-drawn `attr(count)`. Clicking fires a cancelable `void-change` event with `{ value, pressed, count }`. React: `Reaction`, HEEx: `<.reaction>`.
+- [`<void-reaction-bar>`](/patterns/reaction-bar/): CSS-only wrapping strip for `<void-reaction>` pills and an optional add-reaction trigger.
+- [`<void-emoji-picker>`](/components/emoji-picker/): inline emoji picker with optional `quick` JSON array, search box (`hide-search`), category tabs, 2D keyboard navigation, and a lazy zero-dependency Unicode catalog (`@voidable/ui/emoji-data` exports `registerEmojiLocale`). Fires `void-select` with `{ value, item, label }`. React: `EmojiPicker`, HEEx: `<.emoji_picker>`.
+- **`<void-popover close-on-select>`**: opt-in attribute that closes the popover with reason `select` when `void-select` bubbles from its content; `overlay.ts` also keeps non-modal overlays open when focus enters shadow DOM or native picker subtrees (such as `<input type="time">`), and `popover.css` sets `min-width: 0` on direct children.
+
 ## Table sorting, filtering and selection (0.12)
 
 Nothing breaks. `void-table` gains `data-sort` on header cells, `sort`, `sort-direction`, `filter`, `filter-columns`, `selectable`, `value`, `manual`, `total-rows`, `all-selected` and `keys` on the host, the parts `<void-table-filter>`, `<void-table-empty>`, `<void-table-selection>` and `<void-table-select-all>`, and the events `void-sort`, `void-filter` and `void-change`. A table that uses none of them behaves, and costs, as before. Two things to know if you already did this by hand: a table with a `name` and `selectable` is now a form control (one entry per selected row), and `[hidden]` on a `<tr>` is respected in a stacked table. A table without `selectable` submits nothing and ignores `required`, though it is listed in `form.elements`. Select-all by keyboard is the `selectAll` key action, which has no default key: write `keys='{"selectAll":["Control+a","Meta+a"]}'` to turn it on. See [Table](/components/table/).

@@ -35,3 +35,13 @@ export const calendarKeys = {
 } satisfies KeyMap;
 
 export const datePickerKeys = { activate: ['Enter', 'Space'], open: ['ArrowDown'], close: ['Escape'] } satisfies KeyMap;
+
+export const emojiPickerKeys = {
+  previousColumn: ['ArrowInlineStart'],
+  nextColumn: ['ArrowInlineEnd'],
+  previousRow: ['ArrowUp'],
+  nextRow: ['ArrowDown'],
+  startOfRow: ['Home'],
+  endOfRow: ['End'],
+  activate: ['Enter', 'Space'],
+} satisfies KeyMap;

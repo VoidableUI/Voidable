@@ -1,0 +1,39 @@
+---
+title: Emoji Picker
+description: An inline emoji picker with quick reactions, search, category tabs, and 2D keyboard navigation. Live examples.
+---
+
+import Example from '../../../components/Example.astro';
+
+`<void-emoji-picker>` is an inline picker panel that composes inside `<void-popover close-on-select>` (or sits directly in a page). Selecting an emoji fires `void-select` with `{ value, item, label }`.
+
+## Inside a popover
+
+Give `<void-popover>` the `close-on-select` attribute so picking an emoji closes the popover with reason `select`.
+
+export const popoverExample = `
+<void-popover close-on-select>
+  <void-popover-trigger>
+    <void-button size="sm">Add reaction</void-button>
+  </void-popover-trigger>
+  <void-popover-content>
+    <void-emoji-picker quick='["👍","👀","🎉","❤️","🚀","✅"]'></void-emoji-picker>
+  </void-popover-content>
+</void-popover>`;
+
+export const popoverExampleJsx = `
+import { Popover, PopoverTrigger, PopoverContent, Button, EmojiPicker } from '@voidable/ui-react';
+
+<Popover closeOnSelect>
+  <PopoverTrigger>
+    <Button size="sm">Add reaction</Button>
+  </PopoverTrigger>
+  <PopoverContent>
+    <EmojiPicker
+      quick={['👍', '👀', '🎉', '❤️', '🚀', '✅']}
+      onVoidSelect={(e) => addReaction(e.detail.value)}
+    />
+  </PopoverContent>
+</Popover>`;
+
+<Example html={popoverExample} jsx={popoverExampleJsx} />

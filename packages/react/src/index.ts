@@ -79,6 +79,8 @@ export {
   Gauge,
   Code,
   Diff,
+  Reaction,
+  EmojiPicker,
 } from './components.js';
 
 export type {
@@ -90,6 +92,8 @@ export type {
   DonutChartData,
   GaugeData,
   GaugeZone,
+  EmojiCategory,
+  EmojiEntry,
 } from './components.js';
 
 export { useTheme } from './use-theme.js';

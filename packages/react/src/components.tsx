@@ -88,14 +88,18 @@ import type {
   VoidGauge,
   VoidCode,
   VoidDiff,
+  VoidReaction,
+  VoidEmojiPicker,
   BarChartData,
   LineChartData,
   DonutChartData,
   GaugeData,
   GaugeZone,
+  EmojiCategory,
+  EmojiEntry,
 } from '@voidable/ui';
 
-export type { BarChartData, LineChartData, DonutChartData, GaugeData, GaugeZone };
+export type { BarChartData, LineChartData, DonutChartData, GaugeData, GaugeZone, EmojiCategory, EmojiEntry };
 
 // ---------------------------------------------------------------------------
 // Types
@@ -313,15 +317,16 @@ const JSON_PROPS: Record<string, readonly string[]> = {
   'void-line-chart': ['data'],
   'void-donut-chart': ['data'],
   'void-gauge': ['data', 'zones'],
+  'void-emoji-picker': ['quick', 'emojis'],
 };
 
 /** The elements with key actions: their `keys` prop (an object) is written as the JSON `keys` attribute. A test keeps this list equal to the manifest's. */
 export const KEYED_TAGS = [
   'void-accordion-item', 'void-button', 'void-calendar', 'void-carousel', 'void-carousel-next', 'void-carousel-previous',
   'void-checkbox', 'void-collapsible', 'void-combobox', 'void-compose-input', 'void-date-picker', 'void-dialog',
-  'void-drawer', 'void-dropdown-menu', 'void-dropdown-menu-item', 'void-editable', 'void-file-upload', 'void-hamburger',
+  'void-drawer', 'void-dropdown-menu', 'void-dropdown-menu-item', 'void-editable', 'void-emoji-picker', 'void-file-upload', 'void-hamburger',
   'void-hover-card', 'void-menu', 'void-menu-item', 'void-multiselect', 'void-nav-menu', 'void-number-input',
-  'void-pin-input', 'void-popover', 'void-radio', 'void-segmented-control', 'void-segmented-control-item', 'void-switch',
+  'void-pin-input', 'void-popover', 'void-radio', 'void-reaction', 'void-segmented-control', 'void-segmented-control-item', 'void-switch',
   'void-table', 'void-tabs', 'void-tags-input', 'void-toggle', 'void-toggle-group', 'void-tooltip',
 ] as const;
 for (const t of KEYED_TAGS) JSON_PROPS[t] = [...(JSON_PROPS[t] ?? []), 'keys'];
@@ -655,6 +660,8 @@ export const Popover = wrapWc<VoidPopover, {
   trigger?: 'click' | 'manual';
   /** Alignment along the trigger edge. */
   align?: 'start' | 'center' | 'end';
+  /** Close the popover with reason `select` when a `void-select` event bubbles from its content. */
+  closeOnSelect?: boolean;
 } & VoidEvents<OverlayEvents>>('void-popover', 'Popover');
 
 /**
@@ -1205,3 +1212,25 @@ export const Diff = wrapWc<VoidDiff, {
   lineNumbers?: boolean;
   wrap?: boolean;
 }>('void-diff', 'Diff');
+
+export const Reaction = wrapWc<VoidReaction, {
+  value?: string;
+  pressed?: boolean;
+  count?: number | null;
+  label?: string;
+  disabled?: boolean;
+  color?: 'default' | 'error' | 'warning' | 'caution' | 'success' | 'info' | 'notice' | 'highlight';
+  size?: 'sm' | 'md' | 'lg';
+  variant?: 'outline' | 'filled';
+  keys?: KeyOverrides | null;
+} & VoidEvents<{ Change: { value: string; pressed: boolean; count: number | null } }>>('void-reaction', 'Reaction');
+
+export const EmojiPicker = wrapWc<VoidEmojiPicker, {
+  quick?: string[];
+  emojis?: EmojiEntry[] | null;
+  hideSearch?: boolean;
+  columns?: number;
+  placeholder?: string;
+  size?: 'sm' | 'md' | 'lg';
+  keys?: KeyOverrides | null;
+} & VoidEvents<{ Select: { value: string; item: HTMLElement; label: string } }>>('void-emoji-picker', 'EmojiPicker');
