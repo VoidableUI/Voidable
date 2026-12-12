@@ -5,6 +5,7 @@ import { VoidElement } from '../../src/base.js';
 import { VoidComposeInput } from '../../src/components/compose-input.js';
 import '../../src/components/button.js';
 import '../../src/components/field.js';
+import '../../src/components/option.js';
 
 const TAG = 'void-compose-input';
 const DEV_KEY = Symbol.for('voidable.dev');
@@ -51,6 +52,7 @@ describe('VoidComposeInput', () => {
       expect(el.required).toBe(false);
       expect(el.name).toBe('');
       expect(el.sending).toBe(false);
+      expect(el.open).toBe(false);
       expect(el.rows).toBe(1);
       expect(el.maxRows).toBe(6);
       expect(el.maxlength).toBeUndefined();
@@ -170,7 +172,7 @@ describe('VoidComposeInput', () => {
       ta.dispatchEvent(new Event('input', { bubbles: true }));
       expect(el.value).toBe('Draft');
       expect(onInput).toHaveBeenCalledOnce();
-      expect(onInput.mock.calls[0]![0].detail).toEqual({ value: 'Draft' });
+      expect(onInput.mock.calls[0]![0].detail).toEqual({ value: 'Draft', composing: false });
 
       ta.dispatchEvent(new Event('change', { bubbles: true }));
       expect(onChange).toHaveBeenCalledOnce();
@@ -379,6 +381,169 @@ describe('VoidComposeInput', () => {
         tag: 'void-compose-input',
         subject: 'void-compose-input-actions',
       });
+    });
+  });
+
+  describe('autocomplete suggestions and selection API', () => {
+    it('wires suggestions ARIA without role="combobox" or aria-expanded and exposes selection properties', async () => {
+      const el = await mountComposer(`
+        <void-compose-input value="Hi @a" aria-label="Message">
+          <void-compose-input-actions>
+            <void-button type="submit">Send</void-button>
+          </void-compose-input-actions>
+          <void-compose-input-suggestions>
+            <void-option value="ada">Ada</void-option>
+            <void-option value="alan">Alan</void-option>
+            <void-option value="grace" disabled>Grace</void-option>
+          </void-compose-input-suggestions>
+        </void-compose-input>
+      `);
+      const ta = el.querySelector('textarea')!;
+      const suggestions = el.querySelector('void-compose-input-suggestions')!;
+      const opts = Array.from(suggestions.querySelectorAll('void-option'));
+
+      expect(ta.hasAttribute('role')).toBe(false);
+      expect(ta.hasAttribute('aria-expanded')).toBe(false);
+      expect(ta.getAttribute('aria-autocomplete')).toBe('list');
+      expect(ta.hasAttribute('aria-controls')).toBe(false);
+      expect(ta.hasAttribute('aria-activedescendant')).toBe(false);
+      expect(suggestions.getAttribute('role')).toBe('listbox');
+      expect(suggestions.getAttribute('popover')).toBe('manual');
+
+      el.open = true;
+      await el.updateComplete;
+      await flushMicrotasks();
+
+      expect(ta.hasAttribute('role')).toBe(false);
+      expect(ta.hasAttribute('aria-expanded')).toBe(false);
+      expect(ta.getAttribute('aria-controls')).toBe(suggestions.id);
+      expect(opts[0]!.hasAttribute('active')).toBe(true);
+      expect(ta.getAttribute('aria-activedescendant')).toBe(opts[0]!.id);
+      expect(el.getCaretRect()).not.toBeNull();
+    });
+
+    it('navigates suggestions with ArrowDown/ArrowUp, selects on Enter/Tab/mousedown, and closes on Escape', async () => {
+      const el = await mountComposer(`
+        <void-compose-input open value="@" aria-label="Message">
+          <void-compose-input-actions>
+            <void-button type="submit">Send</void-button>
+          </void-compose-input-actions>
+          <void-compose-input-suggestions>
+            <void-option value="ada">Ada</void-option>
+            <void-option value="bob" disabled>Bob</void-option>
+            <void-option value="carol">Carol</void-option>
+          </void-compose-input-suggestions>
+        </void-compose-input>
+      `);
+      const ta = el.querySelector('textarea')!;
+      const opts = Array.from(el.querySelectorAll('void-option'));
+      const onSubmit = vi.fn();
+      const onSelect = vi.fn();
+      const onClose = vi.fn();
+      el.addEventListener('void-submit', onSubmit);
+      el.addEventListener('void-select', onSelect);
+      el.addEventListener('void-close', onClose);
+
+      expect(opts[0]!.hasAttribute('active')).toBe(true);
+      ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+      expect(opts[2]!.hasAttribute('active')).toBe(true);
+      expect(ta.getAttribute('aria-activedescendant')).toBe(opts[2]!.id);
+
+      ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
+      expect(opts[0]!.hasAttribute('active')).toBe(true);
+
+      ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      expect(onSubmit).not.toHaveBeenCalled();
+      expect(onSelect).toHaveBeenCalledOnce();
+      expect(onSelect.mock.calls[0]![0].detail).toEqual({ value: 'ada', item: opts[0] });
+      expect(el.open).toBe(false);
+      expect(onClose).toHaveBeenCalledOnce();
+      expect(onClose.mock.calls[0]![0].detail).toEqual({ reason: 'select' });
+
+      // Reopen and pick with Tab
+      el.open = true;
+      await el.updateComplete;
+      await flushMicrotasks();
+      ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+      expect(onSelect).toHaveBeenCalledTimes(2);
+      expect(el.open).toBe(false);
+
+      // Reopen and dismiss with Escape (stopPropagation prevents ancestor handlers)
+      el.open = true;
+      await el.updateComplete;
+      await flushMicrotasks();
+      const parentEsc = vi.fn();
+      document.body.addEventListener('keydown', parentEsc, { once: true });
+      ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      expect(el.open).toBe(false);
+      expect(parentEsc).not.toHaveBeenCalled();
+
+      // Reopen and click via mousedown (prevents blur so focus stays in textarea)
+      el.open = true;
+      await el.updateComplete;
+      await flushMicrotasks();
+      const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+      opts[2]!.dispatchEvent(down);
+      expect(down.defaultPrevented).toBe(true);
+      expect(onSelect).toHaveBeenCalledTimes(3);
+      expect(onSelect.mock.calls[2]![0].detail).toEqual({ value: 'carol', item: opts[2] });
+    });
+
+    it('blocks Enter-to-send while suggestions are loading even before options exist', async () => {
+      const el = await mountComposer(`
+        <void-compose-input open value="Hey @al" aria-label="Message">
+          <void-compose-input-actions>
+            <void-button type="submit">Send</void-button>
+          </void-compose-input-actions>
+          <void-compose-input-suggestions loading></void-compose-input-suggestions>
+        </void-compose-input>
+      `);
+      const onSubmit = vi.fn();
+      el.addEventListener('void-submit', onSubmit);
+
+      const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+      el.querySelector('textarea')!.dispatchEvent(enter);
+      expect(enter.defaultPrevented).toBe(true);
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it('supports setSelectionRange, replaceRange (single void-input), void-selection-change, and IME composing', async () => {
+      const el = await mountComposer(`
+        <void-compose-input value="Hello @al world" aria-label="Message">
+          <void-compose-input-actions>
+            <void-button type="submit">Send</void-button>
+          </void-compose-input-actions>
+        </void-compose-input>
+      `);
+      const ta = el.querySelector('textarea')!;
+      const inputs: Array<{ value: string; composing: boolean }> = [];
+      const selections: Array<{ selectionStart: number; selectionEnd: number }> = [];
+      el.addEventListener('void-input', (e) => inputs.push((e as CustomEvent).detail));
+      el.addEventListener('void-selection-change', (e) => selections.push((e as CustomEvent).detail));
+
+      el.setSelectionRange(6, 9);
+      expect(el.selectionStart).toBe(6);
+      expect(el.selectionEnd).toBe(9);
+      expect(selections).toEqual([{ selectionStart: 6, selectionEnd: 9 }]);
+
+      el.replaceRange(6, 9, '@alice ');
+      expect(el.value).toBe('Hello @alice  world');
+      expect(ta.value).toBe('Hello @alice  world');
+      expect(el.selectionStart).toBe(13);
+      expect(el.selectionEnd).toBe(13);
+      expect(inputs).toEqual([{ value: 'Hello @alice  world', composing: false }]);
+      expect(selections.at(-1)).toEqual({ selectionStart: 13, selectionEnd: 13 });
+
+      // IME composing blocks Enter send and sets composing: true on void-input.
+      const onSubmit = vi.fn();
+      el.addEventListener('void-submit', onSubmit);
+      ta.dispatchEvent(new Event('compositionstart', { bubbles: true }));
+      ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true, cancelable: true }));
+      expect(onSubmit).not.toHaveBeenCalled();
+      ta.value = 'Hello @alice あ';
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(inputs.at(-1)).toEqual({ value: 'Hello @alice あ', composing: true });
+      ta.dispatchEvent(new Event('compositionend', { bubbles: true }));
     });
   });
 });

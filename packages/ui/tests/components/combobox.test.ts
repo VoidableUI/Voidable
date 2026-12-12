@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { VoidElement } from '../../src/base.js';
 import { VoidCombobox } from '../../src/components/combobox.js';
-import { VoidOption } from '../../src/components/multiselect.js';
+import { VoidOption } from '../../src/components/option.js';
 
 if (!customElements.get('void-option')) {
   customElements.define('void-option', VoidOption);

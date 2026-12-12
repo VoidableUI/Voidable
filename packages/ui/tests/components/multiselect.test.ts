@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, beforeEach } from 'vitest';
 import { VoidElement } from '../../src/base.js';
-import { VoidMultiselect, VoidOption } from '../../src/components/multiselect.js';
+import { VoidMultiselect } from '../../src/components/multiselect.js';
+import { VoidOption } from '../../src/components/option.js';
 
 if (!customElements.get('void-option')) {
   customElements.define('void-option', VoidOption);

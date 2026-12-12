@@ -4,14 +4,24 @@ import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
 import { NativeFormControl } from '../form-control.js';
 import { msg } from '../messages.js';
+import { OverlayController, type OverlayCloseReason } from '../overlay.js';
 import { PartsController } from '../parts.js';
 import { ProjectionController } from '../projection.js';
-import { actionFor } from '../keyboard.js';
+import { actionFor, edgeEnabled, stepEnabled } from '../keyboard.js';
 import { keysConverter, type KeyOverrides } from '../keys.js';
-import { composeInputKeys } from '../keymaps/fields.js';
+import { composeInputKeys, composeInputSendKeys, composeInputSuggestionsKeys } from '../keymaps/fields.js';
+import { VoidOption } from './option.js';
 
-const PART_TAGS = ['void-compose-input-description', 'void-compose-input-actions'] as const;
+const PART_TAGS = ['void-compose-input-description', 'void-compose-input-actions', 'void-compose-input-suggestions'] as const;
 const SUBMIT_SELECTOR = 'void-button[type="submit"], button[type="submit"], input[type="submit"]';
+const MIRROR_CSS_PROPS = [
+  'direction', 'overflow-x', 'overflow-y',
+  'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width',
+  'border-top-style', 'border-right-style', 'border-bottom-style', 'border-left-style',
+  'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
+  'font-style', 'font-variant', 'font-weight', 'font-stretch', 'font-size', 'line-height', 'font-family',
+  'text-align', 'text-transform', 'text-indent', 'text-decoration', 'letter-spacing', 'word-spacing', 'tab-size',
+] as const;
 
 /** Whether the browser sizes a textarea to its content in CSS (`field-sizing: content`). */
 const fieldSizing = (): boolean => typeof CSS !== 'undefined' && !!CSS.supports?.('field-sizing', 'content');
@@ -25,9 +35,13 @@ const fieldSizing = (): boolean => typeof CSS !== 'undefined' && !!CSS.supports?
  * or `<button type="submit">`). The rendered `<textarea>` comes first and the parts are never moved,
  * so `<void-field>` labels, describes, and marks the box invalid as with any form control.
  *
- * @fires {CustomEvent<{ value: string }>} void-input - Fired on each edit of the draft.
+ * @fires {CustomEvent<{ value: string; composing: boolean }>} void-input - Fired on each edit of the draft (`composing` is true during IME composition).
  * @fires {CustomEvent<{ value: string }>} void-change - Fired when the draft is committed on blur/change.
  * @fires {CustomEvent<{ value: string }>} void-submit - Cancelable event fired on submit before clearing the draft (`el.value` is still the submitted text inside listeners). Call `preventDefault()` to keep the draft (and cancel enclosing form submission) for async or server-cleared workflows.
+ * @fires {CustomEvent<{ value: string; item: VoidOption }>} void-select - Fired when an autocomplete suggestion is chosen.
+ * @fires {CustomEvent<{ selectionStart: number; selectionEnd: number }>} void-selection-change - Fired when the textarea selection or caret moves.
+ * @fires {CustomEvent<{ reason: 'api' }>} void-open - The suggestions popover opened.
+ * @fires {CustomEvent<{ reason: 'escape' | 'outside' | 'blur' | 'select' | 'parent' | 'api' }>} void-close - The suggestions popover is closing.
  */
 export class VoidComposeInput extends NativeFormControl(VoidElement) {
   /** Key bindings for this element's actions, as JSON (`{"send":["Control+Enter"]}`); `[]` switches an action off. See the keyboard guide. */
@@ -56,6 +70,8 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
   @property({ type: String, reflect: true }) name = '';
   /** In-flight send state: suppresses sending via Enter or the submit button while keeping the text box editable. */
   @property({ type: Boolean, reflect: true }) sending = false;
+  /** Whether the `<void-compose-input-suggestions>` autocomplete popover is open. */
+  @property({ type: Boolean, reflect: true }) open = false;
   /** Minimum visible height in lines of text. Defaults to 1. */
   @property({ type: Number, reflect: true }) rows = 1;
   /** Maximum lines of text the box grows to before scrolling. Defaults to 6; unset or 0 lets it grow without bound. */
@@ -83,11 +99,27 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
   protected readonly _projection = new ProjectionController(this, { placement: 'start' });
 
   protected readonly _parts = new PartsController(this, {
-    tags: [...PART_TAGS],
+    tags: [...PART_TAGS, 'void-option'],
     onChange: () => {
       this._wire();
       this._scheduleSubmitCheck();
+      if (!this.#wiring) this.requestUpdate();
     },
+  });
+
+  protected readonly _overlay: OverlayController = new OverlayController(this, {
+    kind: 'listbox',
+    surface: () => this._suggestions(),
+    isOpen: () => this.open && !this.formDisabled && !this.disabled,
+    setOpen: open => {
+      this.open = open;
+    },
+    anchor: (): HTMLElement => this.formNativeControl() ?? this,
+    anchorRect: () => this.getCaretRect(),
+    attr: (el, name, value) => this._parts.set(el, name, value),
+    style: (el, p, v) => this._parts.style(el, p, v),
+    // Focus always remains in the textarea (aria-activedescendant tracks the highlight).
+    initialFocus: () => false,
   });
 
   #observer: ResizeObserver | null = null;
@@ -99,11 +131,32 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
   #submitCheckQueued = false;
   #warnedMissingSubmit = false;
   #pendingClickSubmit: { value: string; submit: HTMLElement; form: HTMLFormElement | null } | null = null;
+  #active: VoidOption | null = null;
+  #wiring = false;
+  #composing = false;
+  #suppressNativeInput = false;
+  #docListening = false;
+  #lastSelectionStart = 0;
+  #lastSelectionEnd = 0;
+
+  private _suggestions(): HTMLElement | null {
+    return this._parts.one('void-compose-input-suggestions');
+  }
+
+  private get _options(): VoidOption[] {
+    const suggestions = this._suggestions();
+    return suggestions ? this._parts.within<VoidOption>(suggestions, 'void-option') : [];
+  }
+
+  private get _eligibleOptions(): VoidOption[] {
+    return this._options.filter(o => !o.disabled && !o.hidden);
+  }
 
   override connectedCallback(): void {
     super.connectedCallback();
     this.addEventListener('click', this._onCaptureClick, true);
     this.addEventListener('click', this._onBubbleClick);
+    this.addEventListener('mousedown', this._onPointerDown);
     if (this.hasUpdated) {
       this._syncSize(true);
       this._parts.sync();
@@ -114,6 +167,8 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
     super.disconnectedCallback();
     this.removeEventListener('click', this._onCaptureClick, true);
     this.removeEventListener('click', this._onBubbleClick);
+    this.removeEventListener('mousedown', this._onPointerDown);
+    this._detachSelectionListener();
     this.#pendingClickSubmit = null;
     this.#observer?.disconnect();
     this.#observer = this.#observed = null;
@@ -128,15 +183,178 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
 
   protected override updated(changed: Map<PropertyKey, unknown>): void {
     super.updated(changed);
-    if (changed.has('value') || changed.has('disabled') || changed.has('sending') || changed.has('ancestorDisabled')) {
-      this._parts.sync();
-    } else if (!this.isConnected) {
-      this._wire();
+    if (
+      changed.has('value') ||
+      changed.has('open') ||
+      changed.has('disabled') ||
+      changed.has('sending') ||
+      changed.has('ancestorDisabled') ||
+      !this.isConnected
+    ) {
+      this.#wiring = true;
+      try {
+        if (this.isConnected) this._parts.sync();
+        else this._wire();
+      } finally {
+        this.#wiring = false;
+      }
     }
+    if (this.open) this.#active?.scrollIntoView?.({ block: 'nearest' });
     if (['value', 'rows', 'maxRows'].some(k => changed.has(k)) || !this.#fitted) {
       this._syncSize(true);
     }
     this._scheduleSubmitCheck();
+  }
+
+  /** Caret/selection start offset inside the inner textarea. */
+  get selectionStart(): number {
+    return this.formNativeControl()?.selectionStart ?? 0;
+  }
+  set selectionStart(v: number) {
+    const ta = this.formNativeControl();
+    if (!ta) return;
+    ta.selectionStart = v;
+    this._emitSelectionChange();
+    if (this.open) this._overlay.reposition();
+  }
+
+  /** Caret/selection end offset inside the inner textarea. */
+  get selectionEnd(): number {
+    return this.formNativeControl()?.selectionEnd ?? 0;
+  }
+  set selectionEnd(v: number) {
+    const ta = this.formNativeControl();
+    if (!ta) return;
+    ta.selectionEnd = v;
+    this._emitSelectionChange();
+    if (this.open) this._overlay.reposition();
+  }
+
+  /** Sets the selection range on the inner textarea and emits `void-selection-change` if changed. */
+  setSelectionRange(start: number, end: number, direction?: 'forward' | 'backward' | 'none'): void {
+    const ta = this.formNativeControl();
+    if (!ta) return;
+    ta.setSelectionRange(start, end, direction);
+    this._emitSelectionChange();
+    if (this.open) this._overlay.reposition();
+  }
+
+  /**
+   * Replaces `[start, end)` in the inner textarea while preserving native undo history when focused,
+   * then syncs value/height/overlay and fires a single `void-input`.
+   */
+  replaceRange(start: number, end: number, text: string, selectMode: 'select' | 'start' | 'end' | 'preserve' = 'end'): void {
+    const ta = this.formNativeControl();
+    if (!ta) return;
+    const len = ta.value.length;
+    const lo = Math.max(0, Math.min(start, len));
+    const hi = Math.max(lo, Math.min(end, len));
+    const prevStart = ta.selectionStart ?? lo;
+    const prevEnd = ta.selectionEnd ?? hi;
+    const expected = `${ta.value.slice(0, lo)}${text}${ta.value.slice(hi)}`;
+    const doc = this.ownerDocument;
+    const wasFocused = doc.activeElement === ta;
+    let replaced = false;
+    if (wasFocused && typeof doc.execCommand === 'function') {
+      ta.setSelectionRange(lo, hi);
+      this.#suppressNativeInput = true;
+      try {
+        const ok = doc.execCommand('insertText', false, text);
+        replaced = ok && ta.value === expected;
+      } catch {
+        replaced = false;
+      } finally {
+        this.#suppressNativeInput = false;
+      }
+    }
+    if (!replaced) {
+      ta.setRangeText(text, lo, hi, selectMode);
+    }
+    if (selectMode === 'end') {
+      ta.setSelectionRange(lo + text.length, lo + text.length);
+    } else if (selectMode === 'select') {
+      ta.setSelectionRange(lo, lo + text.length);
+    } else if (selectMode === 'start') {
+      ta.setSelectionRange(lo, lo);
+    } else if (selectMode === 'preserve') {
+      const delta = text.length - (hi - lo);
+      const nextStart = prevStart > hi ? prevStart + delta : prevStart > lo ? lo + text.length : prevStart;
+      const nextEnd = prevEnd > hi ? prevEnd + delta : prevEnd > lo ? lo + text.length : prevEnd;
+      ta.setSelectionRange(nextStart, nextEnd);
+    }
+    this.#dirtySinceSubmit = true;
+    this.value = ta.value;
+    this._syncSize(true);
+    this._parts.sync();
+    if (this.open) this._overlay.reposition();
+    this._emitSelectionChange();
+    this.dispatchEvent(
+      new CustomEvent('void-input', {
+        bubbles: true,
+        composed: true,
+        detail: { value: this.value, composing: this.#composing },
+      }),
+    );
+  }
+
+  /**
+   * Computes viewport coordinates for the current textarea caret using a transient CSSOM mirror
+   * (compatible with strict CSP `style-src-attr 'none'`).
+   */
+  getCaretRect(): DOMRect | null {
+    if (!this.isConnected) return null;
+    const ta = this.formNativeControl();
+    if (!ta) return null;
+    const doc = this.ownerDocument;
+    const taRect = ta.getBoundingClientRect();
+    const toRect = (left: number, top: number, height: number): DOMRect => {
+      if (typeof DOMRect === 'function') return new DOMRect(left, top, 1, height);
+      return {
+        x: left, y: top, left, top, right: left + 1, bottom: top + height, width: 1, height,
+        toJSON() { return this; },
+      } as DOMRect;
+    };
+    if (!taRect.width && !taRect.height) return toRect(taRect.left, taRect.top, 0);
+    const view = doc.defaultView;
+    const cs = view?.getComputedStyle(ta);
+    const hostParent = doc.body ?? doc.documentElement;
+    if (!cs || !hostParent) return toRect(taRect.left, taRect.top, taRect.height);
+
+    const mirror = doc.createElement('div');
+    mirror.className = 'void-compose-input-mirror';
+    mirror.setAttribute('aria-hidden', 'true');
+    mirror.style.setProperty('position', 'fixed');
+    mirror.style.setProperty('left', `${taRect.left}px`);
+    mirror.style.setProperty('top', `${taRect.top}px`);
+    mirror.style.setProperty('visibility', 'hidden');
+    mirror.style.setProperty('pointer-events', 'none');
+    mirror.style.setProperty('white-space', 'pre-wrap');
+    mirror.style.setProperty('overflow-wrap', 'break-word');
+    for (const prop of MIRROR_CSS_PROPS) {
+      const val = cs.getPropertyValue(prop);
+      if (val) mirror.style.setProperty(prop, val);
+    }
+    const borderX = (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0);
+    mirror.style.setProperty('box-sizing', 'border-box');
+    mirror.style.setProperty('width', `${ta.clientWidth + borderX}px`);
+
+    const pos = ta.selectionEnd ?? ta.value.length;
+    mirror.textContent = ta.value.slice(0, pos);
+    const marker = doc.createElement('span');
+    marker.textContent = '\u200b';
+    mirror.appendChild(marker);
+    if (pos < ta.value.length) mirror.appendChild(doc.createTextNode(ta.value.slice(pos)));
+
+    hostParent.appendChild(mirror);
+    try {
+      const m = marker.getBoundingClientRect();
+      const lineH = parseFloat(cs.lineHeight) || m.height || 16;
+      const left = Math.max(taRect.left, Math.min(taRect.right, m.left - ta.scrollLeft));
+      const top = Math.max(taRect.top, Math.min(taRect.bottom, m.top - ta.scrollTop));
+      return toRect(left, top, m.height || lineH);
+    } finally {
+      mirror.remove();
+    }
   }
 
   /** Clear the draft text, sync the native textarea, and reset autosize height. */
@@ -222,6 +440,13 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
         @input=${this._onInput}
         @change=${this._onChange}
         @keydown=${this._onKeydown}
+        @focus=${this._onTextareaFocus}
+        @blur=${this._onTextareaBlur}
+        @keyup=${this._onPointerOrKeyUp}
+        @pointerup=${this._onPointerOrKeyUp}
+        @scroll=${this._onTextareaScroll}
+        @compositionstart=${this._onCompositionStart}
+        @compositionend=${this._onCompositionEnd}
       ></textarea>
       ${!fieldSizing() ? html`<span class="void-compose-input-sizer" aria-hidden="true"></span>` : nothing}
     `;
@@ -251,6 +476,43 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
     const submit = this._submitControl(actions);
     if (submit && !submit.hasAttribute('disabled') && (this.formDisabled || this.sending || !this.value)) {
       this._parts.provide(submit, 'aria-disabled', 'true');
+    }
+
+    const suggestions = this._suggestions();
+    const options = this._options;
+    const open = this.open && !this.formDisabled && !this.disabled && !!suggestions;
+    const eligible = open ? this._eligibleOptions : [];
+    if (!open) {
+      this.#active = null;
+    } else if (!this.#active || !eligible.includes(this.#active)) {
+      this.#active = eligible[0] ?? null;
+    }
+
+    for (const opt of options) {
+      this._parts.set(opt, 'role', 'option');
+      this._parts.id(opt, 'void-option');
+      this._parts.set(opt, 'aria-selected', opt.selected ? 'true' : 'false');
+      this._parts.set(opt, 'aria-disabled', opt.disabled ? 'true' : null);
+      this._parts.set(opt, 'active', open && opt === this.#active);
+    }
+
+    if (suggestions) {
+      this._parts.set(suggestions, 'popover', 'manual');
+      this._parts.set(suggestions, 'role', 'listbox');
+      const sid = this._parts.id(suggestions, 'void-compose-input-suggestions');
+      // Named only while open, so an enclosing void-field labels the textarea alone when closed.
+      const labelledby = open ? ta?.getAttribute('aria-labelledby') ?? null : null;
+      this._parts.set(suggestions, 'aria-labelledby', labelledby);
+      this._parts.set(suggestions, 'aria-label', open && !labelledby ? ta?.getAttribute('aria-label') || this._hint || null : null);
+      if (ta) {
+        this._parts.set(ta, 'aria-autocomplete', 'list');
+        this._parts.set(ta, 'aria-controls', open ? sid : null);
+        this._parts.set(ta, 'aria-activedescendant', open && this.#active ? this._parts.id(this.#active, 'void-option') : null);
+      }
+    } else if (ta) {
+      this._parts.set(ta, 'aria-autocomplete', null);
+      this._parts.set(ta, 'aria-controls', null);
+      this._parts.set(ta, 'aria-activedescendant', null);
     }
   }
 
@@ -315,12 +577,117 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
   }
 
   private _onInput(e: Event): void {
+    if (this.#suppressNativeInput) return;
     const ta = e.target as HTMLTextAreaElement;
     this.#dirtySinceSubmit = true;
     this.value = ta.value;
     this._syncSize(true);
     this._parts.sync();
-    this.dispatchEvent(new CustomEvent('void-input', { bubbles: true, composed: true, detail: { value: this.value } }));
+    if (this.open) this._overlay.reposition();
+    this._emitSelectionChange();
+    const composing = Boolean((e as InputEvent).isComposing || this.#composing);
+    this.dispatchEvent(new CustomEvent('void-input', { bubbles: true, composed: true, detail: { value: this.value, composing } }));
+  }
+
+  private _onCompositionStart = (): void => {
+    this.#composing = true;
+  };
+
+  private _onCompositionEnd = (): void => {
+    this.#composing = false;
+  };
+
+  private _onTextareaFocus = (): void => {
+    if (!this.#docListening) {
+      this.#docListening = true;
+      this.ownerDocument.addEventListener('selectionchange', this._onSelectionChange);
+    }
+    this._emitSelectionChange();
+  };
+
+  private _onTextareaBlur = (e: FocusEvent): void => {
+    this._detachSelectionListener();
+    const next = e.relatedTarget as Node | null;
+    if (this.open && !this._suggestions()?.contains(next)) {
+      this._close('blur');
+    }
+  };
+
+  private _onTextareaScroll = (): void => {
+    if (this.open) this._overlay.reposition();
+  };
+
+  private _onPointerOrKeyUp = (): void => {
+    this._emitSelectionChange();
+    if (this.open) this._overlay.reposition();
+  };
+
+  private _onSelectionChange = (): void => {
+    const ta = this.formNativeControl();
+    if (!ta || this.ownerDocument.activeElement !== ta) return;
+    if (this._emitSelectionChange() && this.open) this._overlay.reposition();
+  };
+
+  private _detachSelectionListener(): void {
+    if (!this.#docListening) return;
+    this.#docListening = false;
+    this.ownerDocument.removeEventListener('selectionchange', this._onSelectionChange);
+  }
+
+  private _emitSelectionChange(): boolean {
+    const ta = this.formNativeControl();
+    if (!ta) return false;
+    const selectionStart = ta.selectionStart ?? 0;
+    const selectionEnd = ta.selectionEnd ?? 0;
+    if (selectionStart === this.#lastSelectionStart && selectionEnd === this.#lastSelectionEnd) return false;
+    this.#lastSelectionStart = selectionStart;
+    this.#lastSelectionEnd = selectionEnd;
+    this.dispatchEvent(
+      new CustomEvent('void-selection-change', {
+        bubbles: true,
+        composed: true,
+        detail: { selectionStart, selectionEnd },
+      }),
+    );
+    return true;
+  }
+
+  private _onPointerDown = (e: MouseEvent): void => {
+    const suggestions = this._suggestions();
+    if (!suggestions || !suggestions.contains(e.target as Node)) return;
+    e.preventDefault();
+    const opt = (e.target as Element).closest('void-option') as VoidOption | null;
+    if (opt && !opt.disabled && !opt.hidden && this._options.includes(opt)) {
+      this._selectOption(opt);
+    }
+  };
+
+  private _close(reason: OverlayCloseReason = 'api'): void {
+    if (this.open) this._overlay.requestClose(reason);
+    this.#active = null;
+  }
+
+  private _moveActive(to: 'next' | 'prev'): void {
+    const eligible = this._eligibleOptions;
+    if (!eligible.length) {
+      this.#active = null;
+      return;
+    }
+    const disabled = eligible.map(o => o.disabled);
+    const from = this.#active ? eligible.indexOf(this.#active) : -1;
+    const idx = to === 'next' ? stepEnabled(disabled, from, 1) : from < 0 ? edgeEnabled(disabled, -1) : stepEnabled(disabled, from, -1);
+    this.#active = idx >= 0 ? eligible[idx]! : null;
+  }
+
+  private _selectOption(opt: VoidOption): void {
+    this._close('select');
+    this.dispatchEvent(
+      new CustomEvent('void-select', {
+        bubbles: true,
+        composed: true,
+        detail: { value: opt.value, item: opt },
+      }),
+    );
   }
 
   private _onChange(e: Event): void {
@@ -346,8 +713,44 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
   }
 
   private _onKeydown(e: KeyboardEvent): void {
-    if (actionFor(this, e) !== 'send') return;
+    if (this.formDisabled || this.disabled || e.isComposing) return;
+    const suggestions = this._suggestions();
+    const open = this.open && !!suggestions;
+    if (open) {
+      const sAction = actionFor(this, e, composeInputSuggestionsKeys);
+      if (sAction === 'next' || sAction === 'previous') {
+        if (this._eligibleOptions.length) {
+          e.preventDefault();
+          this._moveActive(sAction === 'next' ? 'next' : 'prev');
+          this.#wiring = true;
+          try {
+            this._parts.sync();
+          } finally {
+            this.#wiring = false;
+          }
+          this.#active?.scrollIntoView?.({ block: 'nearest' });
+          return;
+        }
+      } else if (sAction === 'activate') {
+        if (this.#active && !this.#active.disabled && !this.#active.hidden) {
+          e.preventDefault();
+          this._selectOption(this.#active);
+          return;
+        }
+        if (suggestions.hasAttribute('loading') && actionFor(this, e, composeInputSendKeys) === 'send') {
+          e.preventDefault();
+          return;
+        }
+      } else if (sAction === 'close') {
+        e.preventDefault();
+        e.stopPropagation();
+        this._close('escape');
+        return;
+      }
+    }
+    if (actionFor(this, e, composeInputSendKeys) !== 'send') return;
     e.preventDefault();
+    if (open && suggestions.hasAttribute('loading')) return;
     this._parts.sync();
     const submit = this._submitControl(this._parts.one('void-compose-input-actions'));
     if (this._isSubmitBlocked(submit)) return;

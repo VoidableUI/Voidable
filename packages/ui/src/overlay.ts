@@ -86,6 +86,11 @@ export interface OverlayOptions {
   /** The element the overlay is placed against. Omit for overlays that are not anchored. */
   anchor?: () => Element | null | undefined;
   /**
+   * Virtual viewport coordinates (e.g. a textarea caret rect) to anchor against.
+   * Forces JS `fixed` placement, skipping CSS `anchor-name` and `--void-overlay-anchor-width`.
+   */
+  anchorRect?: () => { left: number; top: number; right: number; bottom: number; width: number; height: number } | null | undefined;
+  /**
    * Writes a style property on the host (the component's `setHostStyle`), used
    * when the anchor is the host itself so the anchor name survives morphs.
    */
@@ -1014,18 +1019,25 @@ export class OverlayController implements ReactiveController {
 
   private _position(): void {
     const surface = this._surface;
+    const rect = this._o.anchorRect?.() ?? null;
     const anchor = this._o.anchor?.() ?? null;
-    if (!surface || !anchor || !this._active) return;
+    if (!surface || (!anchor && !rect) || !this._active) return;
     const { side, align } = this._o.placement?.() ?? { side: 'bottom', align: 'start' };
     this._attr(surface, 'data-void-side', side);
     this._attr(surface, 'data-void-align', align);
-    this._linkAnchor(anchor, surface);
-    // Select-like panels are at least as wide as their field.
-    const width = `${Math.round(anchor.getBoundingClientRect().width)}px`;
-    this._css(surface, '--void-overlay-anchor-width', width);
+    if (!this._o.anchorRect && anchor) {
+      this._linkAnchor(anchor, surface);
+      // Select-like panels are at least as wide as their field.
+      const width = `${Math.round(anchor.getBoundingClientRect().width)}px`;
+      this._css(surface, '--void-overlay-anchor-width', width);
+    }
     const doc = this.host.ownerDocument;
-    if (this._mode === null) this._mode = supportsAnchoring(doc) && supportsPopover(surface) ? 'anchor' : 'fixed';
-    if (this._mode === 'anchor') {
+    if (this._o.anchorRect) {
+      this._mode = 'fixed';
+    } else if (this._mode === null) {
+      this._mode = supportsAnchoring(doc) && supportsPopover(surface) ? 'anchor' : 'fixed';
+    }
+    if (this._mode === 'anchor' && anchor) {
       this._attr(surface, 'data-void-position', 'anchor');
       this._registry.unposition(this);
       // Flip fallbacks cover most edges; if the result still leaves the viewport
@@ -1101,16 +1113,16 @@ export class OverlayController implements ReactiveController {
 
   private _placeFixed(): void {
     const surface = this._surface;
-    const anchor = this._anchorEl;
-    if (!surface || !anchor) return;
+    const anchor = this._anchorEl ?? this._o.anchor?.() ?? this.host;
+    const rect = this._o.anchorRect?.() ?? (this._anchorEl ?? this._o.anchor?.())?.getBoundingClientRect() ?? null;
+    if (!surface || !rect) return;
     const { side, align } = this._o.placement?.() ?? { side: 'bottom', align: 'start' };
     const root = surface.ownerDocument.documentElement;
     const style = getComputedStyle(surface);
     const gap = parseLength(style.getPropertyValue('--void-overlay-gap'), surface);
     const rtl = getComputedStyle(anchor).direction === 'rtl';
-    const a = anchor.getBoundingClientRect();
     const placed = placeOverlay(
-      a,
+      rect,
       { width: surface.offsetWidth, height: surface.offsetHeight },
       { width: root.clientWidth, height: root.clientHeight },
       side,

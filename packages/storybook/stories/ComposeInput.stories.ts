@@ -11,7 +11,7 @@ const meta: Meta = {
   parameters: {
     docs: {
       description: {
-        component: 'Auto-growing message composer with explicit helper description and action parts, native form participation, and in-flight sending state.',
+        component: 'Auto-growing message composer with explicit helper description, action, and caret-anchored autocomplete suggestion parts, native form participation, and in-flight sending state.',
       },
     },
   },
@@ -91,6 +91,79 @@ export const EventDemo: Story = {
             <void-button variant="filled" size="sm" type="submit">Send</void-button>
           </void-compose-input-actions>
         </void-compose-input>
+      </div>
+    `;
+  },
+};
+
+const MENTION_PEOPLE = [
+  { value: 'ada', label: 'Ada Lovelace' },
+  { value: 'grace', label: 'Grace Hopper' },
+  { value: 'alan', label: 'Alan Turing' },
+  { value: 'margaret', label: 'Margaret Hamilton' },
+];
+
+export const Autocomplete: Story = {
+  render: () => {
+    let triggerStart = 0;
+    let triggerEnd = 0;
+
+    const syncSuggestions = (el: HTMLElement & { value: string; selectionEnd: number; open: boolean; replaceRange: (s: number, e: number, t: string) => void }) => {
+      const suggestions = el.querySelector('void-compose-input-suggestions');
+      if (!suggestions) return;
+      const before = el.value.slice(0, el.selectionEnd);
+      const match = /(^|\s)@([^\s@]*)$/.exec(before);
+      if (!match) {
+        el.open = false;
+        return;
+      }
+      const query = match[2]!.toLowerCase();
+      triggerStart = before.length - match[2]!.length - 1;
+      triggerEnd = el.selectionEnd;
+      const matches = MENTION_PEOPLE.filter(
+        (p) => p.value.includes(query) || p.label.toLowerCase().includes(query),
+      );
+      suggestions.replaceChildren(
+        ...matches.map((p) => {
+          const opt = document.createElement('void-option');
+          opt.setAttribute('value', p.value);
+          opt.textContent = `@${p.value} — ${p.label}`;
+          return opt;
+        }),
+      );
+      el.open = matches.length > 0;
+    };
+
+    return html`
+      <div style="max-width: 480px;">
+        <void-field label="Message with mentions">
+          <void-compose-input
+            value="Hi @a"
+            open
+            placeholder="Type @ to mention someone..."
+            @void-input=${(e: Event) => syncSuggestions(e.currentTarget as never)}
+            @void-selection-change=${(e: Event) => syncSuggestions(e.currentTarget as never)}
+            @void-select=${(e: CustomEvent<{ value: string }>) => {
+              const el = e.currentTarget as HTMLElement & { value: string; selectionEnd: number; replaceRange: (s: number, e: number, t: string) => void };
+              const pos = el.selectionEnd;
+              const before = el.value.slice(0, pos);
+              const match = /(^|\s)@([^\s@]*)$/.exec(before);
+              const start = match ? before.length - match[2]!.length - 1 : triggerStart;
+              const end = match ? pos : triggerEnd;
+              el.replaceRange(start, end, `@${e.detail.value} `);
+            }}
+          >
+            <void-compose-input-description>Type @ to filter suggestions, Up/Down to navigate, Enter or Tab to insert.</void-compose-input-description>
+            <void-compose-input-actions>
+              <void-button variant="filled" size="sm" type="submit">Send</void-button>
+            </void-compose-input-actions>
+            <void-compose-input-suggestions>
+              <void-option value="ada">@ada — Ada Lovelace</void-option>
+              <void-option value="alan">@alan — Alan Turing</void-option>
+              <void-option value="grace">@grace — Grace Hopper</void-option>
+            </void-compose-input-suggestions>
+          </void-compose-input>
+        </void-field>
       </div>
     `;
   },

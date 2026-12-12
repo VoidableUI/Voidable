@@ -11,7 +11,14 @@ export const pinInputKeys = {
 
 export const tagsInputKeys = { add: ['Enter', ','], removeLast: ['Backspace'] } satisfies KeyMap;
 
-export const composeInputKeys = { send: ['Enter'] } satisfies KeyMap;
+export const composeInputSendKeys = { send: ['Enter'] } satisfies KeyMap;
+export const composeInputSuggestionsKeys = {
+  next: ['ArrowDown'],
+  previous: ['ArrowUp'],
+  activate: ['Enter', 'Tab'],
+  close: ['Escape'],
+} satisfies KeyMap;
+export const composeInputKeys = { ...composeInputSendKeys, ...composeInputSuggestionsKeys } satisfies KeyMap;
 
 /** The preview of an editable (not yet editing). */
 export const editablePreviewKeys = { activate: ['Enter', 'Space'] } satisfies KeyMap;

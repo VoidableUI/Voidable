@@ -78,7 +78,15 @@ export const CONTRACT = {
   'void-compose-input': {
     role: null,
     name: 'void-field label or aria-label / aria-labelledby on the host (moved onto it), on the inner textarea',
-    state: ['value (reflected)', 'empty host attribute while value is empty', 'sending (reflected)', 'aria-describedby token to void-compose-input-description (preserved alongside void-field)'],
+    state: [
+      'value (reflected)',
+      'empty host attribute while value is empty',
+      'sending (reflected)',
+      'open (reflected)',
+      'aria-describedby token to void-compose-input-description (preserved alongside void-field)',
+      'when void-compose-input-suggestions is present: aria-autocomplete="list" on textarea, role="listbox" on suggestions, role="option" on each void-option, and aria-controls / aria-activedescendant / active while open (no role="combobox" or aria-expanded)',
+      'selectionStart, selectionEnd, setSelectionRange(), replaceRange() (single void-input with undo), getCaretRect(), void-selection-change, and composing in void-input',
+    ],
     gaps: ['no role on the host; author supplies the submit control in void-compose-input-actions'],
   },
   'void-date-picker': {

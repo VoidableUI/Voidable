@@ -4,7 +4,8 @@
 // order, the accessibility tree, axe, form submission by Enter, morphs) lives in the browser probes.
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { VoidCombobox } from '../src/components/combobox.js';
-import { VoidMultiselect, VoidOption } from '../src/components/multiselect.js';
+import { VoidMultiselect } from '../src/components/multiselect.js';
+import { VoidOption } from '../src/components/option.js';
 import { VoidTabs, VoidTabPanel } from '../src/components/tabs.js';
 import { VoidTooltip } from '../src/components/tooltip.js';
 import { VoidField } from '../src/components/field.js';

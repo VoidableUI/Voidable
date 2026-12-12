@@ -249,7 +249,7 @@ describe('the generated table', () => {
   });
 
   it('carries the parents, required children and hints from the manifest, not from a list in the dev entry', () => {
-    expect(table['void-option'].p).toEqual(['void-combobox-content', 'void-multiselect-content']);
+    expect(table['void-option'].p).toEqual(['void-combobox-content', 'void-multiselect-content', 'void-compose-input-suggestions']);
     expect(table['void-select'].v?.tag).toBe('select');
     expect(table['void-select'].x?.name).toContain('<select name=');
     expect(table['void-tabs'].q?.n.map((p) => p.t)).toEqual(['void-tabs-list', 'void-tabs-content']);

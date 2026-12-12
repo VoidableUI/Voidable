@@ -1245,7 +1245,7 @@ defmodule VoidableUI.Components.InteractiveFormTest do
       assert html =~ ~s(maxlength="500")
     end
 
-    test "has phx-hook and data-void-events for input, change, and submit with events" do
+    test "has phx-hook and data-void-events for input, change, submit, and select with events" do
       assigns = %{}
 
       html =
@@ -1254,7 +1254,7 @@ defmodule VoidableUI.Components.InteractiveFormTest do
         """)
 
       assert html =~ ~s(phx-hook="VoidEvent")
-      assert html =~ ~s(data-void-events="void-input,void-change,void-submit")
+      assert html =~ ~s(data-void-events="void-input,void-change,void-submit,void-select")
     end
 
     test "renders explicit parts and form attributes" do
@@ -1284,10 +1284,11 @@ defmodule VoidableUI.Components.InteractiveFormTest do
 
       html =
         rendered_to_string(~H"""
-        <VoidableUI.Components.compose_input disabled={true} />
+        <VoidableUI.Components.compose_input disabled={true} open={true} />
         """)
 
       assert html =~ "disabled"
+      assert html =~ "open"
     end
 
     test "boolean attrs omitted when false (default)" do

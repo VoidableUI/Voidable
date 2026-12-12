@@ -59,8 +59,8 @@ export const eventDetails = {
  * @type {Record<string, string[]>}
  */
 export const allowedParents = {
-  // Inside the list part of either picker (#52): a void-option written straight into the picker is the old form.
-  'void-option': ['void-combobox-content', 'void-multiselect-content'],
+  // Inside the list part of each picker/composer (#52): a void-option written straight into the host is the old form.
+  'void-option': ['void-combobox-content', 'void-multiselect-content', 'void-compose-input-suggestions'],
   'void-segmented-control-item': ['void-segmented-control'],
   // An item also sits inside a group (its parent part is the content, anywhere above it).
   'void-menu-item': ['void-menu-group'],
@@ -722,6 +722,20 @@ export const parts = {
         max: 1,
         children: 'any',
         description: 'Trailing action row holding author controls, including a <void-button type="submit"> or <button type="submit">.',
+      },
+      {
+        tag: 'void-compose-input-suggestions',
+        max: 1,
+        children: 'any',
+        description:
+          'Inline autocomplete option list (role="listbox") shown in the top layer anchored to the textarea caret while `open`; holds the `<void-option>`s or loading placeholder content.',
+        attributes: [
+          {
+            name: 'loading',
+            type: 'boolean',
+            description: 'Set by the author while suggestions are fetching; keeps Enter from sending the draft even before options arrive.',
+          },
+        ],
       },
     ],
   },
