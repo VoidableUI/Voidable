@@ -355,6 +355,30 @@
       "tag": "void-reaction-bar",
       "description": "Wrapping horizontal strip of void-reaction pills and an optional add-reaction popover trigger.",
       "attributes": []
+    },
+    {
+      "tag": "void-prose",
+      "description": "Container that styles plain rendered markdown HTML (headings, paragraphs, lists, task lists, quotes, inline code, wrapped code blocks, rules, tables, images) from design tokens without touching nested void-* components.",
+      "attributes": [
+        {
+          "name": "compact",
+          "type": "boolean",
+          "default": "",
+          "description": "tighter heading scale and vertical spacing for replies, comments, and cards"
+        },
+        {
+          "name": "width",
+          "type": "full",
+          "default": "default",
+          "description": "full removes the default --void-measure (34rem) line-length cap so prose fills its container"
+        },
+        {
+          "name": "preserve",
+          "type": "boolean",
+          "default": "",
+          "description": "render text as written (white-space: pre-wrap) in the body font rather than monospace"
+        }
+      ]
     }
   ]
 }

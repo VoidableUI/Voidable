@@ -126,6 +126,7 @@ export default defineConfig({
             { label: 'State', slug: 'patterns/state' },
             { label: 'Empty state', slug: 'patterns/empty-state' },
             { label: 'Toolbar', slug: 'patterns/toolbar' },
+            { label: 'Prose', slug: 'patterns/prose' },
             { label: 'UI over imagery', slug: 'patterns/ui-over-imagery' },
           ],
         },

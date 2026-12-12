@@ -1,0 +1,428 @@
+/* ── void-prose: rendered markdown and as-written text ──
+     <void-prose>
+       <h2>Release notes</h2>
+       <p>Short paragraph with <code>inline code</code> and a <a href="/docs">link</a>.</p>
+     </void-prose>
+   Styles plain HTML descendants using child combinators rooted at the host,
+   descending only through native prose containers (blockquote, details, lists,
+   tables) inside :where() so nested Voidable components keep their own look.
+   width="full" removes the default measure cap; compact tightens heading scale
+   and spacing; preserve renders text as written (pre-wrap) in the body font. */
+
+/* @tokens void-prose
+   --void-prose-width   Setting: maximum line length of prose (ignored with width="full"). Default var(--void-measure).
+   --void-prose-gap     Vertical space between blocks (compact overrides the fallback to --void-gap-tight).
+   --void-prose-border  Edge colour of blockquotes. */
+
+void-prose {
+  --_void-prose-gap: var(--void-prose-gap, var(--void-gap-inside));
+
+  display: block;
+  min-inline-size: 0;
+  max-inline-size: var(--void-prose-width, var(--void-measure));
+  font-family: var(--void-type-body-family);
+  font-size: var(--void-type-body-size);
+  line-height: var(--void-type-body-leading);
+  font-weight: var(--void-type-body-weight);
+  color: var(--void-type-body-color);
+  overflow-wrap: anywhere;
+}
+
+void-prose[width="full"] {
+  max-inline-size: none;
+}
+
+void-prose[compact] {
+  --_void-prose-gap: var(--void-prose-gap, var(--void-gap-tight));
+}
+
+void-prose[preserve] {
+  white-space: pre-wrap;
+}
+
+/* Remove default browser margins on prose blocks so first/last children sit flush. */
+:where(
+  void-prose,
+  void-prose > :where(blockquote, details),
+  void-prose > :where(blockquote, details) > :where(blockquote, details),
+  void-prose > :where(ul, ol) > li,
+  void-prose > :where(ul, ol) > li > :where(ul, ol) > li,
+  void-prose > :where(ul, ol) > li > :where(ul, ol) > li > :where(ul, ol) > li,
+  void-prose > :where(blockquote, details) > :where(ul, ol) > li,
+  void-prose > :where(ul, ol) > li > blockquote
+) > :where(h1, h2, h3, h4, h5, h6, p, ul, ol, blockquote, pre, hr, table, figure, details) {
+  margin: 0;
+}
+
+/* Vertical rhythm between adjacent prose siblings. */
+:where(
+  void-prose,
+  void-prose > :where(blockquote, details),
+  void-prose > :where(blockquote, details) > :where(blockquote, details),
+  void-prose > :where(ul, ol) > li,
+  void-prose > :where(ul, ol) > li > :where(ul, ol) > li,
+  void-prose > :where(ul, ol) > li > :where(ul, ol) > li > :where(ul, ol) > li,
+  void-prose > :where(blockquote, details) > :where(ul, ol) > li,
+  void-prose > :where(ul, ol) > li > blockquote
+) > :where(* + *) {
+  margin-block-start: var(--_void-prose-gap);
+}
+
+/* Headings */
+:where(
+  void-prose,
+  void-prose > :where(blockquote, details),
+  void-prose > :where(ul, ol) > li
+) > :where(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--void-type-heading-family);
+  font-weight: var(--void-type-heading-weight);
+  color: var(--void-type-heading-color);
+  line-height: var(--void-type-heading-leading);
+  letter-spacing: var(--void-type-heading-tracking);
+}
+
+:where(
+  void-prose,
+  void-prose > :where(blockquote, details),
+  void-prose > :where(ul, ol) > li
+) > :where(:not(:first-child):is(h1, h2)) {
+  margin-block-start: calc(var(--_void-prose-gap) * 1.5);
+}
+
+:where(
+  void-prose,
+  void-prose > :where(blockquote, details),
+  void-prose > :where(ul, ol) > li
+) > :where(:not(:first-child):is(h3, h4, h5, h6)) {
+  margin-block-start: calc(var(--_void-prose-gap) * 1.25);
+}
+
+:where(void-prose, void-prose > :where(blockquote, details), void-prose > :where(ul, ol) > li) > :where(h1) {
+  font-family: var(--void-type-title-family);
+  font-size: var(--void-type-title-size);
+  line-height: var(--void-type-title-leading);
+  font-weight: var(--void-type-title-weight);
+  letter-spacing: var(--void-type-title-tracking);
+}
+
+:where(void-prose, void-prose > :where(blockquote, details), void-prose > :where(ul, ol) > li) > :where(h2) {
+  font-size: var(--void-text-xl);
+}
+
+:where(void-prose, void-prose > :where(blockquote, details), void-prose > :where(ul, ol) > li) > :where(h3) {
+  font-size: var(--void-type-heading-size);
+}
+
+:where(void-prose, void-prose > :where(blockquote, details), void-prose > :where(ul, ol) > li) > :where(h4) {
+  font-size: var(--void-type-body-size);
+}
+
+:where(void-prose, void-prose > :where(blockquote, details), void-prose > :where(ul, ol) > li) > :where(h5, h6) {
+  font-size: var(--void-text-sm);
+  color: var(--void-color-text-secondary);
+}
+
+/* Compact heading scale for replies, comments, and cards. */
+:where(void-prose[compact], void-prose[compact] > :where(blockquote, details), void-prose[compact] > :where(ul, ol) > li) > :where(h1) {
+  font-size: 1.25em;
+  line-height: var(--void-type-heading-leading);
+}
+
+:where(void-prose[compact], void-prose[compact] > :where(blockquote, details), void-prose[compact] > :where(ul, ol) > li) > :where(h2) {
+  font-size: 1.15em;
+}
+
+:where(void-prose[compact], void-prose[compact] > :where(blockquote, details), void-prose[compact] > :where(ul, ol) > li) > :where(h3) {
+  font-size: 1.05em;
+}
+
+:where(void-prose[compact], void-prose[compact] > :where(blockquote, details), void-prose[compact] > :where(ul, ol) > li) > :where(h4, h5, h6) {
+  font-size: 1em;
+}
+
+/* Strong emphasis & strikethrough */
+:where(
+  void-prose,
+  void-prose > :where(h1, h2, h3, h4, h5, h6, p, blockquote, summary, figcaption),
+  void-prose > :where(blockquote, details) > :where(h1, h2, h3, h4, h5, h6, p, blockquote, summary),
+  void-prose > :where(ul, ol) > li,
+  void-prose > :where(ul, ol) > li > :where(p, blockquote),
+  void-prose > :where(ul, ol) > li > :where(ul, ol) > li,
+  void-prose > :where(ul, ol) > li > :where(ul, ol) > li > :where(p),
+  void-prose > :where(blockquote, details) > :where(ul, ol) > li,
+  void-prose > :where(blockquote, details) > :where(ul, ol) > li > :where(p),
+  void-prose > table > :where(thead, tbody, tfoot) > tr > :where(th, td),
+  void-prose > table > tr > :where(th, td)
+) > :where(strong, b) {
+  font-weight: var(--void-weight-semibold);
+}
+
+/* Links */
+:where(
+  void-prose,
+  void-prose > :where(h1, h2, h3, h4, h5, h6, p, blockquote, summary, figcaption),
+  void-prose > :where(h1, h2, h3, h4, h5, h6, p, summary, figcaption) > :where(strong, em, del, s, mark),
+  void-prose > :where(blockquote, details) > :where(h1, h2, h3, h4, h5, h6, p, blockquote, summary),
+  void-prose > :where(blockquote, details) > :where(p) > :where(strong, em, del, s, mark),
+  void-prose > :where(ul, ol) > li,
+  void-prose > :where(ul, ol) > li > :where(p, strong, em, del, s, mark),
+  void-prose > :where(ul, ol) > li > :where(ul, ol) > li,
+  void-prose > :where(ul, ol) > li > :where(ul, ol) > li > :where(p, strong, em, del, s, mark),
+  void-prose > :where(ul, ol) > li > :where(ul, ol) > li > :where(ul, ol) > li,
+  void-prose > :where(blockquote, details) > :where(ul, ol) > li,
+  void-prose > :where(blockquote, details) > :where(ul, ol) > li > :where(p, strong, em, del, s, mark),
+  void-prose > table > :where(thead, tbody, tfoot) > tr > :where(th, td),
+  void-prose > table > :where(thead, tbody, tfoot) > tr > :where(th, td) > :where(strong, em, del, s, mark),
+  void-prose > table > tr > :where(th, td)
+) > :where(a) {
+  color: var(--void-color-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+:where(
+  void-prose,
+  void-prose > :where(h1, h2, h3, h4, h5, h6, p, blockquote, summary, figcaption),
+  void-prose > :where(blockquote, details) > :where(h1, h2, h3, h4, h5, h6, p, blockquote, summary),
+  void-prose > :where(ul, ol) > li,
+  void-prose > :where(ul, ol) > li > :where(p),
+  void-prose > :where(ul, ol) > li > :where(ul, ol) > li,
+  void-prose > :where(blockquote, details) > :where(ul, ol) > li,
+  void-prose > table > :where(thead, tbody, tfoot) > tr > :where(th, td)
+) > :where(a:hover) {
+  color: var(--void-color-accent-hover);
+}
+
+:where(
+  void-prose,
+  void-prose > :where(h1, h2, h3, h4, h5, h6, p, blockquote, summary, figcaption),
+  void-prose > :where(blockquote, details) > :where(h1, h2, h3, h4, h5, h6, p, blockquote, summary),
+  void-prose > :where(ul, ol) > li,
+  void-prose > :where(ul, ol) > li > :where(p),
+  void-prose > :where(ul, ol) > li > :where(ul, ol) > li,
+  void-prose > :where(blockquote, details) > :where(ul, ol) > li,
+  void-prose > table > :where(thead, tbody, tfoot) > tr > :where(th, td)
+) > :where(a:focus-visible) {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: var(--void-focus-ring-offset);
+  border-radius: var(--void-radius-xs);
+}
+
+/* Lists & task lists */
+:where(
+  void-prose,
+  void-prose > :where(blockquote, details),
+  void-prose > :where(ul, ol) > li,
+  void-prose > :where(ul, ol) > li > :where(ul, ol) > li,
+  void-prose > :where(blockquote, details) > :where(ul, ol) > li
+) > :where(ul, ol) {
+  padding-inline-start: 1.5em;
+}
+
+:where(
+  void-prose,
+  void-prose > :where(blockquote, details),
+  void-prose > :where(ul, ol) > li,
+  void-prose > :where(ul, ol) > li > :where(ul, ol) > li,
+  void-prose > :where(blockquote, details) > :where(ul, ol) > li
+) > :where(ul) {
+  list-style: disc;
+}
+
+:where(
+  void-prose,
+  void-prose > :where(blockquote, details),
+  void-prose > :where(ul, ol) > li,
+  void-prose > :where(ul, ol) > li > :where(ul, ol) > li,
+  void-prose > :where(blockquote, details) > :where(ul, ol) > li
+) > :where(ol) {
+  list-style: decimal;
+}
+
+:where(
+  void-prose > :where(ul, ol),
+  void-prose > :where(blockquote, details) > :where(ul, ol),
+  void-prose > :where(ul, ol) > li > :where(ul, ol),
+  void-prose > :where(ul, ol) > li > :where(ul, ol) > li > :where(ul, ol)
+) > :where(li + li) {
+  margin-block-start: var(--void-space-1);
+}
+
+/* Nested lists sit tighter to their parent item than top-level blocks. */
+:where(
+  void-prose > :where(ul, ol) > li,
+  void-prose > :where(ul, ol) > li > :where(ul, ol) > li,
+  void-prose > :where(blockquote, details) > :where(ul, ol) > li
+) > :where(ul, ol) {
+  margin-block-start: var(--void-space-1);
+}
+
+/* Task lists: work whether checkboxes arrive disabled or interactive. */
+:where(
+  void-prose > ul,
+  void-prose > :where(blockquote, details) > ul,
+  void-prose > :where(ul, ol) > li > ul,
+  void-prose > :where(ul, ol) > li > :where(ul, ol) > li > ul
+):has(> li > input[type="checkbox"]) {
+  list-style: none;
+  padding-inline-start: 0;
+}
+
+:where(
+  void-prose > ul > li,
+  void-prose > :where(blockquote, details) > ul > li,
+  void-prose > :where(ul, ol) > li > ul > li,
+  void-prose > :where(ul, ol) > li > :where(ul, ol) > li > ul > li
+) > :where(input[type="checkbox"]) {
+  margin: 0;
+  margin-inline-end: var(--void-space-2);
+  accent-color: var(--void-color-accent);
+  vertical-align: middle;
+}
+
+/* Blockquotes */
+:where(
+  void-prose,
+  void-prose > :where(blockquote, details),
+  void-prose > :where(ul, ol) > li
+) > :where(blockquote) {
+  padding-inline-start: var(--void-space-4);
+  border-inline-start: 2px solid var(--void-prose-border, var(--void-color-border-strong));
+  color: var(--void-color-text-secondary);
+}
+
+/* Inline code (never touches <pre> > <code>) */
+:where(
+  void-prose,
+  void-prose > :where(h1, h2, h3, h4, h5, h6, p, blockquote, summary, figcaption),
+  void-prose > :where(h1, h2, h3, h4, h5, h6, p, summary, figcaption) > :where(a, strong, em, del, s, mark),
+  void-prose > :where(blockquote, details) > :where(h1, h2, h3, h4, h5, h6, p, blockquote, summary),
+  void-prose > :where(blockquote, details) > :where(p) > :where(a, strong, em, del, s, mark),
+  void-prose > :where(ul, ol) > li,
+  void-prose > :where(ul, ol) > li > :where(p, a, strong, em, del, s, mark),
+  void-prose > :where(ul, ol) > li > :where(ul, ol) > li,
+  void-prose > :where(ul, ol) > li > :where(ul, ol) > li > :where(p, a, strong, em, del, s, mark),
+  void-prose > :where(ul, ol) > li > :where(ul, ol) > li > :where(ul, ol) > li,
+  void-prose > :where(blockquote, details) > :where(ul, ol) > li,
+  void-prose > :where(blockquote, details) > :where(ul, ol) > li > :where(p, a, strong, em, del, s, mark),
+  void-prose > table > :where(thead, tbody, tfoot) > tr > :where(th, td),
+  void-prose > table > :where(thead, tbody, tfoot) > tr > :where(th, td) > :where(a, strong, em, del, s, mark),
+  void-prose > table > tr > :where(th, td)
+) > :where(code) {
+  padding: 0.1em 0.35em;
+  border: 1px solid var(--void-color-border);
+  border-radius: var(--void-radius-sm);
+  background: var(--void-color-surface);
+  font-family: var(--void-type-code-family);
+  font-size: 0.875em;
+  font-weight: var(--void-type-code-weight);
+  font-variant-numeric: var(--void-type-code-numeric);
+}
+
+/* Code blocks: match void-code's surface/border/radius, wrapped by default so CSS
+   never creates a non-focusable scroller (use <void-code> for horizontal scrolling). */
+:where(
+  void-prose,
+  void-prose > :where(blockquote, details),
+  void-prose > :where(blockquote, details) > :where(blockquote, details),
+  void-prose > :where(ul, ol) > li,
+  void-prose > :where(ul, ol) > li > :where(ul, ol) > li,
+  void-prose > :where(blockquote, details) > :where(ul, ol) > li
+) > :where(pre) {
+  padding: calc(var(--void-space-4) * 0.75) var(--void-space-4);
+  border: var(--void-container-border-width) solid var(--void-container-border);
+  border-radius: var(--void-container-radius);
+  background: var(--void-container-surface);
+  color: var(--void-type-code-color);
+  font-family: var(--void-type-code-family);
+  font-size: var(--void-type-code-size);
+  font-weight: var(--void-type-code-weight);
+  font-variant-numeric: var(--void-type-code-numeric);
+  line-height: var(--void-leading-normal);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+  direction: ltr;
+  text-align: left;
+}
+
+:where(
+  void-prose,
+  void-prose > :where(blockquote, details),
+  void-prose > :where(blockquote, details) > :where(blockquote, details),
+  void-prose > :where(ul, ol) > li,
+  void-prose > :where(ul, ol) > li > :where(ul, ol) > li,
+  void-prose > :where(blockquote, details) > :where(ul, ol) > li
+) > :where(pre) > :where(code) {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font: inherit;
+}
+
+/* Horizontal rules */
+:where(
+  void-prose,
+  void-prose > :where(blockquote, details),
+  void-prose > :where(ul, ol) > li
+) > :where(hr) {
+  border: 0;
+  border-block-start: var(--void-rule-between);
+}
+
+/* Plain markdown tables */
+:where(void-prose, void-prose > :where(blockquote, details)) > :where(table) {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--void-text-sm);
+}
+
+:where(void-prose, void-prose > :where(blockquote, details)) > :where(table) > :where(thead, tbody, tfoot) > tr > :where(th),
+:where(void-prose, void-prose > :where(blockquote, details)) > :where(table) > tr > :where(th) {
+  padding: var(--void-space-2) var(--void-space-3);
+  border-block-end: var(--void-rule-head);
+  text-align: start;
+  font-family: var(--void-type-label-family);
+  font-size: var(--void-type-label-size);
+  line-height: var(--void-type-label-leading);
+  font-weight: var(--void-type-label-weight);
+  letter-spacing: var(--void-type-label-tracking);
+  text-transform: var(--void-type-label-case);
+  color: var(--void-type-label-color);
+}
+
+:where(void-prose, void-prose > :where(blockquote, details)) > :where(table) > :where(thead, tbody, tfoot) > tr > :where(td),
+:where(void-prose, void-prose > :where(blockquote, details)) > :where(table) > tr > :where(td) {
+  padding: var(--void-space-2) var(--void-space-3);
+  border-block-end: var(--void-rule-between);
+  vertical-align: top;
+}
+
+:where(void-prose, void-prose > :where(blockquote, details)) > :where(table) > :where(thead, tbody, tfoot) > tr > :where(th, td):first-child,
+:where(void-prose, void-prose > :where(blockquote, details)) > :where(table) > tr > :where(th, td):first-child {
+  padding-inline-start: 0;
+}
+
+:where(void-prose, void-prose > :where(blockquote, details)) > :where(table) > :where(thead, tbody, tfoot) > tr > :where(th, td):last-child,
+:where(void-prose, void-prose > :where(blockquote, details)) > :where(table) > tr > :where(th, td):last-child {
+  padding-inline-end: 0;
+}
+
+/* Images */
+:where(
+  void-prose,
+  void-prose > :where(p, a, figure),
+  void-prose > :where(blockquote, details) > :where(p, a),
+  void-prose > :where(ul, ol) > li,
+  void-prose > :where(ul, ol) > li > :where(p, a)
+) > :where(img) {
+  max-inline-size: 100%;
+  block-size: auto;
+  border-radius: var(--void-radius-sm);
+}
+
+:where(void-prose, void-prose > figure) > :where(img) {
+  display: block;
+}

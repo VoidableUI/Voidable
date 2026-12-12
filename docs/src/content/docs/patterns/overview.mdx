@@ -49,6 +49,7 @@ Patterns come with `@voidable/theme`. If you import the theme piece by piece, th
 | [Card grid](/patterns/card-grid/) | `void-card-grid` (with `void-card` as a link or a button) | Cards in as many columns as fit, and a whole card as one link or button |
 | [Labels](/patterns/labels/) | `data-void-type="label"` | The small quiet name of a thing |
 | [Figure](/patterns/figure/) | `void-figures`, `void-figure`, `void-delta` | One number that matters, with its unit and caption |
+| [Prose](/patterns/prose/) | `void-prose` | Rendered markdown HTML and whitespace-preserved plain text |
 | [Description list](/patterns/description-list/) | `void-description-list`, `void-rows`, `void-row` | Labels and their values; one thing per line |
 | [State](/patterns/state/) | `void-state` | A state as a dot and a word |
 | [Empty state](/patterns/empty-state/) | `void-empty` | Nothing here yet, and what to do about it |
@@ -83,6 +84,7 @@ declare module 'react' {
       'void-figures': Pattern; 'void-figure': Pattern; 'void-delta': Pattern; 'void-state': Pattern;
       'void-description-list': Pattern; 'void-rows': Pattern; 'void-row': Pattern; 'void-row-text': Pattern;
       'void-toolbar': Pattern; 'void-empty': Pattern;
+      'void-prose': Pattern;
       'void-media': Pattern; 'void-media-content': Pattern; 'void-glass': Pattern;
     }
   }

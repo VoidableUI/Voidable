@@ -1,0 +1,87 @@
+---
+title: Prose
+description: void-prose styles plain rendered markdown HTML from design tokens without leaking into nested Voidable components; preserve renders plain text as written.
+---
+
+import Tokens from '../../../components/api/Tokens.astro';
+import Example from '../../../components/Example.astro';
+
+Applications often render Markdown into plain HTML (messages, issue bodies, release notes, briefs). Voidable's type roles target single elements (`<span data-void-type="label">`), so `<void-prose>` fills the container gap: wrap rendered HTML in `<void-prose>` to style headings, paragraphs, links, lists, task lists, blockquotes, inline code, wrapped code blocks, horizontal rules, plain tables, and images from design tokens.
+
+export const prose = `
+<void-prose>
+  <h2>Carrier handover complete</h2>
+  <p>Station switched to backup link with <code>--retry</code> enabled. See the <a href="/guides/forms/">forms guide</a> for details.</p>
+  <blockquote><p>Verify telemetry lock before resuming scheduled passes.</p></blockquote>
+  <ul>
+    <li>Confirm uplink lock</li>
+    <li>Review pass log</li>
+  </ul>
+  <ul>
+    <li><input type="checkbox" checked disabled /> Telemetry verified</li>
+    <li><input type="checkbox" disabled /> Handoff note signed</li>
+  </ul>
+  <pre><code>void-prose[width="full"] { max-inline-size: none; }</code></pre>
+  <table>
+    <thead>
+      <tr><th>Band</th><th>State</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>X band</td><td>Locked</td></tr>
+      <tr><td>S band</td><td>Standby</td></tr>
+    </tbody>
+  </table>
+</void-prose>`;
+
+export const proseJsx = `
+<void-prose>
+  <div dangerouslySetInnerHTML={{ __html: sanitizedMarkdownHtml }} />
+</void-prose>`;
+
+<Example html={prose} jsx={proseJsx} />
+
+Always sanitize untrusted Markdown or HTML in your application before rendering it inside `<void-prose>`. Task-list checkboxes inside `<ul><li><input type="checkbox" /></li></ul>` are styled cleanly whether they arrive `disabled` or interactive.
+
+## Compact replies and full width
+
+Add `compact` for replies, comments, and cards: headings scale down cleanly relative to body size (`1.25em` down to `1em`) and spacing tightens to `--void-gap-tight`.
+
+By default `<void-prose>` caps its line length at `--void-measure` (`34rem`) for comfortable reading; nested `<pre>` blocks and plain `<table>` elements share that `34rem` cap unless you opt out with `width="full"`.
+
+export const compact = `
+<void-prose compact width="full">
+  <h3>Short reply</h3>
+  <p>Compact spacing keeps multi-block comments dense without shrinking body legibility.</p>
+  <pre><code>Status: nominal across all active nodes</code></pre>
+</void-prose>`;
+
+<Example html={compact} />
+
+## Wide code and tables
+
+Because CSS alone cannot add a keyboard-focusable horizontal scroller, `<pre>` blocks inside `<void-prose>` wrap long lines (`pre-wrap`) by default so text is never clipped or unreachable by keyboard. When rendered output needs horizontal scrolling, copy buttons, line numbers, or table sorting and responsive stacking, emit [`<void-code>`](/components/code/) or [`<void-table>`](/components/table/) instead of plain `<pre>` and `<table>`.
+
+Selectors use `:where()` child chains rooted at `<void-prose>` and only descend through native prose containers (`blockquote`, `details`, lists, and tables), so Voidable components placed inside `<void-prose>` (such as `<void-card>`, `<void-code>`, `<void-table>`, or `<void-button>`) keep their own styles untouched.
+
+## Text as written
+
+Add `preserve` when you need whitespace and line breaks preserved (`white-space: pre-wrap`) in the readable body font rather than monospace (for example log notes or pre-formatted alert text). Long unbreakable tokens such as URLs wrap safely without overflowing the container.
+
+export const preserve = `
+<void-prose preserve>Status: degraded
+Endpoint: https://example.invalid/very/long/status/endpoint/path/without/spaces
+Action: verify downstream queue</void-prose>`;
+
+<Example html={preserve} />
+
+## Reference
+
+| Element | Attribute | Values |
+|---|---|---|
+| `void-prose` | `compact` | boolean: tighter heading scale and `--void-gap-tight` spacing between blocks |
+| | `width` | `default` (`--void-prose-width`, `34rem` cap), or `full` to fill the container |
+| | `preserve` | boolean: preserve newlines and spaces (`white-space: pre-wrap`) in the body font |
+
+## Tokens
+
+<Tokens component="prose" />
