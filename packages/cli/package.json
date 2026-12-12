@@ -1,0 +1,46 @@
+{
+  "name": "@voidable/cli",
+  "version": "0.0.0",
+  "description": "Zero-install npm wrapper for the Voidable UI CLI binary",
+  "keywords": ["voidable", "cli", "web-components", "custom-elements", "mcp", "void-ui"],
+  "homepage": "https://voidable.dev",
+  "bugs": {
+    "url": "https://github.com/VoidableUI/Voidable/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "license": "MIT",
+  "bin": {
+    "voidable": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./llms.txt": "./llms.txt"
+  },
+  "files": ["dist", "llms.txt", "README.md"],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node -e \"import('node:fs').then(fs => fs.chmodSync('dist/cli.js', 0o755))\"",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^25.6.0",
+    "@vitest/coverage-v8": "4.1.5",
+    "typescript": "^6.0.0",
+    "vitest": "^4.1.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/VoidableUI/Voidable.git",
+    "directory": "packages/cli"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

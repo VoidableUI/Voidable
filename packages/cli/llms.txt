@@ -1,0 +1,8 @@
+# @voidable/cli
+
+> Thin zero-install npm/npx wrapper for the Voidable UI `voidable` CLI binary (`ref`, `check`, `gen`, `mcp`, `install`, `skill`).
+
+- Full element reference: see `@voidable/ui/reference.md`
+- Usage: `npx @voidable/cli <command> [args...]`
+- Exports (`@voidable/cli`): `ensureBinary`, `runCli`, `resolveTarget`, `parseChecksums`, `defaultCacheDir`, `resolvePackageVersion`
+- Env overrides: `VOIDABLE_BIN`, `VOIDABLE_CACHE_DIR`, `VOIDABLE_VERSION`, `VOIDABLE_RELEASE_BASE_URL`
