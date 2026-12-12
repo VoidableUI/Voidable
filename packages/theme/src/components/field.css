@@ -48,3 +48,29 @@ void-field[error]:not([error=""]) textarea:focus,
 void-field[error]:not([error=""]) select:focus {
   box-shadow: 0 0 0 1px var(--void-color-error);
 }
+
+/* The controls that draw their box on the host or on a wrapper around the
+   native input take the error border too, not only a bare input. */
+void-field[error]:not([error=""]) :is(
+  void-number-input,
+  void-action-input,
+  .void-multiselect-trigger,
+  .void-tags-input,
+  .void-color-picker-field,
+  .void-compose-input-wrapper,
+  .void-file-upload-dropzone
+) {
+  border-color: var(--void-color-error);
+}
+
+void-field[error]:not([error=""]) :is(
+  void-number-input,
+  void-action-input,
+  .void-multiselect-trigger,
+  .void-tags-input,
+  .void-color-picker-field,
+  .void-compose-input-wrapper
+):focus-within {
+  border-color: var(--void-color-error);
+  box-shadow: 0 0 0 1px var(--void-color-error);
+}

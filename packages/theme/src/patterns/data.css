@@ -149,14 +149,16 @@ void-state {
   --_void-tone: var(--void-color-text-disabled);
 
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
+  max-width: 100%;
   gap: var(--void-gap-tight);
-  white-space: nowrap;
 }
 
 void-state::before {
   content: "";
   flex: none;
+  /* Centred on the first line of a state that wraps. */
+  margin-block-start: calc((1lh - 0.5rem) / 2);
   width: 0.5rem;
   height: 0.5rem;
   border-radius: var(--void-radius-full);
@@ -187,6 +189,7 @@ void-state[size="lg"] {
 void-state[size="lg"]::before {
   width: 0.625rem;
   height: 0.625rem;
+  margin-block-start: calc((1lh - 0.625rem) / 2);
 }
 
 void-state[pulse]::before {

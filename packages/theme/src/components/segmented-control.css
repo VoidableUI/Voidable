@@ -5,15 +5,13 @@ void-segmented-control {
 
   display: inline-flex;
   align-items: center;
-  /* Never wider than what holds it: with more segments than fit, the
-     control scrolls sideways inside its own border instead of pushing the
-     page wider than the screen. */
+  /* Never wider than what holds it: with more segments than fit on a line,
+     they wrap onto more rows (the selected segment is a filled segment, so
+     the indicator is right on any row), and a label longer than a row wraps
+     inside its own segment. Nothing is clipped or scrolled. */
+  flex-wrap: wrap;
   box-sizing: border-box;
   max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: inline proximity;
   /* Border plus padding plus item equals the shared control height. */
   padding: 2px;
   background: var(--void-color-surface);
@@ -22,21 +20,18 @@ void-segmented-control {
   gap: 2px;
 }
 
-void-segmented-control::-webkit-scrollbar {
-  display: none;
-}
-
 void-segmented-control-item {
   display: inline-grid;
   place-content: center;
-  flex: none;
-  scroll-snap-align: center;
+  flex: 0 1 auto;
+  min-width: 0;
   min-height: calc(var(--_void-segment-height) - 6px);
-  padding: 0 var(--_void-segment-padding);
+  padding: 2px var(--_void-segment-padding);
+  text-align: center;
+  overflow-wrap: anywhere;
   border-radius: max(0px, calc(var(--void-control-radius) - 2px));
   font-family: var(--void-font-sans);
   font-size: var(--_void-segment-text);
-  white-space: nowrap;
   color: var(--void-color-text-secondary);
   cursor: pointer;
   user-select: none;

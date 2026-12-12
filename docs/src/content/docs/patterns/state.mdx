@@ -141,6 +141,8 @@ export const largeJsx = `
 
 When the state changes while the page is open, put the `void-state` in a live region (`<span role="status">`) so the change is announced.
 
+A state longer than its line wraps, and the dot stays level with the first line.
+
 ## Why this form
 
 A state is CSS only. The dot is drawn by the theme (`::before`), so the markup is one element and one word, which is all the server needs to render. The existing `void-status-dot` component draws a dot with no text and stays for the few places a dot stands alone next to text that already says the state.

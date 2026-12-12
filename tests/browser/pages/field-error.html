@@ -1,0 +1,18 @@
+<!-- Every field control in a void-field with an error shows the error border
+     (#152). Specs: field-error.spec.ts. -->
+<main style="padding: 1rem; width: 24rem; display: grid; gap: 1rem">
+  <void-field label="Input" error="Wrong"><void-input id="input" value="a"></void-input></void-field>
+  <void-field label="Number" error="Wrong"><void-number-input id="number" value="1"></void-number-input></void-field>
+  <void-field label="Action" error="Wrong"><void-action-input id="action" value="a"></void-action-input></void-field>
+  <void-field label="Select" error="Wrong"><void-select id="select" value="a"><select><option value="a">A</option></select></void-select></void-field>
+  <void-field label="Combobox" error="Wrong"><void-combobox id="combobox"><void-combobox-content><void-option value="a">A</void-option></void-combobox-content></void-combobox></void-field>
+  <void-field label="Multiselect" error="Wrong"><void-multiselect id="multiselect"><void-multiselect-content><void-option value="a">A</void-option></void-multiselect-content></void-multiselect></void-field>
+  <void-field label="Textarea" error="Wrong"><void-textarea id="textarea"></void-textarea></void-field>
+  <void-field label="Date" error="Wrong"><void-date-picker id="date"></void-date-picker></void-field>
+  <void-field label="Tags" error="Wrong"><void-tags-input id="tags"></void-tags-input></void-field>
+  <void-field label="Pin" error="Wrong"><void-pin-input id="pin" length="4"></void-pin-input></void-field>
+  <void-field label="Colour" error="Wrong"><void-color-picker id="color" value="#3366ff"></void-color-picker></void-field>
+  <void-field label="Compose" error="Wrong"><void-compose-input id="compose"></void-compose-input></void-field>
+  <void-field label="Files" error="Wrong"><void-file-upload id="files"></void-file-upload></void-field>
+  <void-field label="Fine"><void-number-input id="fine" value="1"></void-number-input></void-field>
+</main>
