@@ -1,0 +1,70 @@
+import type { ComponentNode } from '@a2ui/web_core';
+import type { TemplateResult } from 'lit';
+import type { A2uiMessageKey } from './messages.js';
+
+export type A2uiMarkdownResult = Node | DocumentFragment | TemplateResult;
+
+export type A2uiMarkdownRenderer = (
+  text: string,
+  node: ComponentNode,
+) => A2uiMarkdownResult;
+
+export type A2uiIconSpec = string | { d: string } | TemplateResult;
+
+export interface VoidA2uiActionDetail {
+  /** A2UI action name invoked by the user interaction. */
+  name: string;
+  /** Surface ID where the action originated. */
+  surfaceId: string;
+  /** A2UI component ID that dispatched the action. */
+  sourceComponentId: string;
+  /** ISO-8601 timestamp recorded by `@a2ui/web_core`. */
+  timestamp: string;
+  /** Resolved action context arguments from the payload/data model. */
+  context: Record<string, unknown>;
+  /** Catalog ID if declared explicitly on the action. */
+  catalogId?: string;
+  /** Current surface data model snapshot formatted for the active protocol version. */
+  dataModel?: Record<string, unknown>;
+}
+
+export interface VoidA2uiErrorDetail {
+  /** Machine-readable error code (`INVALID_PAYLOAD`, `BLOCKED_URL`, `INVALID_SVG_PATH`, `MAX_DEPTH_EXCEEDED`, `MAX_NODES_EXCEEDED`, `PASSWORD_FIELD_DISABLED`, `UNSAFE_MARKDOWN_RESULT`, or `@a2ui/web_core` code). */
+  code: string;
+  /** Human-readable description of the problem. */
+  message: string;
+  /** Surface ID associated with the error, when known. */
+  surfaceId?: string;
+  /** Component ID associated with the error, when known. */
+  componentId?: string;
+  /** Optional diagnostic details. */
+  details?: Record<string, unknown>;
+}
+
+export interface A2uiRenderContext {
+  readonly surfaceId: string;
+  readonly renderNode: (node: ComponentNode | undefined, depth?: number) => unknown;
+  readonly isModalOpen: (nodeId: string) => boolean;
+  readonly setModalOpen: (nodeId: string, open: boolean) => void;
+  readonly reportError: (detail: VoidA2uiErrorDetail) => void;
+  readonly msg: (key: A2uiMessageKey) => string;
+  readonly allowPasswordFields: boolean;
+  readonly maxDepth: number;
+  readonly maxNodes: number;
+  readonly maxSvgPathLength: number;
+  readonly icons?: Record<string, A2uiIconSpec>;
+  readonly markdownRenderer?: A2uiMarkdownRenderer;
+}
+
+export type A2uiComponentRenderer = (
+  node: ComponentNode,
+  ctx: A2uiRenderContext,
+  depth: number,
+) => unknown;
+
+export type A2uiRendererMap = Record<string, A2uiComponentRenderer>;
+
+export const VOID_A2UI_CATALOG_IDS = {
+  v1_0: 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json',
+  v0_9: 'https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json',
+} as const;
