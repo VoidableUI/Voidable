@@ -151,4 +151,5 @@ registerMessages('ar', {
   'emojiPicker.cat.symbols': 'رموز',
   'emojiPicker.cat.objects': 'أدوات',
   'emojiPicker.cat.nature': 'طبيعة',
+  'splitter.handle': 'تغيير حجم الألواح',
 });

@@ -739,6 +739,34 @@ export const parts = {
       },
     ],
   },
+  'void-splitter': {
+    children: 'parts',
+    ordered: false,
+    skeleton:
+      '<void-splitter><void-splitter-item size="35">Navigation</void-splitter-item><void-splitter-separator></void-splitter-separator><void-splitter-item>Content</void-splitter-item></void-splitter>',
+    parts: [
+      {
+        tag: 'void-splitter-item',
+        required: true,
+        children: 'any',
+        description: 'One resizable pane inside the splitter.',
+        attributes: [
+          { name: 'size', type: 'number', description: 'Initial pane percentage (`0` to `100`). Unspecified panes divide the remainder.' },
+          { name: 'min', type: 'number', description: 'Minimum pane percentage (`0` to `100`, default `0`).' },
+          { name: 'max', type: 'number', description: 'Maximum pane percentage (`min` to `100`, default `100`).' },
+          { name: 'collapsible', type: 'boolean', description: 'Allow collapsing this pane to `collapsed-size` on Enter or drag past half its `min`.' },
+          { name: 'collapsed', type: 'boolean', description: 'Set on the pane while collapsed (can also start collapsed in initial markup).' },
+          { name: 'collapsed-size', type: 'number', description: 'Percentage size when collapsed (default `0`).' },
+        ],
+      },
+      {
+        tag: 'void-splitter-separator',
+        required: true,
+        children: 'any',
+        description: 'Draggable and keyboard-focusable divider handle (`role="separator"`) placed between adjacent `<void-splitter-item>` panes.',
+      },
+    ],
+  },
 };
 
 /**

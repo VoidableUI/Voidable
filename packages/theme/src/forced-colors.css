@@ -15,6 +15,7 @@
   void-textarea textarea,
   void-select select,
   void-segmented-control,
+  void-splitter-separator,
   void-button,
   .void-combobox-input,
   .void-pin-cell,
@@ -89,7 +90,10 @@
 
   void-segmented-control-item[aria-checked="true"],
   .void-calendar-day.selected,
-  void-compose-input-suggestions > void-option[active] {
+  void-compose-input-suggestions > void-option[active],
+  void-splitter-separator:hover,
+  void-splitter-separator[dragging],
+  void-splitter-separator:focus-visible {
     background: Highlight;
     color: HighlightText;
   }

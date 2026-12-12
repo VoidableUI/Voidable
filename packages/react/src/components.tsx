@@ -61,6 +61,7 @@ import type {
   VoidToggle,
   VoidSegmentedControl,
   VoidSegmentedControlItem,
+  VoidSplitter,
   VoidStat,
   VoidIndicator,
   VoidMenu,
@@ -326,7 +327,7 @@ export const KEYED_TAGS = [
   'void-checkbox', 'void-collapsible', 'void-combobox', 'void-compose-input', 'void-date-picker', 'void-dialog',
   'void-drawer', 'void-dropdown-menu', 'void-dropdown-menu-item', 'void-editable', 'void-emoji-picker', 'void-file-upload', 'void-hamburger',
   'void-hover-card', 'void-menu', 'void-menu-item', 'void-multiselect', 'void-nav-menu', 'void-number-input',
-  'void-pin-input', 'void-popover', 'void-radio', 'void-reaction', 'void-segmented-control', 'void-segmented-control-item', 'void-switch',
+  'void-pin-input', 'void-popover', 'void-radio', 'void-reaction', 'void-segmented-control', 'void-segmented-control-item', 'void-splitter', 'void-switch',
   'void-table', 'void-tabs', 'void-tags-input', 'void-toggle', 'void-toggle-group', 'void-tooltip',
 ] as const;
 for (const t of KEYED_TAGS) JSON_PROPS[t] = [...(JSON_PROPS[t] ?? []), 'keys'];
@@ -912,6 +913,13 @@ export const SegmentedControlItem = wrapWc<VoidSegmentedControlItem, {
   value?: string;
   disabled?: boolean;
 }>('void-segmented-control-item', 'SegmentedControlItem');
+
+export const Splitter = wrapWc<VoidSplitter, {
+  orientation?: 'horizontal' | 'vertical';
+  disabled?: boolean;
+  step?: number;
+  keys?: KeyOverrides | null;
+} & VoidEvents<{ Input: { sizes: number[]; index: number }; Change: { sizes: number[]; index: number } }>>('void-splitter', 'Splitter');
 
 export const Stat = wrapWc<VoidStat, {
   label?: string;

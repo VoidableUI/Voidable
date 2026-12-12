@@ -76,6 +76,7 @@ How to find every Voidable element and read its state the way a user, an agent d
 | `void-skeleton` | presentation | none (aria-hidden) | — | the loading region gets no aria-busy; nothing announces loading |
 | `void-slider` | inner | void-field label or aria-label / aria-labelledby on the host (moved onto it), on the inner range input | aria-valuenow on the inner range input<br>value (reflected) | — |
 | `void-spinner` | status | label attribute (default "Loading") | — | — |
+| `void-splitter` | inner | each void-splitter-separator part is a role="separator" named by aria-label (defaulting to splitter.handle "Resize panels") and controls its preceding void-splitter-item via aria-controls | orientation (reflected)<br>disabled (reflected)<br>step (reflected)<br>aria-orientation, aria-valuemin, aria-valuemax, aria-valuenow on separators<br>collapsed on collapsible void-splitter-item parts | — |
 | `void-stat` | — | with a label it is role="group" named by it (aria-labelledby on the void-stat-label text); with none it has no role and no name; an aria-label the author writes wins | trend (reflected) | — |
 | `void-status-dot` | status | status attribute ("Online", "Away", "Offline") | status (reflected) | — |
 | `void-stepper` | list | fixed "Progress" unless aria-label is set | each step is role="listitem"; it is not a navigation landmark<br>value (reflected)<br>aria-current="step" and data-state="completed\|active\|upcoming" on each step | — |

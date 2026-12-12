@@ -189,6 +189,11 @@ export const CONTRACT = {
   'void-skeleton': { role: 'presentation', name: 'none (aria-hidden)', state: [], gaps: ['the loading region gets no aria-busy; nothing announces loading'] },
   'void-slider': { role: 'inner', name: 'void-field label or aria-label / aria-labelledby on the host (moved onto it), on the inner range input', state: ['aria-valuenow on the inner range input', 'value (reflected)'] },
   'void-spinner': { role: 'status', name: 'label attribute (default "Loading")', state: [] },
+  'void-splitter': {
+    role: 'inner',
+    name: 'each void-splitter-separator part is a role="separator" named by aria-label (defaulting to splitter.handle "Resize panels") and controls its preceding void-splitter-item via aria-controls',
+    state: ['orientation (reflected)', 'disabled (reflected)', 'step (reflected)', 'aria-orientation, aria-valuemin, aria-valuemax, aria-valuenow on separators', 'collapsed on collapsible void-splitter-item parts'],
+  },
   'void-stat': { role: null, name: 'with a label it is role="group" named by it (aria-labelledby on the void-stat-label text); with none it has no role and no name; an aria-label the author writes wins', state: ['trend (reflected)'] },
   'void-status-dot': { role: 'status', name: 'status attribute ("Online", "Away", "Offline")', state: ['status (reflected)'] },
   'void-stepper': { role: 'list', name: 'fixed "Progress" unless aria-label is set', state: ['each step is role="listitem"; it is not a navigation landmark', 'value (reflected)', 'aria-current="step" and data-state="completed|active|upcoming" on each step'] },

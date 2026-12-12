@@ -1657,6 +1657,35 @@ defmodule VoidableUI.Components do
   end
 
   # ---------------------------------------------------------------------------
+  # Splitter (interactive — void-change)
+  # ---------------------------------------------------------------------------
+
+  @doc "Renders a `<void-splitter>` resizable pane container with `<void-splitter-item>` and `<void-splitter-separator>` parts."
+  attr :id, :string, default: nil
+  attr :orientation, :string, default: nil
+  attr :disabled, :boolean, default: false
+  attr :step, :integer, default: nil
+  attr :events, :any, default: nil, doc: @events_doc
+  attr :rest, :global
+  slot :inner_block, required: true
+
+  def splitter(assigns) do
+    ~H"""
+    <void-splitter
+      id={@id || auto_id("void-splitter", @rest)}
+      orientation={@orientation}
+      disabled={@disabled}
+      step={@step}
+      phx-hook={void_hook(@events)}
+      data-void-events={void_events(@events, "void-change")}
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+    </void-splitter>
+    """
+  end
+
+  # ---------------------------------------------------------------------------
   # Stat (static)
   # ---------------------------------------------------------------------------
 

@@ -1,0 +1,107 @@
+void-splitter {
+  display: flex;
+  flex-direction: row;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+void-splitter[orientation='vertical'] {
+  flex-direction: column;
+}
+
+void-splitter[dragging] {
+  user-select: none;
+}
+
+void-splitter-item {
+  flex: var(--_void-splitter-size, 1) 1 0px;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: auto;
+}
+
+void-splitter-item[collapsed] {
+  overflow: hidden;
+}
+
+void-splitter-separator {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--void-control-border-width);
+  background: var(--void-color-border);
+  cursor: col-resize;
+  touch-action: none;
+  transition: background var(--void-duration-fast) var(--void-ease-in-out);
+}
+
+void-splitter[orientation='vertical'] > void-splitter-separator {
+  inline-size: auto;
+  block-size: var(--void-control-border-width);
+  cursor: row-resize;
+}
+
+/* Invisible hit target keeps hairline handles easy to grab with pointer or touch. */
+void-splitter-separator::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline: calc(-1 * var(--void-space-1));
+}
+
+void-splitter[orientation='vertical'] > void-splitter-separator::before {
+  inset-inline: 0;
+  inset-block: calc(-1 * var(--void-space-1));
+}
+
+/* Visible grip pill centered on the hairline. */
+void-splitter-separator::after {
+  content: '';
+  inline-size: var(--void-space-1);
+  block-size: var(--void-space-6);
+  border-radius: var(--void-radius-full);
+  background: var(--void-color-border-strong);
+  transition: background var(--void-duration-fast) var(--void-ease-in-out);
+}
+
+void-splitter[orientation='vertical'] > void-splitter-separator::after {
+  inline-size: var(--void-space-6);
+  block-size: var(--void-space-1);
+}
+
+void-splitter-separator:hover,
+void-splitter-separator[dragging],
+void-splitter-separator:focus-visible {
+  background: var(--void-color-accent);
+}
+
+void-splitter-separator:hover::after,
+void-splitter-separator[dragging]::after,
+void-splitter-separator:focus-visible::after {
+  background: var(--void-color-accent);
+}
+
+void-splitter-separator:focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: var(--void-focus-ring-offset);
+}
+
+void-splitter[disabled] > void-splitter-separator {
+  opacity: 0.5;
+  cursor: default;
+  pointer-events: none;
+}
+
+@media (any-pointer: coarse) {
+  void-splitter-separator::before {
+    inset-inline: calc(-1 * var(--void-hit-target) / 2);
+  }
+
+  void-splitter[orientation='vertical'] > void-splitter-separator::before {
+    inset-inline: 0;
+    inset-block: calc(-1 * var(--void-hit-target) / 2);
+  }
+}

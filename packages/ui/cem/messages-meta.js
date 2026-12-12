@@ -121,6 +121,7 @@ export const messageMeta = {
   'emojiPicker.cat.symbols': { tags: ['void-emoji-picker'], purpose: 'Label of the Symbols category tab.', override: null },
   'emojiPicker.cat.objects': { tags: ['void-emoji-picker'], purpose: 'Label of the Objects category tab.', override: null },
   'emojiPicker.cat.nature': { tags: ['void-emoji-picker'], purpose: 'Label of the Nature category tab.', override: null },
+  'splitter.handle': { tags: ['void-splitter'], purpose: 'Accessible name of a splitter separator handle.', override: { attribute: 'aria-label', on: 'void-splitter-separator' } },
 };
 
 /** Values the English functions are shown with in the docs and the reference. */
