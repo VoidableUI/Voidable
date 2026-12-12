@@ -76,6 +76,8 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
   @property({ type: Number, reflect: true }) rows = 1;
   /** Maximum lines of text the box grows to before scrolling. Defaults to 6; unset or 0 lets it grow without bound. */
   @property({ type: Number, reflect: true, attribute: 'max-rows' }) maxRows: number | undefined = 6;
+  /** Place actions inline beside the textarea instead of in a bottom row. Best suited for 1–2 small action buttons. */
+  @property({ type: Boolean, reflect: true }) inline = false;
 
   /** Autofill hint forwarded to the native textarea (`autocomplete`). */
   @property({ type: String, reflect: true }) autocomplete = '';
@@ -102,6 +104,7 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
     tags: [...PART_TAGS, 'void-option'],
     onChange: () => {
       this._wire();
+      if (this.open) this._overlay.reposition();
       this._scheduleSubmitCheck();
       if (!this.#wiring) this.requestUpdate();
     },
@@ -116,6 +119,7 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
     },
     anchor: (): HTMLElement => this.formNativeControl() ?? this,
     anchorRect: () => this.getCaretRect(),
+    placement: () => ({ side: 'top', align: 'start' }),
     attr: (el, name, value) => this._parts.set(el, name, value),
     style: (el, p, v) => this._parts.style(el, p, v),
     // Focus always remains in the textarea (aria-activedescendant tracks the highlight).
@@ -200,7 +204,7 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
       }
     }
     if (this.open) this.#active?.scrollIntoView?.({ block: 'nearest' });
-    if (['value', 'rows', 'maxRows'].some(k => changed.has(k)) || !this.#fitted) {
+    if (['value', 'rows', 'maxRows', 'inline'].some(k => changed.has(k)) || !this.#fitted) {
       this._syncSize(true);
     }
     this._scheduleSubmitCheck();
@@ -680,14 +684,14 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
   }
 
   private _selectOption(opt: VoidOption): void {
-    this._close('select');
     this.dispatchEvent(
       new CustomEvent('void-select', {
         bubbles: true,
         composed: true,
-        detail: { value: opt.value, item: opt },
+        detail: { value: opt.value || opt.getAttribute('value') || '', item: opt },
       }),
     );
+    this._close('select');
   }
 
   private _onChange(e: Event): void {
@@ -717,6 +721,12 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
     const suggestions = this._suggestions();
     const open = this.open && !!suggestions;
     if (open) {
+      this.#wiring = true;
+      try {
+        this._parts.sync();
+      } finally {
+        this.#wiring = false;
+      }
       const sAction = actionFor(this, e, composeInputSuggestionsKeys);
       if (sAction === 'next' || sAction === 'previous') {
         if (this._eligibleOptions.length) {

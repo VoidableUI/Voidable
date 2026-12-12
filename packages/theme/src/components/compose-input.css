@@ -89,6 +89,35 @@ void-compose-input:not(:has(> void-compose-input-description)) > void-compose-in
   grid-column: 1 / -1;
 }
 
+void-compose-input[inline] {
+  grid-template-columns: minmax(min(10rem, 50%), 1fr) auto;
+  grid-template-rows: auto;
+}
+
+void-compose-input[inline] > .void-compose-input-textarea {
+  grid-column: 1;
+}
+
+void-compose-input[inline] > .void-compose-input-sizer {
+  position: static;
+  grid-column: 1;
+  grid-row: 1;
+  align-self: start;
+  block-size: 0;
+}
+
+void-compose-input[inline] > void-compose-input-actions,
+void-compose-input[inline]:not(:has(> void-compose-input-description)) > void-compose-input-actions {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+}
+
+void-compose-input[inline] > void-compose-input-description {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
 void-compose-input-actions > void-button:not([size="lg"]) {
   --_void-button-height: var(--void-button-height, var(--void-control-height-sm));
   --_void-button-padding: var(--void-button-padding, calc(var(--void-control-padding-sm) * 1.25));
@@ -133,8 +162,8 @@ void-compose-input-suggestions > void-option {
 void-compose-input-suggestions > void-option[hidden] { display: none; }
 void-compose-input-suggestions > void-option:hover { background: var(--void-color-bg-hover); }
 void-compose-input-suggestions > void-option[active] {
-  background: var(--void-color-accent);
-  color: var(--void-color-text-on-accent);
+  background: var(--void-item-surface-selected, var(--void-color-bg-hover));
+  color: var(--void-item-ink-selected, var(--void-color-text));
 }
 void-compose-input-suggestions > void-option[disabled] { opacity: 0.5; cursor: default; }
 

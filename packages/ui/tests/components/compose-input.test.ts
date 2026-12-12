@@ -5,7 +5,7 @@ import { VoidElement } from '../../src/base.js';
 import { VoidComposeInput } from '../../src/components/compose-input.js';
 import '../../src/components/button.js';
 import '../../src/components/field.js';
-import '../../src/components/option.js';
+import { VoidOption } from '../../src/components/option.js';
 
 const TAG = 'void-compose-input';
 const DEV_KEY = Symbol.for('voidable.dev');
@@ -55,6 +55,7 @@ describe('VoidComposeInput', () => {
       expect(el.open).toBe(false);
       expect(el.rows).toBe(1);
       expect(el.maxRows).toBe(6);
+      expect(el.inline).toBe(false);
       expect(el.maxlength).toBeUndefined();
     });
   });
@@ -80,6 +81,23 @@ describe('VoidComposeInput', () => {
       expect(el.firstElementChild).toBe(ta);
       expect(el.getAttribute('empty')).toBe('');
       expect(el.querySelector('void-button')!.getAttribute('aria-disabled')).toBe('true');
+    });
+
+    it('reflects the inline attribute and keeps parts unmoved', async () => {
+      const el = await mountComposer(`
+        <void-compose-input inline aria-label="Message">
+          <void-compose-input-actions>
+            <void-button type="submit">Send</void-button>
+          </void-compose-input-actions>
+        </void-compose-input>
+      `);
+      expect(el.inline).toBe(true);
+      expect(el.hasAttribute('inline')).toBe(true);
+      expect(el.firstElementChild).toBe(el.querySelector(':scope > textarea.void-compose-input-textarea'));
+
+      el.inline = false;
+      await el.updateComplete;
+      expect(el.hasAttribute('inline')).toBe(false);
     });
 
     it('clears the host empty attribute and host-owned aria-disabled when value becomes non-empty', async () => {
@@ -544,6 +562,47 @@ describe('VoidComposeInput', () => {
       ta.dispatchEvent(new Event('input', { bubbles: true }));
       expect(inputs.at(-1)).toEqual({ value: 'Hello @alice あ', composing: true });
       ta.dispatchEvent(new Event('compositionend', { bubbles: true }));
+    });
+
+    it('syncs dynamically replaced options before immediate Tab and fires void-select before void-close', async () => {
+      const el = await mountComposer(`
+        <void-compose-input open value="@" aria-label="Message">
+          <void-compose-input-actions>
+            <void-button type="submit">Send</void-button>
+          </void-compose-input-actions>
+          <void-compose-input-suggestions>
+            <void-option value="stale">Stale</void-option>
+          </void-compose-input-suggestions>
+        </void-compose-input>
+      `);
+      const ta = el.querySelector('textarea')!;
+      const suggestions = el.querySelector('void-compose-input-suggestions')!;
+      const events: string[] = [];
+      let selectedValue = '';
+      el.addEventListener('void-select', (e) => {
+        selectedValue = (e as CustomEvent<{ value: string }>).detail.value;
+        events.push(`select:${selectedValue}`);
+      });
+      el.addEventListener('void-close', (e) => {
+        events.push(`close:${(e as CustomEvent<{ reason: string }>).detail.reason}`);
+      });
+
+      // Replace options dynamically and press Tab immediately; also cover attribute-only value fallback.
+      suggestions.innerHTML = '';
+      const fresh = document.createElement('void-option');
+      fresh.setAttribute('value', 'fresh-item');
+      fresh.textContent = 'Fresh Item';
+      suggestions.appendChild(fresh);
+
+      const valueSpy = vi.spyOn(VoidOption.prototype, 'value', 'get').mockReturnValue('');
+      try {
+        ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+      } finally {
+        valueSpy.mockRestore();
+      }
+      expect(selectedValue).toBe('fresh-item');
+      expect(events).toEqual(['select:fresh-item', 'close:select']);
+      expect(el.open).toBe(false);
     });
   });
 });

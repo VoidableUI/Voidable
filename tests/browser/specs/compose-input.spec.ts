@@ -173,7 +173,9 @@ test('caret-anchored autocomplete tracks multiline caret/scroll and keeps focus 
   expect(rect1).not.toBeNull();
   expect(box1).not.toBeNull();
   expect(Math.abs(box1!.x - rect1.left)).toBeLessThanOrEqual(24);
-  expect(box1!.y).toBeGreaterThanOrEqual(rect1.bottom - 2);
+  const above = box1!.y + box1!.height <= rect1.top + 2;
+  const below = box1!.y >= rect1.bottom - 2;
+  expect(above || below).toBe(true);
 
   // Move caret back to line 1: popover tracks the moved caret upward.
   await page.evaluate(() => {
@@ -328,4 +330,238 @@ test('autocomplete suggestions pass axe-core checks while open', async ({ page }
     return result.violations.map((v: any) => `${v.id}: ${v.nodes.map((n: any) => n.html).join(', ')}`);
   });
   expect(violations).toEqual([]);
+});
+
+test('inline composer places actions on row 1, grows up to max-rows, and supports optional description', async ({ page }) => {
+  await mount(page, `
+    <div style="width: 480px; display: grid; gap: 16px;">
+      <void-compose-input id="stacked" aria-label="Stacked" rows="1" max-rows="5">
+        <void-compose-input-actions>
+          <void-button variant="filled" size="sm" type="submit">Send</void-button>
+        </void-compose-input-actions>
+      </void-compose-input>
+
+      <void-compose-input id="inline" inline aria-label="Inline" rows="1" max-rows="5">
+        <void-compose-input-actions>
+          <void-button variant="filled" size="sm" type="submit">Send</void-button>
+        </void-compose-input-actions>
+      </void-compose-input>
+
+      <void-compose-input id="with-desc" inline aria-label="With description" rows="1" max-rows="5">
+        <void-compose-input-description>Enter to send</void-compose-input-description>
+        <void-compose-input-actions>
+          <void-button variant="filled" size="sm" type="submit">Send</void-button>
+        </void-compose-input-actions>
+      </void-compose-input>
+    </div>
+  `);
+
+  const stackedBox = (await page.locator('#stacked').boundingBox())!;
+  const inlineHost = page.locator('#inline');
+  const inlineBox1 = (await inlineHost.boundingBox())!;
+  const inlineTa = inlineHost.getByLabel('Inline');
+  const inlineActions = inlineHost.locator('void-compose-input-actions');
+  const inlineTaBox1 = (await inlineTa.boundingBox())!;
+  const inlineActionsBox1 = (await inlineActions.boundingBox())!;
+
+  // Single-row inline avoids the second grid row and trailing row-gap.
+  expect(inlineBox1.height).toBeLessThan(stackedBox.height - 20);
+  // Actions sit to the right of the textarea on row 1.
+  expect(inlineActionsBox1.x).toBeGreaterThanOrEqual(inlineTaBox1.x + inlineTaBox1.width - 1);
+  expect(inlineActionsBox1.y).toBeLessThan(inlineTaBox1.y + inlineTaBox1.height);
+
+  // Multiline growth increases height up to max-rows and anchors actions at bottom-end.
+  await inlineTa.fill('Line 1\nLine 2\nLine 3');
+  await settle(page);
+  const inlineTaBox3 = (await inlineTa.boundingBox())!;
+  const inlineActionsBox3 = (await inlineActions.boundingBox())!;
+  expect(inlineTaBox3.height).toBeGreaterThan(inlineTaBox1.height + 24);
+  expect(Math.abs((inlineActionsBox3.y + inlineActionsBox3.height) - (inlineTaBox3.y + inlineTaBox3.height))).toBeLessThanOrEqual(4);
+
+  // Beyond max-rows="5", height stops growing and textarea scrolls.
+  await inlineTa.fill('1\n2\n3\n4\n5');
+  await settle(page);
+  const inlineTaBox5 = (await inlineTa.boundingBox())!;
+  await inlineTa.fill('1\n2\n3\n4\n5\n6\n7\n8');
+  await settle(page);
+  const inlineTaBox8 = (await inlineTa.boundingBox())!;
+  expect(Math.abs(inlineTaBox8.height - inlineTaBox5.height)).toBeLessThanOrEqual(2);
+
+  // Optional description renders below row 1 spanning cleanly beneath textarea and actions.
+  const descHost = page.locator('#with-desc');
+  const descTaBox = (await descHost.getByLabel('With description').boundingBox())!;
+  const descActionsBox = (await descHost.locator('void-compose-input-actions').boundingBox())!;
+  const descBox = (await descHost.locator('void-compose-input-description').boundingBox())!;
+  expect(descActionsBox.x).toBeGreaterThanOrEqual(descTaBox.x + descTaBox.width - 1);
+  expect(descBox.y).toBeGreaterThanOrEqual(Math.max(descTaBox.y + descTaBox.height, descActionsBox.y + descActionsBox.height) - 1);
+  expect(descBox.width).toBeGreaterThan(descTaBox.width);
+});
+
+test('inline composer keeps textarea minimum width on narrow screens and sizes correctly without field-sizing', async ({ page }) => {
+  await page.addInitScript(() => {
+    const origSupports = CSS.supports.bind(CSS);
+    CSS.supports = (prop: string, ...rest: string[]) =>
+      prop === 'field-sizing' || prop.startsWith('field-sizing:') ? false : origSupports(prop, ...(rest as [string]));
+  });
+  await load(page, '/blank');
+
+  await mount(page, `
+    <div style="width: 240px;">
+      <void-compose-input id="narrow" inline aria-label="Narrow" placeholder="Hi" rows="1" max-rows="3">
+        <void-compose-input-actions>
+          <void-button variant="outline" size="sm">Attach</void-button>
+          <void-button variant="outline" size="sm">Emoji</void-button>
+          <void-button variant="filled" size="sm" type="submit">Send</void-button>
+        </void-compose-input-actions>
+      </void-compose-input>
+    </div>
+  `);
+
+  const narrowHost = page.locator('#narrow');
+  const narrowTa = narrowHost.getByLabel('Narrow');
+  const narrowBox = (await narrowHost.boundingBox())!;
+  const narrowTaBox = (await narrowTa.boundingBox())!;
+  const sizerPos = await narrowHost.locator('.void-compose-input-sizer').evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return { position: cs.position, col: cs.gridColumnStart, row: cs.gridRowStart };
+  });
+
+  expect(sizerPos).toEqual({ position: 'static', col: '1', row: '1' });
+  expect(narrowTaBox.width).toBeGreaterThanOrEqual(narrowBox.width * 0.45);
+  expect(narrowTaBox.x + narrowTaBox.width).toBeLessThanOrEqual(narrowBox.x + narrowBox.width + 1);
+
+  const taHeight1 = narrowTaBox.height;
+  await narrowTa.fill('First line\nSecond line\nThird line');
+  await settle(page);
+  const taHeight3 = (await narrowTa.boundingBox())!.height;
+  expect(taHeight3).toBeGreaterThan(taHeight1 + 14);
+});
+
+test('dynamic option replacement + immediate Tab dispatches void-select before void-close', async ({ page }) => {
+  await mount(page, `
+    <void-field label="Message">
+      <void-compose-input id="ci" value="@" open>
+        <void-compose-input-actions>
+          <void-button variant="filled" size="sm" type="submit">Send</void-button>
+        </void-compose-input-actions>
+        <void-compose-input-suggestions>
+          <void-option value="stale">Stale</void-option>
+        </void-compose-input-suggestions>
+      </void-compose-input>
+    </void-field>
+  `);
+
+  const ta = page.getByRole('textbox', { name: 'Message' });
+  await ta.click();
+
+  await page.evaluate(() => {
+    const el = document.getElementById('ci')!;
+    const suggestions = el.querySelector('void-compose-input-suggestions')!;
+    (window as any).__order = [];
+    el.addEventListener('void-select', (e: any) => (window as any).__order.push(`select:${e.detail.value}`));
+    el.addEventListener('void-close', (e: any) => (window as any).__order.push(`close:${e.detail.reason}`));
+
+    suggestions.innerHTML = '<void-option value="alice">Alice</void-option><void-option value="bob">Bob</void-option>';
+  });
+
+  await ta.press('Tab');
+  expect(await page.evaluate(() => (window as any).__order)).toEqual(['select:alice', 'close:select']);
+});
+
+test('open suggestions popover uses dark-theme overlay tokens and fixed popover positioning', async ({ page }) => {
+  await page.evaluate(() => {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    document.documentElement.style.setProperty('--void-accent-chroma', '0');
+  });
+
+  await mount(page, `
+    <void-compose-input id="ci" aria-label="Message" value="@a" open>
+      <void-compose-input-actions>
+        <void-button variant="filled" size="sm" type="submit">Send</void-button>
+      </void-compose-input-actions>
+      <void-compose-input-suggestions>
+        <void-option value="ada">Ada Lovelace</void-option>
+      </void-compose-input-suggestions>
+    </void-compose-input>
+  `);
+
+  const suggestions = page.locator('void-compose-input-suggestions');
+  await expect(suggestions).toBeVisible();
+  await expect(suggestions).toHaveCSS('opacity', '1');
+
+  const styles = await suggestions.evaluate((el) => {
+    const cs = getComputedStyle(el);
+    const root = getComputedStyle(document.documentElement);
+    const activeOpt = el.querySelector('void-option[active]') as HTMLElement;
+    const activeCs = getComputedStyle(activeOpt);
+
+    const probe = (prop: 'backgroundColor' | 'color', val: string): string => {
+      const span = document.createElement('span');
+      span.style.setProperty(prop === 'backgroundColor' ? 'background-color' : 'color', val);
+      document.body.appendChild(span);
+      const resolved = getComputedStyle(span)[prop];
+      span.remove();
+      return resolved;
+    };
+
+    return {
+      position: cs.position,
+      margin: cs.margin,
+      opacity: cs.opacity,
+      backgroundColor: cs.backgroundColor,
+      borderTopWidth: cs.borderTopWidth,
+      borderTopStyle: cs.borderTopStyle,
+      floatSurface: root.getPropertyValue('--void-float-surface').trim(),
+      activeBg: activeCs.backgroundColor,
+      activeColor: activeCs.color,
+      expectedActiveBg: probe('backgroundColor', 'var(--void-item-surface-selected, var(--void-color-bg-hover))'),
+      expectedActiveColor: probe('color', 'var(--void-item-ink-selected, var(--void-color-text))'),
+      accentBg: probe('backgroundColor', 'var(--void-color-accent)'),
+    };
+  });
+
+  expect(styles.position).toBe('fixed');
+  expect(styles.margin).toBe('0px');
+  expect(styles.opacity).toBe('1');
+  expect(styles.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+  expect(styles.backgroundColor).not.toBe('transparent');
+  expect(styles.floatSurface).toBeTruthy();
+  expect(parseFloat(styles.borderTopWidth)).toBeGreaterThan(0);
+  expect(styles.borderTopStyle).toBe('solid');
+  expect(styles.activeBg).toBe(styles.expectedActiveBg);
+  expect(styles.activeColor).toBe(styles.expectedActiveColor);
+  expect(styles.activeBg).not.toBe(styles.accentBg);
+});
+
+test('bottom-docked inline composer opens suggestions upward and stays flush above caret when filtered', async ({ page }) => {
+  const options10 = Array.from({ length: 10 }, (_, i) => `<void-option value="u${i}">User ${i}</void-option>`).join('');
+  await mount(page, `
+    <div style="position: fixed; inset-inline: 16px; inset-block-end: 16px;">
+      <void-compose-input id="docked" inline aria-label="Chat" value="@" open>
+        <void-compose-input-actions>
+          <void-button variant="filled" size="sm" type="submit">Send</void-button>
+        </void-compose-input-actions>
+        <void-compose-input-suggestions>${options10}</void-compose-input-suggestions>
+      </void-compose-input>
+    </div>
+  `);
+
+  const suggestions = page.locator('#docked void-compose-input-suggestions');
+  await expect(suggestions).toBeVisible();
+  const rect10 = await page.evaluate(() => (document.getElementById('docked') as any).getCaretRect());
+  const box10 = (await suggestions.boundingBox())!;
+  expect(await suggestions.getAttribute('data-void-placed')).toBe('top');
+  expect(box10.y + box10.height).toBeLessThanOrEqual(rect10.top + 2);
+
+  await page.evaluate(() => {
+    const s = document.querySelector('#docked void-compose-input-suggestions')!;
+    s.innerHTML = '<void-option value="u0">User 0</void-option>';
+  });
+  await settle(page);
+
+  const rect1 = await page.evaluate(() => (document.getElementById('docked') as any).getCaretRect());
+  const box1 = (await suggestions.boundingBox())!;
+  expect(await suggestions.getAttribute('data-void-placed')).toBe('top');
+  expect(box1.y + box1.height).toBeLessThanOrEqual(rect1.top + 2);
+  expect(rect1.top - (box1.y + box1.height)).toBeLessThanOrEqual(24);
 });
