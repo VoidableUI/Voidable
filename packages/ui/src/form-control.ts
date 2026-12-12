@@ -237,7 +237,10 @@ function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
         hostUpdate: () => {
           if (!this.#defaultCaptured) this.formCaptureDefault();
         },
-        hostUpdated: () => this.formSync(),
+        hostUpdated: () => {
+          this.formSync();
+          this.#syncDisabledAria();
+        },
       });
       this.addEventListener('invalid', this.#onInvalid);
       this.addEventListener('focus', this.#onHostFocus);
@@ -352,6 +355,22 @@ function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
     formDisabledCallback(): void {
       this.ancestorDisabled = this.formAncestorDisabled();
       this.formSync();
+      this.requestUpdate();
+    }
+
+    #syncDisabledAria(): void {
+      // Machine-readable disabled state (own, fieldset or group); absent when enabled.
+      // An `aria-disabled="true"` the author wrote stays untouched so soft-disabled
+      // controls keep their attribute and remain reachable by keyboard.
+      if (this.formDisabled) {
+        if (this.#wroteAriaDisabled || this.getAttribute('aria-disabled') !== 'true') {
+          this.#setAria('aria-disabled', 'true');
+          this.#wroteAriaDisabled = true;
+        }
+      } else if (this.#wroteAriaDisabled) {
+        this.#wroteAriaDisabled = false;
+        this.#setAria('aria-disabled', null);
+      }
     }
 
     protected formSync(): void {
@@ -372,18 +391,6 @@ function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
       const entries = Array.isArray(submission)
         ? submission.map((v: string | File) => (typeof v === 'string' ? v : [v.name, v.size, v.lastModified]))
         : submission;
-      // Machine-readable disabled state (own, fieldset or group); absent when enabled.
-      // An `aria-disabled="true"` the author wrote stays untouched so soft-disabled
-      // controls keep their attribute and remain reachable by keyboard.
-      if (disabled) {
-        if (this.#wroteAriaDisabled || this.getAttribute('aria-disabled') !== 'true') {
-          this.#setAria('aria-disabled', 'true');
-          this.#wroteAriaDisabled = true;
-        }
-      } else if (this.#wroteAriaDisabled) {
-        this.#wroteAriaDisabled = false;
-        this.#setAria('aria-disabled', null);
-      }
 
       const key = JSON.stringify([
         this.name, entries, state, disabled, required, this.#interacted,
