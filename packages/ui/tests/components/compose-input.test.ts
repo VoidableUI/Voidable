@@ -5,7 +5,7 @@ import { VoidElement } from '../../src/base.js';
 import { VoidComposeInput } from '../../src/components/compose-input.js';
 import '../../src/components/button.js';
 import '../../src/components/field.js';
-import '../../src/components/option.js';
+import { VoidOption } from '../../src/components/option.js';
 
 const TAG = 'void-compose-input';
 const DEV_KEY = Symbol.for('voidable.dev');
@@ -587,15 +587,19 @@ describe('VoidComposeInput', () => {
         events.push(`close:${(e as CustomEvent<{ reason: string }>).detail.reason}`);
       });
 
-      // Replace options dynamically (also simulating an option whose property hasn't upgraded/reflected yet) and press Tab immediately.
+      // Replace options dynamically and press Tab immediately; also cover attribute-only value fallback.
       suggestions.innerHTML = '';
       const fresh = document.createElement('void-option');
       fresh.setAttribute('value', 'fresh-item');
       fresh.textContent = 'Fresh Item';
-      Object.defineProperty(fresh, 'value', { value: '', configurable: true });
       suggestions.appendChild(fresh);
 
-      ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+      const valueSpy = vi.spyOn(VoidOption.prototype, 'value', 'get').mockReturnValue('');
+      try {
+        ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+      } finally {
+        valueSpy.mockRestore();
+      }
       expect(selectedValue).toBe('fresh-item');
       expect(events).toEqual(['select:fresh-item', 'close:select']);
       expect(el.open).toBe(false);

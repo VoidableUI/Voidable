@@ -471,6 +471,7 @@ test('dynamic option replacement + immediate Tab dispatches void-select before v
 test('open suggestions popover uses dark-theme overlay tokens and fixed popover positioning', async ({ page }) => {
   await page.evaluate(() => {
     document.documentElement.setAttribute('data-theme', 'dark');
+    document.documentElement.style.setProperty('--void-accent-chroma', '0');
   });
 
   await mount(page, `
@@ -487,6 +488,18 @@ test('open suggestions popover uses dark-theme overlay tokens and fixed popover 
   const styles = await page.locator('void-compose-input-suggestions').evaluate((el) => {
     const cs = getComputedStyle(el);
     const root = getComputedStyle(document.documentElement);
+    const activeOpt = el.querySelector('void-option[active]') as HTMLElement;
+    const activeCs = getComputedStyle(activeOpt);
+
+    const probe = (prop: 'backgroundColor' | 'color', val: string): string => {
+      const span = document.createElement('span');
+      span.style.setProperty(prop === 'backgroundColor' ? 'background-color' : 'color', val);
+      document.body.appendChild(span);
+      const resolved = getComputedStyle(span)[prop];
+      span.remove();
+      return resolved;
+    };
+
     return {
       position: cs.position,
       margin: cs.margin,
@@ -495,6 +508,11 @@ test('open suggestions popover uses dark-theme overlay tokens and fixed popover 
       borderTopWidth: cs.borderTopWidth,
       borderTopStyle: cs.borderTopStyle,
       floatSurface: root.getPropertyValue('--void-float-surface').trim(),
+      activeBg: activeCs.backgroundColor,
+      activeColor: activeCs.color,
+      expectedActiveBg: probe('backgroundColor', 'var(--void-item-surface-selected, var(--void-color-bg-hover))'),
+      expectedActiveColor: probe('color', 'var(--void-item-ink-selected, var(--void-color-text))'),
+      accentBg: probe('backgroundColor', 'var(--void-color-accent)'),
     };
   });
 
@@ -506,6 +524,9 @@ test('open suggestions popover uses dark-theme overlay tokens and fixed popover 
   expect(styles.floatSurface).toBeTruthy();
   expect(parseFloat(styles.borderTopWidth)).toBeGreaterThan(0);
   expect(styles.borderTopStyle).toBe('solid');
+  expect(styles.activeBg).toBe(styles.expectedActiveBg);
+  expect(styles.activeColor).toBe(styles.expectedActiveColor);
+  expect(styles.activeBg).not.toBe(styles.accentBg);
 });
 
 test('bottom-docked inline composer opens suggestions upward and stays flush above caret when filtered', async ({ page }) => {

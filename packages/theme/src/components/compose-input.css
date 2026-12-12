@@ -162,8 +162,8 @@ void-compose-input-suggestions > void-option {
 void-compose-input-suggestions > void-option[hidden] { display: none; }
 void-compose-input-suggestions > void-option:hover { background: var(--void-color-bg-hover); }
 void-compose-input-suggestions > void-option[active] {
-  background: var(--void-color-accent);
-  color: var(--void-color-text-on-accent);
+  background: var(--void-item-surface-selected, var(--void-color-bg-hover));
+  color: var(--void-item-ink-selected, var(--void-color-text));
 }
 void-compose-input-suggestions > void-option[disabled] { opacity: 0.5; cursor: default; }
 
