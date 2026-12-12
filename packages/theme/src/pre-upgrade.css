@@ -152,6 +152,17 @@ void-combobox:not(:defined) {
 :is(void-multiselect, void-combobox)[size="sm"]:not(:defined) { min-height: var(--void-control-height-sm); }
 :is(void-multiselect, void-combobox)[size="lg"]:not(:defined) { min-height: var(--void-control-height-lg); }
 
+/* Composer: bordered box reserving one line plus footer row before upgrade. */
+void-compose-input:not(:defined) {
+  display: block;
+  box-sizing: border-box;
+  padding: var(--void-space-2);
+  background: var(--void-field-surface);
+  border: var(--void-control-border-width) solid var(--void-field-border);
+  border-radius: var(--void-radius-lg);
+  min-height: calc(var(--void-text-sm) * var(--void-leading-normal) + var(--void-space-2) * 2 + var(--void-space-1) * 2 + 2px); /* token-ok: one-line compose-input box before upgrade */
+}
+
 /* Three rows unless `rows` says otherwise (typed attr() where supported). */
 void-textarea:not(:defined) {
   display: block;

@@ -830,8 +830,19 @@ export const ComposeInput = wrapWc<VoidComposeInput, {
   value?: string;
   placeholder?: string;
   disabled?: boolean;
+  readonly?: boolean;
+  required?: boolean;
+  name?: string;
+  sending?: boolean;
+  rows?: number;
+  maxRows?: number;
+  autocomplete?: string;
+  minlength?: number;
   maxlength?: number;
-} & VoidEvents<{ Input: { value: string }; Submit: { value: string } }>>('void-compose-input', 'ComposeInput');
+  inputMode?: '' | 'none' | 'text' | 'decimal' | 'numeric' | 'tel' | 'search' | 'email' | 'url';
+  enterKeyHint?: '' | 'enter' | 'done' | 'go' | 'next' | 'previous' | 'search' | 'send';
+  autocapitalize?: '' | 'off' | 'none' | 'on' | 'sentences' | 'words' | 'characters';
+} & VoidEvents<{ Input: { value: string }; Change: { value: string }; Submit: { value: string } }>>('void-compose-input', 'ComposeInput');
 
 export const Sidebar = wrapWc<VoidSidebar, {
   side?: 'start' | 'end';

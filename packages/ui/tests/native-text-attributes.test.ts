@@ -23,6 +23,7 @@ const controls: Array<[tag: string, selector: string, withPattern: boolean]> = [
   ['void-input', 'input', true],
   ['void-action-input', 'input.void-action-input-field', true],
   ['void-textarea', 'textarea', false],
+  ['void-compose-input', 'textarea', false],
 ];
 
 describe.each(controls)('%s forwards native attributes', (tag, selector, withPattern) => {

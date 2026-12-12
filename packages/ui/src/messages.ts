@@ -62,7 +62,6 @@ export interface MessageParameters {
   'chart.maximum': undefined;
   'colorPicker.label': undefined;
   'composeInput.placeholder': undefined;
-  'composeInput.send': undefined;
   'combobox.placeholder': undefined;
   'combobox.empty': undefined;
   /** The name of the copy button of a code block that has no text or name of its own. */
@@ -207,7 +206,6 @@ const english: { [K in MessageKey]: Message<K> } = {
   'chart.maximum': 'Maximum',
   'colorPicker.label': 'Color picker',
   'composeInput.placeholder': 'Type a message...',
-  'composeInput.send': 'Send',
   'combobox.placeholder': 'Search...',
   'combobox.empty': 'No options found',
   'code.copy': 'Copy code',

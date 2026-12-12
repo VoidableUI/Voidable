@@ -86,6 +86,7 @@ export const requiredChildren = {
 export const attributeHints = {
   'void-input': { label: 'wrap the control in <void-field label="...">' },
   'void-textarea': { label: 'wrap the control in <void-field label="...">' },
+  'void-compose-input': { label: 'wrap the control in <void-field label="...">' },
   'void-select': {
     label: 'wrap the control in <void-field label="...">',
     name: 'put name on the native <select> inside: <void-select><select name="...">...</select></void-select>',
@@ -700,6 +701,30 @@ export const parts = {
     placeholder: 'Choose skills',
     items: '<void-option value="js" selected>JavaScript</void-option><void-option value="go">Go</void-option>',
   }),
+  'void-compose-input': {
+    children: 'parts',
+    ordered: true,
+    skeleton:
+      '<void-compose-input aria-label="Message" placeholder="Type a message..."><void-compose-input-description>Enter to send.</void-compose-input-description><void-compose-input-actions><void-button variant="filled" size="sm" type="submit">Send</void-button></void-compose-input-actions></void-compose-input>',
+    legacy: {
+      children:
+        'put helper text in <void-compose-input-description> and action buttons (including <void-button type="submit">) in <void-compose-input-actions>',
+    },
+    parts: [
+      {
+        tag: 'void-compose-input-description',
+        max: 1,
+        description: 'Optional helper text, keyboard hint, or unavailable reason shown below the box; describes the inner textarea via aria-describedby.',
+      },
+      {
+        tag: 'void-compose-input-actions',
+        required: true,
+        max: 1,
+        children: 'any',
+        description: 'Trailing action row holding author controls, including a <void-button type="submit"> or <button type="submit">.',
+      },
+    ],
+  },
 };
 
 /**

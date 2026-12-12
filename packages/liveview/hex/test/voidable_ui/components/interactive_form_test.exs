@@ -1240,7 +1240,7 @@ defmodule VoidableUI.Components.InteractiveFormTest do
       assert html =~ ~s(maxlength="500")
     end
 
-    test "has phx-hook and data-void-events for input and submit with events" do
+    test "has phx-hook and data-void-events for input, change, and submit with events" do
       assigns = %{}
 
       html =
@@ -1249,7 +1249,29 @@ defmodule VoidableUI.Components.InteractiveFormTest do
         """)
 
       assert html =~ ~s(phx-hook="VoidEvent")
-      assert html =~ ~s(data-void-events="void-input,void-submit")
+      assert html =~ ~s(data-void-events="void-input,void-change,void-submit")
+    end
+
+    test "renders explicit parts and form attributes" do
+      assigns = %{}
+
+      html =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.compose_input name="message" sending={true} required={true} rows={2} max_rows={8}>
+          <void-compose-input-description>Enter to send</void-compose-input-description>
+          <void-compose-input-actions>
+            <void-button type="submit">Sending…</void-button>
+          </void-compose-input-actions>
+        </VoidableUI.Components.compose_input>
+        """)
+
+      assert html =~ ~s(name="message")
+      assert html =~ "sending"
+      assert html =~ "required"
+      assert html =~ ~s(rows="2")
+      assert html =~ ~s(max-rows="8")
+      assert html =~ "<void-compose-input-description>Enter to send</void-compose-input-description>"
+      assert html =~ "<void-compose-input-actions>"
     end
 
     test "boolean attrs render when true" do

@@ -56,6 +56,8 @@ Each rule below says why it is the rule. When you add a component, follow them; 
 
 **`void-select` is `{ value, item }`** on every menu-like component (menu, dropdown menu): `value` is the chosen item's `value` attribute and `item` the element.
 
+**`void-submit` carries `{ value }` and is cancelable.** It fires when a composer sends (`void-compose-input`), before the control clears its draft or submits a surrounding form, so `el.value` is still the submitted text inside handlers. Calling `preventDefault()` keeps the draft (and cancels any enclosing form submission) for async or server-cleared workflows; otherwise the draft clears and, inside a `<form>`, the form submits with the draft present in `FormData`.
+
 The [events guide](/guides/events/) lists every event with its detail.
 
 ## State attributes

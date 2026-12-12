@@ -1,35 +1,40 @@
 void-compose-input {
-  display: block;
-  font-family: var(--void-font-sans);
-}
-
-.void-compose-input-wrapper {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--void-space-2);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: var(--void-space-2);
+  row-gap: var(--void-space-1h);
   padding: var(--void-space-2);
   background: var(--void-field-surface);
   border: var(--void-control-border-width) solid var(--void-field-border);
   border-radius: var(--void-radius-lg);
-  transition: border-color var(--void-duration-fast) var(--void-ease-in-out);
+  font-family: var(--void-font-sans);
+  transition: border-color var(--void-duration-fast) var(--void-ease-in-out),
+              box-shadow var(--void-duration-fast) var(--void-ease-in-out);
 }
 
-.void-compose-input-wrapper:focus-within {
+void-compose-input:focus-within {
   border-color: var(--void-color-border-focus);
+  box-shadow: 0 0 0 1px var(--void-color-border-focus);
 }
 
 .void-compose-input-textarea {
-  flex: 1;
+  grid-column: 1 / -1;
+  grid-row: 1;
+  width: 100%;
+  min-width: 0;
   border: none;
   background: transparent;
   color: var(--void-color-text);
   font-family: inherit;
   font-size: var(--void-text-sm);
+  line-height: var(--void-leading-normal);
   resize: none;
   outline: none;
-  height: var(--void-compose-input-height, auto);
-  min-height: 1.5rem;
-  max-height: 8rem;
+  field-sizing: content;
+  min-block-size: calc(var(--_void-compose-rows, 1) * 1lh + 2 * var(--void-space-1));
+  max-block-size: calc(var(--_void-compose-max-rows, 6) * 1lh + 2 * var(--void-space-1));
   overflow-y: auto;
   padding: var(--void-space-1);
 }
@@ -38,32 +43,59 @@ void-compose-input {
   color: var(--void-color-text-muted);
 }
 
-.void-compose-input-send {
-  display: inline-flex;
+void-compose-input:has(> .void-compose-input-sizer) {
+  position: relative;
+}
+
+void-compose-input:has(> .void-compose-input-sizer) .void-compose-input-textarea {
+  field-sizing: fixed;
+  block-size: var(--_void-compose-fit, auto);
+}
+
+void-compose-input > .void-compose-input-sizer {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+void-compose-input-description {
+  grid-column: 1;
+  grid-row: 2;
+  min-width: 0;
+  display: block;
+  padding-inline: var(--void-space-1);
+  font-family: var(--void-type-caption-family);
+  font-size: var(--void-type-caption-size);
+  line-height: var(--void-type-caption-leading);
+  font-weight: var(--void-type-caption-weight);
+  color: var(--void-type-caption-color);
+}
+
+void-compose-input-actions {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: end;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  border: none;
-  border-radius: var(--void-control-radius);
-  background: var(--void-color-accent);
-  color: var(--void-color-text-on-accent);
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: opacity var(--void-duration-fast) var(--void-ease-in-out);
+  justify-content: flex-end;
+  gap: var(--void-space-1h);
 }
 
-.void-compose-input-send:disabled {
-  opacity: 0.3;
-  cursor: not-allowed;
+void-compose-input:not(:has(> void-compose-input-description)) > void-compose-input-actions {
+  grid-column: 1 / -1;
 }
 
-.void-compose-input-send svg {
-  width: 1rem;
-  height: 1rem;
+void-compose-input-actions > void-button:not([size="lg"]) {
+  --_void-button-height: var(--void-button-height, var(--void-control-height-sm));
+  --_void-button-padding: var(--void-button-padding, calc(var(--void-control-padding-sm) * 1.25));
+  --_void-button-font-size: var(--void-button-font-size, var(--void-control-text-sm));
 }
 
-void-compose-input[disabled] .void-compose-input-wrapper {
+void-compose-input:is([disabled], [aria-disabled="true"]) {
   background: var(--void-field-surface-disabled);
   opacity: 0.5;
   pointer-events: none;

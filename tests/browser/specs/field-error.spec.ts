@@ -17,7 +17,7 @@ const BOX: Record<string, string> = {
   tags: '.void-tags-input',
   pin: '.void-pin-cell',
   color: '.void-color-picker-field',
-  compose: '.void-compose-input-wrapper',
+  compose: ':scope',
   files: '.void-file-upload-dropzone',
 };
 

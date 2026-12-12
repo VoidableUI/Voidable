@@ -58,7 +58,6 @@ export const messageMeta = {
   'chart.maximum': { tags: ['void-gauge'], purpose: 'Header of the maximum column of a gauge\'s data table.', override: null },
   'colorPicker.label': { tags: ['void-color-picker'], purpose: 'Name of the compact picker\'s popup.', override: null },
   'composeInput.placeholder': { tags: ['void-compose-input'], purpose: 'Hint of the empty message box.', override: placeholder },
-  'composeInput.send': { tags: ['void-compose-input'], purpose: 'Name of the send button.', override: null },
   'combobox.placeholder': { tags: ['void-combobox'], purpose: 'Hint of the empty search field, which is also its name when no label names it.', override: placeholder },
   'combobox.empty': { tags: ['void-combobox'], purpose: 'Text drawn while nothing matches what was typed.', override: null },
   'code.copy': { tags: ['void-code'], purpose: 'Name of the copy button of a code block, when the button the author wrote has no text and no name.', override: { attribute: 'aria-label', on: 'button' } },

@@ -186,6 +186,7 @@ describe('native-control strategy', () => {
       <void-textarea name="b" value="2"></void-textarea>
       <void-slider name="c" value="3"></void-slider>
       <void-action-input name="d" value="4"></void-action-input>
+      <void-compose-input name="ci" value="5"></void-compose-input>
       <void-checkbox name="e" checked></void-checkbox>
       <void-select value="x"><select name="f"><option value="x">X</option></select></void-select>
       <void-radio-group name="g" value="y"><void-radio value="y"></void-radio></void-radio-group>
@@ -194,7 +195,7 @@ describe('native-control strategy', () => {
     (form.querySelector('void-input') as VoidInput).value = 'changed';
     (form.querySelector('void-checkbox') as HTMLElement).click();
     await settle(form);
-    for (const tag of ['void-input', 'void-textarea', 'void-select', 'void-slider', 'void-action-input', 'void-checkbox', 'void-radio', 'void-radio-group', 'void-checkbox-group']) {
+    for (const tag of ['void-input', 'void-textarea', 'void-select', 'void-slider', 'void-action-input', 'void-compose-input', 'void-checkbox', 'void-radio', 'void-radio-group', 'void-checkbox-group']) {
       const host = form.querySelector(tag)! as HTMLElement;
       expect(isFace(host), tag).toBe(false);
       expect(internalsOf.has(host), tag).toBe(false);
@@ -205,7 +206,7 @@ describe('native-control strategy', () => {
     expect(named.tagName).toBe('INPUT');
     expect(named.value).toBe('changed');
     // Only the inner native controls contribute, once each.
-    expect(entries(form)).toEqual([['a', 'changed'], ['b', '2'], ['c', '3'], ['d', '4'], ['f', 'x'], ['g', 'y'], ['h', 'z']]);
+    expect(entries(form)).toEqual([['a', 'changed'], ['b', '2'], ['c', '3'], ['d', '4'], ['ci', '5'], ['f', 'x'], ['g', 'y'], ['h', 'z']]);
     setFormValue.mockRestore();
   });
 
@@ -215,6 +216,7 @@ describe('native-control strategy', () => {
       <void-textarea name="b" value="2"></void-textarea>
       <void-slider name="c" value="3"></void-slider>
       <void-action-input name="d" value="4"></void-action-input>
+      <void-compose-input name="ci" value="5"></void-compose-input>
       <void-checkbox name="e" checked></void-checkbox>
       <void-select><select name="f"><option value="x">X</option></select></void-select>
     `);
@@ -229,6 +231,7 @@ describe('native-control strategy', () => {
       <void-textarea name="bio"></void-textarea>
       <void-slider name="vol"></void-slider>
       <void-action-input name="q"></void-action-input>
+      <void-compose-input name="msg"></void-compose-input>
       <void-checkbox name="tos"></void-checkbox>
       <void-checkbox name="news" value="yes"></void-checkbox>
     `);
@@ -242,6 +245,7 @@ describe('native-control strategy', () => {
       ['bio', 'hi'],
       ['vol', '30'],
       ['q', ''],
+      ['msg', ''],
       ['tos', 'on'],
     ]);
   });

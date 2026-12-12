@@ -45,8 +45,10 @@
     "group": "forms",
     "events": {
       "void-input": "Fires on every edit of the text. `detail.value` is the new text.",
-      "void-submit": "Fires when the user presses the send button or the send key. `detail.value` is the message; the field is cleared afterwards. Not fired when the field is empty or disabled."
-    }
+      "void-change": "Fires when the user commits an edit (on blur/change). `detail.value` is the draft text.",
+      "void-submit": "Cancelable event fired when sending (submit button or send key) while non-empty and not `sending`. `detail.value` is the message (`el.value` stays populated inside handlers); call `preventDefault()` to keep the draft or cancel an enclosing `<form>` submission."
+    },
+    "children": "An optional `void-compose-input-description` (helper hint or reason, wired via `aria-describedby`) and a `void-compose-input-actions` holding author buttons (including a `void-button` or native `button` with `type=\"submit\"`). The component renders the `<textarea>` first."
   },
   "void-date-picker": {
     "group": "forms",
