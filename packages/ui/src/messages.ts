@@ -131,6 +131,21 @@ export interface MessageParameters {
   'table.scrollRegion': undefined;
   'tagsInput.placeholder': undefined;
   'toast.region': undefined;
+  /** Accessible name of a reaction without a count: `name` is its label, value or glyph. */
+  'reaction.label': { name: string };
+  /** Accessible name of a reaction with a count. */
+  'reaction.count': { name: string; count: number };
+  'emojiPicker.label': undefined;
+  'emojiPicker.search': undefined;
+  'emojiPicker.empty': undefined;
+  'emojiPicker.quick': undefined;
+  'emojiPicker.categories': undefined;
+  'emojiPicker.cat.all': undefined;
+  'emojiPicker.cat.smileys': undefined;
+  'emojiPicker.cat.gestures': undefined;
+  'emojiPicker.cat.symbols': undefined;
+  'emojiPicker.cat.objects': undefined;
+  'emojiPicker.cat.nature': undefined;
 }
 
 export type MessageKey = keyof MessageParameters;
@@ -243,6 +258,19 @@ const english: { [K in MessageKey]: Message<K> } = {
   'table.scrollRegion': 'Table, scrolls sideways',
   'tagsInput.placeholder': 'Add tag...',
   'toast.region': 'Notifications',
+  'reaction.label': ({ name }) => `React with ${name}`,
+  'reaction.count': ({ name, count }, c) => `${name}, ${c.number(count)} ${c.plural(count, { one: 'reaction', other: 'reactions' })}`,
+  'emojiPicker.label': 'Emoji picker',
+  'emojiPicker.search': 'Search emoji',
+  'emojiPicker.empty': 'No emoji found',
+  'emojiPicker.quick': 'Quick reactions',
+  'emojiPicker.categories': 'Categories',
+  'emojiPicker.cat.all': 'All',
+  'emojiPicker.cat.smileys': 'Smileys',
+  'emojiPicker.cat.gestures': 'Gestures',
+  'emojiPicker.cat.symbols': 'Symbols',
+  'emojiPicker.cat.objects': 'Objects',
+  'emojiPicker.cat.nature': 'Nature',
 };
 
 /** The language `lang` gives up for an element with none: the locale of the English messages and of formatting. */

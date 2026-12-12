@@ -34,6 +34,24 @@ export const keysMeta = {
     actions: { activate: 'Presses the toggle.' },
     essential: ['activate'],
   },
+  'void-reaction': {
+    actions: { activate: 'Toggles the reaction and fires a cancelable `void-change`.' },
+    essential: ['activate'],
+  },
+  'void-emoji-picker': {
+    intro: 'Pattern: 2D grid (`role="grid"`) with one tab stop in the grid (`roving tabindex`), category tabs and an optional search input above.',
+    actions: {
+      previousColumn: 'Moves focus to the previous emoji in the row (wraps to the previous row). In right-to-left pages the default is Right Arrow.',
+      nextColumn: 'Moves focus to the next emoji in the row (wraps to the next row). In right-to-left pages the default is Left Arrow.',
+      previousRow: 'Moves focus one row up in the grid.',
+      nextRow: 'Moves focus one row down in the grid.',
+      startOfRow: 'Moves focus to the first emoji in the current row.',
+      endOfRow: 'Moves focus to the last emoji in the current row.',
+      activate: 'Selects the focused emoji and fires `void-select`.',
+    },
+    essential: ['activate'],
+    browser: [['Tab, Shift + Tab', 'Moves between the quick-reactions row, search box, category tabs, and the emoji grid.']],
+  },
   'void-hamburger': {
     actions: { activate: 'Opens or closes the navigation it controls.' },
     essential: ['activate'],

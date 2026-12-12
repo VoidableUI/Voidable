@@ -105,6 +105,8 @@ const GROWN: Array<[string, string, Side[]]> = [
   ['radio', '#rd', ['bottom']],
   ['switch', '#sw', ['bottom', 'top']],
   ['toggle', '#tg', ['bottom', 'top']],
+  ['reaction', '#rx', ['bottom', 'top']],
+  ['emoji picker quick button', '#ep .void-emoji-picker-quick-btn', ['bottom']],
   ['hamburger', '#hb', ['bottom', 'right']],
   ['tag remove', '#tag .void-tag-close', ['bottom', 'right']],
   ['alert close', '#alert-close > button', ['bottom', 'right']],

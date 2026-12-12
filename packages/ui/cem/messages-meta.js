@@ -109,6 +109,19 @@ export const messageMeta = {
   'table.scrollRegion': { tags: ['void-table'], purpose: 'Fallback name of a scrollable table\'s scroll region while it overflows, used when there is no `label`, caption or author-written name.', override: { attribute: 'label' } },
   'tagsInput.placeholder': { tags: ['void-tags-input'], purpose: 'Hint of the entry field while there are no tags.', override: placeholder },
   'toast.region': { tags: ['void-toast-container'], purpose: 'Name of the region that holds the toasts.', override: name },
+  'reaction.label': { tags: ['void-reaction'], purpose: 'Name of a reaction pill without a count.', override: name },
+  'reaction.count': { tags: ['void-reaction'], purpose: 'Name of a reaction pill with a count. Has plural forms.', override: name },
+  'emojiPicker.label': { tags: ['void-emoji-picker'], purpose: 'Name of the emoji picker region.', override: name },
+  'emojiPicker.search': { tags: ['void-emoji-picker'], purpose: 'Placeholder and accessible name of the emoji search box.', override: placeholder },
+  'emojiPicker.empty': { tags: ['void-emoji-picker'], purpose: 'Text shown when no emoji matches the search query.', override: null },
+  'emojiPicker.quick': { tags: ['void-emoji-picker'], purpose: 'Name of the quick-reactions row.', override: null },
+  'emojiPicker.categories': { tags: ['void-emoji-picker'], purpose: 'Name of the category tab list.', override: null },
+  'emojiPicker.cat.all': { tags: ['void-emoji-picker'], purpose: 'Label of the All category tab.', override: null },
+  'emojiPicker.cat.smileys': { tags: ['void-emoji-picker'], purpose: 'Label of the Smileys category tab.', override: null },
+  'emojiPicker.cat.gestures': { tags: ['void-emoji-picker'], purpose: 'Label of the Gestures category tab.', override: null },
+  'emojiPicker.cat.symbols': { tags: ['void-emoji-picker'], purpose: 'Label of the Symbols category tab.', override: null },
+  'emojiPicker.cat.objects': { tags: ['void-emoji-picker'], purpose: 'Label of the Objects category tab.', override: null },
+  'emojiPicker.cat.nature': { tags: ['void-emoji-picker'], purpose: 'Label of the Nature category tab.', override: null },
 };
 
 /** Values the English functions are shown with in the docs and the reference. */

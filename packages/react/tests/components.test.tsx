@@ -23,6 +23,8 @@ import {
   DiffHunk,
   DiffLine,
   DiffTitle,
+  Reaction,
+  EmojiPicker,
 } from '../src/index.js';
 import type { VoidButton } from '@voidable/ui';
 
@@ -331,5 +333,51 @@ describe('refs', () => {
     await act(async () => root!.unmount());
     root = undefined;
     expect(calls[calls.length - 1]).toBeNull();
+  });
+});
+
+describe('Reaction and EmojiPicker', () => {
+  it('delivers cancelable void-change with value, pressed and count on Reaction', async () => {
+    let seen: { value: string; pressed: boolean; count: number | null } | undefined;
+    const c = await render(
+      <Reaction
+        value="👍"
+        count={3}
+        onVoidChange={(e) => {
+          seen = e.detail;
+          e.preventDefault();
+        }}
+      >
+        👍
+      </Reaction>,
+    );
+    const el = c.querySelector('void-reaction')!;
+    await act(async () => {
+      el.click();
+    });
+    expect(seen).toEqual({ value: '👍', pressed: true, count: 4 });
+    expect(el.hasAttribute('pressed')).toBe(false);
+    expect(el.getAttribute('count')).toBe('3');
+  });
+
+  it('writes quick JSON prop and delivers void-select on EmojiPicker', async () => {
+    let selected: { value: string; label: string } | undefined;
+    const c = await render(
+      <EmojiPicker
+        quick={['👍', '🎉']}
+        onVoidSelect={(e) => {
+          selected = { value: e.detail.value, label: e.detail.label };
+        }}
+      />,
+    );
+    const el = c.querySelector('void-emoji-picker') as HTMLElement & { ready: Promise<void>; updateComplete: Promise<boolean> };
+    await el.ready;
+    await el.updateComplete;
+    const quickBtn = el.querySelector('.void-emoji-picker-quick-btn') as HTMLButtonElement;
+    expect(quickBtn).toBeTruthy();
+    await act(async () => {
+      quickBtn.click();
+    });
+    expect(selected?.value).toBe('👍');
   });
 });

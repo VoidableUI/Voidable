@@ -11,7 +11,7 @@ import { composeInputKeys, editableKeys, numberInputKeys, pinInputKeys, tagsInpu
 import { dropdownMenuKeys, menuKeys } from './menu.js';
 import { navMenuKeys } from './nav-menu.js';
 import { overlayKeys } from './overlay.js';
-import { calendarKeys, comboboxKeys, datePickerKeys, multiselectKeys } from './pickers.js';
+import { calendarKeys, comboboxKeys, datePickerKeys, emojiPickerKeys, multiselectKeys } from './pickers.js';
 import { tableKeys } from './table.js';
 import { tabsKeys } from './tabs.js';
 
@@ -32,6 +32,7 @@ export const keyMaps: Record<string, KeyMap> = {
   'void-dropdown-menu': dropdownMenuKeys,
   'void-dropdown-menu-item': activateKeys,
   'void-editable': editableKeys,
+  'void-emoji-picker': emojiPickerKeys,
   'void-file-upload': activateKeys,
   'void-hamburger': activateKeys,
   'void-hover-card': overlayKeys,
@@ -43,6 +44,7 @@ export const keyMaps: Record<string, KeyMap> = {
   'void-pin-input': pinInputKeys,
   'void-popover': overlayKeys,
   'void-radio': radioKeys,
+  'void-reaction': activateKeys,
   'void-segmented-control': choiceKeys,
   'void-segmented-control-item': pressKeys,
   'void-switch': activateKeys,

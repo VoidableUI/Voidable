@@ -1,0 +1,24 @@
+---
+title: Reaction bar
+description: A CSS-only wrapping row for void-reaction pills and an optional add-reaction popover trigger.
+---
+
+import Example from '../../../components/Example.astro';
+
+`<void-reaction-bar>` is a CSS-only flex-wrap row that keeps `<void-reaction>` pills and an optional add-reaction `<void-popover>` trigger aligned and evenly spaced.
+
+export const bar = `
+<void-reaction-bar>
+  <void-reaction value="👍" count="3" pressed>👍</void-reaction>
+  <void-reaction value="👀" count="2">👀</void-reaction>
+  <void-popover close-on-select>
+    <void-popover-trigger>
+      <void-button size="sm" variant="outline">+</void-button>
+    </void-popover-trigger>
+    <void-popover-content>
+      <void-emoji-picker quick='["👍","👀","🎉","❤️","🚀","✅"]'></void-emoji-picker>
+    </void-popover-content>
+  </void-popover>
+</void-reaction-bar>`;
+
+<Example html={bar} />

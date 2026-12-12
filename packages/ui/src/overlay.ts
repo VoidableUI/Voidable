@@ -385,16 +385,26 @@ class OverlayRegistry {
 
   /** Focus moving out of non-modal overlays closes them (down to the one that holds focus). */
   private _onFocusin = (e: FocusEvent): void => {
-    const target = e.target as Node | null;
-    if (!target || target === this._doc || target === this._doc.body) return;
+    const hostTarget = e.target as Node | null;
+    const path = e.composedPath?.() ?? [];
+    const target = (path[0] ?? hostTarget) as Node | null;
+    if (!target || target === this._doc || target === this._doc.body || target === this._doc.documentElement) return;
+    if (hostTarget === this._doc || hostTarget === this._doc.body || hostTarget === this._doc.documentElement) return;
     for (let i = this.stack.length - 1; i >= 0; i--) {
       const c = this.stack[i];
       // Tooltips and hover cards follow focus on their own (and may already
       // have opened for this very focus change).
       if (TRANSIENT.has(c.kind)) continue;
-      // Inside it, or on an element around it (a click on non-focusable content
-      // focuses the nearest focusable ancestor, such as the enclosing dialog).
-      if (c.host.contains(target) || target.contains(c.host)) return;
+      // Inside it (including shadow DOM or native picker subtrees), or on an element around it
+      // (a click on non-focusable content focuses the nearest focusable ancestor, such as an
+      // enclosing dialog whose `<dialog>` lives in its shadow root and retargets `e.target` to the host).
+      if (
+        c.host.contains(target) ||
+        target.contains(c.host) ||
+        (hostTarget && (c.host.contains(hostTarget) || hostTarget.contains(c.host))) ||
+        c.inSurface(target) ||
+        path.includes(c.host)
+      ) return;
       if (c.kind === 'modal') return;
       c.requestClose('blur');
     }

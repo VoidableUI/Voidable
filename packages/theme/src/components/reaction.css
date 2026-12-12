@@ -1,0 +1,109 @@
+void-reaction {
+  --_void-tone: var(--void-color-accent);
+  --_void-tone-subtle: color-mix(in srgb, var(--_void-tone) 14%, transparent);
+  --_void-tone-border: color-mix(in srgb, var(--_void-tone) 36%, transparent);
+  --_void-tone-hover: color-mix(in srgb, var(--_void-tone) 22%, transparent);
+
+  --_void-reaction-height: var(--void-control-height);
+  --_void-reaction-padding: var(--void-control-padding);
+  --_void-reaction-font-size: var(--void-control-text);
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--void-space-1);
+  min-height: var(--_void-reaction-height);
+  padding: 0 var(--_void-reaction-padding);
+  border: var(--void-control-border-width) solid var(--void-control-border);
+  border-radius: var(--void-radius-full);
+  background: var(--void-color-control-fill);
+  color: var(--void-color-text-secondary);
+  font-family: var(--void-font-sans);
+  font-size: var(--_void-reaction-font-size);
+  line-height: var(--void-leading-none);
+  cursor: pointer;
+  user-select: none;
+  transition: background var(--void-duration-fast) var(--void-ease-in-out),
+              border-color var(--void-duration-fast) var(--void-ease-in-out),
+              color var(--void-duration-fast) var(--void-ease-in-out);
+}
+
+void-reaction img,
+void-reaction svg {
+  inline-size: 1em;
+  block-size: 1em;
+  flex-shrink: 0;
+}
+
+void-reaction[count]:not([count=""])::after {
+  content: attr(count);
+  font-family: var(--void-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--void-weight-medium);
+}
+
+void-reaction:hover {
+  background: var(--_void-tone-hover);
+  border-color: var(--void-control-border);
+}
+
+void-reaction:focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: var(--void-focus-ring-offset);
+}
+
+void-reaction[pressed] {
+  background: var(--_void-tone-subtle);
+  border-color: var(--_void-tone-border);
+  color: var(--void-color-text);
+}
+
+void-reaction[pressed]:hover {
+  background: var(--_void-tone-hover);
+}
+
+void-reaction[variant="filled"][pressed] {
+  background: var(--_void-tone);
+  border-color: var(--_void-tone);
+  color: var(--void-color-text-on-accent);
+}
+
+void-reaction[variant="filled"][pressed]:hover {
+  opacity: 0.9;
+}
+
+void-reaction[color="error"]     { --_void-tone: var(--void-color-error); }
+void-reaction[color="warning"]   { --_void-tone: var(--void-color-warning); }
+void-reaction[color="caution"]   { --_void-tone: var(--void-color-caution); }
+void-reaction[color="highlight"] { --_void-tone: var(--void-color-highlight); }
+void-reaction[color="success"]   { --_void-tone: var(--void-color-success); }
+void-reaction[color="info"]      { --_void-tone: var(--void-color-info); }
+void-reaction[color="notice"]    { --_void-tone: var(--void-color-notice); }
+
+void-reaction[size="sm"] {
+  --_void-reaction-height: var(--void-control-height-sm);
+  --_void-reaction-padding: var(--void-control-padding-sm);
+  --_void-reaction-font-size: var(--void-control-text-sm);
+}
+
+void-reaction[size="lg"] {
+  --_void-reaction-height: var(--void-control-height-lg);
+  --_void-reaction-padding: var(--void-control-padding-lg);
+  --_void-reaction-font-size: var(--void-control-text-lg);
+}
+
+void-reaction[disabled] {
+  opacity: 0.5;
+  pointer-events: none;
+  cursor: not-allowed;
+}
+
+/* Touch targets: ::after carries attr(count), so the 44px hit area uses ::before. */
+@media (any-pointer: coarse) {
+  void-reaction { position: relative; }
+  void-reaction::before {
+    content: ""; position: absolute; inset: 50% auto auto 50%; translate: -50% -50%;
+    min-inline-size: var(--void-hit-target);
+    min-block-size: var(--void-hit-target);
+  }
+}

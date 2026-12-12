@@ -1,0 +1,37 @@
+<void-page>
+  <void-section>
+    <void-section-head><h2>Reactions &amp; Popover Picker</h2></void-section-head>
+
+    <void-reaction-bar id="bar">
+      <void-tooltip id="rx-tip">
+        <void-tooltip-trigger>
+          <void-reaction id="rx-thumbs" value="👍" count="3" pressed>👍</void-reaction>
+        </void-tooltip-trigger>
+        <void-tooltip-content>Alice, Bob, Carol</void-tooltip-content>
+      </void-tooltip>
+
+      <void-reaction id="rx-party" value="🎉" count="1">🎉</void-reaction>
+
+      <void-popover id="rx-pop" close-on-select>
+        <void-popover-trigger>
+          <void-button id="rx-add" size="sm" variant="outline">+</void-button>
+        </void-popover-trigger>
+        <void-popover-content>
+          <void-emoji-picker id="rx-picker" quick='["👍","👀","🎉","❤️","🚀","✅"]'></void-emoji-picker>
+        </void-popover-content>
+      </void-popover>
+    </void-reaction-bar>
+
+    <void-popover id="time-pop">
+      <void-popover-trigger>
+        <void-button id="time-btn" size="sm">Schedule</void-button>
+      </void-popover-trigger>
+      <void-popover-content>
+        <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px;">
+          <input id="time-input" type="time" value="09:30" aria-label="Time" />
+          <input id="note-input" type="text" placeholder="Note" aria-label="Note" />
+        </div>
+      </void-popover-content>
+    </void-popover>
+  </void-section>
+</void-page>

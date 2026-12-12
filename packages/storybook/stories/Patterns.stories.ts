@@ -554,3 +554,17 @@ export const Toolbar: Story = {
       </void-section>
     `),
 };
+
+export const ReactionBar: Story = {
+  render: () =>
+    renderFragment(`
+      <void-section>
+        <void-section-head><h2>Reaction bar</h2></void-section-head>
+        <void-reaction-bar>
+          <void-reaction value="👍" count="3" pressed>👍</void-reaction>
+          <void-reaction value="👀" count="2">👀</void-reaction>
+          <void-reaction value="🎉" count="1">🎉</void-reaction>
+        </void-reaction-bar>
+      </void-section>
+    `),
+};

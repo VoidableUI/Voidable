@@ -305,6 +305,7 @@ describe('the key maps', () => {
       'increment', 'decrement', 'add', 'removeLast', 'deleteBackward', 'deleteForward',
       'previousDay', 'nextDay', 'previousWeek', 'nextWeek', 'startOfWeek', 'endOfWeek',
       'previousMonth', 'nextMonth', 'previousYear', 'nextYear', 'selectAll',
+      'previousColumn', 'nextColumn', 'previousRow', 'nextRow', 'startOfRow', 'endOfRow',
     ]);
     for (const [tag, map] of Object.entries(keyMaps)) {
       for (const action of Object.keys(map)) expect(vocabulary.has(action), `${tag}: "${action}" is not in the vocabulary`).toBe(true);

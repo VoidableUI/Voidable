@@ -243,7 +243,7 @@
     "group": "overlays",
     "events": {
       "void-open": "Fires when the popover opens. `detail.reason` is `trigger` or `api`. It does not bubble.",
-      "void-close": "Fires before the popover closes, on the popover only (it does not bubble). `detail.reason` is `trigger`, `escape`, `outside`, `blur` (focus left it), `parent` or `api`; `preventDefault()` keeps it open when the user caused the close."
+      "void-close": "Fires before the popover closes, on the popover only (it does not bubble). `detail.reason` is `trigger`, `escape`, `outside`, `blur` (focus left it), `select` (with `close-on-select`), `parent` or `api`; `preventDefault()` keeps it open when the user caused the close."
     },
     "children": "Two parts: `void-popover-trigger`, wrapping the one button that toggles it, and `void-popover-content`, the panel."
   },
@@ -462,5 +462,19 @@
   "void-line-chart": {
     "group": "charts",
     "children": "None. Give the data as the `data` attribute (JSON) or the property; the chart draws a visually hidden data table from it for assistive technology, and `show-table` shows it below the chart."
+  },
+  "void-reaction": {
+    "group": "forms",
+    "events": {
+      "void-change": "Fires when toggled (`cancelable`): `detail.value`, `detail.pressed`, `detail.count`. Call `preventDefault()` to keep the previous state."
+    },
+    "children": "The reaction glyph (emoji text or an image/icon) as child content; the count is drawn by CSS from `count`."
+  },
+  "void-emoji-picker": {
+    "group": "forms",
+    "events": {
+      "void-select": "Fires when an emoji is chosen from the quick strip or grid (`bubbles`, `composed`): `detail.value`, `detail.item`, `detail.label`."
+    },
+    "children": "None. Compose inside `<void-popover close-on-select>` for an anchored popup."
   }
 }

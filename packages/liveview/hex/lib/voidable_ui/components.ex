@@ -1011,6 +1011,7 @@ defmodule VoidableUI.Components do
   attr :side, :string, default: nil, doc: "top, bottom, left or right (flips when there is no room)"
   attr :align, :string, default: nil, doc: "start, center or end"
   attr :trigger, :string, default: nil
+  attr :close_on_select, :boolean, default: false
   attr :events, :any, default: nil, doc: @events_doc
   attr :rest, :global
   slot :inner_block, required: true
@@ -1023,6 +1024,7 @@ defmodule VoidableUI.Components do
       side={@side}
       align={@align}
       trigger={@trigger}
+      close-on-select={@close_on_select}
       phx-hook={void_hook(@events)}
       data-void-events={void_events(@events, "void-close")}
       {@rest}
@@ -2497,6 +2499,71 @@ defmodule VoidableUI.Components do
     <void-diff line-numbers={@line_numbers} wrap={@wrap} {@rest}>
       {render_slot(@inner_block)}
     </void-diff>
+    """
+  end
+
+  # ---------------------------------------------------------------------------
+  # Reaction & Emoji Picker
+  # ---------------------------------------------------------------------------
+
+  @doc "Renders a `<void-reaction>` pressable pill with child glyph content."
+  attr :id, :string, default: nil
+  attr :value, :string, default: nil
+  attr :pressed, :boolean, default: false
+  attr :count, :integer, default: nil
+  attr :label, :string, default: nil
+  attr :disabled, :boolean, default: false
+  attr :color, :string, default: nil
+  attr :size, :string, default: nil
+  attr :variant, :string, default: nil
+  attr :events, :any, default: nil, doc: @events_doc
+  attr :rest, :global
+  slot :inner_block, required: true
+
+  def reaction(assigns) do
+    ~H"""
+    <void-reaction
+      id={@id || (@events && auto_id("void-reaction", @rest))}
+      value={@value}
+      pressed={@pressed}
+      count={@count}
+      label={@label}
+      disabled={@disabled}
+      color={@color}
+      size={@size}
+      variant={@variant}
+      phx-hook={void_hook(@events)}
+      data-void-events={void_events(@events, "void-change")}
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+    </void-reaction>
+    """
+  end
+
+  @doc "Renders an inline `<void-emoji-picker>` (compose inside `<.popover close_on_select>` for a popup)."
+  attr :id, :string, default: nil
+  attr :quick, :any, default: nil
+  attr :hide_search, :boolean, default: false
+  attr :columns, :integer, default: nil
+  attr :placeholder, :string, default: nil
+  attr :size, :string, default: nil
+  attr :events, :any, default: nil, doc: @events_doc
+  attr :rest, :global
+
+  def emoji_picker(assigns) do
+    ~H"""
+    <void-emoji-picker
+      id={@id || (@events && auto_id("void-emoji-picker", @rest))}
+      quick={is_list(@quick) && Jason.encode!(@quick) || @quick}
+      hide-search={@hide_search}
+      columns={@columns}
+      placeholder={@placeholder}
+      size={@size}
+      phx-hook={void_hook(@events)}
+      data-void-events={void_events(@events, "void-select")}
+      {@rest}
+    />
     """
   end
 end

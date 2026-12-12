@@ -204,6 +204,17 @@ export const CONTRACT = {
     state: ['pressed (reflected)', 'aria-pressed', 'value (reflected, what the toggle stands for)'],
     probe: { html: '<void-toggle>Bold</void-toggle>', click: { role: 'button', name: 'Bold' }, expect: { host: { pressed: '', 'aria-pressed': 'true' } }, event: 'void-change' },
   },
+  'void-reaction': {
+    role: 'button',
+    name: 'aria-label from the author, else reaction.label / reaction.count message from label, value or child glyph',
+    state: ['pressed (reflected)', 'aria-pressed', 'count (reflected)', 'value (reflected)'],
+    probe: { html: '<void-reaction value="👍" count="3">👍</void-reaction>', click: { role: 'button', name: '👍, 3 reactions' }, expect: { host: { pressed: '', 'aria-pressed': 'true', count: '4' } }, event: 'void-change' },
+  },
+  'void-emoji-picker': {
+    role: 'region',
+    name: 'aria-label from the author, else emojiPicker.label message ("Emoji picker"); holds a role="grid" of emoji buttons',
+    state: ['hide-search (reflected)', 'columns (reflected)', 'size (reflected)'],
+  },
   'void-toggle-group': { role: 'group', name: 'aria-label from the author', state: ['value (reflected, comma list when multiple; without one, taken from toggles written with pressed)'] },
   'void-tooltip': { role: 'inner', name: 'its void-tooltip-content part (role="tooltip"), linked to the trigger control by aria-describedby', state: ['open (reflected)'] },
 };

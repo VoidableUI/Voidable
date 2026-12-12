@@ -35,6 +35,8 @@ export class VoidPopover extends VoidElement {
   @property({ type: String, reflect: true }) align: 'start' | 'center' | 'end' = 'start';
   /** `click` toggles on trigger clicks; `manual` leaves opening to the `open` attribute or property. */
   @property({ type: String, reflect: true }) trigger: 'click' | 'manual' = 'click';
+  /** Close the popover with reason `select` when a `void-select` event bubbles from its content. */
+  @property({ type: Boolean, attribute: 'close-on-select', reflect: true }) closeOnSelect = false;
 
   protected readonly _parts = new PartsController(this, {
     tags: ['void-popover-trigger', 'void-popover-content'],
@@ -79,17 +81,28 @@ export class VoidPopover extends VoidElement {
     super.connectedCallback();
     // Delegated on the host so a replaced trigger keeps working and reconnects never stack listeners.
     this.addEventListener('click', this._handleTriggerClick);
+    this.addEventListener('void-select', this._handleSelect);
   }
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
     this.removeEventListener('click', this._handleTriggerClick);
+    this.removeEventListener('void-select', this._handleSelect);
   }
 
   private _handleTriggerClick = (e: Event): void => {
     const trigger = this._parts.one('void-popover-trigger');
     if (this.trigger !== 'click' || !trigger || !trigger.contains(e.target as Node)) return;
     this._overlay.toggle('trigger');
+  };
+
+  private _handleSelect = (e: Event): void => {
+    if (!this.closeOnSelect || !this.open) return;
+    const content = this._parts.one('void-popover-content');
+    const target = e.target as Node | null;
+    if (content && target && content.contains(target)) {
+      this._overlay.requestClose('select');
+    }
   };
 }
 
