@@ -216,12 +216,6 @@ Nothing breaks. Two elements are new: [`<void-code>`](/components/code/), a code
 - **New messages**: `code.copy`, `code.copied`, `diff.added` and `diff.removed`, in English, French and Arabic. A locale you registered yourself falls back to English for them until you add the four.
 - **If you styled `<pre>`, `<ins>` or `<del>` yourself** inside another Voidable component, nothing changes: the theme styles them only inside `<void-code>` and `<void-diff-line>`.
 
-## 0.15.0
-
-- **Segmented control.** Nothing breaks. Segments that do not fit on a line now wrap onto more rows (and a label longer than a row wraps inside its segment) instead of scrolling sideways inside the control; arrow keys and the selected fill are unchanged.
-- **`void-state`.** A state sentence longer than its line wraps, with the dot centred on the first line; it used to stay on one line.
-- **Errors in a field.** A `void-field` with `error` now draws the error border on number, action, multiselect, tags, colour, compose and file-upload controls too, as it already did for inputs, selects, textareas and the combobox.
-
 ## 4. Check again
 
 Run `voidable check` until it reports nothing, then run your application with the development warnings loaded and open each page once: a clean console means the markup is right.
@@ -252,6 +246,12 @@ Nothing breaks. Two new components and one CSS-only pattern are added:
 - [`<void-reaction-bar>`](/patterns/reaction-bar/): CSS-only wrapping strip for `<void-reaction>` pills and an optional add-reaction trigger.
 - [`<void-emoji-picker>`](/components/emoji-picker/): inline emoji picker with optional `quick` JSON array, search box (`hide-search`), category tabs, 2D keyboard navigation, and a lazy zero-dependency Unicode catalog (`@voidable/ui/emoji-data` exports `registerEmojiLocale`). Fires `void-select` with `{ value, item, label }`. React: `EmojiPicker`, HEEx: `<.emoji_picker>`.
 - **`<void-popover close-on-select>`**: opt-in attribute that closes the popover with reason `select` when `void-select` bubbles from its content; `overlay.ts` also keeps non-modal overlays open when focus enters shadow DOM or native picker subtrees (such as `<input type="time">`), and `popover.css` sets `min-width: 0` on direct children.
+
+## 0.15.1
+
+- **Segmented control.** Nothing breaks. Segments that do not fit on a line now wrap onto more rows (and a label longer than a row wraps inside its segment) instead of scrolling sideways inside the control; arrow keys and the selected fill are unchanged.
+- **`void-state`.** A state sentence longer than its line wraps, with the dot centred on the first line; it used to stay on one line.
+- **Errors in a field.** A `void-field` with `error` now draws the error border on number, action, multiselect, tags, colour, compose and file-upload controls too, as it already did for inputs, selects, textareas and the combobox.
 
 ## Table sorting, filtering and selection (0.12)
 
