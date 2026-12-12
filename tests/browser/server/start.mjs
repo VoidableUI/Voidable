@@ -87,8 +87,37 @@ for (const step of app.prepare) {
   }
 }
 
-// 3. Run, forwarding Playwright's stop signal.
+// 3. Run in its own process group with piped stdio so stopping signals the whole
+// server tree and orphaned workers cannot hold Playwright's pipes open after exit.
 const [cmd, args] = app.start(app.port);
-const child = spawn(cmd, args, { cwd: app.cwd, env, stdio: 'inherit' });
-for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => child.kill(sig));
+const detached = process.platform !== 'win32';
+const child = spawn(cmd, args, { cwd: app.cwd, env, stdio: ['ignore', 'pipe', 'pipe'], detached });
+child.stdout?.pipe(process.stdout);
+child.stderr?.pipe(process.stderr);
+const killTree = (sig) => {
+  if (detached && child.pid) {
+    try {
+      process.kill(-child.pid, sig);
+    } catch {}
+  }
+  try {
+    child.kill(sig);
+  } catch {}
+};
+let stopping = false;
+for (const sig of ['SIGTERM', 'SIGINT']) {
+  process.on(sig, () => {
+    if (stopping) return;
+    stopping = true;
+    killTree(sig);
+    setTimeout(() => {
+      killTree('SIGKILL');
+      process.exit(0);
+    }, 3000).unref();
+  });
+}
+child.on('error', (err) => {
+  console.error(err);
+  process.exit(1);
+});
 child.on('exit', (code, signal) => process.exit(code ?? (signal ? 0 : 1)));
