@@ -399,4 +399,54 @@ describe('VoidSegmentedControl', () => {
       expect(checked(el)).toEqual(['false', 'true', 'false']);
     });
   });
+
+  describe('aria-disabled', () => {
+    it('blocks click and arrow-key selection while host aria-disabled="true" and restores when removed', async () => {
+      const el = await mount({ value: 'a' });
+      el.setAttribute('aria-disabled', 'true');
+      let fired = 0;
+      el.addEventListener('void-change', () => fired++);
+
+      expect(itemsOf(el)[0]!.getAttribute('tabindex')).toBe('0');
+      itemsOf(el)[1]!.click();
+      press(el, 'ArrowRight');
+      expect(el.value).toBe('a');
+      expect(fired).toBe(0);
+
+      el.removeAttribute('aria-disabled');
+      itemsOf(el)[1]!.click();
+      expect(el.value).toBe('b');
+      expect(fired).toBe(1);
+    });
+
+    it('blocks click selection on an item with aria-disabled="true"', async () => {
+      const el = await mount({ value: 'a' });
+      itemsOf(el)[1]!.setAttribute('aria-disabled', 'true');
+      itemsOf(el)[1]!.click();
+      expect(el.value).toBe('a');
+    });
+
+    it('preserves initial-markup aria-disabled="true" across formSync and disabled toggles', async () => {
+      const host = document.createElement('div');
+      host.innerHTML = `<void-segmented-control aria-disabled="true" value="a">
+        <void-segmented-control-item value="a">A</void-segmented-control-item>
+        <void-segmented-control-item value="b">B</void-segmented-control-item>
+      </void-segmented-control>`;
+      document.body.appendChild(host);
+      const el = host.querySelector(TAG) as VoidSegmentedControl;
+      await el.updateComplete;
+      await Promise.all(itemsOf(el).map((i) => i.updateComplete));
+
+      expect(el.getAttribute('aria-disabled')).toBe('true');
+      itemsOf(el)[1]!.click();
+      press(el, 'ArrowRight');
+      expect(el.value).toBe('a');
+
+      el.disabled = true;
+      await el.updateComplete;
+      el.disabled = false;
+      await el.updateComplete;
+      expect(el.getAttribute('aria-disabled')).toBe('true');
+    });
+  });
 });

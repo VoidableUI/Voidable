@@ -102,6 +102,21 @@
     forced-color-adjust: none;
   }
 
+  void-segmented-control:is([disabled], [aria-disabled="true"]) {
+    border-color: GrayText;
+  }
+
+  void-segmented-control:is([disabled], [aria-disabled="true"]) void-segmented-control-item {
+    color: GrayText;
+  }
+
+  void-segmented-control:is([disabled], [aria-disabled="true"]) void-segmented-control-item[aria-checked="true"] {
+    background: Canvas;
+    color: GrayText;
+    outline: 1px solid GrayText;
+    outline-offset: -1px;
+  }
+
   /* Track and fill are plain backgrounds, which forced colours repaint to
      Canvas: outline the track and fill the value with Highlight. */
   .void-progress-track {

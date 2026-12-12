@@ -268,4 +268,15 @@ void-button[variant="ghost"][aria-disabled="true"]:not([disabled]) {
     min-inline-size: var(--void-hit-target);
     min-block-size: var(--void-hit-target);
   }
+  /* A link or native button inside is the one control: a host ::after would sit
+     over it and swallow taps in the centre. Put the 44px hit area on the inner
+     control instead so both centre taps and edge taps activate it. */
+  void-button:has(> :is(a, button))::after { content: none; }
+  void-button > :is(a, button) { position: relative; }
+  void-button > :is(a, button)::after {
+    content: ""; position: absolute; inset: 50% auto auto 50%; translate: -50% -50%;
+    inline-size: 100%;
+    min-inline-size: var(--void-hit-target);
+    min-block-size: var(--void-hit-target);
+  }
 }

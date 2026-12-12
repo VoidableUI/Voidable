@@ -221,6 +221,8 @@ function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
     #validationAnchor: HTMLElement | undefined = undefined;
     /** The host carries tabindex="-1" because this mixin made it focusable for validation. */
     #focusableForValidity = false;
+    /** True while the host's aria-disabled="true" was written by formSync() for `disabled`. */
+    #wroteAriaDisabled = false;
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     constructor(...args: any[]) {
@@ -235,7 +237,10 @@ function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
         hostUpdate: () => {
           if (!this.#defaultCaptured) this.formCaptureDefault();
         },
-        hostUpdated: () => this.formSync(),
+        hostUpdated: () => {
+          this.formSync();
+          this.#syncDisabledAria();
+        },
       });
       this.addEventListener('invalid', this.#onInvalid);
       this.addEventListener('focus', this.#onHostFocus);
@@ -350,6 +355,22 @@ function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
     formDisabledCallback(): void {
       this.ancestorDisabled = this.formAncestorDisabled();
       this.formSync();
+      this.requestUpdate();
+    }
+
+    #syncDisabledAria(): void {
+      // Machine-readable disabled state (own, fieldset or group); absent when enabled.
+      // An `aria-disabled="true"` the author wrote stays untouched so soft-disabled
+      // controls keep their attribute and remain reachable by keyboard.
+      if (this.formDisabled) {
+        if (this.#wroteAriaDisabled || this.getAttribute('aria-disabled') !== 'true') {
+          this.#setAria('aria-disabled', 'true');
+          this.#wroteAriaDisabled = true;
+        }
+      } else if (this.#wroteAriaDisabled) {
+        this.#wroteAriaDisabled = false;
+        this.#setAria('aria-disabled', null);
+      }
     }
 
     protected formSync(): void {
@@ -370,9 +391,6 @@ function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
       const entries = Array.isArray(submission)
         ? submission.map((v: string | File) => (typeof v === 'string' ? v : [v.name, v.size, v.lastModified]))
         : submission;
-      // Machine-readable disabled state (own, fieldset or group); absent when enabled.
-      if (disabled) this.#setAria('aria-disabled', 'true');
-      else if (this.hasAttribute('aria-disabled')) this.#setAria('aria-disabled', null);
 
       const key = JSON.stringify([
         this.name, entries, state, disabled, required, this.#interacted,

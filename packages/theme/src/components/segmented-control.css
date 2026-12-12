@@ -67,6 +67,38 @@ void-segmented-control:where([color="error"], [color="warning"], [color="caution
   background: color-mix(in srgb, var(--_void-tone) 14%, transparent);
 }
 
+void-segmented-control[disabled] {
+  opacity: 0.5;
+  pointer-events: none;
+  cursor: not-allowed;
+}
+
+/* aria-disabled — disabled but keeps focus and pointer events so it can say why
+   (an author's aria-describedby). Dimmed through colours rather than opacity so
+   the focus ring keeps full strength, matching void-button[aria-disabled="true"]. */
+void-segmented-control[aria-disabled="true"]:not([disabled]) {
+  background: var(--void-color-control-fill);
+  border-color: var(--void-color-border);
+  cursor: not-allowed;
+}
+
+void-segmented-control[aria-disabled="true"]:not([disabled]) void-segmented-control-item,
+void-segmented-control[aria-disabled="true"]:not([disabled]) void-segmented-control-item:hover {
+  color: var(--void-color-text-disabled);
+  cursor: not-allowed;
+}
+
+void-segmented-control[aria-disabled="true"]:not([disabled]) void-segmented-control-item[aria-checked="true"] {
+  background: var(--void-color-bg-hover);
+  color: var(--void-color-text-disabled);
+}
+
+void-segmented-control-item[aria-disabled="true"]:not([disabled]),
+void-segmented-control-item[aria-disabled="true"]:not([disabled]):hover {
+  color: var(--void-color-text-disabled);
+  cursor: not-allowed;
+}
+
 void-segmented-control-item[disabled] {
   opacity: 0.5;
   pointer-events: none;
