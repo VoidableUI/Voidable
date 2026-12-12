@@ -22,6 +22,7 @@ const meta: Meta = {
       size=${args.size || 'md'}
       ?checked=${args.checked}
       ?disabled=${args.disabled}
+      ?block=${args.block}
     ></void-switch>
   `,
 };
@@ -63,6 +64,32 @@ export const Disabled: Story = {
     <div style="display: flex; align-items: center; gap: 16px;">
       <void-switch aria-label="Email notifications" disabled></void-switch>
       <void-switch aria-label="Email notifications" disabled checked></void-switch>
+    </div>
+  `,
+};
+
+export const WithLabel: Story = {
+  render: () => html`
+    <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 12px;">
+      <void-switch size="sm">Compact alerts</void-switch>
+      <void-switch checked>Email notifications</void-switch>
+      <void-switch size="lg">Desktop alerts</void-switch>
+    </div>
+  `,
+};
+
+export const Block: Story = {
+  render: () => html`
+    <div style="display: flex; flex-direction: column; gap: 8px; width: 280px;">
+      <void-switch block checked>Email alerts</void-switch>
+      <void-switch block size="sm">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <path d="M8 2a4 4 0 0 1 4 4v2.5l1.2 1.8a.5.5 0 0 1-.4.7H3.2a.5.5 0 0 1-.4-.7L4 8.5V6a4 4 0 0 1 4-4Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+          <path d="M6.5 12.5a1.5 1.5 0 0 0 3 0" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+        Quiet mode notifications
+      </void-switch>
+      <void-switch block>Notify me whenever a scheduled run fails twice in a row</void-switch>
     </div>
   `,
 };

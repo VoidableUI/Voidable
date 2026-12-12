@@ -401,6 +401,7 @@ export const Switch = wrapWc<VoidSwitch, {
   disabled?: boolean;
   color?: 'default' | 'error' | 'warning' | 'caution' | 'success' | 'info' | 'notice' | 'highlight';
   size?: 'sm' | 'md' | 'lg';
+  block?: boolean;
   /** Form field name; the value is submitted under it. */
   name?: string;
   /** Form validation: the control must have a value. */

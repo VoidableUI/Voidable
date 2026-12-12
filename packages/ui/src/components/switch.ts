@@ -35,6 +35,13 @@ export class VoidSwitch extends InternalsFormControl(VoidElement) {
   @property({ type: String, reflect: true }) color: 'default' | 'error' | 'warning' | 'caution' | 'success' | 'info' | 'notice' | 'highlight' = 'default';
   /** Size step: `sm`, `md` (default) or `lg`. */
   @property({ type: String, reflect: true }) size: 'sm' | 'md' | 'lg' = 'md';
+  /**
+   * Fill the width of the container, pinning the track to the end edge while child label content
+   * stays grouped at the start edge. Keep child content to text and icons only (every child
+   * becomes part of the switch's accessible name, and nested links or buttons are not reachable);
+   * use `<void-rows>` and `<void-row>` when a row needs a separate caption or its own actions.
+   */
+  @property({ type: Boolean, reflect: true }) block = false;
 
   connectedCallback(): void {
     super.connectedCallback();

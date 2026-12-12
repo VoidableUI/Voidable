@@ -1167,11 +1167,15 @@ defmodule VoidableUI.Components.InteractiveFormTest do
 
       html =
         rendered_to_string(~H"""
-        <VoidableUI.Components.switch checked={true} disabled={true} />
+        <VoidableUI.Components.switch checked={true} disabled={true} block={true}>
+          Email alerts
+        </VoidableUI.Components.switch>
         """)
 
       assert html =~ "checked"
       assert html =~ "disabled"
+      assert html =~ "block"
+      assert html =~ "Email alerts"
     end
 
     test "boolean attrs omitted when false (default)" do
@@ -1184,6 +1188,7 @@ defmodule VoidableUI.Components.InteractiveFormTest do
 
       refute html =~ "checked"
       refute html =~ "disabled"
+      refute html =~ "block"
     end
 
     test "nil default attrs are not rendered" do
