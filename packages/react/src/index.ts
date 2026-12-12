@@ -47,6 +47,7 @@ export {
   ScrollArea,
   SegmentedControl,
   SegmentedControlItem,
+  Splitter,
   Select,
   Sidebar,
   Skeleton,

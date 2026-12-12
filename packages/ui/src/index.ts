@@ -60,6 +60,7 @@ export { VoidReaction } from './components/reaction.js';
 export { VoidEmojiPicker } from './components/emoji-picker.js';
 export type { EmojiCategory, EmojiEntry } from './emoji-data.js';
 export { VoidSegmentedControl, VoidSegmentedControlItem } from './components/segmented-control.js';
+export { VoidSplitter } from './components/splitter.js';
 export { VoidStat } from './components/stat.js';
 
 export { VoidCalendar, VoidDatePicker } from './components/calendar.js';

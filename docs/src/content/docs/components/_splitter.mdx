@@ -1,0 +1,51 @@
+---
+title: Splitter
+description: Resizable split panes with keyboard, pointer, collapse, and nested layout support. Live examples.
+---
+
+import Example from '../../../components/Example.astro';
+
+`<void-splitter>` divides an area into resizable `<void-splitter-item>` panes separated by draggable and keyboard-focusable `<void-splitter-separator>` handles following the WAI-ARIA window splitter pattern. Children stay in the light DOM and never move or wrap; pane sizes are written as `--_void-splitter-size` CSS custom properties.
+
+## Horizontal and vertical splits
+
+Set `size` (`0`–`100`) on any `<void-splitter-item>` (unspecified panes split the remainder) and optional `min`/`max` bounds. Use `orientation="vertical"` for stacked splits.
+
+export const basic = `
+<void-splitter style="height: 12rem; border: 1px solid var(--void-color-border); border-radius: var(--void-radius-md);">
+  <void-splitter-item size="35" min="20" max="60" style="padding: var(--void-space-3);">
+    Navigation
+  </void-splitter-item>
+  <void-splitter-separator></void-splitter-separator>
+  <void-splitter-item min="30" style="padding: var(--void-space-3);">
+    Main content
+  </void-splitter-item>
+</void-splitter>`;
+
+export const basicJsx = `
+import { Splitter, SplitterItem, SplitterSeparator } from '@voidable/ui-react';
+
+<Splitter onVoidChange={(e) => console.log(e.detail.sizes)}>
+  <SplitterItem size={35} min={20} max={60}>Navigation</SplitterItem>
+  <SplitterSeparator />
+  <SplitterItem min={30}>Main content</SplitterItem>
+</Splitter>`;
+
+<Example html={basic} jsx={basicJsx} />
+
+## Collapsible panes
+
+Mark a pane `collapsible` (with optional `collapsed-size`, default `0`). Dragging below half its `min` snaps it collapsed; pressing `Enter` on its separator toggles collapse and restores its previous size; double-clicking any separator resets the adjacent pair.
+
+export const collapsible = `
+<void-splitter style="height: 12rem; border: 1px solid var(--void-color-border); border-radius: var(--void-radius-md);">
+  <void-splitter-item size="30" min="18" collapsible collapsed-size="0" style="padding: var(--void-space-3);">
+    Sidebar (press Enter on separator to toggle)
+  </void-splitter-item>
+  <void-splitter-separator></void-splitter-separator>
+  <void-splitter-item style="padding: var(--void-space-3);">
+    Workspace
+  </void-splitter-item>
+</void-splitter>`;
+
+<Example html={collapsible} />

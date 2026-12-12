@@ -102,4 +102,5 @@ registerMessages('fr', {
   'emojiPicker.cat.symbols': 'Symboles',
   'emojiPicker.cat.objects': 'Objets',
   'emojiPicker.cat.nature': 'Nature',
+  'splitter.handle': 'Redimensionner les panneaux',
 });

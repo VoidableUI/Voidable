@@ -449,6 +449,14 @@
     "group": "layout",
     "children": "Any content taller or wider than the area; it scrolls inside."
   },
+  "void-splitter": {
+    "group": "layout",
+    "events": {
+      "void-input": "Continuously fires while dragging a separator (`bubbles`, `composed`): `detail.sizes` (percentage array) and `detail.index` (separator index).",
+      "void-change": "Fires when a resize commits on pointer release, keyboard step, or double-click reset (`bubbles`, `composed`): `detail.sizes` and `detail.index`."
+    },
+    "children": "Alternating `void-splitter-item` panes (with optional `size`, `min`, `max`, `collapsible`, `collapsed`, `collapsed-size`) and `void-splitter-separator` handles (`role=\"separator\"`)."
+  },
   "void-bar-chart": {
     "group": "charts",
     "children": "None. Give the data as the `data` attribute (JSON) or the property; the chart draws a visually hidden data table from it for assistive technology, and `show-table` shows it below the chart."

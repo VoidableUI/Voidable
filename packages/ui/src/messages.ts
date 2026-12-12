@@ -145,6 +145,8 @@ export interface MessageParameters {
   'emojiPicker.cat.symbols': undefined;
   'emojiPicker.cat.objects': undefined;
   'emojiPicker.cat.nature': undefined;
+  /** Default accessible name of a splitter separator handle. */
+  'splitter.handle': undefined;
 }
 
 export type MessageKey = keyof MessageParameters;
@@ -269,6 +271,7 @@ const english: { [K in MessageKey]: Message<K> } = {
   'emojiPicker.cat.symbols': 'Symbols',
   'emojiPicker.cat.objects': 'Objects',
   'emojiPicker.cat.nature': 'Nature',
+  'splitter.handle': 'Resize panels',
 };
 
 /** The language `lang` gives up for an element with none: the locale of the English messages and of formatting. */

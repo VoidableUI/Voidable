@@ -25,6 +25,9 @@ import {
   DiffTitle,
   Reaction,
   EmojiPicker,
+  Splitter,
+  SplitterItem,
+  SplitterSeparator,
 } from '../src/index.js';
 import type { VoidButton } from '@voidable/ui';
 
@@ -379,5 +382,28 @@ describe('Reaction and EmojiPicker', () => {
       quickBtn.click();
     });
     expect(selected?.value).toBe('👍');
+  });
+});
+
+describe('Splitter', () => {
+  it('renders SplitterItem and SplitterSeparator parts and delivers void-change', async () => {
+    let seen: { sizes: number[]; index: number } | undefined;
+    const c = await render(
+      <Splitter
+        onVoidChange={(e) => {
+          seen = e.detail;
+        }}
+      >
+        <SplitterItem size={40}>Left</SplitterItem>
+        <SplitterSeparator />
+        <SplitterItem>Right</SplitterItem>
+      </Splitter>,
+    );
+    const sep = c.querySelector('void-splitter-separator') as HTMLElement;
+    expect(sep.getAttribute('role')).toBe('separator');
+    await act(async () => {
+      sep.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+    });
+    expect(seen).toEqual({ sizes: [41, 59], index: 0 });
   });
 });

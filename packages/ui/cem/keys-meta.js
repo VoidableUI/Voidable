@@ -329,4 +329,17 @@ export const keysMeta = {
       ['Tab (off the trigger)', 'Hides the tooltip.'],
     ],
   },
+  'void-splitter': {
+    intro: 'Pattern: [window splitter](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/). Each `<void-splitter-separator>` is a `role="separator"` tab stop between adjacent `<void-splitter-item>` panes; arrow keys use Up/Down when `orientation="vertical"`.',
+    actions: {
+      decrement: 'Moves the separator back by `step`% (shrinks the preceding pane).',
+      increment: 'Moves the separator forward by `step`% (grows the preceding pane).',
+      previousPage: 'Moves the separator back by `step * 10`%.',
+      nextPage: 'Moves the separator forward by `step * 10`%.',
+      first: 'Moves the separator to the preceding pane\'s minimum size (`Home`).',
+      last: 'Moves the separator to the preceding pane\'s maximum size (`End`).',
+      activate: 'Toggles collapse when the preceding pane is `collapsible`, or resets the adjacent pair to its initial sizes.',
+    },
+    essential: ['decrement', 'increment', 'first', 'last', 'activate'],
+  },
 };

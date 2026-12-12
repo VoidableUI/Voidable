@@ -1327,4 +1327,26 @@ defmodule VoidableUI.Components.InteractiveFormTest do
       assert html =~ ~s(class="chat")
     end
   end
+
+  describe "splitter" do
+    test "renders void-splitter with orientation, disabled, step, and events" do
+      assigns = %{}
+
+      html =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.splitter orientation="vertical" step={5} disabled={false} events>
+          <void-splitter-item size="40">Top</void-splitter-item>
+          <void-splitter-separator></void-splitter-separator>
+          <void-splitter-item>Bottom</void-splitter-item>
+        </VoidableUI.Components.splitter>
+        """)
+
+      assert html =~ "<void-splitter"
+      assert html =~ ~s(orientation="vertical")
+      assert html =~ ~s(step="5")
+      refute html =~ "disabled"
+      assert html =~ ~s(phx-hook="VoidEvent")
+      assert html =~ ~s(data-void-events="void-change")
+    end
+  end
 end

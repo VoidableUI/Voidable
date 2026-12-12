@@ -12,6 +12,7 @@ import { dropdownMenuKeys, menuKeys } from './menu.js';
 import { navMenuKeys } from './nav-menu.js';
 import { overlayKeys } from './overlay.js';
 import { calendarKeys, comboboxKeys, datePickerKeys, emojiPickerKeys, multiselectKeys } from './pickers.js';
+import { splitterKeys } from './splitter.js';
 import { tableKeys } from './table.js';
 import { tabsKeys } from './tabs.js';
 
@@ -47,6 +48,7 @@ export const keyMaps: Record<string, KeyMap> = {
   'void-reaction': activateKeys,
   'void-segmented-control': choiceKeys,
   'void-segmented-control-item': pressKeys,
+  'void-splitter': splitterKeys,
   'void-switch': activateKeys,
   'void-table': tableKeys,
   'void-tabs': tabsKeys,

@@ -24,6 +24,7 @@ try {
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
 
 const pascal = (tag) => tag.replace(/^void-/, '').replace(/(^|-)([a-z0-9])/g, (_, __, c) => c.toUpperCase());
+const camel = (attr) => attr.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
 const tsType = (text) => (text === 'boolean' ? 'boolean' : text === 'number' ? 'number' : 'string');
 
 const parts = [];
@@ -43,10 +44,12 @@ parts.sort((a, b) => a.tag.localeCompare(b.tag));
 if (!parts.length) throw new Error(`no CSS-only parts in ${manifestPath}`);
 
 const lines = parts.map((p) => {
-  const attrs = (p.attributes ?? []).map((a) => `  /** ${a.description.replace(/\*\//g, '*\\/')} */\n  ${a.name}?: ${tsType(a.type?.text)};`);
+  const attrs = (p.attributes ?? []).map((a) => `  /** ${a.description.replace(/\*\//g, '*\\/')} */\n  ${camel(a.name)}?: ${tsType(a.type?.text)};`);
+  const renames = (p.attributes ?? []).filter((a) => a.name.includes('-'));
+  const renameArg = renames.length ? `, ${JSON.stringify(Object.fromEntries(renames.map((a) => [camel(a.name), a.name])))}` : '';
   const props = attrs.length ? `{\n${attrs.join('\n')}\n}` : '{}';
   return `/** ${p.description.replace(/\*\//g, '*\\/')} Renders \`<${p.tag}>\`, a part of \`<${p.owner}>\`. */
-export const ${pascal(p.tag)} = part<${props}>('${p.tag}', '${pascal(p.tag)}');`;
+export const ${pascal(p.tag)} = part<${props}>('${p.tag}', '${pascal(p.tag)}'${renameArg});`;
 });
 
 const out = `// Generated from @voidable/ui's custom-elements.json by scripts/parts.mjs. Do not edit.
@@ -58,13 +61,13 @@ type PartProps<P> = P &
   };
 
 /** A CSS-only part: the tag itself, with booleans written as present or absent attributes. */
-function part<P = object>(tag: string, displayName: string) {
+function part<P = object>(tag: string, displayName: string, attrMap?: Record<string, string>) {
   const Part = forwardRef<HTMLElement, PartProps<P>>((props, ref) => {
     const out: Record<string, unknown> = { ref };
     for (const [key, value] of Object.entries(props as Record<string, unknown>)) {
-      if (key === 'className') out.class = value;
-      else if (typeof value === 'boolean' && !key.startsWith('aria-')) out[key] = value ? '' : undefined;
-      else out[key] = value;
+      const target = key === 'className' ? 'class' : (attrMap?.[key] ?? key);
+      if (typeof value === 'boolean' && !target.startsWith('aria-')) out[target] = value ? '' : undefined;
+      else out[target] = value;
     }
     return React.createElement(tag, out);
   });
