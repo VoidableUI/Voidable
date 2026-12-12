@@ -1,0 +1,568 @@
+import '@voidable/ui';
+import { html } from 'lit';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  DEFAULT_A2UI_ICONS,
+  VOID_A2UI_CATALOG_IDS,
+  VoidA2uiSurface,
+  createVoidA2uiProcessor,
+  registerA2uiMessages,
+  sanitizeMediaUrl,
+  sanitizeSvgPath,
+  type VoidA2uiActionDetail,
+  type VoidA2uiErrorDetail,
+} from '../src/index.js';
+
+const mounted: HTMLElement[] = [];
+
+async function flush(el: VoidA2uiSurface): Promise<void> {
+  await el.updateComplete;
+  await new Promise((r) => setTimeout(r, 15));
+  await el.updateComplete;
+}
+
+function mountSurface(attrs?: Record<string, string | boolean>): VoidA2uiSurface {
+  const surface = document.createElement('void-a2ui-surface') as VoidA2uiSurface;
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v === true) surface.setAttribute(k, '');
+      else if (typeof v === 'string') surface.setAttribute(k, v);
+    }
+  }
+  document.body.appendChild(surface);
+  mounted.push(surface);
+  return surface;
+}
+
+afterEach(() => {
+  while (mounted.length > 0) {
+    mounted.pop()?.remove();
+  }
+  document.documentElement.removeAttribute('lang');
+});
+
+describe('@voidable/a2ui security helpers', () => {
+  it('allows only https/http media URLs and blocks dangerous schemes', () => {
+    expect(sanitizeMediaUrl('https://example.com/img.png')).toBe('https://example.com/img.png');
+    expect(sanitizeMediaUrl('http://example.com/img.png')).toBe('http://example.com/img.png');
+    expect(sanitizeMediaUrl('javascript:alert(1)')).toBeNull();
+    expect(sanitizeMediaUrl('data:image/svg+xml,<svg/>')).toBeNull();
+    expect(sanitizeMediaUrl('/relative/path.png')).toBeNull();
+    expect(sanitizeMediaUrl('')).toBeNull();
+  });
+
+  it('validates and length-caps SVG paths', () => {
+    expect(sanitizeSvgPath('M4 12h16')).toBe('M4 12h16');
+    expect(sanitizeSvgPath('M4 12h16" onload="alert(1)')).toBeNull();
+    expect(sanitizeSvgPath('M' + '0 '.repeat(1500), 100)).toBeNull();
+  });
+
+  it('covers all 59 standard A2UI icon names', () => {
+    expect(Object.keys(DEFAULT_A2UI_ICONS).length).toBe(59);
+  });
+});
+
+describe('<void-a2ui-surface> v1.0 catalog & Voidable mapping', () => {
+  it('renders layout, media, card, divider, icon, tabs, modal, list, and button actions', async () => {
+    const surface = mountSurface();
+    const actions: VoidA2uiActionDetail[] = [];
+    surface.addEventListener('void-a2ui-action', (e) => {
+      actions.push((e as CustomEvent<VoidA2uiActionDetail>).detail);
+    });
+
+    surface.payload = [
+      {
+        version: '1.0',
+        createSurface: {
+          surfaceId: 'main',
+          catalogId: VOID_A2UI_CATALOG_IDS.v1_0,
+          sendDataModel: true,
+        },
+      },
+      {
+        version: '1.0',
+        updateDataModel: {
+          surfaceId: 'main',
+          path: '/',
+          value: {
+            items: [{ title: 'Alpha' }, { title: 'Beta' }],
+            userName: 'Ada',
+          },
+        },
+      },
+      {
+        version: '1.0',
+        updateComponents: {
+          surfaceId: 'main',
+          components: [
+            {
+              id: 'root',
+              component: 'Column',
+              children: ['hero', 'split', 'tabs', 'list', 'modal'],
+            },
+            {
+              id: 'hero',
+              component: 'Card',
+              child: 'heroCol',
+            },
+            {
+              id: 'heroCol',
+              component: 'Column',
+              children: ['titleTxt', 'avatarImg', 'photoImg', 'videoMedia', 'audioMedia'],
+            },
+            {
+              id: 'titleTxt',
+              component: 'Text',
+              text: '<b>literal-not-html</b>',
+              variant: 'caption',
+            },
+            {
+              id: 'avatarImg',
+              component: 'Image',
+              url: 'https://example.com/avatar.png',
+              description: 'User avatar',
+              variant: 'avatar',
+            },
+            {
+              id: 'photoImg',
+              component: 'Image',
+              url: 'https://example.com/photo.jpg',
+              description: 'Photo',
+              fit: 'cover',
+              variant: 'smallFeature',
+            },
+            {
+              id: 'videoMedia',
+              component: 'Video',
+              url: 'https://example.com/clip.mp4',
+              posterUrl: 'https://example.com/poster.jpg',
+            },
+            {
+              id: 'audioMedia',
+              component: 'AudioPlayer',
+              url: 'https://example.com/clip.mp3',
+              description: 'Briefing',
+            },
+            {
+              id: 'split',
+              component: 'Row',
+              justify: 'spaceBetween',
+              children: ['checkIcon', 'sep', 'goBtn'],
+            },
+            {
+              id: 'checkIcon',
+              component: 'Icon',
+              name: 'check',
+              weight: 1,
+            },
+            {
+              id: 'sep',
+              component: 'Divider',
+              axis: 'vertical',
+            },
+            {
+              id: 'goBtn',
+              component: 'Button',
+              variant: 'primary',
+              child: 'btnTxt',
+              weight: 2,
+              action: {
+                event: {
+                  name: 'submit_form',
+                  context: { who: { '@path': '/userName' } },
+                },
+              },
+            },
+            { id: 'btnTxt', component: 'Text', text: 'Send' },
+            {
+              id: 'tabs',
+              component: 'Tabs',
+              tabs: [
+                { title: 'Tab One', child: 'tab1Txt' },
+                { title: 'Tab Two', child: 'tab2Txt' },
+              ],
+            },
+            { id: 'tab1Txt', component: 'Text', text: 'First panel' },
+            { id: 'tab2Txt', component: 'Text', text: 'Second panel' },
+            {
+              id: 'list',
+              component: 'List',
+              children: { path: '/items', componentId: 'itemTxt' },
+            },
+            { id: 'itemTxt', component: 'Text', text: { '@path': 'title' } },
+            {
+              id: 'modal',
+              component: 'Modal',
+              trigger: 'modalTriggerBtn',
+              content: 'modalBodyTxt',
+            },
+            {
+              id: 'modalTriggerBtn',
+              component: 'Button',
+              variant: 'borderless',
+              child: 'modalBtnTxt',
+              action: { event: { name: 'noop' } },
+            },
+            { id: 'modalBtnTxt', component: 'Text', text: 'Open Modal' },
+            { id: 'modalBodyTxt', component: 'Text', text: 'Modal Body' },
+          ],
+        },
+      },
+    ];
+
+    await flush(surface);
+
+    // Card uses <void-card><void-card-body>
+    expect(surface.querySelector('void-card > void-card-body')).not.toBeNull();
+    // Plain text escaping
+    const caption = surface.querySelector('.void-a2ui-caption');
+    expect(caption?.textContent).toBe('<b>literal-not-html</b>');
+    expect(caption?.querySelector('b')).toBeNull();
+    // Avatar & sanitized images
+    const avatar = surface.querySelector('void-avatar');
+    expect(avatar?.getAttribute('src')).toBe('https://example.com/avatar.png');
+    expect(avatar?.hasAttribute('variant')).toBe(false);
+    const img = surface.querySelector('img.void-a2ui-image') as HTMLImageElement;
+    expect(img.getAttribute('referrerpolicy')).toBe('no-referrer');
+    expect(img.dataset.a2uiFit).toBe('cover');
+    // Video & Audio without autoplay
+    const video = surface.querySelector('video.void-a2ui-video') as HTMLVideoElement;
+    expect(video.hasAttribute('autoplay')).toBe(false);
+    expect(video.getAttribute('referrerpolicy')).toBe('no-referrer');
+    const audio = surface.querySelector('figure.void-a2ui-audio audio') as HTMLAudioElement;
+    expect(audio.hasAttribute('autoplay')).toBe(false);
+    expect(audio.getAttribute('referrerpolicy')).toBe('no-referrer');
+    // Divider & Icon & CSSOM flexGrow weight
+    expect(surface.querySelector('void-divider[orientation="vertical"]')).not.toBeNull();
+    expect(surface.querySelector('.void-a2ui-icon svg path')?.getAttribute('d')).toBe(DEFAULT_A2UI_ICONS.check);
+    const rowItems = surface.querySelectorAll('.void-a2ui-row > .void-a2ui-item');
+    expect((rowItems[2] as HTMLElement).style.flexGrow).toBe('2');
+    // Tabs structure
+    expect(surface.querySelectorAll('void-tabs void-tabs-list void-tabs-trigger').length).toBe(2);
+    expect(surface.querySelectorAll('void-tabs void-tabs-content').length).toBe(2);
+    // Template List
+    const listTexts = [...surface.querySelectorAll('[role="listitem"]')].map((el) => el.textContent?.trim());
+    expect(listTexts).toEqual(['Alpha', 'Beta']);
+    // Button maps primary -> filled and fires void-a2ui-action on void-click
+    const btn = surface.querySelector('#root void-button, void-button[variant="filled"]') as HTMLElement;
+    expect(btn.getAttribute('variant')).toBe('filled');
+    btn.dispatchEvent(new CustomEvent('void-click', { bubbles: true, composed: true }));
+    expect(actions.length).toBe(1);
+    expect(actions[0]).toMatchObject({
+      name: 'submit_form',
+      surfaceId: 'main',
+      sourceComponentId: 'goBtn',
+      context: { who: 'Ada' },
+      dataModel: {
+        version: '1.0',
+        surfaces: {
+          main: { items: [{ title: 'Alpha' }, { title: 'Beta' }], userName: 'Ada' },
+        },
+      },
+    });
+
+    // Modal uses void-dialog + void-dialog-title + void-dialog-body & opens via trigger
+    const dialog = surface.querySelector('void-dialog')!;
+    expect(dialog.querySelector('void-dialog-title')?.textContent).toBe('Dialog');
+    expect(dialog.querySelector('void-dialog-body')?.textContent?.trim()).toBe('Modal Body');
+    expect(dialog.hasAttribute('open')).toBe(false);
+    const triggerWrap = surface.querySelector('.void-a2ui-modal-trigger void-button')!;
+    triggerWrap.dispatchEvent(new CustomEvent('void-click', { bubbles: true, composed: true }));
+    await flush(surface);
+    expect(dialog.hasAttribute('open')).toBe(true);
+  });
+
+  it('binds TextField, CheckBox, ChoicePicker variants, Slider, and DateTimeInput cleanly', async () => {
+    const surface = mountSurface();
+    surface.payload = [
+      {
+        version: '1.0',
+        createSurface: {
+          surfaceId: 'form',
+          catalogId: VOID_A2UI_CATALOG_IDS.v1_0,
+          sendDataModel: true,
+        },
+      },
+      {
+        version: '1.0',
+        updateDataModel: {
+          surfaceId: 'form',
+          path: '/',
+          value: {
+            name: 'Initial',
+            agree: true,
+            single: ['optB'],
+            multi: ['m1'],
+            volume: 40,
+            date: '2026-12-12',
+          },
+        },
+      },
+      {
+        version: '1.0',
+        updateComponents: {
+          surfaceId: 'form',
+          components: [
+            {
+              id: 'root',
+              component: 'Column',
+              children: ['tf', 'cb', 'cpSelect', 'cpChecks', 'cpMulti', 'slider', 'dt'],
+            },
+            { id: 'tf', component: 'TextField', label: 'Name', value: { '@path': '/name' } },
+            { id: 'cb', component: 'CheckBox', label: 'Agree', value: { '@path': '/agree' } },
+            {
+              id: 'cpSelect',
+              component: 'ChoicePicker',
+              label: 'Single',
+              variant: 'mutuallyExclusive',
+              value: { '@path': '/single' },
+              options: [
+                { label: 'Option A', value: 'optA' },
+                { label: 'Option B', value: 'optB' },
+              ],
+            },
+            {
+              id: 'cpChecks',
+              component: 'ChoicePicker',
+              label: 'Multi Group',
+              variant: 'multipleSelection',
+              value: { '@path': '/multi' },
+              options: [
+                { label: 'M1', value: 'm1' },
+                { label: 'M2', value: 'm2' },
+              ],
+            },
+            {
+              id: 'cpMulti',
+              component: 'ChoicePicker',
+              label: 'Multi Chips',
+              variant: 'multipleSelection',
+              displayStyle: 'chips',
+              value: { '@path': '/multi' },
+              options: [
+                { label: 'M1', value: 'm1' },
+                { label: 'M2', value: 'm2' },
+              ],
+            },
+            { id: 'slider', component: 'Slider', label: 'Volume', min: 0, max: 100, steps: 10, value: { '@path': '/volume' } },
+            { id: 'dt', component: 'DateTimeInput', label: 'Date', enableDate: true, enableTime: false, value: { '@path': '/date' } },
+          ],
+        },
+      },
+    ];
+
+    await flush(surface);
+
+    const voidInput = surface.querySelector('void-input') as HTMLElement & { value: string };
+    expect(voidInput.value).toBe('Initial');
+
+    // Simulate focus-echo guard: while user holds focus, model echo must not overwrite DOM value.
+    const nativeInput = voidInput.querySelector('input')!;
+    nativeInput.focus();
+    voidInput.value = 'UserDraft';
+    surface.processPayload([
+      {
+        version: '1.0',
+        updateDataModel: { surfaceId: 'form', path: '/name', value: 'ServerEcho' },
+      },
+    ]);
+    await flush(surface);
+    expect(voidInput.value).toBe('UserDraft');
+    nativeInput.blur();
+
+    // void-input writes back into DataModel
+    voidInput.dispatchEvent(
+      new CustomEvent('void-input', { bubbles: true, composed: true, detail: { value: 'UpdatedName' } }),
+    );
+    expect(surface.getDataModel()).toMatchObject({ surfaces: { form: { name: 'UpdatedName' } } });
+
+    // CheckBox writes back
+    const checkbox = surface.querySelector('void-checkbox')!;
+    checkbox.dispatchEvent(
+      new CustomEvent('void-change', { bubbles: true, composed: true, detail: { checked: false } }),
+    );
+    expect(surface.getDataModel()).toMatchObject({ surfaces: { form: { agree: false } } });
+
+    // CheckboxGroup has its own label and is NOT wrapped in void-field
+    const group = surface.querySelector('void-checkbox-group')!;
+    expect(group.closest('void-field')).toBeNull();
+    expect(group.getAttribute('label')).toBe('Multi Group');
+
+    // Multiselect has content + void-option
+    expect(surface.querySelectorAll('void-multiselect void-multiselect-content void-option').length).toBe(2);
+
+    // Select takes native <select>
+    expect(surface.querySelector('void-select select')).not.toBeNull();
+
+    // Slider inside void-field & writes back
+    const slider = surface.querySelector('void-field void-slider')!;
+    expect(slider).not.toBeNull();
+    slider.dispatchEvent(
+      new CustomEvent('void-change', { bubbles: true, composed: true, detail: { value: 75 } }),
+    );
+    expect(surface.getDataModel()).toMatchObject({ surfaces: { form: { volume: 75 } } });
+
+    // DatePicker inside void-field & writes back
+    const datePicker = surface.querySelector('void-field void-date-picker')!;
+    expect(datePicker).not.toBeNull();
+    datePicker.dispatchEvent(
+      new CustomEvent('void-change', { bubbles: true, composed: true, detail: { value: '2027-01-15' } }),
+    );
+    expect(surface.getDataModel()).toMatchObject({ surfaces: { form: { date: '2027-01-15' } } });
+  });
+
+  it('supports v0.9 basic catalog and custom localized messages', async () => {
+    registerA2uiMessages('fr', { 'modal.defaultTitle': 'Dialogue' });
+    document.documentElement.setAttribute('lang', 'fr');
+    const processor = createVoidA2uiProcessor({ version: 'v0.9' });
+    const surface = mountSurface();
+    surface.processor = processor;
+
+    processor.processMessages([
+      {
+        version: 'v0.9',
+        createSurface: {
+          surfaceId: 's09',
+          catalogId: VOID_A2UI_CATALOG_IDS.v0_9,
+        },
+      },
+      {
+        version: 'v0.9',
+        updateComponents: {
+          surfaceId: 's09',
+          components: [
+            { id: 'root', component: 'Modal', trigger: 'btn', content: 'body' },
+            { id: 'btn', component: 'Button', child: 't', action: { event: { name: 'open' } } },
+            { id: 't', component: 'Text', text: 'Ouvrir' },
+            { id: 'body', component: 'Text', text: 'Contenu' },
+          ],
+        },
+      },
+    ]);
+
+    await flush(surface);
+    expect(surface.querySelector('void-dialog-title')?.textContent).toBe('Dialogue');
+  });
+});
+
+describe('<void-a2ui-surface> security & resilience defaults', () => {
+  it('blocks javascript:/data: media URLs, password fields by default, raw string markdown, invalid SVG paths, and malformed JSON payload attributes', async () => {
+    const surface = mountSurface();
+    const errors: VoidA2uiErrorDetail[] = [];
+    surface.addEventListener('void-a2ui-error', (e) => {
+      errors.push((e as CustomEvent<VoidA2uiErrorDetail>).detail);
+    });
+
+    // Malformed payload attribute must not throw
+    surface.setAttribute('payload', '{not valid json');
+    expect(errors.some((e) => e.code === 'INVALID_PAYLOAD')).toBe(true);
+
+    // Raw-string markdownRenderer must be refused
+    const warnSpy = vi.fn((text: string) => `<img src=x onerror=alert(1)>${text}` as unknown as Node);
+    surface.markdownRenderer = warnSpy;
+
+    surface.payload = [
+      {
+        version: '1.0',
+        createSurface: { surfaceId: 'sec', catalogId: VOID_A2UI_CATALOG_IDS.v1_0 },
+      },
+      {
+        version: '1.0',
+        updateComponents: {
+          surfaceId: 'sec',
+          components: [
+            {
+              id: 'root',
+              component: 'Column',
+              children: ['txt', 'badImg', 'badSvg', 'pw'],
+            },
+            { id: 'txt', component: 'Text', text: 'safe text' },
+            { id: 'badImg', component: 'Image', url: 'javascript:alert(1)' },
+            { id: 'badSvg', component: 'Icon', name: { svgPath: 'M0 0"><script>' } },
+            { id: 'pw', component: 'TextField', label: 'Secret', value: '', variant: 'obscured' },
+          ],
+        },
+      },
+    ];
+
+    await flush(surface);
+
+    expect(surface.querySelector('img')).toBeNull();
+    expect(surface.querySelector('input[type="password"]')).toBeNull();
+    expect(surface.querySelector('script')).toBeNull();
+    expect(surface.textContent).toContain('safe text');
+    expect(errors.map((e) => e.code)).toEqual(
+      expect.arrayContaining([
+        'UNSAFE_MARKDOWN_RESULT',
+        'BLOCKED_URL',
+        'INVALID_SVG_PATH',
+        'PASSWORD_FIELD_DISABLED',
+      ]),
+    );
+
+    // Safe markdown Node + allow-password-fields opt-in both work when explicitly enabled
+    surface.markdownRenderer = (txt) => html`<strong class="md">${txt}</strong>`;
+    surface.allowPasswordFields = true;
+    await flush(surface);
+
+    expect(surface.querySelector('strong.md')?.textContent).toBe('safe text');
+    expect(surface.querySelector('void-input[type="password"]')).not.toBeNull();
+  });
+
+  it('caps rendered depth and total node count cleanly', async () => {
+    const surface = mountSurface({ 'max-depth': '2', 'max-nodes': '3' });
+    const errors: VoidA2uiErrorDetail[] = [];
+    surface.addEventListener('void-a2ui-error', (e) => {
+      errors.push((e as CustomEvent<VoidA2uiErrorDetail>).detail);
+    });
+
+    surface.payload = [
+      {
+        version: '1.0',
+        createSurface: { surfaceId: 'cap', catalogId: VOID_A2UI_CATALOG_IDS.v1_0 },
+      },
+      {
+        version: '1.0',
+        updateComponents: {
+          surfaceId: 'cap',
+          components: [
+            { id: 'root', component: 'Card', child: 'c1' },
+            { id: 'c1', component: 'Card', child: 'c2' },
+            { id: 'c2', component: 'Card', child: 'c3' },
+            { id: 'c3', component: 'Text', text: 'Too deep' },
+          ],
+        },
+      },
+    ];
+
+    await flush(surface);
+    expect(surface.textContent).not.toContain('Too deep');
+    expect(errors.some((e) => e.code === 'MAX_DEPTH_EXCEEDED' || e.code === 'MAX_NODES_EXCEEDED')).toBe(
+      true,
+    );
+  });
+
+  it('enforces strict schema validation when strict=true without throwing', async () => {
+    const surface = mountSurface({ strict: true });
+    const errors: VoidA2uiErrorDetail[] = [];
+    surface.addEventListener('void-a2ui-error', (e) => {
+      errors.push((e as CustomEvent<VoidA2uiErrorDetail>).detail);
+    });
+
+    surface.payload = [
+      {
+        version: '1.0',
+        createSurface: { surfaceId: 'badStrict', catalogId: VOID_A2UI_CATALOG_IDS.v1_0 },
+      },
+      {
+        version: '1.0',
+        updateComponents: {
+          surfaceId: 'badStrict',
+          components: [{ id: 'bad-id', component: 'UnknownThing' }],
+        },
+      },
+    ];
+    await flush(surface);
+    expect(errors.length).toBeGreaterThan(0);
+  });
+});

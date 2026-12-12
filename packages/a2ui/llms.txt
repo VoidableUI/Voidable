@@ -1,0 +1,9 @@
+# @voidable/a2ui
+
+> Light-DOM Voidable UI surface renderer (`<void-a2ui-surface>`) for A2UI v0.9 and v1.0 payloads backed by `@a2ui/web_core`.
+
+- Core element reference: see `@voidable/ui/reference.md`
+- Stylesheet: import `@voidable/a2ui/styles.css` alongside `@voidable/theme` and `@voidable/ui`
+- Element: `<void-a2ui-surface>` (`payload`, `surface-id`, `processor`, `strict`, `allow-password-fields`, `max-depth`, `max-nodes`, `max-svg-path-length`, `renderers`, `icons`, `markdownRenderer`)
+- Events: `void-a2ui-action` (`{ name, surfaceId, sourceComponentId, timestamp, context, catalogId?, dataModel? }`), `void-a2ui-error` (`{ code, message, surfaceId?, componentId?, details? }`) — `void-a2ui-action` can be forged in browser DOM so servers must authorize every action
+- Exports: `VoidA2uiSurface`, `createVoidA2uiProcessor`, `defaultRenderers`, `DEFAULT_A2UI_ICONS`, `renderA2uiIcon`, `a2uiMsg`, `defaultA2uiMessages`, `registerA2uiMessages`, `DEFAULT_MAX_DEPTH`, `DEFAULT_MAX_NODES`, `DEFAULT_MAX_SVG_PATH_LENGTH`, `isSafeMarkdownResult`, `sanitizeMediaUrl`, `sanitizeSvgPath`, `VOID_A2UI_CATALOG_IDS`, `readProps`, `unwrapBoolean`, `unwrapNumber`, `unwrapString`, `unwrapStringArray`, `unwrapValue`

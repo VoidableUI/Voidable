@@ -1,0 +1,49 @@
+{
+  "name": "@voidable/a2ui",
+  "version": "0.0.0",
+  "description": "Light-DOM Voidable UI surface renderer for A2UI v0.9 and v1.0 payloads",
+  "keywords": ["a2ui", "voidable", "web-components", "lit", "agent-ui", "light-dom", "void-ui"],
+  "homepage": "https://voidable.dev",
+  "bugs": {
+    "url": "https://github.com/VoidableUI/Voidable/issues"
+  },
+  "type": "module",
+  "sideEffects": true,
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./styles.css": "./dist/styles.css",
+    "./llms.txt": "./llms.txt"
+  },
+  "files": ["dist", "llms.txt", "README.md"],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node -e \"import('node:fs').then(fs => fs.copyFileSync('src/styles.css', 'dist/styles.css'))\"",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@a2ui/web_core": ">=0.18.0 <1.0.0",
+    "@voidable/ui": "workspace:*",
+    "lit": "^3.3.0"
+  },
+  "devDependencies": {
+    "@a2ui/web_core": "^0.18.0",
+    "@vitest/coverage-v8": "4.1.5",
+    "@voidable/ui": "workspace:*",
+    "happy-dom": "^20.9.0",
+    "lit": "^3.3.0",
+    "typescript": "^6.0.0",
+    "vitest": "^4.1.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/VoidableUI/Voidable.git",
+    "directory": "packages/a2ui"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
