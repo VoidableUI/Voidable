@@ -51,11 +51,16 @@ jobs:
 
   # Real-browser suite (tests/browser): Chromium, Firefox and WebKit against
   # the built packages. Kept out of `mise run ci`, which needs no browsers.
-  # 1,769 tests in three engines take 21 to 26 minutes on a hosted runner; at a
-  # 25-minute limit, slower runners were cancelled a few tests from the end.
-  browser:
+  # Sharded per engine via VOID_BROWSERS (`chromium` also runs `perf`) to keep
+  # wall time ~8-10 min instead of 21-26 min on a single runner.
+  browser-engine:
+    name: browser (${{ matrix.browser }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -69,27 +74,44 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          key: playwright-${{ matrix.browser }}-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
       - name: Install browsers and their system libraries
         run: mise run test:browser:install -- --with-deps
         env:
+          VOID_BROWSERS: ${{ matrix.browser }}
           MISE_TASK_RUN_AUTO_INSTALL: "false"
 
       - name: Run the browser suite
         run: mise run test:browser
         env:
+          VOID_BROWSERS: ${{ matrix.browser }}
           MISE_TASK_RUN_AUTO_INSTALL: "false"
 
       - name: Upload traces and screenshots
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: browser-test-results
+          name: browser-test-results-${{ matrix.browser }}
           path: |
             tests/browser/test-results/
             tests/browser/playwright-report/
           retention-days: 14
+
+  # Preserves the single `browser` status check required by master branch protection
+  # while running the three browser engines in parallel.
+  browser:
+    needs: [browser-engine]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify all browser engines passed
+        run: |
+          if [[ "${{ needs.browser-engine.result }}" != "success" ]]; then
+            echo "browser-engine result: ${{ needs.browser-engine.result }}" >&2
+            exit 1
+          fi
 
   # Visual review (tests/browser/shots), pull requests only. It photographs the
   # base commit and this checkout on the same runner, with the same Chromium,
