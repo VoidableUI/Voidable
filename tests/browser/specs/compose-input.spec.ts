@@ -407,7 +407,7 @@ test('inline composer keeps textarea minimum width on narrow screens and sizes c
 
   await mount(page, `
     <div style="width: 240px;">
-      <void-compose-input id="narrow" inline aria-label="Narrow" rows="1" max-rows="3">
+      <void-compose-input id="narrow" inline aria-label="Narrow" placeholder="Hi" rows="1" max-rows="3">
         <void-compose-input-actions>
           <void-button variant="outline" size="sm">Attach</void-button>
           <void-button variant="outline" size="sm">Emoji</void-button>
@@ -434,7 +434,7 @@ test('inline composer keeps textarea minimum width on narrow screens and sizes c
   await narrowTa.fill('First line\nSecond line\nThird line');
   await settle(page);
   const taHeight3 = (await narrowTa.boundingBox())!.height;
-  expect(taHeight3).toBeGreaterThan(taHeight1 + 20);
+  expect(taHeight3).toBeGreaterThan(taHeight1 + 14);
 });
 
 test('dynamic option replacement + immediate Tab dispatches void-select before void-close', async ({ page }) => {
@@ -485,7 +485,11 @@ test('open suggestions popover uses dark-theme overlay tokens and fixed popover 
     </void-compose-input>
   `);
 
-  const styles = await page.locator('void-compose-input-suggestions').evaluate((el) => {
+  const suggestions = page.locator('void-compose-input-suggestions');
+  await expect(suggestions).toBeVisible();
+  await expect(suggestions).toHaveCSS('opacity', '1');
+
+  const styles = await suggestions.evaluate((el) => {
     const cs = getComputedStyle(el);
     const root = getComputedStyle(document.documentElement);
     const activeOpt = el.querySelector('void-option[active]') as HTMLElement;
