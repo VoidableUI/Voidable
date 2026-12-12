@@ -76,6 +76,8 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
   @property({ type: Number, reflect: true }) rows = 1;
   /** Maximum lines of text the box grows to before scrolling. Defaults to 6; unset or 0 lets it grow without bound. */
   @property({ type: Number, reflect: true, attribute: 'max-rows' }) maxRows: number | undefined = 6;
+  /** Place actions inline beside the textarea instead of in a bottom row. Best suited for 1–2 small action buttons. */
+  @property({ type: Boolean, reflect: true }) inline = false;
 
   /** Autofill hint forwarded to the native textarea (`autocomplete`). */
   @property({ type: String, reflect: true }) autocomplete = '';
@@ -200,7 +202,7 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
       }
     }
     if (this.open) this.#active?.scrollIntoView?.({ block: 'nearest' });
-    if (['value', 'rows', 'maxRows'].some(k => changed.has(k)) || !this.#fitted) {
+    if (['value', 'rows', 'maxRows', 'inline'].some(k => changed.has(k)) || !this.#fitted) {
       this._syncSize(true);
     }
     this._scheduleSubmitCheck();

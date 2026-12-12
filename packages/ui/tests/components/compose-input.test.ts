@@ -55,6 +55,7 @@ describe('VoidComposeInput', () => {
       expect(el.open).toBe(false);
       expect(el.rows).toBe(1);
       expect(el.maxRows).toBe(6);
+      expect(el.inline).toBe(false);
       expect(el.maxlength).toBeUndefined();
     });
   });
@@ -80,6 +81,23 @@ describe('VoidComposeInput', () => {
       expect(el.firstElementChild).toBe(ta);
       expect(el.getAttribute('empty')).toBe('');
       expect(el.querySelector('void-button')!.getAttribute('aria-disabled')).toBe('true');
+    });
+
+    it('reflects the inline attribute and keeps parts unmoved', async () => {
+      const el = await mountComposer(`
+        <void-compose-input inline aria-label="Message">
+          <void-compose-input-actions>
+            <void-button type="submit">Send</void-button>
+          </void-compose-input-actions>
+        </void-compose-input>
+      `);
+      expect(el.inline).toBe(true);
+      expect(el.hasAttribute('inline')).toBe(true);
+      expect(el.firstElementChild).toBe(el.querySelector(':scope > textarea.void-compose-input-textarea'));
+
+      el.inline = false;
+      await el.updateComplete;
+      expect(el.hasAttribute('inline')).toBe(false);
     });
 
     it('clears the host empty attribute and host-owned aria-disabled when value becomes non-empty', async () => {

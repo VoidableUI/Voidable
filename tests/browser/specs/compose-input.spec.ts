@@ -329,3 +329,108 @@ test('autocomplete suggestions pass axe-core checks while open', async ({ page }
   });
   expect(violations).toEqual([]);
 });
+
+test('inline composer places actions on row 1, grows up to max-rows, and supports optional description', async ({ page }) => {
+  await mount(page, `
+    <div style="width: 480px; display: grid; gap: 16px;">
+      <void-compose-input id="stacked" aria-label="Stacked" rows="1" max-rows="5">
+        <void-compose-input-actions>
+          <void-button variant="filled" size="sm" type="submit">Send</void-button>
+        </void-compose-input-actions>
+      </void-compose-input>
+
+      <void-compose-input id="inline" inline aria-label="Inline" rows="1" max-rows="5">
+        <void-compose-input-actions>
+          <void-button variant="filled" size="sm" type="submit">Send</void-button>
+        </void-compose-input-actions>
+      </void-compose-input>
+
+      <void-compose-input id="with-desc" inline aria-label="With description" rows="1" max-rows="5">
+        <void-compose-input-description>Enter to send</void-compose-input-description>
+        <void-compose-input-actions>
+          <void-button variant="filled" size="sm" type="submit">Send</void-button>
+        </void-compose-input-actions>
+      </void-compose-input>
+    </div>
+  `);
+
+  const stackedBox = (await page.locator('#stacked').boundingBox())!;
+  const inlineHost = page.locator('#inline');
+  const inlineBox1 = (await inlineHost.boundingBox())!;
+  const inlineTa = inlineHost.getByLabel('Inline');
+  const inlineActions = inlineHost.locator('void-compose-input-actions');
+  const inlineTaBox1 = (await inlineTa.boundingBox())!;
+  const inlineActionsBox1 = (await inlineActions.boundingBox())!;
+
+  // Single-row inline avoids the second grid row and trailing row-gap.
+  expect(inlineBox1.height).toBeLessThan(stackedBox.height - 20);
+  // Actions sit to the right of the textarea on row 1.
+  expect(inlineActionsBox1.x).toBeGreaterThanOrEqual(inlineTaBox1.x + inlineTaBox1.width - 1);
+  expect(inlineActionsBox1.y).toBeLessThan(inlineTaBox1.y + inlineTaBox1.height);
+
+  // Multiline growth increases height up to max-rows and anchors actions at bottom-end.
+  await inlineTa.fill('Line 1\nLine 2\nLine 3');
+  await settle(page);
+  const inlineTaBox3 = (await inlineTa.boundingBox())!;
+  const inlineActionsBox3 = (await inlineActions.boundingBox())!;
+  expect(inlineTaBox3.height).toBeGreaterThan(inlineTaBox1.height + 24);
+  expect(Math.abs((inlineActionsBox3.y + inlineActionsBox3.height) - (inlineTaBox3.y + inlineTaBox3.height))).toBeLessThanOrEqual(4);
+
+  // Beyond max-rows="5", height stops growing and textarea scrolls.
+  await inlineTa.fill('1\n2\n3\n4\n5');
+  await settle(page);
+  const inlineTaBox5 = (await inlineTa.boundingBox())!;
+  await inlineTa.fill('1\n2\n3\n4\n5\n6\n7\n8');
+  await settle(page);
+  const inlineTaBox8 = (await inlineTa.boundingBox())!;
+  expect(Math.abs(inlineTaBox8.height - inlineTaBox5.height)).toBeLessThanOrEqual(2);
+
+  // Optional description renders below row 1 spanning cleanly beneath textarea and actions.
+  const descHost = page.locator('#with-desc');
+  const descTaBox = (await descHost.getByLabel('With description').boundingBox())!;
+  const descActionsBox = (await descHost.locator('void-compose-input-actions').boundingBox())!;
+  const descBox = (await descHost.locator('void-compose-input-description').boundingBox())!;
+  expect(descActionsBox.x).toBeGreaterThanOrEqual(descTaBox.x + descTaBox.width - 1);
+  expect(descBox.y).toBeGreaterThanOrEqual(Math.max(descTaBox.y + descTaBox.height, descActionsBox.y + descActionsBox.height) - 1);
+  expect(descBox.width).toBeGreaterThan(descTaBox.width);
+});
+
+test('inline composer keeps textarea minimum width on narrow screens and sizes correctly without field-sizing', async ({ page }) => {
+  await page.addInitScript(() => {
+    const origSupports = CSS.supports.bind(CSS);
+    CSS.supports = (prop: string, ...rest: string[]) =>
+      prop === 'field-sizing' || prop.startsWith('field-sizing:') ? false : origSupports(prop, ...(rest as [string]));
+  });
+  await load(page, '/blank');
+
+  await mount(page, `
+    <div style="width: 240px;">
+      <void-compose-input id="narrow" inline aria-label="Narrow" rows="1" max-rows="3">
+        <void-compose-input-actions>
+          <void-button variant="outline" size="sm">Attach</void-button>
+          <void-button variant="outline" size="sm">Emoji</void-button>
+          <void-button variant="filled" size="sm" type="submit">Send</void-button>
+        </void-compose-input-actions>
+      </void-compose-input>
+    </div>
+  `);
+
+  const narrowHost = page.locator('#narrow');
+  const narrowTa = narrowHost.getByLabel('Narrow');
+  const narrowBox = (await narrowHost.boundingBox())!;
+  const narrowTaBox = (await narrowTa.boundingBox())!;
+  const sizerPos = await narrowHost.locator('.void-compose-input-sizer').evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return { position: cs.position, col: cs.gridColumnStart, row: cs.gridRowStart };
+  });
+
+  expect(sizerPos).toEqual({ position: 'static', col: '1', row: '1' });
+  expect(narrowTaBox.width).toBeGreaterThanOrEqual(narrowBox.width * 0.45);
+  expect(narrowTaBox.x + narrowTaBox.width).toBeLessThanOrEqual(narrowBox.x + narrowBox.width + 1);
+
+  const taHeight1 = narrowTaBox.height;
+  await narrowTa.fill('First line\nSecond line\nThird line');
+  await settle(page);
+  const taHeight3 = (await narrowTa.boundingBox())!.height;
+  expect(taHeight3).toBeGreaterThan(taHeight1 + 20);
+});
