@@ -94,6 +94,7 @@ export default defineConfig({
             { label: 'Forms', slug: 'guides/forms' },
             { label: 'Composition and parts', slug: 'guides/composition' },
             { label: 'Events', slug: 'guides/events' },
+            { label: 'Mermaid diagrams', slug: 'guides/mermaid' },
             { label: 'API conventions', slug: 'guides/conventions' },
             { label: 'Upgrading to 0.8', slug: 'guides/upgrading' },
             { label: 'Road to 1.0', slug: 'guides/road-to-1-0' },

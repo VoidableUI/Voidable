@@ -1,5 +1,10 @@
 {
-  "note": "Hand-written knowledge the manifest does not carry yet (canonical examples for a few components live in snippets/). Allowed parents, required children and hints for guessed attributes are in the manifest itself (voidParents, voidRequires, voidHints; source packages/ui/cem/supplement.js). Styled elements are CSS-only void-* tags that @voidable/theme styles and nothing registers; the manifest does not hold them, so each declares its own allowed parents here.",
+  "note": "Hand-written knowledge the manifest does not carry yet (canonical examples for a few components live in snippets/). Allowed parents, required children and hints for guessed attributes are in the manifest itself (voidParents, voidRequires, voidHints; source packages/ui/cem/supplement.js). Styled elements are CSS-only void-* tags that @voidable/theme styles and nothing registers; the manifest does not hold them, so each declares its own allowed parents here. Addons are elements of opt-in packages, which the manifest of @voidable/ui does not hold either.",
+  "addons": [
+    {"tag": "void-mermaid", "description": "A Mermaid diagram from the <pre><code> written inside it, with untrusted source locked down. From the opt-in package @voidable/mermaid (import '@voidable/mermaid' and '@voidable/mermaid/styles.css').", "attributes": [{"name": "show-source", "type": "boolean", "default": "false", "description": "Shows the source instead of the diagram"}, {"name": "max-chars", "type": "number", "default": "10000", "description": "Longer sources are not drawn"}, {"name": "max-edges", "type": "number", "default": "200", "description": "Diagrams with more edges are not drawn"}]},
+    {"tag": "void-mermaid-source-trigger", "description": "Wraps the one button that shows a void-mermaid's source. From @voidable/mermaid.", "parents": ["void-mermaid"], "attributes": []},
+    {"tag": "void-mermaid-copy", "description": "Wraps the one button that copies a void-mermaid's source. From @voidable/mermaid.", "parents": ["void-mermaid"], "attributes": []}
+  ],
   "styled": [
     {
       "tag": "void-shell",

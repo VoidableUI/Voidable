@@ -48,6 +48,8 @@ type rules struct {
 	Note string `json:"note"`
 
 	Styled []styled `json:"styled"`
+	// Addons are the elements of opt-in packages, written the same way.
+	Addons []styled `json:"addons"`
 }
 
 // styled is one CSS-only element as rules.json writes it.
@@ -99,6 +101,11 @@ func (Source) Supplement(_ context.Context) (*domain.Supplement, error) {
 			return nil, fmt.Errorf("decode supplement: styled element %q is not a void-* tag", s.Tag)
 		}
 		sup.Styled = append(sup.Styled, s.element())
+	}
+	for _, a := range r.Addons {
+		e := a.element()
+		e.CSSOnly, e.Addon, e.Module = false, true, "@voidable/mermaid"
+		sup.Styled = append(sup.Styled, e)
 	}
 	entries, err := fs.ReadDir(supplementFS, "data/supplement/snippets")
 	if err != nil {

@@ -12,6 +12,7 @@ A component library monorepo built on Lit 3 web components with framework adapte
 | Package | Path | Description |
 |---------|------|-------------|
 | `@voidable/ui` | `packages/ui/` | Lit web components (core), generated typings (`@voidable/ui/types/*`), Angular forms accessor (`@voidable/ui/angular`) |
+| `@voidable/mermaid` | `packages/mermaid/` | Opt-in `<void-mermaid>`: locked-down Mermaid diagrams. Its elements are listed under `addons` in the `voidable` tool's `rules.json` |
 | `@voidable/theme` | `packages/theme/` | CSS custom properties, design tokens, resets |
 | `@voidable/ui-react` | `packages/react/` | React adapter |
 | `@voidable/ui-hotwire` | `packages/hotwire/` | Stimulus controller and Turbo morph protection |

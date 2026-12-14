@@ -139,7 +139,9 @@ for (const [tag, entry] of Object.entries(tags)) {
 }
 
 const stylesRules = resolve(root, '../../tools/voidable/internal/infra/embedded/data/supplement/rules.json');
-const styledEntries = JSON.parse(readFileSync(stylesRules, "utf8")).styled ?? [];
+const rules = JSON.parse(readFileSync(stylesRules, "utf8"));
+// Elements of opt-in packages (`addons`) are not in the manifest either: they must not read as unknown.
+const styledEntries = [...(rules.styled ?? []), ...(rules.addons ?? [])];
 const styled = styledEntries.map((s) => s.tag).sort();
 /** CSS-only tags that can be one link or button as a whole (`linked` in rules.json), keyed like `k`. */
 const linked = Object.fromEntries(styledEntries.filter((s) => s.linked).map((s) => [s.tag, { p: s.linked.part, c: s.linked.controls, s: s.linked.fix }]));

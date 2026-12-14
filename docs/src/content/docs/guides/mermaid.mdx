@@ -1,0 +1,56 @@
+---
+title: Mermaid diagrams
+description: void-mermaid, from the opt-in @voidable/mermaid package, draws Mermaid diagrams from source you did not write. Live example.
+---
+
+import Example from '../../../components/Example.astro';
+import MermaidLoader from '../../../components/MermaidLoader.astro';
+
+<MermaidLoader />
+
+`<void-mermaid>` is in its own package, so an application that shows no diagrams does not download Mermaid.
+
+```sh
+pnpm add @voidable/mermaid @voidable/ui @voidable/theme mermaid lit
+```
+
+```ts
+import '@voidable/theme';
+import '@voidable/mermaid';
+import '@voidable/mermaid/styles.css';
+```
+
+## A diagram
+
+Write the source as a `<pre><code>` inside the element. It shows until the diagram is drawn, and stays when it cannot be. The two controls are optional.
+
+export const flow = `
+<void-mermaid aria-label="Login flow">
+  <void-mermaid-source-trigger><button type="button">Source</button></void-mermaid-source-trigger>
+  <void-mermaid-copy><button type="button"></button></void-mermaid-copy>
+  <pre><code>flowchart LR
+  A[Visit] --> B{Signed in?}
+  B -->|no| C[Log in]
+  B -->|yes| D[Dashboard]</code></pre>
+</void-mermaid>`;
+
+<Example html={flow} />
+
+## Attributes and events
+
+| Attribute | Default | What it does |
+|---|---|---|
+| `show-source` | off | Shows the source instead of the diagram |
+| `max-chars` | `10000` | Longer sources are not drawn |
+| `max-edges` | `200` | Diagrams with more edges are not drawn |
+| `state` | | Written by the element: `loading`, `rendered` or `error` |
+
+`aria-label` names the diagram. The element fires `void-render` `{ value }`, `void-error` `{ value, reason }` (`too-large`, `unsafe` or `render`) and `void-copy` `{ value }`.
+
+## Untrusted source
+
+Diagrams often come from chat messages or model output, so the settings are fixed: Mermaid runs with `securityLevel: 'strict'` and no HTML labels, a diagram's own directives cannot change that, sources that could load a resource are refused, links are removed and the SVG is sanitized.
+
+## Theme
+
+Colours and font follow the theme where the element is, and the diagram is redrawn when it changes. The box takes `--void-mermaid-surface`, `--void-mermaid-border`, `--void-mermaid-radius` and `--void-mermaid-padding`.
