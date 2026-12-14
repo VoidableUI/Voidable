@@ -35,6 +35,14 @@ import { optionLabel, VoidOption } from './option.js';
  * input with CSS anchor positioning, flipping above it near the bottom of the viewport. A press outside closes it
  * too; focus stays in the input.
  *
+ * With `allow-custom` the field also takes text that matches no option (an editable combobox whose value is free
+ * text, like a native `<input list>`): opening keeps the current text in the field and shows every option until
+ * the user types; Enter with no option highlighted, and focus leaving after an edit, commit the typed text as
+ * `value` (text equal to an option's label, ignoring case, chooses that option). A value that matches no option
+ * leaves every option unselected. Escape puts the committed value back.
+ *
+ * @fires {CustomEvent<{ value: string }>} void-change - The value was committed: an option was chosen, or (with `allow-custom`) typed text.
+ * @fires {CustomEvent<{ value: string }>} void-input - With `allow-custom`: the text in the field changed (per keystroke; `detail.value` is the text, not yet the value).
  * @fires {CustomEvent<{ reason: 'keyboard' | 'focus' | 'api' }>} void-open - The option list opened.
  * @fires {CustomEvent<{ reason: 'escape' | 'outside' | 'blur' | 'select' | 'parent' | 'api' }>} void-close - The option list is closing.
  */
@@ -52,6 +60,11 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
    * it is the initial choice (without it, an option marked `selected` is), which a form reset restores.
    */
   @property({ type: String, reflect: true }) value = '';
+  /**
+   * Accept typed text that matches no option as the value (committed on Enter and when focus leaves), so the
+   * options are suggestions rather than the only choices. Without it only an option can be chosen.
+   */
+  @property({ type: Boolean, reflect: true, attribute: 'allow-custom' }) allowCustom = false;
   /**
    * Hint shown in the search field while it is empty. Defaults to the `combobox.placeholder` message (English: `Search...`). It is also the field's
    * accessible name when no `void-field` label names it.
@@ -72,6 +85,8 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
   @property({ type: Boolean, reflect: true }) open = false;
 
   private _query = '';
+  /** The user edited the text since the list opened (with `allow-custom`, the text is then committed on blur). */
+  private _typed = false;
   /** The option with visual focus (`aria-activedescendant`), or null. */
   private _active: VoidOption | null = null;
   /** Inside updated(): the wiring it runs must not schedule another update. */
@@ -94,6 +109,9 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
     surface: () => this._content(),
     isOpen: () => this.open && !this.disabled,
     setOpen: open => {
+      // Closed from outside (a press elsewhere, focus moving away): an edit is committed, as on blur. The
+      // component's own closes (Escape, a choice) have already settled the text.
+      if (!open && this.allowCustom && this._typed && !this.disabled) this._commitText(false);
       this.open = open;
     },
     anchor: () => this._input(),
@@ -119,9 +137,30 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
 
   /** Options the current query leaves in the list, in document order. */
   private get _visible(): VoidOption[] {
-    if (!this._query) return this._options;
-    const q = this._query.toLowerCase();
+    const q = this._filter.toLowerCase();
+    if (!q) return this._options;
     return this._options.filter(opt => optionLabel(opt).toLowerCase().includes(q));
+  }
+
+  /**
+   * The text the options are filtered by. With `allow-custom` the field opens holding the current text, which
+   * filters nothing until the user edits it.
+   */
+  private get _filter(): string {
+    return this.allowCustom && !this._typed ? '' : this._query;
+  }
+
+  /** What the closed field shows: the chosen option's label, else the value itself. */
+  private _text(): string {
+    const chosen = this._options.find(o => o.value === this.value);
+    return chosen ? optionLabel(chosen) : this.value || '';
+  }
+
+  /** Starts a fresh query: empty (a search field), or with `allow-custom` the current text, ready to edit. */
+  private _resetQuery(): void {
+    this._query = this.allowCustom ? this._text() : '';
+    this._typed = false;
+    this._active = null;
   }
 
   /** The markup wrote a `value` attribute (read before the reflected default can add one). */
@@ -154,10 +193,7 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
 
   protected override willUpdate(changed: Map<string, unknown>): void {
     super.willUpdate(changed);
-    if (changed.has('open') && !this.open) {
-      this._query = '';
-      this._active = null;
-    }
+    if (changed.has('open') && !this.open) this._resetQuery();
   }
 
   protected override updated(changed: Map<string, unknown>): void {
@@ -181,7 +217,7 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
     const input = this._input();
     const options = this._options;
     const open = this.open && !this.disabled;
-    const q = open ? this._query.toLowerCase() : '';
+    const q = open ? this._filter.toLowerCase() : '';
     this._adoptSelected(options);
     if (this._active && (!options.includes(this._active) || this._active.disabled)) this._active = null;
     let shown = 0;
@@ -221,21 +257,22 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
   }
 
   render() {
-    const chosen = this._options.find(o => o.value === this.value);
     const open = this.open && !this.disabled;
+    // With allow-custom the options are suggestions: none matching shows no list (the theme hides the empty one).
+    const listed = open && !(this.allowCustom && this._visible.length === 0);
     return html`
       <input
         class="void-combobox-input"
         role="combobox"
-        .value=${live(open ? this._query : (chosen ? optionLabel(chosen) : this.value || ''))}
+        .value=${live(open ? this._query : this._text())}
         placeholder=${this._hint}
         aria-label=${this._hint}
         ?disabled=${this.disabled}
         autocomplete="off"
         aria-autocomplete="list"
         aria-haspopup="listbox"
-        aria-expanded=${String(open)}
-        aria-controls=${this._controls(open)}
+        aria-expanded=${String(listed)}
+        aria-controls=${this._controls(listed)}
         aria-required=${this.required ? 'true' : nothing}
         aria-invalid=${this.error ? 'true' : 'false'}
         @focus=${this._onInputFocus}
@@ -262,9 +299,9 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
 
   /** Closes the list through the overlay stack (so `void-close` carries the reason). */
   private _close(reason: OverlayCloseReason = 'api'): void {
+    this._typed = false;
     if (this.open) this._overlay.requestClose(reason);
-    this._query = '';
-    this._active = null;
+    this._resetQuery();
   }
 
   private _onInputFocus = (): void => {
@@ -272,16 +309,19 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
     // Element.moveBefore) keeps what the user typed.
     if (this.disabled || isFocusParked(this)) return;
     this._overlay.requestOpen('focus');
-    this._query = '';
-    this._active = null;
+    this._resetQuery();
   };
 
   private _onInput = (e: Event): void => {
     this._query = (e.target as HTMLInputElement).value;
+    this._typed = true;
     this.open = true;
     // Manual selection: filtering never highlights an option by itself.
     this._active = null;
     this.requestUpdate();
+    if (this.allowCustom) {
+      this.dispatchEvent(new CustomEvent('void-input', { bubbles: true, composed: true, detail: { value: this._query } }));
+    }
   };
 
   /** Moves the highlight: `step` from the current option, or to the first/last enabled option. */
@@ -289,7 +329,7 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
     const visible = this._visible;
     const disabled = visible.map(o => o.disabled);
     const from = this._active ? visible.indexOf(this._active) : -1;
-    if (from < 0 && !this._query) {
+    if (from < 0 && !this._filter) {
       // Nothing highlighted yet in the full list: start on the chosen option.
       const chosen = visible.find(o => o.value === this.value && !o.disabled);
       if (chosen) {
@@ -310,7 +350,7 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
     if (action === 'next' || action === 'previous') {
       e.preventDefault();
       if (!this.open) {
-        this._query = '';
+        this._resetQuery();
         this._overlay.requestOpen('keyboard');
         // Opening highlights the chosen option, else the first (next) or last (previous) one.
         const visible = this._visible;
@@ -325,7 +365,7 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
       // Opens the list without highlighting an option.
       e.preventDefault();
       if (!this.open) {
-        this._query = '';
+        this._resetQuery();
         this._overlay.requestOpen('keyboard');
       }
       this.requestUpdate();
@@ -333,6 +373,10 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
       if (this.open && this._active && !this._active.disabled) {
         e.preventDefault();
         this._selectOption(this._active);
+      } else if (this.allowCustom && this._typed) {
+        // Nothing highlighted: the typed text is the value; the key goes on to a surrounding form, which
+        // (submitting on this Enter) already sees the new value.
+        this._commitText();
       } else if (this.open) {
         // Nothing highlighted: close the list; the key goes on to a surrounding form.
         this._close('escape');
@@ -354,12 +398,33 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
   };
 
   private _onInputBlur = (): void => {
+    // Committed now, not after the delay: a press on a submit button blurs the field and submits at once.
+    if (this.allowCustom && this._typed && !this.disabled) this._commitText(false);
     setTimeout(() => {
       // Focus may have returned to the input meanwhile (a click on the list keeps it there).
       if (this.contains(document.activeElement) && document.activeElement?.tagName === 'INPUT') return;
       this._close('blur');
     }, 150);
   };
+
+  /**
+   * With `allow-custom`: makes the typed text the value (the option it names, if its label is that text) and
+   * fires `void-change` when the value changed. `close` closes the list now (blur closes it after its delay).
+   */
+  private _commitText(close = true): void {
+    const text = this._query;
+    const t = text.toLowerCase();
+    const named = this._options.find(o => !o.disabled && optionLabel(o).toLowerCase() === t);
+    const next = named ? named.value : text;
+    this._typed = false;
+    this._initial = true;
+    // The field keeps showing what will be committed until the list closes.
+    if (named) this._query = optionLabel(named);
+    const changed = next !== this.value;
+    this.value = next;
+    if (close) this._close('select');
+    if (changed) this.dispatchEvent(new CustomEvent('void-change', { bubbles: true, composed: true, detail: { value: this.value } }));
+  }
 
   private _selectOption(opt: VoidOption): void {
     this._initial = true;

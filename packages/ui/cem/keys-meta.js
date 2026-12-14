@@ -191,8 +191,8 @@ export const keysMeta = {
       next: 'Opens the list, or highlights the next option (wraps). Opening starts on the chosen option, else the first.',
       previous: 'Opens the list on the chosen option, else the last, or highlights the previous option (wraps).',
       open: 'Opens the list without highlighting an option.',
-      activate: 'Chooses the highlighted option and closes the list. With no option highlighted the list closes and the key is left alone, so a surrounding form submits.',
-      close: 'Closes the list; focus stays in the field (a second Escape reaches an enclosing dialog).',
+      activate: 'Chooses the highlighted option and closes the list. With no option highlighted the list closes and the key is left alone, so a surrounding form submits; with `allow-custom`, typed text is first committed as the value.',
+      close: 'Closes the list; focus stays in the field (a second Escape reaches an enclosing dialog). With `allow-custom`, an edit not yet committed is discarded.',
     },
     essential: ['activate'],
     browser: [

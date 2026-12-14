@@ -24,7 +24,11 @@ Pattern: combobox with listbox popup. The native input is the combobox; \`aria-a
 | Enter | Choose the highlighted option; with none highlighted the list closes and the key is left alone, so a surrounding form submits |
 | Escape | Close the list |
 | Left / Right / Home / End | Move the text cursor; the highlight leaves the list |
-| Tab | Close the list and move on |`,
+| Tab | Close the list and move on |
+
+**Free text**
+
+With \`allow-custom\` the options are suggestions: text that matches none of them is the value, committed on Enter (with no option highlighted) and when focus leaves. Text equal to an option's label chooses that option. Escape puts the committed value back. \`void-input\` fires per keystroke with the text, \`void-change\` on commit.`,
       },
     },
   },
@@ -67,6 +71,21 @@ export const WithValue: Story = {
         <void-option value="lit">Lit</void-option>
       </void-combobox-content>
     </void-combobox>
+  `,
+};
+
+export const CustomValue: Story = {
+  name: 'Custom value (allow-custom)',
+  render: () => html`
+    <void-field label="Model" helper="Pick a model or type any model ID">
+      <void-combobox name="model" allow-custom value="my-fine-tuned-model" placeholder="Model ID">
+        <void-combobox-content>
+          <void-option value="large-2">Large 2</void-option>
+          <void-option value="medium-2">Medium 2</void-option>
+          <void-option value="small-2">Small 2</void-option>
+        </void-combobox-content>
+      </void-combobox>
+    </void-field>
   `,
 };
 

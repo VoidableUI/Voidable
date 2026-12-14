@@ -792,7 +792,9 @@ export const Combobox = wrapWc<VoidCombobox, {
   required?: boolean;
   /** Whether the option list is showing. */
   open?: boolean;
-} & VoidEvents<{ Change: { value: string } } & OverlayEvents>>('void-combobox', 'Combobox');
+  /** Accept typed text that matches no option as the value (committed on Enter and blur). */
+  allowCustom?: boolean;
+} & VoidEvents<{ Input: { value: string }; Change: { value: string } } & OverlayEvents>>('void-combobox', 'Combobox');
 
 export const Slider = wrapWc<VoidSlider, {
   value?: number;
