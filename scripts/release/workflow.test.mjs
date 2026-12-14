@@ -102,3 +102,26 @@ test('every action is pinned to a commit SHA with a version comment', () => {
     assert.match(rest, /# \S+/, `${ref} has no version comment`);
   }
 });
+
+test('the tag job runs the breaking-change guard before tagging, with the owner-only override', () => {
+  const t = J.tag.text;
+  const guard = t.indexOf('.mise/tasks/check/breaking "$PREVIOUS_TAG..HEAD"');
+  const root = t.indexOf('.mise/tasks/check/breaking "$root..HEAD"');
+  const tagging = t.indexOf('scripts/release/tag.sh');
+  assert.ok(guard > 0, 'tag job checks previous_tag..HEAD');
+  assert.ok(root > 0, 'tag job checks from the root commit when there is no previous tag');
+  assert.ok(tagging > guard && tagging > root, 'the guard runs before scripts/release/tag.sh');
+  assert.match(t, /PREVIOUS_TAG: \$\{\{ needs\.plan\.outputs\.previous_tag \}\}/);
+  assert.match(t, /ALLOW_MAJOR_BUMP: \$\{\{ vars\.ALLOW_MAJOR_BUMP \}\}/);
+  assert.doesNotMatch(t.slice(0, guard), /continue-on-error/, 'the guard is blocking');
+});
+
+test('ci.yml has a breaking-change job that sees full history', () => {
+  const ci = readFileSync(join(dirname(file), 'ci.yml'), 'utf8');
+  const job = ci.slice(ci.indexOf('\n  breaking-changes:\n'), ci.indexOf('\n  ci:\n'));
+  assert.ok(job.length > 30, 'ci.yml has a breaking-changes job');
+  assert.match(job, /fetch-depth: 0/);
+  assert.match(job, /ALLOW_MAJOR_BUMP: \$\{\{ vars\.ALLOW_MAJOR_BUMP \}\}/);
+  assert.match(job, /\.mise\/tasks\/check\/breaking "\$range"/);
+  assert.doesNotMatch(job, /continue-on-error/);
+});
