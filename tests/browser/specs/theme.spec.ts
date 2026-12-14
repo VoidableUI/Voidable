@@ -204,21 +204,87 @@ test('the compose-input focus indicator changes by 3:1', async ({ page }) => {
 });
 
 // A selected or highlighted item (WCAG 1.4.11): what marks it keeps 3:1 against
-// the surface it sits on, the page for a list and the floating surface for a
-// suggestion popup, and it is more than the hover fill. Every theme, every
-// skin, dark and light.
+// the surface it sits on (the page for a list, a table or nav links, the
+// floating surface for an option), and it is more than the hover fill. Every
+// theme, every skin, dark and light. Menus and the select's picker mark the
+// highlighted item with the focus ring, which the focus-ring tests cover.
 const THEMES = ['void', 'dune', 'console', 'orbit', 'capsule', 'aurora', 'iris', 'paper'];
 const SELECTED_MARKUP = `
   <void-list aria-label="People">
     <void-list-item interactive>Grace Hopper</void-list-item>
     <void-list-item interactive selected>Ada Lovelace</void-list-item>
   </void-list>
+  <void-nav-links aria-label="Sections"><a href="#a" aria-current="page">Overview</a><a href="#b">Settings</a></void-nav-links>
+  <void-nav-links orientation="vertical" aria-label="Pages"><a href="#c" aria-current="page">Overview</a><a href="#d">Settings</a></void-nav-links>
+  <void-table selectable aria-label="Orders"><table><thead><tr><th><input type="checkbox" aria-label="Select all"></th><th>Order</th></tr></thead><tbody>
+    <tr data-value="1"><td><input type="checkbox" aria-label="Select 1"></td><td>1</td></tr>
+    <tr data-value="2"><td><input type="checkbox" aria-label="Select 2" checked></td><td>2</td></tr>
+  </tbody></table></void-table>
   <void-compose-input aria-label="Message" value="@" open>
     <void-compose-input-suggestions>
       <void-option value="ada">Ada Lovelace</void-option>
       <void-option value="grace">Grace Hopper</void-option>
     </void-compose-input-suggestions>
-  </void-compose-input>`;
+  </void-compose-input>
+  <void-combobox aria-label="Country">
+    <void-combobox-content><void-option value="ca">Canada</void-option><void-option value="fr">France</void-option></void-combobox-content>
+  </void-combobox>
+  <void-multiselect aria-label="Labels">
+    <void-multiselect-content><void-option value="bug">Bug</void-option><void-option value="docs">Docs</void-option></void-multiselect-content>
+  </void-multiselect>`;
+// [name, selector of the marked element, levels up to the surface it sits on]
+type Case = [string, string, number];
+const STATIC: Case[] = [
+  ['list item[selected]', 'void-list-item[selected]', 1],
+  ['nav link[aria-current]', 'void-nav-links:not([orientation]) > a[aria-current="page"]', 1],
+  ['vertical nav link[aria-current]', 'void-nav-links[orientation="vertical"] > a[aria-current="page"]', 1],
+  ['table row[aria-selected]', 'void-table tbody tr[aria-selected="true"] > td:first-child', 2],
+  ['suggestion[active]', 'void-compose-input-suggestions > void-option[active]', 1],
+];
+// Popups opened from the keyboard one at a time: [control to focus, cases].
+const POPUPS: [string, Case[]][] = [
+  ['.void-combobox-input', [['combobox option[active]', 'void-combobox-content > void-option[active]', 1]]],
+  ['.void-multiselect-trigger', [['multiselect option[active]', 'void-multiselect-content > void-option[active]', 1]]],
+];
+
+async function measureSelected(page: Page, cases: Case[]) {
+  const problems: string[] = [];
+  for (const theme of THEMES) {
+    const found = await page.evaluate(([theme, cases]) => {
+      document.documentElement.setAttribute('data-void-theme', theme);
+      const { rgba, over, bgOf, ratio } = (window as any).__color;
+      const out: Record<string, number | string> = {};
+      for (const [name, sel, up] of cases) {
+        const el = document.querySelector(sel) as HTMLElement;
+        if (!el) { out[`${name}: present`] = 'missing'; continue; }
+        let surface = el;
+        for (let i = 0; i < up; i++) surface = surface.parentElement!;
+        const outside = bgOf(surface);
+        const fill = bgOf(el);
+        // The hover fill, painted on the same surface.
+        const probe = document.createElement('div');
+        probe.style.background = 'var(--void-color-bg-hover)';
+        surface.append(probe);
+        const hover = bgOf(probe);
+        probe.remove();
+        const cs = getComputedStyle(el);
+        const bar = cs.boxShadow.match(/(?:rgba?|color|oklab|oklch)\([^)]*\)/)?.[0];
+        const barWidth = Math.max(...(cs.boxShadow.replace(/(?:rgba?|color|oklab|oklch)\([^)]*\)/g, '').match(/-?[\d.]+px/g) ?? ['0px']).map((v) => Math.abs(parseFloat(v))));
+        // The indicator: the bar where there is one, else the fill itself (a solid accent fill, or a skin's).
+        const barRatio = bar && barWidth >= 2 ? ratio(over(rgba(bar), outside), outside) : 0;
+        out[`${name}: indicator on its surface`] = Math.max(barRatio, ratio(fill, outside));
+        out[`${name}: text on its fill`] = ratio(over(rgba(cs.color), fill), fill);
+        out[`${name}: differs from hover`] = barRatio >= 3 || ratio(fill, hover) >= 3 ? 'yes' : `bar ${barRatio}, fill vs hover ${ratio(fill, hover)}`;
+      }
+      return out;
+    }, [theme, cases] as const);
+    for (const [k, v] of Object.entries(found)) {
+      const min = k.endsWith('text on its fill') ? 4.5 : 3;
+      if (typeof v === 'string' ? v !== 'yes' : v < min) problems.push(`${theme}: ${k} = ${v}`);
+    }
+  }
+  return problems;
+}
 
 test.describe('selected and active items', () => {
   for (const skin of ['none', 'loft', 'slab']) for (const scheme of ['dark', 'light']) {
@@ -230,39 +296,16 @@ test.describe('selected and active items', () => {
       await settle(page);
       await expect(page.locator('void-compose-input-suggestions')).toHaveCSS('opacity', '1');
       await expect(page.locator('void-compose-input-suggestions > void-option[active]')).toHaveCount(1);
+      await expect(page.locator('void-table tbody tr[aria-selected="true"]')).toHaveCount(1);
 
-      const problems: string[] = [];
-      for (const theme of THEMES) {
-        const found = await page.evaluate((theme) => {
-          document.documentElement.setAttribute('data-void-theme', theme);
-          const { rgba, over, bgOf, ratio } = (window as any).__color;
-          const out: Record<string, number | string> = {};
-          for (const [name, sel] of [['list item[selected]', 'void-list-item[selected]'], ['suggestion[active]', 'void-compose-input-suggestions > void-option[active]']]) {
-            const el = document.querySelector(sel) as HTMLElement;
-            const parent = el.parentElement!;
-            const outside = bgOf(parent);
-            const fill = bgOf(el);
-            // The hover fill, painted where the item is.
-            const probe = document.createElement('div');
-            probe.style.background = 'var(--void-color-bg-hover)';
-            parent.append(probe);
-            const hover = bgOf(probe);
-            probe.remove();
-            const cs = getComputedStyle(el);
-            const bar = cs.boxShadow.match(/(?:rgba?|color|oklab|oklch)\([^)]*\)/)?.[0];
-            const barWidth = Math.max(...(cs.boxShadow.replace(/(?:rgba?|color|oklab|oklch)\([^)]*\)/g, '').match(/-?[\d.]+px/g) ?? ['0px']).map((v) => Math.abs(parseFloat(v))));
-            // The indicator: the bar where there is one, else the fill itself (a skin may fill selected items solid).
-            const barRatio = bar && barWidth >= 2 ? ratio(over(rgba(bar), outside), outside) : 0;
-            out[`${name}: indicator on its surface`] = Math.max(barRatio, ratio(fill, outside));
-            out[`${name}: text on its fill`] = ratio(over(rgba(cs.color), fill), fill);
-            out[`${name}: differs from hover`] = barRatio >= 3 || ratio(fill, hover) >= 3 ? 'yes' : `bar ${barRatio}, fill vs hover ${ratio(fill, hover)}`;
-          }
-          return out;
-        }, theme);
-        for (const [k, v] of Object.entries(found)) {
-          const min = k.endsWith('text on its fill') ? 4.5 : 3;
-          if (typeof v === 'string' ? v !== 'yes' : v < min) problems.push(`${theme}: ${k} = ${v}`);
-        }
+      const problems = await measureSelected(page, STATIC);
+      for (const [control, cases] of POPUPS) {
+        await page.locator(control).focus();
+        await page.keyboard.press('ArrowDown');
+        await expect(page.locator(cases[0][1])).toHaveCount(1);
+        await settle(page);
+        problems.push(...await measureSelected(page, cases));
+        await page.keyboard.press('Escape');
       }
       expect(problems).toEqual([]);
     });

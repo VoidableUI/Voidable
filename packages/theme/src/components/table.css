@@ -577,9 +577,17 @@ void-table th[aria-sort="descending"] {
   color: var(--void-color-text);
 }
 
-/* A selected row. */
+/* A selected row: the item fill, and the leading bar on its first cell
+   (3:1, WCAG 1.4.11, as on a selected list item; the fill alone is the
+   hover step, and a hoverable row's hover is a fill too). */
 void-table tbody tr[aria-selected="true"] {
   background: var(--void-item-surface-selected);
+}
+void-table tbody tr[aria-selected="true"] > :first-child {
+  box-shadow: inset var(--void-item-border-width-selected) 0 0 var(--void-item-border-selected);
+}
+void-table tbody tr[aria-selected="true"] > :first-child:dir(rtl) {
+  box-shadow: inset calc(-1 * var(--void-item-border-width-selected)) 0 0 var(--void-item-border-selected);
 }
 
 /* Touch targets: the sort button's ::after is the direction chevron, so its
