@@ -203,6 +203,72 @@ test('the compose-input focus indicator changes by 3:1', async ({ page }) => {
   expect(r).toBeGreaterThanOrEqual(3);
 });
 
+// A selected or highlighted item (WCAG 1.4.11): what marks it keeps 3:1 against
+// the surface it sits on, the page for a list and the floating surface for a
+// suggestion popup, and it is more than the hover fill. Every theme, every
+// skin, dark and light.
+const THEMES = ['void', 'dune', 'console', 'orbit', 'capsule', 'aurora', 'iris', 'paper'];
+const SELECTED_MARKUP = `
+  <void-list aria-label="People">
+    <void-list-item interactive>Grace Hopper</void-list-item>
+    <void-list-item interactive selected>Ada Lovelace</void-list-item>
+  </void-list>
+  <void-compose-input aria-label="Message" value="@" open>
+    <void-compose-input-suggestions>
+      <void-option value="ada">Ada Lovelace</void-option>
+      <void-option value="grace">Grace Hopper</void-option>
+    </void-compose-input-suggestions>
+  </void-compose-input>`;
+
+test.describe('selected and active items', () => {
+  for (const skin of ['none', 'loft', 'slab']) for (const scheme of ['dark', 'light']) {
+    test(`are marked by 3:1 against their surface and differ from hover (${scheme}, skin: ${skin})`, async ({ page }) => {
+      await load(page, `/blank?theme=${scheme}`);
+      await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
+      if (skin !== 'none') await page.evaluate((s) => document.documentElement.setAttribute('data-void-skin', s), skin);
+      await page.evaluate((html) => { document.getElementById('root')!.innerHTML = html; }, SELECTED_MARKUP);
+      await settle(page);
+      await expect(page.locator('void-compose-input-suggestions')).toHaveCSS('opacity', '1');
+      await expect(page.locator('void-compose-input-suggestions > void-option[active]')).toHaveCount(1);
+
+      const problems: string[] = [];
+      for (const theme of THEMES) {
+        const found = await page.evaluate((theme) => {
+          document.documentElement.setAttribute('data-void-theme', theme);
+          const { rgba, over, bgOf, ratio } = (window as any).__color;
+          const out: Record<string, number | string> = {};
+          for (const [name, sel] of [['list item[selected]', 'void-list-item[selected]'], ['suggestion[active]', 'void-compose-input-suggestions > void-option[active]']]) {
+            const el = document.querySelector(sel) as HTMLElement;
+            const parent = el.parentElement!;
+            const outside = bgOf(parent);
+            const fill = bgOf(el);
+            // The hover fill, painted where the item is.
+            const probe = document.createElement('div');
+            probe.style.background = 'var(--void-color-bg-hover)';
+            parent.append(probe);
+            const hover = bgOf(probe);
+            probe.remove();
+            const cs = getComputedStyle(el);
+            const bar = cs.boxShadow.match(/(?:rgba?|color|oklab|oklch)\([^)]*\)/)?.[0];
+            const barWidth = Math.max(...(cs.boxShadow.replace(/(?:rgba?|color|oklab|oklch)\([^)]*\)/g, '').match(/-?[\d.]+px/g) ?? ['0px']).map((v) => Math.abs(parseFloat(v))));
+            // The indicator: the bar where there is one, else the fill itself (a skin may fill selected items solid).
+            const barRatio = bar && barWidth >= 2 ? ratio(over(rgba(bar), outside), outside) : 0;
+            out[`${name}: indicator on its surface`] = Math.max(barRatio, ratio(fill, outside));
+            out[`${name}: text on its fill`] = ratio(over(rgba(cs.color), fill), fill);
+            out[`${name}: differs from hover`] = barRatio >= 3 || ratio(fill, hover) >= 3 ? 'yes' : `bar ${barRatio}, fill vs hover ${ratio(fill, hover)}`;
+          }
+          return out;
+        }, theme);
+        for (const [k, v] of Object.entries(found)) {
+          const min = k.endsWith('text on its fill') ? 4.5 : 3;
+          if (typeof v === 'string' ? v !== 'yes' : v < min) problems.push(`${theme}: ${k} = ${v}`);
+        }
+      }
+      expect(problems).toEqual([]);
+    });
+  }
+});
+
 test.describe('nested data-theme', () => {
   const REGION = `<void-card><void-card-header><void-card-title>Card</void-card-title></void-card-header><void-card-body><p>Text in the region</p><void-input value="input"></void-input><void-button>Outline</void-button><void-button variant="filled">Filled</void-button><void-select aria-label="Pick"><select><option>Opt</option></select></void-select><void-checkbox checked>Check</void-checkbox><void-alert color="info"><void-alert-description>Info</void-alert-description></void-alert><void-badge color="error">Err</void-badge></void-card-body></void-card>`;
   for (const [outer, inner] of [['dark', 'light'], ['light', 'dark']]) {
@@ -278,11 +344,12 @@ test.describe('forced colours', () => {
         <void-switch id="s0">Off</void-switch><void-switch id="s1" checked>On</void-switch>
         <void-radio-group label="R" value="b"><void-radio id="r0" value="a">A</void-radio><void-radio id="r1" value="b">B</void-radio></void-radio-group>
         <void-toggle id="t0">Off</void-toggle><void-toggle id="t1" pressed>On</void-toggle>
-        <void-segmented-control value="b" aria-label="S"><void-segmented-control-item id="g0" value="a">A</void-segmented-control-item><void-segmented-control-item id="g1" value="b">B</void-segmented-control-item></void-segmented-control>`;
+        <void-segmented-control value="b" aria-label="S"><void-segmented-control-item id="g0" value="a">A</void-segmented-control-item><void-segmented-control-item id="g1" value="b">B</void-segmented-control-item></void-segmented-control>
+        <void-list aria-label="L"><void-list-item id="l0" interactive>Item</void-list-item><void-list-item id="l1" interactive selected>Item</void-list-item></void-list>`;
     });
     await settle(page);
     // Off and on must not render identically: compare every painted pixel of the pair.
-    for (const [off, on] of [['c0', 'c1'], ['s0', 's1'], ['r0', 'r1'], ['t0', 't1'], ['g0', 'g1']]) {
+    for (const [off, on] of [['c0', 'c1'], ['s0', 's1'], ['r0', 'r1'], ['t0', 't1'], ['g0', 'g1'], ['l0', 'l1']]) {
       const a = await page.locator(`#${off}`).screenshot();
       const b = await page.locator(`#${on}`).screenshot();
       // Labels differ ("Off"/"On"), so compare only the indicator area where one exists.
