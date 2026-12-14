@@ -27,6 +27,8 @@ const config: StorybookConfig & { title: string } = {
       '@voidable/ui/dev': resolve(__dirname, '../../ui/src/dev/index.ts'),
       '@voidable/ui/messages/fr': resolve(__dirname, '../../ui/src/messages/fr.ts'),
       '@voidable/ui/messages/ar': resolve(__dirname, '../../ui/src/messages/ar.ts'),
+      // @voidable/mermaid builds on the base entry.
+      '@voidable/ui/base': resolve(__dirname, '../../ui/src/base-entry.ts'),
       '@voidable/ui/messages': resolve(__dirname, '../../ui/src/messages.ts'),
       '@voidable/ui': resolve(__dirname, '../../ui/src/index.ts'),
     };

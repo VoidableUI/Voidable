@@ -64,6 +64,8 @@ type styled struct {
 	Attributes []styledAttr      `json:"attributes"`
 	// Linked: the element can be one link or button as a whole (#116).
 	Linked *domain.LinkedControl `json:"linked"`
+	// Module is the package an addon element comes from (addons only).
+	Module string `json:"module"`
 }
 
 type styledAttr struct {
@@ -103,8 +105,14 @@ func (Source) Supplement(_ context.Context) (*domain.Supplement, error) {
 		sup.Styled = append(sup.Styled, s.element())
 	}
 	for _, a := range r.Addons {
+		if !strings.HasPrefix(a.Tag, "void-") {
+			return nil, fmt.Errorf("decode supplement: addon element %q is not a void-* tag", a.Tag)
+		}
+		if a.Module == "" {
+			return nil, fmt.Errorf("decode supplement: addon element %q has no module", a.Tag)
+		}
 		e := a.element()
-		e.CSSOnly, e.Addon, e.Module = false, true, "@voidable/mermaid"
+		e.CSSOnly, e.Addon, e.Module = false, true, a.Module
 		sup.Styled = append(sup.Styled, e)
 	}
 	entries, err := fs.ReadDir(supplementFS, "data/supplement/snippets")

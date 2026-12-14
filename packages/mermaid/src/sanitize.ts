@@ -24,8 +24,8 @@ export function sanitizeSvg(svg: string): string {
       if (!data.attrValue.startsWith('#')) data.keepAttr = false;
     } else if (name === 'style') {
       data.attrValue = inertCss(data.attrValue);
-    } else if (/url\s*\(\s*(?!["']?#)/i.test(data.attrValue.replace(/\\/g, ''))) {
-      // Presentation attributes (fill, filter, marker-end, ...) take url() too.
+    } else if (/url\s*\(\s*(?!["']?#)|image-set\s*\(|@import/i.test(data.attrValue.replace(/\\/g, ''))) {
+      // Presentation attributes (fill, filter, marker-end, ...) take url() and image-set() too.
       data.keepAttr = false;
     }
   });

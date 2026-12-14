@@ -89,6 +89,77 @@ test('a diagram cannot turn on HTML labels, scripts or links', async ({ page }) 
   expect(unsafe).toEqual([]);
 });
 
+test.describe('sanitizeSvg()', () => {
+  /** Sanitizes `svg` in the page and returns the result parsed into a detached <div>'s markup, as JSON facts. */
+  async function sanitize(page: Page, svg: string): Promise<string> {
+    await page.goto('/mermaid');
+    await page.addScriptTag({ url: '/build/mermaid-sanitize.js' });
+    return page.evaluate((input) => (window as any).voidSanitizeSvg(input) as string, svg);
+  }
+  const query = (page: Page, html: string, fn: string) =>
+    page.evaluate(
+      ([markup, body]) => {
+        const host = document.createElement('div');
+        host.innerHTML = markup;
+        return new Function('host', body)(host);
+      },
+      [html, fn],
+    );
+
+  test('keeps an ordinary diagram and references inside it', async ({ page }) => {
+    const out = await sanitize(
+      page,
+      '<svg xmlns="http://www.w3.org/2000/svg"><defs><marker id="m"><path d="M0 0"/></marker></defs><g><rect fill="#fff" marker-end="url(#m)"/><text>A</text><use href="#m"/></g></svg>',
+    );
+    expect(await query(page, out, "return [host.querySelector('rect').getAttribute('marker-end'), host.querySelector('use').getAttribute('href'), host.querySelector('text').textContent]")).toEqual([
+      'url(#m)',
+      '#m',
+      'A',
+    ]);
+  });
+
+  test('removes scripts, foreignObject, images and event handlers', async ({ page }) => {
+    const out = await sanitize(
+      page,
+      '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script><foreignObject><div>x</div></foreignObject><image href="https://example.test/a.png"/><filter><feImage href="https://example.test/b.png"/></filter><rect id="r" onclick="alert(1)" onload="alert(1)"/></svg>',
+    );
+    expect(
+      await query(page, out, "return [host.querySelectorAll('script, foreignObject, image, feImage').length, host.querySelector('#r').getAttributeNames().filter((n) => n.startsWith('on'))]"),
+    ).toEqual([0, []]);
+  });
+
+  test('drops links that leave the SVG', async ({ page }) => {
+    const out = await sanitize(
+      page,
+      '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><a href="https://example.test"><text>t</text></a><a xlink:href="javascript:alert(1)"><text>u</text></a><use href="https://example.test/s.svg#a"/></svg>',
+    );
+    expect(
+      await query(page, out, "return [...host.querySelectorAll('a, use')].flatMap((el) => [...el.attributes].filter((a) => a.localName === 'href').map((a) => a.value))"),
+    ).toEqual([]);
+  });
+
+  test('drops presentation attributes that load through url() or image-set(), escaped or not', async ({ page }) => {
+    const out = await sanitize(
+      page,
+      '<svg xmlns="http://www.w3.org/2000/svg"><rect id="a" fill="url(https://example.test/a)"/><rect id="b" filter="image-set(&quot;https://example.test/b.png&quot; 1x)"/><rect id="c" fill="u\\rl(https://example.test/c)"/><rect id="d" mask="IMAGE-SET(&quot;x.png&quot; 1x)"/><rect id="e" fill="url(#ok)"/></svg>',
+    );
+    expect(
+      await query(page, out, "return ['a', 'b', 'c', 'd', 'e'].map((id) => host.querySelector('#' + id).getAttributeNames().filter((n) => n !== 'id').join())"),
+    ).toEqual(['', '', '', '', 'fill']);
+  });
+
+  test('makes inline style and <style> inert', async ({ page }) => {
+    const out = await sanitize(
+      page,
+      '<svg xmlns="http://www.w3.org/2000/svg"><style>@import "https://example.test/a.css"; .n{background:u\\72l(https://example.test/b)} .m{fill:url(#ok)}</style><rect style="fill:url(https://example.test/c); background:image-set(\'d.png\' 1x)"/></svg>',
+    );
+    const [css, style] = (await query(page, out, "return [host.querySelector('style').textContent, host.querySelector('rect').getAttribute('style')]")) as string[];
+    expect(css).not.toMatch(/@import|url\(https|\\/i);
+    expect(css).toContain('url(#ok)');
+    expect(style).not.toMatch(/url\(|image-set\(/i);
+  });
+});
+
 test('a parse error shows the source and leaves nothing on <body>', async ({ page }) => {
   await open(page);
   const before = await page.evaluate(() => document.body.children.length);
@@ -107,5 +178,55 @@ test('has no axe violations in either scheme', async ({ page }) => {
       return result.violations.map((v: any) => `${v.id}: ${v.nodes.map((n: any) => n.target).join(' ')}`);
     });
     expect(violations).toEqual([]);
+  }
+});
+
+// Touch targets: on a coarse pointer each control's hit area grows past its drawn box (to 44px across, and
+// along the row only to half the gap between the two), as in specs/touch-targets.spec.ts.
+const coarse = test.extend({
+  context: async ({ browser, browserName, playwright, baseURL }, use) => {
+    const options = { baseURL, hasTouch: true, viewport: { width: 1000, height: 800 }, ...(browserName === 'firefox' ? {} : { isMobile: true }) };
+    if (browserName === 'firefox') {
+      const own = await playwright.firefox.launch({ firefoxUserPrefs: { 'ui.primaryPointerCapabilities': 1, 'ui.allPointerCapabilities': 1 } });
+      const context = await own.newContext(options);
+      await use(context);
+      await context.close();
+      await own.close();
+      return;
+    }
+    const context = await browser.newContext(options);
+    await use(context);
+    await context.close();
+  },
+});
+
+coarse.describe('coarse pointer', () => {
+  const controls: Array<[string, string, Array<'top' | 'bottom' | 'left' | 'right'>]> = [
+    ['source button', `${flow} void-mermaid-source-trigger > button`, ['bottom', 'top']], // wider than 44px: it grows only in height
+    ['copy button', `${flow} void-mermaid-copy > button`, ['bottom', 'top', 'left']],
+  ];
+  for (const [name, selector, sides] of controls) {
+    for (const side of sides) {
+      coarse(`${name}: a tap 2px outside its ${side} edge reaches it`, async ({ page }) => {
+        await open(page);
+        expect(await page.evaluate(() => matchMedia('(any-pointer: coarse)').matches)).toBe(true);
+        const r = await page.locator(selector).boundingBox();
+        expect(r).not.toBeNull();
+        const point =
+          side === 'bottom' ? { x: r!.x + r!.width / 2, y: r!.y + r!.height + 2 }
+          : side === 'top' ? { x: r!.x + r!.width / 2, y: r!.y - 2 }
+          : side === 'right' ? { x: r!.x + r!.width + 2, y: r!.y + r!.height / 2 }
+          : { x: r!.x - 2, y: r!.y + r!.height / 2 };
+        const hit = await page.evaluate(
+          ([sel, x, y]) => {
+            const target = document.querySelector(sel as string)!;
+            const at = document.elementFromPoint(x as number, y as number);
+            return !!at && (at === target || target.contains(at));
+          },
+          [selector, point.x, point.y] as const,
+        );
+        expect(hit, `${name}: ${side}`).toBe(true);
+      });
+    }
   }
 });

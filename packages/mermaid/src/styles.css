@@ -1,3 +1,7 @@
+/* The theme's layer order, declared first (as in @voidable/theme's layers.css) so that loading this
+   file before @voidable/theme cannot create components.void.components ahead of the theme's other layers. */
+@layer theme, base, components.void.reset, components.void.tokens, components.void.themes, components.void.type, components.void.components, components.void.patterns, components.void.skins, components.void.a11y, utilities;
+
 /* @tokens void-mermaid
    --void-mermaid-surface   Fill behind the diagram.
    --void-mermaid-border    Edge colour.
@@ -145,7 +149,8 @@
       position: absolute;
       inset: 50% auto auto 50%;
       translate: -50% -50%;
-      min-inline-size: var(--void-hit-target);
+      /* The two buttons sit side by side: along the row, each grows only to half the gap between them. */
+      min-inline-size: min(var(--void-hit-target), calc(100% + 2 * var(--void-space-1)));
       min-block-size: var(--void-hit-target);
     }
   }

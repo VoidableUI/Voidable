@@ -19,8 +19,8 @@ const RESOURCE_PATTERNS = [
   // Image and icon-pack node shapes: A@{ img: "https://..." }
   // Deliberately broad: a quoted '}' must not hide a later key.
   /@\{[\s\S]*(\bimg\b|\\)/i,
-  // CSS or YAML escapes can spell any of the above. A statement starts a line or follows a ';'.
-  /(^|[;\n])\s*(style|classDef|linkStyle|cssClass)\b.*\\/i,
+  // CSS or YAML escapes can spell any of the above. A statement starts a line (\n or \r) or follows a ';'.
+  /(^|[;\r\n])\s*(style|classDef|linkStyle|cssClass)\b.*\\/i,
   /themeCSS/i,
 ];
 

@@ -56,9 +56,13 @@ export function readTheme(parent: HTMLElement): Record<string, string | boolean>
     return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
   };
 
-  const background = toHex(THEME_TOKENS.background);
-  for (const [name, token] of Object.entries(THEME_TOKENS)) vars[name] = toHex(token, background);
-  probe.remove();
+  let background: string;
+  try {
+    background = toHex(THEME_TOKENS.background);
+    for (const [name, token] of Object.entries(THEME_TOKENS)) vars[name] = toHex(token, background);
+  } finally {
+    probe.remove();
+  }
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(background.slice(i, i + 2), 16));
   vars.darkMode = r * 0.299 + g * 0.587 + b * 0.114 < 128;
   return vars;

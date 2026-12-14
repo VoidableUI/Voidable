@@ -22,6 +22,8 @@ export default defineConfig({
       alias: {
         // Before '@voidable/ui', which would otherwise swallow it as a prefix.
         '@voidable/ui/dev': new URL('../packages/ui/src/dev/index.ts', import.meta.url).pathname,
+        // @voidable/mermaid builds on the base entry.
+        '@voidable/ui/base': new URL('../packages/ui/src/base-entry.ts', import.meta.url).pathname,
         '@voidable/ui': new URL('../packages/ui/src/index.ts', import.meta.url).pathname,
         '@voidable/theme': new URL('../packages/theme/src/index.css', import.meta.url).pathname,
       },
