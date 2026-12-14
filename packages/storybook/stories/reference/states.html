@@ -126,6 +126,20 @@
           <a href="#link">A link</a>
         </void-actions>
       </void-section>
+
+      <void-section>
+        <span data-void-type="label">Selected</span>
+        <void-split>
+          <void-list aria-label="Projects">
+            <void-list-item interactive>Rest</void-list-item>
+            <void-list-item interactive selected>Selected</void-list-item>
+          </void-list>
+          <void-list aria-label="Projects, hovered" data-force="hover">
+            <void-list-item interactive>Hovered</void-list-item>
+            <void-list-item interactive selected>Selected and hovered</void-list-item>
+          </void-list>
+        </void-split>
+      </void-section>
     </void-section>
   </void-page>
 </main>
