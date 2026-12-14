@@ -92,6 +92,8 @@
   .void-calendar-day.selected,
   void-compose-input-suggestions > void-option[active],
   void-combobox-content > void-option[active],
+  void-multiselect-content > void-option[active],
+  void-table tbody tr[aria-selected="true"],
   void-list-item[selected],
   .void-emoji-picker-tab[aria-selected="true"],
   void-splitter-separator:hover,

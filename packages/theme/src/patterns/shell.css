@@ -200,9 +200,31 @@ void-nav-links > a:hover {
   color: var(--void-color-text);
 }
 
+/* The link to the current page: the item fill, and a line in the accent
+   that keeps 3:1 (WCAG 1.4.11) where the fill is only the hover step: an
+   underline in a row of links, as on a selected tab, a leading bar in a
+   column, as on a selected list item. */
 void-nav-links > a[aria-current="page"] {
   background: var(--void-nav-links-item-surface-selected, var(--void-item-surface-selected));
   color: var(--void-nav-links-item-ink-selected, var(--void-item-ink-selected));
+  box-shadow: inset 0 calc(-1 * var(--void-item-border-width-selected)) 0 0 var(--void-item-border-selected);
+}
+void-nav-links[orientation="vertical"] > a[aria-current="page"],
+void-sidebar void-nav-links > a[aria-current="page"] {
+  box-shadow: inset var(--void-item-border-width-selected) 0 0 var(--void-item-border-selected);
+}
+void-nav-links[orientation="vertical"] > a[aria-current="page"]:dir(rtl),
+void-sidebar void-nav-links > a[aria-current="page"]:dir(rtl) {
+  box-shadow: inset calc(-1 * var(--void-item-border-width-selected)) 0 0 var(--void-item-border-selected);
+}
+
+/* Forced colours drop the line and remap the fill: mark the current page
+   with Highlight, as a selected list item or option. */
+@media (forced-colors: active) {
+  void-nav-links > a[aria-current="page"] {
+    background: Highlight;
+    color: HighlightText;
+  }
 }
 
 void-nav-links > a:focus-visible {
