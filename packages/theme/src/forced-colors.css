@@ -91,6 +91,9 @@
   void-segmented-control-item[aria-checked="true"],
   .void-calendar-day.selected,
   void-compose-input-suggestions > void-option[active],
+  void-combobox-content > void-option[active],
+  void-list-item[selected],
+  .void-emoji-picker-tab[aria-selected="true"],
   void-splitter-separator:hover,
   void-splitter-separator[dragging],
   void-splitter-separator:focus-visible {

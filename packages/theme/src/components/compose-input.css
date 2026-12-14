@@ -161,9 +161,18 @@ void-compose-input-suggestions > void-option {
 }
 void-compose-input-suggestions > void-option[hidden] { display: none; }
 void-compose-input-suggestions > void-option:hover { background: var(--void-color-bg-hover); }
+/* The keyboard-highlighted suggestion: the item fill and a leading bar in
+   the accent. The fill alone is barely a step on the floating surface in
+   dark; the bar keeps 3:1 (WCAG 1.4.11) on it. Not a
+   solid accent fill: with the default colourless accent that turns a
+   one-item popup into a white block. */
 void-compose-input-suggestions > void-option[active] {
-  background: var(--void-item-surface-selected, var(--void-color-bg-hover));
-  color: var(--void-item-ink-selected, var(--void-color-text));
+  background: var(--void-item-surface-selected);
+  color: var(--void-item-ink-selected);
+  box-shadow: inset var(--void-item-border-width-selected) 0 0 var(--void-item-border-selected);
+}
+void-compose-input-suggestions > void-option[active]:dir(rtl) {
+  box-shadow: inset calc(-1 * var(--void-item-border-width-selected)) 0 0 var(--void-item-border-selected);
 }
 void-compose-input-suggestions > void-option[disabled] { opacity: 0.5; cursor: default; }
 
