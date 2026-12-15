@@ -4,7 +4,7 @@
 // toast, opened and closed by every route a user has, repeatedly, nested.
 // A closed overlay must be invisible, out of the tab order and out of the
 // accessibility tree.
-import { test, expect, load, settle, isPerceivable, expectPerceivable, scrollLocked, focusedId, type Page } from '../helpers/test';
+import { test, expect, load, settle, isPerceivable, expectPerceivable, openAndSettle, scrollLocked, focusedId, type Page } from '../helpers/test';
 
 test.beforeEach(async ({ page }) => {
   await load(page, '/overlays');
@@ -202,8 +202,8 @@ test.describe('drawer', () => {
 
 test.describe('nested overlays (drawer > dialog > dropdown-menu)', () => {
   async function openAll(page: Page) {
-    await page.locator('#open-drw').click();
-    await page.locator('#open-nested').click();
+    await openAndSettle(page.locator('#open-drw'), page.locator('#drw > dialog'));
+    await openAndSettle(page.locator('#open-nested'), page.locator('#nested-dlg > dialog'));
     await expect(page.locator('#nested-dlg .nd-content')).toBeVisible();
     await page.locator('#nested-dd-t').click();
     await expect(page.locator('#nested-dd void-dropdown-menu-item').first()).toBeVisible();

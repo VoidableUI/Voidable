@@ -112,6 +112,18 @@ export async function expectAnimationsDone(locator: Locator): Promise<void> {
 }
 
 /**
+ * Presses `opener` and waits until the `surface` it opens is shown and has
+ * stopped moving. Use it before pressing anything inside a surface that slides
+ * or scales in: a press aimed at a moving button can land beside it (seen in
+ * WebKit on a busy machine), and then whatever the button opens never opens.
+ */
+export async function openAndSettle(opener: Locator, surface: Locator): Promise<void> {
+  await opener.click();
+  await expect(surface).toBeVisible();
+  await expectAnimationsDone(surface);
+}
+
+/**
  * True when a user could see the element: it has a box, is not hidden by
  * visibility or opacity, and a hit test at its centre lands on it or inside it.
  */

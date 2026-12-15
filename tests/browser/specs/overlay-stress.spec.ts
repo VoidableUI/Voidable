@@ -7,7 +7,7 @@
 // that must leave nothing behind (nodes, listeners, top layer, scroll lock),
 // also through a Turbo morph. specs/overlays.spec.ts covers each component's
 // own behaviour; this file covers what they do together and over time.
-import { test, expect, load, settle, expectPerceivable, expectAnimationsDone, scrollLocked, focusedId, type Locator, type Page } from '../helpers/test';
+import { test, expect, load, settle, expectPerceivable, expectAnimationsDone, openAndSettle, scrollLocked, focusedId, type Locator, type Page } from '../helpers/test';
 
 declare global {
   interface Window {
@@ -82,29 +82,31 @@ const setOpen = (page: Page, id: string, open: boolean) =>
   }, [id, open] as const);
 const insideOf = (page: Page, id: string) => page.evaluate((id) => document.getElementById(id)!.contains(document.activeElement), id);
 
+/** The four nested overlays of the page, outermost first: each opener is inside the surface above it. */
+const levels = [
+  { id: 'l1', opener: 'open-1', focus: 'l1-btn', surface: '#l1 > dialog' },
+  { id: 'l2', opener: 'open-2', focus: 'l2-in', surface: '#l2 > dialog' },
+  { id: 'l3', opener: 'open-3', focus: 'l3-btn', surface: '#l3 > void-popover-content' },
+  { id: 'l4', opener: 'open-4', focus: 'l4-a', surface: '#l4 > void-dropdown-menu-content' },
+];
+const openLevel = (page: Page, l: (typeof levels)[number]) => openAndSettle(page.locator(`#${l.opener}`), page.locator(l.surface));
+
 test.describe('four overlays deep: drawer > dialog > popover > dropdown-menu', () => {
   test.beforeEach(async ({ page }) => {
     await trackListeners(page);
     await load(page, '/overlay-deep');
   });
 
-  const levels = [
-    { id: 'l1', opener: 'open-1', focus: 'l1-btn' },
-    { id: 'l2', opener: 'open-2', focus: 'l2-in' },
-    { id: 'l3', opener: 'open-3', focus: 'l3-btn' },
-    { id: 'l4', opener: 'open-4', focus: 'l4-a' },
-  ];
-
   async function openAll(page: Page) {
     for (const l of levels) {
-      await page.locator(`#${l.opener}`).click();
+      await openLevel(page, l);
       await expect.poll(() => isOpen(page, l.id), `${l.id} opens`).toBe(true);
     }
   }
 
   test('each layer opens from the one below, takes focus, and every layer is on screen and usable', async ({ page }) => {
     for (const l of levels) {
-      await page.locator(`#${l.opener}`).click();
+      await openLevel(page, l);
       await expect.poll(() => isOpen(page, l.id)).toBe(true);
       await expect.poll(() => focusedId(page), `focus after opening ${l.id}`).toBe(l.focus);
     }
@@ -554,8 +556,8 @@ test.describe('a close the page cancels', () => {
   }
 
   test('cancelling does not wedge the stack: once the page stops vetoing, Escape closes the layers in order', async ({ page }) => {
-    await page.locator('#open-1').click();
-    await page.locator('#open-2').click();
+    await openLevel(page, levels[0]);
+    await openLevel(page, levels[1]);
     await expect.poll(() => isOpen(page, 'l2')).toBe(true);
     await page.keyboard.press('Escape');
     await expect.poll(async () => (await closesOf(page)).length).toBe(1);
@@ -676,7 +678,11 @@ test.describe('fifty cycles leave nothing behind', () => {
         await expect(p.locator('#gone-drw > dialog')).toBeVisible();
         const route = i % 3;
         if (route === 0) await p.keyboard.press('Escape');
-        if (route === 1) await p.locator('#gone-drw [part="close"]').click();
+        if (route === 1) {
+          // Its button slides in with the drawer; the other routes also close it on its way in.
+          await expectAnimationsDone(p.locator('#gone-drw > dialog'));
+          await p.locator('#gone-drw [part="close"]').click();
+        }
         if (route === 2) await p.mouse.click(5, 400);
         await expect.poll(() => isOpen(p, 'gone-drw')).toBe(false);
       },
@@ -772,7 +778,7 @@ test.describe('fifty cycles leave nothing behind', () => {
       name: 'four nested overlays',
       id: 'l1',
       one: async (p) => {
-        for (const n of [1, 2, 3, 4]) await p.locator(`#open-${n}`).click();
+        for (const l of levels) await openLevel(p, l);
         await expect.poll(() => isOpen(p, 'l4')).toBe(true);
         for (let n = 0; n < 4; n++) await p.keyboard.press('Escape');
         await expect.poll(() => isOpen(p, 'l1')).toBe(false);
