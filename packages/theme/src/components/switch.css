@@ -1,6 +1,5 @@
 void-switch {
   --_void-tone: var(--void-color-accent);
-  --_void-tone-subtle: color-mix(in srgb, var(--_void-tone) 20%, transparent);
 
   display: inline-flex;
   align-items: center;
@@ -18,6 +17,8 @@ void-switch[block] {
   min-block-size: var(--void-hit-target);
 }
 
+/* Off is drawn in neutrals only, whatever the accent or `color`; the tone
+   appears when the switch is checked. */
 .void-switch-track {
   position: relative;
   display: inline-flex;
@@ -25,7 +26,7 @@ void-switch[block] {
   flex-shrink: 0;
   width: 2.25rem;
   height: 1.25rem;
-  background: var(--_void-tone-subtle);
+  background: color-mix(in srgb, var(--void-color-text) 20%, transparent);
   border: 1px solid var(--void-control-border);
   border-radius: var(--void-radius-full);
   transition: background var(--void-duration-fast) var(--void-ease-in-out),
