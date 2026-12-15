@@ -38,8 +38,10 @@ import { optionLabel, VoidOption } from './option.js';
  * With `allow-custom` the field also takes text that matches no option (an editable combobox whose value is free
  * text, like a native `<input list>`): opening keeps the current text in the field and shows every option until
  * the user types; Enter with no option highlighted, and focus leaving after an edit, commit the typed text as
- * `value` (text equal to an option's label, ignoring case, chooses that option). A value that matches no option
- * leaves every option unselected. Escape puts the committed value back.
+ * `value`. Text that is exactly an option's label or value chooses that option, and so does its label in another
+ * case (`germany` for Germany, `de`) unless label and value differ only by case: then the text is kept as typed
+ * (`gpt-5` beside an option `GPT-5`). A value that is not exactly an option's leaves every option unselected.
+ * Escape puts the committed value back.
  *
  * @fires {CustomEvent<{ value: string }>} void-change - The value was committed: an option was chosen, or (with `allow-custom`) typed text.
  * @fires {CustomEvent<{ value: string }>} void-input - With `allow-custom`: the text in the field changed (per keystroke; `detail.value` is the text, not yet the value).
@@ -62,7 +64,8 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
   @property({ type: String, reflect: true }) value = '';
   /**
    * Accept typed text that matches no option as the value (committed on Enter and when focus leaves), so the
-   * options are suggestions rather than the only choices. Without it only an option can be chosen.
+   * options are suggestions rather than the only choices. Text that differs from an option's value only by case is
+   * a value of its own, kept as typed. Without it only an option can be chosen.
    */
   @property({ type: Boolean, reflect: true, attribute: 'allow-custom' }) allowCustom = false;
   /**
@@ -424,13 +427,25 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
   };
 
   /**
-   * With `allow-custom`: makes the typed text the value (the option it names, if its label is that text) and
-   * fires `void-change` when the value changed. `close` closes the list now (blur closes it after its delay).
+   * The option typed text names: by its exact label, else its exact value, else its label ignoring case. The last
+   * is for a label that is another word than the value (`germany` for `de`); where the two differ only by case,
+   * the case typed is part of the value, so the text names no option.
+   */
+  private _named(text: string): VoidOption | undefined {
+    const options = this._options.filter(o => !o.disabled);
+    const t = text.toLowerCase();
+    return options.find(o => optionLabel(o) === text)
+      ?? options.find(o => o.value === text)
+      ?? options.find(o => optionLabel(o).toLowerCase() === t && o.value.toLowerCase() !== t);
+  }
+
+  /**
+   * With `allow-custom`: makes the typed text the value (or the value of the option it names) and fires `void-change`
+   * when the value changed. `close` closes the list now (blur closes it after its delay).
    */
   private _commitText(close = true): void {
     const text = this._query;
-    const t = text.toLowerCase();
-    const named = this._options.find(o => !o.disabled && optionLabel(o).toLowerCase() === t);
+    const named = this._named(text);
     const next = named ? named.value : text;
     this._typed = false;
     this._initial = true;

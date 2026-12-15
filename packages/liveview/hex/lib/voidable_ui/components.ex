@@ -1287,7 +1287,7 @@ defmodule VoidableUI.Components do
   attr :value, :string, default: nil
   attr :placeholder, :string, default: nil
   attr :disabled, :boolean, default: false
-  attr :allow_custom, :boolean, default: false, doc: "Accept typed text that matches no option as the value (`void-input` per keystroke, `void-change` on commit)."
+  attr :allow_custom, :boolean, default: false, doc: "Accept typed text that matches no option as the value, in the case it was typed (`void-input` per keystroke, `void-change` on commit)."
   attr :size, :string, default: nil
   attr :error, :string, default: nil
   attr :name, :string, default: nil
