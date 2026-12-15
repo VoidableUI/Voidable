@@ -484,6 +484,60 @@ test.describe('forced colours', () => {
     }, [shot, selector] as const);
   }
 
+  /** Pixels of a box that differ by 3:1 between two pictures of it (WCAG 1.4.11, 2.4.13). */
+  const changed = (page: Page, a: Buffer, b: Buffer) => page.evaluate(async (shots) => {
+    const { ratio } = (window as any).__color;
+    const [x, y] = await Promise.all(shots.map(async (b64) => {
+      const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: 'image/png' }));
+      const ctx = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: bitmap.height }).getContext('2d')!;
+      ctx.drawImage(bitmap, 0, 0);
+      return ctx.getImageData(0, 0, bitmap.width, bitmap.height).data;
+    }));
+    let n = 0;
+    for (let i = 0; i < x.length; i += 4) if (ratio([x[i], x[i + 1], x[i + 2], 1], [y[i], y[i + 1], y[i + 2], 1]) >= 3) n++;
+    return n;
+  }, [a.toString('base64'), b.toString('base64')]);
+
+  // Every part that can be selected and focused at once: [name, what is focused, what the ring is drawn on].
+  const SEGMENTS = '<void-segmented-control-item value="a">List</void-segmented-control-item><void-segmented-control-item value="b">Board</void-segmented-control-item>';
+  const FOCUSABLE_MARKUP = `
+    <void-segmented-control id="seg" value="b" aria-label="View">${SEGMENTS}</void-segmented-control>
+    <void-segmented-control id="seg-color" color="success" value="b" aria-label="Colour">${SEGMENTS}</void-segmented-control>
+    <void-segmented-control id="seg-off" aria-disabled="true" value="b" aria-label="Unavailable">${SEGMENTS}</void-segmented-control>
+    <void-segmented-control id="seg-item-off" value="b" aria-label="One unavailable"><void-segmented-control-item value="a">List</void-segmented-control-item><void-segmented-control-item value="b" aria-disabled="true">Board</void-segmented-control-item></void-segmented-control>
+    <void-calendar value="2026-11-10"></void-calendar>
+    <void-emoji-picker></void-emoji-picker>
+    <void-list aria-label="People"><void-list-item interactive>Grace</void-list-item><void-list-item interactive selected tabindex="0">Ada</void-list-item></void-list>
+    <void-tabs value="a"><void-tabs-list aria-label="T"><void-tabs-trigger value="a">One</void-tabs-trigger><void-tabs-trigger value="b">Two</void-tabs-trigger></void-tabs-list><void-tabs-content value="a">1</void-tabs-content><void-tabs-content value="b">2</void-tabs-content></void-tabs>
+    <void-nav-links aria-label="Sections"><a href="#a" aria-current="page">Overview</a><a href="#b">Settings</a></void-nav-links>
+    <void-nav-links orientation="vertical" aria-label="Pages"><a href="#c" aria-current="page">Overview</a><a href="#d">Settings</a></void-nav-links>
+    <void-pagination id="page-links" total="20" value="6" href-template="#p{page}"></void-pagination>
+    <void-checkbox checked>Checkbox</void-checkbox>
+    <void-radio-group label="R" value="b"><void-radio value="a">A</void-radio><void-radio value="b">B</void-radio></void-radio-group>
+    <void-switch checked>Switch</void-switch>
+    <void-toggle id="toggle" pressed>Toggle</void-toggle>
+    <void-toggle id="toggle-filled" variant="filled" pressed>Toggle</void-toggle>
+    <void-slider label="Volume" value="100"></void-slider>`;
+  const FOCUSABLE: [string, string, string?][] = [
+    ['segment', '#seg [aria-checked="true"]'],
+    ['coloured segment', '#seg-color [aria-checked="true"]'],
+    ['segment of an unavailable control', '#seg-off [aria-checked="true"]'],
+    ['unavailable segment', '#seg-item-off [aria-checked="true"]'],
+    ['calendar day', '.void-calendar-day.selected'],
+    ['emoji tab', '.void-emoji-picker-tab[aria-selected="true"]'],
+    ['list item', 'void-list-item[selected]'],
+    ['tab', 'void-tabs-trigger[aria-selected="true"]'],
+    ['nav link', 'void-nav-links:not([orientation]) > a[aria-current="page"]'],
+    ['vertical nav link', 'void-nav-links[orientation="vertical"] > a[aria-current="page"]'],
+    ['current page link', '#page-links [aria-current="page"]'],
+    ['checkbox', 'void-checkbox', 'void-checkbox .void-checkbox-box'],
+    ['radio', 'void-radio[checked]', 'void-radio[checked] .void-radio-circle'],
+    ['switch', 'void-switch', 'void-switch .void-switch-track'],
+    ['toggle', '#toggle'],
+    ['filled toggle', '#toggle-filled'],
+    ['slider', 'void-slider input'],
+  ];
+
   for (const colorScheme of ['light', 'dark'] as const) {
     test.describe(colorScheme, () => {
       test.use({ colorScheme });
@@ -525,6 +579,33 @@ test.describe('forced colours', () => {
         expect((await row.screenshot()).equals(rest), 'a focused selected item looks like an unfocused one').toBe(false);
       });
 
+      test('the focus ring shows on every selected part that can be focused', async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'forced-colors emulation is Chromium-only in Playwright');
+        await load(page, '/blank?theme=none');
+        await page.evaluate((html) => { document.getElementById('root')!.innerHTML = html; }, FOCUSABLE_MARKUP);
+        await settle(page);
+        // Keyboard modality, so that focus() gives :focus-visible.
+        await page.keyboard.press('Tab');
+        const problems: string[] = [];
+        for (const [name, selector, drawn = selector] of FOCUSABLE) {
+          const part = page.locator(selector);
+          await expect(part, name).toHaveCount(1);
+          await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+          await part.scrollIntoViewIfNeeded();
+          const box = (await page.locator(drawn).boundingBox())!;
+          // The ring may be drawn outside the part: offset plus width is 4px.
+          const clip = { x: Math.max(0, box.x - 6), y: Math.max(0, box.y - 6), width: box.width + 12, height: box.height + 12 };
+          const rest = await page.screenshot({ clip, animations: 'disabled' });
+          await part.evaluate((e: HTMLElement) => e.focus({ preventScroll: true }));
+          await expect(part, name).toBeFocused();
+          const ring = await changed(page, rest, await page.screenshot({ clip, animations: 'disabled' }));
+          // At least the perimeter of the part, one pixel thick.
+          const perimeter = Math.floor(2 * (box.width + box.height));
+          if (ring < perimeter) problems.push(`${name}: ${ring} pixels of focus ring, the perimeter is ${perimeter}`);
+        }
+        expect(problems).toEqual([]);
+      });
+
       test('the current page, a chosen option and a focused selected day are marked', async ({ page, browserName }) => {
         test.skip(browserName !== 'chromium', 'forced-colors emulation is Chromium-only in Playwright');
         await load(page, '/blank?theme=none');
@@ -550,27 +631,13 @@ test.describe('forced colours', () => {
           expect(new Set(tops).size, `${id}: ${tops}`).toBe(1);
         }
 
-        // Pixels of a box that differ by 3:1 between two pictures of it (WCAG 1.4.11, 2.4.13).
-        const changed = (a: Buffer, b: Buffer) => page.evaluate(async (shots) => {
-          const { ratio } = (window as any).__color;
-          const [x, y] = await Promise.all(shots.map(async (b64) => {
-            const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: 'image/png' }));
-            const ctx = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: bitmap.height }).getContext('2d')!;
-            ctx.drawImage(bitmap, 0, 0);
-            return ctx.getImageData(0, 0, bitmap.width, bitmap.height).data;
-          }));
-          let n = 0;
-          for (let i = 0; i < x.length; i += 4) if (ratio([x[i], x[i + 1], x[i + 2], 1], [y[i], y[i + 1], y[i + 2], 1]) >= 3) n++;
-          return n;
-        }, [a.toString('base64'), b.toString('base64')]);
-
         const day = page.locator('.void-calendar-day.selected');
         const rest = await day.screenshot({ animations: 'disabled' });
         await page.keyboard.press('Tab');
         await day.focus();
         await expect(day).toBeFocused();
         // At least the perimeter of the day, one pixel thick.
-        expect(await changed(rest, await day.screenshot({ animations: 'disabled' })), 'pixels of the focus ring').toBeGreaterThan(80);
+        expect(await changed(page, rest, await day.screenshot({ animations: 'disabled' })), 'pixels of the focus ring').toBeGreaterThan(80);
 
         await page.locator('.void-multiselect-trigger').focus();
         await page.keyboard.press('ArrowDown');
@@ -601,7 +668,7 @@ test.describe('forced colours', () => {
             return n;
           }, chosen.toString('base64'));
           expect(check, `${where}: pixels of the check mark`).toBeGreaterThan(5);
-          expect(await changed(chosen, other), `${where}: pixels that tell a chosen option from another`).toBeGreaterThan(80);
+          expect(await changed(page, chosen, other), `${where}: pixels that tell a chosen option from another`).toBeGreaterThan(80);
         }
       });
     });
