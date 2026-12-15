@@ -123,8 +123,11 @@
     forced-color-adjust: none;
   }
 
-  /* The focus ring is drawn inside the day (the days touch), where it would be
-     Highlight on Highlight: a HighlightText line inside it sets it off. */
+  /* The focus ring is drawn inside the day and the segment (they touch their
+     neighbours or their frame), where it would be Highlight on Highlight: a
+     HighlightText line inside it sets it off. The ring of an emoji tab is
+     outside the tab, on Canvas. */
+  void-segmented-control-item[aria-checked="true"]:focus-visible,
   .void-calendar-day.selected:focus-visible {
     box-shadow: inset 0 0 0 calc(2 * var(--void-focus-ring-width)) HighlightText;
   }
@@ -176,6 +179,8 @@
     color: GrayText;
     outline: 1px solid GrayText;
     outline-offset: -1px;
+    /* On Canvas the focus ring needs no line to set it off. */
+    box-shadow: none;
   }
 
   /* Track and fill are plain backgrounds, which forced colours repaint to
