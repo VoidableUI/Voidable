@@ -105,7 +105,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const { englishMessages, msg } = await import(pathToFileURL(join(dist, 'messages.js')).href);
   const path = join(dist, 'custom-elements.json');
   const manifest = JSON.parse(readFileSync(path, 'utf8'));
-  const catalogue = buildMessages({ manifest, english: englishMessages, render: (key) => msg(null, key, sampleParams) });
+  const catalogue = buildMessages({ manifest, english: englishMessages, render: (key) => msg(null, key, { ...sampleParams, ...messageMeta[key].sample }) });
   writeFileSync(path, `${JSON.stringify(manifest, null, 2)}\n`);
   console.log(`messages: ${catalogue.length} strings written to the manifest`);
 }

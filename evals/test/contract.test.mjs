@@ -139,7 +139,7 @@ for (const [tag, c] of Object.entries(CONTRACT)) {
     }, p.event || null);
     const host = page.locator(tag).first();
     if (p.click) await page.getByRole(p.click.role, { name: p.click.name, exact: true }).first().click();
-    if (p.fill) await page.getByLabel(p.fill.label).first().fill(p.fill.text);
+    if (p.fill) await page.getByLabel(p.fill.label, { exact: true }).first().fill(p.fill.text);
     if (p.clickOption) await page.getByRole('option', { name: p.clickOption }).first().click();
     if (p.set) await host.evaluate((el, set) => Object.assign(el, set), p.set);
     await page.evaluate(settleInPage);
@@ -161,7 +161,7 @@ for (const [tag, c] of Object.entries(CONTRACT)) {
 // write, `value` is the attribute and the property agrees; the sets fire no void-change.
 async function steps(list) {
   for (const s of list) {
-    if (s.fill) await page.getByLabel(s.fill.label).first().fill(s.fill.text);
+    if (s.fill) await page.getByLabel(s.fill.label, { exact: true }).first().fill(s.fill.text);
     if (s.click) await page.getByRole(s.click.role, { name: s.click.name, exact: true }).first().click();
     if (s.clickOption) await page.getByRole('option', { name: s.clickOption }).first().click();
     if (s.press) await page.getByRole(s.press.role, { name: s.press.name, exact: true }).first().press(s.press.key);

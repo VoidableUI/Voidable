@@ -9,10 +9,25 @@ import { actionFor } from '../keyboard.js';
 import { keysConverter, type KeyOverrides } from '../keys.js';
 import { numberInputKeys } from '../keymaps/fields.js';
 
+/** The text of `node` as a name reads it: an `aria-label` or `alt` for its element, nothing hidden, nothing of `skip`. */
+function spokenText(node: Node, skip: Element): string {
+  if (node === skip) return '';
+  if (node.nodeType === Node.TEXT_NODE) return node.nodeValue ?? '';
+  if (!(node instanceof Element)) return '';
+  const own = node.getAttribute('aria-label')?.trim() || node.getAttribute('alt');
+  if (own) return own;
+  let text = '';
+  for (const child of node.childNodes) {
+    if (!(child instanceof Element && child.getAttribute('aria-hidden') === 'true')) text += spokenText(child, skip);
+  }
+  return text;
+}
+
 /**
  * Precise numeric entry for quantity selectors, price fields, and settings with increment/decrement controls.
  * The host has no role: the native text input is the spinbutton (it carries the value, bounds and the accessible
- * name, which `<void-field>` supplies), and the stepper buttons are its own buttons.
+ * name, which `<void-field>` supplies), and the stepper buttons are its own buttons,
+ * named by what they do to it ("Increase Seats").
  */
 export class VoidNumberInput extends InternalsFormControl(VoidElement) {
   /** Key bindings for this element's actions, as JSON (`{"increment":["ArrowUp","k"]}`); `[]` switches an action off. See the keyboard guide. */
@@ -95,9 +110,62 @@ export class VoidNumberInput extends InternalsFormControl(VoidElement) {
 
   @query('.void-number-input-field') private _input!: HTMLInputElement;
 
+  /** Watches what names the field: the control's own ARIA attributes and the elements they point to. */
+  private _nameWatch: MutationObserver | null = null;
+
+  connectedCallback(): void {
+    super.connectedCallback();
+    if (this.hasUpdated) this._nameSteppers();
+  }
+
   disconnectedCallback(): void {
     super.disconnectedCallback();
     this._stopRepeat();
+    this._nameWatch?.disconnect();
+  }
+
+  protected override updated(changed: Map<string, unknown>): void {
+    super.updated(changed);
+    this._nameSteppers();
+  }
+
+  /**
+   * Names the stepper buttons after the field. The name is read from the control, where a `void-field`, the host's
+   * moved `aria-label` / `aria-labelledby` and `label` all end up, some of them after this component has rendered.
+   */
+  private _nameSteppers(): void {
+    const input = this._input;
+    this._nameWatch?.disconnect();
+    if (!input || !this.isConnected || this.controls === 'none') return;
+    const watch = (this._nameWatch ??= new MutationObserver(() => this._nameSteppers()));
+    watch.observe(input, { attributes: true, attributeFilter: ['aria-label', 'aria-labelledby'] });
+
+    const root = this.getRootNode() as Document | ShadowRoot;
+    const texts: string[] = [];
+    for (const id of (input.getAttribute('aria-labelledby') ?? '').split(/\s+/).filter(Boolean)) {
+      const target = root.getElementById?.(id);
+      if (target) {
+        texts.push(spokenText(target, this));
+        watch.observe(target, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['id', 'aria-label', 'aria-hidden', 'alt'] });
+        // A label that is replaced rather than edited.
+        if (target.parentNode) watch.observe(target.parentNode, { childList: true });
+      } else {
+        // Not there yet: wait for it.
+        watch.observe(root, { subtree: true, childList: true });
+      }
+    }
+    let name = texts.join(' ').replace(/\s+/g, ' ').trim();
+    if (!name) {
+      // The default name of a field nobody named says nothing about it.
+      const own = input.getAttribute('aria-label')?.trim() ?? '';
+      name = own === msg(this, 'numberInput.label') ? '' : own;
+    }
+    const set = (selector: string, text: string) => {
+      const button = this.querySelector(selector);
+      if (button && button.getAttribute('aria-label') !== text) button.setAttribute('aria-label', text);
+    };
+    set('.void-number-input-btn-dec', msg(this, 'numberInput.decrement', { name }));
+    set('.void-number-input-btn-inc', msg(this, 'numberInput.increment', { name }));
   }
 
   protected formRestore(state: unknown): void {
@@ -312,7 +380,6 @@ export class VoidNumberInput extends InternalsFormControl(VoidElement) {
         class="void-number-input-btn void-number-input-btn-dec"
         type="button"
         ?disabled=${this.disabled || this.readonly || (this.value !== null && this.value <= this.min)}
-        aria-label=${msg(this, 'numberInput.decrement')}
         @pointerdown=${(e: PointerEvent) => { e.preventDefault(); this._startRepeat(-1); }}
         @pointerup=${() => this._stopRepeat()}
         @pointercancel=${() => this._stopRepeat()}
@@ -330,7 +397,6 @@ export class VoidNumberInput extends InternalsFormControl(VoidElement) {
         class="void-number-input-btn void-number-input-btn-inc"
         type="button"
         ?disabled=${this.disabled || this.readonly || (this.value !== null && this.value >= this.max)}
-        aria-label=${msg(this, 'numberInput.increment')}
         @pointerdown=${(e: PointerEvent) => { e.preventDefault(); this._startRepeat(1); }}
         @pointerup=${() => this._stopRepeat()}
         @pointercancel=${() => this._stopRepeat()}
