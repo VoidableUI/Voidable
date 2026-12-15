@@ -241,6 +241,13 @@ function checkConfig(name, overrides, { quiet = false, skin = {} } = {}) {
     check('control-border on bg', tokenColor('--void-control-border'), page, 3);
     check('field-border on field-surface', tokenColor('--void-field-border'), flat(tokenColor('--void-field-surface')), 3);
     check('field-border on bg', tokenColor('--void-field-border'), page, 3);
+    // A selected or highlighted item (list item, suggestion, option) is marked by
+    // a leading bar in --void-item-border-selected. The bar is the state
+    // indicator (WCAG 1.4.11): 3:1 on every surface an item sits on (the page,
+    // a container, a floating list) and on the hover fill beside it.
+    for (const [where, base] of [['bg', page], ['container-surface', flat(tokenColor('--void-container-surface'))], ['float-surface', flat(tokenColor('--void-float-surface'))], ['bg-hover', solid('bg-hover')]]) {
+      check(`item-border-selected (selected indicator) on ${where}`, tokenColor('--void-item-border-selected'), base, 3);
+    }
 
     check('text on bg-active (pressed, selected segment)', c('text'), solid('bg-active'), 4.5);
     check('text-on-accent on accent fill', c('text-on-accent'), c('accent'), 4.5);
