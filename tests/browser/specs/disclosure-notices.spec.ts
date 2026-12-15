@@ -5,7 +5,7 @@
 // keyboard and accessibility-tree behaviour, the toast() helper building the
 // same parts an author writes, a server-rendered toast, timers, stacking, and
 // the layout before and after the script loads.
-import { test, expect, load, settle, isPerceivable, type Page } from '../helpers/test';
+import { test, expect, load, settle, isPerceivable, styledBeforeScript, type Page } from '../helpers/test';
 
 test.describe('disclosure and notices', () => {
   test.beforeEach(async ({ page }) => {
@@ -433,7 +433,7 @@ test.describe('layout before the script loads', () => {
         await route.continue();
       });
       await page.goto('/disclosure-notices', { waitUntil: 'commit' });
-      await page.waitForSelector('#after', { state: 'attached' });
+      await styledBeforeScript(page);
       const measure = () =>
         page.evaluate((i) => {
           const r = document.getElementById(i)!.getBoundingClientRect();
