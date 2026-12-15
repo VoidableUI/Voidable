@@ -16,6 +16,15 @@
         </void-combobox-content>
       </void-combobox>
     </void-field>
+    <void-field label="Identifier">
+      <void-combobox id="cased" name="cased" allow-custom value="gpt-4" placeholder="Identifier">
+        <void-combobox-content>
+          <void-option value="GPT-4">GPT-4</void-option>
+          <void-option value="GPT-5">GPT-5</void-option>
+          <void-option value="de">Germany</void-option>
+        </void-combobox-content>
+      </void-combobox>
+    </void-field>
     <void-input id="after" name="after" aria-label="After"></void-input>
     <void-button id="b-submit" type="submit" variant="filled">Save</void-button>
     <void-button id="b-reset" type="reset">Reset</void-button>
@@ -30,7 +39,7 @@
     e.preventDefault();
     window.submits.push(Object.fromEntries(new FormData(f)));
   });
-  for (const id of ['model', 'strict']) {
+  for (const id of ['model', 'strict', 'cased']) {
     const el = document.getElementById(id);
     el.addEventListener('void-change', (e) => window.changes.push([id, e.detail.value]));
     el.addEventListener('void-input', (e) => window.inputs.push([id, e.detail.value]));

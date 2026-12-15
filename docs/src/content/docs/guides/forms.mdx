@@ -52,7 +52,7 @@ In a browser without `ElementInternals` (and in happy-dom), the form-associated 
 | `void-multiselect` | One entry per selected option, all under the same name. |
 | `void-tags-input` | One entry per tag, including text typed in the field but not yet added. |
 | `void-toggle-group` | With `multiple`, one entry per pressed toggle; otherwise the pressed value, or nothing. |
-| `void-combobox`, `void-color-picker`, `void-pin-input`, `void-editable` | The value as a string; an empty control sends an empty string, as an empty text input does. A `void-combobox` with `allow-custom` sends typed text that matches no option as it was typed. |
+| `void-combobox`, `void-color-picker`, `void-pin-input`, `void-editable` | The value as a string; an empty control sends an empty string, as an empty text input does. A `void-combobox` with `allow-custom` sends typed text that matches no option as it was typed, including text that differs from an option only by case (`gpt-5` beside an option `GPT-5`). |
 | `void-segmented-control` | The chosen value, or nothing when none is chosen. |
 | `void-calendar`, `void-date-picker` | The date as `YYYY-MM-DD`, whatever `format` shows. |
 | `void-number-input` | The number as a string, including text still being typed that parses. |
