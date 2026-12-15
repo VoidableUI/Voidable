@@ -278,6 +278,10 @@ Nothing breaks. Two new components and one CSS-only pattern are added:
 - **`void-number-input`.** Its two buttons are named after the field: "Increase Seats" and "Decrease Seats", or "Increase" and "Decrease" when the field has no name. They were "Increment" and "Decrement" on every field. A test that finds a button by its old name needs the new one, and one that finds the field by a partial label (`getByLabel('Seats')`) now matches the buttons as well: use `getByRole('spinbutton', { name: 'Seats' })`.
 - **The messages `numberInput.increment` and `numberInput.decrement`** take `name`, the field's accessible name (empty when it has none). A language registered with plain strings keeps working and leaves the field out of the name; write a function to put it in (see [Translation](/guides/translation/)).
 
+## Option groups in the combobox and multiselect
+
+Nothing breaks. `<void-option-group>` with a `<void-option-group-label>` puts options of a `<void-combobox>` or `<void-multiselect>` under a heading (see [Groups of options](/guides/composition/#groups-of-options)). React has `OptionGroup` and `OptionGroupLabel`, HEEx `<.option_group>`. The development warnings and `voidable check` now report a native `<optgroup>` or `<option>` inside `<void-combobox-content>` or `<void-multiselect-content>`, which never did anything there.
+
 ## Case of typed text in a combobox
 
 - **`void-combobox` with `allow-custom`.** Breaking: typed text that differs from an option only by case is now the value as typed. With an option `GPT-5`, typing `gpt-5` used to commit `GPT-5`; it now commits `gpt-5` and selects no option. Text that is exactly an option's label or value still chooses that option, and so does a label in another case when the option's value is another word (`germany` chooses Germany, `de`). Filtering the list still ignores case. If your values are not case-sensitive, normalise them where you read them. Nothing changes without `allow-custom`.

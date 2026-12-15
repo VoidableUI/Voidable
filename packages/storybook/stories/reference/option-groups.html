@@ -1,0 +1,47 @@
+<main>
+  <void-page>
+    <void-page-head>
+      <span data-void-type="label">Reference / Option groups</span>
+      <h1>Option groups</h1>
+      <p>Lists with headings. The capture opens one at a time.</p>
+    </void-page-head>
+
+    <void-section>
+      <void-split>
+        <void-field label="Station">
+          <void-combobox id="og-combobox" placeholder="Search stations">
+            <void-combobox-content>
+              <void-option value="any">Any station</void-option>
+              <void-option-group>
+                <void-option-group-label>Arctic</void-option-group-label>
+                <void-option value="kiruna">Kiruna</void-option>
+                <void-option value="svalbard">Svalbard</void-option>
+              </void-option-group>
+              <void-option-group>
+                <void-option-group-label>Antarctic</void-option-group-label>
+                <void-option value="troll">Troll</void-option>
+              </void-option-group>
+            </void-combobox-content>
+          </void-combobox>
+        </void-field>
+        <void-field label="Bands">
+          <void-multiselect id="og-multiselect" placeholder="Pick bands">
+            <void-multiselect-content>
+              <void-option-group>
+                <void-option-group-label>Downlink</void-option-group-label>
+                <void-option value="x" selected>X band</void-option>
+                <void-option value="ka">Ka band</void-option>
+              </void-option-group>
+              <void-option-group>
+                <void-option-group-label>Uplink</void-option-group-label>
+                <void-option value="s">S band</void-option>
+                <void-option value="uhf" disabled>UHF</void-option>
+              </void-option-group>
+              <void-option value="none">No preference</void-option>
+            </void-multiselect-content>
+          </void-multiselect>
+        </void-field>
+      </void-split>
+    </void-section>
+  </void-page>
+</main>

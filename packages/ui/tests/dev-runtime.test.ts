@@ -251,7 +251,9 @@ describe('the generated table', () => {
   });
 
   it('carries the parents, required children and hints from the manifest, not from a list in the dev entry', () => {
-    expect(table['void-option'].p).toEqual(['void-combobox-content', 'void-multiselect-content', 'void-compose-input-suggestions']);
+    expect(table['void-option'].p).toEqual(['void-combobox-content', 'void-multiselect-content', 'void-compose-input-suggestions', 'void-option-group']);
+    expect(table['void-option-group'].p).toEqual(['void-combobox-content', 'void-multiselect-content']);
+    expect(Object.keys(table['void-combobox-content'].w ?? {})).toEqual(['optgroup', 'option']);
     expect(table['void-select'].v?.tag).toBe('select');
     expect(table['void-select'].x?.name).toContain('<select name=');
     expect(table['void-tabs'].q?.n.map((p) => p.t)).toEqual(['void-tabs-list', 'void-tabs-content']);
@@ -263,6 +265,29 @@ describe('the generated table', () => {
     const manifest = JSON.parse(readFileSync(resolve(__dirname, '../dist/custom-elements.json'), 'utf8'));
     const decl = manifest.modules.flatMap((m: { declarations?: { tagName?: string }[] }) => m.declarations ?? []).find((d: { tagName?: string }) => d.tagName === 'void-option');
     expect(decl.voidParents).toEqual(table['void-option'].p);
+  });
+
+  it('is silent about option groups written correctly, and says what to write instead of <optgroup>, label and a nested group', async () => {
+    const option = '<void-option value="a">A</void-option>';
+    const label = '<void-option-group-label>Curated</void-option-group-label>';
+    const list = (inner: string, tag = 'combobox') => `<void-${tag} aria-label="Model"><void-${tag}-content>${inner}</void-${tag}-content></void-${tag}>`;
+    // This file loads no component: what it would say about undefined tags is not the subject.
+    const problems = () => check(document).filter((w) => w.kind !== 'undefined-element');
+    document.body.innerHTML = list(`${option}<void-option-group>${label}${option}</void-option-group>`) + list(`<void-option-group>${label}${option}</void-option-group>`, 'multiselect');
+    expect(problems().map((w) => w.message)).toEqual([]);
+
+    document.body.innerHTML = list(`<optgroup label="Curated">${option}</optgroup>`);
+    const [native] = problems();
+    expect(native!.kind).toBe('unknown-child');
+    expect(native!.message).toContain('Instead write <void-option-group><void-option-group-label>');
+
+    document.body.innerHTML = list(`<void-option-group label="Curated">${option}</void-option-group>`);
+    const found = problems();
+    expect(found.map((w) => `${w.kind}:${w.subject}`)).toEqual(['unknown-attribute:label', 'missing-name:']);
+    expect(found[0]!.message).toContain('<void-option-group-label>');
+
+    document.body.innerHTML = list(`<void-option-group>${label}<void-option-group>${label}${option}</void-option-group></void-option-group>`);
+    expect(problems().map((w) => `${w.kind}:${w.tag}:${w.subject}`)).toEqual(['wrong-parent:void-option-group:void-option-group']);
   });
 
   it('is silent about a correct code block and a correct diff (#109)', async () => {

@@ -26,7 +26,7 @@ export { VoidRadio } from './components/radio.js';
 export { VoidRadioGroup } from './components/radio-group.js';
 export { VoidField } from './components/field.js';
 export { VoidMultiselect } from './components/multiselect.js';
-export { VoidOption } from './components/option.js';
+export { VoidOption, VoidOptionGroup } from './components/option.js';
 export { VoidDialog } from './components/dialog.js';
 export { VoidTabs } from './components/tabs.js';
 export { VoidAccordion, VoidAccordionItem } from './components/accordion.js';

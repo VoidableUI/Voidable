@@ -449,6 +449,27 @@ With manual data attributes, use Stimulus `data-action` directly; Stimulus liste
 ></void-input>
 ```
 
+## Option lists with headings
+
+A `<void-combobox>` or `<void-multiselect>` takes groups of options, `<void-option-group>` with a `<void-option-group-label>` first in it:
+
+```erb
+<void-field label="Model">
+  <void-combobox name="job[model]" value="<%= @job.model %>">
+    <void-combobox-content>
+      <% @models.group_by(&:source).each do |heading, models| %>
+        <void-option-group>
+          <void-option-group-label><%= heading %></void-option-group-label>
+          <% models.each do |m| %>
+            <void-option value="<%= m.id %>"><%= m.name %></void-option>
+          <% end %>
+        </void-option-group>
+      <% end %>
+    </void-combobox-content>
+  </void-combobox>
+</void-field>
+```
+
 ## Charts from server data
 
 The charts take their data as the JSON `data` attribute, so the first response already draws them. Written as `tag.void_bar_chart data: hash`, Rails would turn the hash into `data-*` attributes, so the gem has helpers that write the one attribute the element reads: `void_bar_chart`, `void_line_chart`, `void_donut_chart` and `void_gauge`. Pass a hash or array (or a JSON string) first, then the other attributes with underscores for dashes; `true` is a boolean attribute, `false` and `nil` leave it off.

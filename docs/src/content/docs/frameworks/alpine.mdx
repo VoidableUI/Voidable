@@ -122,6 +122,27 @@ When using Vite to bundle your assets (the standard Laravel + Livewire setup), t
 </head>
 ```
 
+## Option lists with headings
+
+A `<void-combobox>` or `<void-multiselect>` takes groups of options, `<void-option-group>` with a `<void-option-group-label>` first in it:
+
+```blade
+<void-field label="Model">
+  <void-combobox name="model" value="{{ old('model', $model) }}">
+    <void-combobox-content>
+      @foreach ($models as $heading => $group)
+        <void-option-group>
+          <void-option-group-label>{{ $heading }}</void-option-group-label>
+          @foreach ($group as $item)
+            <void-option value="{{ $item->id }}">{{ $item->name }}</void-option>
+          @endforeach
+        </void-option-group>
+      @endforeach
+    </void-combobox-content>
+  </void-combobox>
+</void-field>
+```
+
 ## Charts from server data
 
 The charts take their data as the JSON `data` attribute (a gauge's `zones` too), so the first response already draws them. The `voidable/laravel` package has Blade components that write it from PHP arrays (or a JSON string); every other attribute passes through as written:

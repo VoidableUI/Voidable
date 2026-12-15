@@ -628,6 +628,7 @@ function writeParts(byTag, get) {
       if (cssOnly) throw new Error(`cem/supplement.js parts: legacy attributes on CSS-only <${part.tag}>`);
       addHints(part.tag, part.legacy.attributes);
     }
+    if (part.legacy?.natives && !cssOnly) throw new Error(`cem/supplement.js parts: legacy natives on registered <${part.tag}>`);
     const out = {
       tag: part.tag,
       description: part.description,

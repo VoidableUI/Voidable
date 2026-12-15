@@ -28,6 +28,8 @@ export interface DevTag {
   n?: DevName;
   /** The native control the author writes inside it (`select` in `<void-select>`), with the correct markup. */
   v?: { tag: string; fix: string };
+  /** Native elements people write in it by habit (`optgroup`), with what to write instead. */
+  w?: Readonly<Record<string, string>>;
   /** What was renamed or removed in 0.8 (#23), with the form to write instead. */
   l?: DevRenamed;
   /** It can be one link or one button as a whole: the part that holds the control, and the correct markup. */

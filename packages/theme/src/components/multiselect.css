@@ -105,7 +105,7 @@ void-multiselect-content {
    marks the highlighted one (aria-activedescendant), aria-selected the chosen
    ones. The theme draws the checkbox before the option's content (::before)
    and its check mark over it (::after). */
-void-multiselect-content > void-option {
+void-multiselect-content void-option {
   position: relative;
   display: flex;
   align-items: center;
@@ -118,27 +118,27 @@ void-multiselect-content > void-option {
   transition: background var(--void-duration-fast) var(--void-ease-in-out);
 }
 
-void-multiselect-content > void-option:hover {
+void-multiselect-content void-option:hover {
   background: var(--void-color-bg-hover);
 }
 
 /* The keyboard-highlighted option: the item fill and a leading bar in the
    accent, as in the compose-input and the list, so it keeps 3:1 (WCAG
    1.4.11) on the floating surface and differs from hover. */
-void-multiselect-content > void-option[active] {
+void-multiselect-content void-option[active] {
   background: var(--void-item-surface-selected);
   box-shadow: inset var(--void-item-border-width-selected) 0 0 var(--void-item-border-selected);
 }
-void-multiselect-content > void-option[active]:dir(rtl) {
+void-multiselect-content void-option[active]:dir(rtl) {
   box-shadow: inset calc(-1 * var(--void-item-border-width-selected)) 0 0 var(--void-item-border-selected);
 }
 
-void-multiselect-content > void-option[disabled] {
+void-multiselect-content void-option[disabled] {
   opacity: 0.5;
   cursor: default;
 }
 
-void-multiselect-content > void-option::before {
+void-multiselect-content void-option::before {
   content: '';
   flex-shrink: 0;
   box-sizing: border-box;
@@ -151,14 +151,14 @@ void-multiselect-content > void-option::before {
               border-color var(--void-duration-fast) var(--void-ease-in-out);
 }
 
-void-multiselect-content > void-option[aria-selected="true"]::before {
+void-multiselect-content void-option[aria-selected="true"]::before {
   background: var(--void-color-accent);
   border-color: var(--void-color-accent);
 }
 
 /* The check mark, centred on the checkbox (the same 12-unit check the option
    rendered before #52, drawn as a mask in the ink colour). */
-void-multiselect-content > void-option[aria-selected="true"]::after {
+void-multiselect-content void-option[aria-selected="true"]::after {
   content: '';
   position: absolute;
   inset-inline-start: calc(var(--void-space-3) + 0.1875rem);
@@ -167,6 +167,28 @@ void-multiselect-content > void-option[aria-selected="true"]::after {
   height: 0.625rem;
   background: var(--void-color-text-on-accent);
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 6l2.5 2.5 4.5-5' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Options under a heading (<void-option-group>). A hairline sets a group off
+   from what comes before it, and ungrouped options off from a group before
+   them; a group the typed text emptied is hidden with its label. */
+void-multiselect-content > void-option-group { display: block; }
+void-multiselect-content > void-option-group[hidden] { display: none; }
+void-multiselect-content > :not([hidden]) ~ void-option-group,
+void-multiselect-content > void-option-group:not([hidden]) + void-option {
+  border-block-start: var(--void-rule-between);
+}
+void-multiselect-content void-option-group-label {
+  display: block;
+  padding: var(--void-space-2) var(--void-space-3) var(--void-space-1);
+  font-family: var(--void-type-label-family);
+  font-size: var(--void-type-label-size);
+  line-height: var(--void-type-label-leading);
+  font-weight: var(--void-type-label-weight);
+  letter-spacing: var(--void-type-label-tracking);
+  text-transform: var(--void-type-label-case);
+  color: var(--void-type-label-color);
+  user-select: none;
 }
 
 void-multiselect[error]:not([error=""]) .void-multiselect-trigger {
@@ -201,5 +223,5 @@ void-multiselect[size="lg"] { --_void-field-height: var(--void-control-height-lg
    pointer an option is at least --void-hit-target (44px) tall instead of
    growing a pseudo-element. The list floats over the page. */
 @media (any-pointer: coarse) {
-  void-multiselect-content > void-option { min-block-size: var(--void-hit-target); }
+  void-multiselect-content void-option { min-block-size: var(--void-hit-target); }
 }

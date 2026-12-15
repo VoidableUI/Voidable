@@ -94,6 +94,29 @@ export const Sizes: Story = {
   `,
 };
 
+export const Groups: Story = {
+  name: 'Groups (void-option-group)',
+  render: () => html`
+    <void-field label="Model">
+      <void-multiselect name="model" placeholder="Select models">
+        <void-multiselect-content>
+          <void-option value="auto">Automatic</void-option>
+          <void-option-group>
+            <void-option-group-label>Curated</void-option-group-label>
+            <void-option value="large-2">Large 2</void-option>
+            <void-option value="small-2">Small 2</void-option>
+          </void-option-group>
+          <void-option-group>
+            <void-option-group-label>Discovered</void-option-group-label>
+            <void-option value="local-7b">Local 7B</void-option>
+            <void-option value="local-13b" disabled>Local 13B (offline)</void-option>
+          </void-option-group>
+        </void-multiselect-content>
+      </void-multiselect>
+    </void-field>
+  `,
+};
+
 export const WithError: Story = {
   render: () => html`
     <void-multiselect error="Please select at least one option" placeholder="Select frameworks...">

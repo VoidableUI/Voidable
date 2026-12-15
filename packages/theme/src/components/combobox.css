@@ -69,7 +69,7 @@ void-combobox-content {
 /* Each option is the author's void-option, wired as role="option": `active`
    marks the highlighted one (aria-activedescendant), aria-selected the chosen
    one. The typed text filters options out with `hidden`. */
-void-combobox-content > void-option {
+void-combobox-content void-option {
   /* Flex, so rich content (an avatar, then the name) lines up. */
   display: flex;
   align-items: center;
@@ -81,14 +81,36 @@ void-combobox-content > void-option {
   user-select: none;
   transition: background var(--void-duration-fast) var(--void-ease-in-out);
 }
-void-combobox-content > void-option[hidden] { display: none; }
-void-combobox-content > void-option:hover { background: var(--void-color-bg-hover); }
-void-combobox-content > void-option[aria-selected='true'] { font-weight: var(--void-weight-medium); }
-void-combobox-content > void-option[active] {
+void-combobox-content void-option[hidden] { display: none; }
+void-combobox-content void-option:hover { background: var(--void-color-bg-hover); }
+void-combobox-content void-option[aria-selected='true'] { font-weight: var(--void-weight-medium); }
+void-combobox-content void-option[active] {
   background: var(--void-color-accent);
   color: var(--void-color-text-on-accent);
 }
-void-combobox-content > void-option[disabled] { opacity: 0.5; cursor: default; }
+void-combobox-content void-option[disabled] { opacity: 0.5; cursor: default; }
+
+/* Options under a heading (<void-option-group>). A hairline sets a group off
+   from what comes before it, and ungrouped options off from a group before
+   them; a group the typed text emptied is hidden with its label. */
+void-combobox-content > void-option-group { display: block; }
+void-combobox-content > void-option-group[hidden] { display: none; }
+void-combobox-content > :not([hidden]) ~ void-option-group,
+void-combobox-content > void-option-group:not([hidden]) + void-option {
+  border-block-start: var(--void-rule-between);
+}
+void-combobox-content void-option-group-label {
+  display: block;
+  padding: var(--void-space-2) var(--void-space-3) var(--void-space-1);
+  font-family: var(--void-type-label-family);
+  font-size: var(--void-type-label-size);
+  line-height: var(--void-type-label-leading);
+  font-weight: var(--void-type-label-weight);
+  letter-spacing: var(--void-type-label-tracking);
+  text-transform: var(--void-type-label-case);
+  color: var(--void-type-label-color);
+  user-select: none;
+}
 
 /* Nothing matches what was typed. */
 void-combobox-content[empty]::after {
@@ -121,5 +143,5 @@ void-combobox[size='lg'] { --_void-field-height: var(--void-control-height-lg); 
    pointer an option is at least --void-hit-target (44px) tall instead of
    growing a pseudo-element. The list floats over the page. */
 @media (any-pointer: coarse) {
-  void-combobox-content > void-option { min-block-size: var(--void-hit-target); }
+  void-combobox-content void-option { min-block-size: var(--void-hit-target); }
 }

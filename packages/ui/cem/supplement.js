@@ -60,7 +60,9 @@ export const eventDetails = {
  */
 export const allowedParents = {
   // Inside the list part of each picker/composer (#52): a void-option written straight into the host is the old form.
-  'void-option': ['void-combobox-content', 'void-multiselect-content', 'void-compose-input-suggestions'],
+  // It may also sit in a group, which belongs in the list of a combobox or a multiselect; groups do not nest.
+  'void-option': ['void-combobox-content', 'void-multiselect-content', 'void-compose-input-suggestions', 'void-option-group'],
+  'void-option-group': ['void-combobox-content', 'void-multiselect-content'],
   'void-segmented-control-item': ['void-segmented-control'],
   // An item also sits inside a group (its parent part is the content, anywhere above it).
   'void-menu-item': ['void-menu-group'],
@@ -106,6 +108,11 @@ export const attributeHints = {
     autocomplete: 'put autocomplete on the native <select> inside',
     placeholder: 'write the prompt as the first option of the native <select>: <option value="" disabled selected hidden>Choose...</option>',
   },
+  'void-option-group': {
+    label: 'write the heading as <void-option-group-label>...</void-option-group-label> first in the group',
+    heading: 'write the heading as <void-option-group-label>...</void-option-group-label> first in the group',
+    disabled: 'put disabled on each <void-option> of the group',
+  },
   'void-stat': {
     unit: 'use <void-figure> with data-void-type="value" and "unit" spans',
     caption: 'use <void-figure> with a data-void-type="caption" span',
@@ -134,7 +141,9 @@ export const attributeHints = {
  *   legacy       the implicit forms this component replaced: removed
  *                attributes (`attributes`, also written as `voidHints`),
  *                removed tags (`tags`) and loose children (`children`), each
- *                with the fix.
+ *                with the fix. `natives`, on a CSS-only part: native elements
+ *                people write in it by habit (`<optgroup>`), with what to
+ *                write instead.
  *   parts        { tag, description, required, max, attributes, control,
  *                  children, ordered, legacy, parts } in canonical order.
  *                `control`: the part wraps exactly one element (the focusable
@@ -189,7 +198,13 @@ const pickerParts = (tag, what, options) => ({
       required: true,
       max: 1,
       children: 'any',
-      description: `The option list (role="listbox"${what}) shown in the top layer under the ${tag === 'void-combobox' ? 'field' : 'trigger'}; holds the \`<void-option>\`s, which stay where they are.`,
+      description: `The option list (role="listbox"${what}) shown in the top layer under the ${tag === 'void-combobox' ? 'field' : 'trigger'}; holds the \`<void-option>\`s, grouped under headings with \`<void-option-group>\` where that helps; they stay where they are.`,
+      legacy: {
+        natives: {
+          optgroup: 'write <void-option-group><void-option-group-label>Curated</void-option-group-label><void-option value="a">A</void-option></void-option-group>',
+          option: 'write <void-option value="a">A</void-option>',
+        },
+      },
       attributes: tag === 'void-combobox'
         ? [{ name: 'empty', type: 'boolean', description: 'Set by the combobox while no option matches the typed text; the theme then shows "No options found".' }]
         : [],
@@ -635,6 +650,12 @@ export const parts = {
     legacy: { attributes: { label: 'write the heading as <void-menu-group-label>...</void-menu-group-label> first in the group' } },
     parts: [{ tag: 'void-menu-group-label', max: 1, description: 'Heading of the group; names it for assistive technology.' }],
   },
+  'void-option-group': {
+    children: 'any',
+    skeleton:
+      '<void-option-group><void-option-group-label>Curated</void-option-group-label><void-option value="a">A</void-option></void-option-group>',
+    parts: [{ tag: 'void-option-group-label', max: 1, description: 'Heading of the group, first in it; names the group for assistive technology. Not an option: it cannot be highlighted or chosen.' }],
+  },
   'void-table': {
     children: 'any',
     skeleton:
@@ -907,6 +928,8 @@ export const accessibleName = {
   'void-hamburger': { attributes: ARIA, hint: 'say what it opens: aria-label="Main navigation"' },
   'void-radio-group': group(['label']),
   'void-checkbox-group': group(['label']),
+  // Named by its label part; a group in a list is announced by its name as the highlight enters it.
+  'void-option-group': { attributes: ARIA, parts: ['void-option-group-label'], hint: 'write its heading as <void-option-group-label> first in the group' },
   // Named by its title part (#52), which is its own child; the native <dialog> in its shadow root is labelled by it.
   'void-dialog': { attributes: ARIA, parts: ['void-dialog-title'], hint: 'write its title as <void-dialog-title>' },
   'void-drawer': { attributes: ARIA, parts: ['void-drawer-title'], hint: 'write its title as <void-drawer-title>' },

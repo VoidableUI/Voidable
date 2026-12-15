@@ -1,0 +1,45 @@
+<main style="max-width: 24rem; padding: 1rem; display: grid; gap: 1rem">
+  <form id="f">
+    <void-field label="Model">
+      <void-combobox id="combo" name="model" placeholder="Search models">
+        <void-combobox-content>
+          <void-option value="auto">Automatic</void-option>
+          <void-option-group id="c1">
+            <void-option-group-label>Curated</void-option-group-label>
+            <void-option value="large">Large</void-option>
+            <void-option value="small" disabled>Small</void-option>
+          </void-option-group>
+          <void-option-group id="c2">
+            <void-option-group-label>Discovered</void-option-group-label>
+            <void-option value="local">Local</void-option>
+            <void-option value="lab">Lab</void-option>
+          </void-option-group>
+          <void-option value="other">Other</void-option>
+        </void-combobox-content>
+      </void-combobox>
+    </void-field>
+    <void-field label="Bands">
+      <void-multiselect id="multi" name="bands" placeholder="Pick bands">
+        <void-multiselect-content>
+          <void-option value="any">Any</void-option>
+          <void-option-group id="m1">
+            <void-option-group-label>Downlink</void-option-group-label>
+            <void-option value="x">X band</void-option>
+            <void-option value="ka" disabled>Ka band</void-option>
+          </void-option-group>
+          <void-option-group id="m2">
+            <void-option-group-label>Uplink</void-option-group-label>
+            <void-option value="s">S band</void-option>
+          </void-option-group>
+        </void-multiselect-content>
+      </void-multiselect>
+    </void-field>
+    <void-field label="Long">
+      <void-combobox id="long" placeholder="Search">
+        <void-combobox-content>
+          <void-option-group><void-option-group-label id="long-label">Everything</void-option-group-label><void-option value="m1">Model 1</void-option><void-option value="m2">Model 2</void-option><void-option value="m3">Model 3</void-option><void-option value="m4">Model 4</void-option><void-option value="m5">Model 5</void-option><void-option value="m6">Model 6</void-option><void-option value="m7">Model 7</void-option><void-option value="m8">Model 8</void-option><void-option value="m9">Model 9</void-option><void-option value="m10">Model 10</void-option><void-option value="m11">Model 11</void-option><void-option value="m12">Model 12</void-option></void-option-group>
+        </void-combobox-content>
+      </void-combobox>
+    </void-field>
+  </form>
+</main>

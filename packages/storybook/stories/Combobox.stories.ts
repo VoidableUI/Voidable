@@ -28,7 +28,11 @@ Pattern: combobox with listbox popup. The native input is the combobox; \`aria-a
 
 **Free text**
 
-With \`allow-custom\` the options are suggestions: text that matches none of them is the value, committed on Enter (with no option highlighted) and when focus leaves. Text that is exactly an option's label or value chooses that option, and so does its label in another case (\`germany\` for Germany, \`de\`). Where label and value differ only by case, the text is kept as typed: \`gpt-5\` stays \`gpt-5\` beside an option \`GPT-5\`. Escape puts the committed value back. \`void-input\` fires per keystroke with the text, \`void-change\` on commit.`,
+With \`allow-custom\` the options are suggestions: text that matches none of them is the value, committed on Enter (with no option highlighted) and when focus leaves. Text that is exactly an option's label or value chooses that option, and so does its label in another case (\`germany\` for Germany, \`de\`). Where label and value differ only by case, the text is kept as typed: \`gpt-5\` stays \`gpt-5\` beside an option \`GPT-5\`. Escape puts the committed value back. \`void-input\` fires per keystroke with the text, \`void-change\` on commit.
+
+**Groups**
+
+\`<void-option-group>\` with a \`<void-option-group-label>\` puts options under a heading. Keys move through the options as if there were no groups; filtering matches options only and hides a group with none left.`,
       },
     },
   },
@@ -83,6 +87,29 @@ export const CustomValue: Story = {
           <void-option value="large-2">Large 2</void-option>
           <void-option value="medium-2">Medium 2</void-option>
           <void-option value="small-2">Small 2</void-option>
+        </void-combobox-content>
+      </void-combobox>
+    </void-field>
+  `,
+};
+
+export const Groups: Story = {
+  name: 'Groups (void-option-group)',
+  render: () => html`
+    <void-field label="Model">
+      <void-combobox name="model" placeholder="Search models">
+        <void-combobox-content>
+          <void-option value="auto">Automatic</void-option>
+          <void-option-group>
+            <void-option-group-label>Curated</void-option-group-label>
+            <void-option value="large-2">Large 2</void-option>
+            <void-option value="small-2">Small 2</void-option>
+          </void-option-group>
+          <void-option-group>
+            <void-option-group-label>Discovered</void-option-group-label>
+            <void-option value="local-7b">Local 7B</void-option>
+            <void-option value="local-13b" disabled>Local 13B (offline)</void-option>
+          </void-option-group>
         </void-combobox-content>
       </void-combobox>
     </void-field>

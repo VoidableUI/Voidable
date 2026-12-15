@@ -418,6 +418,8 @@ test.describe('forced colours', () => {
     <void-list dividers aria-label="Orders"><void-list-item>One</void-list-item><void-list-item selected>Two</void-list-item></void-list>
     <void-emoji-picker></void-emoji-picker>
     <void-calendar value="2026-11-10"></void-calendar>
+    <void-pagination id="pages" total="20" value="6"></void-pagination>
+    <void-pagination id="page-links" total="20" value="6" href-template="#p{page}"></void-pagination>
     <void-segmented-control value="b" aria-label="View"><void-segmented-control-item value="a">List</void-segmented-control-item><void-segmented-control-item value="b">Board</void-segmented-control-item></void-segmented-control>`;
   const SELECTED: [string, string][] = [
     ['list item', 'void-list:not([dividers]) void-list-item[selected]'],
@@ -429,6 +431,8 @@ test.describe('forced colours', () => {
     ['segment', 'void-segmented-control-item[aria-checked="true"]'],
     ['calendar day', '.void-calendar-day.selected'],
     ['emoji tab', '.void-emoji-picker-tab[aria-selected="true"]'],
+    ['current page', '#pages [aria-current="page"]'],
+    ['current page link', '#page-links [aria-current="page"]'],
   ];
 
   /** For one selected element: the contrast of each run of text as painted, and how much of it is painted in Highlight. */
@@ -519,6 +523,86 @@ test.describe('forced colours', () => {
         await page.keyboard.press('Tab');
         await row.focus();
         expect((await row.screenshot()).equals(rest), 'a focused selected item looks like an unfocused one').toBe(false);
+      });
+
+      test('the current page, a chosen option and a focused selected day are marked', async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'forced-colors emulation is Chromium-only in Playwright');
+        await load(page, '/blank?theme=none');
+        await page.evaluate(() => {
+          document.getElementById('root')!.innerHTML = `
+            <void-pagination id="pages" total="20" value="6"></void-pagination>
+            <void-pagination id="page-links" total="20" value="6" href-template="#p{page}"></void-pagination>
+            <void-calendar value="2026-11-10"></void-calendar>
+            <void-multiselect aria-label="Labels"><void-multiselect-content>
+              <void-option value="bug" selected>Bug</void-option><void-option value="docs">Docs</void-option><void-option value="ui">UI</void-option>
+              <void-option-group><void-option-group-label>Area</void-option-group-label><void-option value="theme" selected>Theme</void-option></void-option-group>
+            </void-multiselect-content></void-multiselect>`;
+        });
+        await settle(page);
+
+        // The bar under the current page does not move its number.
+        for (const id of ['pages', 'page-links']) {
+          const tops = await page.locator(`#${id} .void-pagination-btn`).evaluateAll((els) => els.map((e) => {
+            const range = document.createRange();
+            range.selectNodeContents(e);
+            return Math.round(range.getBoundingClientRect().top * 10) / 10;
+          }));
+          expect(new Set(tops).size, `${id}: ${tops}`).toBe(1);
+        }
+
+        // Pixels of a box that differ by 3:1 between two pictures of it (WCAG 1.4.11, 2.4.13).
+        const changed = (a: Buffer, b: Buffer) => page.evaluate(async (shots) => {
+          const { ratio } = (window as any).__color;
+          const [x, y] = await Promise.all(shots.map(async (b64) => {
+            const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: 'image/png' }));
+            const ctx = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: bitmap.height }).getContext('2d')!;
+            ctx.drawImage(bitmap, 0, 0);
+            return ctx.getImageData(0, 0, bitmap.width, bitmap.height).data;
+          }));
+          let n = 0;
+          for (let i = 0; i < x.length; i += 4) if (ratio([x[i], x[i + 1], x[i + 2], 1], [y[i], y[i + 1], y[i + 2], 1]) >= 3) n++;
+          return n;
+        }, [a.toString('base64'), b.toString('base64')]);
+
+        const day = page.locator('.void-calendar-day.selected');
+        const rest = await day.screenshot({ animations: 'disabled' });
+        await page.keyboard.press('Tab');
+        await day.focus();
+        await expect(day).toBeFocused();
+        // At least the perimeter of the day, one pixel thick.
+        expect(await changed(rest, await day.screenshot({ animations: 'disabled' })), 'pixels of the focus ring').toBeGreaterThan(80);
+
+        await page.locator('.void-multiselect-trigger').focus();
+        await page.keyboard.press('ArrowDown');
+        await settle(page);
+        const options = page.locator('void-multiselect-content void-option');
+        await expect(page.locator('void-multiselect-content')).toHaveCSS('opacity', '1');
+        // The checkbox is a pseudo-element, 16px square, at the start of the option.
+        const box = (i: number) => options.nth(i).evaluate((e) => {
+          const r = e.getBoundingClientRect();
+          const size = parseFloat(getComputedStyle(e, '::before').width);
+          return { x: r.left + parseFloat(getComputedStyle(e).paddingInlineStart), y: r.top + (r.height - size) / 2, width: size, height: size };
+        });
+        const clip = async (i: number) => page.screenshot({ clip: await box(i), animations: 'disabled' });
+        const other = await clip(2);
+        // An option of the list itself, and one inside a group.
+        for (const [where, i] of [['ungrouped', 0], ['grouped', 3]] as const) {
+          await expect(options.nth(i)).toHaveAttribute('aria-selected', 'true');
+          const chosen = await clip(i);
+          const check = await page.evaluate(async (b64) => {
+            const { ratio } = (window as any).__color;
+            const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: 'image/png' }));
+            const ctx = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: bitmap.height }).getContext('2d')!;
+            ctx.drawImage(bitmap, 0, 0);
+            // Inside the border: the fill at the corner, and the pixels that stand out from it.
+            const { data } = ctx.getImageData(3, 3, bitmap.width - 6, bitmap.height - 6);
+            let n = 0;
+            for (let i = 0; i < data.length; i += 4) if (ratio([data[i], data[i + 1], data[i + 2], 1], [data[0], data[1], data[2], 1]) >= 3) n++;
+            return n;
+          }, chosen.toString('base64'));
+          expect(check, `${where}: pixels of the check mark`).toBeGreaterThan(5);
+          expect(await changed(chosen, other), `${where}: pixels that tell a chosen option from another`).toBeGreaterThan(80);
+        }
       });
     });
   }

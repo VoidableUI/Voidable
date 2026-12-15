@@ -661,6 +661,23 @@ defmodule VoidableUI.Components.StaticContainerTest do
     assert html =~ "Option One"
   end
 
+  test "option_group renders void-option-group around its label and options, and no attribute of its own" do
+    assigns = %{}
+
+    html =
+      rendered_to_string(~H"""
+      <VoidableUI.Components.option_group>
+        <void-option-group-label>Curated</void-option-group-label>
+        <VoidableUI.Components.option value="a">A</VoidableUI.Components.option>
+      </VoidableUI.Components.option_group>
+      """)
+
+    assert html =~ "<void-option-group>"
+    assert html =~ "<void-option-group-label>Curated</void-option-group-label>"
+    assert html =~ ~s(value="a")
+    assert html =~ "</void-option-group>"
+  end
+
   test "option renders selected when true" do
     assigns = %{}
 

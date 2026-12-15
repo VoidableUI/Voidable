@@ -154,6 +154,11 @@ export const CONTRACT = {
   'void-nav-menu-item': { role: 'none', name: 'the control in its void-nav-menu-trigger part (a button or a link)', state: ['open (reflected)', 'current (reflected)', 'aria-expanded, aria-haspopup and aria-controls on a button trigger', 'aria-current="page" on a link trigger when current'] },
   'void-number-input': { role: 'inner', name: 'void-field label or aria-label / aria-labelledby on the host (moved onto it), else the label attribute, on the inner role="spinbutton" input; its two buttons are "Decrease <name>" and "Increase <name>", or "Decrease" and "Increase" when the field has no name', state: ['value (reflected; absent when the field is empty)', 'aria-valuenow on the inner spinbutton (absent when empty)'] },
   'void-option': { role: null, name: 'text content', state: ['role="option", written by the picker whose content part holds it', 'selected (reflected)', 'aria-selected="true" when chosen', 'active (highlighted)', 'disabled (reflected)', 'aria-disabled'], gaps: ['selected is the initial choice: the current choice is aria-selected, not the attribute'] },
+  'void-option-group': {
+    role: 'group',
+    name: 'its void-option-group-label part (aria-labelledby)',
+    state: ['hidden while none of its options is shown (a combobox filtered by the typed text, or an empty group), written by the picker'],
+  },
   'void-pagination': {
     role: 'inner',
     name: 'the rendered nav (a group with landmark="none" or inside a nav) is named "Pagination"; buttons by page number, "Previous page", "Next page"',
