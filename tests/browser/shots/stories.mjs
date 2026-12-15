@@ -52,13 +52,17 @@ const fontFor = (url) => {
   return null;
 };
 
-/** The shots of every story: [{ id, title, scheme, width, file }], written under outDir/stories/. */
+/**
+ * The shots of every story: [{ id, title, scheme, width, file }], written under outDir/stories/.
+ * `broken` lists the ones not photographed because the story throws.
+ */
 export async function photographStories(browser, root, outDir, { look = 'void', jobs = 4, schemes = null, widths = null } = {}) {
   const sb = await serveStorybook(root);
   const harness = readFileSync(join(TOOLING_ROOT, 'tests/browser/src/harness.js'), 'utf8');
   const { DETERMINISM_CSS } = await import('./lib.mjs');
   const shots = [];
   const failures = [];
+  const broken = [];
   const queue = sb.stories.flatMap((s) => SCHEMES.filter((x) => !schemes || schemes.has(x)).flatMap((scheme) => WIDTHS.filter((w) => !widths || widths.has(String(w))).map((width) => ({ s, scheme, width }))));
   let next = 0;
   const contexts = new Map();
@@ -86,6 +90,13 @@ export async function photographStories(browser, root, outDir, { look = 'void', 
         await page.goto(url, { waitUntil: 'load' });
         await page.addStyleTag({ content: DETERMINISM_CSS });
         await page.waitForFunction(() => document.body.classList.contains('sb-show-main') || document.body.classList.contains('sb-show-errordisplay'), null, { timeout: 15000 });
+        // A story that throws shows Storybook's error screen. Its stack trace holds this server's port and hashed
+        // file names, so a photograph of it differs on every run: it is reported, not photographed.
+        const error = await page.evaluate(() => (document.body.classList.contains('sb-show-errordisplay') ? document.getElementById('error-message')?.textContent?.trim() || 'the story failed to render' : null));
+        if (error) {
+          broken.push(`${rel}: ${error.split('\n')[0]}`);
+          continue;
+        }
         await page.evaluate(async () => {
           await document.fonts.ready;
           if (window.__settle) await window.__settle(document);
@@ -103,5 +114,5 @@ export async function photographStories(browser, root, outDir, { look = 'void', 
   await Promise.all(Array.from({ length: Math.max(1, jobs) }, worker));
   for (const c of contexts.values()) await c.close();
   await sb.close();
-  return { shots, failures, stories: sb.stories.map((s) => ({ id: `story:${s.id}`, title: s.title ? `${s.title} / ${s.name}` : s.id, group: 'stories' })), heights: HEIGHTS };
+  return { shots, failures, broken, stories: sb.stories.map((s) => ({ id: `story:${s.id}`, title: s.title ? `${s.title} / ${s.name}` : s.id, group: 'stories' })), heights: HEIGHTS };
 }

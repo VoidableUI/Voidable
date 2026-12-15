@@ -45,6 +45,15 @@ export function decide(changedFiles, messages) {
   };
 }
 
+/**
+ * What a comparison means for the change. An image only the head has (a new story, or one that threw in
+ * the base) has nothing to differ from, so it is listed in the summary but is not a changed look.
+ */
+export function judge(summary, d) {
+  if (summary.changed === 0 && summary.removed === 0) return 'identical';
+  return d.expected || d.acknowledged ? 'expected' : 'unexpected';
+}
+
 async function main() {
   const base = process.env.BASE_SHA;
   if (!base) throw new Error('BASE_SHA is required: the commit the pull request is against');
@@ -55,18 +64,18 @@ async function main() {
   console.log(`${files.length} changed file(s); ${d.full ? 'full matrix' : 'smoke subset'}; a visual difference is ${d.expected || d.acknowledged ? `expected (${d.reason})` : 'not expected'}.`);
 
   const summary = await compare([base, '--out', out, ...(d.full ? ['--stories'] : ['--smoke'])]);
-  const verdict = summary.changed === 0 && summary.added === 0 && summary.removed === 0 ? 'identical' : d.expected || d.acknowledged ? 'expected' : 'unexpected';
+  const verdict = judge(summary, d);
   const lines = [
     '### Visual review',
     '',
     `${d.full ? 'Full matrix' : 'Smoke subset'}: ${summary.total} images, ${summary.changed} changed, ${summary.added} new, ${summary.removed} removed. Base ${summary.base.sha}, head ${summary.head.sha}, photographed on this runner.`,
     '',
-    verdict === 'identical' ? 'No pixel differs.' : verdict === 'expected' ? `Differences are expected: ${d.reason}. Open the gallery in the \`visual-review\` artifact of this run (unzip it, open \`index.html\`) and look at the changed images before approving.` : 'This pull request changes the look of the reference pages but touches nothing that is meant to (packages/theme, packages/ui/src, the reference pages). If the change is intended, add a `Visual-Change: <why>` trailer to a commit message; otherwise find what moved the pixels. The gallery is in the `visual-review` artifact.',
+    verdict === 'identical' ? 'No pixel differs in the images both have.' : verdict === 'expected' ? `Differences are expected: ${d.reason}. Open the gallery in the \`visual-review\` artifact of this run (unzip it, open \`index.html\`) and look at the changed images before approving.` : 'This pull request changes the look of the reference pages but touches nothing that is meant to (packages/theme, packages/ui/src, the reference pages). If the change is intended, add a `Visual-Change: <why>` trailer to a commit message; otherwise find what moved the pixels. The gallery is in the `visual-review` artifact.',
   ];
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${lines.join('\n')}\n\n${summaryTable(out)}\n`);
   console.log(`\n${lines.join('\n')}`);
   if (verdict === 'unexpected') {
-    console.error(`::error title=Unexpected visual change::${summary.changed} image(s) differ. See the visual-review artifact; add a Visual-Change trailer if intended.`);
+    console.error(`::error title=Unexpected visual change::${summary.changed} image(s) differ, ${summary.removed} removed. See the visual-review artifact; add a Visual-Change trailer if intended.`);
     process.exit(1);
   }
 }

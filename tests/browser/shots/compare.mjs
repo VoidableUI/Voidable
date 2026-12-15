@@ -78,8 +78,10 @@ export async function compare(argv) {
     for (const [name, root] of [['base', baseRoot], ['head', headRoot]]) {
       console.log(`\n== photograph ${name} (${root})`);
       const opts = parseCapture(['--out', join(own.out, name), '--root', root, ...rest]);
-      const { failures } = await capture(opts);
+      const { failures, broken } = await capture(opts);
       if (failures.length) throw new Error(`the ${name} capture had ${failures.length} problem(s)`);
+      // A story that already throws in the base is not this change's doing: it has no image to compare with.
+      if (broken.length && name === 'head') throw new Error(`${broken.length} image(s) of the head could not be taken: the story throws`);
     }
     console.log('\n== gallery');
     const data = await buildGallery({

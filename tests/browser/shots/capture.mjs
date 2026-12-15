@@ -160,12 +160,14 @@ export async function capture(opts) {
   };
   await Promise.all(Array.from({ length: Math.max(1, opts.jobs) }, worker));
   let storyPages = [];
+  let broken = [];
   if (opts.stories) {
     const { buildStorybook, photographStories } = await import('./stories.mjs');
     buildStorybook(opts.root);
     const r = await photographStories(browser, opts.root, opts.out, { jobs: opts.jobs, schemes: csv(opts.scheme), widths: csv(opts.width.map(String)) });
     shots.push(...r.shots);
     failures.push(...r.failures);
+    broken = r.broken;
     storyPages = r.stories;
   }
   await browser.close();
@@ -191,23 +193,21 @@ export async function capture(opts) {
   writeFileSync(join(opts.out, 'manifest.json'), `${JSON.stringify(manifest, null, 1)}\n`);
   console.log(`${shots.length} screenshots in ${manifest.seconds}s -> ${opts.out}`);
   if (fallback.length) console.log(`note: ${fallback.join(', ')} use the markup of this checkout: the photographed ref has no such reference file`);
-  if (failures.length) {
-    console.error(`${failures.length} problem(s):\n  ${failures.join('\n  ')}`);
-    return { manifest, failures };
-  }
-  return { manifest, failures };
+  if (failures.length) console.error(`${failures.length} problem(s):\n  ${failures.join('\n  ')}`);
+  if (broken.length) console.error(`${broken.length} image(s) not taken, the story throws:\n  ${broken.join('\n  ')}`);
+  return { manifest, failures, broken };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   try {
     const opts = parseArgs(process.argv.slice(2));
-    const { failures } = await capture(opts);
+    const { failures, broken } = await capture(opts);
     if (opts.gallery) {
       const { buildGallery } = await import('./gallery.mjs');
       await buildGallery({ head: opts.out, out: opts.gallery, webp: opts.webp });
       console.log(`open ${join(opts.gallery, 'index.html')}`);
     }
-    process.exit(failures.length ? 1 : 0);
+    process.exit(failures.length || broken.length ? 1 : 0);
   } catch (err) {
     console.error(err.message);
     process.exit(2);
