@@ -287,6 +287,20 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.removeEventListener('mousedown', this._onPointerDown);
+    // A move (reorder, morph) reconnects in the same task and keeps the delay; a real removal ends it now.
+    queueMicrotask(() => {
+      if (this.isConnected || this._blurTimer === undefined) return;
+      this._clearBlurTimer();
+      this._close('blur');
+    });
+  }
+
+  /** The pending close after the input lost focus. */
+  private _blurTimer: ReturnType<typeof setTimeout> | undefined;
+
+  private _clearBlurTimer(): void {
+    clearTimeout(this._blurTimer);
+    this._blurTimer = undefined;
   }
 
   private _onPointerDown = (e: MouseEvent): void => {
@@ -400,7 +414,9 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
   private _onInputBlur = (): void => {
     // Committed now, not after the delay: a press on a submit button blurs the field and submits at once.
     if (this.allowCustom && this._typed && !this.disabled) this._commitText(false);
-    setTimeout(() => {
+    this._clearBlurTimer();
+    this._blurTimer = setTimeout(() => {
+      this._blurTimer = undefined;
       // Focus may have returned to the input meanwhile (a click on the list keeps it there).
       if (this.contains(document.activeElement) && document.activeElement?.tagName === 'INPUT') return;
       this._close('blur');
