@@ -31,6 +31,7 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { compare } from './compare.mjs';
 import { TOOLING_ROOT } from './lib.mjs';
+import { Phases } from './phases.mjs';
 
 /** Paths where a change is expected to move pixels. */
 export const EXPECTED = ['packages/theme/', 'packages/ui/src/', 'packages/storybook/stories/reference/'];
@@ -97,7 +98,7 @@ export function annotations(summary, verdict) {
   return out;
 }
 
-async function main() {
+async function main(phases) {
   const base = process.env.BASE_SHA;
   if (!base) throw new Error('BASE_SHA is required: the commit the pull request is against');
   const filters = process.argv.slice(2);
@@ -108,7 +109,7 @@ async function main() {
   const d = decide(files, messages);
   console.log(`${files.length} changed file(s); ${d.full ? 'full matrix' : 'smoke subset'}; a visual difference is ${d.expected || d.acknowledged ? `expected (${d.reason})` : 'not expected'}.`);
 
-  const summary = await compare([base, '--out', out, ...(d.full ? ['--stories'] : ['--smoke']), ...filters]);
+  const summary = await compare([base, '--out', out, ...(d.full ? ['--stories'] : ['--smoke']), ...filters], { phases });
   const verdict = judge(summary, d);
   const lines = [
     '### Visual review',
@@ -120,7 +121,7 @@ async function main() {
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${lines.join('\n')}\n\n${summaryTable(out)}\n`);
   console.log(`\n${lines.join('\n')}`);
   for (const a of annotations(summary, verdict)) console.log(a);
-  if (verdict === 'unexpected') process.exit(1);
+  return verdict === 'unexpected';
 }
 
 function summaryTable(out) {
@@ -132,10 +133,19 @@ function summaryTable(out) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
+  const phases = new Phases();
+  // Where the time went, also when a phase failed: an annotation, so that it can be read without a login.
+  const report = () => {
+    if (phases.done.length) console.log(annotation('notice', 'Duration of the visual review', phases.lines()));
+  };
   try {
-    await main();
+    const unexpected = await main(phases);
+    report();
+    process.exit(unexpected ? 1 : 0);
   } catch (err) {
     console.error(err.message);
+    report();
+    console.log(annotation('error', 'The visual review did not finish', [err.message]));
     process.exit(2);
   }
 }

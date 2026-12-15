@@ -162,6 +162,17 @@ function bundleLegacyCss(root) {
   return esbuild.buildSync({ entryPoints: [entry], bundle: true, write: false, loader: { '.css': 'css' }, logLevel: 'error' }).outputFiles[0].text;
 }
 
+/**
+ * Closes a server without waiting for the browser. Chromium opens spare connections it may never use, and
+ * `server.close()` alone waits for one that has not carried a request for as long as the browser runs.
+ */
+export function closeServer(server) {
+  return new Promise((ok) => {
+    server.close(ok);
+    server.closeAllConnections();
+  });
+}
+
 /** Bundles the checkout's built @voidable/ui into one classic script that sets window.VoidUI. */
 export async function bundleUi(root) {
   const entry = join(root, 'packages/ui/dist/index.js');
@@ -245,6 +256,6 @@ export async function serveReference(root) {
   return {
     url: `http://127.0.0.1:${server.address().port}`,
     looks,
-    close: () => new Promise((ok) => server.close(ok)),
+    close: () => closeServer(server),
   };
 }
