@@ -24,7 +24,10 @@ void-compose-input:focus-within {
   grid-row: 1;
   width: 100%;
   min-width: 0;
+  -webkit-appearance: none;
+  appearance: none;
   border: none;
+  box-shadow: none;
   background: transparent;
   color: var(--void-color-text);
   font-family: inherit;
@@ -33,8 +36,11 @@ void-compose-input:focus-within {
   resize: none;
   outline: none;
   field-sizing: content;
-  min-block-size: calc(var(--_void-compose-rows, 1) * 1lh + 2 * var(--void-space-1));
+  /* Whole-pixel floor: WebKitGTK rounds a fractional floor below the line
+     box and shows scrollbars on an empty or one-line input. */
+  min-block-size: round(up, calc(var(--_void-compose-rows, 1) * 1lh + 2 * var(--void-space-1)), 1px);
   max-block-size: calc(var(--_void-compose-max-rows, 6) * 1lh + 2 * var(--void-space-1));
+  overflow-x: hidden;
   overflow-y: auto;
   padding: var(--void-space-1);
 }

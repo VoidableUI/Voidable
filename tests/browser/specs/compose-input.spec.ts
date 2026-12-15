@@ -437,6 +437,47 @@ test('inline composer keeps textarea minimum width on narrow screens and sizes c
   expect(taHeight3).toBeGreaterThan(taHeight1 + 14);
 });
 
+test('textarea has no native appearance and never overflows when empty, one line or several lines', async ({ page }) => {
+  await mount(page, `
+    <div style="width: 360px;">
+      <void-compose-input id="stack" aria-label="Stacked" placeholder="Write..." max-rows="6">
+        <void-compose-input-actions>
+          <void-button variant="filled" size="sm" type="submit">Send</void-button>
+        </void-compose-input-actions>
+      </void-compose-input>
+      <void-compose-input id="inline" inline aria-label="Inline" placeholder="Write..." max-rows="6">
+        <void-compose-input-actions>
+          <void-button variant="filled" size="sm" type="submit">Send</void-button>
+        </void-compose-input-actions>
+      </void-compose-input>
+    </div>
+  `);
+
+  for (const label of ['Stacked', 'Inline']) {
+    const ta = page.getByLabel(label);
+    const style = await ta.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { appearance: cs.appearance, boxShadow: cs.boxShadow, overflowX: cs.overflowX };
+    });
+    expect(style).toEqual({ appearance: 'none', boxShadow: 'none', overflowX: 'hidden' });
+
+    for (const value of ['', 'One line', 'First line\nSecond line\nThird line']) {
+      await ta.fill(value);
+      await settle(page);
+      const m = await ta.evaluate((el: HTMLTextAreaElement) => ({
+        sh: el.scrollHeight, ch: el.clientHeight, sw: el.scrollWidth, cw: el.clientWidth,
+        // A visible scrollbar takes space between the border box and the client box.
+        barX: el.offsetWidth - el.clientWidth - (parseFloat(getComputedStyle(el).borderLeftWidth) + parseFloat(getComputedStyle(el).borderRightWidth)),
+        barY: el.offsetHeight - el.clientHeight - (parseFloat(getComputedStyle(el).borderTopWidth) + parseFloat(getComputedStyle(el).borderBottomWidth)),
+      }));
+      expect(m.sh, `${label} ${JSON.stringify(value)} vertical`).toBeLessThanOrEqual(m.ch);
+      expect(m.sw, `${label} ${JSON.stringify(value)} horizontal`).toBeLessThanOrEqual(m.cw);
+      expect(m.barX, `${label} ${JSON.stringify(value)} vertical scrollbar`).toBe(0);
+      expect(m.barY, `${label} ${JSON.stringify(value)} horizontal scrollbar`).toBe(0);
+    }
+  }
+});
+
 test('dynamic option replacement + immediate Tab dispatches void-select before void-close', async ({ page }) => {
   await mount(page, `
     <void-field label="Message">
