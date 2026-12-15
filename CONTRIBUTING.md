@@ -108,7 +108,7 @@ Releasing is automatic on merge, and every package shares one version number: th
 |---------|------|
 | `feat` | minor |
 | `fix`, `perf`, `revert` | patch |
-| breaking (`type!:` or a `BREAKING CHANGE:` footer) | major, but **minor** while the major version is 0 |
+| breaking (`type!:` or a `BREAKING CHANGE:` footer; only with the owner's authorization, see below) | major, but **minor** while the major version is 0 |
 | anything else (`docs`, `chore`, `ci`, `test`, ...) | no release |
 
 The highest bump wins. Docs-only pushes release nothing but redeploy the docs site and Storybook. The first unified release is 0.8.0 (above every earlier per-package version); after that the tags are plain `vX.Y.Z`.
@@ -127,7 +127,11 @@ The highest bump wins. Docs-only pushes release nothing but redeploy the docs si
 
 Fix the cause, then either use **Re-run failed jobs** on the failed run, or run the **Release** workflow manually on `master` with *dry run* unticked. The tag is created before anything is published, so the commit resolves to the same version again, and every step skips what is already on its registry. If `master` has moved on since, run the workflow from the release tag instead (*Use workflow from*: `v0.8.0`), which resumes exactly that release; the next push to `master` then releases the newer commits as the next version. Do not delete a published tag: a version number is never reused.
 
-Write breaking changes as `type!:` (or a `BREAKING CHANGE:` footer). While Voidable is 0.x they bump the minor version, never 1.0.0.
+### Breaking changes
+
+Do not mark commits with `type!:` or a `BREAKING CHANGE:` / `BREAKING-CHANGE:` footer. Those markers fail CI (the `breaking-changes` job, on the pull request and on the push) and stop the release before it tags, unless the owner has authorized the change by setting the admin-only repository variable `ALLOW_MAJOR_BUMP=true` (unset again after that release). Describe a breaking change with a `Breaking (0.x):` line in the commit body and an ordinary `feat:` or `fix:` subject; the release notes and the upgrade guide carry it from there.
+
+Check a branch before pushing with `mise run check:breaking` (default range `origin/master..HEAD`; pass another as `mise run check:breaking -- <range>`).
 
 ## Security
 

@@ -101,6 +101,23 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Blocking: a `type!:` subject or a BREAKING CHANGE footer since the
+      # previous tag stops the release unless the owner authorized it through
+      # the admin-only repository variable ALLOW_MAJOR_BUMP. With no previous
+      # tag the whole history is checked.
+      - name: Reject unauthorized breaking-change commits
+        env:
+          PREVIOUS_TAG: ${{ needs.plan.outputs.previous_tag }}
+          ALLOW_MAJOR_BUMP: ${{ vars.ALLOW_MAJOR_BUMP }}
+        run: |
+          if [ -n "$PREVIOUS_TAG" ]; then
+            bash .mise/tasks/check/breaking "$PREVIOUS_TAG..HEAD"
+          else
+            root="$(git rev-list --max-parents=0 HEAD | tail -n1)"
+            echo "no previous tag; checking from root commit"
+            bash .mise/tasks/check/breaking "$root..HEAD"
+          fi
+
       - name: Create and push the release tag
         env:
           VERSION: ${{ needs.plan.outputs.version }}
