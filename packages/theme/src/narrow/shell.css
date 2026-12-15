@@ -110,6 +110,16 @@
     scroll-initial-target: nearest;
   }
 
+  /* A row opened that way does not snap. The last links all snap to the
+     same place, the end of the row, and when a webfont arrives and widens
+     them the browser keeps hold of the first of those, not the current
+     one, which is left partly under the fade. */
+  @supports (scroll-initial-target: nearest) {
+    :where(:root[data-void-narrow="sm"]) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links:has(> a[aria-current="page"]) {
+      scroll-snap-type: none;
+    }
+  }
+
   :where(:root[data-void-narrow="sm"]) void-nav-bar void-nav-links::-webkit-scrollbar,
   :where(:root[data-void-narrow="sm"]) void-shell[nav="side"] > void-sidebar void-nav-links::-webkit-scrollbar {
     display: none;
@@ -226,6 +236,16 @@
     scroll-initial-target: nearest;
   }
 
+  /* A row opened that way does not snap. The last links all snap to the
+     same place, the end of the row, and when a webfont arrives and widens
+     them the browser keeps hold of the first of those, not the current
+     one, which is left partly under the fade. */
+  @supports (scroll-initial-target: nearest) {
+    :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links:has(> a[aria-current="page"]) {
+      scroll-snap-type: none;
+    }
+  }
+
   :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-nav-bar void-nav-links::-webkit-scrollbar,
   :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-shell[nav="side"] > void-sidebar void-nav-links::-webkit-scrollbar {
     display: none;
@@ -340,6 +360,16 @@
      the current page, so that link is never the one off screen. */
   :where(:root[data-void-narrow="lg"]) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links > a[aria-current="page"] {
     scroll-initial-target: nearest;
+  }
+
+  /* A row opened that way does not snap. The last links all snap to the
+     same place, the end of the row, and when a webfont arrives and widens
+     them the browser keeps hold of the first of those, not the current
+     one, which is left partly under the fade. */
+  @supports (scroll-initial-target: nearest) {
+    :where(:root[data-void-narrow="lg"]) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links:has(> a[aria-current="page"]) {
+      scroll-snap-type: none;
+    }
   }
 
   :where(:root[data-void-narrow="lg"]) void-nav-bar void-nav-links::-webkit-scrollbar,

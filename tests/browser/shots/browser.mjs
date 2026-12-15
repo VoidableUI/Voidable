@@ -12,7 +12,10 @@ export const FIXED_TIME = '2026-01-15T12:00:00Z';
 
 // Partial raster repaints only the invalidated part of a tile over its old pixels, so the antialiasing of a
 // curve (a gauge, a donut) would depend on how many frames were painted before the photograph.
-const launchArgs = ['--disable-partial-raster', '--disable-gpu', '--disable-gpu-compositing', '--disable-lcd-text', '--font-render-hinting=none', '--force-color-profile=srgb', '--hide-scrollbars', '--disable-font-subpixel-positioning', '--disable-skia-runtime-opts'];
+// Checker imaging paints the page without a photograph that is still being decoded and adds it in a later
+// frame: of 150 photographs of a page whose image arrived last, 10 showed an empty box in its place. The load
+// event and `complete` do not wait for that frame.
+const launchArgs = ['--disable-partial-raster', '--disable-checker-imaging', '--disable-gpu', '--disable-gpu-compositing', '--disable-lcd-text', '--font-render-hinting=none', '--force-color-profile=srgb', '--hide-scrollbars', '--disable-font-subpixel-positioning', '--disable-skia-runtime-opts'];
 
 export async function launch() {
   return chromium.launch({ args: launchArgs, ...(process.env.VOID_CHROMIUM_PATH ? { executablePath: process.env.VOID_CHROMIUM_PATH } : {}) });
