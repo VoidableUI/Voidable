@@ -81,6 +81,9 @@ export function plan(opts, looks) {
   return jobs;
 }
 
+/** The file of a job, relative to the capture's directory. */
+const fileOf = (job) => `${safeName(job.page.id)}/${job.look.id}.${job.scheme}.${job.width}.png`;
+
 /** Forces the pseudo-classes a page names with data-force="hover active" on everything inside the marked element. */
 async function forceStates(page) {
   const marked = await page.evaluate(() => [...document.querySelectorAll('[data-force]')].length);
@@ -148,7 +151,7 @@ export async function capture(opts) {
   const worker = async () => {
     while (next < jobs.length) {
       const job = jobs[next++];
-      const rel = `${safeName(job.page.id)}/${job.look.id}.${job.scheme}.${job.width}.png`;
+      const rel = fileOf(job);
       try {
         const { errors, height } = await photograph(browser, server.url, job, join(opts.out, rel));
         shots.push({ page: job.page.id, look: job.look.id, scheme: job.scheme, width: job.width, file: rel, height, ...(errors.length ? { errors } : {}) });
@@ -196,6 +199,53 @@ export async function capture(opts) {
   if (failures.length) console.error(`${failures.length} problem(s):\n  ${failures.join('\n  ')}`);
   if (broken.length) console.error(`${broken.length} image(s) not taken, the story throws:\n  ${broken.join('\n  ')}`);
   return { manifest, failures, broken };
+}
+
+/**
+ * Photographs some images of a checkout again, `rounds` times each, with as many pages at once as a capture.
+ * `shots` are items with page, look, scheme and width; the files are outDir/<round>/<the file a capture writes>.
+ * Storybook must be built in `root` already (the capture did).
+ */
+export async function recapture(root, outDir, shots, { rounds, jobs }) {
+  const isStory = (s) => s.page.startsWith('story:');
+  rmSync(outDir, { recursive: true, force: true });
+  const browser = await launch();
+  const failures = [];
+  try {
+    const pages = shots.filter((s) => !isStory(s));
+    if (pages.length) {
+      const server = await serveReference(root);
+      const wanted = new Set(pages.map((s) => `${s.page}/${s.look}.${s.scheme}.${s.width}`));
+      const name = (j) => `${j.page.id}/${j.look.id}.${j.scheme}.${j.width}`;
+      const jobList = plan(parseArgs(['--out', outDir]), server.looks).filter((j) => wanted.has(name(j)));
+      const queue = Array.from({ length: rounds }, (_, i) => jobList.map((job) => ({ job, round: i + 1 }))).flat();
+      let next = 0;
+      const worker = async () => {
+        while (next < queue.length) {
+          const { job, round } = queue[next++];
+          const rel = `${round}/${fileOf(job)}`;
+          try {
+            const { errors } = await photograph(browser, server.url, job, join(outDir, rel));
+            if (errors.length) failures.push(`${rel}: ${errors.join('; ')}`);
+          } catch (err) {
+            failures.push(`${rel}: ${err.message.split('\n')[0]}`);
+          }
+        }
+      };
+      await Promise.all(Array.from({ length: Math.max(1, jobs) }, worker));
+      await server.close();
+    }
+    const stories = shots.filter(isStory);
+    if (stories.length) {
+      const { photographStories } = await import('./stories.mjs');
+      const only = new Set(stories.map((s) => `${s.page.slice('story:'.length)}.${s.scheme}.${s.width}`));
+      const r = await photographStories(browser, root, outDir, { jobs, only, rounds });
+      failures.push(...r.failures, ...r.broken);
+    }
+  } finally {
+    await browser.close();
+  }
+  if (failures.length) throw new Error(`${failures.length} image(s) could not be photographed again:\n  ${failures.join('\n  ')}`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

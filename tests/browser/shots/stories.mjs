@@ -55,15 +55,19 @@ const fontFor = (url) => {
 /**
  * The shots of every story: [{ id, title, scheme, width, file }], written under outDir/stories/.
  * `broken` lists the ones not photographed because the story throws.
+ * A retake names its images in `only` (a set of "<story id>.<scheme>.<width>") and photographs them `rounds`
+ * times, each round under outDir/<round>/.
  */
-export async function photographStories(browser, root, outDir, { look = 'void', jobs = 4, schemes = null, widths = null } = {}) {
+export async function photographStories(browser, root, outDir, { look = 'void', jobs = 4, schemes = null, widths = null, only = null, rounds = 0 } = {}) {
   const sb = await serveStorybook(root);
   const harness = readFileSync(join(TOOLING_ROOT, 'tests/browser/src/harness.js'), 'utf8');
   const { DETERMINISM_CSS } = await import('./lib.mjs');
   const shots = [];
   const failures = [];
   const broken = [];
-  const queue = sb.stories.flatMap((s) => SCHEMES.filter((x) => !schemes || schemes.has(x)).flatMap((scheme) => WIDTHS.filter((w) => !widths || widths.has(String(w))).map((width) => ({ s, scheme, width }))));
+  const all = sb.stories.flatMap((s) => SCHEMES.filter((x) => !schemes || schemes.has(x)).flatMap((scheme) => WIDTHS.filter((w) => !widths || widths.has(String(w))).map((width) => ({ s, scheme, width }))));
+  const wanted = only ? all.filter(({ s, scheme, width }) => only.has(`${s.id}.${scheme}.${width}`)) : all;
+  const queue = rounds ? Array.from({ length: rounds }, (_, i) => wanted.map((w) => ({ ...w, round: i + 1 }))).flat() : wanted;
   let next = 0;
   const contexts = new Map();
   const contextFor = async (scheme, width) => {
@@ -81,8 +85,8 @@ export async function photographStories(browser, root, outDir, { look = 'void', 
   };
   const worker = async () => {
     while (next < queue.length) {
-      const { s, scheme, width } = queue[next++];
-      const rel = `stories/${safeName(s.id)}/${look}.${scheme}.${width}.png`;
+      const { s, scheme, width, round } = queue[next++];
+      const rel = `${round ? `${round}/` : ''}stories/${safeName(s.id)}/${look}.${scheme}.${width}.png`;
       let page;
       try {
         page = await (await contextFor(scheme, width)).newPage();

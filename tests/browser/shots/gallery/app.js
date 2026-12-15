@@ -15,7 +15,9 @@ const groupTitle = { screens: 'Screens', sheet: 'Component sheet and states', ov
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const percent = (r) => (r >= 0.1 ? `${(r * 100).toFixed(0)}%` : r >= 0.001 ? `${(r * 100).toFixed(1)}%` : '<0.1%');
 const label = (it) => `${pageTitle.get(it.page)?.split(':')[0] ?? it.page} · ${lookName.get(it.look)} · ${it.scheme} · ${it.width}px`;
-const STATUS = { changed: ['warning', 'changed'], added: ['info', 'new'], removed: ['error', 'removed'], same: ['default', 'unchanged'] };
+const STATUS = { changed: ['warning', 'changed'], added: ['info', 'new'], removed: ['error', 'removed'], unstable: ['default', 'unstable'], same: ['default', 'unchanged'] };
+/** Both sides exist and differ, so there is a difference to show. */
+const differs = (it) => it.status === 'changed' || it.status === 'unstable';
 
 // ── The page's own colour scheme: follows the system, the button overrides it. ──
 const root = document.documentElement;
@@ -47,6 +49,7 @@ const fig = (name, value, caption) => `<void-figure><span data-void-type="label"
 $('summary').innerHTML = compare
   ? fig('Changed', refCount('changed'), `of ${refItems.length} reference images`) +
     fig('Unchanged', refCount('same'), 'identical in both') +
+    (refCount('unstable') ? fig('Unstable', refCount('unstable'), 'draw differently from run to run') : '') +
     fig('New', refCount('added'), `only in ${data.headLabel}`) +
     fig('Removed', refCount('removed'), `only in ${data.baseLabel}`) +
     (hasStories ? fig('Stories changed', data.summary.storiesChanged, `of ${data.summary.stories} (regression only)`) : '')
@@ -79,14 +82,14 @@ const visible = (it) =>
   (filters.look === 'all' || it.look === filters.look) &&
   (filters.scheme === 'all' || it.scheme === filters.scheme) &&
   (filters.width === 'all' || String(it.width) === filters.width) &&
-  (filters.status === 'all' || it.status === 'changed' || it.status === 'added' || it.status === 'removed');
+  (filters.status === 'all' || it.status !== 'same');
 
 /** A thumbnail: the top of the image, or for a change the area that changed. */
 function thumb(it, index) {
-  const src = it.status === 'changed' ? it.diff : it.head || it.base;
+  const src = differs(it) ? it.diff : it.head || it.base;
   let attrs = '';
   let inner = `<img src="${esc(src)}" alt="" loading="lazy" decoding="async">`;
-  if (it.status === 'changed' && it.bbox) {
+  if (differs(it) && it.bbox) {
     // The frame shows the area that changed (see fitThumbs), not the top of the page.
     inner = '';
     attrs = ` data-src="${esc(src)}" data-box="${it.bbox.x},${it.bbox.y},${it.bbox.w},${it.bbox.h}" data-size="${it.size.head.join(',')}"`;
@@ -185,7 +188,7 @@ function renderViewer() {
 function openViewer(i, from) {
   current = i;
   opener = from || document.activeElement;
-  view = compare ? (shown[i].status === 'changed' ? 'side' : 'head') : 'fit';
+  view = compare ? (differs(shown[i]) ? 'side' : 'head') : 'fit';
   const seg = $('viewer-views');
   seg.innerHTML = views.map(([v, t]) => `<void-segmented-control-item value="${esc(v)}">${esc(t)}</void-segmented-control-item>`).join('');
   seg.value = view;
@@ -205,7 +208,7 @@ function closeViewer() {
 const step = (d) => {
   if (current < 0) return;
   current = (current + d + shown.length) % shown.length;
-  if (compare) view = shown[current].status === 'changed' ? view : 'head';
+  if (compare) view = differs(shown[current]) ? view : 'head';
   renderViewer();
 };
 $('viewer-views').addEventListener('void-change', (e) => { view = String(e.detail.value); renderViewer(); });

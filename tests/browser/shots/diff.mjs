@@ -31,6 +31,7 @@ function pad(img, width, height) {
   return out;
 }
 
+/** Compares two images and, when they differ and `diffFile` is given, draws the difference there. */
 export async function diffImages(baseFile, headFile, diffFile) {
   const [a, b] = await Promise.all([decode(baseFile), decode(headFile)]);
   const width = Math.max(a.width, b.width);
@@ -79,9 +80,16 @@ export async function diffImages(baseFile, headFile, diffFile) {
       }
     }
   }
-  mkdirSync(dirname(diffFile), { recursive: true });
-  await sharp(out, { raw: { width, height, channels: 4 } }).png({ compressionLevel: 3 }).toFile(diffFile);
+  if (diffFile) {
+    mkdirSync(dirname(diffFile), { recursive: true });
+    await sharp(out, { raw: { width, height, channels: 4 } }).png({ compressionLevel: 3 }).toFile(diffFile);
+  }
   return { changed, ratio: changed / (width * height), bbox: x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }, size };
+}
+
+/** Whether two images are equal by the measure compareDirs uses: the same bytes, or no pixel beyond the tolerance. */
+export async function sameImage(a, b) {
+  return readFileSync(a).equals(readFileSync(b)) || (await diffImages(a, b, null)).changed === 0;
 }
 
 // The key names an image by its readable page id; the path it is written to goes through safeName.

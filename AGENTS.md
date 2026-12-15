@@ -242,7 +242,7 @@ set -euo pipefail
 | `mise run lint` | Lint all packages |
 | `mise run clean` | Remove build artifacts and node_modules |
 | `mise run liveview:demo` | Start the LiveView demo server |
-| `mise run ci` | Full CI pipeline: build, test, typecheck, lint, every `lint:*` task below and `release:test` |
+| `mise run ci` | Full CI pipeline: build, test, typecheck, lint, every `lint:*` task below, `release:test` and `shots:test` |
 | `mise run lint` | ESLint with lit-a11y (WCAG checks on Lit templates) |
 | `mise run theme:build` | Build `packages/theme/dist/` (layered single file, minified copy, per-component files, exports) |
 | `mise run lint:theme` | Check the cascade-layer structure, that nothing global leaks outside the base, that `!important` is justified, and that the built output is layered and complete |
@@ -277,6 +277,7 @@ set -euo pipefail
 | `mise run shots` | Photograph the reference pages (every theme and skin, dark and light, 1440 and 390 px) and build the review gallery in `tmp/shots/gallery`; filters `--page --theme --skin --scheme --width --smoke --stories` |
 | `mise run shots:compare -- <base> [<head>]` | Before/after gallery for two refs, each built in a temporary worktree (`tmp/shots/compare/gallery`) |
 | `mise run shots:check` | Check a gallery in Chromium: layout at 1440 and 390 px, keyboard, every view, axe |
+| `mise run shots:test` | Unit tests of the visual review's verdict (unstable or changed) and of its annotations; part of `ci`, needs no browser |
 | `mise run test:coverage` | Unit tests with V8 coverage, per-package summary (no thresholds) |
 
 ### Browser Tests
@@ -300,7 +301,7 @@ set -euo pipefail
 - **Changing the theme, a token, a component's styles or markup, or a reference page: run `mise run shots:compare -- master` (or your base) and look at the changed images yourself, at both widths, both schemes, the default theme and Loft, before you report the work done.** Say in the report what changed and whether each change is intended. Passing tests are not a visual review.
 - The reference markup is in one place: add a component to `reference/sheet.html`, a state to `reference/states.html`, an overlay to `reference/overlays.html` plus an entry in `tests/browser/shots/pages.mjs`. Change markup there when a component's markup changes. Charts take data from `data-json-data`.
 - Themes and skins are discovered from `packages/theme/dist/exports.json`; never list them in the tooling.
-- Nothing is committed: no screenshots, no baselines. CI's `visual` job (pull requests only, skipped in the release path) compares base and head on one runner and fails only when the look changed and the change touches none of `packages/theme/`, `packages/ui/src/`, `packages/storybook/stories/reference/`; a `Visual-Change: <why>` commit trailer accepts an intended change.
+- Nothing is committed: no screenshots, no baselines. CI's `visual` job (pull requests only, skipped in the release path) compares base and head on one runner and fails only when the look changed and the change touches none of `packages/theme/`, `packages/ui/src/`, `packages/storybook/stories/reference/`; a `Visual-Change: <why>` commit trailer accepts an intended change. Images that differ are photographed five more times on each side (`tests/browser/shots/retake.mjs`): one whose base and head can look the same is *unstable*, named in a warning and not a failure; one that never matches is *changed*, and the error annotation names it. An unstable image is a defect of the page or the capture: find its cause, never raise the tolerance or skip the image.
 - Captures are byte-identical on one machine and differ across machines: compare only captures made on the same machine.
 
 ### Tech Stack
