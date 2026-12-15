@@ -420,7 +420,8 @@ test.describe('forced colours', () => {
     <void-calendar value="2026-11-10"></void-calendar>
     <void-pagination id="pages" total="20" value="6"></void-pagination>
     <void-pagination id="page-links" total="20" value="6" href-template="#p{page}"></void-pagination>
-    <void-segmented-control value="b" aria-label="View"><void-segmented-control-item value="a">List</void-segmented-control-item><void-segmented-control-item value="b">Board</void-segmented-control-item></void-segmented-control>`;
+    <void-segmented-control value="b" aria-label="View"><void-segmented-control-item value="a">List</void-segmented-control-item><void-segmented-control-item value="b">Board</void-segmented-control-item></void-segmented-control>
+    <void-reaction value="+1" count="3" pressed>+1</void-reaction>`;
   const SELECTED: [string, string][] = [
     ['list item', 'void-list:not([dividers]) void-list-item[selected]'],
     ['divided list item', 'void-list[dividers] void-list-item[selected]'],
@@ -433,6 +434,7 @@ test.describe('forced colours', () => {
     ['emoji tab', '.void-emoji-picker-tab[aria-selected="true"]'],
     ['current page', '#pages [aria-current="page"]'],
     ['current page link', '#page-links [aria-current="page"]'],
+    ['reaction', 'void-reaction[pressed]'],
   ];
 
   /** For one selected element: the contrast of each run of text as painted, and how much of it is painted in Highlight. */
@@ -484,8 +486,8 @@ test.describe('forced colours', () => {
     }, [shot, selector] as const);
   }
 
-  /** Pixels of a box that differ by 3:1 between two pictures of it (WCAG 1.4.11, 2.4.13). */
-  const changed = (page: Page, a: Buffer, b: Buffer) => page.evaluate(async (shots) => {
+  /** Pixels of a box that differ between two pictures of it, by 3:1 (WCAG 1.4.11, 2.4.13) unless another contrast is given. */
+  const changed = (page: Page, a: Buffer, b: Buffer, contrast = 3) => page.evaluate(async ([shots, least]) => {
     const { ratio } = (window as any).__color;
     const [x, y] = await Promise.all(shots.map(async (b64) => {
       const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: 'image/png' }));
@@ -494,9 +496,9 @@ test.describe('forced colours', () => {
       return ctx.getImageData(0, 0, bitmap.width, bitmap.height).data;
     }));
     let n = 0;
-    for (let i = 0; i < x.length; i += 4) if (ratio([x[i], x[i + 1], x[i + 2], 1], [y[i], y[i + 1], y[i + 2], 1]) >= 3) n++;
+    for (let i = 0; i < x.length; i += 4) if (ratio([x[i], x[i + 1], x[i + 2], 1], [y[i], y[i + 1], y[i + 2], 1]) >= least) n++;
     return n;
-  }, [a.toString('base64'), b.toString('base64')]);
+  }, [[a.toString('base64'), b.toString('base64')], contrast] as const);
 
   // Every part that can be selected and focused at once: [name, what is focused, what the ring is drawn on].
   const SEGMENTS = '<void-segmented-control-item value="a">List</void-segmented-control-item><void-segmented-control-item value="b">Board</void-segmented-control-item>';
@@ -517,6 +519,9 @@ test.describe('forced colours', () => {
     <void-switch checked>Switch</void-switch>
     <void-toggle id="toggle" pressed>Toggle</void-toggle>
     <void-toggle id="toggle-filled" variant="filled" pressed>Toggle</void-toggle>
+    <void-reaction value="+1" count="3" pressed>+1</void-reaction>
+    <void-nav-menu aria-label="Main"><void-nav-menu-item current><void-nav-menu-trigger><a href="#e">Home</a></void-nav-menu-trigger></void-nav-menu-item></void-nav-menu>
+    <void-carousel aria-label="Slides"><void-carousel-content><void-carousel-item>1</void-carousel-item><void-carousel-item>2</void-carousel-item></void-carousel-content><void-carousel-indicators></void-carousel-indicators></void-carousel>
     <void-slider label="Volume" value="100"></void-slider>`;
   const FOCUSABLE: [string, string, string?][] = [
     ['segment', '#seg [aria-checked="true"]'],
@@ -535,7 +540,96 @@ test.describe('forced colours', () => {
     ['switch', 'void-switch', 'void-switch .void-switch-track'],
     ['toggle', '#toggle'],
     ['filled toggle', '#toggle-filled'],
+    ['reaction', 'void-reaction[pressed]'],
+    ['nav menu item', 'void-nav-menu-item[current] a'],
+    ['carousel dot', 'void-carousel-indicators > [aria-selected="true"]'],
     ['slider', 'void-slider input'],
+  ];
+
+  // Every state a user has to see, as [name, the element that shows it, off, on]: the same element is
+  // photographed in both, so a difference between two labels cannot pass for a mark of the state.
+  type Act = (page: Page) => Promise<unknown>;
+  type StateCase = [string, string, Act, Act, number?];
+  const put = (host: string, name: string, value: string | null): Act => (page) =>
+    page.locator(host).evaluate((e, [n, v]) => (v === null ? e.removeAttribute(n!) : e.setAttribute(n!, v)), [name, value] as const);
+  const flag = (name: string, host: string, attr: string, shown = host, contrast?: number): StateCase => [name, shown, put(host, attr, null), put(host, attr, attr.startsWith('aria-') ? 'true' : ''), contrast];
+  const pick = (name: string, host: string, attr: string, off: string, on: string, shown: string): StateCase => [name, shown, put(host, attr, off), put(host, attr, on)];
+  const current = (name: string, host: string): StateCase => [name, host, put(host, 'aria-current', null), put(host, 'aria-current', 'page')];
+  // The date the calendars take for today.
+  const today = (date: string): Act => async (page) => {
+    await page.clock.setFixedTime(new Date(`${date}T12:00:00`));
+    await page.locator('void-calendar').evaluateAll((all: any[]) => all.forEach((e) => e.requestUpdate()));
+  };
+  const click = (selector: string): Act => (page) => page.locator(selector).evaluate((e: HTMLElement) => e.click());
+  const press = (control: string, ...keys: string[]): Act => async (page) => {
+    await page.locator(control).focus();
+    for (const key of keys) await page.keyboard.press(key);
+  };
+  const STATES_MARKUP = `
+    <p><void-checkbox id="st-check">Checkbox</void-checkbox> <void-checkbox id="st-mixed">Mixed</void-checkbox> <void-switch id="st-switch">Switch</void-switch></p>
+    <void-radio-group id="st-radio" label="R" value="a"><void-radio value="a">A</void-radio><void-radio value="b">B</void-radio></void-radio-group>
+    <p><void-toggle id="st-toggle">Toggle</void-toggle> <void-toggle id="st-toggle-filled" variant="filled">Toggle</void-toggle> <void-toggle id="st-toggle-off" disabled>Toggle</void-toggle></p>
+    <void-toggle-group id="st-group" value="a" aria-label="Style"><void-toggle value="a">Bold</void-toggle><void-toggle value="b">Italic</void-toggle></void-toggle-group>
+    <p><void-reaction id="st-reaction" value="+1" count="3">+1</void-reaction> <void-reaction id="st-reaction-filled" variant="filled" value="+1" count="3">+1</void-reaction> <void-reaction id="st-reaction-off" disabled value="+1" count="3">+1</void-reaction></p>
+    <void-segmented-control id="st-seg" value="a" aria-label="View">${SEGMENTS}</void-segmented-control>
+    <void-segmented-control id="st-seg-off" aria-disabled="true" value="a" aria-label="Unavailable">${SEGMENTS}</void-segmented-control>
+    <void-tabs id="st-tabs" value="a"><void-tabs-list aria-label="T"><void-tabs-trigger value="a">One</void-tabs-trigger><void-tabs-trigger value="b">Two</void-tabs-trigger></void-tabs-list><void-tabs-content value="a">1</void-tabs-content><void-tabs-content value="b">2</void-tabs-content></void-tabs>
+    <void-list aria-label="People"><void-list-item id="st-item" interactive>Ada</void-list-item></void-list>
+    <void-table aria-label="Orders"><table><thead><tr><th>Order</th><th>Total</th></tr></thead><tbody><tr id="st-row"><td>1</td><td>20</td></tr></tbody></table></void-table>
+    <void-table sticky-column aria-label="Wide"><table><thead><tr><th>Order</th><th>Total</th></tr></thead><tbody><tr id="st-row-sticky"><td>1</td><td>20</td></tr></tbody></table></void-table>
+    <void-nav-links aria-label="Sections"><a id="st-link" href="#a">Overview</a><a href="#b">Settings</a></void-nav-links>
+    <void-nav-links orientation="vertical" aria-label="Pages"><a id="st-link-vertical" href="#c">Overview</a><a href="#d">Settings</a></void-nav-links>
+    <void-nav-menu aria-label="Main"><void-nav-menu-item id="st-menu"><void-nav-menu-trigger><a href="#e">Home</a></void-nav-menu-trigger></void-nav-menu-item></void-nav-menu>
+    <void-nav-menu orientation="vertical" aria-label="Side"><void-nav-menu-item id="st-menu-vertical"><void-nav-menu-trigger><a href="#f">Home</a></void-nav-menu-trigger></void-nav-menu-item></void-nav-menu>
+    <void-pagination id="st-pages" total="3" value="1"></void-pagination>
+    <void-pagination id="st-page-links" total="3" value="1" href-template="#p{page}"></void-pagination>
+    <void-stepper id="st-steps" steps="Cart,Pay,Done" value="0"></void-stepper>
+    <void-carousel id="st-slides" aria-label="Slides"><void-carousel-content><void-carousel-item>1</void-carousel-item><void-carousel-item>2</void-carousel-item></void-carousel-content><void-carousel-indicators></void-carousel-indicators></void-carousel>
+    <void-calendar id="st-cal" value="2026-11-10"></void-calendar>
+    <void-calendar id="st-cal-months" value="2026-11-10"></void-calendar>
+    <void-calendar id="st-cal-years" value="2026-11-10"></void-calendar>
+    <void-emoji-picker id="st-emoji"></void-emoji-picker>
+    <void-combobox id="st-combo" aria-label="Fruit"><void-combobox-content><void-option value="a">Apple</void-option><void-option value="b">Banana</void-option></void-combobox-content></void-combobox>
+    <void-multiselect id="st-multi" aria-label="Labels"><void-multiselect-content><void-option value="a">Bug</void-option><void-option value="b">Docs</void-option></void-multiselect-content></void-multiselect>`;
+  // The current breadcrumb is not here: it is the last one and not a link, and has no mark of its own in any mode.
+  const STATES: StateCase[] = [
+    // Drawn at half opacity: WCAG asks no contrast of an unavailable control, but its state still shows.
+    flag('disabled toggle', '#st-toggle-off', 'pressed', '#st-toggle-off', 1.5),
+    flag('disabled reaction', '#st-reaction-off', 'pressed', '#st-reaction-off', 1.5),
+    flag('checked checkbox', '#st-check', 'checked', '#st-check .void-checkbox-box'),
+    flag('mixed checkbox', '#st-mixed', 'indeterminate', '#st-mixed .void-checkbox-box'),
+    flag('switch', '#st-switch', 'checked', '#st-switch .void-switch-track'),
+    pick('radio', '#st-radio', 'value', 'a', 'b', '#st-radio void-radio[value="b"] .void-radio-circle'),
+    flag('toggle', '#st-toggle', 'pressed'),
+    flag('filled toggle', '#st-toggle-filled', 'pressed'),
+    pick('toggle in a group', '#st-group', 'value', 'a', 'b', '#st-group void-toggle[value="b"]'),
+    flag('reaction', '#st-reaction', 'pressed'),
+    flag('filled reaction', '#st-reaction-filled', 'pressed'),
+    pick('segment', '#st-seg', 'value', 'a', 'b', '#st-seg [value="b"]'),
+    pick('segment of an unavailable control', '#st-seg-off', 'value', 'a', 'b', '#st-seg-off [value="b"]'),
+    pick('tab', '#st-tabs', 'value', 'a', 'b', '#st-tabs void-tabs-trigger[value="b"]'),
+    flag('list item', '#st-item', 'selected'),
+    flag('table row', '#st-row', 'aria-selected'),
+    flag('table row with a sticky column', '#st-row-sticky', 'aria-selected'),
+    current('nav link', '#st-link'),
+    current('vertical nav link', '#st-link-vertical'),
+    flag('nav menu item', '#st-menu', 'current', '#st-menu a'),
+    flag('vertical nav menu item', '#st-menu-vertical', 'current', '#st-menu-vertical a'),
+    pick('current page', '#st-pages', 'value', '1', '3', '#st-pages .void-pagination-btn:text-is("3")'),
+    pick('current page link', '#st-page-links', 'value', '1', '3', '#st-page-links .void-pagination-btn:text-is("3")'),
+    pick('current step', '#st-steps', 'value', '0', '1', '#st-steps .void-stepper-step:nth-of-type(3) .void-stepper-circle'),
+    pick('completed step', '#st-steps', 'value', '1', '2', '#st-steps .void-stepper-step:nth-of-type(3) .void-stepper-circle'),
+    pick('carousel dot', '#st-slides', 'index', '0', '1', '#st-slides void-carousel-indicators > button:nth-child(2)'),
+    pick('calendar day', '#st-cal', 'value', '2026-11-10', '2026-11-12', '#st-cal .void-calendar-day:not(.outside):text-is("12")'),
+    ['today', '#st-cal .void-calendar-day:not(.outside):text-is("18")', today('2026-11-17'), today('2026-11-18')],
+    ['current month', '#st-cal-months .void-calendar-month:nth-child(11)', today('2025-11-18'), today('2026-11-18')],
+    ['current year', '#st-cal-years .void-calendar-year:text-is("2026")', today('2025-11-18'), today('2026-11-18')],
+    ['emoji tab', '#st-emoji .void-emoji-picker-tab:nth-child(3)',
+      click('#st-emoji .void-emoji-picker-tab:nth-child(2)'), click('#st-emoji .void-emoji-picker-tab:nth-child(3)')],
+    ['highlighted multiselect option', '#st-multi void-option[value="a"]', press('#st-multi .void-multiselect-trigger', 'ArrowDown', 'End'), press('#st-multi .void-multiselect-trigger', 'Home')],
+    flag('chosen multiselect option', '#st-multi void-option[value="a"]', 'selected'),
+    ['highlighted combobox option', '#st-combo void-option[value="b"]', press('#st-combo input', 'Escape', 'ArrowDown'), press('#st-combo input', 'ArrowDown')],
+    pick('chosen combobox option', '#st-combo', 'value', 'a', 'b', '#st-combo void-option[value="b"]'),
   ];
 
   for (const colorScheme of ['light', 'dark'] as const) {
@@ -602,6 +696,96 @@ test.describe('forced colours', () => {
           // At least the perimeter of the part, one pixel thick.
           const perimeter = Math.floor(2 * (box.width + box.height));
           if (ring < perimeter) problems.push(`${name}: ${ring} pixels of focus ring, the perimeter is ${perimeter}`);
+        }
+        expect(problems).toEqual([]);
+      });
+
+      test('a pressed reaction or toggle is marked, and shows the focus ring beside the mark', async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'forced-colors emulation is Chromium-only in Playwright');
+        await load(page, '/blank?theme=none');
+        const looks = ['', 'variant="filled"', 'size="sm"', 'size="lg"', 'color="success"', 'variant="filled" color="error"'];
+        const group = (attrs: string, variant = '') => `<void-toggle-group aria-label="Style" ${attrs}><void-toggle value="a" ${variant} data-part>Bold</void-toggle><void-toggle value="b" ${variant}>Italic</void-toggle></void-toggle-group>`;
+        // [name, markup]: the part under test carries data-part.
+        const cases: [string, string][] = [
+          ...looks.map((a): [string, string] => [`reaction ${a}`, `<void-reaction ${a} value="+1" count="3" data-part>+1</void-reaction>`]),
+          ...looks.map((a): [string, string] => [`toggle ${a}`, `<void-toggle ${a} data-part>Bold</void-toggle>`]),
+          ['toggle in a group', group('')],
+          ['filled toggle in a group', group('', 'variant="filled"')],
+          ['toggle in a small group', group('multiple size="sm" color="info"')],
+          ['toggle in a vertical group', group('orientation="vertical"')],
+        ];
+        await page.evaluate((all) => {
+          document.getElementById('root')!.innerHTML = all.map((html) => `<p>${html}</p>`).join('');
+        }, cases.map(([, html]) => html));
+        await settle(page);
+        // Keyboard modality, so that focus() gives :focus-visible.
+        await page.keyboard.press('Tab');
+        const problems: string[] = [];
+        for (const [i, [name]] of cases.entries()) {
+          const part = page.locator('[data-part]').nth(i);
+          await part.scrollIntoViewIfNeeded();
+          const box = (await part.boundingBox())!;
+          // The focus ring is drawn outside the part: offset plus width is 4px.
+          const clip = { x: box.x - 6, y: box.y - 6, width: box.width + 12, height: box.height + 12 };
+          // The same element in each state, so nothing but the state can differ.
+          const show = async (pressed: boolean, focused: boolean) => {
+            await part.evaluate((e, [on, focus]) => {
+              e.toggleAttribute('pressed', on);
+              if (focus) (e as HTMLElement).focus({ preventScroll: true });
+              else (e as HTMLElement).blur();
+            }, [pressed, focused]);
+            await settle(page);
+            await expect(part).toHaveAttribute('aria-pressed', String(pressed));
+            const layout = await part.evaluate((e) => {
+              const range = document.createRange();
+              range.selectNodeContents(e);
+              const [text, host] = [range.getBoundingClientRect(), e.getBoundingClientRect()];
+              return [text.left, text.top, host.width, host.height].map((v) => Math.round(v * 10) / 10).join();
+            });
+            return { shot: await page.screenshot({ clip, animations: 'disabled' }), layout };
+          };
+          const off = await show(false, false);
+          const on = await show(true, false);
+          const offFocused = await show(false, true);
+          const onFocused = await show(true, true);
+          // The mark is at least as long as the part is wide, and the ring as its perimeter, one pixel thick.
+          const width = Math.floor(box.width);
+          const perimeter = Math.floor(2 * (box.width + box.height));
+          const atLeast = (what: string, n: number, min: number) => { if (n < min) problems.push(`${name}: ${n} pixels of ${what}, expected ${min}`); };
+          atLeast('mark', await changed(page, off.shot, on.shot), width);
+          atLeast('mark while focused', await changed(page, offFocused.shot, onFocused.shot), width);
+          atLeast('focus ring while pressed', await changed(page, on.shot, onFocused.shot), perimeter);
+          atLeast('difference between pressed and focused', await changed(page, on.shot, offFocused.shot), perimeter);
+          if (on.layout !== off.layout) problems.push(`${name}: pressing moves the label (${off.layout} to ${on.layout})`);
+        }
+        expect(problems).toEqual([]);
+      });
+
+      test('the same element looks different with its state on', async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'forced-colors emulation is Chromium-only in Playwright');
+        await load(page, '/blank?theme=none');
+        await page.evaluate((html) => { document.getElementById('root')!.innerHTML = html; }, STATES_MARKUP);
+        await settle(page);
+        // The title of the days opens the months, and theirs the years.
+        for (const id of ['#st-cal-months', '#st-cal-years', '#st-cal-years']) {
+          await click(`${id} .void-calendar-title`)(page);
+          await settle(page);
+        }
+        const problems: string[] = [];
+        for (const [name, selector, off, on, contrast] of STATES) {
+          const part = page.locator(selector);
+          await off(page);
+          await settle(page);
+          await expect(part, name).toHaveCount(1);
+          await part.scrollIntoViewIfNeeded();
+          const clip = (await part.boundingBox())!;
+          const before = await page.screenshot({ clip, animations: 'disabled' });
+          await on(page);
+          await settle(page);
+          const mark = await changed(page, before, await page.screenshot({ clip, animations: 'disabled' }), contrast);
+          // At least a line, one pixel thick, along the shorter side of the part.
+          const side = Math.floor(Math.min(clip.width, clip.height));
+          if (mark < side) problems.push(`${name}: ${mark} pixels differ, expected ${side}`);
         }
         expect(problems).toEqual([]);
       });
