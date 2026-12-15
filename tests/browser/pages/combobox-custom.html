@@ -1,0 +1,38 @@
+<main style="max-width: 24rem; padding: 1rem; display: grid; gap: 1rem">
+  <form id="f" action="/echo" method="get">
+    <void-field label="Model">
+      <void-combobox id="model" name="model" allow-custom value="initial-model" placeholder="Model ID">
+        <void-combobox-content>
+          <void-option value="large-2">Large 2</void-option>
+          <void-option value="small-2">Small 2</void-option>
+        </void-combobox-content>
+      </void-combobox>
+    </void-field>
+    <void-field label="Country">
+      <void-combobox id="strict" name="country" placeholder="Search countries">
+        <void-combobox-content>
+          <void-option value="de">Germany</void-option>
+          <void-option value="fr">France</void-option>
+        </void-combobox-content>
+      </void-combobox>
+    </void-field>
+    <void-input id="after" name="after" aria-label="After"></void-input>
+    <void-button id="b-submit" type="submit" variant="filled">Save</void-button>
+    <void-button id="b-reset" type="reset">Reset</void-button>
+  </form>
+</main>
+<script>
+  window.submits = [];
+  window.changes = [];
+  window.inputs = [];
+  const f = document.getElementById('f');
+  f.addEventListener('submit', (e) => {
+    e.preventDefault();
+    window.submits.push(Object.fromEntries(new FormData(f)));
+  });
+  for (const id of ['model', 'strict']) {
+    const el = document.getElementById(id);
+    el.addEventListener('void-change', (e) => window.changes.push([id, e.detail.value]));
+    el.addEventListener('void-input', (e) => window.inputs.push([id, e.detail.value]));
+  }
+</script>

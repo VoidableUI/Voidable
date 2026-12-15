@@ -356,4 +356,161 @@ describe('VoidCombobox', () => {
       expect(input.getAttribute('aria-invalid')).toBe('true');
     });
   });
+
+  describe('allow-custom (free-text values)', () => {
+    let el: VoidCombobox;
+    let input: HTMLInputElement;
+    const changes: string[] = [];
+    const inputs: string[] = [];
+
+    async function make(attrs = 'allow-custom'): Promise<void> {
+      document.body.innerHTML = `<form><void-combobox name="model" ${attrs}><void-combobox-content>
+        <void-option value="m-large">Large model</void-option>
+        <void-option value="m-small">Small model</void-option>
+      </void-combobox-content></void-combobox></form>`;
+      el = document.querySelector('void-combobox') as VoidCombobox;
+      await el.updateComplete;
+      await el.updateComplete;
+      input = el.querySelector('input[role=combobox]') as HTMLInputElement;
+      changes.length = 0;
+      inputs.length = 0;
+      el.addEventListener('void-change', (e) => changes.push((e as CustomEvent).detail.value));
+      el.addEventListener('void-input', (e) => inputs.push((e as CustomEvent).detail.value));
+    }
+
+    async function type(text: string): Promise<void> {
+      input.dispatchEvent(new FocusEvent('focus'));
+      await el.updateComplete;
+      input.value = text;
+      input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+      await el.updateComplete;
+    }
+
+    function key(k: string): KeyboardEvent {
+      const e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true });
+      input.dispatchEvent(e);
+      return e;
+    }
+
+    afterEach(() => {
+      document.body.innerHTML = '';
+    });
+
+    it('defaults to off and reflects as allow-custom', async () => {
+      await make('');
+      expect(el.allowCustom).toBe(false);
+      el.allowCustom = true;
+      await el.updateComplete;
+      expect(el.hasAttribute('allow-custom')).toBe(true);
+    });
+
+    it('commits typed text on Enter, fires void-input per edit and void-change once, and lets the form see it', async () => {
+      await make();
+      await type('my-own-model');
+      expect(inputs).toEqual(['my-own-model']);
+      const e = key('Enter');
+      // The key goes on to the form (implicit submission), which already sees the value.
+      expect(e.defaultPrevented).toBe(false);
+      expect(el.value).toBe('my-own-model');
+      expect(changes).toEqual(['my-own-model']);
+      await el.updateComplete;
+      expect(el.getAttribute('value')).toBe('my-own-model');
+      expect(el.open).toBe(false);
+      expect(input.value).toBe('my-own-model');
+      // No option is selected for a value none of them has.
+      expect(el.querySelectorAll('void-option[aria-selected]')).toHaveLength(0);
+    });
+
+    it('commits typed text on blur, synchronously', async () => {
+      await make();
+      await type('other');
+      input.dispatchEvent(new FocusEvent('blur'));
+      expect(el.value).toBe('other');
+      expect(changes).toEqual(['other']);
+    });
+
+    it('chooses the option whose label is the typed text', async () => {
+      await make();
+      await type('small MODEL');
+      key('Enter');
+      expect(el.value).toBe('m-small');
+      await el.updateComplete;
+      expect(input.value).toBe('Small model');
+      expect(el.querySelector('void-option[value="m-small"]')!.getAttribute('aria-selected')).toBe('true');
+    });
+
+    it('a highlighted option still wins over the typed text', async () => {
+      await make();
+      await type('model');
+      key('ArrowDown');
+      await el.updateComplete;
+      key('Enter');
+      expect(el.value).toBe('m-large');
+    });
+
+    it('opens with the current text in the field and every option shown', async () => {
+      await make('allow-custom value="custom-x"');
+      expect(input.value).toBe('custom-x');
+      input.dispatchEvent(new FocusEvent('focus'));
+      await el.updateComplete;
+      await el.updateComplete;
+      expect(input.value).toBe('custom-x');
+      expect(el.querySelectorAll('void-option[hidden]')).toHaveLength(0);
+      // Blur without an edit changes nothing.
+      input.dispatchEvent(new FocusEvent('blur'));
+      expect(changes).toEqual([]);
+      expect(el.value).toBe('custom-x');
+    });
+
+    it('Escape puts the committed value back', async () => {
+      await make('allow-custom value="keep"');
+      await type('discard');
+      key('Escape');
+      await el.updateComplete;
+      expect(el.value).toBe('keep');
+      expect(input.value).toBe('keep');
+      expect(changes).toEqual([]);
+    });
+
+    it('shows no list while nothing matches', async () => {
+      await make();
+      await type('zzz');
+      expect(input.getAttribute('aria-expanded')).toBe('false');
+      expect(input.hasAttribute('aria-controls')).toBe(false);
+      await type('large');
+      expect(input.getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('form reset restores an initial free-text value', async () => {
+      await make('allow-custom value="initial-id"');
+      await type('changed');
+      key('Enter');
+      expect(el.value).toBe('changed');
+      el.formResetCallback();
+      await el.updateComplete;
+      expect(el.value).toBe('initial-id');
+      expect(input.value).toBe('initial-id');
+    });
+
+    it('keeps a committed free-text value across a morph from the server', async () => {
+      await make('allow-custom value="server"');
+      await type('typed-by-user');
+      key('Enter');
+      await el.updateComplete;
+      const incoming = el.cloneNode(false) as Element;
+      incoming.setAttribute('value', 'server');
+      el.voidBeforeMorph(incoming);
+      expect(incoming.getAttribute('value')).toBe('typed-by-user');
+    });
+
+    it('without allow-custom, typed text is never the value and no void-input fires', async () => {
+      await make('');
+      await type('nothing-like-it');
+      key('Enter');
+      input.dispatchEvent(new FocusEvent('blur'));
+      expect(el.value).toBe('');
+      expect(changes).toEqual([]);
+      expect(inputs).toEqual([]);
+    });
+  });
 });

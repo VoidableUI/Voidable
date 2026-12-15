@@ -84,7 +84,17 @@ export const requiredChildren = {
  * @type {Record<string, Record<string, string>>}
  */
 export const attributeHints = {
-  'void-input': { label: 'wrap the control in <void-field label="...">' },
+  'void-input': {
+    label: 'wrap the control in <void-field label="...">',
+    list: 'for suggestions the user may also type past, use <void-combobox allow-custom> with <void-option>s',
+  },
+  'void-combobox': {
+    custom: 'write allow-custom (typed text that matches no option becomes the value)',
+    creatable: 'write allow-custom (typed text that matches no option becomes the value)',
+    freetext: 'write allow-custom (typed text that matches no option becomes the value)',
+    'free-text': 'write allow-custom (typed text that matches no option becomes the value)',
+    'allow-create': 'write allow-custom (typed text that matches no option becomes the value)',
+  },
   'void-textarea': { label: 'wrap the control in <void-field label="...">' },
   'void-compose-input': { label: 'wrap the control in <void-field label="...">' },
   'void-select': {

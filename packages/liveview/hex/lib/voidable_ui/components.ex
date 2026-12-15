@@ -1282,11 +1282,12 @@ defmodule VoidableUI.Components do
   # Combobox (interactive — void-change)
   # ---------------------------------------------------------------------------
 
-  @doc "Renders a `<void-combobox>` searchable dropdown: a `<void-combobox-content>` child holds the `<.option>`s."
+  @doc "Renders a `<void-combobox>` searchable dropdown: a `<void-combobox-content>` child holds the `<.option>`s. With `allow_custom`, typed text that matches no option is the value."
   attr :id, :string, default: nil
   attr :value, :string, default: nil
   attr :placeholder, :string, default: nil
   attr :disabled, :boolean, default: false
+  attr :allow_custom, :boolean, default: false, doc: "Accept typed text that matches no option as the value (`void-input` per keystroke, `void-change` on commit)."
   attr :size, :string, default: nil
   attr :error, :string, default: nil
   attr :name, :string, default: nil
@@ -1301,11 +1302,12 @@ defmodule VoidableUI.Components do
       value={@value}
       placeholder={@placeholder}
       disabled={@disabled}
+      allow-custom={@allow_custom}
       size={@size}
       error={@error}
       name={@name}
       phx-hook={void_hook(@events)}
-      data-void-events={void_events(@events, "void-change")}
+      data-void-events={void_events(@events, if(@allow_custom, do: "void-input,void-change", else: "void-change"))}
       {@rest}
     >
       {render_slot(@inner_block)}
