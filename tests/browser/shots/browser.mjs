@@ -5,6 +5,9 @@
 import { chromium } from '@playwright/test';
 import { HEIGHTS } from './lib.mjs';
 
+/** How often one image is taken before the last take is kept as it is (see `takeShot`). */
+export const MAX_TAKES = 4;
+
 export const FIXED_TIME = '2026-01-15T12:00:00Z';
 
 // Partial raster repaints only the invalidated part of a tile over its old pixels, so the antialiasing of a
@@ -30,3 +33,18 @@ export async function newContext(browser, { width, scheme }) {
   return context;
 }
 
+/**
+ * Photographs the whole page into `path`. False when the photograph cannot be trusted and the page must be
+ * loaded again: for a page taller than the viewport, Chromium now and then (5 of 300 photographs of one tooltip page) lays the page
+ * out in a 1x1 viewport and back while it photographs. An anchored overlay flips to fit in there and keeps the
+ * side it flipped to, so a tooltip is drawn on the other side of its trigger. Sizing the viewport to the page
+ * instead would avoid it, but moves what is placed by the viewport (dialogs, toasts, `vh` heights).
+ */
+export async function takeShot(page, path) {
+  await page.evaluate(() => {
+    window.__collapsed = false;
+    window.addEventListener('resize', () => (window.__collapsed ||= window.innerWidth <= 1));
+  });
+  await page.screenshot({ path, fullPage: true, animations: 'disabled', caret: 'hide', scale: 'css' });
+  return page.evaluate(() => !window.__collapsed);
+}

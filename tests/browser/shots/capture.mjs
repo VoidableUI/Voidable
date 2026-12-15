@@ -24,7 +24,7 @@
 //   animations and transitions finished (0s), reduced motion, caret hidden,
 //   scrollbars hidden; fonts bundled and awaited (document.fonts.ready);
 //   fixed clock (2026-01-15T12:00:00Z), en-US, UTC; fixed data (it is in the HTML).
-import { launch, newContext } from './browser.mjs';
+import { MAX_TAKES, launch, newContext, takeShot } from './browser.mjs';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { SCHEMES, TOOLING_ROOT, WIDTHS, pageDocument, serveReference } from './lib.mjs';
@@ -115,7 +115,7 @@ async function settle(page) {
   });
 }
 
-export async function photograph(browser, base, job, outFile) {
+export async function photograph(browser, base, job, outFile, take = 1) {
   const { page: def, look, scheme, width } = job;
   const context = await newContext(browser, { width, scheme });
   const page = await context.newPage();
@@ -133,7 +133,7 @@ export async function photograph(browser, base, job, outFile) {
     // Fonts may be requested late by what setup opened.
     await page.evaluate(() => document.fonts.ready);
     mkdirSync(join(outFile, '..'), { recursive: true });
-    await page.screenshot({ path: outFile, fullPage: true, animations: 'disabled', caret: 'hide', scale: 'css' });
+    if (!(await takeShot(page, outFile)) && take < MAX_TAKES) return await photograph(browser, base, job, outFile, take + 1);
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
     return { errors, height };
   } finally {

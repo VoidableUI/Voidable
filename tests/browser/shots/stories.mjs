@@ -14,7 +14,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 import { HEIGHTS, SCHEMES, TOOLING_ROOT, WIDTHS } from './lib.mjs';
-import { newContext } from './browser.mjs';
+import { MAX_TAKES, newContext, takeShot } from './browser.mjs';
 import { safeName } from './names.mjs';
 
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.map': 'application/json' };
@@ -85,7 +85,8 @@ export async function photographStories(browser, root, outDir, { look = 'void', 
   };
   const worker = async () => {
     while (next < queue.length) {
-      const { s, scheme, width, round } = queue[next++];
+      const item = queue[next++];
+      const { s, scheme, width, round, take = 1 } = item;
       const rel = `${round ? `${round}/` : ''}stories/${safeName(s.id)}/${look}.${scheme}.${width}.png`;
       let page;
       try {
@@ -105,7 +106,10 @@ export async function photographStories(browser, root, outDir, { look = 'void', 
           await document.fonts.ready;
           if (window.__settle) await window.__settle(document);
         });
-        await page.screenshot({ path: join(outDir, rel), fullPage: true, animations: 'disabled', caret: 'hide', scale: 'css' });
+        if (!(await takeShot(page, join(outDir, rel))) && take < MAX_TAKES) {
+          queue.push({ ...item, take: take + 1 });
+          continue;
+        }
         const height = await page.evaluate(() => document.documentElement.scrollHeight);
         shots.push({ page: `story:${s.id}`, look, scheme, width, file: rel, height, group: 'stories', title: s.title ? `${s.title} / ${s.name}` : s.id });
       } catch (err) {
