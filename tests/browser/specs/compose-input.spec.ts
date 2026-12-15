@@ -606,3 +606,39 @@ test('bottom-docked inline composer opens suggestions upward and stays flush abo
   expect(box1.y + box1.height).toBeLessThanOrEqual(rect1.top + 2);
   expect(rect1.top - (box1.y + box1.height)).toBeLessThanOrEqual(24);
 });
+
+test('open suggestions follow the caret when a webfont arrives after they opened', async ({ page }) => {
+  // Held back until the list is open, as on a slow connection.
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/late-face.woff2', async (route) => {
+    await held;
+    await route.fulfill({ contentType: 'font/woff2', path: require.resolve('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') });
+  });
+  await mount(page, `
+    <style>
+      @font-face { font-family: 'Late Face'; src: url('/late-face.woff2') format('woff2'); font-display: swap; }
+      #late .void-compose-input-textarea { font-family: 'Late Face', monospace; }
+    </style>
+    <void-compose-input id="late" aria-label="Message" value="Will it fill the list? @a" open>
+      <void-compose-input-actions>
+        <void-button variant="filled" size="sm" type="submit">Send</void-button>
+      </void-compose-input-actions>
+      <void-compose-input-suggestions>
+        <void-option value="ada">Ada</void-option>
+      </void-compose-input-suggestions>
+    </void-compose-input>
+  `);
+
+  const suggestions = page.locator('#late void-compose-input-suggestions');
+  await expect(suggestions).toBeVisible();
+  const caretX = () => page.evaluate(() => (document.getElementById('late') as any).getCaretRect().left as number);
+  const offset = async () => Math.abs((await suggestions.boundingBox())!.x - (await caretX()));
+  const before = await caretX();
+  expect(await offset()).toBeLessThanOrEqual(1);
+
+  release();
+  // The narrower face moves the caret; the list keeps its size, so only the font tells it to move.
+  await expect.poll(caretX).toBeLessThan(before - 20);
+  await expect.poll(offset).toBeLessThanOrEqual(1);
+});

@@ -295,7 +295,7 @@ class OverlayRegistry {
     if (saved?.gutter) style.setProperty('scrollbar-gutter', saved.gutter, saved.gutterPriority);
   }
 
-  /** Keeps a JavaScript-positioned overlay placed while the page scrolls or resizes. */
+  /** Keeps a JavaScript-positioned overlay placed while the page scrolls or resizes, or a webfont arrives. */
   position(c: OverlayController): void {
     this._positioned.add(c);
     const win = this._doc.defaultView;
@@ -326,6 +326,14 @@ class OverlayRegistry {
     });
   };
 
+  /**
+   * A font swap moves the text an overlay is anchored to (a caret) without resizing anything observed.
+   * `ready`, not the `loadingdone` event: WebKit does not fire it for `@font-face` fonts.
+   */
+  private _awaitFonts = (): void => {
+    void this._doc.fonts?.ready?.then(this._schedule);
+  };
+
   private _listen(): void {
     if (this._listening) return;
     this._listening = true;
@@ -335,6 +343,9 @@ class OverlayRegistry {
     doc.addEventListener('focusin', this._onFocusin);
     doc.addEventListener('scroll', this._schedule, { capture: true, passive: true });
     doc.defaultView?.addEventListener('resize', this._schedule);
+    // Fonts already on their way, and those first asked for while the overlay is open.
+    this._awaitFonts();
+    doc.fonts?.addEventListener?.('loading', this._awaitFonts);
   }
 
   private _unlisten(): void {
@@ -346,6 +357,7 @@ class OverlayRegistry {
     doc.removeEventListener('focusin', this._onFocusin);
     doc.removeEventListener('scroll', this._schedule, { capture: true });
     doc.defaultView?.removeEventListener('resize', this._schedule);
+    doc.fonts?.removeEventListener?.('loading', this._awaitFonts);
     if (this._frame) doc.defaultView?.cancelAnimationFrame(this._frame);
     this._frame = 0;
     this._resize?.disconnect();
