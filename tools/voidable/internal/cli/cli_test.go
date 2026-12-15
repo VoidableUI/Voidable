@@ -120,10 +120,10 @@ func TestCheckFixtures(t *testing.T) {
 			`parts.html:26:1: [missing-part] <void-diff> has no <void-diff-hunk>`,
 			`parts.html:26:12: [invalid-parent] <void-diff-line> is not valid inside <void-diff>; it belongs in <void-diff-hunk>`,
 			`parts.html:26:28: [invalid-value] kind="added" is not valid on <void-diff-line>; allowed: add|del|context`,
-			`parts.html:27:36: [unknown-child] <void-combobox-content> has a native <optgroup> inside, which it does not read; write <void-option-group><void-option-group-label>`,
+			`parts.html:27:35: [unknown-child] <void-combobox-content> has a native <optgroup> inside, which it does not read; write <void-option-group><void-option-group-label>`,
 			`parts.html:28:84: [unknown-attribute] unknown attribute label on <void-option-group>; write the heading as <void-option-group-label>`,
 			`parts.html:28:65: [missing-name] <void-option-group> has no accessible name`,
-			`parts.html:29:138: [invalid-parent] <void-option-group> is not valid inside <void-option-group>; it belongs in <void-combobox-content>, <void-multiselect-content>`,
+			`parts.html:29:136: [invalid-parent] <void-option-group> is not valid inside <void-option-group>; it belongs in <void-combobox-content>, <void-multiselect-content>`,
 		}, nil},
 	}
 	for _, tt := range tests {
@@ -237,7 +237,7 @@ func TestRefAndGen(t *testing.T) {
 		{[]string{"ref", "void-button", "--format", "json"}, []string{`"tag": "void-button"`, `"values": [`}},
 		{[]string{"ref", "void-tabs"}, []string{"keys (rebind or switch off", "next: Right Arrow (Left Arrow in right-to-left text)"}},
 		{[]string{"ref", "void-dialog", "--format", "markdown"}, []string{"| Action | Default keys | What it does |", "| `close` (essential) | Escape |"}},
-		{[]string{"ref", "--size"}, []string{"text     index", "189 elements"}},
+		{[]string{"ref", "--size"}, []string{"text     index", "191 elements"}},
 		{[]string{"gen", "snippet", "void-dialog", "--lang", "jsx"}, []string{`<void-dialog size="sm" onvoid-close=`, `<void-dialog-title>Delete project</void-dialog-title>`, `<void-button color="error" variant="filled">Delete</void-button>`}},
 		{[]string{"gen", "snippet", "void-dropdown-menu", "--lang", "erb"}, []string{`data-action="void-select->my-controller#handle"`}},
 		{[]string{"gen", "heex"}, []string{"defmodule VoidableUI.Components do", "def status_dot(assigns) do"}},
