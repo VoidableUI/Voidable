@@ -552,7 +552,7 @@ test.describe('forced colours', () => {
   type StateCase = [string, string, Act, Act, number?];
   const put = (host: string, name: string, value: string | null): Act => (page) =>
     page.locator(host).evaluate((e, [n, v]) => (v === null ? e.removeAttribute(n!) : e.setAttribute(n!, v)), [name, value] as const);
-  const flag = (name: string, host: string, attr: string, shown = host): StateCase => [name, shown, put(host, attr, null), put(host, attr, attr.startsWith('aria-') ? 'true' : '')];
+  const flag = (name: string, host: string, attr: string, shown = host, contrast?: number): StateCase => [name, shown, put(host, attr, null), put(host, attr, attr.startsWith('aria-') ? 'true' : ''), contrast];
   const pick = (name: string, host: string, attr: string, off: string, on: string, shown: string): StateCase => [name, shown, put(host, attr, off), put(host, attr, on)];
   const current = (name: string, host: string): StateCase => [name, host, put(host, 'aria-current', null), put(host, 'aria-current', 'page')];
   // The date the calendars take for today.
@@ -594,8 +594,8 @@ test.describe('forced colours', () => {
   // The current breadcrumb is not here: it is the last one and not a link, and has no mark of its own in any mode.
   const STATES: StateCase[] = [
     // Drawn at half opacity: WCAG asks no contrast of an unavailable control, but its state still shows.
-    [...flag('disabled toggle', '#st-toggle-off', 'pressed').slice(0, 4), 1.5] as StateCase,
-    [...flag('disabled reaction', '#st-reaction-off', 'pressed').slice(0, 4), 1.5] as StateCase,
+    flag('disabled toggle', '#st-toggle-off', 'pressed', '#st-toggle-off', 1.5),
+    flag('disabled reaction', '#st-reaction-off', 'pressed', '#st-reaction-off', 1.5),
     flag('checked checkbox', '#st-check', 'checked', '#st-check .void-checkbox-box'),
     flag('mixed checkbox', '#st-mixed', 'indeterminate', '#st-mixed .void-checkbox-box'),
     flag('switch', '#st-switch', 'checked', '#st-switch .void-switch-track'),
