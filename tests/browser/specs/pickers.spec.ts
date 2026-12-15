@@ -4,7 +4,7 @@
 // (a native <select>, the content part of options), they take the same space
 // before the upgrade as after it, and the upgrade moves none of their nodes.
 import { voidReady } from '@voidable/ui/testing';
-import { test, expect } from '../helpers/test';
+import { test, expect, styledBeforeScript } from '../helpers/test';
 
 const IDS = ['select', 'combobox', 'multiselect', 'after'];
 
@@ -16,9 +16,7 @@ test('the pickers do not shift the layout when their script arrives late', async
     await route.continue();
   });
   await page.goto('/pickers', { waitUntil: 'commit' });
-  // Poll on a timer, not on animation frames: WebKit paints no frame while the script is held, so a
-  // frame-polled wait that starts before the page is parsed never finishes.
-  await page.waitForFunction(() => document.readyState !== 'loading' && !!document.getElementById('after'), undefined, { polling: 50 });
+  await styledBeforeScript(page);
   const boxes = () =>
     page.evaluate((ids) => ids.map((id) => {
       const r = document.getElementById(id)!.getBoundingClientRect();
