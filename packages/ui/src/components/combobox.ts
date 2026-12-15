@@ -10,7 +10,7 @@ import { isFocusParked, ProjectionController } from '../projection.js';
 import { actionFor, edgeEnabled, stepEnabled } from '../keyboard.js';
 import { keysConverter, type KeyOverrides } from '../keys.js';
 import { comboboxKeys } from '../keymaps/pickers.js';
-import { optionLabel, VoidOption } from './option.js';
+import { optionLabel, revealOption, syncGroups, VoidOption } from './option.js';
 
 /**
  * Filterable dropdown for long option lists like country selectors, user assignment fields, and tag pickers.
@@ -18,7 +18,7 @@ import { optionLabel, VoidOption } from './option.js';
  * One part, `<void-combobox-content>`, holding the `<void-option>`s: it is the list (`role="listbox"`) shown in the
  * top layer under the field. The component renders the text field itself (after the content part) and never
  * moves, copies or wraps the options: each `<void-option>` is the `role="option"` the browser and assistive
- * technology see.
+ * technology see. Options may be grouped under headings with `<void-option-group>`.
  *
  * Follows the WAI-ARIA "editable combobox with list autocomplete" pattern (manual selection): the rendered input
  * carries `role="combobox"` and keeps DOM focus; the highlighted option is exposed with `aria-activedescendant`
@@ -96,7 +96,7 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
   protected readonly _projection = new ProjectionController(this, { placement: 'start' });
 
   protected readonly _parts = new PartsController(this, {
-    tags: ['void-combobox-content', 'void-option'],
+    tags: ['void-combobox-content', 'void-option', 'void-option-group'],
     onChange: () => {
       this._wire();
       // An option added, removed or renamed changes what the field shows.
@@ -205,7 +205,7 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
       this._wiring = false;
     }
     // Keep the highlighted option in view while arrowing through a long list.
-    if (this.open) this._active?.scrollIntoView?.({ block: 'nearest' });
+    if (this.open) revealOption(this._active);
   }
 
   /**
@@ -232,6 +232,7 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
       else if (opt === this._active) this._active = null;
       this._parts.set(opt, 'active', opt === this._active);
     }
+    syncGroups(this._parts, content);
     if (content) {
       this._parts.set(content, 'popover', 'manual');
       this._parts.set(content, 'role', 'listbox');
