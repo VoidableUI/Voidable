@@ -123,6 +123,33 @@
     forced-color-adjust: none;
   }
 
+  /* The focus ring is drawn inside the day (the days touch), where it would be
+     Highlight on Highlight: a HighlightText line inside it sets it off. */
+  .void-calendar-day.selected:focus-visible {
+    box-shadow: inset 0 0 0 calc(2 * var(--void-focus-ring-width)) HighlightText;
+  }
+
+  /* The current page is a link or a disabled button. The outline is the focus
+     ring, so the mark is a bar under the number, balanced by padding above it
+     so the number does not move. */
+  .void-pagination-btn[aria-current="page"] {
+    border-block-end: var(--void-space-1) solid Highlight;
+    padding-block-start: calc(var(--void-space-1) - var(--void-control-border-width));
+  }
+
+  /* The checkbox and the check of a chosen option are backgrounds, which forced
+     colours repaint to Canvas. They hold no text, so they opt out. */
+  void-multiselect-content > void-option[aria-selected="true"]::before {
+    background: Highlight;
+    border-color: Highlight;
+    forced-color-adjust: none;
+  }
+
+  void-multiselect-content > void-option[aria-selected="true"]::after {
+    background: HighlightText;
+    forced-color-adjust: none;
+  }
+
   void-splitter-separator:hover,
   void-splitter-separator[dragging],
   void-splitter-separator:focus-visible {
