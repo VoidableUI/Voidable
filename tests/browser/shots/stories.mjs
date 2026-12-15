@@ -58,14 +58,14 @@ const fontFor = (url) => {
  * A retake names its images in `only` (a set of "<story id>.<scheme>.<width>") and photographs them `rounds`
  * times, each round under outDir/<round>/.
  */
-export async function photographStories(browser, root, outDir, { look = 'void', jobs = 4, schemes = null, widths = null, only = null, rounds = 0 } = {}) {
+export async function photographStories(browser, root, outDir, { look = 'void', jobs = 4, schemes = null, widths = null, prefixes = [], only = null, rounds = 0 } = {}) {
   const sb = await serveStorybook(root);
   const harness = readFileSync(join(TOOLING_ROOT, 'tests/browser/src/harness.js'), 'utf8');
   const { DETERMINISM_CSS } = await import('./lib.mjs');
   const shots = [];
   const failures = [];
   const broken = [];
-  const all = sb.stories.flatMap((s) => SCHEMES.filter((x) => !schemes || schemes.has(x)).flatMap((scheme) => WIDTHS.filter((w) => !widths || widths.has(String(w))).map((width) => ({ s, scheme, width }))));
+  const all = sb.stories.filter((s) => !prefixes.length || prefixes.some((p) => s.id.startsWith(p))).flatMap((s) => SCHEMES.filter((x) => !schemes || schemes.has(x)).flatMap((scheme) => WIDTHS.filter((w) => !widths || widths.has(String(w))).map((width) => ({ s, scheme, width }))));
   const wanted = only ? all.filter(({ s, scheme, width }) => only.has(`${s.id}.${scheme}.${width}`)) : all;
   const queue = rounds ? Array.from({ length: rounds }, (_, i) => wanted.map((w) => ({ ...w, round: i + 1 }))).flat() : wanted;
   let next = 0;

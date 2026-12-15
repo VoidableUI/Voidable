@@ -2,7 +2,9 @@
 //
 // The pull request path of visual regression (the `visual` job of ci.yml).
 //
-//   BASE_SHA=<the commit the pull request is against> node shots/ci.mjs [--out DIR]
+//   BASE_SHA=<the commit the pull request is against> node shots/ci.mjs [--out DIR] [capture filters]
+//
+// Filters (those of capture.mjs, such as --story) narrow a local run; the job passes none.
 //
 // There are no stored baselines. The job photographs the base commit and the
 // head (this checkout) on the same machine, with the same browser, and
@@ -98,13 +100,15 @@ export function annotations(summary, verdict) {
 async function main() {
   const base = process.env.BASE_SHA;
   if (!base) throw new Error('BASE_SHA is required: the commit the pull request is against');
-  const out = process.argv.includes('--out') ? resolve(process.argv[process.argv.indexOf('--out') + 1]) : join(TOOLING_ROOT, 'tmp/shots/compare');
+  const filters = process.argv.slice(2);
+  const at = filters.indexOf('--out');
+  const out = at < 0 ? join(TOOLING_ROOT, 'tmp/shots/compare') : resolve(filters.splice(at, 2)[1]);
   const files = git('diff', '--name-only', base, 'HEAD').split('\n').filter(Boolean);
   const messages = git('log', '--format=%B', `${base}..HEAD`);
   const d = decide(files, messages);
   console.log(`${files.length} changed file(s); ${d.full ? 'full matrix' : 'smoke subset'}; a visual difference is ${d.expected || d.acknowledged ? `expected (${d.reason})` : 'not expected'}.`);
 
-  const summary = await compare([base, '--out', out, ...(d.full ? ['--stories'] : ['--smoke'])]);
+  const summary = await compare([base, '--out', out, ...(d.full ? ['--stories'] : ['--smoke']), ...filters]);
   const verdict = judge(summary, d);
   const lines = [
     '### Visual review',

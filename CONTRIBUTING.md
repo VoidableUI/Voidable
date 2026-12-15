@@ -79,7 +79,7 @@ mise run shots:check                          # check a gallery in Chromium: lay
 
 **Reviewing a design change.** Run `mise run shots:compare -- <base>` and look at the changed images at both widths, both schemes, the default theme and Loft, before opening the pull request. A pull request that changes the theme says what changed and links or attaches the gallery.
 
-**Stories.** `--stories` also photographs every Storybook story at the default theme (dark and light, both widths) for regression only; they stay out of the gallery's main view. A story that throws is reported instead of photographed (Storybook's error screen names a random port and hashed files, so it never repeats): the capture fails, and in a comparison a throwing story fails the head but is only noted for the base. It needs `mise run storybook_build`.
+**Stories.** `--stories` also photographs every Storybook story at the default theme (dark and light, both widths) for regression only (`--story charts-donut` takes only the stories whose id starts so, and no reference pages); they stay out of the gallery's main view. A story that throws is reported instead of photographed (Storybook's error screen names a random port and hashed files, so it never repeats): the capture fails, and in a comparison a throwing story fails the head but is only noted for the base. It needs `mise run storybook_build`.
 
 ## Tenets
 

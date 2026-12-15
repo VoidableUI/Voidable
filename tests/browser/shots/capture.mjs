@@ -14,6 +14,8 @@
 //   --gallery D  also build the review gallery in D (shots/gallery.mjs)
 //   --webp       store the gallery's images as lossless WebP (the docs site)
 //   --stories    also photograph the Storybook stories (see stories.mjs), at one look
+//   --story A,B  only the stories whose id starts with one of these (implies --stories, and no reference
+//                pages unless --page names some)
 //
 // Output: DIR/<page>/<look>.<scheme>.<width>.png and DIR/manifest.json.
 //
@@ -30,7 +32,7 @@ import { safeName } from './names.mjs';
 import { PAGES, SMOKE_LOOKS } from './pages.mjs';
 
 export function parseArgs(argv) {
-  const opts = { out: null, root: TOOLING_ROOT, page: [], theme: [], skin: [], look: [], scheme: [], width: [], jobs: 4, smoke: false, stories: false, webp: false, gallery: null };
+  const opts = { out: null, root: TOOLING_ROOT, page: [], theme: [], skin: [], look: [], story: [], scheme: [], width: [], jobs: 4, smoke: false, stories: false, webp: false, gallery: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--smoke' || a === '--stories' || a === '--webp') opts[a.slice(2)] = true;
@@ -43,6 +45,7 @@ export function parseArgs(argv) {
     } else throw new Error(`unexpected argument ${a}`);
   }
   if (!opts.out) throw new Error('--out DIR is required');
+  if (opts.story.length) opts.stories = true;
   opts.out = resolve(opts.out);
   opts.root = resolve(opts.root);
   if (opts.gallery) opts.gallery = resolve(opts.gallery);
@@ -53,7 +56,7 @@ const csv = (list) => (list.length ? new Set(list) : null);
 
 /** The jobs a set of options asks for, from what the checkout ships. */
 export function plan(opts, looks) {
-  const pages = csv(opts.page);
+  const pages = csv(opts.page) ?? (opts.story.length ? new Set() : null);
   const themes = csv(opts.theme);
   const skins = csv(opts.skin);
   const ids = csv(opts.look);
@@ -167,7 +170,7 @@ export async function capture(opts) {
   if (opts.stories) {
     const { buildStorybook, photographStories } = await import('./stories.mjs');
     buildStorybook(opts.root);
-    const r = await photographStories(browser, opts.root, opts.out, { jobs: opts.jobs, schemes: csv(opts.scheme), widths: csv(opts.width.map(String)) });
+    const r = await photographStories(browser, opts.root, opts.out, { jobs: opts.jobs, prefixes: opts.story, schemes: csv(opts.scheme), widths: csv(opts.width.map(String)) });
     shots.push(...r.shots);
     failures.push(...r.failures);
     broken = r.broken;
