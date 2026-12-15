@@ -59,7 +59,7 @@ test.describe('void-combobox allow-custom', () => {
     await settle(page);
     const s = await state(page);
     expect(s.changes).toEqual([['model', 'typed-then-saved']]);
-    expect(s.submits).toEqual([{ model: 'typed-then-saved', country: '', after: '' }]);
+    expect(s.submits).toEqual([{ model: 'typed-then-saved', country: '', cased: 'gpt-4', after: '' }]);
     await expect(input).toHaveValue('typed-then-saved');
     await expect(input).toHaveAttribute('aria-expanded', 'false');
   });
@@ -122,6 +122,68 @@ test.describe('void-combobox allow-custom', () => {
     await settle(page);
     expect(await value(page, 'model')).toBe('pressed-away');
     expect((await state(page)).changes).toEqual([['model', 'pressed-away']]);
+  });
+
+  test('text that differs from an option only by case is kept as typed, through blur, reopening and a morph', async ({ page }) => {
+    const input = page.locator('#cased input[role=combobox]');
+    const selected = page.locator('#cased void-option[aria-selected]');
+    // An initial value in another case selects nothing either.
+    await expect(input).toHaveValue('gpt-4');
+    await expect(selected).toHaveCount(0);
+
+    await input.click();
+    await input.fill('GPT-5');
+    await input.press('Enter');
+    await settle(page);
+    expect(await value(page, 'cased')).toBe('GPT-5');
+    await expect(selected).toHaveCount(1);
+
+    // The chosen option's case is corrected by typing; the list still filters ignoring case.
+    await input.fill('gpt-5');
+    await expect(page.locator('#cased').getByRole('option')).toHaveText(['GPT-5']);
+    await input.press('Tab');
+    await page.keyboard.press('Escape');
+    await settle(page);
+    expect(await value(page, 'cased')).toBe('gpt-5');
+    await expect(input).toHaveValue('gpt-5');
+    await expect(input).toHaveAttribute('aria-expanded', 'false');
+    await expect(selected).toHaveCount(0);
+
+    await input.click();
+    await expect(input).toHaveAttribute('aria-expanded', 'true');
+    await expect(input).toHaveValue('gpt-5');
+    await expect(selected).toHaveCount(0);
+    await input.press('Escape');
+
+    // A morph to the server's markup (the old value) keeps it.
+    const carried = await page.evaluate(() => {
+      const el = document.getElementById('cased') as any;
+      const incoming = el.cloneNode(true) as Element;
+      incoming.setAttribute('value', 'GPT-5');
+      el.voidBeforeMorph(incoming);
+      return incoming.getAttribute('value');
+    });
+    expect(carried).toBe('gpt-5');
+
+    expect((await state(page)).changes).toEqual([['cased', 'GPT-5'], ['cased', 'gpt-5']]);
+    await page.locator('#b-submit').click();
+    expect((await state(page)).submits.map((x: any) => x.cased)).toEqual(['gpt-5']);
+  });
+
+  test('reset restores an initial value that differs from an option only by case', async ({ page }) => {
+    const input = page.locator('#cased input[role=combobox]');
+    await input.click();
+    // The label in any case names the option when its value is another word.
+    await input.fill('germany');
+    await input.press('Enter');
+    await settle(page);
+    expect(await value(page, 'cased')).toBe('de');
+    await expect(input).toHaveValue('Germany');
+    await page.locator('#b-reset').click();
+    await settle(page);
+    expect(await value(page, 'cased')).toBe('gpt-4');
+    await expect(input).toHaveValue('gpt-4');
+    await expect(page.locator('#cased void-option[aria-selected]')).toHaveCount(0);
   });
 
   test('without allow-custom, typed text is never the value', async ({ page }) => {

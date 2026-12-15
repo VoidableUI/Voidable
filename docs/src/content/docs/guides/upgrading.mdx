@@ -282,6 +282,10 @@ Nothing breaks. Two new components and one CSS-only pattern are added:
 
 Nothing breaks. `<void-option-group>` with a `<void-option-group-label>` puts options of a `<void-combobox>` or `<void-multiselect>` under a heading (see [Groups of options](/guides/composition/#groups-of-options)). React has `OptionGroup` and `OptionGroupLabel`, HEEx `<.option_group>`. The development warnings and `voidable check` now report a native `<optgroup>` or `<option>` inside `<void-combobox-content>` or `<void-multiselect-content>`, which never did anything there.
 
+## Case of typed text in a combobox
+
+- **`void-combobox` with `allow-custom`.** Breaking: typed text that differs from an option only by case is now the value as typed. With an option `GPT-5`, typing `gpt-5` used to commit `GPT-5`; it now commits `gpt-5` and selects no option. Text that is exactly an option's label or value still chooses that option, and so does a label in another case when the option's value is another word (`germany` chooses Germany, `de`). Filtering the list still ignores case. If your values are not case-sensitive, normalise them where you read them. Nothing changes without `allow-custom`.
+
 ## Table sorting, filtering and selection (0.12)
 
 Nothing breaks. `void-table` gains `data-sort` on header cells, `sort`, `sort-direction`, `filter`, `filter-columns`, `selectable`, `value`, `manual`, `total-rows`, `all-selected` and `keys` on the host, the parts `<void-table-filter>`, `<void-table-empty>`, `<void-table-selection>` and `<void-table-select-all>`, and the events `void-sort`, `void-filter` and `void-change`. A table that uses none of them behaves, and costs, as before. Two things to know if you already did this by hand: a table with a `name` and `selectable` is now a form control (one entry per selected row), and `[hidden]` on a `<tr>` is respected in a stacked table. A table without `selectable` submits nothing and ignores `required`, though it is listed in `form.elements`. Select-all by keyboard is the `selectAll` key action, which has no default key: write `keys='{"selectAll":["Control+a","Meta+a"]}'` to turn it on. See [Table](/components/table/).

@@ -37,7 +37,7 @@
   "void-combobox": {
     "group": "forms",
     "events": {
-      "void-change": "Fires when the user chooses an option, or (with `allow-custom`) commits typed text on Enter or when focus leaves. `detail.value` is the new value.",
+      "void-change": "Fires when the user chooses an option, or (with `allow-custom`) commits typed text on Enter or when focus leaves. `detail.value` is the new value: the option's when the text is exactly its label or value, or its label in another case (`germany` for Germany, `de`); otherwise the text as typed, so `gpt-5` stays `gpt-5` beside an option `GPT-5`.",
       "void-input": "With `allow-custom` only: fires per keystroke. `detail.value` is the text in the field, not yet the value."
     },
     "children": "One `void-combobox-content` holding the `void-option`s, one per choice, under headings with `void-option-group` where that helps. The component renders the input before it."

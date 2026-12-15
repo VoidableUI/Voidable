@@ -28,7 +28,7 @@ Pattern: combobox with listbox popup. The native input is the combobox; \`aria-a
 
 **Free text**
 
-With \`allow-custom\` the options are suggestions: text that matches none of them is the value, committed on Enter (with no option highlighted) and when focus leaves. Text equal to an option's label chooses that option. Escape puts the committed value back. \`void-input\` fires per keystroke with the text, \`void-change\` on commit.
+With \`allow-custom\` the options are suggestions: text that matches none of them is the value, committed on Enter (with no option highlighted) and when focus leaves. Text that is exactly an option's label or value chooses that option, and so does its label in another case (\`germany\` for Germany, \`de\`). Where label and value differ only by case, the text is kept as typed: \`gpt-5\` stays \`gpt-5\` beside an option \`GPT-5\`. Escape puts the committed value back. \`void-input\` fires per keystroke with the text, \`void-change\` on commit.
 
 **Groups**
 
