@@ -65,7 +65,7 @@ test.describe('form', () => {
     await page.locator('#p-remember').click();
     await page.locator('#p-plan void-radio[value=pro]').click();
     await page.locator('#p-news').click();
-    await page.locator('#p-seats').getByRole('button', { name: 'Increment' }).click();
+    await page.locator('#p-seats').getByRole('button', { name: 'Increase Seats' }).click();
     await page.locator('#p-skills .void-multiselect-trigger').click();
     await page.locator('#p-skills').getByRole('option', { name: 'JS' }).click();
     await page.locator('h1').click();

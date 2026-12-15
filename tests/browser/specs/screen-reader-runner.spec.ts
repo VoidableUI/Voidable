@@ -85,7 +85,7 @@ test('a modal that leaks background content is reported', async () => {
 
 test('starts again from the top once when quick navigation is stuck past the element', async () => {
   // The cursor begins past the checkbox: the same last phrase repeats until the reader is sent back to the start.
-  const reader = fake(['Accept the terms, check box, not checked', 'Last form element Increment button']);
+  const reader = fake(['Accept the terms, check box, not checked', 'Last form element Increase Seats button']);
   reader.cursor = 1;
   const scenario: Scenario = { id: 'fake-restart', title: 'x', page: '/sr-controls', steps: [{ reach: { role: 'checkbox', name: 'Accept the terms', checked: false }, by: 'control' }] };
   await runScenario(reader, page, scenario);

@@ -131,6 +131,15 @@ export const scenarios: Scenario[] = [
     ],
   },
   {
+    id: 'number-input-buttons',
+    title: 'The buttons of a number input say which field they change',
+    page: '/sr-controls',
+    steps: [
+      { reach: { role: 'button', name: 'Decrease Seats' }, by: 'control' },
+      { reach: { role: 'button', name: 'Increase Seats' }, by: 'control' },
+    ],
+  },
+  {
     id: 'dialog',
     title: 'A dialog announces itself and its title, contains reading, and Escape returns focus to its opener',
     page: '/sr-dialog',

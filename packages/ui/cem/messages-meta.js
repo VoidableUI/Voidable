@@ -10,6 +10,8 @@
 //   { attribute: 'aria-label', on: 'void-x-part' } an attribute of one of its parts
 //   { part: 'void-menu-empty' }                   a part the author writes
 //   null                                           nothing on the element: change it with registerMessages()
+//
+// `sample` replaces some of `sampleParams` where the documented English needs another example.
 
 const FORM_CONTROLS = [
   'void-calendar', 'void-color-picker', 'void-combobox', 'void-date-picker', 'void-editable', 'void-file-upload',
@@ -19,7 +21,7 @@ const FORM_CONTROLS = [
 const name = { attribute: 'aria-label' };
 const placeholder = { attribute: 'placeholder' };
 
-/** @type {Record<string, { tags: string[], purpose: string, override: null | { attribute?: string, on?: string, part?: string } }>} */
+/** @type {Record<string, { tags: string[], purpose: string, override: null | { attribute?: string, on?: string, part?: string }, sample?: Record<string, unknown> }>} */
 export const messageMeta = {
   close: { tags: ['void-dialog', 'void-drawer'], purpose: 'Name of the close button of a dialog or drawer.', override: null },
   dismiss: { tags: ['void-toast'], purpose: 'Name of the close button that `toast()` writes into a toast it builds.', override: null },
@@ -82,8 +84,8 @@ export const messageMeta = {
   'multiselect.placeholder': { tags: ['void-multiselect'], purpose: 'Text of the trigger while nothing is chosen, which is also its name when no label names it.', override: placeholder },
   'multiselect.selected': { tags: ['void-multiselect'], purpose: 'Description of the trigger when options are chosen: how many. Has plural forms.', override: null },
   'numberInput.label': { tags: ['void-number-input'], purpose: 'Name of the field when no label names it.', override: { attribute: 'label' } },
-  'numberInput.decrement': { tags: ['void-number-input'], purpose: 'Name of the decrement button.', override: null },
-  'numberInput.increment': { tags: ['void-number-input'], purpose: 'Name of the increment button.', override: null },
+  'numberInput.decrement': { tags: ['void-number-input'], purpose: 'Name of the button that lowers the value. `name` is the accessible name of the field, empty when it has none.', override: null, sample: { name: 'Text size' } },
+  'numberInput.increment': { tags: ['void-number-input'], purpose: 'Name of the button that raises the value. `name` is the accessible name of the field, empty when it has none.', override: null, sample: { name: 'Text size' } },
   'pagination.label': { tags: ['void-pagination'], purpose: 'Name of the pagination landmark.', override: null },
   'pagination.previous': { tags: ['void-pagination'], purpose: 'Name of the previous-page button.', override: null },
   'pagination.next': { tags: ['void-pagination'], purpose: 'Name of the next-page button.', override: null },

@@ -138,7 +138,7 @@ export async function fillLabForm(page: Page, opts: { skip?: string[] } = {}): P
     await page.keyboard.press('ArrowRight');
   });
   await step('news', async () => { await page.locator('#i-news').click(); });
-  await step('seats', async () => { await page.locator('#i-seats').getByRole('button', { name: 'Increment' }).click(); });
+  await step('seats', async () => { await page.locator('#i-seats').getByRole('button', { name: 'Increase Seats' }).click(); });
   let picked = '';
   await step('date', async () => {
     await page.locator('#i-date input').click();

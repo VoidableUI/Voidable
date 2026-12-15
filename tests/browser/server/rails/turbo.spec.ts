@@ -157,7 +157,7 @@ test.describe('Turbo Frames', () => {
     await page.locator('#f-title input').fill('Quarterly');
     await page.locator('#f-kind select').selectOption('y');
     await page.locator('#f-urgent').click();
-    await page.locator('#f-seats').getByRole('button', { name: 'Increment' }).click();
+    await page.locator('#f-seats').getByRole('button', { name: 'Increase Seats' }).click();
     await page.locator('#f-skills .void-multiselect-trigger').click();
     await page.locator('#f-skills').getByRole('option', { name: 'JS' }).click();
     await page.locator('h3').first().click();
