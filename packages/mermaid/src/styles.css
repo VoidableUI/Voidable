@@ -1,0 +1,157 @@
+/* The theme's layer order, declared first (as in @voidable/theme's layers.css) so that loading this
+   file before @voidable/theme cannot create components.void.components ahead of the theme's other layers. */
+@layer theme, base, components.void.reset, components.void.tokens, components.void.themes, components.void.type, components.void.components, components.void.patterns, components.void.skins, components.void.a11y, utilities;
+
+/* @tokens void-mermaid
+   --void-mermaid-surface   Fill behind the diagram.
+   --void-mermaid-border    Edge colour.
+   --void-mermaid-radius    Corner radius.
+   --void-mermaid-padding   Space between the edge and the diagram or source. */
+@layer components.void.components {
+  void-mermaid {
+    --_void-mermaid-padding: var(--void-mermaid-padding, var(--void-space-4));
+
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    min-inline-size: 0;
+    border: var(--void-container-border-width) solid var(--void-mermaid-border, var(--void-container-border));
+    border-radius: var(--void-mermaid-radius, var(--void-container-radius));
+    background: var(--void-mermaid-surface, var(--void-container-surface));
+    color: var(--void-color-text);
+    font-family: var(--void-font-sans);
+  }
+
+  void-mermaid-source-trigger,
+  void-mermaid-copy {
+    display: flex;
+    grid-row: 1;
+    padding: var(--void-space-1);
+  }
+
+  void-mermaid-source-trigger {
+    grid-column: 2;
+  }
+
+  void-mermaid-copy {
+    grid-column: 3;
+  }
+
+  void-mermaid-source-trigger > button,
+  void-mermaid-copy > button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: var(--void-control-height-sm);
+    block-size: var(--void-control-height-sm);
+    padding: 0 var(--void-space-2);
+    border: none;
+    border-radius: var(--void-control-radius);
+    background: transparent;
+    color: var(--void-color-text-secondary);
+    font-family: var(--void-font-sans);
+    font-size: var(--void-text-xs);
+    cursor: pointer;
+  }
+
+  void-mermaid-source-trigger > button:hover,
+  void-mermaid-copy > button:hover {
+    background: var(--void-color-bg-hover);
+    color: var(--void-color-text);
+  }
+
+  void-mermaid-source-trigger > button[aria-pressed='true'] {
+    background: var(--void-color-bg-active);
+    color: var(--void-color-text);
+  }
+
+  void-mermaid-source-trigger > button[aria-disabled='true'] {
+    color: var(--void-color-text-disabled);
+    background: transparent;
+    cursor: default;
+  }
+
+  void-mermaid-source-trigger > button:focus-visible,
+  void-mermaid-copy > button:focus-visible,
+  void-mermaid > pre:focus-visible,
+  void-mermaid > [data-void-mermaid='diagram']:focus-visible {
+    outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+    outline-offset: calc(var(--void-focus-ring-width) * -1);
+  }
+
+  void-mermaid-copy > button:empty {
+    padding: 0;
+  }
+
+  void-mermaid-copy > button:empty::before {
+    content: '';
+    inline-size: 1rem;
+    block-size: 1rem;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5.5' y='5.5' width='8' height='8' rx='1.5'/%3E%3Cpath d='M10.5 3.5v-.5a1 1 0 0 0-1-1h-6.5a1 1 0 0 0-1 1v6.5a1 1 0 0 0 1 1h.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+
+  void-mermaid-copy[copied] > button:empty::before {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.5 3.5 6.5-7.5'/%3E%3C/svg%3E");
+  }
+
+  void-mermaid > pre,
+  void-mermaid > [data-void-mermaid='diagram'] {
+    grid-column: 1 / -1;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    margin: 0;
+    overflow-x: auto;
+    padding: var(--_void-mermaid-padding);
+  }
+
+  void-mermaid > pre {
+    font-family: var(--void-type-code-family);
+    font-size: var(--void-type-code-size);
+    line-height: var(--void-leading-normal);
+    color: var(--void-type-code-color);
+    direction: ltr;
+    text-align: left;
+  }
+
+  void-mermaid > [data-void-mermaid='diagram'] svg {
+    display: block;
+    margin-inline: auto;
+  }
+
+  void-mermaid > [data-void-mermaid='problem'] {
+    grid-column: 1 / -1;
+    padding: var(--void-space-2) var(--_void-mermaid-padding) 0;
+    font-size: var(--void-text-xs);
+    color: var(--void-color-text-secondary);
+  }
+
+  void-mermaid > pre[hidden],
+  void-mermaid > [data-void-mermaid][hidden] {
+    display: none;
+  }
+
+  void-mermaid > [data-void-mermaid='live'] {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (any-pointer: coarse) {
+    void-mermaid-source-trigger > button::after,
+    void-mermaid-copy > button::after {
+      content: '';
+      position: absolute;
+      inset: 50% auto auto 50%;
+      translate: -50% -50%;
+      /* The two buttons sit side by side: along the row, each grows only to half the gap between them. */
+      min-inline-size: min(var(--void-hit-target), calc(100% + 2 * var(--void-space-1)));
+      min-block-size: var(--void-hit-target);
+    }
+  }
+}

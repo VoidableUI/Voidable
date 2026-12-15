@@ -7,8 +7,10 @@
     "build": "storybook build -o ../../storybook-static"
   },
   "dependencies": {
+    "@voidable/mermaid": "workspace:*",
     "@voidable/theme": "workspace:*",
-    "@voidable/ui": "workspace:*"
+    "@voidable/ui": "workspace:*",
+    "mermaid": "^12.4.1"
   },
   "devDependencies": {
     "@storybook/addon-a11y": "^10.3.6",

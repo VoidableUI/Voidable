@@ -14,6 +14,8 @@
 //   --gallery D  also build the review gallery in D (shots/gallery.mjs)
 //   --webp       store the gallery's images as lossless WebP (the docs site)
 //   --stories    also photograph the Storybook stories (see stories.mjs), at one look
+//   --story A,B  only the stories whose id starts with one of these (implies --stories, and no reference
+//                pages unless --page names some)
 //
 // Output: DIR/<page>/<look>.<scheme>.<width>.png and DIR/manifest.json.
 //
@@ -22,7 +24,7 @@
 //   animations and transitions finished (0s), reduced motion, caret hidden,
 //   scrollbars hidden; fonts bundled and awaited (document.fonts.ready);
 //   fixed clock (2026-01-15T12:00:00Z), en-US, UTC; fixed data (it is in the HTML).
-import { launch, newContext } from './browser.mjs';
+import { MAX_TAKES, launch, newContext, takeShot } from './browser.mjs';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { SCHEMES, TOOLING_ROOT, WIDTHS, pageDocument, serveReference } from './lib.mjs';
@@ -30,7 +32,7 @@ import { safeName } from './names.mjs';
 import { PAGES, SMOKE_LOOKS } from './pages.mjs';
 
 export function parseArgs(argv) {
-  const opts = { out: null, root: TOOLING_ROOT, page: [], theme: [], skin: [], look: [], scheme: [], width: [], jobs: 4, smoke: false, stories: false, webp: false, gallery: null };
+  const opts = { out: null, root: TOOLING_ROOT, page: [], theme: [], skin: [], look: [], story: [], scheme: [], width: [], jobs: 4, smoke: false, stories: false, webp: false, gallery: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--smoke' || a === '--stories' || a === '--webp') opts[a.slice(2)] = true;
@@ -43,6 +45,7 @@ export function parseArgs(argv) {
     } else throw new Error(`unexpected argument ${a}`);
   }
   if (!opts.out) throw new Error('--out DIR is required');
+  if (opts.story.length) opts.stories = true;
   opts.out = resolve(opts.out);
   opts.root = resolve(opts.root);
   if (opts.gallery) opts.gallery = resolve(opts.gallery);
@@ -53,7 +56,7 @@ const csv = (list) => (list.length ? new Set(list) : null);
 
 /** The jobs a set of options asks for, from what the checkout ships. */
 export function plan(opts, looks) {
-  const pages = csv(opts.page);
+  const pages = csv(opts.page) ?? (opts.story.length ? new Set() : null);
   const themes = csv(opts.theme);
   const skins = csv(opts.skin);
   const ids = csv(opts.look);
@@ -80,6 +83,9 @@ export function plan(opts, looks) {
   }
   return jobs;
 }
+
+/** The file of a job, relative to the capture's directory. */
+const fileOf = (job) => `${safeName(job.page.id)}/${job.look.id}.${job.scheme}.${job.width}.png`;
 
 /** Forces the pseudo-classes a page names with data-force="hover active" on everything inside the marked element. */
 async function forceStates(page) {
@@ -109,7 +115,7 @@ async function settle(page) {
   });
 }
 
-export async function photograph(browser, base, job, outFile) {
+export async function photograph(browser, base, job, outFile, take = 1) {
   const { page: def, look, scheme, width } = job;
   const context = await newContext(browser, { width, scheme });
   const page = await context.newPage();
@@ -127,7 +133,7 @@ export async function photograph(browser, base, job, outFile) {
     // Fonts may be requested late by what setup opened.
     await page.evaluate(() => document.fonts.ready);
     mkdirSync(join(outFile, '..'), { recursive: true });
-    await page.screenshot({ path: outFile, fullPage: true, animations: 'disabled', caret: 'hide', scale: 'css' });
+    if (!(await takeShot(page, outFile)) && take < MAX_TAKES) return await photograph(browser, base, job, outFile, take + 1);
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
     return { errors, height };
   } finally {
@@ -148,7 +154,7 @@ export async function capture(opts) {
   const worker = async () => {
     while (next < jobs.length) {
       const job = jobs[next++];
-      const rel = `${safeName(job.page.id)}/${job.look.id}.${job.scheme}.${job.width}.png`;
+      const rel = fileOf(job);
       try {
         const { errors, height } = await photograph(browser, server.url, job, join(opts.out, rel));
         shots.push({ page: job.page.id, look: job.look.id, scheme: job.scheme, width: job.width, file: rel, height, ...(errors.length ? { errors } : {}) });
@@ -160,12 +166,14 @@ export async function capture(opts) {
   };
   await Promise.all(Array.from({ length: Math.max(1, opts.jobs) }, worker));
   let storyPages = [];
+  let broken = [];
   if (opts.stories) {
     const { buildStorybook, photographStories } = await import('./stories.mjs');
     buildStorybook(opts.root);
-    const r = await photographStories(browser, opts.root, opts.out, { jobs: opts.jobs, schemes: csv(opts.scheme), widths: csv(opts.width.map(String)) });
+    const r = await photographStories(browser, opts.root, opts.out, { jobs: opts.jobs, prefixes: opts.story, schemes: csv(opts.scheme), widths: csv(opts.width.map(String)) });
     shots.push(...r.shots);
     failures.push(...r.failures);
+    broken = r.broken;
     storyPages = r.stories;
   }
   await browser.close();
@@ -191,23 +199,68 @@ export async function capture(opts) {
   writeFileSync(join(opts.out, 'manifest.json'), `${JSON.stringify(manifest, null, 1)}\n`);
   console.log(`${shots.length} screenshots in ${manifest.seconds}s -> ${opts.out}`);
   if (fallback.length) console.log(`note: ${fallback.join(', ')} use the markup of this checkout: the photographed ref has no such reference file`);
-  if (failures.length) {
-    console.error(`${failures.length} problem(s):\n  ${failures.join('\n  ')}`);
-    return { manifest, failures };
+  if (failures.length) console.error(`${failures.length} problem(s):\n  ${failures.join('\n  ')}`);
+  if (broken.length) console.error(`${broken.length} image(s) not taken, the story throws:\n  ${broken.join('\n  ')}`);
+  return { manifest, failures, broken };
+}
+
+/**
+ * Photographs some images of a checkout again, `rounds` times each, with as many pages at once as a capture.
+ * `shots` are items with page, look, scheme and width; the files are outDir/<round>/<the file a capture writes>.
+ * Storybook must be built in `root` already (the capture did).
+ */
+export async function recapture(root, outDir, shots, { rounds, jobs }) {
+  const isStory = (s) => s.page.startsWith('story:');
+  rmSync(outDir, { recursive: true, force: true });
+  const browser = await launch();
+  const failures = [];
+  try {
+    const pages = shots.filter((s) => !isStory(s));
+    if (pages.length) {
+      const server = await serveReference(root);
+      const wanted = new Set(pages.map((s) => `${s.page}/${s.look}.${s.scheme}.${s.width}`));
+      const name = (j) => `${j.page.id}/${j.look.id}.${j.scheme}.${j.width}`;
+      const jobList = plan(parseArgs(['--out', outDir]), server.looks).filter((j) => wanted.has(name(j)));
+      const queue = Array.from({ length: rounds }, (_, i) => jobList.map((job) => ({ job, round: i + 1 }))).flat();
+      let next = 0;
+      const worker = async () => {
+        while (next < queue.length) {
+          const { job, round } = queue[next++];
+          const rel = `${round}/${fileOf(job)}`;
+          try {
+            const { errors } = await photograph(browser, server.url, job, join(outDir, rel));
+            if (errors.length) failures.push(`${rel}: ${errors.join('; ')}`);
+          } catch (err) {
+            failures.push(`${rel}: ${err.message.split('\n')[0]}`);
+          }
+        }
+      };
+      await Promise.all(Array.from({ length: Math.max(1, jobs) }, worker));
+      await server.close();
+    }
+    const stories = shots.filter(isStory);
+    if (stories.length) {
+      const { photographStories } = await import('./stories.mjs');
+      const only = new Set(stories.map((s) => `${s.page.slice('story:'.length)}.${s.scheme}.${s.width}`));
+      const r = await photographStories(browser, root, outDir, { jobs, only, rounds });
+      failures.push(...r.failures, ...r.broken);
+    }
+  } finally {
+    await browser.close();
   }
-  return { manifest, failures };
+  if (failures.length) throw new Error(`${failures.length} image(s) could not be photographed again:\n  ${failures.join('\n  ')}`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   try {
     const opts = parseArgs(process.argv.slice(2));
-    const { failures } = await capture(opts);
+    const { failures, broken } = await capture(opts);
     if (opts.gallery) {
       const { buildGallery } = await import('./gallery.mjs');
       await buildGallery({ head: opts.out, out: opts.gallery, webp: opts.webp });
       console.log(`open ${join(opts.gallery, 'index.html')}`);
     }
-    process.exit(failures.length ? 1 : 0);
+    process.exit(failures.length || broken.length ? 1 : 0);
   } catch (err) {
     console.error(err.message);
     process.exit(2);

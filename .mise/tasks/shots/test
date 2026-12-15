@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Unit-test the visual review's verdict: unstable or changed, and the annotations (no browser)"
+#MISE depends=["install"]
+set -euo pipefail
+
+node --test "tests/browser/shots/*.test.mjs"

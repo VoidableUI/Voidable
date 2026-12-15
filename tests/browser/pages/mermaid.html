@@ -1,0 +1,18 @@
+<link rel="stylesheet" href="/build/mermaid.css">
+<main style="padding: 2rem; display: grid; gap: 2rem; max-width: 40rem">
+  <h1>Mermaid</h1>
+  <void-mermaid id="flow" aria-label="Login flow">
+    <void-mermaid-source-trigger><button type="button">Source</button></void-mermaid-source-trigger>
+    <void-mermaid-copy><button type="button"></button></void-mermaid-copy>
+    <pre><code>flowchart LR
+  A[Visit] --&gt; B{Signed in?}
+  B --&gt;|no| C[Log in]
+  B --&gt;|yes| D[Dashboard]</code></pre>
+  </void-mermaid>
+  <void-mermaid id="seq"><pre><code>sequenceDiagram
+  Alice-&gt;&gt;Bob: Hello
+  Note over Bob: thinks
+  Bob--&gt;&gt;Alice: Hi</code></pre></void-mermaid>
+  <div id="extra"></div>
+</main>
+<script src="/build/mermaid.js" defer></script>

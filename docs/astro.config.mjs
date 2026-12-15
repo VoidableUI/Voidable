@@ -22,6 +22,8 @@ export default defineConfig({
       alias: {
         // Before '@voidable/ui', which would otherwise swallow it as a prefix.
         '@voidable/ui/dev': new URL('../packages/ui/src/dev/index.ts', import.meta.url).pathname,
+        // @voidable/mermaid builds on the base entry.
+        '@voidable/ui/base': new URL('../packages/ui/src/base-entry.ts', import.meta.url).pathname,
         '@voidable/ui': new URL('../packages/ui/src/index.ts', import.meta.url).pathname,
         '@voidable/theme': new URL('../packages/theme/src/index.css', import.meta.url).pathname,
       },
@@ -94,6 +96,7 @@ export default defineConfig({
             { label: 'Forms', slug: 'guides/forms' },
             { label: 'Composition and parts', slug: 'guides/composition' },
             { label: 'Events', slug: 'guides/events' },
+            { label: 'Mermaid diagrams', slug: 'guides/mermaid' },
             { label: 'API conventions', slug: 'guides/conventions' },
             { label: 'Upgrading to 0.8', slug: 'guides/upgrading' },
             { label: 'Road to 1.0', slug: 'guides/road-to-1-0' },

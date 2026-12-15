@@ -94,6 +94,8 @@ type Element struct {
 	// supplement; the CSS-only parts of components come from the manifest's
 	// voidParts.
 	CSSOnly bool `json:"cssOnly,omitempty"`
+	// Addon marks an element an opt-in package registers, not @voidable/ui.
+	Addon bool `json:"addon,omitempty"`
 
 	// Parts is the element's explicit parts (#52), from the manifest's
 	// voidParts: on a component, and on a part that has parts of its own.
@@ -387,7 +389,7 @@ func (c *Catalog) With(extra []Element) (*Catalog, error) {
 func (c *Catalog) Registered() *Catalog {
 	var els []Element
 	for _, e := range c.Elements {
-		if !e.CSSOnly {
+		if !e.CSSOnly && !e.Addon {
 			els = append(els, e)
 		}
 	}

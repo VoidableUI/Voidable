@@ -2,7 +2,9 @@
 //
 // The pull request path of visual regression (the `visual` job of ci.yml).
 //
-//   BASE_SHA=<the commit the pull request is against> node shots/ci.mjs [--out DIR]
+//   BASE_SHA=<the commit the pull request is against> node shots/ci.mjs [--out DIR] [capture filters]
+//
+// Filters (those of capture.mjs, such as --story) narrow a local run; the job passes none.
 //
 // There are no stored baselines. The job photographs the base commit and the
 // head (this checkout) on the same machine, with the same browser, and
@@ -16,6 +18,10 @@
 //   - It touches none of these: a visual difference is an accident. The job
 //     fails, unless a commit in the pull request carries the trailer
 //     `Visual-Change: <reason>`, which says it is intended.
+//
+// An image that differs is photographed again, several times on each side, before
+// it counts (retake.mjs): when the base and the head can draw the same image, the
+// page is unstable, not changed. It is named in a warning and does not fail the job.
 //
 // The full matrix is photographed when something that can change the look
 // changed; otherwise the smoke subset (a few pages in the default theme and
@@ -45,30 +51,76 @@ export function decide(changedFiles, messages) {
   };
 }
 
+/**
+ * What a comparison means for the change. An image only the head has (a new story, or one that threw in
+ * the base) has nothing to differ from, so it is listed in the summary but is not a changed look.
+ */
+export function judge(summary, d) {
+  if (summary.changed === 0 && summary.removed === 0) return 'identical';
+  return d.expected || d.acknowledged ? 'expected' : 'unexpected';
+}
+
+/** The most images an annotation names; the rest are counted. */
+export const NAMED = 20;
+
+/** The images as one line each: where, and how much of the image differs. */
+export function nameImages(images, limit = NAMED) {
+  const lines = images.slice(0, limit).map((i) => {
+    const size = i.pixels ? `: ${i.pixels} px (${(i.ratio * 100).toFixed(3)}%)${i.bbox ? ` in ${i.bbox.w}x${i.bbox.h} at ${i.bbox.x},${i.bbox.y}` : ''}` : '';
+    return `${i.page} / ${i.look} / ${i.scheme} / ${i.width}px${size}`;
+  });
+  if (images.length > limit) lines.push(`and ${images.length - limit} more`);
+  return lines;
+}
+
+/** A workflow command that annotates the run. Annotations can be read without a login, unlike logs and artifacts. */
+export function annotation(level, title, lines) {
+  const data = (s) => s.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');
+  return `::${level} title=${data(title).replaceAll(':', '%3A').replaceAll(',', '%2C')}::${data(lines.join('\n'))}`;
+}
+
+/** The annotations a comparison leaves on the run. */
+export function annotations(summary, verdict) {
+  const out = [];
+  if (summary.unstable) {
+    out.push(annotation('warning', 'Unstable images', [`${summary.unstable} image(s) draw differently from run to run. The base and the head can draw the same image, so they do not count as changed:`, ...nameImages(summary.unstable_images)]));
+  }
+  if (verdict === 'unexpected') {
+    out.push(
+      annotation('error', 'Unexpected visual change', [
+        `${summary.changed} image(s) differ, ${summary.removed} removed. See the visual-review artifact; add a Visual-Change trailer if intended.`,
+        ...(summary.changed ? ['Changed:', ...nameImages(summary.changed_images)] : []),
+        ...(summary.removed ? ['Removed:', ...nameImages(summary.removed_images)] : []),
+      ]),
+    );
+  }
+  return out;
+}
+
 async function main() {
   const base = process.env.BASE_SHA;
   if (!base) throw new Error('BASE_SHA is required: the commit the pull request is against');
-  const out = process.argv.includes('--out') ? resolve(process.argv[process.argv.indexOf('--out') + 1]) : join(TOOLING_ROOT, 'tmp/shots/compare');
+  const filters = process.argv.slice(2);
+  const at = filters.indexOf('--out');
+  const out = at < 0 ? join(TOOLING_ROOT, 'tmp/shots/compare') : resolve(filters.splice(at, 2)[1]);
   const files = git('diff', '--name-only', base, 'HEAD').split('\n').filter(Boolean);
   const messages = git('log', '--format=%B', `${base}..HEAD`);
   const d = decide(files, messages);
   console.log(`${files.length} changed file(s); ${d.full ? 'full matrix' : 'smoke subset'}; a visual difference is ${d.expected || d.acknowledged ? `expected (${d.reason})` : 'not expected'}.`);
 
-  const summary = await compare([base, '--out', out, ...(d.full ? ['--stories'] : ['--smoke'])]);
-  const verdict = summary.changed === 0 && summary.added === 0 && summary.removed === 0 ? 'identical' : d.expected || d.acknowledged ? 'expected' : 'unexpected';
+  const summary = await compare([base, '--out', out, ...(d.full ? ['--stories'] : ['--smoke']), ...filters]);
+  const verdict = judge(summary, d);
   const lines = [
     '### Visual review',
     '',
-    `${d.full ? 'Full matrix' : 'Smoke subset'}: ${summary.total} images, ${summary.changed} changed, ${summary.added} new, ${summary.removed} removed. Base ${summary.base.sha}, head ${summary.head.sha}, photographed on this runner.`,
+    `${d.full ? 'Full matrix' : 'Smoke subset'}: ${summary.total} images, ${summary.changed} changed, ${summary.unstable} unstable, ${summary.added} new, ${summary.removed} removed. Base ${summary.base.sha}, head ${summary.head.sha}, photographed on this runner.`,
     '',
-    verdict === 'identical' ? 'No pixel differs.' : verdict === 'expected' ? `Differences are expected: ${d.reason}. Open the gallery in the \`visual-review\` artifact of this run (unzip it, open \`index.html\`) and look at the changed images before approving.` : 'This pull request changes the look of the reference pages but touches nothing that is meant to (packages/theme, packages/ui/src, the reference pages). If the change is intended, add a `Visual-Change: <why>` trailer to a commit message; otherwise find what moved the pixels. The gallery is in the `visual-review` artifact.',
+    verdict === 'identical' ? summary.unstable ? 'No image changed. The unstable ones draw differently from run to run, and the base and the head can draw the same image.' : 'No pixel differs in the images both have.' : verdict === 'expected' ? `Differences are expected: ${d.reason}. Open the gallery in the \`visual-review\` artifact of this run (unzip it, open \`index.html\`) and look at the changed images before approving.` : 'This pull request changes the look of the reference pages but touches nothing that is meant to (packages/theme, packages/ui/src, the reference pages). If the change is intended, add a `Visual-Change: <why>` trailer to a commit message; otherwise find what moved the pixels. The gallery is in the `visual-review` artifact.',
   ];
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${lines.join('\n')}\n\n${summaryTable(out)}\n`);
   console.log(`\n${lines.join('\n')}`);
-  if (verdict === 'unexpected') {
-    console.error(`::error title=Unexpected visual change::${summary.changed} image(s) differ. See the visual-review artifact; add a Visual-Change trailer if intended.`);
-    process.exit(1);
-  }
+  for (const a of annotations(summary, verdict)) console.log(a);
+  if (verdict === 'unexpected') process.exit(1);
 }
 
 function summaryTable(out) {

@@ -185,6 +185,23 @@ export function collectElements(manifest, supplement) {
     }
   }
   for (const s of supplement.styled ?? []) addCss(s.tag, s.description, s.attributes, s.parents ?? [], undefined);
+  // Elements of opt-in packages (`addons` in rules.json): registered by their own package, not by @voidable/ui.
+  for (const a of supplement.addons ?? []) {
+    if (seen.has(a.tag)) continue;
+    seen.add(a.tag);
+    elements.push({
+      tag: a.tag,
+      description: a.description,
+      addon: a.module,
+      attributes: (a.attributes ?? []).map((x) => ({ name: x.name, type: typeText(x.type?.text ?? x.type), default: cleanDefault(x.default), description: (x.description ?? '').trim() })),
+      props: [],
+      events: (a.events ?? []).map((e) => ({ name: e.name, detail: e.detail ?? '', description: (e.description ?? '').trim() })),
+      slots: [],
+      parents: a.parents ?? [],
+      requires: [],
+      hints: a.hints ?? {},
+    });
+  }
   return elements.sort((a, b) => a.tag.localeCompare(b.tag));
 }
 
@@ -226,6 +243,9 @@ function renderElement(el, byTag, snippets) {
         : 'CSS only: `@voidable/theme` styles this tag and nothing registers it, so it has no JavaScript, properties or events. Write it as plain markup in every framework.',
       '',
     );
+  }
+  if (el.addon) {
+    out.push(`From the opt-in package \`${el.addon}\`, not \`@voidable/ui\`: install and import it (and its styles) to register this element.`, '');
   }
   if (el.parts) {
     out.push(renderPartsTable(el.parts));
@@ -293,12 +313,13 @@ export function buildReference({ manifest, supplement, snippets, version }) {
   const elements = collectElements(manifest, supplement);
   if (elements.length === 0) throw new Error('reference: the manifest holds no elements');
   const byTag = new Map(elements.map((e) => [e.tag, e]));
-  const registered = elements.filter((e) => !e.cssOnly).length;
+  const registered = elements.filter((e) => !e.cssOnly && !e.addon).length;
+  const addons = elements.filter((e) => e.addon);
 
   const reference = [
     `# @voidable/ui ${version}: element reference`,
     '',
-    `Generated from the package's Custom Elements Manifest. ${elements.length} elements (${registered} registered by JavaScript, ${elements.length - registered} CSS-only parts and patterns). Each section gives the parts, attributes with their allowed values, events with their \`detail\`, where the element may sit and a correct example. Start at \`llms.txt\` for the rules that apply to all of them.`,
+    `Generated from the package's Custom Elements Manifest. ${elements.length} elements (${registered} registered by JavaScript, ${elements.length - registered - addons.length} CSS-only parts and patterns${addons.length ? `, ${addons.length} from opt-in packages` : ''}). Each section gives the parts, attributes with their allowed values, events with their \`detail\`, where the element may sit and a correct example. Start at \`llms.txt\` for the rules that apply to all of them.`,
     '',
     ...elements.map((e) => renderElement(e, byTag, snippets)),
   ].join('\n');
@@ -353,14 +374,24 @@ export function buildReference({ manifest, supplement, snippets, version }) {
     '',
     `## Elements (${registered})`,
     '',
-    ...elements.filter((e) => !e.cssOnly).map((e) => `- \`<${e.tag}>\`: ${firstSentence(e.description) || '(no description)'}`),
+    ...elements.filter((e) => !e.cssOnly && !e.addon).map((e) => `- \`<${e.tag}>\`: ${firstSentence(e.description) || '(no description)'}`),
     '',
-    `## CSS-only parts and patterns (${elements.length - registered})`,
+    `## CSS-only parts and patterns (${elements.length - registered - addons.length})`,
     '',
     'Styled by `@voidable/theme`, registered by no JavaScript; write them as plain markup. Each is described in `reference.md`.',
     '',
     elements.filter((e) => e.cssOnly).map((e) => `\`<${e.tag}>\``).join(', '),
     '',
+    ...(addons.length
+      ? [
+          `## Elements of opt-in packages (${addons.length})`,
+          '',
+          'Not part of `@voidable/ui`: each is registered by its own package, which you install and import separately. Each is described in `reference.md`.',
+          '',
+          ...addons.map((e) => `- \`<${e.tag}>\` (\`${e.addon}\`): ${firstSentence(e.description) || '(no description)'}`),
+          '',
+        ]
+      : []),
   ].join('\n');
 
   return { llms, reference: `${reference}\n`, tags: elements.map((e) => e.tag) };

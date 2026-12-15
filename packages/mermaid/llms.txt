@@ -1,0 +1,10 @@
+# @voidable/mermaid
+
+> `<void-mermaid>`: Mermaid diagrams for Voidable UI, locked down for untrusted source.
+
+- Import: `@voidable/mermaid` and `@voidable/mermaid/styles.css`, alongside `@voidable/theme`; `mermaid` and `lit` are peer dependencies
+- Element: `<void-mermaid>` (`show-source`, `max-chars`, `max-edges`, `aria-label`; reflects `state` = `loading` | `rendered` | `error`)
+- Source: a native `<pre><code>` child (there is no `code` attribute or property; `value` reads it)
+- Optional parts: `<void-mermaid-source-trigger>` and `<void-mermaid-copy>`, each wrapping one `<button>`
+- Events: `void-render` (`{ value }`), `void-error` (`{ value, reason }`), `void-copy` (`{ value }`)
+- Exports: `VoidMermaid`, `VoidMermaidState`, `VoidMermaidErrorReason`, `DEFAULT_MAX_CHARS`, `DEFAULT_MAX_EDGES`, `defaultMermaidMessages`, `registerMermaidMessages`, `MermaidMessageKey`, `MermaidMessageTable`

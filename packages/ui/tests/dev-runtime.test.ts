@@ -188,7 +188,9 @@ describe('@voidable/ui/dev', () => {
 
   it('takes the styled list from the voidable supplement, the one place that declares it', () => {
     const rules = resolve(__dirname, '../../../tools/voidable/internal/infra/embedded/data/supplement/rules.json');
-    const declared = (JSON.parse(readFileSync(rules, 'utf8')).styled as { tag: string }[]).map((s) => s.tag).sort();
+    const parsed = JSON.parse(readFileSync(rules, 'utf8')) as { styled: { tag: string }[]; addons?: { tag: string }[] };
+    // Elements of opt-in packages (addons) are not in the manifest either, so they are known the same way.
+    const declared = [...parsed.styled, ...(parsed.addons ?? [])].map((s) => s.tag).sort();
     expect(declared.length).toBeGreaterThan(0);
     expect([...styled]).toEqual(declared);
     expect(styled.filter((t) => table[t])).toEqual([]);

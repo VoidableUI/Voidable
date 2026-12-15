@@ -11,16 +11,22 @@
 // mise task does that). The filters are the ones `mise run shots` takes
 // (--page, --theme, --skin, --scheme, --width, --smoke, --jobs).
 //
-// Output (default tmp/shots/compare): base/, head/ (captures), gallery/ (open
+// Images that differ are photographed again, several times on each side, while both
+// builds still exist: one whose base and head can look the same is unstable, not
+// changed (retake.mjs).
+//
+// Output (default tmp/shots/compare): base/, head/ (captures), retakes/, gallery/ (open
 // gallery/index.html), summary.json and summary.md (what changed, worst first).
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { capture, parseArgs as parseCapture } from './capture.mjs';
+import { capture, recapture, parseArgs as parseCapture } from './capture.mjs';
+import { sameImage } from './diff.mjs';
 import { buildGallery } from './gallery.mjs';
 import { TOOLING_ROOT } from './lib.mjs';
 import { unsafePaths } from './names.mjs';
+import { ROUNDS, recheck } from './retake.mjs';
 
 const git = (args, cwd = TOOLING_ROOT) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 
@@ -75,36 +81,55 @@ export async function compare(argv) {
       headRoot = checkout(headRef, join(scratch, 'head'));
       made.push(headRoot);
     }
-    for (const [name, root] of [['base', baseRoot], ['head', headRoot]]) {
+    const roots = { base: baseRoot, head: headRoot };
+    const dirs = { base: join(own.out, 'base'), head: join(own.out, 'head') };
+    for (const [name, root] of Object.entries(roots)) {
       console.log(`\n== photograph ${name} (${root})`);
-      const opts = parseCapture(['--out', join(own.out, name), '--root', root, ...rest]);
-      const { failures } = await capture(opts);
+      const opts = parseCapture(['--out', dirs[name], '--root', root, ...rest]);
+      const { failures, broken } = await capture(opts);
       if (failures.length) throw new Error(`the ${name} capture had ${failures.length} problem(s)`);
+      // A story that already throws in the base is not this change's doing: it has no image to compare with.
+      if (broken.length && name === 'head') throw new Error(`${broken.length} image(s) of the head could not be taken: the story throws`);
     }
     console.log('\n== gallery');
     const data = await buildGallery({
-      head: join(own.out, 'head'),
-      base: join(own.out, 'base'),
+      ...dirs,
       out: join(own.out, 'gallery'),
       title: own.title || `${baseRef} to ${headRef ?? 'working tree'}`,
       baseLabel: `${baseRef} (${baseSha})`.slice(0, 40),
       headLabel: `${headRef ?? 'working tree'} (${headSha})`.slice(0, 40),
       webp: false,
+      recheck: (items) =>
+        recheck(items, {
+          dirs,
+          same: sameImage,
+          photograph: async (side, shots) => {
+            const dir = join(own.out, 'retakes', side);
+            console.log(`\n== photograph ${shots.length} differing image(s) of the ${side} ${ROUNDS} more times`);
+            await recapture(roots[side], dir, shots, { rounds: ROUNDS, jobs: parseCapture(['--out', dir, ...rest]).jobs });
+            return dir;
+          },
+        }),
     });
     const unsafe = unsafePaths(own.out);
     if (unsafe.length) throw new Error(`paths that artifact upload or Windows rejects: ${unsafe.slice(0, 5).join(', ')}`);
-    const changed = data.items.filter((i) => i.status === 'changed');
+    const named = (status) => data.items.filter((i) => i.status === status).map(({ page, look, scheme, width, changed: pixels, ratio, bbox }) => ({ page, look, scheme, width, ...(pixels ? { pixels, ratio: Number(ratio.toFixed(5)), bbox } : {}) }));
+    const changed = named('changed');
+    const unstable = named('unstable');
     const summary = {
       base: { ref: baseRef, sha: baseSha },
       head: { ref: headRef ?? 'working tree', sha: headSha },
       ...data.summary,
-      changed_images: changed.map((i) => ({ page: i.page, look: i.look, scheme: i.scheme, width: i.width, ratio: Number(i.ratio.toFixed(5)) })),
+      changed_images: changed,
+      unstable_images: unstable,
+      removed_images: named('removed'),
     };
     writeFileSync(join(own.out, 'summary.json'), `${JSON.stringify(summary, null, 1)}\n`);
     const md = [
-      `${data.summary.changed} of ${data.summary.total} images changed (${data.summary.added} new, ${data.summary.removed} removed, ${data.summary.same} identical): \`${baseRef}\` (${baseSha}) to \`${headRef ?? 'working tree'}\` (${headSha}).`,
+      `${data.summary.changed} of ${data.summary.total} images changed (${data.summary.unstable} unstable, ${data.summary.added} new, ${data.summary.removed} removed, ${data.summary.same} identical): \`${baseRef}\` (${baseSha}) to \`${headRef ?? 'working tree'}\` (${headSha}).`,
       '',
       ...(changed.length ? ['| Image | Changed area |', '| --- | --- |', ...changed.slice(0, 15).map((i) => `| ${i.page} / ${i.look} / ${i.scheme} / ${i.width}px | ${(i.ratio * 100).toFixed(2)}% |`), ...(changed.length > 15 ? [`| and ${changed.length - 15} more | |`] : [])] : []),
+      ...(unstable.length ? ['', `Unstable, not changed (the base and the head can draw the same image): ${unstable.map((i) => `${i.page} / ${i.look} / ${i.scheme} / ${i.width}px`).join(', ')}.`] : []),
     ].join('\n');
     writeFileSync(join(own.out, 'summary.md'), `${md}\n`);
     console.log(`\n${md}\n\nopen ${join(own.out, 'gallery/index.html')}`);
