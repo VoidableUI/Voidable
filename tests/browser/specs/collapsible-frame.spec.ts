@@ -5,7 +5,7 @@
 // (#125). The trigger has no box of its own. The same holds in every skin, the
 // frame is a token, and nothing moves when the element upgrades. Also here: the
 // rule under a card header is a token that can be turned off.
-import { test, expect, load, settle, expectAnimationsDone, type Page } from '../helpers/test';
+import { test, expect, load, settle, expectAnimationsDone, styledBeforeScript, type Page } from '../helpers/test';
 
 const SKINS = ['none', 'loft', 'slab'] as const;
 
@@ -236,7 +236,7 @@ test.describe('before the script loads', () => {
         await route.continue();
       });
       await page.goto('/frames?theme=light', { waitUntil: 'commit' });
-      await page.waitForSelector('#after', { state: 'attached' });
+      await styledBeforeScript(page);
       expect(await page.evaluate(() => !!customElements.get('void-collapsible'))).toBe(false);
       const before = await measure(page, id);
       release();
