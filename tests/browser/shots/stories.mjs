@@ -9,13 +9,13 @@
 // Nothing here goes to the network: the preview's webfonts and icon font are
 // requested from a CDN, so the requests are answered with the bundled fonts
 // or refused.
-import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
-import { HEIGHTS, SCHEMES, TOOLING_ROOT, WIDTHS } from './lib.mjs';
+import { HEIGHTS, SCHEMES, TOOLING_ROOT, WIDTHS, closeServer } from './lib.mjs';
 import { MAX_TAKES, newContext, takeShot } from './browser.mjs';
 import { safeName } from './names.mjs';
+import { command } from './phases.mjs';
 
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.map': 'application/json' };
 
@@ -25,9 +25,8 @@ const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
  * have done); it is not run through mise because a mise task started from inside a running mise
  * task of the same project can wait on it forever.
  */
-export function buildStorybook(root) {
-  const r = spawnSync('pnpm', ['--filter', '@voidable/storybook', 'build'], { cwd: root, stdio: ['ignore', 'inherit', 'inherit'] });
-  if (r.status !== 0) throw new Error(`building Storybook failed in ${root}`);
+export function buildStorybook(root, signal) {
+  return command('pnpm', ['--filter', '@voidable/storybook', 'build'], { cwd: root, signal });
 }
 
 /** Serves a built Storybook. */
@@ -42,7 +41,7 @@ export async function serveStorybook(root) {
   });
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
   const stories = Object.values(JSON.parse(readFileSync(join(dir, 'index.json'), 'utf8')).entries).filter((e) => e.type === 'story');
-  return { url: `http://127.0.0.1:${server.address().port}`, stories, close: () => new Promise((ok) => server.close(ok)) };
+  return { url: `http://127.0.0.1:${server.address().port}`, stories, close: () => closeServer(server) };
 }
 
 const fontFor = (url) => {
@@ -58,7 +57,7 @@ const fontFor = (url) => {
  * A retake names its images in `only` (a set of "<story id>.<scheme>.<width>") and photographs them `rounds`
  * times, each round under outDir/<round>/.
  */
-export async function photographStories(browser, root, outDir, { look = 'void', jobs = 4, schemes = null, widths = null, prefixes = [], only = null, rounds = 0 } = {}) {
+export async function photographStories(browser, root, outDir, { look = 'void', jobs = 4, schemes = null, widths = null, prefixes = [], only = null, rounds = 0, phases = null, signal = null } = {}) {
   const sb = await serveStorybook(root);
   const harness = readFileSync(join(TOOLING_ROOT, 'tests/browser/src/harness.js'), 'utf8');
   const { DETERMINISM_CSS } = await import('./lib.mjs');
@@ -84,10 +83,11 @@ export async function photographStories(browser, root, outDir, { look = 'void', 
     return contexts.get(key);
   };
   const worker = async () => {
-    while (next < queue.length) {
+    while (next < queue.length && !signal?.aborted) {
       const item = queue[next++];
       const { s, scheme, width, round, take = 1 } = item;
       const rel = `${round ? `${round}/` : ''}stories/${safeName(s.id)}/${look}.${scheme}.${width}.png`;
+      const finished = phases?.start(rel);
       let page;
       try {
         page = await (await contextFor(scheme, width)).newPage();
@@ -116,6 +116,7 @@ export async function photographStories(browser, root, outDir, { look = 'void', 
         failures.push(`${rel}: ${String(err.message).split('\n')[0]}`);
       } finally {
         await page?.close();
+        finished?.();
       }
     }
   };

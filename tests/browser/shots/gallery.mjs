@@ -44,6 +44,8 @@ const ext = (p, webp) => (webp ? p.replace(/\.png$/, '.webp') : p);
 
 export async function buildGallery(opts) {
   const { head, base, out, webp } = opts;
+  // A comparison times these two steps and limits them (shots/phases.mjs).
+  const step = opts.step ?? ((_name, work) => work());
   const manifest = JSON.parse(readFileSync(join(head, 'manifest.json'), 'utf8'));
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
@@ -51,13 +53,18 @@ export async function buildGallery(opts) {
   let items;
   let baseManifest = null;
   if (base) {
-    ({ items, base: baseManifest } = await compareDirs(base, head, out));
+    ({ items, base: baseManifest } = await step('compare', () => compareDirs(base, head, out)));
     // A comparison may photograph what differs again and mark an image `unstable` (shots/retake.mjs).
     await opts.recheck?.(items);
   } else {
     items = manifest.shots.map((s) => ({ page: s.page, look: s.look, scheme: s.scheme, width: s.width, head: s.file, status: 'same', height: s.height }));
   }
 
+  return step('gallery', () => writeGallery({ opts, items, manifest, baseManifest }));
+}
+
+async function writeGallery({ opts, items, manifest, baseManifest }) {
+  const { head, base, out, webp } = opts;
   // Images: the head of every item, and the base of what changed or went away.
   const copies = [];
   for (const it of items) {

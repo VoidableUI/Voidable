@@ -17,7 +17,7 @@
 //
 // Output (default tmp/shots/compare): base/, head/ (captures), retakes/, gallery/ (open
 // gallery/index.html), summary.json and summary.md (what changed, worst first).
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -26,6 +26,7 @@ import { sameImage } from './diff.mjs';
 import { buildGallery } from './gallery.mjs';
 import { TOOLING_ROOT } from './lib.mjs';
 import { unsafePaths } from './names.mjs';
+import { Phases, command } from './phases.mjs';
 import { ROUNDS, recheck } from './retake.mjs';
 
 const git = (args, cwd = TOOLING_ROOT) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
@@ -48,22 +49,20 @@ function parse(argv) {
   return { refs, own, rest };
 }
 
-function run(cmd, args, cwd, env = {}) {
-  const r = spawnSync(cmd, args, { cwd, stdio: ['ignore', 'inherit', 'inherit'], env: { ...process.env, ...env } });
-  if (r.status !== 0) throw new Error(`${cmd} ${args.join(' ')} failed in ${cwd}`);
-}
+/** How many minutes these steps may take; a capture has its own limits. */
+const LIMITS = { build: 10, compare: 5, retakes: 8, gallery: 3 };
 
 /** A worktree of `ref`, built. Returns its path. */
-function checkout(ref, dir) {
+async function checkout(ref, dir, signal) {
   console.log(`\n== ${ref}: check out, install, build`);
   git(['worktree', 'add', '--detach', dir, ref]);
   // The worktree's own mise.toml is not trusted by default; its tasks are the repository's.
-  run('mise', ['trust', dir], dir);
-  run('mise', ['run', 'build'], dir, { MISE_TASK_RUN_AUTO_INSTALL: 'false' });
+  await command('mise', ['trust', dir], { cwd: dir, signal });
+  await command('mise', ['run', 'build'], { cwd: dir, env: { MISE_TASK_RUN_AUTO_INSTALL: 'false' }, signal });
   return dir;
 }
 
-export async function compare(argv) {
+export async function compare(argv, { phases = new Phases() } = {}) {
   const { refs, own, rest } = parse(argv);
   const [baseRef, headRef] = refs;
   const sha = (r) => git(['rev-parse', '--short=10', `${r}^{commit}`]);
@@ -74,19 +73,21 @@ export async function compare(argv) {
   const scratch = mkdtempSync(join(tmpdir(), 'void-shots-'));
   const made = [];
   try {
-    const baseRoot = checkout(baseRef, join(scratch, 'base'));
-    made.push(baseRoot);
+    // Listed before it is built, so that a build that fails or is stopped leaves no worktree behind.
+    const build = (side, ref) => {
+      const dir = join(scratch, side);
+      made.push(dir);
+      return phases.run(`${side}: install and build`, LIMITS.build, (signal) => checkout(ref, dir, signal));
+    };
+    const baseRoot = await build('base', baseRef);
     let headRoot = TOOLING_ROOT;
-    if (headRef) {
-      headRoot = checkout(headRef, join(scratch, 'head'));
-      made.push(headRoot);
-    }
+    if (headRef) headRoot = await build('head', headRef);
     const roots = { base: baseRoot, head: headRoot };
     const dirs = { base: join(own.out, 'base'), head: join(own.out, 'head') };
     for (const [name, root] of Object.entries(roots)) {
       console.log(`\n== photograph ${name} (${root})`);
       const opts = parseCapture(['--out', dirs[name], '--root', root, ...rest]);
-      const { failures, broken } = await capture(opts);
+      const { failures, broken } = await capture(opts, { phases, side: name });
       if (failures.length) throw new Error(`the ${name} capture had ${failures.length} problem(s)`);
       // A story that already throws in the base is not this change's doing: it has no image to compare with.
       if (broken.length && name === 'head') throw new Error(`${broken.length} image(s) of the head could not be taken: the story throws`);
@@ -99,6 +100,7 @@ export async function compare(argv) {
       baseLabel: `${baseRef} (${baseSha})`.slice(0, 40),
       headLabel: `${headRef ?? 'working tree'} (${headSha})`.slice(0, 40),
       webp: false,
+      step: (name, work) => phases.run(name, LIMITS[name], work),
       recheck: (items) =>
         recheck(items, {
           dirs,
@@ -106,7 +108,8 @@ export async function compare(argv) {
           photograph: async (side, shots) => {
             const dir = join(own.out, 'retakes', side);
             console.log(`\n== photograph ${shots.length} differing image(s) of the ${side} ${ROUNDS} more times`);
-            await recapture(roots[side], dir, shots, { rounds: ROUNDS, jobs: parseCapture(['--out', dir, ...rest]).jobs });
+            const { jobs } = parseCapture(['--out', dir, ...rest]);
+            await phases.run(`${side}: retakes`, LIMITS.retakes, (signal) => recapture(roots[side], dir, shots, { rounds: ROUNDS, jobs, phases, signal }), { images: () => shots.length * ROUNDS });
             return dir;
           },
         }),

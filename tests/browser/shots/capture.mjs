@@ -29,6 +29,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { SCHEMES, TOOLING_ROOT, WIDTHS, pageDocument, serveReference } from './lib.mjs';
 import { safeName } from './names.mjs';
+import { Phases } from './phases.mjs';
 import { PAGES, SMOKE_LOOKS } from './pages.mjs';
 
 export function parseArgs(argv) {
@@ -141,7 +142,12 @@ export async function photograph(browser, base, job, outFile, take = 1) {
   }
 }
 
-export async function capture(opts) {
+/** How many minutes each step of a capture may take: several times what it takes on a CI runner. */
+const LIMITS = { pages: 12, storybook: 5, stories: 20 };
+
+/** `side` ("base", "head") names the phases of a comparison's two captures. */
+export async function capture(opts, { phases = new Phases(), side = '' } = {}) {
+  const named = (name) => (side ? `${side}: ${name}` : name);
   const started = Date.now();
   rmSync(opts.out, { recursive: true, force: true });
   mkdirSync(opts.out, { recursive: true });
@@ -151,26 +157,31 @@ export async function capture(opts) {
   const shots = [];
   const failures = [];
   let next = 0;
-  const worker = async () => {
-    while (next < jobs.length) {
+  const worker = async (signal) => {
+    while (next < jobs.length && !signal.aborted) {
       const job = jobs[next++];
       const rel = fileOf(job);
+      const finished = phases.start(rel);
       try {
         const { errors, height } = await photograph(browser, server.url, job, join(opts.out, rel));
         shots.push({ page: job.page.id, look: job.look.id, scheme: job.scheme, width: job.width, file: rel, height, ...(errors.length ? { errors } : {}) });
         if (errors.length) failures.push(`${rel}: ${errors.join('; ')}`);
       } catch (err) {
         failures.push(`${rel}: ${err.message.split('\n')[0]}`);
+      } finally {
+        finished();
       }
     }
   };
-  await Promise.all(Array.from({ length: Math.max(1, opts.jobs) }, worker));
+  const workers = (signal) => Promise.all(Array.from({ length: Math.max(1, opts.jobs) }, () => worker(signal)));
+  if (jobs.length) await phases.run(named('reference pages'), LIMITS.pages, workers, { images: () => jobs.length });
   let storyPages = [];
   let broken = [];
   if (opts.stories) {
     const { buildStorybook, photographStories } = await import('./stories.mjs');
-    buildStorybook(opts.root);
-    const r = await photographStories(browser, opts.root, opts.out, { jobs: opts.jobs, prefixes: opts.story, schemes: csv(opts.scheme), widths: csv(opts.width.map(String)) });
+    await phases.run(named('build Storybook'), LIMITS.storybook, (signal) => buildStorybook(opts.root, signal));
+    const work = (signal) => photographStories(browser, opts.root, opts.out, { phases, signal, jobs: opts.jobs, prefixes: opts.story, schemes: csv(opts.scheme), widths: csv(opts.width.map(String)) });
+    const r = await phases.run(named('stories'), LIMITS.stories, work, { images: (done) => done.shots.length });
     shots.push(...r.shots);
     failures.push(...r.failures);
     broken = r.broken;
@@ -209,7 +220,7 @@ export async function capture(opts) {
  * `shots` are items with page, look, scheme and width; the files are outDir/<round>/<the file a capture writes>.
  * Storybook must be built in `root` already (the capture did).
  */
-export async function recapture(root, outDir, shots, { rounds, jobs }) {
+export async function recapture(root, outDir, shots, { rounds, jobs, phases = null, signal = null }) {
   const isStory = (s) => s.page.startsWith('story:');
   rmSync(outDir, { recursive: true, force: true });
   const browser = await launch();
@@ -224,14 +235,17 @@ export async function recapture(root, outDir, shots, { rounds, jobs }) {
       const queue = Array.from({ length: rounds }, (_, i) => jobList.map((job) => ({ job, round: i + 1 }))).flat();
       let next = 0;
       const worker = async () => {
-        while (next < queue.length) {
+        while (next < queue.length && !signal?.aborted) {
           const { job, round } = queue[next++];
           const rel = `${round}/${fileOf(job)}`;
+          const finished = phases?.start(rel);
           try {
             const { errors } = await photograph(browser, server.url, job, join(outDir, rel));
             if (errors.length) failures.push(`${rel}: ${errors.join('; ')}`);
           } catch (err) {
             failures.push(`${rel}: ${err.message.split('\n')[0]}`);
+          } finally {
+            finished?.();
           }
         }
       };
@@ -242,7 +256,7 @@ export async function recapture(root, outDir, shots, { rounds, jobs }) {
     if (stories.length) {
       const { photographStories } = await import('./stories.mjs');
       const only = new Set(stories.map((s) => `${s.page.slice('story:'.length)}.${s.scheme}.${s.width}`));
-      const r = await photographStories(browser, root, outDir, { jobs, only, rounds });
+      const r = await photographStories(browser, root, outDir, { jobs, only, rounds, phases, signal });
       failures.push(...r.failures, ...r.broken);
     }
   } finally {

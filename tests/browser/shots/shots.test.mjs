@@ -4,11 +4,15 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { createServer } from 'node:http';
+import { connect } from 'node:net';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import sharp from 'sharp';
 import { annotations, judge, nameImages } from './ci.mjs';
 import { sameImage } from './diff.mjs';
+import { closeServer } from './lib.mjs';
+import { Phases, command } from './phases.mjs';
 import { MAX_RETAKEN, ROUNDS, classify, recheck } from './retake.mjs';
 
 const equal = async (a, b) => a === b;
@@ -95,4 +99,56 @@ test('an annotation names the first twenty images and counts the rest', () => {
   const lines = nameImages(Array.from({ length: 25 }, (_, i) => named(`p${i}`)));
   assert.equal(lines.length, 21);
   assert.equal(lines[20], 'and 5 more');
+});
+
+test('a server closes while a connection that never carried a request is open', { timeout: 10_000 }, async (t) => {
+  // Chromium holds such a spare connection; a plain close() waits for it without end.
+  const server = createServer((_, res) => res.end());
+  await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+  const accepted = new Promise((ok) => server.once('connection', ok));
+  const socket = connect(server.address().port, '127.0.0.1');
+  socket.on('error', () => {});
+  t.after(() => socket.destroy());
+  await accepted;
+  await closeServer(server);
+});
+
+const quiet = (options) => new Phases({ log: () => {}, ...options });
+
+test('phases report how long each took, and how long an image took', async () => {
+  const phases = quiet();
+  assert.equal(await phases.run('base: stories', 1, async () => 7, { images: (n) => n }), 7);
+  await assert.rejects(phases.run('gallery', 1, async () => { throw new Error('no'); }), /^Error: no$/);
+  phases.done[0].ms = 70_000;
+  phases.done[1].ms = 2000;
+  assert.deepEqual(phases.lines(), ['base: stories: 1 min 10 s, 7 images, 10000 ms each', 'gallery: 2 s (failed)', 'total: 1 min 12 s']);
+});
+
+test('a phase that hangs is stopped with its name and what it was working on', { timeout: 10_000 }, async () => {
+  const never = () => new Promise(() => {});
+  const limit = quiet();
+  let aborted;
+  await assert.rejects(
+    limit.run('head: stories', 0.001, (signal) => {
+      aborted = signal;
+      limit.start('stories/a.png')();
+      limit.start('stories/b.png');
+      return never();
+    }),
+    /the phase "head: stories" was stopped: it reached its limit of 0\.001 min\. Still working on: stories\/b\.png \(for 0 s\)$/,
+  );
+  assert.equal(aborted.aborted, true);
+
+  const stalled = quiet({ stalled: 0.001 });
+  const photographs = { images: () => 1 };
+  await assert.rejects(stalled.run('base: stories', 1, () => (stalled.start('stories/c.png'), never()), photographs), /an image took more than 0\.001 min\. Still working on: stories\/c\.png/);
+  await assert.rejects(stalled.run('base: retakes', 1, () => (stalled.start('stories/c.png')(), never()), photographs), /"base: retakes" was stopped: it had finished its images and did not end/);
+});
+
+test('a command is stopped with the processes it started', { timeout: 10_000 }, async () => {
+  const controller = new AbortController();
+  const run = command('sh', ['-c', 'sleep 30 & wait'], { cwd: scratch, signal: controller.signal });
+  controller.abort();
+  await assert.rejects(run, /^Error: sh .* failed/);
+  await assert.rejects(command('sh', ['-c', 'exit 3'], { cwd: scratch }), /failed in/);
 });
