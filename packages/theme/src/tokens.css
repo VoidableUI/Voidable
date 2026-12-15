@@ -547,9 +547,16 @@
   --void-field-border:  var(--void-control-border);
 
   /* item: one of a set you move between. The link to the current page,
-     the selected item of a list. */
-  --void-item-surface-selected: var(--void-color-bg-hover);
-  --void-item-ink-selected:     var(--void-color-text);
+     the selected item of a list, the highlighted option of a popup. The
+     fill is the faint hover step (a stronger one takes status text in a
+     nested badge below 4.5:1), so it is not the indicator (WCAG 1.4.11):
+     items in a list or popup also draw a leading bar in the accent, the
+     colour of a selected tab's underline, which keeps 3:1 on the page and
+     on a floating surface and is what tells selected from hovered. */
+  --void-item-surface-selected:      var(--void-color-bg-hover);
+  --void-item-ink-selected:          var(--void-color-text);
+  --void-item-border-selected:       var(--void-color-accent);
+  --void-item-border-width-selected: 2px;
 
   /* rule: a line that separates. A whole border (width, style,
      colour), so `none` switches it off and `2px solid …` makes it

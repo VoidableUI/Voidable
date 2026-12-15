@@ -29,7 +29,7 @@ void-list-item[interactive] {
   transition: background var(--void-duration-fast) var(--void-ease-in-out);
 }
 
-void-list-item[interactive]:hover {
+void-list-item[interactive]:not([selected]):hover {
   background: var(--void-color-bg-hover);
   color: var(--void-color-text);
 }
@@ -45,11 +45,18 @@ void-list[dividers] void-list-item {
   color: var(--void-color-text);
 }
 
-/* Also for a divided list, whose items set their own text colour. */
+/* Also for a divided list, whose items set their own text colour. The
+   leading bar is the indicator that keeps 3:1 (WCAG 1.4.11) on the page and
+   on a floating surface, and what tells selected from hovered. */
 void-list-item[selected],
 void-list[dividers] void-list-item[selected] {
   background: var(--void-list-item-surface-selected, var(--void-item-surface-selected));
   color: var(--void-list-item-ink-selected, var(--void-item-ink-selected));
+  box-shadow: inset var(--void-item-border-width-selected) 0 0 var(--void-item-border-selected);
+}
+
+void-list-item[selected]:dir(rtl) {
+  box-shadow: inset calc(-1 * var(--void-item-border-width-selected)) 0 0 var(--void-item-border-selected);
 }
 
 void-list-item[disabled] {

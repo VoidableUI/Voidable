@@ -105,8 +105,11 @@ void-emoji-picker[size="lg"] {
 }
 
 .void-emoji-picker-tab[aria-selected="true"] {
-  background: var(--void-item-surface-selected, var(--void-color-bg-active));
-  color: var(--void-item-ink-selected, var(--void-color-text));
+  background: var(--void-item-surface-selected);
+  color: var(--void-item-ink-selected);
+  /* An underline in the accent, as on a selected tab: the fill alone is
+     barely a step on the picker's floating surface. */
+  box-shadow: inset 0 calc(-1 * var(--void-item-border-width-selected)) 0 0 var(--void-item-border-selected);
 }
 
 .void-emoji-picker-grid {

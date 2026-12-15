@@ -118,9 +118,19 @@ void-multiselect-content > void-option {
   transition: background var(--void-duration-fast) var(--void-ease-in-out);
 }
 
-void-multiselect-content > void-option:hover,
-void-multiselect-content > void-option[active] {
+void-multiselect-content > void-option:hover {
   background: var(--void-color-bg-hover);
+}
+
+/* The keyboard-highlighted option: the item fill and a leading bar in the
+   accent, as in the compose-input and the list, so it keeps 3:1 (WCAG
+   1.4.11) on the floating surface and differs from hover. */
+void-multiselect-content > void-option[active] {
+  background: var(--void-item-surface-selected);
+  box-shadow: inset var(--void-item-border-width-selected) 0 0 var(--void-item-border-selected);
+}
+void-multiselect-content > void-option[active]:dir(rtl) {
+  box-shadow: inset calc(-1 * var(--void-item-border-width-selected)) 0 0 var(--void-item-border-selected);
 }
 
 void-multiselect-content > void-option[disabled] {

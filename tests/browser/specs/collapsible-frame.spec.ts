@@ -5,7 +5,7 @@
 // (#125). The trigger has no box of its own. The same holds in every skin, the
 // frame is a token, and nothing moves when the element upgrades. Also here: the
 // rule under a card header is a token that can be turned off.
-import { test, expect, load, settle, type Page } from '../helpers/test';
+import { test, expect, load, settle, expectAnimationsDone, type Page } from '../helpers/test';
 
 const SKINS = ['none', 'loft', 'slab'] as const;
 
@@ -207,6 +207,8 @@ test.describe('--void-collapsible-padding-inline', () => {
     expect(cs).toEqual({ x: 'visible', y: 'clip', host: 'visible' });
     // Seen, not only computed: the column of pixels just outside the focused field is drawn on.
     await page.locator('#flush-field input').focus();
+    // The ring fades in: a picture taken before it has finished can hold no ring, and then nothing differs after the blur.
+    await expectAnimationsDone(page.locator('#flush-field input'));
     const box = (await page.locator('#flush-field input').boundingBox())!;
     const ring = await page.evaluate(() => getComputedStyle(document.querySelector('#flush-field input')!).boxShadow);
     expect(ring).not.toBe('none');

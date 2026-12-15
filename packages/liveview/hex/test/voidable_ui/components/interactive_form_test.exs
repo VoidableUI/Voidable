@@ -710,6 +710,31 @@ defmodule VoidableUI.Components.InteractiveFormTest do
       assert html =~ ~s(error="Not found")
     end
 
+    test "allow_custom writes allow-custom and bridges void-input" do
+      assigns = %{}
+
+      html =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.combobox allow_custom value="my-model" events>
+          <void-combobox-content>
+            <VoidableUI.Components.option value="a">A</VoidableUI.Components.option>
+          </void-combobox-content>
+        </VoidableUI.Components.combobox>
+        """)
+
+      assert html =~ "allow-custom"
+      assert html =~ ~s(data-void-events="void-input,void-change")
+
+      plain =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.combobox>
+          <void-combobox-content></void-combobox-content>
+        </VoidableUI.Components.combobox>
+        """)
+
+      refute plain =~ "allow-custom"
+    end
+
     test "has phx-hook and data-void-events with events" do
       assigns = %{}
 

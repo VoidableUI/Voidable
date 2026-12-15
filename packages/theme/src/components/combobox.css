@@ -99,6 +99,11 @@ void-combobox-content[empty]::after {
   font-size: var(--_void-field-text);
 }
 
+/* Free text (allow-custom): the options are suggestions, so with none matching the list is not shown. */
+void-combobox[allow-custom] void-combobox-content[empty] {
+  display: none;
+}
+
 void-combobox[disabled] {
   opacity: 0.5;
   pointer-events: none;

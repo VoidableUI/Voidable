@@ -2,8 +2,8 @@
 #
 # Runs on pull requests, and once per push to master as the `ci` job of
 # release.yml (workflow_call), whose tag and publish jobs need it: nothing is
-# released from a commit that fails any job below (`ci`, `browser`, `server`,
-# `phoenix`, `laravel`; the `visual` job runs on pull requests only and is
+# released from a commit that fails any job below (`breaking-changes`, `ci`,
+# `browser`, `server`, `phoenix`, `laravel`; the `visual` job runs on pull requests only and is
 # skipped in the release path). The jobs run in parallel, so a release waits for the
 # slowest one, not the sum. There is deliberately no push trigger here, so a
 # push to master runs CI exactly once.
@@ -30,6 +30,37 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Rejects `type!:` subjects and BREAKING CHANGE / BREAKING-CHANGE footers
+  # unless the owner authorized the change through the admin-only repository
+  # variable ALLOW_MAJOR_BUMP (.mise/tasks/check/breaking). Pull requests check
+  # base..head; called from release.yml (github.event is then the caller's
+  # push or workflow_dispatch event) it checks the pushed range.
+  breaking-changes:
+    name: Breaking-change authorization
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Reject unauthorized breaking-change commits
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          ALLOW_MAJOR_BUMP: ${{ vars.ALLOW_MAJOR_BUMP }}
+        run: |
+          if [ -n "$PR_BASE" ]; then
+            range="$PR_BASE..$PR_HEAD"
+          elif [ -n "$PUSH_BEFORE" ] && ! [[ "$PUSH_BEFORE" =~ ^0+$ ]]; then
+            range="$PUSH_BEFORE..$GITHUB_SHA"
+          else
+            range="$GITHUB_SHA~1..$GITHUB_SHA"
+          fi
+          bash .mise/tasks/check/breaking "$range"
+
   ci:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
