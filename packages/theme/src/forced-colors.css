@@ -97,8 +97,8 @@
 
   /* Never focused themselves, so the outline is free to mark them. */
   void-compose-input-suggestions > void-option[active],
-  void-combobox-content > void-option[active],
-  void-multiselect-content > void-option[active],
+  void-combobox-content void-option[active],
+  void-multiselect-content void-option[active],
   void-table tbody tr[aria-selected="true"],
   void-table[sticky-column] tbody tr[aria-selected="true"] > :first-child {
     outline: 2px solid Highlight;
@@ -139,13 +139,13 @@
 
   /* The checkbox and the check of a chosen option are backgrounds, which forced
      colours repaint to Canvas. They hold no text, so they opt out. */
-  void-multiselect-content > void-option[aria-selected="true"]::before {
+  void-multiselect-content void-option[aria-selected="true"]::before {
     background: Highlight;
     border-color: Highlight;
     forced-color-adjust: none;
   }
 
-  void-multiselect-content > void-option[aria-selected="true"]::after {
+  void-multiselect-content void-option[aria-selected="true"]::after {
     background: HighlightText;
     forced-color-adjust: none;
   }

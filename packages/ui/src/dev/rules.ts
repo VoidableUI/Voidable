@@ -267,6 +267,8 @@ export function checkParent(table: DevTable, el: Element): DevWarning | undefine
     // Parked by a morph (see VoidElement.voidBeforeMorph): not in its real place right now.
     if (p.localName === PARKING) return undefined;
     if (allowed.includes(p.localName)) return undefined;
+    // Inside one of its own kind before any allowed parent: these do not nest (an option group in an option group).
+    if (p.localName === el.localName) break;
   }
   const parent = voidAncestor(el);
   const found = parent ? `it is inside <${parent.localName}>` : 'it has no void-* parent';
@@ -624,6 +626,20 @@ export function checkNative(table: DevTable, el: Element): DevWarning | undefine
     `${describe(el)} has no native <${v.tag}> inside${loose ? ': its options are written straight into it, which no longer works' : ''}. Instead ${v.fix}.`,
     el,
   );
+}
+
+/** Native elements written by habit in a part that takes the library's own (`<optgroup>` in `<void-combobox-content>`). */
+export function checkForeign(table: DevTable, el: Element): DevWarning[] {
+  const out: DevWarning[] = [];
+  for (const [tag, advice] of Object.entries(table[el.localName]?.w ?? {})) {
+    // One inside a native <select> of its own is where it belongs.
+    const found = Array.from(el.querySelectorAll(tag)).find((n) => !n.closest('select'));
+    if (!found) continue;
+    out.push(
+      warning('unknown-child', el.localName, tag, `${describe(el)} has a native <${tag}> inside, which it does not read. Instead ${advice}.`, found),
+    );
+  }
+  return out;
 }
 
 /** A tag that explicit parts replaced (`<void-tab-panel>`). */

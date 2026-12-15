@@ -10,7 +10,7 @@ import { OverlayController, type OverlayCloseReason, type OverlayOpenReason } fr
 import { PartsController } from '../parts.js';
 import { ProjectionController } from '../projection.js';
 import { valueList } from '../value-list.js';
-import { optionLabel, VoidOption } from './option.js';
+import { optionLabel, revealOption, syncGroups, VoidOption } from './option.js';
 
 export type { VoidOption };
 
@@ -24,7 +24,8 @@ const isSelected = (o: Element): boolean => (o instanceof VoidOption ? o.selecte
  *
  * One part, `<void-multiselect-content>`, holding the `<void-option>`s: it is the list (`role="listbox"`,
  * `aria-multiselectable`) shown in the top layer under the trigger. The component renders the trigger and its
- * chips itself (after the content part) and never moves, copies or wraps the options.
+ * chips itself (after the content part) and never moves, copies or wraps the options. Options may be grouped under
+ * headings with `<void-option-group>`.
  *
  * Follows the WAI-ARIA select-only combobox pattern with a multiselectable listbox popup: the trigger is the
  * `role="combobox"` element and keeps DOM focus; the highlighted option is exposed with `aria-activedescendant`
@@ -105,7 +106,7 @@ export class VoidMultiselect extends InternalsFormControl(VoidElement) {
   protected readonly _projection = new ProjectionController(this, { placement: 'start' });
 
   protected readonly _parts = new PartsController(this, {
-    tags: ['void-multiselect-content', 'void-option'],
+    tags: ['void-multiselect-content', 'void-option', 'void-option-group'],
     onChange: () => {
       this._wire();
       // Options added, removed or toggled change the chips.
@@ -213,7 +214,7 @@ export class VoidMultiselect extends InternalsFormControl(VoidElement) {
     } finally {
       this._wiring = false;
     }
-    if (this.open) this._active?.scrollIntoView?.({ block: 'nearest' });
+    if (this.open) revealOption(this._active);
   }
 
   /** The content part is the multiselectable listbox in the top layer; every option a `role="option"`. */
@@ -232,6 +233,7 @@ export class VoidMultiselect extends InternalsFormControl(VoidElement) {
       this._parts.set(opt, 'aria-disabled', opt.disabled ? 'true' : null);
       this._parts.set(opt, 'active', opt === this._active);
     }
+    syncGroups(this._parts, content);
     if (!content) return;
     this._parts.set(content, 'popover', 'manual');
     this._parts.set(content, 'role', 'listbox');

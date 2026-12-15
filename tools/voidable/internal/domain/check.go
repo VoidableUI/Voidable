@@ -143,6 +143,10 @@ func (c *Checker) CheckTag(file string, t Tag) []Finding {
 		nf.File = file
 		out = append(out, nf)
 	}
+	for _, nf := range checkForeign(el, t) {
+		nf.File = file
+		out = append(out, nf)
+	}
 	if nf, ok := checkSelectAll(t); ok {
 		nf.File = file
 		out = append(out, nf)
@@ -166,6 +170,28 @@ func checkNative(el *Element, t Tag) (Finding, bool) {
 	}
 	return Finding{Line: t.Line, Col: t.Col, Rule: RuleMissingPart, Tag: t.Name,
 		Message: fmt.Sprintf("<%s> has no native <%s> inside, which it needs; %s", t.Name, n.Tag, n.Fix)}, true
+}
+
+// checkForeign reports native elements written by habit in a part that takes
+// the library's own (`<optgroup>` in `<void-combobox-content>`). One in a
+// native `<select>` inside the part is where it belongs.
+func checkForeign(el *Element, t Tag) []Finding {
+	if t.Mention || !t.Content.Known || contains(t.Content.Native, "select") {
+		return nil
+	}
+	names := make([]string, 0, len(el.Natives))
+	for name := range el.Natives {
+		if contains(t.Content.Native, name) {
+			names = append(names, name)
+		}
+	}
+	sort.Strings(names)
+	out := make([]Finding, 0, len(names))
+	for _, name := range names {
+		out = append(out, Finding{Line: t.Line, Col: t.Col, Rule: RuleUnknownChild, Tag: t.Name,
+			Message: fmt.Sprintf("<%s> has a native <%s> inside, which it does not read; %s", t.Name, name, el.Natives[name])})
+	}
+	return out
 }
 
 type findingFn func(line, col int, rule Rule, attr, sugg, msg string, args ...any) Finding

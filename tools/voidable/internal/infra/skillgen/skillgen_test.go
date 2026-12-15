@@ -101,7 +101,7 @@ func TestSkillContentFromManifest(t *testing.T) {
 		{"references/snippets/heex.md", "<.dropdown_menu align=\"end\">"},
 		{"references/snippets/jsx.md", "<void-popover-trigger>"},
 		{"references/wrong-usages.md", "| `<void-gauge>` | `hide-value` | `hidevalue` |"},
-		{"references/wrong-usages.md", "| `<void-option>` | `<void-combobox-content>`, `<void-multiselect-content>`, `<void-compose-input-suggestions>` |"},
+		{"references/wrong-usages.md", "| `<void-option>` | `<void-combobox-content>`, `<void-multiselect-content>`, `<void-compose-input-suggestions>`, `<void-option-group>` |"},
 		{"references/elements.md", "| `<void-button>` |"},
 	} {
 		if got := read(c.file); !strings.Contains(got, c.want) {

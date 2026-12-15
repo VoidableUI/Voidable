@@ -38,6 +38,7 @@ export {
   NavBar,
   NumberInput,
   Option,
+  OptionGroup,
   Pagination,
   Panel,
   Popover,

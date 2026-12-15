@@ -29,6 +29,7 @@ import type {
   VoidField,
   VoidMultiselect,
   VoidOption,
+  VoidOptionGroup,
   VoidDialog,
   VoidTabs,
   VoidAccordion,
@@ -563,6 +564,15 @@ export const Option = wrapWc<VoidOption, {
   /** Text shown once chosen, when the content is more than plain text. */
   label?: string;
 }>('void-option', 'Option');
+
+/**
+ * Options under a heading, inside a `<ComboboxContent>` or `<MultiselectContent>`. Groups do not nest.
+ *
+ * ```tsx
+ * <OptionGroup><OptionGroupLabel>Curated</OptionGroupLabel><Option value="a">A</Option></OptionGroup>
+ * ```
+ */
+export const OptionGroup = wrapWc<VoidOptionGroup, {}>('void-option-group', 'OptionGroup');
 
 /**
  * A modal dialog (native `<dialog>` opened with `showModal()`). For a controlled dialog, keep `open` in

@@ -52,4 +52,33 @@ export const pickerScenarios: Scenario[] = [
       { hear: { role: 'option', name: 'CSS', selected: true, position: { n: 1, of: 3, within: '#skills' }, spoken: { NVDA: [/selected/] } } },
     ],
   },
+  {
+    id: 'combobox-groups',
+    title: 'A combobox with option groups announces each option as you arrow from one group into the next',
+    page: '/sr-option-groups',
+    steps: [
+      { reach: { role: 'combobox', name: 'Model', expanded: false, spoken: { VoiceOver: [/combo ?box/] } }, by: 'control' },
+      { act: true },
+      { press: 'ArrowDown' },
+      // Where a reader says the group's name (and whether it does) differs; the speech must carry the option, the tree the group.
+      { hear: { role: 'option', name: 'Large', selected: false, group: { role: 'group', name: 'Curated' }, spoken: [/large/] } },
+      { press: 'ArrowDown' },
+      { hear: { role: 'option', name: 'Local', selected: false, group: { role: 'group', name: 'Discovered' }, spoken: [/local/] } },
+      { press: 'Enter' },
+      { hear: { role: 'combobox', name: 'Model', expanded: false, value: 'Local', spoken: [/local/] } },
+    ],
+  },
+  {
+    id: 'multiselect-groups',
+    title: 'A multiselect with option groups announces each option as you arrow from one group into the next',
+    page: '/sr-option-groups',
+    steps: [
+      { reach: { role: 'combobox', name: 'Bands', expanded: false }, by: 'control' },
+      { act: true },
+      { press: 'ArrowDown' },
+      { hear: { role: 'option', name: 'X band', group: { role: 'group', name: 'Downlink' }, spoken: [/x band/] } },
+      { press: 'ArrowDown' },
+      { hear: { role: 'option', name: 'S band', group: { role: 'group', name: 'Uplink' }, spoken: [/s band/] } },
+    ],
+  },
 ];

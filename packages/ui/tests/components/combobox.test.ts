@@ -514,9 +514,9 @@ describe('VoidCombobox', () => {
         <void-option value="s-2">Same</void-option>
         <void-option value="off" disabled>Disabled one</void-option>`;
 
-      async function commit(text: string, attrs = 'allow-custom'): Promise<void> {
+      async function commit(text: string, attrs = 'allow-custom', list = options): Promise<void> {
         await make(attrs);
-        el.querySelector('void-combobox-content')!.innerHTML = options;
+        el.querySelector('void-combobox-content')!.innerHTML = list;
         await el.updateComplete;
         await el.updateComplete;
         await type(text);
@@ -552,6 +552,32 @@ describe('VoidCombobox', () => {
         expect(changes).toEqual([text]);
         expect(input.value).toBe(text);
         expect(el.querySelectorAll('void-option[aria-selected]')).toHaveLength(0);
+      });
+
+      it.each([
+        ['an exact label in a group', 'Large model', 'm-l', 'm-l'],
+        ['a label in a group ignoring case', 'large model', 'm-l', 'm-l'],
+        ['an exact value in a group', 'm-l', 'm-l', 'm-l'],
+        ['an ungrouped option after a group', 'germany', 'de', 'de'],
+        ['text that differs from a grouped option only by case', 'gpt-5', 'gpt-5', null],
+        ['a disabled option in a group', 'disabled one', 'disabled one', null],
+        ['the label of a group', 'Curated', 'Curated', null],
+      ])('resolves %s', async (_name, text, value, selected) => {
+        await commit(text, 'allow-custom', `
+          <void-option-group>
+            <void-option-group-label>Curated</void-option-group-label>
+            <void-option value="GPT-5">GPT-5</void-option>
+            <void-option value="off" disabled>Disabled one</void-option>
+          </void-option-group>
+          <void-option-group>
+            <void-option-group-label>Discovered</void-option-group-label>
+            <void-option value="m-l">Large model</void-option>
+          </void-option-group>
+          <void-option value="de">Germany</void-option>`);
+        expect(el.value).toBe(value);
+        expect(changes).toEqual([value]);
+        const chosen = [...el.querySelectorAll('void-option[aria-selected]')].map((o) => o.getAttribute('value'));
+        expect(chosen).toEqual(selected ? [selected] : []);
       });
 
       it('corrects the case of a chosen option by typing, on blur too', async () => {

@@ -535,6 +535,7 @@ test.describe('forced colours', () => {
             <void-calendar value="2026-11-10"></void-calendar>
             <void-multiselect aria-label="Labels"><void-multiselect-content>
               <void-option value="bug" selected>Bug</void-option><void-option value="docs">Docs</void-option><void-option value="ui">UI</void-option>
+              <void-option-group><void-option-group-label>Area</void-option-group-label><void-option value="theme" selected>Theme</void-option></void-option-group>
             </void-multiselect-content></void-multiselect>`;
         });
         await settle(page);
@@ -574,8 +575,7 @@ test.describe('forced colours', () => {
         await page.locator('.void-multiselect-trigger').focus();
         await page.keyboard.press('ArrowDown');
         await settle(page);
-        const options = page.locator('void-multiselect-content > void-option');
-        await expect(options.nth(0)).toHaveAttribute('aria-selected', 'true');
+        const options = page.locator('void-multiselect-content void-option');
         await expect(page.locator('void-multiselect-content')).toHaveCSS('opacity', '1');
         // The checkbox is a pseudo-element, 16px square, at the start of the option.
         const box = (i: number) => options.nth(i).evaluate((e) => {
@@ -584,20 +584,25 @@ test.describe('forced colours', () => {
           return { x: r.left + parseFloat(getComputedStyle(e).paddingInlineStart), y: r.top + (r.height - size) / 2, width: size, height: size };
         });
         const clip = async (i: number) => page.screenshot({ clip: await box(i), animations: 'disabled' });
-        const chosen = await clip(0);
-        const check = await page.evaluate(async (b64) => {
-          const { ratio } = (window as any).__color;
-          const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: 'image/png' }));
-          const ctx = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: bitmap.height }).getContext('2d')!;
-          ctx.drawImage(bitmap, 0, 0);
-          // Inside the border: the fill at the corner, and the pixels that stand out from it.
-          const { data } = ctx.getImageData(3, 3, bitmap.width - 6, bitmap.height - 6);
-          let n = 0;
-          for (let i = 0; i < data.length; i += 4) if (ratio([data[i], data[i + 1], data[i + 2], 1], [data[0], data[1], data[2], 1]) >= 3) n++;
-          return n;
-        }, chosen.toString('base64'));
-        expect(check, 'pixels of the check mark').toBeGreaterThan(5);
-        expect(await changed(chosen, await clip(2)), 'pixels that tell a chosen option from another').toBeGreaterThan(80);
+        const other = await clip(2);
+        // An option of the list itself, and one inside a group.
+        for (const [where, i] of [['ungrouped', 0], ['grouped', 3]] as const) {
+          await expect(options.nth(i)).toHaveAttribute('aria-selected', 'true');
+          const chosen = await clip(i);
+          const check = await page.evaluate(async (b64) => {
+            const { ratio } = (window as any).__color;
+            const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: 'image/png' }));
+            const ctx = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: bitmap.height }).getContext('2d')!;
+            ctx.drawImage(bitmap, 0, 0);
+            // Inside the border: the fill at the corner, and the pixels that stand out from it.
+            const { data } = ctx.getImageData(3, 3, bitmap.width - 6, bitmap.height - 6);
+            let n = 0;
+            for (let i = 0; i < data.length; i += 4) if (ratio([data[i], data[i + 1], data[i + 2], 1], [data[0], data[1], data[2], 1]) >= 3) n++;
+            return n;
+          }, chosen.toString('base64'));
+          expect(check, `${where}: pixels of the check mark`).toBeGreaterThan(5);
+          expect(await changed(chosen, other), `${where}: pixels that tell a chosen option from another`).toBeGreaterThan(80);
+        }
       });
     });
   }
