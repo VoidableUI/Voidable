@@ -83,7 +83,14 @@
   /* Selected state: backgrounds and accent colours are remapped, so a selected
      tab, segment or day would match the unselected ones. System colours are
      preserved, so mark selection with Highlight / HighlightText. */
-  void-tabs-trigger[aria-selected="true"] {
+  /* An unselected tab has a transparent line, which forced colours would draw
+     under every tab: it takes the page colour. [active] is there before the
+     script loads. */
+  void-tabs-trigger {
+    border-bottom-color: Canvas;
+  }
+
+  void-tabs-trigger:is([active], [aria-selected="true"]) {
     color: Highlight;
     border-bottom-color: Highlight;
   }
@@ -112,6 +119,13 @@
     padding-inline-start: calc(var(--void-control-padding) - var(--void-space-1));
   }
 
+  /* The chosen option of a combobox differs only by its font weight. It takes
+     the same bar: the outline marks the highlighted option. */
+  void-combobox-content void-option[aria-selected="true"] {
+    border-inline-start: var(--void-space-1) solid Highlight;
+    padding-inline-start: calc(var(--void-space-3) - var(--void-space-1));
+  }
+
   /* Controls that hold only their own label: a Highlight fill, opted out of
      forcing so the label gets no Canvas backing. */
   void-segmented-control-item[aria-checked="true"],
@@ -138,6 +152,50 @@
   .void-pagination-btn[aria-current="page"] {
     border-block-end: var(--void-space-1) solid Highlight;
     padding-block-start: calc(var(--void-space-1) - var(--void-control-border-width));
+  }
+
+  /* A pressed reaction or toggle is focusable and its label may be an emoji or
+     an icon, so it takes the same bar, inside the focus ring, and no fill behind
+     the label. */
+  void-reaction[pressed],
+  void-toggle[pressed] {
+    border-block-end: var(--void-space-1) solid Highlight;
+    padding-block-start: calc(var(--void-space-1) - var(--void-control-border-width));
+  }
+
+  /* The bar of the current item of a menu is a background. It holds no text. */
+  void-nav-menu-item[current] > void-nav-menu-trigger > *::after {
+    background: Highlight;
+  }
+
+  /* Today, and the current month and year, have an underline that is a shadow:
+     draw it as a border, balanced by padding so the number does not move. In the
+     text colour, since Highlight is the selected day, which has its own fill. */
+  .void-calendar-day.today:not(.selected),
+  .void-calendar-month.current,
+  .void-calendar-year.current {
+    border-block-end: 2px solid ButtonText;
+    padding-block-start: 2px;
+  }
+
+  /* The current step differs from the next ones only by the colour of its
+     circle. It is never focused, so the outline is free: a second line inside
+     the border, in Highlight. */
+  .void-stepper-step[data-state="active"] .void-stepper-circle {
+    outline: 2px solid Highlight;
+    outline-offset: -4px;
+  }
+
+  /* A carousel dot is a background only, so without a border no dot shows at
+     all. The current one is filled; it holds no text, so it opts out. */
+  void-carousel-indicators > button {
+    border: 1px solid ButtonText;
+  }
+
+  void-carousel-indicators > button[aria-selected="true"] {
+    border-color: Highlight;
+    background: Highlight;
+    forced-color-adjust: none;
   }
 
   /* The checkbox and the check of a chosen option are backgrounds, which forced
