@@ -2,8 +2,10 @@
 //
 // <void-option-group> in a combobox and a multiselect: options under headings that keys, typing, filtering and
 // the mouse treat as one list, announced as named groups, and kept through server morphs.
-import { AxeBuilder } from '@axe-core/playwright';
+import { createRequire } from 'node:module';
 import { test, expect, load, settle, type Page } from '../helpers/test';
+
+const require = createRequire(import.meta.url);
 
 const active = (page: Page, id: string) => page.locator(`#${id} void-option[active]`);
 
@@ -19,8 +21,11 @@ test.describe('option groups', () => {
     await expect(list.getByRole('group', { name: 'Curated' }).getByRole('option')).toHaveText(['Large', 'Small']);
     await expect(list.getByRole('group', { name: 'Discovered' }).getByRole('option')).toHaveText(['Local', 'Lab']);
     await expect(list.getByRole('option')).toHaveCount(6);
-    const { violations } = await new AxeBuilder({ page }).include('#combo').analyze();
-    expect(violations.map((v) => v.id)).toEqual([]);
+    // axe reads colours, so not before the list has faded in.
+    await expect(page.locator('#combo void-combobox-content')).toHaveCSS('opacity', '1');
+    await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
+    const violations = await page.evaluate(async () => (await (window as any).axe.run('#combo')).violations.map((v: { id: string }) => v.id));
+    expect(violations).toEqual([]);
   });
 
   test('combobox: arrows cross groups in document order, skip disabled options and wrap', async ({ page }) => {
@@ -98,12 +103,20 @@ test.describe('option groups', () => {
   test('going back to the first option of a group brings its label into view', async ({ page }) => {
     const input = page.locator('#long input');
     await input.click();
+    // Measured against the list's own box: Firefox's IntersectionObserver ignores its clipping in the top layer.
+    const shown = (selector: string) =>
+      page.evaluate((sel) => {
+        const list = document.querySelector('#long void-combobox-content')!.getBoundingClientRect();
+        const r = document.querySelector(sel)!.getBoundingClientRect();
+        return r.top >= list.top && r.bottom <= list.bottom;
+      }, selector);
     await input.press('ArrowUp'); // the last option
-    await expect(page.locator('#long-label')).not.toBeInViewport();
+    await expect(active(page, 'long')).toHaveText('Model 12');
+    await expect.poll(() => shown('#long-label')).toBe(false);
     await input.press('ArrowDown'); // wraps to the first
     await expect(active(page, 'long')).toHaveText('Model 1');
-    await expect(active(page, 'long')).toBeInViewport({ ratio: 1 });
-    await expect(page.locator('#long-label')).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => shown('#long void-option[active]')).toBe(true);
+    await expect.poll(() => shown('#long-label')).toBe(true);
   });
 
   test('options and groups added, moved and removed while the list is open are wired, and no node is moved', async ({ page }) => {
