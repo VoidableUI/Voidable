@@ -30,7 +30,7 @@ export class VoidSwitch extends InternalsFormControl(VoidElement) {
   @property({ type: String, reflect: true }) value = 'on';
   /**
    * Status colour of the switch when on: `default`, `error`, `warning`, `caution`, `success`, `info`,
-   * `notice` or `highlight`.
+   * `notice` or `highlight`. Off is always neutral.
    */
   @property({ type: String, reflect: true }) color: 'default' | 'error' | 'warning' | 'caution' | 'success' | 'info' | 'notice' | 'highlight' = 'default';
   /** Size step: `sm`, `md` (default) or `lg`. */

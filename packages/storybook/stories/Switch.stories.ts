@@ -49,6 +49,20 @@ export const Colors: Story = {
   `,
 };
 
+// Off is neutral in every theme and for every `color`; the colour appears when the switch is on.
+export const ColorsUnchecked: Story = {
+  render: () => html`
+    <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center;">
+      <void-switch aria-label="Email notifications" color="default"></void-switch>
+      <void-switch aria-label="Email notifications" color="error"></void-switch>
+      <void-switch aria-label="Email notifications" color="warning"></void-switch>
+      <void-switch aria-label="Email notifications" color="success"></void-switch>
+      <void-switch aria-label="Email notifications" color="info"></void-switch>
+      <void-switch aria-label="Email notifications" color="notice"></void-switch>
+    </div>
+  `,
+};
+
 export const Sizes: Story = {
   render: () => html`
     <div style="display: flex; align-items: center; gap: 16px;">
