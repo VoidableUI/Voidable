@@ -513,4 +513,59 @@ describe('VoidCombobox', () => {
       expect(inputs).toEqual([]);
     });
   });
+
+  describe('blur delay', () => {
+    let el: VoidCombobox;
+    let input: HTMLInputElement;
+
+    beforeEach(async () => {
+      el = createWithOptions([{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }]);
+      document.body.append(el);
+      await el.updateComplete;
+      input = el.querySelector('input')!;
+      el.open = true;
+      await el.updateComplete;
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      el.remove();
+    });
+
+    it('closes the list after the delay', () => {
+      input.dispatchEvent(new FocusEvent('blur'));
+      expect(el.open).toBe(true);
+      vi.advanceTimersByTime(150);
+      expect(el.open).toBe(false);
+    });
+
+    it('leaves no timer behind when the element is removed during the delay', async () => {
+      input.dispatchEvent(new FocusEvent('blur'));
+      expect(vi.getTimerCount()).toBe(1);
+      el.remove();
+      await Promise.resolve();
+      expect(vi.getTimerCount()).toBe(0);
+      // The close is not lost: put back later, the list is closed.
+      expect(el.open).toBe(false);
+    });
+
+    it('keeps one timer when the field blurs again during the delay', () => {
+      input.dispatchEvent(new FocusEvent('blur'));
+      input.dispatchEvent(new FocusEvent('blur'));
+      expect(vi.getTimerCount()).toBe(1);
+    });
+
+    it('still closes when the element is only moved during the delay', async () => {
+      input.dispatchEvent(new FocusEvent('blur'));
+      const box = document.createElement('div');
+      document.body.append(box);
+      box.append(el);
+      await Promise.resolve();
+      expect(el.open).toBe(true);
+      vi.advanceTimersByTime(150);
+      expect(el.open).toBe(false);
+      box.remove();
+    });
+  });
 });
