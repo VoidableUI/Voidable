@@ -557,7 +557,7 @@ export const Toolbar: Story = {
 
 export const ReactionBar: Story = {
   render: () =>
-    renderFragment(`
+    inPage(html`
       <void-section>
         <void-section-head><h2>Reaction bar</h2></void-section-head>
         <void-reaction-bar>
