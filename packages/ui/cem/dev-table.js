@@ -27,6 +27,7 @@
 //        a old attribute -> { to, values, fix }; v attribute -> { old value -> new };
 //        e old event -> what to listen for instead
 //   v  the native control the author writes inside it, from voidNative: { tag, fix }
+//   w  native elements people write in it by habit (`optgroup` in a picker's list) -> what to write instead
 //   k  it can be one link or button as a whole (#116), from voidLinked: { p the part
 //        that holds the control, c the void-* tags that count as controls, s the correct markup }
 // Also exported: `removed`, tags that were replaced by parts, with the fix.
@@ -78,6 +79,7 @@ function addParts(owner, module, spec, skeleton) {
     if (part.cssOnly) {
       const entry = { m: module, a: {}, e: [], p: [owner], c: 1 };
       for (const a of part.attributes ?? []) entry.a[a.name] = encode(a.type?.text, false);
+      if (part.legacy?.natives) entry.w = part.legacy.natives;
       tags[part.tag] = entry;
     }
     if (part.parts) {

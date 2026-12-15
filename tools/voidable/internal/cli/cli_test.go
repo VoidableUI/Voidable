@@ -120,6 +120,10 @@ func TestCheckFixtures(t *testing.T) {
 			`parts.html:26:1: [missing-part] <void-diff> has no <void-diff-hunk>`,
 			`parts.html:26:12: [invalid-parent] <void-diff-line> is not valid inside <void-diff>; it belongs in <void-diff-hunk>`,
 			`parts.html:26:28: [invalid-value] kind="added" is not valid on <void-diff-line>; allowed: add|del|context`,
+			`parts.html:27:36: [unknown-child] <void-combobox-content> has a native <optgroup> inside, which it does not read; write <void-option-group><void-option-group-label>`,
+			`parts.html:28:84: [unknown-attribute] unknown attribute label on <void-option-group>; write the heading as <void-option-group-label>`,
+			`parts.html:28:65: [missing-name] <void-option-group> has no accessible name`,
+			`parts.html:29:138: [invalid-parent] <void-option-group> is not valid inside <void-option-group>; it belongs in <void-combobox-content>, <void-multiselect-content>`,
 		}, nil},
 	}
 	for _, tt := range tests {

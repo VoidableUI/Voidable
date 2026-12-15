@@ -16,6 +16,7 @@ import formDialog from './reference/form-dialog.html?raw';
 import sheet from './reference/sheet.html?raw';
 import states from './reference/states.html?raw';
 import overlays from './reference/overlays.html?raw';
+import optionGroups from './reference/option-groups.html?raw';
 import { hydrate } from './reference/hydrate.js';
 
 // Reference screens: five realistic application screens built only from
@@ -122,6 +123,11 @@ export const InteractionStates: Story = {
 // screenshot capture opens one at a time.
 export const Overlays: Story = {
   render: () => html`<void-shell>${unsafeHTML(overlays)}</void-shell>`,
+};
+
+// The combobox and the multiselect with options under headings.
+export const OptionGroups: Story = {
+  render: () => html`<void-shell>${unsafeHTML(optionGroups)}</void-shell>`,
 };
 
 // Every theme knob as a control. The knobs are set inline on a wrapper that

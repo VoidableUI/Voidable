@@ -83,6 +83,21 @@ def handle_event("void-change", %{"value" => value}, socket) do
 end
 ```
 
+## Option lists with headings
+
+Options under headings are `<.option_group>`, with the heading as a `<void-option-group-label>` first in it:
+
+```heex
+<.combobox name="model" aria-label="Model">
+  <void-combobox-content>
+    <.option_group :for={{heading, models} <- @models}>
+      <void-option-group-label>{heading}</void-option-group-label>
+      <.option :for={m <- models} value={m.id}>{m.name}</.option>
+    </.option_group>
+  </void-combobox-content>
+</.combobox>
+```
+
 ## Charts and gauges
 
 The charts take their data as the JSON `data` attribute (a gauge's `zones` too), so the first, static render already contains it and the chart draws with no script and no hook. The `bar_chart`, `line_chart`, `donut_chart` and `gauge` components encode `data` (and `zones`) for you from maps and lists. Render new data and the chart animates to it; an unchanged value leaves the attribute alone and does not animate again. Each chart carries a visually hidden data table captioned with `aria_label` (the drawing is hidden from assistive technology); `show_table` shows it below the chart.

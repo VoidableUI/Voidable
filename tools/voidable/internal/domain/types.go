@@ -106,6 +106,10 @@ type Element struct {
 	// Native is the native control the author writes inside the component
 	// (voidNative in the manifest: `<select>` in `<void-select>`), or nil.
 	Native *NativeControl `json:"native,omitempty"`
+	// Natives is advice for native elements written in this part by habit
+	// (voidParts legacy.natives: `<optgroup>` in a picker's list), keyed by the
+	// native element.
+	Natives map[string]string `json:"-"`
 	// Linked is set when the component can be one link or button as a whole
 	// (voidLinked in the manifest, #116), or nil.
 	Linked *LinkedControl `json:"linked,omitempty"`

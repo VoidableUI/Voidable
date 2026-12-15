@@ -36,6 +36,7 @@ import {
   checkControl,
   checkDefined,
   checkEvent,
+  checkForeign,
   checkLinked,
   checkName,
   checkNative,
@@ -198,6 +199,7 @@ async function flushDeferred(): Promise<void> {
     for (const w of checkRequired(table, el)) report(w);
     for (const w of checkParts(table, el)) report(w);
     report(checkNative(table, el));
+    for (const w of checkForeign(table, el)) report(w);
     report(checkControl(table, el));
     report(checkLinked(table, el, linked));
     report(checkName(table, el));
@@ -288,6 +290,7 @@ export function check(root: ParentNode & Node = document): DevWarning[] {
       ...checkRequired(table, el),
       ...checkParts(table, el),
       checkNative(table, el),
+      ...checkForeign(table, el),
       checkControl(table, el),
       checkLinked(table, el, linked),
       checkName(table, el),

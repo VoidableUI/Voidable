@@ -670,6 +670,35 @@ defmodule VoidableUI.Components do
   end
 
   # ---------------------------------------------------------------------------
+  # OptionGroup (static — child of multiselect/combobox)
+  # ---------------------------------------------------------------------------
+
+  @doc """
+  Renders a `<void-option-group>`: options under a heading, inside `<void-combobox-content>` or
+  `<void-multiselect-content>`. Write the heading as the first child, `<void-option-group-label>`, then the
+  `<.option>`s. Grouped and ungrouped options can be mixed; groups do not nest.
+
+      <.combobox name="model">
+        <void-combobox-content>
+          <.option_group>
+            <void-option-group-label>Curated</void-option-group-label>
+            <.option value="a">A</.option>
+          </.option_group>
+        </void-combobox-content>
+      </.combobox>
+  """
+  attr :rest, :global
+  slot :inner_block, required: true
+
+  def option_group(assigns) do
+    ~H"""
+    <void-option-group {@rest}>
+      {render_slot(@inner_block)}
+    </void-option-group>
+    """
+  end
+
+  # ---------------------------------------------------------------------------
   # Multiselect (interactive — void-change)
   # ---------------------------------------------------------------------------
 

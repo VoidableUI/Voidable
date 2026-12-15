@@ -41,6 +41,9 @@ type Legacy struct {
 	Attributes map[string]string `json:"attributes,omitempty"`
 	Tags       map[string]string `json:"tags,omitempty"`
 	Children   string            `json:"children,omitempty"`
+	// Natives are native elements people write in a part by habit
+	// (`<optgroup>` in a picker's list), with what to write instead.
+	Natives map[string]string `json:"natives,omitempty"`
 }
 
 // Part returns the part with the given tag.

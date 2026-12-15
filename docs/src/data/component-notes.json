@@ -40,7 +40,7 @@
       "void-change": "Fires when the user chooses an option, or (with `allow-custom`) commits typed text on Enter or when focus leaves. `detail.value` is the new value.",
       "void-input": "With `allow-custom` only: fires per keystroke. `detail.value` is the text in the field, not yet the value."
     },
-    "children": "One `void-combobox-content` holding the `void-option`s, one per choice. The component renders the input before it."
+    "children": "One `void-combobox-content` holding the `void-option`s, one per choice, under headings with `void-option-group` where that helps. The component renders the input before it."
   },
   "void-compose-input": {
     "group": "forms",
@@ -94,7 +94,7 @@
     "events": {
       "void-change": "Fires when an option is selected or deselected. `detail.value` lists every selected value."
     },
-    "children": "One `void-multiselect-content` holding the `void-option`s, one per choice; mark the initial ones with `selected`. The component renders the trigger and its chips before it."
+    "children": "One `void-multiselect-content` holding the `void-option`s, one per choice; mark the initial ones with `selected`, and put headings in a long list with `void-option-group`. The component renders the trigger and its chips before it."
   },
   "void-number-input": {
     "group": "forms",
@@ -105,7 +105,11 @@
   },
   "void-option": {
     "group": "forms",
-    "children": "Text, or rich content (an icon, a second line) with `label` giving the plain text shown once it is chosen. Only inside `void-combobox-content` or `void-multiselect-content`."
+    "children": "Text, or rich content (an icon, a second line) with `label` giving the plain text shown once it is chosen. Only inside `void-combobox-content` or `void-multiselect-content` (or a `void-option-group` in one)."
+  },
+  "void-option-group": {
+    "group": "forms",
+    "children": "A `void-option-group-label` heading first, then `void-option` children. The label names the group and is not an option. Directly inside `void-combobox-content` or `void-multiselect-content`, beside ungrouped options if you like; groups do not nest."
   },
   "void-pin-input": {
     "group": "forms",

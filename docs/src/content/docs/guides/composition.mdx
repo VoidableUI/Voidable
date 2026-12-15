@@ -113,7 +113,32 @@ The option list is a part you write, `<void-combobox-content>` or `<void-multise
 
 ### One option element
 
-`<void-option>` takes `value`, `selected`, `disabled` and `label`. Its children are what the list shows, and may be rich (an avatar, a secondary line); `label` is the plain text shown in the input or chip once chosen, and defaults to the text content. Groups are not offered yet: a group would be a third level, and it waits for a need.
+`<void-option>` takes `value`, `selected`, `disabled` and `label`. Its children are what the list shows, and may be rich (an avatar, a secondary line); `label` is the plain text shown in the input or chip once chosen, and defaults to the text content.
+
+### Groups of options
+
+`<void-option-group>` puts options under a heading, as `<optgroup>` does in a native select. The heading is a part, `<void-option-group-label>`, first in the group:
+
+```html
+<void-field label="Model">
+  <void-combobox name="model" placeholder="Search models">
+    <void-combobox-content>
+      <void-option value="auto">Automatic</void-option>
+      <void-option-group>
+        <void-option-group-label>Curated</void-option-group-label>
+        <void-option value="large">Large</void-option>
+        <void-option value="small">Small</void-option>
+      </void-option-group>
+      <void-option-group>
+        <void-option-group-label>Discovered</void-option-group-label>
+        <void-option value="local">Local</void-option>
+      </void-option-group>
+    </void-combobox-content>
+  </void-combobox>
+</void-field>
+```
+
+It works the same in `<void-multiselect-content>`. The group is `role="group"`, named by its label, and the label is not an option: it cannot be highlighted or chosen. Keys and typing go through the options in document order as if there were no groups. Filtering matches the options' labels, never a heading, and a group with nothing left to show is hidden with its heading. Grouped and ungrouped options can be mixed; groups do not nest. In a `<void-select>`, write the native `<optgroup label="...">`.
 
 ### What was considered
 
@@ -155,9 +180,9 @@ The machine-readable form of this table is the `voidParts` entry of each compone
 | `<void-banner>` | `-title`, `-description` (required), `-actions`, `-close` (one control) | Without `-close` it cannot be dismissed. |
 | `<void-toast>` | `-title`, `-description` (required), `-actions`, `-close` (one control) | `toast()` writes the same parts. |
 | `<void-error-fallback>` | `-title`, `-description`, `-actions` | Write none and the component writes its default from `heading`, `message` and `retryable`; any part replaces it. |
-| `<void-combobox>` | `-content` (required) holding `<void-option>`s | The input is rendered by the component, before the content. |
+| `<void-combobox>` | `-content` (required) holding `<void-option>`s, and `<void-option-group>`s of them | The input is rendered by the component, before the content. |
 | `<void-compose-input>` | `-description`, `-actions` (required, holding submit & secondary controls) | The `<textarea>` is rendered by the component before the parts, so `<void-field>` labels and describes it. |
-| `<void-multiselect>` | `-content` (required) holding `<void-option>`s | The trigger and its chips are rendered by the component. |
+| `<void-multiselect>` | `-content` (required) holding `<void-option>`s, and `<void-option-group>`s of them | The trigger and its chips are rendered by the component. |
 | `<void-select>` | A native `<select>` (required), with native `<option>`s | No parts: the native control is enhanced in place. |
 | `<void-code>` | `-title`, `-copy` (one control), then a native `<pre><code>` (required) holding the text or `<void-code-line>`s | The `<pre>` is the scroller. Lines are needed only for `line-numbers`. |
 | `<void-diff>` | `-title`, then `<void-diff-hunk>` (required) holding `-header` and `<void-diff-line kind old new>`s | The application computes the diff. Changed words are native `<ins>` and `<del>` inside a line. |
@@ -195,7 +220,7 @@ What every component does today, and what it becomes. **Parts** components are c
 | tag | Projects the label before a rendered remove button | Unchanged | Projects, and stays that way: not converted, and no shadow root |
 | scroll-area | Projects content into a rendered viewport | Unchanged | Projects, and stays that way: not converted, and no shadow root |
 | select | Native `<select>` written inside | Enhances the native `<select>` in place | Parts (no parts) |
-| combobox, multiselect, option | `-content` part holding `void-option` | `void-combobox-content` / `void-multiselect-content` holding `void-option` | Parts |
+| combobox, multiselect, option, option-group | `-content` part holding `void-option` | `void-combobox-content` / `void-multiselect-content` holding `void-option` and `void-option-group` (with `-label`) | Parts |
 | compose-input | Parts around rendered `<textarea>` | `-description`, `-actions` | Parts |
 | code | Parts around a native `<pre><code>` | `-title`, `-copy`, the `<pre><code>` (text, or `void-code-line`s) | Parts |
 | diff | Parts | `-title`, `void-diff-hunk` > `-header`, `void-diff-line` | Parts |
@@ -210,4 +235,4 @@ What every component does today, and what it becomes. **Parts** components are c
 
 ## Parents
 
-Some elements only work in the right container: a part only inside its component, `<void-dropdown-menu-item>` in a `<void-dropdown-menu-content>`, `<void-accordion-item>` in a `<void-accordion>`, `<void-option>` in a `<void-combobox-content>` or `<void-multiselect-content>`, and a `<void-select>` takes a native `<select>` holding native `<option>` elements. Each component page lists these under **Children and placement**, from the same data that `voidable check` and the [development warnings](/getting-started/development-warnings/) use, so a wrong parent is reported in the editor, in CI and in the console.
+Some elements only work in the right container: a part only inside its component, `<void-dropdown-menu-item>` in a `<void-dropdown-menu-content>`, `<void-accordion-item>` in a `<void-accordion>`, `<void-option>` and `<void-option-group>` in a `<void-combobox-content>` or `<void-multiselect-content>`, and a `<void-select>` takes a native `<select>` holding native `<option>` elements. Each component page lists these under **Children and placement**, from the same data that `voidable check` and the [development warnings](/getting-started/development-warnings/) use, so a wrong parent is reported in the editor, in CI and in the console.

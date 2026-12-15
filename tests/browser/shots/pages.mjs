@@ -68,6 +68,14 @@ export const PAGES = [
   },
   { id: 'ov-select', title: 'Overlay: select', group: 'overlays', files: ['overlays'], nav: false, setup: async (page) => click(page, '#ov-select') },
   { id: 'ov-combobox', title: 'Overlay: combobox', group: 'overlays', files: ['overlays'], nav: false, setup: async (page) => click(page, '#ov-combobox input') },
+  { id: 'ov-combobox-groups', title: 'Overlay: combobox with option groups', group: 'overlays', files: ['option-groups'], nav: false, setup: async (page) => {
+    await page.locator('#og-combobox input').click();
+    await page.keyboard.press('ArrowDown');
+  } },
+  { id: 'ov-multiselect-groups', title: 'Overlay: multiselect with option groups', group: 'overlays', files: ['option-groups'], nav: false, setup: async (page) => {
+    await page.locator('#og-multiselect [role=combobox]').focus();
+    await page.keyboard.press('ArrowDown');
+  } },
   {
     id: 'ov-date',
     title: 'Overlay: date picker',

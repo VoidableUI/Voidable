@@ -97,8 +97,8 @@
 
   /* Never focused themselves, so the outline is free to mark them. */
   void-compose-input-suggestions > void-option[active],
-  void-combobox-content > void-option[active],
-  void-multiselect-content > void-option[active],
+  void-combobox-content void-option[active],
+  void-multiselect-content void-option[active],
   void-table tbody tr[aria-selected="true"],
   void-table[sticky-column] tbody tr[aria-selected="true"] > :first-child {
     outline: 2px solid Highlight;

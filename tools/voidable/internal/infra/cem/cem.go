@@ -240,6 +240,9 @@ func partElements(path, owner, skeleton string, list []partJSON, own map[string]
 			continue
 		}
 		e := domain.Element{Tag: x.Tag, Module: path, Description: oneLine(x.Description), CSSOnly: true, PartOf: owner, AllowedParents: []string{owner}, Parts: sub}
+		if x.Legacy != nil {
+			e.Natives = x.Legacy.Natives
+		}
 		for _, a := range x.Attributes {
 			kind, values, nullable := domain.ParseType(a.Type.Text)
 			e.Attributes = append(e.Attributes, domain.Attribute{Name: a.Name, Type: a.Type.Text, Kind: kind, Values: values, Nullable: nullable, Description: oneLine(a.Description)})
