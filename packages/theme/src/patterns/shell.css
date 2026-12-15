@@ -218,12 +218,21 @@ void-sidebar void-nav-links > a[aria-current="page"]:dir(rtl) {
   box-shadow: inset calc(-1 * var(--void-item-border-width-selected)) 0 0 var(--void-item-border-selected);
 }
 
-/* Forced colours drop the line and remap the fill: mark the current page
-   with Highlight, as a selected list item or option. */
+/* Forced colours drop the line, a shadow: draw it as a border, which they
+   keep, taken out of the padding so the text does not move. Not a Highlight
+   fill: the browser paints a Canvas backing behind the link's text, which
+   would hide it (see forced-colors.css). */
 @media (forced-colors: active) {
   void-nav-links > a[aria-current="page"] {
-    background: Highlight;
-    color: HighlightText;
+    border-block-end: var(--void-space-1) solid Highlight;
+    padding-block-start: var(--void-space-1);
+  }
+  void-nav-links[orientation="vertical"] > a[aria-current="page"],
+  void-sidebar void-nav-links > a[aria-current="page"] {
+    border-block-end: 0;
+    border-inline-start: var(--void-space-1) solid Highlight;
+    padding-block-start: 0;
+    padding-inline-start: calc(var(--void-control-padding) - var(--void-space-1));
   }
 }
 

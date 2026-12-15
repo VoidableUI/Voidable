@@ -88,23 +88,45 @@
     border-bottom-color: Highlight;
   }
 
-  void-segmented-control-item[aria-checked="true"],
-  .void-calendar-day.selected,
+  /* Selected rows may hold anything (secondary text, badges, links, buttons).
+     The browser paints a Canvas backing behind every run of text it forces, so
+     on a Highlight fill HighlightText would sit on Canvas and vanish. Leave the
+     fill and the text to the browser and mark the row with a Highlight edge:
+     forced colours drop shadows and gradients, and keep borders and outlines.
+     void-nav-links has the same in patterns/shell.css. */
+
+  /* Never focused themselves, so the outline is free to mark them. */
   void-compose-input-suggestions > void-option[active],
   void-combobox-content > void-option[active],
   void-multiselect-content > void-option[active],
   void-table tbody tr[aria-selected="true"],
-  void-list-item[selected],
-  .void-emoji-picker-tab[aria-selected="true"],
+  void-table[sticky-column] tbody tr[aria-selected="true"] > :first-child {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  /* Focusable: the outline is the focus ring, so selection is the leading bar,
+     taken out of the padding so the text does not move. */
+  void-list-item[selected] {
+    border-inline-start: var(--void-space-1) solid Highlight;
+    padding-inline-start: calc(var(--void-control-padding) - var(--void-space-1));
+  }
+
+  /* Controls that hold only their own label: a Highlight fill, opted out of
+     forcing so the label gets no Canvas backing. */
+  void-segmented-control-item[aria-checked="true"],
+  .void-calendar-day.selected,
+  .void-emoji-picker-tab[aria-selected="true"] {
+    background: Highlight;
+    color: HighlightText;
+    box-shadow: none;
+    forced-color-adjust: none;
+  }
+
   void-splitter-separator:hover,
   void-splitter-separator[dragging],
   void-splitter-separator:focus-visible {
     background: Highlight;
-    color: HighlightText;
-  }
-
-  void-segmented-control-item[aria-checked="true"] {
-    forced-color-adjust: none;
   }
 
   void-segmented-control:is([disabled], [aria-disabled="true"]) {
