@@ -77,6 +77,28 @@ export async function load(page: Page, path: string): Promise<void> {
 }
 
 /**
+ * Waits until a page whose component script is held back can be measured: parsed down to `#after`,
+ * with the theme and the fonts applied. A parsed page is not yet a styled one, and what the theme
+ * draws before the upgrade (a field's label) is missing from boxes measured too early.
+ *
+ * Polls on a timer: WebKit paints no frame while the script is held. Reads `document.fonts.status`
+ * because `document.fonts.ready` does not resolve in Firefox and WebKit until the script is in.
+ */
+export async function styledBeforeScript(page: Page): Promise<void> {
+  await page.waitForFunction(
+    () => {
+      if (document.readyState === 'loading' || !document.getElementById('after')) return false;
+      if (!getComputedStyle(document.documentElement).getPropertyValue('--void-control-height')) return false;
+      // Lay the page out with the theme, so that the fonts it uses have started to load.
+      document.body.getBoundingClientRect();
+      return document.fonts.status === 'loaded';
+    },
+    undefined,
+    { polling: 50 },
+  );
+}
+
+/**
  * Waits until nothing under `locator` (the element and its descendants, shadow
  * roots included) is still transitioning or animating. Measure geometry only
  * after this: a panel that slides or scales in is, by design, partly outside
