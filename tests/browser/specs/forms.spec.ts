@@ -45,7 +45,7 @@ async function fillEverything(page: Page): Promise<string> {
   await page.locator('#i-search input').click();
   await page.keyboard.type('query');
   await page.locator('#i-news').click();
-  await page.locator('#i-seats').getByRole('button', { name: 'Increment' }).click();
+  await page.locator('#i-seats').getByRole('button', { name: 'Increase Seats' }).click();
   // The date-picker opens on the current month, so read back the day picked.
   await page.locator('#i-date input').click();
   const day = page.locator('#i-date [role=grid] button:not([disabled])').nth(9);
@@ -213,7 +213,7 @@ test.describe('auto-submit on void-change', () => {
     ['radio-group', (p) => p.locator('#i-plan void-radio[value=team]').click(), 'user[plan]', 'team'],
     ['slider', async (p) => { await p.locator('#i-vol input').focus(); await p.keyboard.press('ArrowRight'); }, 'volume', '55'],
     ['switch', (p) => p.locator('#i-news').click(), 'newsletter', 'yes'],
-    ['number-input', (p) => p.locator('#i-seats').getByRole('button', { name: 'Increment' }).click(), 'seats', '3'],
+    ['number-input', (p) => p.locator('#i-seats').getByRole('button', { name: 'Increase Seats' }).click(), 'seats', '3'],
     ['tags-input', async (p) => { await p.locator('#i-tags input').click(); await p.keyboard.type('t1'); await p.keyboard.press('Enter'); }, 'tags', 't1'],
     ['toggle-group', (p) => p.locator('#i-fmt void-toggle[value=italic]').click(), 'fmt', 'italic'],
     ['segmented-control', (p) => p.locator('#i-view void-segmented-control-item[value=grid]').click(), 'view', 'grid'],

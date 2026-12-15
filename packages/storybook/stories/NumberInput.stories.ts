@@ -11,7 +11,7 @@ const meta: Meta = {
   parameters: {
     docs: {
       description: {
-        component: 'Precise numeric entry for quantity selectors, price fields, and settings that need increment/decrement controls. Supports min/max, step, and precision constraints.',
+        component: 'Precise numeric entry for quantity selectors, price fields, and settings that need increment/decrement controls. Supports min/max, step, and precision constraints. The buttons are named after the field ("Increase Seats"), so name it with a `void-field`, `label` or `aria-label`.',
       },
     },
   },

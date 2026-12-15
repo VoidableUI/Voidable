@@ -19,6 +19,10 @@ await page.getByRole('checkbox', { name: 'I accept' }).check();
 await page.getByRole('button', { name: 'Save' }).click();
 await page.getByRole('tab', { name: 'Activity' }).click();
 
+// A number input is a spinbutton, and its buttons are named after it
+await page.getByRole('spinbutton', { name: 'Seats' }).fill('4');
+await page.getByRole('button', { name: 'Increase Seats' }).click();
+
 // A void-select wraps a native select
 await page.getByLabel('Plan').selectOption('pro');
 

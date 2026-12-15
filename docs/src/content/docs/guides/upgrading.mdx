@@ -273,6 +273,15 @@ Nothing breaks. Two new components and one CSS-only pattern are added:
 
 - **`<void-splitter>` resizable panes.** New light-DOM window splitter with `<void-splitter-item>` (`size`, `min`, `max`, `collapsible`, `collapsed`, `collapsed-size`) and `<void-splitter-separator>` parts (`orientation`, `disabled`, `step`, `sizes` getter/setter, `reset()`). Fires `void-input` continuously while dragging and `void-change` on commit (`{ sizes, index }`), supports RTL, keyboard resize (`Arrow*`, `Shift+Arrow*`, `Home`, `End`, `Enter` toggle/reset), double-click reset, and nested splitters. React adds `Splitter`, `SplitterItem`, `SplitterSeparator`; HEEx adds `<.splitter>`.
 
+## Names of the number input's buttons
+
+- **`void-number-input`.** Its two buttons are named after the field: "Increase Seats" and "Decrease Seats", or "Increase" and "Decrease" when the field has no name. They were "Increment" and "Decrement" on every field. A test that finds a button by its old name needs the new one, and one that finds the field by a partial label (`getByLabel('Seats')`) now matches the buttons as well: use `getByRole('spinbutton', { name: 'Seats' })`.
+- **The messages `numberInput.increment` and `numberInput.decrement`** take `name`, the field's accessible name (empty when it has none). A language registered with plain strings keeps working and leaves the field out of the name; write a function to put it in (see [Translation](/guides/translation/)).
+
+## Case of typed text in a combobox
+
+- **`void-combobox` with `allow-custom`.** Breaking: typed text that differs from an option only by case is now the value as typed. With an option `GPT-5`, typing `gpt-5` used to commit `GPT-5`; it now commits `gpt-5` and selects no option. Text that is exactly an option's label or value still chooses that option, and so does a label in another case when the option's value is another word (`germany` chooses Germany, `de`). Filtering the list still ignores case. If your values are not case-sensitive, normalise them where you read them. Nothing changes without `allow-custom`.
+
 ## Table sorting, filtering and selection (0.12)
 
 Nothing breaks. `void-table` gains `data-sort` on header cells, `sort`, `sort-direction`, `filter`, `filter-columns`, `selectable`, `value`, `manual`, `total-rows`, `all-selected` and `keys` on the host, the parts `<void-table-filter>`, `<void-table-empty>`, `<void-table-selection>` and `<void-table-select-all>`, and the events `void-sort`, `void-filter` and `void-change`. A table that uses none of them behaves, and costs, as before. Two things to know if you already did this by hand: a table with a `name` and `selectable` is now a form control (one entry per selected row), and `[hidden]` on a `<tr>` is respected in a stacked table. A table without `selectable` submits nothing and ignores `required`, though it is listed in `form.elements`. Select-all by keyboard is the `selectAll` key action, which has no default key: write `keys='{"selectAll":["Control+a","Meta+a"]}'` to turn it on. See [Table](/components/table/).

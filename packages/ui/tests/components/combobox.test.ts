@@ -503,6 +503,75 @@ describe('VoidCombobox', () => {
       expect(incoming.getAttribute('value')).toBe('typed-by-user');
     });
 
+    describe('resolving typed text', () => {
+      const options = `
+        <void-option value="GPT-5">GPT-5</void-option>
+        <void-option value="de">Germany</void-option>
+        <void-option value="Mixed">mixed</void-option>
+        <void-option value="beta">Alpha</void-option>
+        <void-option value="other">beta</void-option>
+        <void-option value="SAME">same</void-option>
+        <void-option value="s-2">Same</void-option>
+        <void-option value="off" disabled>Disabled one</void-option>`;
+
+      async function commit(text: string, attrs = 'allow-custom'): Promise<void> {
+        await make(attrs);
+        el.querySelector('void-combobox-content')!.innerHTML = options;
+        await el.updateComplete;
+        await el.updateComplete;
+        await type(text);
+        key('Enter');
+        await el.updateComplete;
+      }
+
+      it.each([
+        ['an exact label', 'Germany', 'de', 'Germany'],
+        ['an exact label before an exact value', 'beta', 'other', 'beta'],
+        ['an exact value', 'de', 'de', 'Germany'],
+        ['an exact value that differs from its label by case', 'Mixed', 'Mixed', 'mixed'],
+        ['a label ignoring case, when the value is another word', 'germany', 'de', 'Germany'],
+        ['a later label, when an earlier one differs from its value only by case', 'sAME', 's-2', 'Same'],
+      ])('chooses the option for %s', async (_name, text, value, shown) => {
+        await commit(text);
+        expect(el.value).toBe(value);
+        expect(changes).toEqual([value]);
+        expect(input.value).toBe(shown);
+        const selected = [...el.querySelectorAll('void-option[aria-selected]')];
+        expect(selected.map((o) => o.getAttribute('value'))).toEqual([value]);
+      });
+
+      it.each([
+        ['differs from an option only by case', 'gpt-5'],
+        ['differs from both label and value only by case', 'MIXED'],
+        ['is a value in another case', 'DE'],
+        ['names a disabled option', 'disabled one'],
+        ['matches nothing', ' my Model '],
+      ])('keeps text that %s exactly as typed', async (_name, text) => {
+        await commit(text);
+        expect(el.value).toBe(text);
+        expect(changes).toEqual([text]);
+        expect(input.value).toBe(text);
+        expect(el.querySelectorAll('void-option[aria-selected]')).toHaveLength(0);
+      });
+
+      it('corrects the case of a chosen option by typing, on blur too', async () => {
+        await commit('GPT-5');
+        expect(el.value).toBe('GPT-5');
+        await type('gpt-5');
+        // Filtering still ignores case.
+        expect(el.querySelector('void-option[value="GPT-5"]')!.hasAttribute('hidden')).toBe(false);
+        input.dispatchEvent(new FocusEvent('blur'));
+        expect(el.value).toBe('gpt-5');
+        expect(changes).toEqual(['GPT-5', 'gpt-5']);
+      });
+
+      it('without allow-custom, typed text in any case chooses nothing', async () => {
+        await commit('germany', '');
+        expect(el.value).toBe('');
+        expect(changes).toEqual([]);
+      });
+    });
+
     it('without allow-custom, typed text is never the value and no void-input fires', async () => {
       await make('');
       await type('nothing-like-it');
@@ -511,6 +580,61 @@ describe('VoidCombobox', () => {
       expect(el.value).toBe('');
       expect(changes).toEqual([]);
       expect(inputs).toEqual([]);
+    });
+  });
+
+  describe('blur delay', () => {
+    let el: VoidCombobox;
+    let input: HTMLInputElement;
+
+    beforeEach(async () => {
+      el = createWithOptions([{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }]);
+      document.body.append(el);
+      await el.updateComplete;
+      input = el.querySelector('input')!;
+      el.open = true;
+      await el.updateComplete;
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      el.remove();
+    });
+
+    it('closes the list after the delay', () => {
+      input.dispatchEvent(new FocusEvent('blur'));
+      expect(el.open).toBe(true);
+      vi.advanceTimersByTime(150);
+      expect(el.open).toBe(false);
+    });
+
+    it('leaves no timer behind when the element is removed during the delay', async () => {
+      input.dispatchEvent(new FocusEvent('blur'));
+      expect(vi.getTimerCount()).toBe(1);
+      el.remove();
+      await Promise.resolve();
+      expect(vi.getTimerCount()).toBe(0);
+      // The close is not lost: put back later, the list is closed.
+      expect(el.open).toBe(false);
+    });
+
+    it('keeps one timer when the field blurs again during the delay', () => {
+      input.dispatchEvent(new FocusEvent('blur'));
+      input.dispatchEvent(new FocusEvent('blur'));
+      expect(vi.getTimerCount()).toBe(1);
+    });
+
+    it('still closes when the element is only moved during the delay', async () => {
+      input.dispatchEvent(new FocusEvent('blur'));
+      const box = document.createElement('div');
+      document.body.append(box);
+      box.append(el);
+      await Promise.resolve();
+      expect(el.open).toBe(true);
+      vi.advanceTimersByTime(150);
+      expect(el.open).toBe(false);
+      box.remove();
     });
   });
 });

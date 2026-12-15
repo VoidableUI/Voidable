@@ -95,8 +95,9 @@ export interface MessageParameters {
   /** The description of a multiselect with chosen options: how many. */
   'multiselect.selected': { count: number };
   'numberInput.label': undefined;
-  'numberInput.decrement': undefined;
-  'numberInput.increment': undefined;
+  /** The stepper buttons of a number input: `name` is the field's accessible name, empty when it has none. */
+  'numberInput.decrement': { name: string };
+  'numberInput.increment': { name: string };
   'pagination.label': undefined;
   'pagination.previous': undefined;
   'pagination.next': undefined;
@@ -232,8 +233,8 @@ const english: { [K in MessageKey]: Message<K> } = {
   'multiselect.placeholder': 'Select...',
   'multiselect.selected': ({ count }, c) => `${c.number(count)} selected`,
   'numberInput.label': 'Number input',
-  'numberInput.decrement': 'Decrement',
-  'numberInput.increment': 'Increment',
+  'numberInput.decrement': ({ name }) => (name ? `Decrease ${name}` : 'Decrease'),
+  'numberInput.increment': ({ name }) => (name ? `Increase ${name}` : 'Increase'),
   'pagination.label': 'Pagination',
   'pagination.previous': 'Previous page',
   'pagination.next': 'Next page',
