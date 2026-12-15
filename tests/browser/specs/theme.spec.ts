@@ -407,4 +407,119 @@ test.describe('forced colours', () => {
       }
     }
   });
+
+  // The browser paints a Canvas backing behind the text it forces. Computed styles do not show
+  // it (a Highlight fill with HighlightText on it looks correct there), so this reads pixels.
+  const ROWS = `
+    <void-list aria-label="People">
+      <void-list-item interactive><span>Ada Lovelace</span></void-list-item>
+      <void-list-item interactive selected id="row"><span>Ada Lovelace</span> <small style="color: gray">Secondary</small> <void-badge>Badge</void-badge> <a href="#l">Link</a></void-list-item>
+    </void-list>
+    <void-list dividers aria-label="Orders"><void-list-item>One</void-list-item><void-list-item selected>Two</void-list-item></void-list>
+    <void-emoji-picker></void-emoji-picker>
+    <void-calendar value="2026-11-10"></void-calendar>
+    <void-segmented-control value="b" aria-label="View"><void-segmented-control-item value="a">List</void-segmented-control-item><void-segmented-control-item value="b">Board</void-segmented-control-item></void-segmented-control>`;
+  const SELECTED: [string, string][] = [
+    ['list item', 'void-list:not([dividers]) void-list-item[selected]'],
+    ['divided list item', 'void-list[dividers] void-list-item[selected]'],
+    ['nav link', 'void-nav-links:not([orientation]) > a[aria-current="page"]'],
+    ['vertical nav link', 'void-nav-links[orientation="vertical"] > a[aria-current="page"]'],
+    ['table row', 'void-table tbody tr[aria-selected="true"]'],
+    ['suggestion', 'void-compose-input-suggestions > void-option[active]'],
+    ['segment', 'void-segmented-control-item[aria-checked="true"]'],
+    ['calendar day', '.void-calendar-day.selected'],
+    ['emoji tab', '.void-emoji-picker-tab[aria-selected="true"]'],
+  ];
+
+  /** For one selected element: the contrast of each run of text as painted, and how much of it is painted in Highlight. */
+  async function painted(page: Page, selector: string) {
+    await page.locator(selector).first().scrollIntoViewIfNeeded();
+    const shot = (await page.screenshot({ animations: 'disabled' })).toString('base64');
+    return page.evaluate(async ([b64, sel]) => {
+      const { rgba, ratio } = (window as any).__color;
+      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+      const canvas = document.createElement('canvas');
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const ctx = canvas.getContext('2d')!;
+      ctx.drawImage(bitmap, 0, 0);
+      const el = document.querySelector(sel)!;
+      // Every colour in a box with its number of pixels, the most common (the backing) first.
+      const colours = (r: DOMRect, inset: number) => {
+        const x = Math.ceil(r.left) + inset, y = Math.ceil(r.top) + inset;
+        const { data } = ctx.getImageData(x, y, Math.max(1, Math.floor(r.right) - inset - x), Math.max(1, Math.floor(r.bottom) - inset - y));
+        const count = new Map<string, number>();
+        for (let i = 0; i < data.length; i += 4) {
+          const key = `${data[i]},${data[i + 1]},${data[i + 2]}`;
+          count.set(key, (count.get(key) ?? 0) + 1);
+        }
+        return [...count].sort((a, b) => b[1] - a[1]).map(([k, n]) => [k.split(',').map(Number), n] as [number[], number]);
+      };
+      const text: Record<string, number> = {};
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (!n.textContent!.trim()) continue;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        const found = colours(range.getBoundingClientRect(), 1);
+        text[n.textContent!.trim()] = Math.max(...found.map(([c]) => ratio([...c, 1], [...found[0][0], 1])));
+      }
+      const probe = document.createElement('div');
+      probe.style.cssText = 'forced-color-adjust: none; background: Highlight';
+      document.body.append(probe);
+      // Highlight may be translucent: what is painted is Highlight over Canvas.
+      const highlight = rgba(getComputedStyle(probe).backgroundColor);
+      probe.style.background = 'Canvas';
+      const canvasColour = rgba(getComputedStyle(probe).backgroundColor);
+      probe.remove();
+      const all = colours(el.getBoundingClientRect(), 0);
+      const solid = [0, 1, 2].map((i) => highlight[i] * highlight[3] + canvasColour[i] * (1 - highlight[3]));
+      const marked = all.filter(([c]) => c.every((v, i) => Math.abs(v - solid[i]) <= 3)).reduce((t, [, n]) => t + n, 0);
+      return { text, marked };
+    }, [shot, selector] as const);
+  }
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test.describe(colorScheme, () => {
+      test.use({ colorScheme });
+
+      test('the text of a selected item is readable, and Highlight marks the item', async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'forced-colors emulation is Chromium-only in Playwright');
+        await load(page, '/blank?theme=none');
+        await page.evaluate((html) => { document.getElementById('root')!.innerHTML = html; }, ROWS + SELECTED_MARKUP.replace(/<void-list [\s\S]*?<\/void-list>/, ''));
+        await settle(page);
+        const problems: string[] = [];
+        const check = async (name: string, selector: string) => {
+          await expect(page.locator(selector).first(), name).toBeVisible();
+          const { text, marked } = await painted(page, selector);
+          for (const [words, contrast] of Object.entries(text)) if (contrast < 4.5) problems.push(`${name}: "${words}" ${contrast.toFixed(2)}:1`);
+          if (Object.keys(text).length === 0) problems.push(`${name}: no text`);
+          if (marked < 30) problems.push(`${name}: ${marked} pixels of Highlight`);
+        };
+        for (const [name, selector] of SELECTED.filter(([n]) => n === 'suggestion')) await check(name, selector);
+        await page.evaluate(() => document.querySelector('void-compose-input')!.remove());
+        for (const [name, selector] of SELECTED.filter(([n]) => n !== 'suggestion')) await check(name, selector);
+        for (const [control, cases] of POPUPS) {
+          await page.locator(control).focus();
+          await page.keyboard.press('ArrowDown');
+          await expect(page.locator(cases[0][1])).toHaveCount(1);
+          await settle(page);
+          await check(cases[0][0], cases[0][1]);
+          await page.keyboard.press('Escape');
+        }
+        expect(problems).toEqual([]);
+
+        // Marking an item does not move its text, and focus still shows on a selected one.
+        const x = await page.locator('void-list:not([dividers]) void-list-item > span').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().left));
+        expect(x[0]).toBe(x[1]);
+        const row = page.locator('#row');
+        await row.evaluate((e) => { e.tabIndex = 0; (document.activeElement as HTMLElement)?.blur(); });
+        const rest = await row.screenshot();
+        await page.keyboard.press('Tab');
+        await row.focus();
+        expect((await row.screenshot()).equals(rest), 'a focused selected item looks like an unfocused one').toBe(false);
+      });
+    });
+  }
 });

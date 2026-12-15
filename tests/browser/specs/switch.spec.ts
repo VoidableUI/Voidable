@@ -2,7 +2,10 @@
 //
 // Real-browser checks for <void-switch> inline labels and [block] full-width row layout:
 // full-width host + end-pinned track, grouped start-edge icon+text, RTL, unshrunk wrapping track,
-// and coarse-pointer host min-block-size without overflowing ::after hit targets.
+// coarse-pointer host min-block-size without overflowing ::after hit targets, and the checked and
+// unchecked colours in every theme and skin.
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { test as base, expect, load, settle, type Page } from '../helpers/test';
 
 async function mount(page: Page, html: string): Promise<void> {
@@ -164,3 +167,75 @@ coarse('coarse pointer uses host min-block-size without ::after overflow on stac
   await expect(page.locator('#first')).not.toHaveAttribute('checked', '');
   await expect(page.locator('#second')).toHaveAttribute('checked', '');
 });
+
+// Every look the theme ships (read from its build output), in both schemes: an unchecked switch is
+// drawn in neutrals only, so it cannot be mistaken for a checked one under a coloured accent.
+const THEME_DIST = new URL('../../../packages/theme/dist/', import.meta.url);
+const SHIPPED = JSON.parse(readFileSync(new URL('exports.json', THEME_DIST), 'utf8')) as { themes: string[]; skins: string[] };
+const LOOKS = [
+  ...SHIPPED.themes.map((name) => ['data-void-theme', name, `themes/${name}.css`] as const),
+  ...SHIPPED.skins.map((name) => ['data-void-skin', name, `skins/${name}.css`] as const),
+];
+const COLORS = ['default', 'error', 'warning', 'caution', 'success', 'info', 'notice', 'highlight'];
+const SIZES = ['sm', 'md', 'lg'];
+
+for (const scheme of ['dark', 'light']) {
+  base(`unchecked is neutral and clearly different from checked in every theme and skin (${scheme})`, async ({ page }) => {
+    await load(page, `/blank?theme=${scheme}`);
+    await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
+    await mount(page, SIZES.flatMap((size) => COLORS.map((color) => `
+      <div data-case="${size} ${color}">
+        <void-switch size="${size}" color="${color}" aria-label="Off"></void-switch>
+        <void-switch size="${size}" color="${color}" checked aria-label="On"></void-switch>
+      </div>`)).join(''));
+
+    const tokens = () => page.evaluate(() => {
+      const cs = getComputedStyle(document.documentElement);
+      return ['--void-accent-hue', '--void-accent-chroma', '--void-neutral-chroma', '--void-radius', '--void-control-border-width', '--void-color-control-fill']
+        .map((t) => cs.getPropertyValue(t).trim()).join('|');
+    });
+    const plain = await tokens();
+    const problems: string[] = [];
+    for (const [attribute, name, file] of LOOKS) {
+      // The test pages carry the core theme only; an attribute without its stylesheet changes nothing.
+      await page.addStyleTag({ path: fileURLToPath(new URL(file, THEME_DIST)) });
+      problems.push(...await page.evaluate(([attribute, name]) => {
+        const root = document.documentElement;
+        root.removeAttribute('data-void-theme');
+        root.removeAttribute('data-void-skin');
+        root.setAttribute(attribute, name);
+        const { rgba, over, bgOf, ratio } = (window as any).__color;
+        const out: string[] = [];
+        // The neutral reference: the same strength of the text colour, whatever the accent is.
+        const probe = document.createElement('div');
+        probe.style.background = 'color-mix(in srgb, var(--void-color-text) 20%, transparent)';
+        document.getElementById('root')!.append(probe);
+        const neutral = bgOf(probe) as number[];
+        probe.remove();
+        for (const row of document.querySelectorAll<HTMLElement>('[data-case]')) {
+          const [off, on] = [...row.querySelectorAll('void-switch')].map((el) => {
+            const track = el.querySelector('.void-switch-track')!;
+            const fill = bgOf(track) as number[];
+            return {
+              fill,
+              border: over(rgba(getComputedStyle(track).borderTopColor), fill) as number[],
+              thumb: over(rgba(getComputedStyle(el.querySelector('.void-switch-thumb')!).backgroundColor), fill) as number[],
+            };
+          });
+          const page = bgOf(row);
+          const fail = (what: string) => out.push(`${name}, ${row.dataset.case}: ${what}`);
+          if (off.fill.slice(0, 3).some((v, i) => Math.abs(v - neutral[i]) > 2)) fail(`unchecked track ${off.fill} is not the neutral ${neutral}`);
+          const min = (what: string, value: number) => { if (value < 3) fail(`${what} ${value.toFixed(2)}`); };
+          min('checked against unchecked track', ratio(on.fill, off.fill));
+          min('unchecked border against the page', ratio(off.border, page));
+          min('unchecked thumb against its track', ratio(off.thumb, off.fill));
+          min('checked track against the page', ratio(on.fill, page));
+          min('checked thumb against its track', ratio(on.thumb, on.fill));
+        }
+        return out;
+      }, [attribute, name] as const));
+      if (name !== 'void') expect(await tokens(), `${name} is applied`).not.toBe(plain);
+    }
+    expect(problems).toEqual([]);
+  });
+}
