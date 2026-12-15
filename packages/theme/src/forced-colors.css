@@ -137,6 +137,13 @@
     padding-block-start: calc(var(--void-space-1) - var(--void-control-border-width));
   }
 
+  /* A pressed reaction is focusable and its label is often an emoji, so it takes
+     the same bar, inside the focus ring, and no fill behind the label. */
+  void-reaction[pressed] {
+    border-block-end: var(--void-space-1) solid Highlight;
+    padding-block-start: calc(var(--void-space-1) - var(--void-control-border-width));
+  }
+
   /* The checkbox and the check of a chosen option are backgrounds, which forced
      colours repaint to Canvas. They hold no text, so they opt out. */
   void-multiselect-content void-option[aria-selected="true"]::before {

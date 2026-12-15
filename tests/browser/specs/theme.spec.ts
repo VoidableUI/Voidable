@@ -420,7 +420,8 @@ test.describe('forced colours', () => {
     <void-calendar value="2026-11-10"></void-calendar>
     <void-pagination id="pages" total="20" value="6"></void-pagination>
     <void-pagination id="page-links" total="20" value="6" href-template="#p{page}"></void-pagination>
-    <void-segmented-control value="b" aria-label="View"><void-segmented-control-item value="a">List</void-segmented-control-item><void-segmented-control-item value="b">Board</void-segmented-control-item></void-segmented-control>`;
+    <void-segmented-control value="b" aria-label="View"><void-segmented-control-item value="a">List</void-segmented-control-item><void-segmented-control-item value="b">Board</void-segmented-control-item></void-segmented-control>
+    <void-reaction value="+1" count="3" pressed>+1</void-reaction>`;
   const SELECTED: [string, string][] = [
     ['list item', 'void-list:not([dividers]) void-list-item[selected]'],
     ['divided list item', 'void-list[dividers] void-list-item[selected]'],
@@ -433,6 +434,7 @@ test.describe('forced colours', () => {
     ['emoji tab', '.void-emoji-picker-tab[aria-selected="true"]'],
     ['current page', '#pages [aria-current="page"]'],
     ['current page link', '#page-links [aria-current="page"]'],
+    ['reaction', 'void-reaction[pressed]'],
   ];
 
   /** For one selected element: the contrast of each run of text as painted, and how much of it is painted in Highlight. */
@@ -484,6 +486,20 @@ test.describe('forced colours', () => {
     }, [shot, selector] as const);
   }
 
+  // Pixels of a box that differ by 3:1 between two pictures of it (WCAG 1.4.11, 2.4.13).
+  const changed = (page: Page, a: Buffer, b: Buffer) => page.evaluate(async (shots) => {
+    const { ratio } = (window as any).__color;
+    const [x, y] = await Promise.all(shots.map(async (b64) => {
+      const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: 'image/png' }));
+      const ctx = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: bitmap.height }).getContext('2d')!;
+      ctx.drawImage(bitmap, 0, 0);
+      return ctx.getImageData(0, 0, bitmap.width, bitmap.height).data;
+    }));
+    let n = 0;
+    for (let i = 0; i < x.length; i += 4) if (ratio([x[i], x[i + 1], x[i + 2], 1], [y[i], y[i + 1], y[i + 2], 1]) >= 3) n++;
+    return n;
+  }, [a.toString('base64'), b.toString('base64')]);
+
   for (const colorScheme of ['light', 'dark'] as const) {
     test.describe(colorScheme, () => {
       test.use({ colorScheme });
@@ -525,6 +541,57 @@ test.describe('forced colours', () => {
         expect((await row.screenshot()).equals(rest), 'a focused selected item looks like an unfocused one').toBe(false);
       });
 
+      test('a pressed reaction is marked, and shows the focus ring beside the mark', async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'forced-colors emulation is Chromium-only in Playwright');
+        await load(page, '/blank?theme=none');
+        const cases = ['', 'variant="filled"', 'size="sm"', 'size="lg"', 'color="success"', 'variant="filled" color="error"'];
+        await page.evaluate((attrs) => {
+          document.getElementById('root')!.innerHTML = attrs.map((a) => `<p><void-reaction ${a} value="+1" count="3">+1</void-reaction></p>`).join('');
+        }, cases);
+        await settle(page);
+        // Keyboard modality, so that focus() gives :focus-visible.
+        await page.keyboard.press('Tab');
+        const problems: string[] = [];
+        for (const [i, attrs] of cases.entries()) {
+          const name = attrs || 'default';
+          const part = page.locator('void-reaction').nth(i);
+          const box = (await part.boundingBox())!;
+          // The focus ring is drawn outside the pill: offset plus width is 4px.
+          const clip = { x: box.x - 6, y: box.y - 6, width: box.width + 12, height: box.height + 12 };
+          // The same element in each state, so nothing but the state can differ.
+          const show = async (pressed: boolean, focused: boolean) => {
+            await part.evaluate((e, [on, focus]) => {
+              e.toggleAttribute('pressed', on);
+              if (focus) (e as HTMLElement).focus({ preventScroll: true });
+              else (e as HTMLElement).blur();
+            }, [pressed, focused]);
+            await settle(page);
+            await expect(part).toHaveAttribute('aria-pressed', String(pressed));
+            const layout = await part.evaluate((e) => {
+              const range = document.createRange();
+              range.selectNodeContents(e);
+              const [text, host] = [range.getBoundingClientRect(), e.getBoundingClientRect()];
+              return [text.left, text.top, host.width, host.height].map((v) => Math.round(v * 10) / 10).join();
+            });
+            return { shot: await page.screenshot({ clip, animations: 'disabled' }), layout };
+          };
+          const off = await show(false, false);
+          const on = await show(true, false);
+          const offFocused = await show(false, true);
+          const onFocused = await show(true, true);
+          // The mark is at least as long as the pill is wide, and the ring as its perimeter, one pixel thick.
+          const width = Math.floor(box.width);
+          const perimeter = Math.floor(2 * (box.width + box.height));
+          const atLeast = (what: string, n: number, min: number) => { if (n < min) problems.push(`${name}: ${n} pixels of ${what}, expected ${min}`); };
+          atLeast('mark', await changed(page, off.shot, on.shot), width);
+          atLeast('mark while focused', await changed(page, offFocused.shot, onFocused.shot), width);
+          atLeast('focus ring while pressed', await changed(page, on.shot, onFocused.shot), perimeter);
+          atLeast('difference between pressed and focused', await changed(page, on.shot, offFocused.shot), perimeter);
+          if (on.layout !== off.layout) problems.push(`${name}: pressing moves the label (${off.layout} to ${on.layout})`);
+        }
+        expect(problems).toEqual([]);
+      });
+
       test('the current page, a chosen option and a focused selected day are marked', async ({ page, browserName }) => {
         test.skip(browserName !== 'chromium', 'forced-colors emulation is Chromium-only in Playwright');
         await load(page, '/blank?theme=none');
@@ -550,27 +617,13 @@ test.describe('forced colours', () => {
           expect(new Set(tops).size, `${id}: ${tops}`).toBe(1);
         }
 
-        // Pixels of a box that differ by 3:1 between two pictures of it (WCAG 1.4.11, 2.4.13).
-        const changed = (a: Buffer, b: Buffer) => page.evaluate(async (shots) => {
-          const { ratio } = (window as any).__color;
-          const [x, y] = await Promise.all(shots.map(async (b64) => {
-            const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: 'image/png' }));
-            const ctx = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: bitmap.height }).getContext('2d')!;
-            ctx.drawImage(bitmap, 0, 0);
-            return ctx.getImageData(0, 0, bitmap.width, bitmap.height).data;
-          }));
-          let n = 0;
-          for (let i = 0; i < x.length; i += 4) if (ratio([x[i], x[i + 1], x[i + 2], 1], [y[i], y[i + 1], y[i + 2], 1]) >= 3) n++;
-          return n;
-        }, [a.toString('base64'), b.toString('base64')]);
-
         const day = page.locator('.void-calendar-day.selected');
         const rest = await day.screenshot({ animations: 'disabled' });
         await page.keyboard.press('Tab');
         await day.focus();
         await expect(day).toBeFocused();
         // At least the perimeter of the day, one pixel thick.
-        expect(await changed(rest, await day.screenshot({ animations: 'disabled' })), 'pixels of the focus ring').toBeGreaterThan(80);
+        expect(await changed(page, rest, await day.screenshot({ animations: 'disabled' })), 'pixels of the focus ring').toBeGreaterThan(80);
 
         await page.locator('.void-multiselect-trigger').focus();
         await page.keyboard.press('ArrowDown');
@@ -601,7 +654,7 @@ test.describe('forced colours', () => {
             return n;
           }, chosen.toString('base64'));
           expect(check, `${where}: pixels of the check mark`).toBeGreaterThan(5);
-          expect(await changed(chosen, other), `${where}: pixels that tell a chosen option from another`).toBeGreaterThan(80);
+          expect(await changed(page, chosen, other), `${where}: pixels that tell a chosen option from another`).toBeGreaterThan(80);
         }
       });
     });
