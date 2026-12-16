@@ -41,9 +41,23 @@ export const gallery = `
 
 <Example html={gallery} />
 
-Left and Right move between the images (in a right-to-left page they swap), and stop at the first and the last. Escape, the close button and a press beside the picture close it, and focus returns to the image it was opened from. The download button gives the link in `src` to the browser; a file from another origin is saved only when its server answers with `Content-Disposition: attachment`, and opens in a new tab otherwise.
+Left and Right move between the images (in a right-to-left page they swap), and stop at the first and the last. Escape, the close button and a press beside the picture close it, and focus returns to the image it was opened from.
 
 To open it from code, set `open`.
+
+## The download link
+
+The lightbox has a Download link to the image's `src`. A browser saves a file of your own origin. One from another origin, a storage host for example, opens in a new tab instead, unless its server answers with `Content-Disposition: attachment`.
+
+If the file has a second address that answers that way, write it in `download-src`. The link then uses it, and opens no tab. In a gallery each image has its own.
+
+```html
+<void-image lightbox download-src="https://files.example.com/shot.png?disposition=attachment">
+  <img src="https://files.example.com/shot.png" width="1440" height="900" alt="The settings page">
+</void-image>
+```
+
+The server must answer `download-src` with `Content-Disposition: attachment`. Without that header the page itself goes to a file from another origin.
 
 ## Links that expire
 
@@ -56,5 +70,7 @@ image.addEventListener('void-expire', async () => {
   image.expires = expires;
 });
 ```
+
+If `download-src` is signed too, set a fresh one in the same handler. The event watches `src` and `expires` only, and is not fired for the download address.
 
 The image stays the same element, and an open lightbox stays open on it. A browser does not say why a picture failed, so `reason` is `error` for a deleted file too: ask for a new link a fixed number of times, then show that the file is gone. While a picture could not be loaded the element has the attribute `failed`.

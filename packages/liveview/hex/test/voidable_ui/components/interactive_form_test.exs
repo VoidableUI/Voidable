@@ -1182,7 +1182,17 @@ defmodule VoidableUI.Components.InteractiveFormTest do
       assert html =~ ~s(data-void-events="void-expire")
       assert html =~ ~s(<img src="/a.png")
       refute html =~ "expires="
+      refute html =~ "download-src"
       refute html =~ ~s(lightbox=)
+
+      html =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.image lightbox download_src="/a.png?save">
+          <img src="/a.png" width="10" height="10" alt="Shot" />
+        </VoidableUI.Components.image>
+        """)
+
+      assert html =~ ~s(void-image lightbox download-src="/a.png?save")
     end
 
     test "player wraps the native media element" do

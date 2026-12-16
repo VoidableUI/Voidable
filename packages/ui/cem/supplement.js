@@ -132,6 +132,8 @@ export const attributeHints = {
     srcset: 'put srcset on the native <img> inside',
     group: 'write lightbox-group="name", the same on each image of the gallery',
     caption: 'write an alt on the <img>: it is the caption in the lightbox',
+    download: 'the lightbox has a Download link already; write download-src="..." when the file is saved from another address than src',
+    href: 'write lightbox to open the image large; download-src="..." is the address of the Download link in it',
   },
   'void-player': {
     src: 'put src on the native <audio> or <video> inside: <void-player><audio controls src="..."></audio></void-player>',

@@ -106,7 +106,7 @@
   "void-image": {
     "group": "data-display",
     "events": {
-      "void-expire": "Fires when the link in the `<img>` needs replacing: `detail.reason` is `error` (it did not load) or `expires` (30 seconds before `expires`), `detail.src` the link it is about. At most once per `src`. Set a fresh `src` on the `<img>`. It does not bubble.",
+      "void-expire": "Fires when the link in the `<img>` needs replacing: `detail.reason` is `error` (it did not load) or `expires` (30 seconds before `expires`), `detail.src` the link it is about. At most once per `src`. Set a fresh `src` on the `<img>`, and a fresh `download-src` if that is signed too. It does not bubble.",
       "void-open": "Fires when the lightbox opens. `detail.reason` is `trigger`, `keyboard` or `api`.",
       "void-close": "Fires before the lightbox closes, and is cancelable when the user caused it. `detail.reason` is `escape`, `close-button`, `outside` (a press beside the picture), `parent` or `api`."
     },

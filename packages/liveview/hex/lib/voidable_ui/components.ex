@@ -1516,7 +1516,9 @@ defmodule VoidableUI.Components do
   Renders a `<void-image>`: a frame around the `<img>` written inside it.
 
   `lightbox` opens the image large when it is pressed; images with the same `lightbox_group` open as one gallery.
-  With `events`, `void-expire` asks for a fresh `src` (`%{"reason" => "error" | "expires", "src" => ...}`).
+  `download_src` is the address of the lightbox's Download link when it is not the image's `src`; its server must
+  answer with `Content-Disposition: attachment`. With `events`, `void-expire` asks for a fresh `src`
+  (`%{"reason" => "error" | "expires", "src" => ...}`), and a fresh `download_src` if that is signed too.
 
       <.image lightbox_group={@message.id} expires={@file.expires} events>
         <img src={@file.url} width={@file.width} height={@file.height} alt={@file.name} loading="lazy" />
@@ -1526,6 +1528,7 @@ defmodule VoidableUI.Components do
   attr :lightbox, :boolean, default: false
   attr :lightbox_group, :string, default: nil
   attr :expires, :string, default: nil
+  attr :download_src, :string, default: nil
   attr :events, :any, default: nil, doc: @events_doc
   attr :rest, :global, include: ~w(open)
   slot :inner_block, required: true
@@ -1537,6 +1540,7 @@ defmodule VoidableUI.Components do
       lightbox={@lightbox}
       lightbox-group={@lightbox_group}
       expires={@expires}
+      download-src={@download_src}
       phx-hook={void_hook(@events)}
       data-void-events={void_events(@events, "void-expire")}
       {@rest}
