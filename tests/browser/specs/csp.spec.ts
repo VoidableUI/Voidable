@@ -21,7 +21,8 @@ test('every component renders under a strict Content Security Policy', async ({ 
   const origin = new URL(baseURL ?? 'http://127.0.0.1:4417').origin;
   const foreign: string[] = [];
   page.on('request', (r) => {
-    if (!r.url().startsWith(origin) && !r.url().startsWith('data:')) foreign.push(r.url());
+    // WebKit loads the icons of its own media controls from blob: URLs of the page's origin.
+    if (![origin, `blob:${origin}`, 'data:'].some((own) => r.url().startsWith(own))) foreign.push(r.url());
   });
   await page.addInitScript(() => {
     (window as any).__violations = [];

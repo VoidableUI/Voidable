@@ -1,0 +1,321 @@
+/* A frame around the author's <img>. The picture keeps its own proportions:
+   its width and height attributes reserve the space, and nothing is cropped.
+   One that opens a lightbox is capped in height, so a tall screenshot does
+   not push the conversation off the screen. */
+/* @tokens void-image
+   --void-image-radius  Corner radius of the frame.
+   --void-image-border  Edge colour of the frame.
+   --void-image-height  Setting: most an image with a lightbox is tall on the page (24rem by default); pressing it shows the whole picture. */
+
+void-image {
+  --_void-image-radius: var(--void-image-radius, var(--void-container-radius));
+
+  position: relative;
+  display: inline-block;
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  overflow: clip;
+  border: var(--void-container-border-width) solid var(--void-image-border, var(--void-container-border));
+  border-radius: var(--_void-image-radius);
+  background: var(--void-color-bg-hover);
+  color: var(--void-color-text-secondary);
+  font-family: var(--void-font-sans);
+  font-size: var(--void-text-sm);
+  vertical-align: top;
+}
+
+/* Only the author's picture: the one in the viewer has rules of its own. Its
+   width attribute stays in force, so the space is there before the picture. */
+void-image > img,
+void-image > picture > img {
+  display: block;
+  block-size: auto;
+  max-inline-size: 100%;
+}
+
+void-image > picture {
+  display: contents;
+}
+
+/* The height is capped through the width of the frame, with the ratio the
+   component reads from the image: a capped height alone would leave bars
+   beside a tall picture. A tiny picture (an icon, a one-pixel image) keeps a
+   frame that can be seen and pressed, with the picture in the middle of it. */
+void-image:is([lightbox], [lightbox-group]) {
+  display: inline-grid;
+  place-content: center;
+  min-inline-size: var(--void-control-height);
+  min-block-size: var(--void-control-height);
+  max-inline-size: min(100%, var(--void-image-height, 24rem) * var(--_void-image-ratio, 100) + 2 * var(--void-container-border-width));
+}
+
+void-image:is([lightbox], [lightbox-group]) > img,
+void-image:is([lightbox], [lightbox-group]) > picture > img {
+  max-block-size: var(--void-image-height, 24rem);
+  object-fit: contain;
+}
+
+/* ── Loading and failed ── */
+void-image[aria-busy="true"],
+void-image[failed] {
+  min-inline-size: min(100%, 8rem);
+  min-block-size: var(--void-control-height-lg);
+}
+
+/* The browser writes the alt text in the place of the picture. */
+void-image[failed] img {
+  box-sizing: border-box;
+  padding: var(--void-space-2);
+}
+
+void-image[aria-busy="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--void-color-bg-active), transparent);
+  animation: void-image-loading 1.5s ease-in-out infinite;
+}
+
+void-image:dir(rtl) { --_void-dir: -1; }
+
+@keyframes void-image-loading {
+  0% { transform: translateX(calc(var(--_void-dir, 1) * -100%)); }
+  100% { transform: translateX(calc(var(--_void-dir, 1) * 100%)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  void-image[aria-busy="true"]::before {
+    animation: none;
+    background: var(--void-color-bg-active);
+  }
+}
+
+/* ── The button over the picture ── */
+.void-image-open {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  border: none;
+  border-radius: calc(var(--_void-image-radius) - var(--void-container-border-width));
+  background: transparent;
+  cursor: zoom-in;
+  transition: background-color var(--void-duration-fast) var(--void-ease-in-out);
+}
+
+.void-image-open:hover {
+  background: var(--void-color-bg-hover);
+}
+
+.void-image-open:focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: calc(var(--void-focus-ring-width) * -1);
+}
+
+/* ── Lightbox ── */
+.void-image-viewer {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  background: var(--void-color-bg);
+  color: var(--void-color-text);
+  opacity: 0;
+  transition: opacity var(--void-duration-normal) var(--void-ease-out),
+              overlay var(--void-duration-normal) allow-discrete,
+              display var(--void-duration-normal) allow-discrete;
+}
+
+.void-image-viewer[open] {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+void-image[open] > .void-image-viewer[open] {
+  opacity: 1;
+}
+
+@starting-style {
+  void-image[open] > .void-image-viewer[open] {
+    opacity: 0;
+  }
+}
+
+.void-image-viewer-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--void-space-2);
+  min-block-size: calc(var(--void-control-height-lg) + var(--void-space-3));
+  padding-inline: var(--void-space-4) var(--void-space-3);
+  border-block-end: var(--void-rule-head);
+}
+
+.void-image-viewer-caption {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.void-image-viewer-count {
+  flex: none;
+  color: var(--void-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.void-image-viewer-stage {
+  grid-row: 2;
+  grid-column: 1;
+  display: grid;
+  place-items: center;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: var(--void-space-4);
+}
+
+/* In a gallery the picture stays clear of the buttons beside it. */
+.void-image-viewer-stage:has(~ .void-image-viewer-next) {
+  padding-inline: calc(var(--void-control-height) + 2 * var(--void-space-3));
+}
+
+/* The whole picture, never larger than it is. */
+.void-image-viewer-stage > img {
+  display: block;
+  inline-size: auto;
+  block-size: auto;
+  max-inline-size: 100%;
+  max-block-size: 100%;
+  min-block-size: 0;
+  object-fit: contain;
+}
+
+.void-image-viewer-close,
+.void-image-viewer-download,
+.void-image-viewer-previous,
+.void-image-viewer-next {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: var(--void-control-height);
+  block-size: var(--void-control-height);
+  padding: 0;
+  border: none;
+  border-radius: var(--void-control-radius);
+  background: transparent;
+  color: var(--void-color-text-secondary);
+  cursor: pointer;
+  transition: background-color var(--void-duration-fast) var(--void-ease-in-out),
+              color var(--void-duration-fast) var(--void-ease-in-out);
+}
+
+/* Over the picture, so they carry a surface of their own. */
+.void-image-viewer-previous,
+.void-image-viewer-next {
+  grid-row: 2;
+  grid-column: 1;
+  align-self: center;
+  justify-self: start;
+  margin-inline: var(--void-space-3);
+  border: var(--void-float-border-width) solid var(--void-color-border-control);
+  background: var(--void-float-surface);
+  color: var(--void-color-text);
+}
+
+.void-image-viewer-next { justify-self: end; }
+
+.void-image-viewer-close:hover,
+.void-image-viewer-download:hover {
+  background: var(--void-color-bg-hover);
+  color: var(--void-color-text);
+}
+
+:is(.void-image-viewer-previous, .void-image-viewer-next):not([aria-disabled]):hover {
+  border-color: var(--void-color-text);
+}
+
+/* The end of the gallery. The button stays (and keeps the focus), quieter. */
+:is(.void-image-viewer-previous, .void-image-viewer-next)[aria-disabled] {
+  border-color: var(--void-color-border);
+  color: var(--void-color-text-disabled);
+  cursor: default;
+}
+
+:is(.void-image-viewer-close, .void-image-viewer-download, .void-image-viewer-previous, .void-image-viewer-next):focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: calc(var(--void-focus-ring-width) * -1);
+}
+
+:is(.void-image-viewer-close, .void-image-viewer-download, .void-image-viewer-previous, .void-image-viewer-next)::before {
+  content: "";
+  inline-size: 1rem;
+  block-size: 1rem;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 4.5l7 7M11.5 4.5l-7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.void-image-viewer-download::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2.5v7.5M5 7.25l3 3 3-3M3 13h10'/%3E%3C/svg%3E"); }
+.void-image-viewer-previous::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 3.5L5.5 8l4.5 4.5'/%3E%3C/svg%3E"); }
+.void-image-viewer-next::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3.5L10.5 8 6 12.5'/%3E%3C/svg%3E"); }
+
+/* On a narrow window the buttons go below the picture, which gets the width. */
+@media (max-width: 40rem) {
+  .void-image-viewer[open]:has(> .void-image-viewer-next) {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  .void-image-viewer-stage:has(~ .void-image-viewer-next) {
+    padding-inline: var(--void-space-4);
+  }
+
+  .void-image-viewer-previous,
+  .void-image-viewer-next {
+    grid-row: 3;
+    margin-block-end: var(--void-space-3);
+  }
+}
+
+/* The arrows point the way the gallery goes. */
+:is(.void-image-viewer-previous, .void-image-viewer-next):dir(rtl)::before {
+  transform: scaleX(-1);
+}
+
+/* Which image is shown after moving, for a screen reader. */
+.void-image-viewer-status {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  :is(.void-image-viewer-close, .void-image-viewer-previous, .void-image-viewer-next)::before { background: ButtonText; }
+  .void-image-viewer-download::before { background: LinkText; }
+  :is(.void-image-viewer-previous, .void-image-viewer-next)[aria-disabled]::before { background: GrayText; }
+}
+
+/* Touch targets: the hit areas grow to --void-hit-target (44px) under a
+   coarse pointer, the drawn buttons do not. */
+@media (any-pointer: coarse) {
+  :is(.void-image-viewer-close, .void-image-viewer-download, .void-image-viewer-previous, .void-image-viewer-next)::after {
+    content: ""; position: absolute; inset: 50% auto auto 50%; translate: -50% -50%;
+    min-inline-size: var(--void-hit-target);
+    min-block-size: var(--void-hit-target);
+  }
+  void-image:is([lightbox], [lightbox-group]) {
+    min-inline-size: max(var(--void-control-height), var(--void-hit-target));
+    min-block-size: max(var(--void-control-height), var(--void-hit-target));
+  }
+}

@@ -25,6 +25,11 @@ import {
   DiffTitle,
   Reaction,
   EmojiPicker,
+  Dropzone,
+  DropzoneTrigger,
+  AttachmentTray,
+  FileChip,
+  Image,
   Splitter,
   SplitterItem,
   SplitterSeparator,
@@ -405,5 +410,49 @@ describe('Splitter', () => {
       sep.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
     });
     expect(seen).toEqual({ sizes: [41, 59], index: 0 });
+  });
+});
+
+describe('Dropzone, AttachmentTray and FileChip', () => {
+  it('writes the chip attributes, tells progress 0, unknown and none apart, and delivers remove on the tray', async () => {
+    const removed: string[] = [];
+    const ui = (progress: number | '' | null) => (
+      <Dropzone multiple paste maxFiles={3}>
+        <AttachmentTray onVoidRemove={(e) => removed.push(e.detail.value)}>
+          <FileChip value="a" name="a.txt" bytes={1200} progress={progress} removable />
+        </AttachmentTray>
+        <DropzoneTrigger><button>Attach</button></DropzoneTrigger>
+      </Dropzone>
+    );
+    const c = await render(ui(0));
+    const zone = c.querySelector('void-dropzone') as HTMLElement & { maxFiles: number; paste: boolean };
+    expect([zone.maxFiles, zone.paste]).toEqual([3, true]);
+    const chip = c.querySelector('void-file-chip') as HTMLElement & { progress: unknown; bytes: number };
+    expect([chip.progress, chip.bytes]).toEqual([0, 1200]);
+    await act(async () => {
+      (chip.querySelector('.void-file-chip-remove') as HTMLElement).click();
+    });
+    expect(removed).toEqual(['a']);
+  });
+});
+
+describe('Image', () => {
+  it('keeps the <img> React renders, through an open lightbox and a new src', async () => {
+    const asked: unknown[] = [];
+    const ui = (src: string, open: boolean) => (
+      <Image lightboxGroup="m" open={open} onVoidExpire={(e) => asked.push(e.detail)}>
+        <img src={src} width={10} height={10} alt="Shot" />
+      </Image>
+    );
+    const c = await render(ui('/a.png?1', false));
+    const el = c.querySelector('void-image')!;
+    const img = el.querySelector('img')!;
+    expect(el.getAttribute('lightbox-group')).toBe('m');
+    await rerender(ui('/a.png?1', true));
+    await rerender(ui('/a.png?2', true));
+    expect(el.querySelector('img')).toBe(img);
+    expect(img.getAttribute('src')).toBe('/a.png?2');
+    img.dispatchEvent(new Event('error'));
+    expect(asked).toEqual([{ reason: 'error', src: '/a.png?2' }]);
   });
 });

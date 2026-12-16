@@ -27,7 +27,7 @@ export interface DevTag {
   /** What gives the element its accessible name (it must have one). */
   n?: DevName;
   /** The native control the author writes inside it (`select` in `<void-select>`), with the correct markup. */
-  v?: { tag: string; fix: string };
+  v?: { tag: string; or?: string; fix: string };
   /** Native elements people write in it by habit (`optgroup`), with what to write instead. */
   w?: Readonly<Record<string, string>>;
   /** What was renamed or removed in 0.8 (#23), with the form to write instead. */

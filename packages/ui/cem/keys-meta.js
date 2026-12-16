@@ -305,6 +305,19 @@ export const keysMeta = {
       ['Enter, Space (on the close button)', 'Closes the drawer and returns focus to the opener.'],
     ],
   },
+  'void-image': {
+    intro: 'The button over an image that opens (`lightbox`, `lightbox-group`) is native. The lightbox is a modal: a native `<dialog>` opened with `showModal()`. The keys below act while it is open, on the image it was opened from: set `keys` on each image of a group, or for all of them with `configureKeys("void-image", …)`.',
+    actions: {
+      next: 'Shows the next image of the group; stops at the last. In right-to-left pages the default is Left Arrow.',
+      previous: 'Shows the previous image of the group; stops at the first. In right-to-left pages the default is Right Arrow.',
+      close: 'Closes the lightbox (`void-close` with `reason` `escape`) and returns focus to the image it was opened from, unless a listener calls `preventDefault()` on `void-close`.',
+    },
+    essential: ['close'],
+    browser: [
+      ['Enter, Space (on an image that opens)', 'Opens the lightbox, with the focus on its close button.'],
+      ['Tab, Shift + Tab (in the lightbox)', 'Move between its download, close, previous and next buttons; the page behind it cannot be reached.'],
+    ],
+  },
   'void-popover': {
     intro: 'A non-modal dialog in the top layer. The trigger gets `aria-haspopup="dialog"`, `aria-expanded` and `aria-controls`. Focus is not trapped.',
     actions: { close: 'Closes the popover and returns focus to the trigger.' },

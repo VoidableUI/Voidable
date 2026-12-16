@@ -1,0 +1,39 @@
+/* A frame around the author's <audio> or <video>. The controls are the
+   browser's and follow the page's colour scheme. */
+/* @tokens void-player
+   --void-player-radius  Corner radius of the frame.
+   --void-player-border  Edge colour of the frame.
+   --void-player-width   Setting: how wide an audio player is (24rem by default), never wider than its container. */
+
+void-player {
+  display: inline-block;
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  overflow: clip;
+  border: var(--void-container-border-width) solid var(--void-player-border, var(--void-container-border));
+  border-radius: var(--void-player-radius, var(--void-container-radius));
+  background: var(--void-container-surface);
+  vertical-align: top;
+}
+
+void-player > video {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+void-player:has(> audio) {
+  inline-size: var(--void-player-width, 24rem);
+}
+
+void-player > audio {
+  display: block;
+  inline-size: 100%;
+}
+
+/* Chromium draws the audio controls as a pill of their own: inside a frame they
+   take the shape and the fill of the frame. Other browsers ignore the rule. */
+void-player > audio::-webkit-media-controls-enclosure {
+  border-radius: 0;
+  background: transparent;
+}

@@ -1390,6 +1390,7 @@ defmodule VoidableUI.Components do
   attr :multiple, :boolean, default: false
   attr :disabled, :boolean, default: false
   attr :max_size, :integer, default: nil
+  attr :max_files, :integer, default: nil
   attr :error, :string, default: nil
   attr :events, :any, default: nil, doc: @events_doc
   attr :rest, :global
@@ -1402,11 +1403,177 @@ defmodule VoidableUI.Components do
       multiple={@multiple}
       disabled={@disabled}
       max-size={@max_size}
+      max-files={@max_files}
       error={@error}
       phx-hook={void_hook(@events)}
       data-void-events={void_events(@events, "void-change")}
       {@rest}
     />
+    """
+  end
+
+  # ---------------------------------------------------------------------------
+  # Dropzone, AttachmentTray, FileChip
+  # ---------------------------------------------------------------------------
+
+  @doc """
+  Renders a `<void-dropzone>` around any content. Wrap one button in `<void-dropzone-trigger>` inside it.
+
+  The files arrive in the browser, in the `void-files` event (`detail.files`): a `File` cannot be sent as an event
+  payload, so hand them to a LiveView upload in a hook of your own with
+  `this.upload("attachments", event.detail.files)`.
+  """
+  attr :id, :string, default: nil
+  attr :accept, :string, default: nil
+  attr :max_size, :integer, default: nil
+  attr :max_files, :integer, default: nil
+  attr :multiple, :boolean, default: false
+  attr :paste, :boolean, default: false
+  attr :disabled, :boolean, default: false
+  attr :rest, :global
+  slot :inner_block, required: true
+
+  def dropzone(assigns) do
+    ~H"""
+    <void-dropzone
+      id={@id}
+      accept={@accept}
+      max-size={@max_size}
+      max-files={@max_files}
+      multiple={@multiple}
+      paste={@paste}
+      disabled={@disabled}
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+    </void-dropzone>
+    """
+  end
+
+  @doc "Renders a `<void-attachment-tray>`, the row of `<.file_chip>`s being attached. With `events`, the chips' `void-remove` and `void-retry` arrive from it."
+  attr :id, :string, default: nil
+  attr :events, :any, default: nil, doc: @events_doc
+  attr :rest, :global
+  slot :inner_block
+
+  def attachment_tray(assigns) do
+    ~H"""
+    <void-attachment-tray
+      id={@id || (@events && auto_id("void-attachment-tray", @rest))}
+      phx-hook={void_hook(@events)}
+      data-void-events={void_events(@events, "void-remove,void-retry")}
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+    </void-attachment-tray>
+    """
+  end
+
+  @doc """
+  Renders a `<void-file-chip>`: one file, being attached or sent.
+
+  `progress` is 0 to 100 while uploading, `""` while the amount is unknown and `nil` otherwise; `error` marks the
+  upload as failed.
+  """
+  attr :id, :string, default: nil
+  attr :value, :string, default: nil
+  attr :name, :string, required: true
+  attr :bytes, :integer, default: nil
+  attr :type, :string, default: nil
+  attr :thumbnail, :string, default: nil
+  attr :progress, :any, default: nil
+  attr :error, :string, default: nil
+  attr :hide_retry, :boolean, default: false
+  attr :removable, :boolean, default: false
+  attr :href, :string, default: nil
+  attr :expires, :string, default: nil
+  attr :events, :any, default: nil, doc: @events_doc
+  attr :rest, :global
+
+  def file_chip(assigns) do
+    ~H"""
+    <void-file-chip
+      id={@id || (@events && auto_id("void-file-chip", @rest))}
+      value={@value}
+      name={@name}
+      bytes={@bytes}
+      type={@type}
+      thumbnail={@thumbnail}
+      progress={@progress}
+      error={@error}
+      hide-retry={@hide_retry}
+      removable={@removable}
+      href={@href}
+      expires={@expires}
+      phx-hook={void_hook(@events)}
+      data-void-events={void_events(@events, "void-remove,void-retry,void-expire")}
+      {@rest}
+    />
+    """
+  end
+
+  @doc """
+  Renders a `<void-image>`: a frame around the `<img>` written inside it.
+
+  `lightbox` opens the image large when it is pressed; images with the same `lightbox_group` open as one gallery.
+  With `events`, `void-expire` asks for a fresh `src` (`%{"reason" => "error" | "expires", "src" => ...}`).
+
+      <.image lightbox_group={@message.id} expires={@file.expires} events>
+        <img src={@file.url} width={@file.width} height={@file.height} alt={@file.name} loading="lazy" />
+      </.image>
+  """
+  attr :id, :string, default: nil
+  attr :lightbox, :boolean, default: false
+  attr :lightbox_group, :string, default: nil
+  attr :expires, :string, default: nil
+  attr :events, :any, default: nil, doc: @events_doc
+  attr :rest, :global, include: ~w(open)
+  slot :inner_block, required: true
+
+  def image(assigns) do
+    ~H"""
+    <void-image
+      id={@id || (@events && auto_id("void-image", @rest))}
+      lightbox={@lightbox}
+      lightbox-group={@lightbox_group}
+      expires={@expires}
+      phx-hook={void_hook(@events)}
+      data-void-events={void_events(@events, "void-expire")}
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+    </void-image>
+    """
+  end
+
+  @doc """
+  Renders a `<void-player>`: a frame around the `<audio controls>` or `<video controls>` written inside it.
+
+  A new `src` on the media element goes on from the same position, playing or paused as it was. For a different
+  recording give the component another `id`. With `events`, `void-expire` asks for a fresh `src`
+  (`%{"reason" => "error" | "expires", "src" => ...}`).
+
+      <.player id={@file.id} expires={@file.expires} events>
+        <video controls src={@file.url} width="1280" height="720" preload="metadata"></video>
+      </.player>
+  """
+  attr :id, :string, default: nil
+  attr :expires, :string, default: nil
+  attr :events, :any, default: nil, doc: @events_doc
+  attr :rest, :global
+  slot :inner_block, required: true
+
+  def player(assigns) do
+    ~H"""
+    <void-player
+      id={@id || (@events && auto_id("void-player", @rest))}
+      expires={@expires}
+      phx-hook={void_hook(@events)}
+      data-void-events={void_events(@events, "void-expire")}
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+    </void-player>
     """
   end
 

@@ -122,7 +122,7 @@ export async function photograph(browser, base, job, outFile, take = 1) {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e.message)));
-  page.on('console', (m) => m.type() === 'error' && !/favicon/.test(m.text()) && errors.push(m.text()));
+  page.on('console', (m) => m.type() === 'error' && !/favicon/.test(m.location().url) && errors.push(m.text()));
   try {
     await page.goto(`${base}/p/${def.id}?look=${look.id}&scheme=${scheme}`, { waitUntil: 'load' });
     await settle(page);

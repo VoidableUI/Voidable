@@ -114,6 +114,16 @@
       <void-reaction value="👍" count="3" pressed>👍</void-reaction>
       <void-reaction value="🎉" count="1">🎉</void-reaction>
     </void-reaction-bar>
+    <void-dropzone multiple paste>
+      <void-attachment-tray>
+        <void-file-chip value="1" name="shot.png" bytes="245760" type="image/png" progress="62" removable></void-file-chip>
+        <void-file-chip value="2" name="build.log" bytes="18000" error="Upload failed" removable></void-file-chip>
+      </void-attachment-tray>
+      <void-dropzone-trigger><void-button>Attach files</void-button></void-dropzone-trigger>
+    </void-dropzone>
+    <void-file-chip name="report.pdf" bytes="1843200" href="#report"></void-file-chip>
+    <void-image lightbox><img src="/files/image.png?w=120&h=80" width="120" height="80" alt="A screenshot"></void-image>
+    <void-player><audio controls preload="none" aria-label="Voice message"></audio></void-player>
     <void-emoji-picker quick='["👍","🎉"]'></void-emoji-picker>
   </section>
   <void-toast-container><void-toast duration="0"><void-toast-title>Saved</void-toast-title><void-toast-description>Your changes were saved.</void-toast-description><void-toast-close><button type="button" aria-label="Dismiss">&times;</button></void-toast-close></void-toast></void-toast-container>

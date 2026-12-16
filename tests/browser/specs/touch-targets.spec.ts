@@ -107,6 +107,8 @@ const GROWN: Array<[string, string, Side[]]> = [
   ['toggle', '#tg', ['bottom', 'top']],
   ['reaction', '#rx', ['bottom', 'top']],
   ['emoji picker quick button', '#ep .void-emoji-picker-quick-btn', ['bottom']],
+  ['file chip retry', '#chip .void-file-chip-retry', ['bottom', 'top']],
+  ['file chip remove', '#chip .void-file-chip-remove', ['bottom', 'right']],
   ['hamburger', '#hb', ['bottom', 'right']],
   ['tag remove', '#tag .void-tag-close', ['bottom', 'right']],
   ['alert close', '#alert-close > button', ['bottom', 'right']],
@@ -173,6 +175,17 @@ coarse.describe('coarse pointer', () => {
     await settle(page);
     for (const sel of ['#ddi-1', '#opt-1', '#opt-2']) {
       await expect.poll(async () => (await rect(page, sel)).height, { message: sel }).toBeGreaterThanOrEqual(43.9);
+    }
+  });
+
+  coarse('a tiny image is 44px to press, and the buttons of its lightbox take a tap beside them', async ({ page }) => {
+    const r = await rect(page, '#image > .void-image-open');
+    expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(41.9);
+    await page.evaluate(() => ((document.getElementById('image') as any).open = true));
+    await settle(page);
+    for (const part of ['download', 'close']) {
+      const selector = `#image .void-image-viewer-${part}`;
+      expect(await tapAt(page, selector, outside(await rect(page, selector), 'bottom', 2)), part).toBe(true);
     }
   });
 

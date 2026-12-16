@@ -38,6 +38,7 @@ export const ancestorEvents = [
   { tag: 'void-menu', from: 'void-menu-item', events: ['void-select'] },
   { tag: 'void-menu-group', from: 'void-menu-item', events: ['void-select'] },
   { tag: 'void-dropdown-menu', from: 'void-dropdown-menu-item', events: ['void-select'] },
+  { tag: 'void-attachment-tray', from: 'void-file-chip', events: ['void-remove', 'void-retry'] },
 ];
 
 /**
@@ -118,6 +119,38 @@ export const attributeHints = {
     caption: 'use <void-figure> with a data-void-type="caption" span',
   },
   'void-tooltip': { visible: 'the shown state is the open attribute' },
+  'void-dropzone': {
+    label: 'the zone draws no text: write what it holds inside it, and wrap a button in <void-dropzone-trigger>',
+    name: 'the zone is not a form control (it hands the files to void-files); for a file field in a form use <void-file-upload name="...">',
+  },
+  'void-image': {
+    src: 'put src on the native <img> inside: <void-image><img src="..." width="1440" height="900" alt="..."></void-image>',
+    alt: 'put alt on the native <img> inside',
+    width: 'put width and height (the size of the file) on the native <img> inside',
+    height: 'put width and height (the size of the file) on the native <img> inside',
+    loading: 'put loading on the native <img> inside; while it loads the element has aria-busy="true"',
+    srcset: 'put srcset on the native <img> inside',
+    group: 'write lightbox-group="name", the same on each image of the gallery',
+    caption: 'write an alt on the <img>: it is the caption in the lightbox',
+  },
+  'void-player': {
+    src: 'put src on the native <audio> or <video> inside: <void-player><audio controls src="..."></audio></void-player>',
+    controls: 'put controls on the native <audio> or <video> inside',
+    poster: 'put poster on the native <video> inside',
+    type: 'write a native <audio controls> or <video controls> inside',
+    width: 'put width and height on the native <video> inside',
+    height: 'put width and height on the native <video> inside',
+    autoplay: 'put autoplay on the native <audio> or <video> inside',
+    preload: 'put preload on the native <audio> or <video> inside',
+  },
+  'void-file-chip': {
+    size: 'write the size of the file in bytes: bytes="245760"',
+    src: 'write href for the download address, or thumbnail for a small picture',
+    filename: 'write name="shot.png"',
+    state: 'set progress while uploading and error when it failed; neither means ready',
+    status: 'set progress while uploading and error when it failed; neither means ready',
+    download: 'write href with the address; the chip is then a download link',
+  },
 };
 
 /**
@@ -147,7 +180,9 @@ export const attributeHints = {
  *   parts        { tag, description, required, max, attributes, control,
  *                  children, ordered, legacy, parts } in canonical order.
  *                `control`: the part wraps exactly one element (the focusable
- *                control that gets the ARIA). `parts`: the part's own parts (a
+ *                control that gets the ARIA). `anywhere`: the part may sit
+ *                inside other components in its owner (an attach button in the
+ *                composer of a dropzone). `parts`: the part's own parts (a
  *                second level; there is never a third).
  * @type {Record<string, object>}
  */
@@ -770,6 +805,19 @@ export const parts = {
       },
     ],
   },
+  'void-dropzone': {
+    children: 'any',
+    skeleton:
+      '<void-dropzone accept="image/*" multiple paste><void-attachment-tray></void-attachment-tray><void-dropzone-trigger><void-button>Attach files</void-button></void-dropzone-trigger></void-dropzone>',
+    parts: [
+      {
+        tag: 'void-dropzone-trigger',
+        control: true,
+        anywhere: true,
+        description: 'Wraps the one button that opens the file picker, anywhere inside the zone; its files arrive in the same `void-files`.',
+      },
+    ],
+  },
   'void-splitter': {
     children: 'parts',
     ordered: false,
@@ -807,12 +855,22 @@ export const parts = {
  * must be inside, `fix` the correct markup, quoted by `voidable check` and the
  * development warnings when it is missing (the old form, options written
  * straight into the component).
- * @type {Record<string, { tag: string, fix: string }>}
+ * `or` is a second element that will do (an `<audio>` for a `<video>`).
+ * @type {Record<string, { tag: string, or?: string, fix: string }>}
  */
 export const nativeControls = {
   'void-code': {
     tag: 'pre',
     fix: 'write the code in a native <pre><code> inside: <void-code><pre><code>npm install</code></pre></void-code>',
+  },
+  'void-image': {
+    tag: 'img',
+    fix: 'write a native <img> inside: <void-image lightbox><img src="/files/shot.png" width="1440" height="900" alt="The settings page"></void-image>',
+  },
+  'void-player': {
+    tag: 'video',
+    or: 'audio',
+    fix: 'write a native <audio controls> or <video controls> inside: <void-player><video controls src="/files/clip.webm" width="1280" height="720"></video></void-player>',
   },
   'void-select': {
     tag: 'select',
@@ -916,6 +974,7 @@ export const accessibleName = {
   'void-date-picker': control(),
   'void-color-picker': control(),
   'void-file-upload': control(),
+  'void-file-chip': { attributes: ['name'], hint: 'write the file name: name="shot.png"' },
   // Its placeholder is the name of the input it renders (action-input.ts).
   'void-action-input': control(['placeholder']),
   'void-compose-input': control(),

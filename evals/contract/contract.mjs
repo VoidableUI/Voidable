@@ -126,6 +126,34 @@ export const CONTRACT = {
     state: ['the chosen file names as text', 'no value attribute: the files are File objects with no string form (excluded from value reflection, see evals/contract/value.mjs)', 'error (reflected) -> aria-invalid and aria-describedby on the drop zone, the message is a role="alert" element; set by the zone when it rejects a file, cleared by the next accepted selection', 'void-reject (does not bubble): detail.rejected is a list of { file, reason }, reason one of type, size, count'],
     gaps: ['no attribute reflects whether a file is chosen'],
   },
+  'void-dropzone': {
+    role: null,
+    name: 'none: it wraps content; the button in its void-dropzone-trigger part is named by its own text or aria-label',
+    state: ['dragging while files are dragged over it', 'disabled (reflected); the trigger button is disabled with it', 'void-files (does not bubble): detail.files and detail.source, one of drop, paste, browse', 'void-reject (does not bubble): as void-file-upload'],
+    gaps: ['it keeps no list: what was accepted is only in the event'],
+  },
+  'void-attachment-tray': {
+    role: null,
+    name: 'role="list" while it holds a chip, named "Attachments" (attachmentTray.label) or by aria-label from the author; neither while it is empty',
+    state: ['each void-file-chip in it is role="listitem"'],
+  },
+  'void-file-chip': {
+    role: 'group',
+    name: 'name attribute; in a void-attachment-tray it is role="listitem" with no name of its own',
+    state: ['progress (reflected; empty while the amount is unknown) and a role="progressbar" named "Uploading <name>"', 'error (reflected), shown as text', 'neither progress nor error: ready', 'buttons "Remove <name>" (removable) and "Retry <name>" (error), and with an href a link "Download <name>" while ready', 'in a tray a polite status says "<name> uploaded" or "<name>: <error>" when an upload ends'],
+    probe: { html: '<void-file-chip value="a" name="notes.txt" removable></void-file-chip>', click: { role: 'button', name: 'Remove notes.txt' }, expect: { host: { value: 'a' } }, event: 'void-remove' },
+  },
+  'void-image': {
+    role: null,
+    name: 'the alt of the native <img> inside; with lightbox or lightbox-group a button over it is named "View image: <alt>"',
+    state: ['open (reflected) while its lightbox is open: a modal native <dialog> inside the host, role="dialog" named "Image viewer"', 'aria-busy="true" while the picture loads', 'failed while it could not be loaded; the button is gone then', 'in the lightbox: "Close", "Download image" (a link), and in a group "Previous image" and "Next image", aria-disabled at the ends', 'void-expire (does not bubble): detail.reason is error or expires, detail.src the link'],
+    probe: { html: '<void-image lightbox><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" width="40" height="40" alt="Dot"></void-image>', click: { role: 'button', name: 'View image: Dot' }, expect: { host: { open: '' } }, visible: { role: 'dialog', name: 'Image viewer' } },
+  },
+  'void-player': {
+    role: null,
+    name: 'none: the native <audio> or <video> inside is the control; name it with aria-label',
+    state: ['none of its own: position, playing and volume are the native element\'s', 'void-expire (does not bubble): detail.reason is error or expires, detail.src the link', 'a new src on the native element keeps the position and goes on playing if it was playing'],
+  },
   'void-gauge': { role: 'figure', name: 'aria-label attribute, which is also the caption of its data table', state: ['value (reflected)', 'show-table (reflected)', 'data and zones: JSON attributes or the properties; the properties are not reflected'] },
   'void-hamburger': {
     role: 'button',
