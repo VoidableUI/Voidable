@@ -65,6 +65,26 @@ zone.addEventListener('void-reject', (e) => {
 });
 ```
 
+## Sending files without text
+
+A screenshot on its own is a message. The composer will not send while it has no text, unless it carries `allow-empty`: set it while you hold files that are ready to send, and remove it while there are none, or while they are still uploading. The composer does not look at the tray itself, because only your code knows when an upload has finished. `void-submit` then fires with `detail.value` set to `''`.
+
+```js
+const composer = zone.querySelector('void-compose-input');
+
+function filesChanged(uploads) {
+  composer.allowEmpty = uploads.length > 0 && uploads.every((u) => u.done && !u.error);
+}
+
+composer.addEventListener('void-submit', (e) => {
+  send({ text: e.detail.value, files: uploads.map((u) => u.id) }); // text may be ''
+  uploads = [];
+  filesChanged(uploads);
+});
+```
+
+In React, `<ComposeInput allowEmpty={ready}>`; in HEEx, `<.compose_input allow_empty={@ready}>`. `required` still asks for text, and `disabled`, `sending` and a disabled send button still stop it.
+
 ## The trigger
 
 Dragging needs a pointer and pasting needs something on the clipboard, so give people a button too. Wrap it in `<void-dropzone-trigger>`, anywhere inside the zone; it opens the file picker with the zone's `accept` and `multiple`, and the files arrive in the same `void-files`. `zone.browse()` does the same from a script, in answer to a click or a key press.

@@ -22,6 +22,7 @@ const meta: Meta = {
         placeholder=${args.placeholder || 'Type a message...'}
         ?disabled=${args.disabled}
         ?sending=${args.sending}
+        ?allow-empty=${args.allowEmpty}
         maxlength=${args.maxlength || nothing}
       >
         <void-compose-input-description>Enter to send, Shift+Enter for a new line.</void-compose-input-description>
@@ -37,6 +38,22 @@ export default meta;
 type Story = StoryObj;
 
 export const Default: Story = {};
+
+/** Files ready to send: `allow-empty` lets Send go with no text. The application sets it while it holds ready files. */
+export const AttachmentsOnly: Story = {
+  render: () => html`
+    <void-attachment-tray>
+      <void-file-chip value="att_01" name="screenshot.png" bytes="245760" type="image/png" removable></void-file-chip>
+    </void-attachment-tray>
+    <void-field label="Message">
+      <void-compose-input allow-empty placeholder="Add a message, or send the file on its own">
+        <void-compose-input-actions>
+          <void-button variant="filled" size="sm" type="submit">Send</void-button>
+        </void-compose-input-actions>
+      </void-compose-input>
+    </void-field>
+  `,
+};
 
 export const Sending: Story = {
   render: () => html`

@@ -896,6 +896,8 @@ export const ComposeInput = wrapWc<VoidComposeInput, {
   required?: boolean;
   name?: string;
   sending?: boolean;
+  /** Send with no text, for a message that is only attachments. */
+  allowEmpty?: boolean;
   open?: boolean;
   rows?: number;
   maxRows?: number;

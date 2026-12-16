@@ -1633,6 +1633,7 @@ defmodule VoidableUI.Components do
   attr :readonly, :boolean, default: false
   attr :required, :boolean, default: false
   attr :sending, :boolean, default: false
+  attr :allow_empty, :boolean, default: false, doc: "send with no text while files are attached"
   attr :open, :boolean, default: false
   attr :rows, :integer, default: nil
   attr :max_rows, :integer, default: nil
@@ -1652,6 +1653,7 @@ defmodule VoidableUI.Components do
       readonly={@readonly}
       required={@required}
       sending={@sending}
+      allow-empty={@allow_empty}
       open={@open}
       rows={@rows}
       max-rows={@max_rows}

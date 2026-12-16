@@ -68,6 +68,13 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
   @property({ type: Boolean, reflect: true }) required = false;
   /** Key the draft is submitted under in a surrounding `<form>`. */
   @property({ type: String, reflect: true }) name = '';
+  /**
+   * Let the composer send with no text, for a message that is only attachments. Set it while the application
+   * holds files ready to send and remove it otherwise; `void-submit` then fires with `detail.value === ''`.
+   * `disabled`, `sending`, `required` and a disabled submit control still block sending. The `empty` host
+   * attribute keeps meaning "no text".
+   */
+  @property({ type: Boolean, reflect: true, attribute: 'allow-empty' }) allowEmpty = false;
   /** In-flight send state: suppresses sending via Enter or the submit button while keeping the text box editable. */
   @property({ type: Boolean, reflect: true }) sending = false;
   /** Whether the `<void-compose-input-suggestions>` autocomplete popover is open. */
@@ -192,6 +199,8 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
       changed.has('open') ||
       changed.has('disabled') ||
       changed.has('sending') ||
+      changed.has('allowEmpty') ||
+      changed.has('required') ||
       changed.has('ancestorDisabled') ||
       !this.isConnected
     ) {
@@ -478,7 +487,7 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
     }
     const actions = this._parts.one('void-compose-input-actions');
     const submit = this._submitControl(actions);
-    if (submit && !submit.hasAttribute('disabled') && (this.formDisabled || this.sending || !this.value)) {
+    if (submit && !submit.hasAttribute('disabled') && this._blocksSending()) {
       this._parts.provide(submit, 'aria-disabled', 'true');
     }
 
@@ -543,8 +552,13 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
     });
   }
 
+  /** Whether the composer's own state stops a send: disabled, in flight, or no text unless `allow-empty` (and not `required`). */
+  private _blocksSending(): boolean {
+    return this.formDisabled || this.sending || (!this.value && (!this.allowEmpty || this.required));
+  }
+
   private _isSubmitBlocked(submit: HTMLElement | null): boolean {
-    if (this.formDisabled || this.sending || !this.value) return true;
+    if (this._blocksSending()) return true;
     if (!submit) return false;
     return submit.hasAttribute('disabled') || submit.getAttribute('aria-disabled') === 'true';
   }

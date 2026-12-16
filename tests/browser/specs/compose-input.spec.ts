@@ -138,6 +138,97 @@ test('submits draft inside a form on Send click and Enter', async ({ page }) => 
   expect(await page.evaluate(() => (window as any).__sent)).toEqual(['First post', 'Second post']);
 });
 
+for (const control of ['void-button', 'button'] as const) {
+  for (const inForm of [false, true]) {
+    test(`allow-empty sends with no text by Enter and click (${control}${inForm ? ', inside a form' : ''})`, async ({ page }) => {
+      const submit = control === 'void-button'
+        ? '<void-button variant="filled" size="sm" type="submit">Send</void-button>'
+        : '<button type="submit">Send</button>';
+      const composer = `
+        <void-compose-input aria-label="Message" name="body">
+          <void-compose-input-actions>${submit}</void-compose-input-actions>
+        </void-compose-input>`;
+      await mount(page, inForm ? `<form id="f">${composer}</form>` : composer);
+      await page.evaluate(() => {
+        const w = window as any;
+        w.__submits = [];
+        w.__forms = [];
+        document.querySelector('void-compose-input')!.addEventListener('void-submit', (e) => {
+          w.__submits.push((e as CustomEvent).detail.value);
+        });
+        document.getElementById('f')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          w.__forms.push(new FormData(e.currentTarget as HTMLFormElement).get('body'));
+        });
+      });
+
+      const host = page.locator('void-compose-input');
+      const ta = page.getByRole('textbox', { name: 'Message' });
+      const send = page.getByRole('button', { name: 'Send' });
+      const submits = () => page.evaluate(() => (window as any).__submits.length as number);
+
+      // Without allow-empty an empty composer does not send.
+      await expect(send).toHaveAttribute('aria-disabled', 'true');
+      await ta.press('Enter');
+      await send.click({ force: true });
+      expect(await submits()).toBe(0);
+
+      // Set at runtime: Send is enabled and both paths send ''.
+      await host.evaluate((el) => el.toggleAttribute('allow-empty', true));
+      await expect(send).not.toHaveAttribute('aria-disabled', /.*/);
+      await expect(host).toHaveAttribute('empty', '');
+      await ta.press('Enter');
+      await expect.poll(submits).toBe(1);
+      await send.click();
+      await expect.poll(submits).toBe(2);
+      expect(await page.evaluate(() => (window as any).__submits)).toEqual(['', '']);
+      if (inForm) await expect.poll(() => page.evaluate(() => (window as any).__forms)).toEqual(['', '']);
+
+      // Text still sends as before.
+      await ta.fill('With text');
+      await ta.press('Enter');
+      await expect.poll(submits).toBe(3);
+      await expect(ta).toHaveValue('');
+
+      // Removed at runtime: blocked again.
+      await host.evaluate((el) => ((el as any).allowEmpty = false));
+      await expect(send).toHaveAttribute('aria-disabled', 'true');
+      await ta.press('Enter');
+      await send.click({ force: true });
+      expect(await submits()).toBe(3);
+      if (inForm) expect(await page.evaluate(() => (window as any).__forms.length)).toBe(3);
+    });
+  }
+}
+
+test('allow-empty does not override required, sending or disabled', async ({ page }) => {
+  await mount(page, `
+    <form id="f">
+      <void-compose-input aria-label="Message" name="body" allow-empty required>
+        <void-compose-input-actions><void-button type="submit">Send</void-button></void-compose-input-actions>
+      </void-compose-input>
+    </form>
+  `);
+  await page.evaluate(() => {
+    const w = window as any;
+    w.__submits = 0;
+    document.querySelector('void-compose-input')!.addEventListener('void-submit', () => w.__submits++);
+    document.getElementById('f')!.addEventListener('submit', (e) => { e.preventDefault(); w.__submits++; });
+  });
+  const host = page.locator('void-compose-input');
+  const ta = page.getByRole('textbox', { name: 'Message' });
+  const send = page.getByRole('button', { name: 'Send' });
+  for (const [remove, add] of [[null, null], ['required', 'sending'], ['sending', 'disabled']] as const) {
+    if (remove) await host.evaluate((el, a) => el.removeAttribute(a), remove);
+    if (add) await host.evaluate((el, a) => el.setAttribute(a, ''), add);
+    await settle(page);
+    await expect(send).toHaveAttribute('aria-disabled', 'true');
+    if (add !== 'disabled') await ta.press('Enter');
+    await send.click({ force: true });
+    expect(await page.evaluate(() => (window as any).__submits)).toBe(0);
+  }
+});
+
 test('caret-anchored autocomplete tracks multiline caret/scroll and keeps focus on mousedown', async ({ page }) => {
   await mount(page, `
     <void-field label="Composer">
