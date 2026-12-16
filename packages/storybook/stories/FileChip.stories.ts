@@ -21,6 +21,7 @@ const meta: Meta = {
       bytes=${args.bytes ?? 1843200}
       type=${args.type || ''}
       thumbnail=${args.thumbnail || ''}
+      progress-text=${args.progressText || ''}
       error=${args.error || ''}
       href=${args.href || ''}
       .progress=${args.progress ?? null}
@@ -43,8 +44,18 @@ export const Uploading: Story = {
   args: { progress: 40, removable: true },
 };
 
+/** Every byte is sent; the server is still storing the file. */
+export const Finishing: Story = {
+  args: { progress: 100, progressText: 'Finishing…', removable: true },
+};
+
 export const Failed: Story = {
   args: { error: 'Connection lost', removable: true },
+};
+
+/** A long message wraps; the chip keeps its width. */
+export const LongError: Story = {
+  args: { error: 'The file is larger than the 25 MB this conversation accepts. Compress it or send a link.', removable: true },
 };
 
 export const Kinds: Story = {

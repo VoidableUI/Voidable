@@ -857,6 +857,8 @@ export const FileChip = wrapWc<VoidFileChip, {
   thumbnail?: string;
   /** 0 to 100 while uploading, `''` while the amount is unknown, `null` (or left out) when not uploading. */
   progress?: number | '' | null;
+  /** Shown while uploading, in place of the percentage. */
+  progressText?: string;
   error?: string;
   hideRetry?: boolean;
   removable?: boolean;
@@ -870,6 +872,8 @@ export const Image = wrapWc<VoidImage, {
   lightboxGroup?: string;
   open?: boolean;
   expires?: string;
+  /** Address of the lightbox's Download link, when it is not the `src` of the image. */
+  downloadSrc?: string;
 } & VoidEvents<OverlayEvents & { Expire: { reason: 'error' | 'expires'; src: string } }>>('void-image', 'Image');
 
 /** Write the `<audio controls>` or `<video controls>` as its child. For a different recording, change the `key`. */

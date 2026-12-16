@@ -23,7 +23,7 @@ import { ProjectionController } from '../projection.js';
  *
  * While the picture loads the element is `aria-busy="true"`; `failed` is set while it could not be loaded.
  *
- * @fires {CustomEvent<{ reason: 'error' | 'expires'; src: string }>} void-expire - The link needs replacing: it failed to load (`error`; a browser does not say whether it had expired) or is about to expire (`expires`, 30 seconds before the time in `expires`). Set a fresh `src` on the `<img>`. At most once per `src`. Does not bubble.
+ * @fires {CustomEvent<{ reason: 'error' | 'expires'; src: string }>} void-expire - The link needs replacing: it failed to load (`error`; a browser does not say whether it had expired) or is about to expire (`expires`, 30 seconds before the time in `expires`). Set a fresh `src` on the `<img>`, and a fresh `download-src` if that is signed too. At most once per `src`. Does not bubble.
  * @fires {CustomEvent<{ reason: 'trigger' | 'keyboard' | 'api' }>} void-open - The lightbox opened. Does not bubble.
  * @fires {CustomEvent<{ reason: 'escape' | 'outside' | 'close-button' | 'parent' | 'api' }>} void-close - The lightbox is closing. Cancelable when the user caused it (`escape`, `close-button`, or `outside`, a press beside the picture). Does not bubble.
  */
@@ -41,6 +41,11 @@ export class VoidImage extends VoidElement {
   @property({ type: Boolean, reflect: true }) open = false;
   /** When the link in the image's `src` stops working, as an ISO 8601 date-time with a zone (`2026-12-14T10:00:00Z`). */
   @property({ type: String, reflect: true }) expires = '';
+  /**
+   * Address the Download link of the lightbox uses instead of the image's `src`. Its server must answer with
+   * `Content-Disposition: attachment`, otherwise the page navigates to it.
+   */
+  @property({ type: String, reflect: true, attribute: 'download-src' }) downloadSrc = '';
 
   /** The image of the gallery on show, while the lightbox is open. */
   @state() private _shown: VoidImage | null = null;
@@ -214,6 +219,12 @@ export class VoidImage extends VoidElement {
     }
   }
 
+  protected override updated(changed: Map<string, unknown>): void {
+    super.updated(changed);
+    // Another image's lightbox shows this one: its link is drawn there.
+    if (changed.has('downloadSrc') && this._viewer !== this) this._viewer?.requestUpdate();
+  }
+
   private _press = (e: MouseEvent): void => {
     this._overlay.requestOpen(e.detail === 0 ? 'keyboard' : 'trigger');
   };
@@ -257,7 +268,6 @@ export class VoidImage extends VoidElement {
     const shown = this._shown ?? this;
     const gallery = this.open ? this._gallery() : [this];
     const index = Math.max(0, gallery.indexOf(shown));
-    const src = shown._src;
     const n = (value: number): string => {
       try {
         return new Intl.NumberFormat(localeOf(this)).format(value);
@@ -269,7 +279,7 @@ export class VoidImage extends VoidElement {
       <div class="void-image-viewer-bar">
         <span class="void-image-viewer-caption" aria-hidden="true">${shown._alt}</span>
         ${gallery.length > 1 ? html`<span class="void-image-viewer-count" aria-hidden="true">${n(index + 1)} / ${n(gallery.length)}</span>` : nothing}
-        ${src ? html`<a class="void-image-viewer-download" href=${src} download target="_blank" rel="noopener" aria-label=${msg(this, 'image.download')}></a>` : nothing}
+        ${shown._renderDownload(msg(this, 'image.download'))}
         <button type="button" class="void-image-viewer-close" aria-label=${msg(this, 'close')} @click=${this._close}></button>
       </div>
       <div class="void-image-viewer-stage">
@@ -283,6 +293,14 @@ export class VoidImage extends VoidElement {
         : nothing}
       <span class="void-image-viewer-status" role="status">${this._said}</span>
     </dialog>`;
+  }
+
+  /** A link to `src` gets a new tab, as the browser may open it instead of saving it. `download-src` is always saved. */
+  private _renderDownload(label: string) {
+    const saved = this.downloadSrc;
+    const href = saved || this._src;
+    if (!href) return nothing;
+    return html`<a class="void-image-viewer-download" href=${href} download target=${saved ? nothing : '_blank'} rel=${saved ? nothing : 'noopener'} aria-label=${label}></a>`;
   }
 
   /** The large picture: the same file, or the largest of its `srcset`. A failure counts as one of this image's link. */

@@ -419,7 +419,7 @@ describe('Dropzone, AttachmentTray and FileChip', () => {
     const ui = (progress: number | '' | null) => (
       <Dropzone multiple paste maxFiles={3}>
         <AttachmentTray onVoidRemove={(e) => removed.push(e.detail.value)}>
-          <FileChip value="a" name="a.txt" bytes={1200} progress={progress} removable />
+          <FileChip value="a" name="a.txt" bytes={1200} progress={progress} progressText="Finishing…" removable />
         </AttachmentTray>
         <DropzoneTrigger><button>Attach</button></DropzoneTrigger>
       </Dropzone>
@@ -429,6 +429,7 @@ describe('Dropzone, AttachmentTray and FileChip', () => {
     expect([zone.maxFiles, zone.paste]).toEqual([3, true]);
     const chip = c.querySelector('void-file-chip') as HTMLElement & { progress: unknown; bytes: number };
     expect([chip.progress, chip.bytes]).toEqual([0, 1200]);
+    expect(chip.querySelector('.void-file-chip-detail')!.textContent).toBe('Finishing…');
     await act(async () => {
       (chip.querySelector('.void-file-chip-remove') as HTMLElement).click();
     });
@@ -440,7 +441,7 @@ describe('Image', () => {
   it('keeps the <img> React renders, through an open lightbox and a new src', async () => {
     const asked: unknown[] = [];
     const ui = (src: string, open: boolean) => (
-      <Image lightboxGroup="m" open={open} onVoidExpire={(e) => asked.push(e.detail)}>
+      <Image lightboxGroup="m" open={open} downloadSrc="/a.png?save" onVoidExpire={(e) => asked.push(e.detail)}>
         <img src={src} width={10} height={10} alt="Shot" />
       </Image>
     );
@@ -448,6 +449,7 @@ describe('Image', () => {
     const el = c.querySelector('void-image')!;
     const img = el.querySelector('img')!;
     expect(el.getAttribute('lightbox-group')).toBe('m');
+    expect(el.getAttribute('download-src')).toBe('/a.png?save');
     await rerender(ui('/a.png?1', true));
     await rerender(ui('/a.png?2', true));
     expect(el.querySelector('img')).toBe(img);

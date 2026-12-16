@@ -1156,7 +1156,7 @@ defmodule VoidableUI.Components.InteractiveFormTest do
         <VoidableUI.Components.dropzone accept="image/*" max_files={3} multiple paste>
           <VoidableUI.Components.attachment_tray>
             <VoidableUI.Components.file_chip value="a" name="a.png" bytes={1200} progress={40} removable />
-            <VoidableUI.Components.file_chip value="b" name="b.png" progress="" />
+            <VoidableUI.Components.file_chip value="b" name="b.png" progress="" progress_text="Finishing…" />
             <VoidableUI.Components.file_chip value="c" name="c.png" error="Failed" hide_retry />
           </VoidableUI.Components.attachment_tray>
         </VoidableUI.Components.dropzone>
@@ -1164,7 +1164,7 @@ defmodule VoidableUI.Components.InteractiveFormTest do
 
       assert html =~ ~s(void-dropzone accept="image/*" max-files="3" multiple paste>)
       assert html =~ ~s(void-file-chip value="a" name="a.png" bytes="1200" progress="40" removable>)
-      assert html =~ ~s(void-file-chip value="b" name="b.png" progress="">)
+      assert html =~ ~s(void-file-chip value="b" name="b.png" progress="" progress-text="Finishing…">)
       assert html =~ ~s(void-file-chip value="c" name="c.png" error="Failed" hide-retry>)
     end
 
@@ -1182,7 +1182,17 @@ defmodule VoidableUI.Components.InteractiveFormTest do
       assert html =~ ~s(data-void-events="void-expire")
       assert html =~ ~s(<img src="/a.png")
       refute html =~ "expires="
+      refute html =~ "download-src"
       refute html =~ ~s(lightbox=)
+
+      html =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.image lightbox download_src="/a.png?save">
+          <img src="/a.png" width="10" height="10" alt="Shot" />
+        </VoidableUI.Components.image>
+        """)
+
+      assert html =~ ~s(void-image lightbox download-src="/a.png?save")
     end
 
     test "player wraps the native media element" do

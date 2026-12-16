@@ -1,4 +1,6 @@
 // Image: loading, failure and expiry, the frame, and the lightbox.
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { test, expect, load, settle, scrollLocked, expectPerceivable, type Page } from '../helpers/test';
 
 async function record(page: Page): Promise<void> {
@@ -195,6 +197,59 @@ test('a fresh link while the lightbox is open is applied in place, on the same i
   await expect(page.locator('#one')).toHaveAttribute('open', '');
   await expect(page.locator('.void-image-viewer-count')).toHaveText('2 / 3');
   expect((await log(page)).map((x) => x[0])).toEqual(['void-open']);
+});
+
+test('download-src is the address of the Download link, follows the gallery and changes in place', async ({ page }) => {
+  const link = page.getByRole('link', { name: 'Download image' });
+  await page.evaluate(() => document.getElementById('two')!.setAttribute('download-src', '/files/two?save'));
+  await opener(page, 'one').click();
+  await expect(link).toHaveAttribute('href', '/files/image.png?w=400&h=2400');
+  await expect(link).toHaveAttribute('target', '_blank');
+  await page.keyboard.press('ArrowRight');
+  await expect(link).toHaveAttribute('href', '/files/two?save');
+  await expect(link).not.toHaveAttribute('target');
+  await link.focus();
+  await page.evaluate(() => document.getElementById('two')!.setAttribute('download-src', '/files/two?save&sig=2'));
+  await expect(link).toHaveAttribute('href', '/files/two?save&sig=2');
+  await page.evaluate(() => document.getElementById('two')!.removeAttribute('download-src'));
+  await expect(link).toHaveAttribute('href', '/files/image.png?w=3000&h=120');
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(link).toBeFocused();
+});
+
+test('download-src on another origin is saved: no new tab, and the page stays', async ({ page, context }) => {
+  const asked: string[] = [];
+  const server = createServer((req, res) => {
+    asked.push(req.url!);
+    res.writeHead(200, { 'content-type': 'image/png', 'content-disposition': 'attachment; filename="settings.png"' });
+    res.end('picture');
+  });
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  try {
+    const address = `http://127.0.0.1:${(server.address() as AddressInfo).port}/shot?save=1`;
+    expect(new URL(address).origin).not.toBe(new URL(page.url()).origin);
+    await page.evaluate((src) => {
+      (window as any).__same = true;
+      document.getElementById('solo')!.setAttribute('download-src', src);
+    }, address);
+    const here = page.url();
+    await opener(page, 'solo').click();
+    const started = page.waitForEvent('download');
+    await page.getByRole('link', { name: 'Download image' }).click();
+    const download = await started;
+    expect(download.url()).toBe(address);
+    expect(download.suggestedFilename()).toBe('settings.png');
+    expect(await download.failure()).toBeNull();
+    expect(asked).toContain('/shot?save=1');
+    // The same document, with the lightbox still open, in the only tab.
+    expect(page.url()).toBe(here);
+    expect(await page.evaluate(() => (window as any).__same)).toBe(true);
+    await expect(page.locator('#solo')).toHaveAttribute('open', '');
+    expect(context.pages()).toHaveLength(1);
+  } finally {
+    server.closeAllConnections();
+    await new Promise((done) => server.close(done));
+  }
 });
 
 test('expires asks ahead of time, once, from the image it is on', async ({ page }) => {

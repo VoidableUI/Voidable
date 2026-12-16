@@ -242,7 +242,11 @@ void-file-chip[error]:not([error=""]) {
   border-color: var(--void-color-error);
 }
 
+/* The message is read whole: the chip grows in height, not in width. */
 .void-file-chip-error {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
   color: var(--void-color-error);
 }
 

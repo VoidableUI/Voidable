@@ -46,7 +46,9 @@ export class VoidFileChip extends VoidElement {
   @property({ type: String, reflect: true }) thumbnail = '';
   /** How much is uploaded, 0 to 100. Set means uploading: empty (`progress=""`) while the amount is unknown, and removed when done. */
   @property({ reflect: true, converter: progressConverter }) progress: number | '' | null = null;
-  /** Why the upload failed. While set, the message replaces the size and a Retry button appears. */
+  /** Text shown while uploading, in place of the percentage or "Uploading" (`Finishing…` while the server stores the file). Used only while `progress` is set and there is no `error`. */
+  @property({ type: String, reflect: true, attribute: 'progress-text' }) progressText = '';
+  /** Why the upload failed. While set, the message replaces the size, on as many lines as it needs, and a Retry button appears. */
   @property({ type: String, reflect: true }) error = '';
   /** Leave out the Retry button of a failed chip (a file that can never be accepted). */
   @property({ type: Boolean, reflect: true, attribute: 'hide-retry' }) hideRetry = false;
@@ -148,7 +150,7 @@ export class VoidFileChip extends VoidElement {
     if (this.error) return html`<span class="void-file-chip-detail void-file-chip-error">${this.error}</span>`;
     let text = '';
     if (uploading) {
-      text = this.progress === '' ? msg(this, 'fileChip.uploading') : this._percent();
+      text = this.progressText || (this.progress === '' ? msg(this, 'fileChip.uploading') : this._percent());
     } else if (this.bytes !== null && !Number.isNaN(this.bytes)) {
       text = formatBytes(this.bytes, localeOf(this));
     }
@@ -176,6 +178,7 @@ export class VoidFileChip extends VoidElement {
       aria-valuemin="0"
       aria-valuemax="100"
       aria-valuenow=${unknown ? nothing : Math.round(this._amount)}
+      aria-valuetext=${this.progressText || nothing}
       style=${styleProps({ '--_void-file-chip-progress': unknown ? null : `${this._amount}%` })}
     ></span>`;
   }

@@ -16,7 +16,7 @@ const meta: Meta = {
   },
   argTypes: argTypesFor('void-image'),
   render: (args) => html`
-    <void-image ?lightbox=${args.lightbox ?? true} lightbox-group=${args.lightboxGroup || ''}>
+    <void-image ?lightbox=${args.lightbox ?? true} lightbox-group=${args.lightboxGroup || ''} download-src=${args.downloadSrc || ''}>
       <img src="media/city.jpg" width="1600" height="1064" alt="A city at night seen from orbit" />
     </void-image>
   `,
@@ -41,6 +41,11 @@ export const Gallery: Story = {
       ].map(([src, alt, height]) => html`<void-image lightbox-group="story"><img src=${src} width="1600" height=${height} alt=${alt} style="width: 12rem" /></void-image>`)}
     </void-actions>
   `,
+};
+
+/** The Download link in the lightbox has an address of its own. */
+export const DownloadAddress: Story = {
+  args: { downloadSrc: 'media/city.jpg?disposition=attachment' },
 };
 
 export const Failed: Story = {
