@@ -294,6 +294,7 @@ Nothing breaks. New components cover sending files with a message or a form, and
 - [`<void-attachment-tray>`](/components/attachment-tray/) is the list of files being attached. React: `AttachmentTray`, HEEx: `<.attachment_tray>`.
 - [`<void-file-chip>`](/components/file-chip/) is one file: uploading, failed, or ready to download. React: `FileChip`, HEEx: `<.file_chip>`.
 - [`<void-image>`](/components/image/) frames an `<img>` you write, with a placeholder while it loads and, with `lightbox` or `lightbox-group`, a lightbox. It fires `void-expire` when a signed link needs replacing. React: `Image`, HEEx: `<.image>`.
+- [`<void-player>`](/components/player/) frames an `<audio controls>` or `<video controls>` you write, and keeps the position when its link is replaced. React: `Player`, HEEx: `<.player>`.
 
 `<void-file-upload>` takes `max-files` too: with `multiple`, the files beyond it are refused with reason `count`. A locale of your own that overrides `fileUpload.rejectCount` now gets `limit` as well as `name`.
 

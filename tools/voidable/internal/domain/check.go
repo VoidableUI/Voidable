@@ -185,15 +185,19 @@ func (c *Checker) CheckTag(file string, t Tag) []Finding {
 // full (unclosed, or with template expressions) is not judged.
 func checkNative(el *Element, t Tag) (Finding, bool) {
 	n := el.Native
-	if n == nil || t.Mention || !t.Closed || t.Dynamic || !t.Content.Known || t.Content.Dynamic || contains(t.Content.Native, n.Tag) {
+	if n == nil || t.Mention || !t.Closed || t.Dynamic || !t.Content.Known || t.Content.Dynamic || contains(t.Content.Native, n.Tag) || (n.Or != "" && contains(t.Content.Native, n.Or)) {
 		return Finding{}, false
 	}
 	if contains(t.Content.Native, "option") || contains(t.Content.Native, "optgroup") {
 		return Finding{Line: t.Line, Col: t.Col, Rule: RuleLegacyMarkup, Tag: t.Name,
 			Message: fmt.Sprintf("<%s> no longer takes options directly; %s", t.Name, n.Fix)}, true
 	}
+	tag := "<" + n.Tag + ">"
+	if n.Or != "" {
+		tag += " or <" + n.Or + ">"
+	}
 	return Finding{Line: t.Line, Col: t.Col, Rule: RuleMissingPart, Tag: t.Name,
-		Message: fmt.Sprintf("<%s> has no native <%s> inside, which it needs; %s", t.Name, n.Tag, n.Fix)}, true
+		Message: fmt.Sprintf("<%s> has no native %s inside, which it needs; %s", t.Name, tag, n.Fix)}, true
 }
 
 // checkForeign reports native elements written by habit in a part that takes

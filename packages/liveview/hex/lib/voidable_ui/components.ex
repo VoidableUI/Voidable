@@ -1546,6 +1546,37 @@ defmodule VoidableUI.Components do
     """
   end
 
+  @doc """
+  Renders a `<void-player>`: a frame around the `<audio controls>` or `<video controls>` written inside it.
+
+  A new `src` on the media element goes on from the same position, playing or paused as it was. For a different
+  recording give the component another `id`. With `events`, `void-expire` asks for a fresh `src`
+  (`%{"reason" => "error" | "expires", "src" => ...}`).
+
+      <.player id={@file.id} expires={@file.expires} events>
+        <video controls src={@file.url} width="1280" height="720" preload="metadata"></video>
+      </.player>
+  """
+  attr :id, :string, default: nil
+  attr :expires, :string, default: nil
+  attr :events, :any, default: nil, doc: @events_doc
+  attr :rest, :global
+  slot :inner_block, required: true
+
+  def player(assigns) do
+    ~H"""
+    <void-player
+      id={@id || (@events && auto_id("void-player", @rest))}
+      expires={@expires}
+      phx-hook={void_hook(@events)}
+      data-void-events={void_events(@events, "void-expire")}
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+    </void-player>
+    """
+  end
+
   # ---------------------------------------------------------------------------
   # NavBar (static)
   # ---------------------------------------------------------------------------

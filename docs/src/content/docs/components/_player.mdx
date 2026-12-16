@@ -1,0 +1,51 @@
+---
+title: Player
+description: A frame around a native audio or video element that keeps the position when its link is replaced. Live examples.
+---
+
+import Example from '../../../components/Example.astro';
+
+`<void-player>` wraps an `<audio controls>` or `<video controls>` you write yourself. The controls are the browser's. The element adds the frame, and keeps the listener's place when the link has to be replaced.
+
+export const audio = `
+<void-player>
+  <audio controls preload="metadata" aria-label="Interview"></audio>
+</void-player>`;
+
+export const audioJsx = `
+import { Player } from '@voidable/ui-react';
+
+<Player key={file.id} expires={file.expires} onVoidExpire={refresh}>
+  <audio controls preload="metadata" src={file.url} aria-label={file.name} />
+</Player>`;
+
+<Example html={audio} jsx={audioJsx} />
+
+export const video = `
+<void-player>
+  <video controls preload="none" width="640" height="360" poster="/media/storm.jpg" aria-label="Storm from orbit"></video>
+</void-player>`;
+
+<Example html={video} />
+
+Name the media element with `aria-label`, and give a video its `width` and `height` so that the browser reserves the space. Captions are the browser's too: write a `<track kind="captions">` inside the `<video>`.
+
+## Links that expire
+
+When the media does not load or stops loading, or thirty seconds before the time in `expires`, the element fires `void-expire` with `{ reason, src }`: once for each `src`. Set a fresh `src` on the media element.
+
+```js
+player.addEventListener('void-expire', async () => {
+  const { url, expires } = await freshLink(id);
+  player.querySelector('audio, video').src = url;
+  player.expires = expires;
+});
+```
+
+The new link goes on from the same position, at the same speed, and plays if it was playing. With `<source>` elements, change the `src` of the `<source>`; the element loads it.
+
+Seeking needs a server that answers byte ranges (`Accept-Ranges: bytes`), as object stores and file servers do. Without it some browsers start again from the beginning.
+
+## A different recording
+
+A new `src` means a new link to the same recording. To show a different one, write a new element: in React give the `<Player>` another `key`, in LiveView another `id`.

@@ -112,6 +112,13 @@
     },
     "children": "One native `<img>` (or a `<picture>` around one), with its `src`, `alt`, `width` and `height`."
   },
+  "void-player": {
+    "group": "data-display",
+    "events": {
+      "void-expire": "Fires when the link of the media element needs replacing: `detail.reason` is `error` (it did not load) or `expires` (30 seconds before `expires`), `detail.src` the link it is about. At most once per `src`. Set a fresh `src` on the media element; it goes on from the same position. It does not bubble."
+    },
+    "children": "One native `<audio controls>` or `<video controls>`, with its `src` (or `<source>`s) and `<track>`s."
+  },
   "void-input": {
     "group": "forms",
     "events": {

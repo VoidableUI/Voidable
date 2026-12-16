@@ -149,6 +149,11 @@ export const CONTRACT = {
     state: ['open (reflected) while its lightbox is open: a modal native <dialog> inside the host, role="dialog" named "Image viewer"', 'aria-busy="true" while the picture loads', 'failed while it could not be loaded; the button is gone then', 'in the lightbox: "Close", "Download image" (a link), and in a group "Previous image" and "Next image", aria-disabled at the ends', 'void-expire (does not bubble): detail.reason is error or expires, detail.src the link'],
     probe: { html: '<void-image lightbox><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" width="40" height="40" alt="Dot"></void-image>', click: { role: 'button', name: 'View image: Dot' }, expect: { host: { open: '' } }, visible: { role: 'dialog', name: 'Image viewer' } },
   },
+  'void-player': {
+    role: null,
+    name: 'none: the native <audio> or <video> inside is the control; name it with aria-label',
+    state: ['none of its own: position, playing and volume are the native element\'s', 'void-expire (does not bubble): detail.reason is error or expires, detail.src the link', 'a new src on the native element keeps the position and goes on playing if it was playing'],
+  },
   'void-gauge': { role: 'figure', name: 'aria-label attribute, which is also the caption of its data table', state: ['value (reflected)', 'show-table (reflected)', 'data and zones: JSON attributes or the properties; the properties are not reflected'] },
   'void-hamburger': {
     role: 'button',

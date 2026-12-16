@@ -223,6 +223,7 @@ What every component does today, and what it becomes. **Parts** components are c
 | combobox, multiselect, option, option-group | `-content` part holding `void-option` | `void-combobox-content` / `void-multiselect-content` holding `void-option` and `void-option-group` (with `-label`) | Parts |
 | compose-input | Parts around rendered `<textarea>` | `-description`, `-actions` | Parts |
 | image | Native `<img>` written inside | Frames the native `<img>` in place | Parts (no parts) |
+| player | Native `<audio>` or `<video>` written inside | Frames the native element in place | Parts (no parts) |
 | code | Parts around a native `<pre><code>` | `-title`, `-copy`, the `<pre><code>` (text, or `void-code-line`s) | Parts |
 | diff | Parts | `-title`, `void-diff-hunk` > `-header`, `void-diff-line` | Parts |
 | dropzone | Any content, with one part | `void-dropzone-trigger`, anywhere inside, around the button that opens the file picker | Parts |

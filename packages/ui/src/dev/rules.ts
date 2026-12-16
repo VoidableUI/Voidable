@@ -617,13 +617,13 @@ export function checkControl(table: DevTable, el: Element): DevWarning | undefin
 export function checkNative(table: DevTable, el: Element): DevWarning | undefined {
   const v = table[el.localName]?.v;
   if (!v || !el.isConnected) return undefined;
-  for (const inner of Array.from(el.querySelectorAll(v.tag))) if (inner.closest(el.localName) === el) return undefined;
+  for (const inner of Array.from(el.querySelectorAll(v.or ? `${v.tag}, ${v.or}` : v.tag))) if (inner.closest(el.localName) === el) return undefined;
   const loose = Array.from(el.children).some((c) => c.localName === 'option' || c.localName === 'optgroup');
   return warning(
     loose ? 'legacy-markup' : 'missing-part',
     el.localName,
     v.tag,
-    `${describe(el)} has no native <${v.tag}> inside${loose ? ': its options are written straight into it, which no longer works' : ''}. Instead ${v.fix}.`,
+    `${describe(el)} has no native <${v.tag}>${v.or ? ` or <${v.or}>` : ''} inside${loose ? ': its options are written straight into it, which no longer works' : ''}. Instead ${v.fix}.`,
     el,
   );
 }

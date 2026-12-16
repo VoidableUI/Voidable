@@ -57,6 +57,7 @@ import type {
   VoidAttachmentTray,
   VoidFileChip,
   VoidImage,
+  VoidPlayer,
   VoidNavBar,
   VoidHamburger,
   VoidComposeInput,
@@ -870,6 +871,11 @@ export const Image = wrapWc<VoidImage, {
   open?: boolean;
   expires?: string;
 } & VoidEvents<OverlayEvents & { Expire: { reason: 'error' | 'expires'; src: string } }>>('void-image', 'Image');
+
+/** Write the `<audio controls>` or `<video controls>` as its child. For a different recording, change the `key`. */
+export const Player = wrapWc<VoidPlayer, {
+  expires?: string;
+} & VoidEvents<{ Expire: { reason: 'error' | 'expires'; src: string } }>>('void-player', 'Player');
 
 export const NavBar = wrapWc<VoidNavBar, {
   sticky?: boolean;

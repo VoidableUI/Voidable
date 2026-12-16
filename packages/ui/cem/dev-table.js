@@ -26,7 +26,7 @@
 //   l  what was renamed or removed in 0.8 (#23), the manifest's voidRenamed:
 //        a old attribute -> { to, values, fix }; v attribute -> { old value -> new };
 //        e old event -> what to listen for instead
-//   v  the native control the author writes inside it, from voidNative: { tag, fix }
+//   v  the native control the author writes inside it, from voidNative: { tag, or, fix }
 //   w  native elements people write in it by habit (`optgroup` in a picker's list) -> what to write instead
 //   k  it can be one link or button as a whole (#116), from voidLinked: { p the part
 //        that holds the control, c the void-* tags that count as controls, s the correct markup }
@@ -122,7 +122,7 @@ for (const mod of manifest.modules) {
         for (const [name, advice] of Object.entries(r.events)) renamedEvents[name] ??= advice;
       }
     }
-    if (decl.voidNative) entry.v = { tag: decl.voidNative.tag, fix: decl.voidNative.fix };
+    if (decl.voidNative) entry.v = decl.voidNative;
     if (decl.voidLinked) entry.k = { p: decl.voidLinked.part, c: decl.voidLinked.controls, s: decl.voidLinked.fix };
     tags[decl.tagName] = entry;
     if (decl.voidParts) {

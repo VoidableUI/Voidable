@@ -207,6 +207,8 @@ func (o *MessageOverride) String() string {
 // be inside it, and Fix is the correct markup when it is missing.
 type NativeControl struct {
 	Tag string `json:"tag"`
+	// Or is a second element that will do (`<audio>` for `<video>`).
+	Or  string `json:"or,omitempty"`
 	Fix string `json:"fix"`
 }
 

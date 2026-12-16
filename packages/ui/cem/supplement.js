@@ -133,6 +133,16 @@ export const attributeHints = {
     group: 'write lightbox-group="name", the same on each image of the gallery',
     caption: 'write an alt on the <img>: it is the caption in the lightbox',
   },
+  'void-player': {
+    src: 'put src on the native <audio> or <video> inside: <void-player><audio controls src="..."></audio></void-player>',
+    controls: 'put controls on the native <audio> or <video> inside',
+    poster: 'put poster on the native <video> inside',
+    type: 'write a native <audio controls> or <video controls> inside',
+    width: 'put width and height on the native <video> inside',
+    height: 'put width and height on the native <video> inside',
+    autoplay: 'put autoplay on the native <audio> or <video> inside',
+    preload: 'put preload on the native <audio> or <video> inside',
+  },
   'void-file-chip': {
     size: 'write the size of the file in bytes: bytes="245760"',
     src: 'write href for the download address, or thumbnail for a small picture',
@@ -845,7 +855,8 @@ export const parts = {
  * must be inside, `fix` the correct markup, quoted by `voidable check` and the
  * development warnings when it is missing (the old form, options written
  * straight into the component).
- * @type {Record<string, { tag: string, fix: string }>}
+ * `or` is a second element that will do (an `<audio>` for a `<video>`).
+ * @type {Record<string, { tag: string, or?: string, fix: string }>}
  */
 export const nativeControls = {
   'void-code': {
@@ -855,6 +866,11 @@ export const nativeControls = {
   'void-image': {
     tag: 'img',
     fix: 'write a native <img> inside: <void-image lightbox><img src="/files/shot.png" width="1440" height="900" alt="The settings page"></void-image>',
+  },
+  'void-player': {
+    tag: 'video',
+    or: 'audio',
+    fix: 'write a native <audio controls> or <video controls> inside: <void-player><video controls src="/files/clip.webm" width="1280" height="720"></video></void-player>',
   },
   'void-select': {
     tag: 'select',

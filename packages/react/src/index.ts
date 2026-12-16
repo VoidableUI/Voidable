@@ -87,6 +87,7 @@ export {
   AttachmentTray,
   FileChip,
   Image,
+  Player,
 } from './components.js';
 
 export type {

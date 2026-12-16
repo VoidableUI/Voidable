@@ -51,6 +51,7 @@
 @import './components/attachment-tray.css' layer(components.void.components);
 @import './components/file-chip.css' layer(components.void.components);
 @import './components/image.css' layer(components.void.components);
+@import './components/player.css' layer(components.void.components);
 @import './components/nav-bar.css' layer(components.void.components);
 @import './components/hamburger.css' layer(components.void.components);
 @import './components/compose-input.css' layer(components.void.components);

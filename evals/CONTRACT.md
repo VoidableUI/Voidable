@@ -68,6 +68,7 @@ How to find every Voidable element and read its state the way a user, an agent d
 | `void-pagination` | inner | the rendered nav (a group with landmark="none" or inside a nav) is named "Pagination"; buttons by page number, "Previous page", "Next page" | value (reflected)<br>aria-current="page" on the current page button or link | — |
 | `void-panel` | region | its void-panel-title part (aria-labelledby), or aria-label; voidable check reports a panel with neither | — | — |
 | `void-pin-input` | group | fixed "PIN input" | value (reflected; not while mask is set) | — |
+| `void-player` | — | none: the native <audio> or <video> inside is the control; name it with aria-label | none of its own: position, playing and volume are the native element's<br>void-expire (does not bubble): detail.reason is error or expires, detail.src the link<br>a new src on the native element keeps the position and goes on playing if it was playing | — |
 | `void-popover` | — | the control in its void-popover-trigger part (aria-labelledby on the role="dialog" void-popover-content part) | open (reflected)<br>aria-haspopup="dialog", aria-expanded and aria-controls on the trigger control | — |
 | `void-progress` | progressbar | aria-label / aria-labelledby on the host, or a void-field label; voidable check reports a bare progress | aria-valuenow<br>aria-valuemin<br>aria-valuemax<br>value (reflected) | — |
 | `void-radio` | radio | text content | checked (reflected)<br>aria-checked | — |

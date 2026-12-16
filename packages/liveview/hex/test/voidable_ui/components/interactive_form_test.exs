@@ -1185,6 +1185,21 @@ defmodule VoidableUI.Components.InteractiveFormTest do
       refute html =~ ~s(lightbox=)
     end
 
+    test "player wraps the native media element" do
+      assigns = %{}
+
+      html =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.player id="clip" expires="2030-01-01T10:00:00Z">
+          <audio controls src="/a.ogg"></audio>
+        </VoidableUI.Components.player>
+        """)
+
+      assert html =~ ~s(void-player id="clip" expires="2030-01-01T10:00:00Z")
+      assert html =~ ~s(<audio controls src="/a.ogg">)
+      refute html =~ "phx-hook"
+    end
+
     test "events on the tray listen for remove and retry" do
       assigns = %{}
 

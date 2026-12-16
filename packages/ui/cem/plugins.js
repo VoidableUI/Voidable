@@ -519,7 +519,7 @@ export function manifestSupplementPlugin() {
       writeParts(byTag, get);
 
       for (const [tag, native] of Object.entries(nativeControls)) {
-        if (!/^[a-z]+$/.test(native.tag) || !native.fix) throw new Error(`cem/supplement.js nativeControls: <${tag}> needs a native tag and a fix`);
+        if (!/^[a-z]+$/.test(native.tag) || (native.or && !/^[a-z]+$/.test(native.or)) || !native.fix) throw new Error(`cem/supplement.js nativeControls: <${tag}> needs a native tag and a fix`);
         get(tag, 'nativeControls').voidNative = native;
       }
 
