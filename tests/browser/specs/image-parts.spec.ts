@@ -228,6 +228,9 @@ test.describe('header and caption', () => {
           expect(Math.abs(img.width / img.height / (w / h) - 1), about).toBeLessThan(0.02);
           // The header wraps, and the buttons stay at the end of the bar, centred on the header beside them.
           const header = await rect(page, '#long-header');
+          // Its words are kept whole: the time stays on one line.
+          const lines = await page.locator('#long-header time').evaluate((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
+          expect(lines, about).toBeLessThan(1.5);
           const button = (await close(page).boundingBox())!;
           const download = await rect(page, '.void-image-viewer-download');
           expect(Math.abs(button.y + button.height / 2 - (header.y + header.height / 2)), about).toBeLessThan(2);

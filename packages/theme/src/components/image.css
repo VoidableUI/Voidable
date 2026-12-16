@@ -75,6 +75,7 @@ void-image-caption {
   align-items: center;
   gap: var(--void-space-2);
   min-block-size: var(--void-control-height);
+  overflow-wrap: break-word; /* breaks a word only when it fits no line, so the items keep their words */
 }
 
 void-image-header > void-avatar {
