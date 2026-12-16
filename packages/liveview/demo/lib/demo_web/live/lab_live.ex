@@ -138,6 +138,12 @@ defmodule DemoWeb.LabLive do
   defp checked?(f, key), do: not is_nil(f[key])
   defp skills(f), do: List.wrap(f["skills"])
 
+  # A picture that needs no file and no network.
+  defp picture(colour) do
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='800'%3E" <>
+      "%3Crect width='100%25' height='100%25' fill='#{colour}'/%3E%3C/svg%3E"
+  end
+
   @impl true
   def render(assigns) do
     ~H"""
@@ -258,6 +264,25 @@ defmodule DemoWeb.LabLive do
           <void-tabs-content value="two">Panel two, ticks {@ticks}</void-tabs-content>
         </V.tabs>
         <button id="server-tab" type="button" phx-click="server_tab" phx-value-tab="two">Server selects tab two</button>
+      </section>
+
+      <section id="gallery" style="display: flex; gap: 1rem">
+        <V.image id="im1" lightbox_group="lab">
+          <img src={picture("teal")} alt="First picture" width="120" />
+          <:header>
+            <span id="im1-sender">Sender 1, {@ticks}</span>
+            <button id="im1-bump" type="button" phx-click="bump">Version {@v}</button>
+          </:header>
+          <:caption><span id="im1-text">Caption 1, {@ticks}</span></:caption>
+        </V.image>
+        <V.image id="im2" lightbox_group="lab">
+          <img src={picture("purple")} alt="Second picture" width="120" />
+          <:header>
+            <span id="im2-sender">Sender 2, {@ticks}</span>
+            <button id="im2-bump" type="button" phx-click="bump">Version {@v}</button>
+          </:header>
+          <:caption><span id="im2-text">Caption 2, {@ticks}</span></:caption>
+        </V.image>
       </section>
 
       <section style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap">

@@ -39,4 +39,20 @@
       <p class="lab-dialog-body">Dialog body v<%= lab["version"] %></p>
     </void-dialog-body>
   </void-dialog>
+  <void-image id="im1" lightbox-group="lab">
+    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='800'%3E%3Crect width='100%25' height='100%25' fill='teal'/%3E%3C/svg%3E" alt="First picture" width="120">
+    <void-image-header>
+      <span id="im1-sender">Sender 1, <%= lab["version"] %></span>
+      <button id="im1-bump" type="button">Version <%= lab["version"] %></button>
+    </void-image-header>
+    <void-image-caption><span id="im1-text">Caption 1, <%= lab["version"] %></span></void-image-caption>
+  </void-image>
+  <void-image id="im2" lightbox-group="lab">
+    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='800'%3E%3Crect width='100%25' height='100%25' fill='purple'/%3E%3C/svg%3E" alt="Second picture" width="120">
+    <void-image-header>
+      <span id="im2-sender">Sender 2, <%= lab["version"] %></span>
+      <button id="im2-bump" type="button">Version <%= lab["version"] %></button>
+    </void-image-header>
+    <void-image-caption><span id="im2-text">Caption 2, <%= lab["version"] %></span></void-image-caption>
+  </void-image>
 </div>

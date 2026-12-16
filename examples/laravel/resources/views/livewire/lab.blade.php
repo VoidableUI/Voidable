@@ -110,6 +110,25 @@
         <button id="server-tab" type="button" wire:click="serverTab('two')">Server selects tab two</button>
     </section>
 
+    <section id="gallery" style="display: flex; gap: 1rem">
+        <void-image id="im1" lightbox-group="lab">
+            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='800'%3E%3Crect width='100%25' height='100%25' fill='teal'/%3E%3C/svg%3E" alt="First picture" width="120">
+            <void-image-header>
+                <span id="im1-sender">Sender 1, {{ $ticks }}</span>
+                <button id="im1-bump" type="button" wire:click="bump">Version {{ $v }}</button>
+            </void-image-header>
+            <void-image-caption><span id="im1-text">Caption 1, {{ $ticks }}</span></void-image-caption>
+        </void-image>
+        <void-image id="im2" lightbox-group="lab">
+            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='800'%3E%3Crect width='100%25' height='100%25' fill='purple'/%3E%3C/svg%3E" alt="Second picture" width="120">
+            <void-image-header>
+                <span id="im2-sender">Sender 2, {{ $ticks }}</span>
+                <button id="im2-bump" type="button" wire:click="bump">Version {{ $v }}</button>
+            </void-image-header>
+            <void-image-caption><span id="im2-text">Caption 2, {{ $ticks }}</span></void-image-caption>
+        </void-image>
+    </section>
+
     <section style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap">
         <void-button id="bridge-btn" variant="filled" data-name="bridge"
             x-void-on:void-click="$wire.logEvent('void-click', {id: $el.id, name: $el.dataset.name, detail: $event.detail ?? {}})">Bridge button</void-button>
