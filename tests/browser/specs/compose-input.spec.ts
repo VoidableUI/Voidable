@@ -229,6 +229,87 @@ test('allow-empty does not override required, sending or disabled', async ({ pag
   }
 });
 
+// The void-submit handler runs before the click reaches the Send control, and a real click (unlike el.click())
+// lets the composer update in between: what the handler changes must not stop the send it answers.
+const CHANGES = {
+  'clears allow-empty': { text: '', change: (host: any) => { host.allowEmpty = false; } },
+  'sets sending': { text: 'Hello', change: (host: any) => { host.sending = true; } },
+  'clears the draft': { text: 'Hello', change: (host: any) => { host.clear(); } },
+  'disables Send': { text: 'Hello', change: (host: any) => { host.querySelector('[type="submit"]').setAttribute('disabled', ''); } },
+} as const;
+
+for (const control of ['void-button', 'button'] as const) {
+  for (const [name, { text, change }] of Object.entries(CHANGES)) {
+    for (const how of ['click', 'Enter'] as const) {
+      for (const cancel of [false, true]) {
+        test(`a send whose void-submit handler ${name} ${cancel ? 'and cancels stops the form' : 'completes'} (${control}, ${how})`, async ({ page }) => {
+          await mount(page, `
+            <form id="f">
+              <void-compose-input aria-label="Message" name="body" ${text ? '' : 'allow-empty'}>
+                <void-compose-input-actions><${control} type="submit">Send</${control}></void-compose-input-actions>
+              </void-compose-input>
+            </form>`);
+          await page.evaluate(([source, cancels]) => {
+            const w = window as any;
+            w.__log = [];
+            const apply = new Function('host', `(${source})(host)`);
+            const host = document.querySelector('void-compose-input')!;
+            host.addEventListener('void-submit', (e) => {
+              w.__log.push('void-submit');
+              apply(host);
+              if (cancels) e.preventDefault();
+            });
+            document.getElementById('f')!.addEventListener('submit', (e) => {
+              e.preventDefault();
+              w.__log.push('submit');
+            });
+          }, [change.toString(), cancel] as const);
+
+          const ta = page.getByRole('textbox', { name: 'Message' });
+          const send = page.getByRole('button', { name: 'Send' });
+          const log = () => page.evaluate(() => (window as any).__log as string[]);
+          const expected = cancel ? ['void-submit'] : ['void-submit', 'submit'];
+          if (text) await ta.fill(text);
+          await settle(page);
+          if (how === 'click') await send.click();
+          else await ta.press('Enter');
+          await expect.poll(log).toEqual(expected);
+
+          // Send now says what the handler left behind, and a second attempt is blocked.
+          if (name === 'disables Send') await expect(send).toBeDisabled();
+          else await expect(send).toHaveAttribute('aria-disabled', 'true');
+          await settle(page);
+          await send.click({ force: true });
+          await ta.press('Enter');
+          await settle(page);
+          expect(await log()).toEqual(expected);
+        });
+      }
+    }
+  }
+}
+
+test('a Send click whose propagation is stopped submits once and still marks Send as blocked afterwards', async ({ page }) => {
+  await mount(page, `
+    <form id="f">
+      <void-compose-input aria-label="Message" name="body" value="Hello">
+        <void-compose-input-actions><void-button type="submit">Send</void-button></void-compose-input-actions>
+      </void-compose-input>
+    </form>`);
+  await page.evaluate(() => {
+    const w = window as any;
+    w.__log = [];
+    const host = document.querySelector('void-compose-input') as any;
+    host.addEventListener('void-submit', () => { w.__log.push('void-submit'); host.sending = true; });
+    host.querySelector('void-button').addEventListener('click', (e: Event) => e.stopPropagation());
+    document.getElementById('f')!.addEventListener('submit', (e) => { e.preventDefault(); w.__log.push('submit'); });
+  });
+  const send = page.getByRole('button', { name: 'Send' });
+  await send.click();
+  await expect(send).toHaveAttribute('aria-disabled', 'true');
+  expect(await page.evaluate(() => (window as any).__log)).toEqual(['void-submit', 'submit']);
+});
+
 test('caret-anchored autocomplete tracks multiline caret/scroll and keeps focus on mousedown', async ({ page }) => {
   await mount(page, `
     <void-field label="Composer">

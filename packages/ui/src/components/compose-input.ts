@@ -141,7 +141,11 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
   #clearAfterMorph = false;
   #submitCheckQueued = false;
   #warnedMissingSubmit = false;
-  #pendingClickSubmit: { value: string; submit: HTMLElement; form: HTMLFormElement | null } | null = null;
+  /** The send a click on the submit control started, until the click has passed through that control. */
+  #pendingClickSubmit: { value: string; submit: HTMLElement; form: HTMLFormElement | null; event: Event } | null = null;
+  /** A click is being answered: the submit control is not marked as blocked until it is over. */
+  #clickSending = false;
+  #clickTimer: ReturnType<typeof setTimeout> | undefined;
   #active: VoidOption | null = null;
   #wiring = false;
   #composing = false;
@@ -180,7 +184,9 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
     this.removeEventListener('click', this._onBubbleClick);
     this.removeEventListener('mousedown', this._onPointerDown);
     this._detachSelectionListener();
+    clearTimeout(this.#clickTimer);
     this.#pendingClickSubmit = null;
+    this.#clickSending = false;
     this.#observer?.disconnect();
     this.#observer = this.#observed = null;
   }
@@ -487,7 +493,7 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
     }
     const actions = this._parts.one('void-compose-input-actions');
     const submit = this._submitControl(actions);
-    if (submit && !submit.hasAttribute('disabled') && this._blocksSending()) {
+    if (submit && !this.#clickSending && !submit.hasAttribute('disabled') && this._blocksSending()) {
       this._parts.provide(submit, 'aria-disabled', 'true');
     }
 
@@ -789,25 +795,61 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
     const actions = this._parts.one('void-compose-input-actions');
     const submit = this._submitControl(actions);
     if (!submit || !target || !submit.contains(target)) return;
+    this._settleClick();
     this._parts.sync();
     if (this._isSubmitBlocked(submit)) {
       e.preventDefault();
       e.stopImmediatePropagation();
       return;
     }
+    // A `void-submit` handler may change what blocks sending (`sending`, `allow-empty`, the text), and the
+    // composer updates before a real click reaches the control: marking the control then would stop this send.
+    this.#clickSending = true;
     const started = this._beginSubmit();
     if (!started) {
+      this._endClick();
       e.preventDefault();
       e.stopImmediatePropagation();
       return;
     }
-    this.#pendingClickSubmit = { ...started, submit };
+    if (!this.isConnected) return;
+    this.#pendingClickSubmit = { ...started, submit, event: e };
+    // The click may never bubble back here.
+    this.#clickTimer = setTimeout(this._settleClick);
+  };
+
+  /** The click is over: the submit control says again whether sending is blocked. */
+  private _endClick(): void {
+    clearTimeout(this.#clickTimer);
+    this.#pendingClickSubmit = null;
+    this.#clickSending = false;
+    if (this.isConnected) this._parts.sync();
+  }
+
+  /**
+   * Ends a click that did not bubble back. A `<void-button>` the `void-submit` handler disabled swallows it
+   * (a native button does not), so the send that had started is completed here.
+   */
+  private _settleClick = (): void => {
+    const pending = this.#pendingClickSubmit;
+    if (!pending) return;
+    this.#pendingClickSubmit = null;
+    const { submit, event, form, value } = pending;
+    const swallowed =
+      submit.localName === 'void-button' &&
+      event.defaultPrevented &&
+      (submit.hasAttribute('disabled') || submit.getAttribute('aria-disabled') === 'true');
+    if (swallowed) {
+      form?.requestSubmit();
+      if (!this.#dirtySinceSubmit && this.value === value) this.clear();
+    }
+    this._endClick();
   };
 
   private _onBubbleClick = (e: Event): void => {
     const pending = this.#pendingClickSubmit;
-    this.#pendingClickSubmit = null;
     if (!pending) return;
+    this.#pendingClickSubmit = null;
     if (pending.form && pending.submit.localName !== 'void-button' && !e.defaultPrevented) {
       e.preventDefault();
       pending.form.requestSubmit(pending.submit);
@@ -815,6 +857,7 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
     if (!this.#dirtySinceSubmit && this.value === pending.value) {
       this.clear();
     }
+    this._endClick();
   };
 }
 
