@@ -1,0 +1,20 @@
+---
+title: Compose input
+---
+
+## A message that is only files
+
+The composer does not send while it has no text. With [attachments](/components/dropzone/#sending-files-without-text) staged, a message may be a file on its own: set `allow-empty` while the files are ready to send and remove it otherwise, and Enter, a click on the send button or a form submission sends with `detail.value` set to `''`.
+
+```html
+<void-attachment-tray>
+  <void-file-chip value="att_01" name="screenshot.png" bytes="245760" type="image/png" removable></void-file-chip>
+</void-attachment-tray>
+<void-compose-input aria-label="Message" allow-empty>
+  <void-compose-input-actions>
+    <void-button variant="filled" size="sm" type="submit">Send</void-button>
+  </void-compose-input-actions>
+</void-compose-input>
+```
+
+`disabled`, `sending`, `required` and a disabled send button still stop it. The `empty` attribute it writes on itself still means "no text", so a style keyed to it is unaffected.

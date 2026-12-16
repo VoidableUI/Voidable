@@ -26,7 +26,7 @@ const meta: Meta = {
       @void-files=${take}
     >
       <void-attachment-tray @void-remove=${remove}></void-attachment-tray>
-      <void-compose-input aria-label="Message" placeholder="Drop or paste a file here">
+      <void-compose-input aria-label="Message" placeholder="Drop or paste a file here" @void-submit=${send}>
         <void-compose-input-actions>
           <void-dropzone-trigger><void-button size="sm" variant="ghost">Attach</void-button></void-dropzone-trigger>
           <void-button size="sm" variant="filled" type="submit">Send</void-button>
@@ -45,10 +45,26 @@ function take(e: CustomEvent<{ files: File[] }>): void {
     if (file.type.startsWith('image/')) chip.thumbnail = URL.createObjectURL(file);
     tray.append(chip);
   }
+  syncAllowEmpty(e.currentTarget as HTMLElement);
 }
 
 function remove(e: Event): void {
+  const zone = (e.currentTarget as HTMLElement).closest('void-dropzone')!;
   (e.target as HTMLElement).remove();
+  syncAllowEmpty(zone);
+}
+
+/** Sends the files with the message (here: forgets them) once the composer submits, with or without text. */
+function send(e: Event): void {
+  const zone = (e.currentTarget as HTMLElement).closest('void-dropzone')!;
+  zone.querySelector('void-attachment-tray')!.replaceChildren();
+  syncAllowEmpty(zone);
+}
+
+/** A message may be only files: let the composer send with no text while the tray holds any. */
+function syncAllowEmpty(zone: HTMLElement): void {
+  const ready = zone.querySelector('void-attachment-tray void-file-chip:not([error])') !== null;
+  zone.querySelector('void-compose-input')!.toggleAttribute('allow-empty', ready);
 }
 
 export default meta;

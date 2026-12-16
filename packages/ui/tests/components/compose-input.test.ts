@@ -279,6 +279,85 @@ describe('VoidComposeInput', () => {
       expect(spy).not.toHaveBeenCalled();
     });
 
+    describe('allow-empty', () => {
+      const markup = (attrs = '') => `
+        <void-compose-input aria-label="Message" allow-empty ${attrs}>
+          <void-compose-input-actions>
+            <void-button type="submit">Send</void-button>
+          </void-compose-input-actions>
+        </void-compose-input>
+      `;
+
+      it('defaults to false and reflects to allow-empty', async () => {
+        const el = document.createElement(TAG) as VoidComposeInput;
+        expect(el.allowEmpty).toBe(false);
+        document.body.appendChild(el);
+        el.allowEmpty = true;
+        await el.updateComplete;
+        expect(el.getAttribute('allow-empty')).toBe('');
+      });
+
+      it('sends an empty value by Enter and by click, keeping the empty host attribute', async () => {
+        const el = await mountComposer(markup());
+        const btn = el.querySelector('void-button')!;
+        expect(el.hasAttribute('empty')).toBe(true);
+        expect(btn.hasAttribute('aria-disabled')).toBe(false);
+        const spy = vi.fn();
+        el.addEventListener('void-submit', spy);
+
+        el.querySelector('textarea')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+        btn.click();
+        expect(spy).toHaveBeenCalledTimes(2);
+        expect(spy.mock.calls.map(c => c[0].detail)).toEqual([{ value: '' }, { value: '' }]);
+      });
+
+      it('re-enables and disables the submit control when toggled at runtime', async () => {
+        const el = await mountComposer(`
+          <void-compose-input aria-label="Message">
+            <void-compose-input-actions><void-button type="submit">Send</void-button></void-compose-input-actions>
+          </void-compose-input>
+        `);
+        const btn = el.querySelector('void-button')!;
+        const spy = vi.fn();
+        el.addEventListener('void-submit', spy);
+        expect(btn.getAttribute('aria-disabled')).toBe('true');
+
+        el.toggleAttribute('allow-empty', true);
+        await el.updateComplete;
+        expect(btn.hasAttribute('aria-disabled')).toBe(false);
+        btn.click();
+        expect(spy).toHaveBeenCalledOnce();
+
+        el.allowEmpty = false;
+        await el.updateComplete;
+        expect(btn.getAttribute('aria-disabled')).toBe('true');
+        btn.click();
+        expect(spy).toHaveBeenCalledOnce();
+      });
+
+      it.each(['disabled', 'sending', 'required'])('still blocks an empty send while %s', async (attr) => {
+        const el = await mountComposer(markup(attr));
+        const spy = vi.fn();
+        el.addEventListener('void-submit', spy);
+        expect(el.querySelector('void-button')!.getAttribute('aria-disabled')).toBe('true');
+        el.querySelector('textarea')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+        el.querySelector('void-button')!.click();
+        expect(spy).not.toHaveBeenCalled();
+      });
+
+      it('still blocks when the submit control is disabled', async () => {
+        const el = await mountComposer(`
+          <void-compose-input aria-label="Message" allow-empty>
+            <void-compose-input-actions><button type="submit" disabled>Send</button></void-compose-input-actions>
+          </void-compose-input>
+        `);
+        const spy = vi.fn();
+        el.addEventListener('void-submit', spy);
+        el.querySelector('textarea')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+        expect(spy).not.toHaveBeenCalled();
+      });
+    });
+
     it('Shift+Enter does not submit', async () => {
       const el = await mountComposer(`<void-compose-input value="line 1" aria-label="Message"><void-compose-input-actions><void-button type="submit">Send</void-button></void-compose-input-actions></void-compose-input>`);
       const spy = vi.fn();
