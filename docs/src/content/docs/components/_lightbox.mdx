@@ -71,7 +71,7 @@ export const galleryBlade = `
 
 One viewer shows the whole gallery, in the order of the page: one count, Previous and Next buttons, and the arrow keys. It does not matter which element it is opened from. Escape, the close button and a press beside the content close it, and focus returns to the button it was opened from. To open it from code, set `open`.
 
-The content takes the room the header and the caption leave, and scrolls inside itself. An `<iframe>`, `<embed>`, `<object>` or `<canvas>` written alone in it fills it; anything else is laid out as you write it, on the lightbox's dark layer ([on-media surface](/patterns/ui-over-imagery/)) unless it has a background of its own.
+Content with a height of its own (a card, a table, text) is as tall as it is, centred with the caption under it, and scrolls inside itself when it is taller than the window allows. An `<iframe>`, `<embed>`, `<object>` or `<canvas>` written alone in it has no height of its own, so it takes all the room the header and the caption leave. The content has a solid fill (`--void-lightbox-surface`, the page colour of the lightbox's dark [on-media surface](/patterns/ui-over-imagery/) by default), so the dimmed page never shows through a document, and text in it is light, as everywhere in the lightbox.
 
 ## Its name
 

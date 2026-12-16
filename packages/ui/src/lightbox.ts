@@ -400,7 +400,7 @@ export abstract class LightboxElement extends VoidElement {
         <button type="button" class="void-lightbox-viewer-close" aria-label=${msg(this, 'close')} @click=${this._close}></button>
       </div>
       <div class="void-lightbox-viewer-body">
-        <div class="void-lightbox-viewer-stage" ?data-void-content=${shown._has('content')}>
+        <div class="void-lightbox-viewer-stage">
           ${keyed(shown, shown._renderLarge?.(this.open) ?? nothing)}
           <div class="void-lightbox-viewer-content" ?hidden=${!this.open || !shown._has('content')} ?data-void-lent=${shown !== this}></div>
         </div>

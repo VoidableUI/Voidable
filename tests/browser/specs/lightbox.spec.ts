@@ -189,6 +189,9 @@ test.describe('void-lightbox', () => {
   test('without label or header it is called Viewer, and without download-src it has no Download link', async ({ page }) => {
     await page.locator('#solo-open').click();
     await opened(page, 'solo');
+    await expect(dialog(page)).toHaveAccessibleName('Notes');
+    // Without its label (voidable check reports that) it is still called something.
+    await page.evaluate(() => document.getElementById('solo')!.removeAttribute('label'));
     await expect(dialog(page)).toHaveAccessibleName('Viewer');
     await expect(page.getByRole('link')).toHaveCount(0);
     await expect(page.locator('.void-lightbox-viewer-count')).toHaveCount(0);

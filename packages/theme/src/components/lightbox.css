@@ -4,6 +4,7 @@
    the way <void-image> shows a picture. */
 /* @tokens void-lightbox
    --void-lightbox-radius  Corner radius of the content of a <void-lightbox> in the lightbox.
+   --void-lightbox-surface  Fill of the content of a <void-lightbox> in the lightbox: solid, so the dimmed page does not show through a document.
    --void-lightbox-scrim   Setting: how dark the page behind the lightbox is, from 0 (what the text over it needs) to 1 (nearly black), 0.7 by default. */
 
 /* The element only groups its parts: the trigger's control stands where the
@@ -40,10 +41,13 @@ void-lightbox-header > void-avatar {
   flex: none;
 }
 
-/* The content takes the room the bar and the caption leave, and scrolls
-   inside itself: a document has no size of its own. An iframe, an embed or
-   a canvas written alone in it fills it. */
-.void-lightbox-viewer-stage[data-void-content] {
+/* Content with a height of its own (a card, a table, text) is as tall as it
+   is, centred with its caption as a picture is, and scrolls inside itself
+   when it is taller than the room. An iframe, an embed, an object or a
+   canvas written alone in it has no height of its own: it takes the whole
+   room. The content is solid: a document is read on it, not over the dimmed
+   page. */
+.void-lightbox-viewer-stage:has(> .void-lightbox-viewer-content > void-lightbox-content > :only-child:is(iframe, embed, object, canvas)) {
   flex: 1 1 auto;
 }
 
@@ -58,11 +62,17 @@ void-lightbox-header > void-avatar {
   display: block;
   box-sizing: border-box;
   inline-size: 100%;
-  block-size: 100%;
+  max-block-size: 100%;
+  align-self: center;
   overflow: auto;
   overscroll-behavior: contain;
   border-radius: var(--void-lightbox-radius, var(--void-container-radius));
+  background: var(--void-lightbox-surface, var(--void-color-page));
   box-shadow: var(--void-float-shadow);
+}
+
+.void-lightbox-viewer-content > void-lightbox-content:first-child:has(> :only-child:is(iframe, embed, object, canvas)) {
+  block-size: 100%;
 }
 
 void-lightbox-content > :only-child:is(iframe, embed, object, canvas) {
