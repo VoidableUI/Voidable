@@ -79,7 +79,7 @@ The lightbox is named after the element on show, and that name is announced with
 
 ## Your content stays alive
 
-The parts stay the elements you wrote. While the lightbox shows this element they are in it; otherwise they are where you put them. They are moved with `Element.moveBefore`, which keeps the state of what is in them: an iframe is not loaded again when the lightbox opens, browses past it and closes, or when a server morph changes the page around it. Chrome, Edge and Firefox have `moveBefore`. **Safari does not yet**: there an iframe in the content loads again each time it moves into the lightbox or back. Your framework may change the parts at any time, also while they are shown.
+The parts stay the elements you wrote. While the lightbox shows this element they are in it; otherwise they are where you put them. They are moved with `Element.moveBefore`, which keeps the state of what is in them: an iframe is not loaded again when the lightbox opens, browses past it and closes, or when a server morph changes the page around it. Chrome, Edge and Firefox have `moveBefore`. **WebKit does not yet** (Safari, and WebKitGTK and WPE in desktop and embedded apps): there an `<iframe>` in the content loads again each time it moves into the lightbox or back, because the platform reloads an iframe whenever it is taken out of the document. A `<canvas>` or a `<div>` is not reloaded by a move: its pixels, its children and the state your code keeps on it survive in every engine. If your app runs in WebKit, render the document into a `<div>` or a `<canvas>` (a PDF renderer that draws pages into canvases does) rather than an `<iframe>`. In WebKit a custom element in the content also sees `disconnectedCallback` and `connectedCallback` on each move: do not tear its state down in the first. Your framework may change the parts at any time, also while they are shown.
 
 ## Loading it only when it is seen
 
@@ -102,3 +102,14 @@ While the focus is inside `<void-lightbox-content>`, the arrow keys are the cont
 ## The download link
 
 With `download-src` the lightbox has a Download link to that address while it shows this element; without it there is none. Its server must answer with `Content-Disposition: attachment`, otherwise the page goes to the file.
+
+Pressing it fires `void-download` on this element, with `detail.href`, before the browser follows the link. It is cancelable and does not bubble: cancel it (synchronously, before any `await`) and nothing is downloaded, so you can ask your server for a fresh signed link and start the download yourself. Uncancelled, the link works as usual. Images fire the same event ([Downloading it yourself](/components/image/#downloading-it-yourself)).
+
+```js
+item.addEventListener('void-download', async (event) => {
+  event.preventDefault();
+  const { url } = await freshDownloadLink(item.dataset.fileId);
+  const a = Object.assign(document.createElement('a'), { href: url, download: '' });
+  a.click();
+});
+```

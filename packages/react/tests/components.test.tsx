@@ -471,6 +471,22 @@ describe('Lightbox', () => {
     expect(text.textContent).toBe('three');
     expect(seen).toEqual(['show api', 'hide api']);
   });
+
+  it('onVoidDownload can cancel the Download link', async () => {
+    const asked: string[] = [];
+    const c = await render(
+      <Lightbox label="Report" open downloadSrc="/r.pdf" onVoidDownload={(e) => { asked.push(new URL(e.detail.href, location.href).pathname); e.preventDefault(); }}>
+        <LightboxTrigger><button type="button">Report</button></LightboxTrigger>
+        <LightboxContent><p>Report</p></LightboxContent>
+      </Lightbox>,
+    );
+    await new Promise((r) => setTimeout(r, 0));
+    const link = c.querySelector('void-lightbox .void-lightbox-viewer-download')!;
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    link.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    expect(asked).toEqual(['/r.pdf']);
+  });
 });
 
 describe('Image', () => {

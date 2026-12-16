@@ -32,6 +32,7 @@ useProjection();
  * @fires {CustomEvent<{ reason: 'escape' | 'outside' | 'close-button' | 'parent' | 'api' }>} void-close - The lightbox opened from this element is closing. Cancelable when the user caused it (`escape`, `close-button`, or `outside`, a press beside the content). Does not bubble.
  * @fires {CustomEvent<{ reason: 'trigger' | 'keyboard' | 'api' | 'browse' }>} void-show - A lightbox shows this element now: it opened on it (the reason of its `void-open`), or the user browsed to it in a gallery (`browse`). Fires on the element shown, whichever element the lightbox was opened from. Does not bubble.
  * @fires {CustomEvent<{ reason: 'escape' | 'outside' | 'close-button' | 'parent' | 'api' | 'browse' }>} void-hide - The lightbox no longer shows this element: the user browsed to another one (`browse`), or the lightbox closed (the reason of its `void-close`). Does not bubble.
+ * @fires {CustomEvent<{ href: string }>} void-download - The Download link of the lightbox was pressed while it shows this element, before the browser follows it. `detail.href` is the link. Cancelable: cancel it to keep the browser from following the link and start the download yourself (for example with a freshly signed link). Fires on the element shown, whichever element the lightbox was opened from. Does not bubble.
  */
 export class VoidLightbox extends LightboxElement {
   /** @internal The actions of this element and their default keys. */

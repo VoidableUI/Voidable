@@ -97,6 +97,40 @@ describe('VoidLightbox', () => {
     expect(authored(doc)).toEqual(['void-lightbox-trigger', 'h', 'c', 'cap']);
     expect($('c').hasAttribute('active')).toBe(false);
   });
+
+  it('fires a cancelable void-download on the element on show before the link is followed', async () => {
+    document.body.innerHTML = page;
+    const a = $<VoidLightbox>('a');
+    const doc = $<VoidLightbox>('doc');
+    doc.downloadSrc = '/files/report.pdf';
+    const seen: string[] = [];
+    let cancel = true;
+    for (const el of [a, doc, document.body]) {
+      el.addEventListener('void-download', (e) => {
+        const ev = e as CustomEvent<{ href: string }>;
+        seen.push(`${(el as HTMLElement).id || 'body'} ${new URL(ev.detail.href, location.href).pathname} ${ev.cancelable}`);
+        if (cancel && el === doc) e.preventDefault();
+      });
+    }
+    a.open = true;
+    await flush(a, doc);
+    const dialog = a.querySelector('.void-lightbox-viewer')!;
+    const link = () => dialog.querySelector<HTMLAnchorElement>('.void-lightbox-viewer-download')!;
+    // On the image: its src, not cancelled.
+    const click = () => {
+      const e = new MouseEvent('click', { bubbles: true, cancelable: true });
+      link().dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    expect(click()).toBe(false);
+    (dialog.querySelector('.void-lightbox-viewer-next') as HTMLElement).click();
+    await flush(a, doc);
+    // Browsed to the document: it fires on the document, and cancelling it keeps the link from being followed.
+    expect(click()).toBe(true);
+    cancel = false;
+    expect(click()).toBe(false);
+    expect(seen).toEqual(['a /a.png true', 'doc /files/report.pdf true', 'doc /files/report.pdf true']);
+  });
 });
 
 describe('void-lightbox in the development warnings', () => {

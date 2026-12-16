@@ -11,7 +11,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'The lightbox of `<void-image>` around content you supply (a PDF view, a document, a table): `<void-lightbox-trigger>` around the button that opens it, `<void-lightbox-content>` shown large, `-header` and `-caption` above and below. Elements with the same `lightbox-group` open as one gallery, images too. `void-show` and `void-hide` say when the content is seen.',
+          'The lightbox of `<void-image>` around content you supply (a PDF view, a document, a table): `<void-lightbox-trigger>` around the button that opens it, `<void-lightbox-content>` shown large, `-header` and `-caption` above and below. Elements with the same `lightbox-group` open as one gallery, images too. `void-show` and `void-hide` say when the content is seen; `void-download` (cancelable) lets the app download the file itself.',
       },
     },
   },

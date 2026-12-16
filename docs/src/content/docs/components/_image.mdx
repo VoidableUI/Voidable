@@ -100,6 +100,21 @@ If the file has a second address that answers that way, write it in `download-sr
 
 The server must answer `download-src` with `Content-Disposition: attachment`. Without that header the page itself goes to a file from another origin.
 
+### Downloading it yourself
+
+Pressing Download fires `void-download` on the image on show, with `detail.href`, before the browser follows the link. It is cancelable and does not bubble. Cancel it to keep the browser from following the link and start the download yourself, for example after asking your server for a freshly signed link:
+
+```js
+image.addEventListener('void-download', async (event) => {
+  event.preventDefault();
+  const { url } = await freshDownloadLink(id);
+  const a = Object.assign(document.createElement('a'), { href: url, download: '' });
+  a.click();
+});
+```
+
+Cancel it synchronously, before the first `await`. Left alone, the link works as before. In a gallery the event fires on the element on show, whichever one the lightbox was opened from; [`<void-lightbox>`](/components/lightbox/#the-download-link) fires the same event.
+
 ## Links that expire
 
 When the picture does not load, or thirty seconds before the time in `expires`, the element fires `void-expire` with `{ reason, src }`: once for each `src`. Set a fresh `src` on the `<img>` itself.

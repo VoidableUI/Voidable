@@ -232,6 +232,129 @@ test.describe('void-lightbox', () => {
     }
   });
 
+  test('Download fires a cancelable void-download on the element on show: cancelled, nothing is downloaded; left alone, the file is', async ({ page }) => {
+    const downloads: string[] = [];
+    page.on('download', (d) => downloads.push(d.url()));
+    await page.evaluate(() => {
+      (window as any).__cancel = true;
+      for (const id of ['a', 'doc']) {
+        document.getElementById(id)!.addEventListener('void-download', (e) => {
+          if ((window as any).__cancel) e.preventDefault();
+        });
+      }
+    });
+    const here = page.url();
+    await page.getByRole('button', { name: 'View image: Settings page' }).click();
+    await opened(page, 'a');
+    await events(page);
+    // The image: cancelled, the page stays and the lightbox stays open.
+    await page.getByRole('link', { name: 'Download image' }).click();
+    await page.keyboard.press('ArrowRight');
+    await expect(viewer(page, 'a').locator('#doc-content')).toBeVisible();
+    // Browsed to the document: the event is the document's, not the image's the lightbox belongs to.
+    await page.getByRole('link', { name: 'Download', exact: true }).click();
+    await settle(page);
+    expect(await events(page)).toEqual(['a download /files/image.png', 'a hide browse', 'doc show browse', 'doc download /files/image.png']);
+    expect(page.url()).toBe(here);
+    await expect(page.locator('#a')).toHaveAttribute('open', '');
+    // Left alone, the browser follows the link as before.
+    await page.evaluate(() => ((window as any).__cancel = false));
+    const started = page.waitForEvent('download');
+    await page.getByRole('link', { name: 'Download', exact: true }).click();
+    const download = await started;
+    expect(new URL(download.url()).search).toBe('?w=10&h=10&save');
+    expect(await events(page)).toEqual(['doc download /files/image.png']);
+    // The two cancelled presses downloaded nothing: the one download is the last press's.
+    expect(downloads).toEqual([download.url()]);
+    expect(page.url()).toBe(here);
+    await expect(page.locator('#a')).toHaveAttribute('open', '');
+  });
+
+  test('a canvas with drawn pixels and a div with the application\'s state survive being shown, browsed past and hidden, in every engine', async ({ page }) => {
+    await page.evaluate(() => {
+      const canvas = document.getElementById('canvas') as HTMLCanvasElement;
+      const ctx = canvas.getContext('2d')!;
+      ctx.fillStyle = 'rgb(255, 0, 0)';
+      ctx.fillRect(0, 0, 64, 64);
+      const pages = document.getElementById('pages')!;
+      (pages as any).__app = { page: 3 };
+      for (let i = 1; i <= 3; i++) pages.append(Object.assign(document.createElement('p'), { textContent: `Rendered page ${i}` }));
+      Object.assign(window, { __canvas: canvas, __pages: pages });
+    });
+    const kept = () =>
+      page.evaluate(() => {
+        const canvas = document.getElementById('canvas') as HTMLCanvasElement;
+        const pages = document.getElementById('pages')!;
+        return {
+          canvas: canvas === (window as any).__canvas,
+          pixel: Array.from(canvas.getContext('2d')!.getImageData(32, 32, 1, 1).data).join(','),
+          pages: pages === (window as any).__pages,
+          state: (pages as any).__app?.page,
+          text: pages.textContent,
+        };
+      });
+    const expected = { canvas: true, pixel: '255,0,0,255', pages: true, state: 3, text: 'Rendered page 1Rendered page 2Rendered page 3' };
+    // Opened from the image, browsed through both and back, closed.
+    await page.getByRole('button', { name: 'View image: Scan' }).click();
+    await opened(page, 'c-img');
+    await page.keyboard.press('ArrowRight');
+    await expect(viewer(page, 'c-img').locator('#canvas')).toBeVisible();
+    expect(await kept()).toEqual(expected);
+    await page.keyboard.press('ArrowRight');
+    await expect(viewer(page, 'c-img').locator('#pages')).toBeVisible();
+    await expect(page.locator('#canvas')).toBeHidden();
+    expect(await kept()).toEqual(expected);
+    await page.keyboard.press('ArrowLeft');
+    await expect(viewer(page, 'c-img').locator('#canvas')).toBeVisible();
+    await page.keyboard.press('ArrowLeft');
+    await expect(viewer(page, 'c-img').locator('.void-lightbox-viewer-stage > img')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog(page)).toBeHidden();
+    await settle(page);
+    expect(await kept()).toEqual(expected);
+    await expect(page.locator('#c-canvas > #c-canvas-content > #canvas')).toHaveCount(1);
+    await expect(page.locator('#c-div > #c-div-content > #pages')).toHaveCount(1);
+    // Opened from the canvas's own trigger, browsed to the div, closed there.
+    await page.locator('#c-canvas-open').click();
+    await opened(page, 'c-canvas');
+    await expect(viewer(page, 'c-canvas').locator('#canvas')).toBeVisible();
+    await page.keyboard.press('ArrowRight');
+    await expect(viewer(page, 'c-canvas').locator('#pages')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog(page)).toBeHidden();
+    await settle(page);
+    expect(await kept()).toEqual(expected);
+  });
+
+  test('content left empty until it is shown is filled late, after browsing to it, and shown', async ({ page }) => {
+    await page.evaluate(() => {
+      // As a renderer loaded on demand does: the content is written a while after void-show.
+      document.getElementById('c-late')!.addEventListener('void-show', () => {
+        setTimeout(() => {
+          const content = document.getElementById('c-late-content')!;
+          if (!content.firstChild) content.append(Object.assign(document.createElement('div'), { id: 'late-doc', textContent: 'Loaded on demand' }));
+        }, 50);
+      });
+    });
+    await page.locator('#c-canvas-open').click();
+    await opened(page, 'c-canvas');
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(page.locator('.void-lightbox-viewer-status')).toHaveText('4 of 4, Filled late');
+    await expect(page.locator('#c-late-content')).toHaveAttribute('active', '');
+    await expect(viewer(page, 'c-canvas').locator('.void-lightbox-viewer-content > #c-late-content > #late-doc')).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveAccessibleName('Filled late');
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.locator('.void-lightbox-viewer-status')).toHaveText('3 of 4, Rendered pages');
+    await expect(page.locator('#c-div-content')).toHaveAttribute('active', '');
+    await expect(page.locator('#late-doc')).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(dialog(page)).toBeHidden();
+    await settle(page);
+    await expect(page.locator('#c-late > #c-late-content > #late-doc')).toHaveCount(1);
+    await expect(page.locator('#c-late-content')).not.toHaveAttribute('active');
+  });
+
   test('opened from code it fires the same signals, and an element of the group removed while on show sends it back', async ({ page }) => {
     await page.evaluate(() => ((document.getElementById('doc') as any).open = true));
     await opened(page, 'doc');

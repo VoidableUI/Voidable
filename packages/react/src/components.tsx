@@ -127,6 +127,8 @@ export type OverlayCloseReason =
 type OverlayEvents = { Open: { reason: OverlayOpenReason }; Close: { reason: OverlayCloseReason } };
 /** When a lightbox shows an element of a gallery, and stops showing it (`browse`: the user moved to another one). */
 type ShowEvents = { Show: { reason: OverlayOpenReason | 'browse' }; Hide: { reason: OverlayCloseReason | 'browse' } };
+/** The viewer's Download link was pressed; cancelable. */
+type DownloadEvents = { Download: { href: string } };
 
 /**
  * Typed `onVoid*` props. Keys are the PascalCase custom-event suffix
@@ -877,7 +879,7 @@ export const Image = wrapWc<VoidImage, {
   expires?: string;
   /** Address of the lightbox's Download link, when it is not the `src` of the image. */
   downloadSrc?: string;
-} & VoidEvents<OverlayEvents & ShowEvents & { Expire: { reason: 'error' | 'expires'; src: string } }>>('void-image', 'Image');
+} & VoidEvents<OverlayEvents & ShowEvents & DownloadEvents & { Expire: { reason: 'error' | 'expires'; src: string } }>>('void-image', 'Image');
 
 /**
  * Write the parts as children: `<LightboxTrigger>` around one `<button>`, `<LightboxContent>` (shown only in the
@@ -890,7 +892,7 @@ export const Lightbox = wrapWc<VoidLightbox, {
   open?: boolean;
   /** Address of the lightbox's Download link; there is none without it. */
   downloadSrc?: string;
-} & VoidEvents<OverlayEvents & ShowEvents>>('void-lightbox', 'Lightbox');
+} & VoidEvents<OverlayEvents & ShowEvents & DownloadEvents>>('void-lightbox', 'Lightbox');
 
 /** Write the `<audio controls>` or `<video controls>` as its child. For a different recording, change the `key`. */
 export const Player = wrapWc<VoidPlayer, {

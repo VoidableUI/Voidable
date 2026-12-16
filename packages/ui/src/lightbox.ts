@@ -312,6 +312,17 @@ export abstract class LightboxElement extends VoidElement {
   };
 
   /**
+   * A press on the Download link: the element on show is asked first. An application that cancels `void-download`
+   * keeps the browser from following the link and downloads the file itself (a fresh signed link, a fetch).
+   */
+  private _onDownload = (e: MouseEvent): void => {
+    const shown = this._shown ?? this;
+    const href = (e.currentTarget as HTMLAnchorElement).href;
+    const allowed = shown.dispatchEvent(new CustomEvent('void-download', { bubbles: false, cancelable: true, detail: { href } }));
+    if (!allowed) e.preventDefault();
+  };
+
+  /**
    * A press beside the picture. The dialog fills the window, so it has no outside of its own. One that went down
    * elsewhere (text of the caption selected with the pointer ending beside it) is none.
    */
@@ -395,6 +406,7 @@ export abstract class LightboxElement extends VoidElement {
               target=${download.saved ? nothing : '_blank'}
               rel=${download.saved ? nothing : 'noopener'}
               aria-label=${msg(this, shown._isPicture() ? 'image.download' : 'lightbox.download')}
+              @click=${this._onDownload}
             ></a>`
           : nothing}
         <button type="button" class="void-lightbox-viewer-close" aria-label=${msg(this, 'close')} @click=${this._close}></button>
