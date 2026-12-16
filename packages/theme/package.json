@@ -32,6 +32,10 @@
     "./dtcg/*": "./dist/dtcg/*",
     "./json/*": "./dist/json/*",
     "./knobs.json": "./dist/knobs.json",
+    "./knobs.js": {
+      "types": "./dist/knobs.d.ts",
+      "default": "./dist/knobs.js"
+    },
     "./component-tokens.json": "./dist/component-tokens.json",
     "./skin": {
       "types": "./dist/skin.d.ts",

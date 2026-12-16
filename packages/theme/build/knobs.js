@@ -16,6 +16,8 @@ export const BUILDER_URL = 'https://voidable.dev/theme/';
  * `--void-`. `unit` is appended to a bare number (radius=8 is 8px).
  * `min`, `max` and `step` are the range the builder offers; the derivation
  * clamps the colour knobs itself, so a value outside it is safe.
+ * `pill` (radius only): a value of `from` or more is the pill shape and
+ * becomes `value`, outside the range (the builder's Pill switch).
  */
 export const knobs = [
   { name: '--void-accent-hue', group: 'colour', type: 'number', min: 0, max: 360, step: 1, unit: '', label: 'Accent hue', description: 'Hue of the accent as an OKLCH angle in degrees: 30 red, 60 orange, 90 yellow, 150 green, 200 teal, 250 blue, 300 purple, 350 pink. No effect while the accent chroma is 0.' },
@@ -25,7 +27,7 @@ export const knobs = [
   { name: '--void-page-tint', group: 'colour', type: 'number', min: 0, max: 1, step: 0.05, unit: '', label: 'Page tint', description: 'How much of the neutral tint the page takes. 0 is a pure black or white page; 1 is off-white paper in light and a lifted near-black in dark.' },
   { name: '--void-contrast', group: 'colour', type: 'number', min: 0, max: 1, step: 0.05, unit: '', label: 'Contrast', description: 'Strength of secondary text and control borders. 0 is the softest setting that still meets WCAG AA; 1 is the strongest.' },
   { name: '--void-chrome', group: 'colour', type: 'number', min: 0, max: 1, step: 0.05, unit: '', label: 'Chrome', description: 'How much the containers draw: the strength of divider lines and the fill of cards and panels.' },
-  { name: '--void-radius', group: 'shape', type: 'dimension', min: 0, max: 20, step: 1, unit: 'px', label: 'Radius', description: 'Corner radius of a control; other radii scale from it. 0px is square, 999px makes controls pills.' },
+  { name: '--void-radius', group: 'shape', type: 'dimension', min: 0, max: 20, step: 1, unit: 'px', pill: { from: 100, value: 999 }, label: 'Radius', description: 'Corner radius of a control; other radii scale from it. 0px is square, 999px makes controls pills.' },
   { name: '--void-density', group: 'space', type: 'number', min: 0.75, max: 1.25, step: 0.01, unit: '', label: 'Density', description: 'Size of things inside components: control height (36px at 1), padding and the spacing scale.' },
   { name: '--void-rhythm', group: 'space', type: 'number', min: 0.6, max: 1.4, step: 0.05, unit: '', label: 'Rhythm', description: 'Space between groups and sections of a page, independent of density.' },
   { name: '--void-font-size', group: 'type', type: 'dimension', min: 0.75, max: 1.0625, step: 0.03125, unit: 'rem', label: 'Text size', description: 'Body text size; every other text size scales from it.' },

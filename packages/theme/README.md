@@ -117,6 +117,7 @@ Every token, resolved for each theme and skin in both colour schemes, for tools 
 | `@voidable/theme/dtcg/voidable.resolver.json` | A DTCG resolver document listing those files |
 | `@voidable/theme/json/<theme>.<scheme>.json` | `{ "--void-color-bg": "#000000", ... }`: custom property to resolved CSS value |
 | `@voidable/theme/knobs.json` | The knobs as data: range, step, unit, default, description, and each shipped theme's values |
+| `@voidable/theme/knobs.js` | The knob list, font stacks, shipped theme and skin names and the builder's link format as JavaScript, with `parseKnobs(input)` (reads a builder link, `URLSearchParams` or `{ theme, skin, knobs }` you do not control: known knobs only, clamped and snapped, fonts checked, names that ship, a `rejected` list) and `applyKnobs(element, parsed)` (sets them inline with `data-void-theme`). No dependencies; browser and Node |
 | `@voidable/theme/component-tokens.json` | Component tokens grouped by component (name, default, what it styles), the role tokens and the naming vocabulary |
 | `@voidable/theme/names` | `tokenNames`, `roleTokenNames`, `componentTokenNames`, `componentTokens`, `knobNames`, `themeNames`, `skinNames`, `cssVar()`, and the types `TokenName`, `RoleTokenName`, `ComponentTokenName`, `KnobName`, `ThemeName`, `SkinName` |
 | `@voidable/theme/skin` | `expandSkin(css, name)`: a skin source written out for every scope of the theme |
