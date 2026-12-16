@@ -17,7 +17,7 @@ export interface ProjectionApi {
   /** Focus inside `host` is parked by a morph. */
   isFocusParked(host: Element): boolean;
   /** Puts back focus a morph is still holding. */
-  restoreParkedFocus(doc: Document): void;
+  restoreParkedFocus(doc: Document): boolean;
 }
 
 /** Set by projection.ts when it loads; undefined until then. */

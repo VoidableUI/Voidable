@@ -21,6 +21,7 @@
 void-media,
 [data-void-surface="media"] {
   color-scheme: dark;
+  --void-color-scheme: dark; /* what native controls inside a component take */
   --void-scheme-dark: 1;
 
   /* Greys are opacities of the foreground; over an image the steps

@@ -55,6 +55,11 @@ void-compose-input:not(:defined) > void-compose-input-suggestions {
   display: none;
 }
 
+/* What only the lightbox of an image shows. */
+void-image:not(:defined) > :is(void-image-header, void-image-caption) {
+  display: none;
+}
+
 /* ── Tabs ──────────────────────────────────────────────────────────────────
    The tab list is the author's <void-tabs-list>, so it is already laid out.
    Show one panel: the one the server marked [active], or the first when none

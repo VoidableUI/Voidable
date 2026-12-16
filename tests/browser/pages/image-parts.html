@@ -1,0 +1,30 @@
+<void-page>
+  <p id="first">Ada changed the plan on Monday and wrote down why. The old page listed every option at once, and people scrolled past the one they came for. The new one asks three questions and shows what fits.</p>
+  <div id="gallery">
+    <void-image id="one" lightbox-group="m1">
+      <img src="/files/image.png?w=1200&h=800" width="1200" height="800" alt="Settings page" style="width: 12rem">
+      <void-image-header id="one-header"><void-avatar size="sm" src="/files/image.png?w=64&h=64" alt="Ada" fallback="AL"></void-avatar> Ada Lovelace <time datetime="2026-12-14T10:42:00Z">10:42</time> <a href="#profile" id="one-link">Profile</a></void-image-header>
+      <void-image-caption id="one-caption">Here is the new settings page. <button type="button" id="one-button">Like</button> <input id="one-input" aria-label="Reply" value="abc"></void-image-caption>
+    </void-image>
+    <void-image id="two" lightbox-group="m1">
+      <img src="/files/image.png?w=3000&h=300" width="3000" height="300" alt="Wide chart" style="width: 12rem">
+      <void-image-header id="two-header">Grace Hopper 10:44</void-image-header>
+      <void-image-caption id="two-caption">The numbers of the week.</void-image-caption>
+    </void-image>
+    <void-image id="three" lightbox-group="m1">
+      <img src="/files/image.png?w=400&h=2400" width="400" height="2400" alt="The whole log" style="width: 4rem">
+    </void-image>
+  </div>
+  <p><void-image id="long" lightbox>
+    <void-image-header id="long-header"><strong>Wilhelmina Alexandra Featherstonehaugh-Montgomery of the infrastructure and reliability group, Tuesday</strong> <time datetime="2026-12-15T09:00:00Z">09:00</time></void-image-header>
+    <img src="/files/image.png?w=1600&h=900" width="1600" height="900" alt="Queue" style="width: 12rem">
+    <void-image-caption id="long-caption"></void-image-caption>
+  </void-image></p>
+  <p id="filler"></p>
+</void-page>
+<script>
+  // A page full of text, and a caption longer than the window.
+  const sentence = 'The queue was empty at nine and full again at ten, so the second worker stays on until we know where the messages come from. ';
+  document.getElementById('long-caption').textContent = sentence.repeat(40);
+  document.getElementById('filler').textContent = sentence.repeat(60);
+</script>

@@ -17,6 +17,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  Image,
+  ImageCaption,
+  ImageHeader,
   Input,
   Radio,
   RadioGroup,
@@ -38,6 +41,7 @@ declare global {
     mount: (strict?: boolean) => void;
     unmount: () => void;
     mountTheme: () => void;
+    mountImages: () => void;
   }
 }
 
@@ -154,4 +158,33 @@ function ThemeProbe() {
 window.mountTheme = () => {
   root = createRoot(document.getElementById('app')!);
   flushSync(() => root!.render(<ThemeProbe />));
+};
+
+/** Two images of one gallery whose lightbox parts follow state, for the image-parts spec. */
+function Images() {
+  const [name, setName] = useState('Ada');
+  const [header, setHeader] = useState(true);
+  const [version, setVersion] = useState(1);
+  const [second, setSecond] = useState(true);
+  const [shown, setShown] = useState(true);
+  Object.assign(window.api, { setName, setHeader, setVersion, setSecond, setShown });
+  const image = (id: string) => (
+    <Image id={id} key={id} lightboxGroup="r">
+      <img src={`/files/image.png?w=300&h=200&${id}`} width="300" height="200" alt={id} />
+      {header && (
+        <ImageHeader>
+          {name} {id}{' '}
+          <button type="button" id={`${id}-like`} onClick={() => window.events.push(`like:${id}:${name}`)}>
+            Like
+          </button>
+        </ImageHeader>
+      )}
+      <ImageCaption key={version}>Caption {version} of {id}</ImageCaption>
+    </Image>
+  );
+  return <div>{shown && [image('r1'), second && image('r2')]}</div>;
+}
+window.mountImages = () => {
+  root = createRoot(document.getElementById('app')!);
+  flushSync(() => root!.render(<StrictMode><Images /></StrictMode>));
 };

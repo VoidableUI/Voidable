@@ -826,8 +826,16 @@ export class OverlayController implements ReactiveController {
     const doc = this.host.ownerDocument;
     const focused = doc.activeElement as HTMLElement | null;
     const keep = focused && this.inSurface(focused) ? focused : null;
+    const api = projectionApi.current;
+    const parked = this._modal && !keep && !!api?.isFocusParked(this.host);
     this._show(surface);
     if (keep && doc.activeElement !== keep && keep.isConnected) keep.focus({ preventScroll: true });
+    // showModal() focused the first control; a morph holds the focus of the one the user was in.
+    const first = parked ? (doc.activeElement as HTMLElement | null) : null;
+    if (first && first !== doc.body) {
+      first.blur();
+      if (!api!.restoreParkedFocus(doc)) first.focus({ preventScroll: true });
+    }
   }
 
   private _deactivate(restoreFocus: boolean): void {
