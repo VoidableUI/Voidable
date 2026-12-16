@@ -118,6 +118,18 @@ export const attributeHints = {
     caption: 'use <void-figure> with a data-void-type="caption" span',
   },
   'void-tooltip': { visible: 'the shown state is the open attribute' },
+  'void-dropzone': {
+    label: 'the zone draws no text: write what it holds inside it, and wrap a button in <void-dropzone-trigger>',
+    name: 'the zone is not a form control (it hands the files to void-files); for a file field in a form use <void-file-upload name="...">',
+  },
+  'void-file-chip': {
+    size: 'write the size of the file in bytes: bytes="245760"',
+    src: 'write href for the download address, or thumbnail for a small picture',
+    filename: 'write name="shot.png"',
+    state: 'set progress while uploading and error when it failed; neither means ready',
+    status: 'set progress while uploading and error when it failed; neither means ready',
+    download: 'write href with the address; the chip is then a download link',
+  },
 };
 
 /**
@@ -147,7 +159,9 @@ export const attributeHints = {
  *   parts        { tag, description, required, max, attributes, control,
  *                  children, ordered, legacy, parts } in canonical order.
  *                `control`: the part wraps exactly one element (the focusable
- *                control that gets the ARIA). `parts`: the part's own parts (a
+ *                control that gets the ARIA). `anywhere`: the part may sit
+ *                inside other components in its owner (an attach button in the
+ *                composer of a dropzone). `parts`: the part's own parts (a
  *                second level; there is never a third).
  * @type {Record<string, object>}
  */
@@ -770,6 +784,19 @@ export const parts = {
       },
     ],
   },
+  'void-dropzone': {
+    children: 'any',
+    skeleton:
+      '<void-dropzone accept="image/*" multiple paste><void-attachment-tray></void-attachment-tray><void-dropzone-trigger><void-button>Attach files</void-button></void-dropzone-trigger></void-dropzone>',
+    parts: [
+      {
+        tag: 'void-dropzone-trigger',
+        control: true,
+        anywhere: true,
+        description: 'Wraps the one button that opens the file picker, anywhere inside the zone; its files arrive in the same `void-files`.',
+      },
+    ],
+  },
   'void-splitter': {
     children: 'parts',
     ordered: false,
@@ -916,6 +943,7 @@ export const accessibleName = {
   'void-date-picker': control(),
   'void-color-picker': control(),
   'void-file-upload': control(),
+  'void-file-chip': { attributes: ['name'], hint: 'write the file name: name="shot.png"' },
   // Its placeholder is the name of the input it renders (action-input.ts).
   'void-action-input': control(['placeholder']),
   'void-compose-input': control(),

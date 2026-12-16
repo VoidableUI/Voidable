@@ -79,8 +79,29 @@
     "group": "forms",
     "events": {
       "void-change": "Fires when the chosen files change, by dropping, browsing or removing one. `detail.value` (and `detail.files`) is the list of accepted `File`s.",
-      "void-reject": "Fires, without bubbling, when a dropped or browsed file is refused. `detail.rejected` is a list of `{ file, reason }`, `reason` being `type` (not matched by `accept`), `size` (over `max-size`) or `count` (a further file while `multiple` is off). The zone also sets `error` to a message, which makes the drop zone `aria-invalid` and described by it; the next accepted selection clears it."
+      "void-reject": "Fires, without bubbling, when a dropped or browsed file is refused. `detail.rejected` is a list of `{ file, reason }`, `reason` being `type` (not matched by `accept`), `size` (over `max-size`) or `count` (a further file while `multiple` is off, or one over `max-files`). The zone also sets `error` to a message, which makes the drop zone `aria-invalid` and described by it; the next accepted selection clears it."
     }
+  },
+  "void-dropzone": {
+    "group": "forms",
+    "events": {
+      "void-files": "Fires, on the zone only, when files are accepted: `detail.files` is the list of `File`s and `detail.source` is `drop`, `paste` or `browse` (the trigger's file picker). The zone keeps no list and uploads nothing.",
+      "void-reject": "Fires, on the zone only, when files are refused: `detail.rejected` is a list of `{ file, reason }`, `reason` being `type` (not matched by `accept`, or a folder), `size` (over `max-size`) or `count` (over `max-files`, or a further file while `multiple` is off). The zone shows nothing: say it in your own words, in a toast for example."
+    },
+    "children": "Any content. Optionally, anywhere inside, a `void-dropzone-trigger` around the one button that opens the file picker."
+  },
+  "void-attachment-tray": {
+    "group": "forms",
+    "children": "One `void-file-chip` per file. Their `void-remove` and `void-retry` bubble, so one listener on the tray is enough."
+  },
+  "void-file-chip": {
+    "group": "data-display",
+    "events": {
+      "void-remove": "Fires when the remove button is pressed, with `detail.value`. The chip stays until you remove it. It bubbles.",
+      "void-retry": "Fires when Retry is pressed on a chip with an `error`, with `detail.value`. Clear `error` and set `progress` as you start again. It bubbles.",
+      "void-expire": "Fires 30 seconds before `expires`, at most once per `href`: `detail.reason` is `expires` and `detail.src` the `href` it is about. Set a fresh `href` and `expires`; the chip takes them in place. It does not bubble."
+    },
+    "children": "None: the name, size, icon and buttons come from the attributes."
   },
   "void-input": {
     "group": "forms",

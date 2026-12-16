@@ -32,6 +32,9 @@ type Part struct {
 	CSSOnly     bool   `json:"cssOnly,omitempty"`
 	// Control: the part wraps exactly one element, the control that gets the ARIA.
 	Control bool `json:"control,omitempty"`
+	// Anywhere: the part may sit inside other components in its owner, not
+	// only where the owner is the nearest void-* element.
+	Anywhere bool `json:"anywhere,omitempty"`
 	// Own holds the part's own parts, if any.
 	Own *Parts `json:"parts,omitempty"`
 }

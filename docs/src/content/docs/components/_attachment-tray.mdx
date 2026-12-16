@@ -1,0 +1,47 @@
+---
+title: Attachment Tray
+description: The files being attached to a message or a form, with progress, failures, retry and remove. Live examples.
+---
+
+import Example from '../../../components/Example.astro';
+
+`<void-attachment-tray>` holds one [`<void-file-chip>`](/components/file-chip/) per file that is being attached. It draws nothing while it is empty, so leave it in the page. Put it right above the composer, usually inside a [dropzone](/components/dropzone/).
+
+export const tray = `
+<void-attachment-tray>
+  <void-file-chip value="att_01" name="screenshot-of-the-settings-page.png" bytes="245760" type="image/png" thumbnail="/media/ice.jpg" progress="62" removable></void-file-chip>
+  <void-file-chip value="att_02" name="interview.mp3" bytes="8200000" type="audio/mpeg" progress="" removable></void-file-chip>
+  <void-file-chip value="att_03" name="build.log" bytes="18000" type="text/plain" error="Upload failed" removable></void-file-chip>
+  <void-file-chip value="att_04" name="report.pdf" bytes="1843200" type="application/pdf" removable></void-file-chip>
+</void-attachment-tray>`;
+
+export const trayJsx = `
+import { AttachmentTray, FileChip } from '@voidable/ui-react';
+
+<AttachmentTray onVoidRemove={(e) => remove(e.detail.value)} onVoidRetry={(e) => retry(e.detail.value)}>
+  {uploads.map((u) => (
+    <FileChip key={u.id} value={u.id} name={u.name} bytes={u.size} type={u.type} thumbnail={u.preview} progress={u.progress} error={u.error} removable />
+  ))}
+</AttachmentTray>`;
+
+<Example html={tray} jsx={trayJsx} />
+
+## Keeping it up to date
+
+The tray never changes its chips: you add one when an upload starts, change its attributes as it goes, and remove it when asked. Listen once, on the tray:
+
+```js
+tray.addEventListener('void-remove', (e) => {
+  cancelUpload(e.detail.value);
+  e.target.remove();
+});
+tray.addEventListener('void-retry', (e) => {
+  e.target.error = '';
+  e.target.progress = 0;
+  startUpload(e.detail.value);
+});
+```
+
+## Accessibility
+
+The tray is a list named "Attachments" (write an `aria-label` for another name) and its chips are the items. When an upload in it finishes or fails, a screen reader says so without interrupting; the percentage is not read out as it counts. When a chip is removed with its button, focus moves to the next chip.

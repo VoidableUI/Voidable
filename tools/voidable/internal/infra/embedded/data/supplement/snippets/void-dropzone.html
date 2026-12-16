@@ -1,0 +1,12 @@
+<void-dropzone accept="image/*,audio/*,video/*,.pdf,.zip" max-size="52428800" max-files="10" multiple paste>
+  <void-attachment-tray>
+    <void-file-chip value="att_01" name="screenshot.png" bytes="245760" type="image/png" progress="62" removable></void-file-chip>
+    <void-file-chip value="att_02" name="build.log" bytes="18000" type="text/plain" error="Upload failed" removable></void-file-chip>
+  </void-attachment-tray>
+  <void-compose-input aria-label="Message" placeholder="Write a message">
+    <void-compose-input-actions>
+      <void-dropzone-trigger><void-button size="sm" variant="ghost">Attach</void-button></void-dropzone-trigger>
+      <void-button size="sm" variant="filled" type="submit">Send</void-button>
+    </void-compose-input-actions>
+  </void-compose-input>
+</void-dropzone>

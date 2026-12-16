@@ -1,0 +1,91 @@
+---
+title: Dropzone
+description: Takes files dropped on any content, pasted in it or chosen with a button, checks them, and hands them to your code. Live examples.
+---
+
+import Example from '../../../components/Example.astro';
+
+Put `<void-dropzone>` around the part of the page that should take files: a composer, a form, a whole conversation. It draws nothing until files are dragged over it. It keeps no list and uploads nothing: your code gets the files in `void-files`, and shows them in an [attachment tray](/components/attachment-tray/) while it sends them.
+
+For a file field that belongs to a form and is submitted with it, use [`<void-file-upload>`](/components/file-upload/).
+
+## A composer that takes attachments
+
+Drop a file on the box below, paste a screenshot into it, or press the button.
+
+export const composer = `<void-dropzone accept="image/*,audio/*,video/*,.pdf,.zip" max-size="52428800" max-files="10" multiple paste>
+  <void-attachment-tray>
+    <void-file-chip value="att_01" name="screenshot.png" bytes="245760" type="image/png" progress="62" removable></void-file-chip>
+    <void-file-chip value="att_02" name="build.log" bytes="18000" type="text/plain" error="Upload failed" removable></void-file-chip>
+  </void-attachment-tray>
+  <void-compose-input aria-label="Message" placeholder="Write a message">
+    <void-compose-input-actions>
+      <void-dropzone-trigger><void-button size="sm" variant="ghost">Attach</void-button></void-dropzone-trigger>
+      <void-button size="sm" variant="filled" type="submit">Send</void-button>
+    </void-compose-input-actions>
+  </void-compose-input>
+</void-dropzone>`;
+
+export const composerJsx = `
+import { AttachmentTray, Button, ComposeInput, ComposeInputActions, Dropzone, DropzoneTrigger, FileChip } from '@voidable/ui-react';
+
+<Dropzone
+  accept="image/*,audio/*,video/*,.pdf,.zip"
+  maxSize={52428800}
+  maxFiles={10}
+  multiple
+  paste
+  onVoidFiles={(e) => e.detail.files.forEach(startUpload)}
+  onVoidReject={(e) => explain(e.detail.rejected)}
+>
+  <AttachmentTray onVoidRemove={(e) => remove(e.detail.value)} onVoidRetry={(e) => retry(e.detail.value)}>
+    {uploads.map((u) => (
+      <FileChip key={u.id} value={u.id} name={u.name} bytes={u.size} type={u.type} progress={u.progress} error={u.error} removable />
+    ))}
+  </AttachmentTray>
+  <ComposeInput aria-label="Message" placeholder="Write a message">
+    <ComposeInputActions>
+      <DropzoneTrigger><Button size="sm" variant="ghost">Attach</Button></DropzoneTrigger>
+      <Button size="sm" variant="filled" type="submit">Send</Button>
+    </ComposeInputActions>
+  </ComposeInput>
+</Dropzone>`;
+
+<Example html={composer} jsx={composerJsx} />
+
+```js
+const zone = document.querySelector('void-dropzone');
+
+zone.addEventListener('void-files', (e) => {
+  for (const file of e.detail.files) startUpload(file); // e.detail.source: 'drop', 'paste' or 'browse'
+});
+zone.addEventListener('void-reject', (e) => {
+  for (const { file, reason } of e.detail.rejected) explain(file.name, reason); // 'type', 'size' or 'count'
+});
+```
+
+## The trigger
+
+Dragging needs a pointer and pasting needs something on the clipboard, so give people a button too. Wrap it in `<void-dropzone-trigger>`, anywhere inside the zone; it opens the file picker with the zone's `accept` and `multiple`, and the files arrive in the same `void-files`. `zone.browse()` does the same from a script, in answer to a click or a key press.
+
+## Pasting
+
+`paste` is opt-in. A paste is taken only when it happens inside the zone and carries files; pasted text goes where the cursor is. Copied spreadsheet cells carry a picture of themselves beside the text, and stay text.
+
+Screenshots from the clipboard are all called `image.png`. If the name matters, give them one of your own when `e.detail.source` is `paste`.
+
+## Limits
+
+`accept`, `max-size` (bytes), `multiple` and `max-files` mean the same as on the file upload. `max-files` counts the files of one drop, since the zone does not know what you already hold: for a limit on the whole message, set it to the number that is left, and `disabled` at none. These checks are a convenience for the person choosing files. Check again on the server.
+
+## In Phoenix LiveView
+
+A `File` cannot be sent as an event payload. Give the files to a LiveView upload from a hook on the zone:
+
+```js
+Hooks.Attachments = {
+  mounted() {
+    this.el.addEventListener('void-files', (e) => this.upload('attachments', e.detail.files));
+  },
+};
+```

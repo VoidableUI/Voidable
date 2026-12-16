@@ -137,6 +137,7 @@ export const VALUE_REFLECTION = {
   'void-progress': identity('<void-progress value="10"></void-progress>', 40, 20),
   'void-stat': identity('<void-stat label="Revenue" value="1"></void-stat>', '5', '7'),
   'void-toggle': identity('<void-toggle>Bold</void-toggle>', 'bold', 'italic'),
+  'void-file-chip': identity('<void-file-chip name="a.txt" value="att_1"></void-file-chip>', 'att_2', 'att_3'),
   'void-reaction': identity('<void-reaction value="👍" count="2">👍</void-reaction>', '🎉', '❤️'),
   'void-checkbox': identity('<void-checkbox>Accept</void-checkbox>', 'yes', 'maybe'),
   'void-radio': identity('<void-radio>Small</void-radio>', 's', 'm'),

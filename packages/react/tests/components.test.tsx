@@ -25,6 +25,10 @@ import {
   DiffTitle,
   Reaction,
   EmojiPicker,
+  Dropzone,
+  DropzoneTrigger,
+  AttachmentTray,
+  FileChip,
   Splitter,
   SplitterItem,
   SplitterSeparator,
@@ -405,5 +409,28 @@ describe('Splitter', () => {
       sep.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
     });
     expect(seen).toEqual({ sizes: [41, 59], index: 0 });
+  });
+});
+
+describe('Dropzone, AttachmentTray and FileChip', () => {
+  it('writes the chip attributes, tells progress 0, unknown and none apart, and delivers remove on the tray', async () => {
+    const removed: string[] = [];
+    const ui = (progress: number | '' | null) => (
+      <Dropzone multiple paste maxFiles={3}>
+        <AttachmentTray onVoidRemove={(e) => removed.push(e.detail.value)}>
+          <FileChip value="a" name="a.txt" bytes={1200} progress={progress} removable />
+        </AttachmentTray>
+        <DropzoneTrigger><button>Attach</button></DropzoneTrigger>
+      </Dropzone>
+    );
+    const c = await render(ui(0));
+    const zone = c.querySelector('void-dropzone') as HTMLElement & { maxFiles: number; paste: boolean };
+    expect([zone.maxFiles, zone.paste]).toEqual([3, true]);
+    const chip = c.querySelector('void-file-chip') as HTMLElement & { progress: unknown; bytes: number };
+    expect([chip.progress, chip.bytes]).toEqual([0, 1200]);
+    await act(async () => {
+      (chip.querySelector('.void-file-chip-remove') as HTMLElement).click();
+    });
+    expect(removed).toEqual(['a']);
   });
 });

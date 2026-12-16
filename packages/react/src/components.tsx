@@ -53,6 +53,9 @@ import type {
   VoidCombobox,
   VoidSlider,
   VoidFileUpload,
+  VoidDropzone,
+  VoidAttachmentTray,
+  VoidFileChip,
   VoidNavBar,
   VoidHamburger,
   VoidComposeInput,
@@ -822,12 +825,42 @@ export const FileUpload = wrapWc<VoidFileUpload, {
   multiple?: boolean;
   disabled?: boolean;
   maxSize?: number;
+  /** Most files the zone holds, with `multiple`; 0 for no limit. */
+  maxFiles?: number;
   error?: string;
   /** Form field name; the value is submitted under it. */
   name?: string;
   /** Form validation: the control must have a value. */
   required?: boolean;
 } & VoidEvents<{ Change: { value: File[]; files: File[] }; Reject: { rejected: { file: File; reason: 'type' | 'size' | 'count' }[] } }>>('void-file-upload', 'FileUpload');
+
+export const Dropzone = wrapWc<VoidDropzone, {
+  accept?: string;
+  maxSize?: number;
+  /** Most files taken at one time, with `multiple`; 0 for no limit. */
+  maxFiles?: number;
+  multiple?: boolean;
+  /** Also take files pasted inside the zone. */
+  paste?: boolean;
+  disabled?: boolean;
+} & VoidEvents<{ Files: { files: File[]; source: 'drop' | 'paste' | 'browse' }; Reject: { rejected: { file: File; reason: 'type' | 'size' | 'count' }[] } }>>('void-dropzone', 'Dropzone');
+
+export const AttachmentTray = wrapWc<VoidAttachmentTray, VoidEvents<{ Remove: { value: string }; Retry: { value: string } }>>('void-attachment-tray', 'AttachmentTray');
+
+export const FileChip = wrapWc<VoidFileChip, {
+  value?: string;
+  name?: string;
+  bytes?: number | null;
+  type?: string;
+  thumbnail?: string;
+  /** 0 to 100 while uploading, `''` while the amount is unknown, `null` (or left out) when not uploading. */
+  progress?: number | '' | null;
+  error?: string;
+  hideRetry?: boolean;
+  removable?: boolean;
+  href?: string;
+  expires?: string;
+} & VoidEvents<{ Remove: { value: string }; Retry: { value: string }; Expire: { reason: 'expires'; src: string } }>>('void-file-chip', 'FileChip');
 
 export const NavBar = wrapWc<VoidNavBar, {
   sticky?: boolean;

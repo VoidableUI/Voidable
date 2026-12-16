@@ -286,6 +286,16 @@ Nothing breaks. `<void-option-group>` with a `<void-option-group-label>` puts op
 
 - **`void-combobox` with `allow-custom`.** Breaking: typed text that differs from an option only by case is now the value as typed. With an option `GPT-5`, typing `gpt-5` used to commit `GPT-5`; it now commits `gpt-5` and selects no option. Text that is exactly an option's label or value still chooses that option, and so does a label in another case when the option's value is another word (`germany` chooses Germany, `de`). Filtering the list still ignores case. If your values are not case-sensitive, normalise them where you read them. Nothing changes without `allow-custom`.
 
+## Attachments
+
+Nothing breaks. Three new components cover sending files with a message or a form:
+
+- [`<void-dropzone>`](/components/dropzone/) wraps any content and takes files dropped on it, pasted in it (`paste`) or chosen with the button in its `<void-dropzone-trigger>`. It fires `void-files` with `{ files, source }` and `void-reject` with the same reasons as the file upload. React: `Dropzone`, HEEx: `<.dropzone>`.
+- [`<void-attachment-tray>`](/components/attachment-tray/) is the list of files being attached. React: `AttachmentTray`, HEEx: `<.attachment_tray>`.
+- [`<void-file-chip>`](/components/file-chip/) is one file: uploading, failed, or ready to download. React: `FileChip`, HEEx: `<.file_chip>`.
+
+`<void-file-upload>` takes `max-files` too: with `multiple`, the files beyond it are refused with reason `count`. A locale of your own that overrides `fileUpload.rejectCount` now gets `limit` as well as `name`.
+
 ## Table sorting, filtering and selection (0.12)
 
 Nothing breaks. `void-table` gains `data-sort` on header cells, `sort`, `sort-direction`, `filter`, `filter-columns`, `selectable`, `value`, `manual`, `total-rows`, `all-selected` and `keys` on the host, the parts `<void-table-filter>`, `<void-table-empty>`, `<void-table-selection>` and `<void-table-select-all>`, and the events `void-sort`, `void-filter` and `void-change`. A table that uses none of them behaves, and costs, as before. Two things to know if you already did this by hand: a table with a `name` and `selectable` is now a form control (one entry per selected row), and `[hidden]` on a `<tr>` is respected in a stacked table. A table without `selectable` submits nothing and ignores `required`, though it is listed in `form.elements`. Select-all by keyboard is the `selectAll` key action, which has no default key: write `keys='{"selectAll":["Control+a","Meta+a"]}'` to turn it on. See [Table](/components/table/).

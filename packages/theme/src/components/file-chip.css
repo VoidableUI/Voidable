@@ -1,0 +1,282 @@
+/* One file: a thumbnail or type icon, the name over the size, and the
+   buttons. The name of a ready chip with an href is a link stretched over the
+   chip, so the whole of it downloads the file; the remove button lies above. */
+/* @tokens void-file-chip
+   --void-file-chip-surface   Fill of the chip.
+   --void-file-chip-border    Edge colour.
+   --void-file-chip-radius    Corner radius.
+   --void-file-chip-width     Setting: most the chip is wide (17rem by default); a longer name is shortened before its extension. */
+
+void-file-chip {
+  --_void-file-chip-radius: var(--void-file-chip-radius, var(--void-control-radius));
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--void-space-2);
+  box-sizing: border-box;
+  max-inline-size: min(100%, var(--void-file-chip-width, 17rem));
+  min-block-size: calc(var(--void-control-height-lg) + var(--void-space-2));
+  padding: var(--void-space-1h);
+  padding-inline-end: var(--void-space-3);
+  border: var(--void-container-border-width) solid var(--void-file-chip-border, var(--void-container-border));
+  border-radius: var(--_void-file-chip-radius);
+  background: var(--void-file-chip-surface, var(--void-container-surface));
+  color: var(--void-color-text);
+  font-family: var(--void-font-sans);
+  vertical-align: top;
+}
+
+void-file-chip[removable] {
+  padding-inline-end: var(--void-space-1h);
+}
+
+/* ── Thumbnail or icon ── */
+.void-file-chip-media {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: var(--void-control-height);
+  block-size: var(--void-control-height);
+  overflow: hidden;
+  border-radius: calc(var(--_void-file-chip-radius) * 0.75);
+  background: var(--void-color-bg-hover);
+  color: var(--void-color-text-secondary);
+}
+
+.void-file-chip-media img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.void-file-chip-media[data-kind]::before {
+  content: "";
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 1.75H4.25a1 1 0 0 0-1 1v10.5a1 1 0 0 0 1 1h7.5a1 1 0 0 0 1-1V5.5z'/%3E%3Cpath d='M9 1.75V5.5h3.75'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.void-file-chip-media[data-kind="text"]::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 1.75H4.25a1 1 0 0 0-1 1v10.5a1 1 0 0 0 1 1h7.5a1 1 0 0 0 1-1V5.5z'/%3E%3Cpath d='M9 1.75V5.5h3.75'/%3E%3Cpath d='M5.75 8.5h4.5M5.75 11h3'/%3E%3C/svg%3E"); }
+.void-file-chip-media[data-kind="pdf"]::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 1.75H4.25a1 1 0 0 0-1 1v10.5a1 1 0 0 0 1 1h7.5a1 1 0 0 0 1-1V5.5z'/%3E%3Cpath d='M9 1.75V5.5h3.75'/%3E%3Cpath d='M5.75 11.75c1.5-.6 2.5-2.5 2.5-4.25 0 1.75 1 2.75 2.25 3-1.5-.1-3.3.3-4.75 1.25z' stroke-width='1.1'/%3E%3C/svg%3E"); }
+.void-file-chip-media[data-kind="archive"]::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 1.75H4.25a1 1 0 0 0-1 1v10.5a1 1 0 0 0 1 1h7.5a1 1 0 0 0 1-1V5.5z'/%3E%3Cpath d='M9 1.75V5.5h3.75'/%3E%3Cpath d='M6.25 2v1M6.25 5v1M6.25 8v1'/%3E%3Crect x='5.25' y='10.5' width='2' height='1.75' rx='.4' stroke-width='1.1'/%3E%3C/svg%3E"); }
+.void-file-chip-media[data-kind="image"]::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='1.75' y='2.75' width='12.5' height='10.5' rx='1.25'/%3E%3Ccircle cx='5.25' cy='6.25' r='1'/%3E%3Cpath d='M2 11.5l3.5-3 2.5 2 3-3 3 2.75'/%3E%3C/svg%3E"); }
+.void-file-chip-media[data-kind="audio"]::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.75 12V3.25l7-1.25v8.5'/%3E%3Ccircle cx='4' cy='12' r='1.75'/%3E%3Ccircle cx='11' cy='10.5' r='1.75'/%3E%3C/svg%3E"); }
+.void-file-chip-media[data-kind="video"]::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='1.75' y='3.25' width='12.5' height='9.5' rx='1.25'/%3E%3Cpath d='M6.75 6v4l3.25-2z'/%3E%3C/svg%3E"); }
+
+/* ── Name and size ── */
+.void-file-chip-text {
+  flex: 1 1 auto;
+  display: grid;
+  min-inline-size: 0;
+  line-height: var(--void-leading-normal);
+}
+
+.void-file-chip-name {
+  display: flex;
+  min-inline-size: 0;
+  font-size: var(--void-text-sm);
+  color: var(--void-color-text);
+  text-decoration-line: none;
+  white-space: pre;
+}
+
+.void-file-chip-stem {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.void-file-chip-extension {
+  flex: none;
+}
+
+.void-file-chip-detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--void-text-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--void-color-text-secondary);
+}
+
+/* ── Download ── */
+a.void-file-chip-name::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--_void-file-chip-radius);
+}
+
+void-file-chip:has(> .void-file-chip-text > a.void-file-chip-name:hover) {
+  background: var(--void-color-bg-hover);
+}
+
+a.void-file-chip-name:hover .void-file-chip-stem,
+a.void-file-chip-name:hover .void-file-chip-extension {
+  text-decoration-line: underline;
+}
+
+a.void-file-chip-name:focus-visible {
+  outline: none;
+}
+
+void-file-chip:has(> .void-file-chip-text > a.void-file-chip-name:focus-visible) {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: var(--void-focus-ring-offset);
+}
+
+/* An arrow at the end says that pressing the chip downloads it. */
+.void-file-chip-text:has(> a.void-file-chip-name) {
+  padding-inline-end: calc(1rem + var(--void-space-2));
+  background: none;
+}
+
+.void-file-chip-text:has(> a.void-file-chip-name)::after {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(50% - 0.5rem);
+  inset-inline-end: var(--void-space-3);
+  inline-size: 1rem;
+  block-size: 1rem;
+  background: var(--void-color-text-secondary);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2.5v7.5M5 7.25l3 3 3-3M3 13h10'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+}
+
+void-file-chip[removable] .void-file-chip-text:has(> a.void-file-chip-name)::after {
+  inset-inline-end: calc(var(--void-control-height-sm) + var(--void-space-2));
+}
+
+/* ── Buttons ── */
+.void-file-chip-remove,
+.void-file-chip-retry {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--void-control-height-sm);
+  block-size: var(--void-control-height-sm);
+  border: none;
+  border-radius: var(--void-control-radius);
+  background: transparent;
+  color: var(--void-color-text-secondary);
+  font-family: inherit;
+  font-size: var(--void-text-xs);
+  cursor: pointer;
+  transition: background-color var(--void-duration-fast) var(--void-ease-in-out),
+              color var(--void-duration-fast) var(--void-ease-in-out);
+}
+
+.void-file-chip-retry {
+  padding: 0 var(--void-space-2);
+  color: var(--void-color-text);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.void-file-chip-remove:hover,
+.void-file-chip-retry:hover {
+  background: var(--void-color-bg-hover);
+  color: var(--void-color-text);
+}
+
+.void-file-chip-remove:focus-visible,
+.void-file-chip-retry:focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: calc(var(--void-focus-ring-width) * -1);
+}
+
+.void-file-chip-remove::before {
+  content: "";
+  inline-size: 1rem;
+  block-size: 1rem;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 4.5l7 7M11.5 4.5l-7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* ── Uploading and failed ── */
+.void-file-chip-progress {
+  position: absolute;
+  inset-inline: var(--_void-file-chip-radius);
+  inset-block-end: 0;
+  block-size: 2px;
+  overflow: hidden;
+  border-radius: var(--void-radius-full);
+  background: var(--void-color-bg-hover);
+}
+
+.void-file-chip-progress::before {
+  content: "";
+  display: block;
+  inline-size: var(--_void-file-chip-progress, 40%);
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--void-color-accent);
+  transition: inline-size var(--void-duration-normal) var(--void-ease-in-out);
+}
+
+.void-file-chip-progress:not([aria-valuenow])::before {
+  animation: void-file-chip-uploading 1.5s ease-in-out infinite;
+}
+
+void-file-chip:dir(rtl) { --_void-dir: -1; }
+
+@keyframes void-file-chip-uploading {
+  0% { transform: translateX(calc(var(--_void-dir, 1) * -100%)); }
+  100% { transform: translateX(calc(var(--_void-dir, 1) * 350%)); }
+}
+
+/* Reduced motion: a still, dimmed full bar, which never reads as 40%. */
+@media (prefers-reduced-motion: reduce) {
+  .void-file-chip-progress:not([aria-valuenow])::before {
+    animation: none;
+    inline-size: 100%;
+    opacity: 0.5;
+  }
+}
+
+void-file-chip[error]:not([error=""]) {
+  border-color: var(--void-color-error);
+}
+
+.void-file-chip-error {
+  color: var(--void-color-error);
+}
+
+/* The end of an upload, announced by a chip in a tray. */
+.void-file-chip-status {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Forced colours repaint a background in the page colour: the icons and the
+   bar are backgrounds, so they name a system colour. */
+@media (forced-colors: active) {
+  .void-file-chip-media[data-kind]::before { background: CanvasText; }
+  .void-file-chip-text:has(> a.void-file-chip-name)::after { background: LinkText; }
+  .void-file-chip-remove::before { background: ButtonText; }
+  .void-file-chip-progress::before { background: Highlight; }
+  void-file-chip { border-color: CanvasText; }
+}
+
+/* Touch targets: the buttons' hit areas grow to --void-hit-target (44px)
+   under a coarse pointer, the drawn buttons do not. The link already covers
+   the chip. */
+@media (any-pointer: coarse) {
+  .void-file-chip-remove::after,
+  .void-file-chip-retry::after {
+    content: ""; position: absolute; inset: 50% auto auto 50%; translate: -50% -50%;
+    min-inline-size: var(--void-hit-target);
+    min-block-size: var(--void-hit-target);
+  }
+  /* Side by side, each keeps to its half of the gap. */
+  .void-file-chip-retry:has(+ .void-file-chip-remove)::after { inset: 50% 0 auto auto; translate: 0 -50%; }
+  .void-file-chip-retry + .void-file-chip-remove::after { inset: 50% auto auto 0; translate: 0 -50%; }
+}

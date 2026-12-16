@@ -1,0 +1,172 @@
+// @vitest-environment happy-dom
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
+import '../../src/components/attachment-tray.js';
+import '../../src/components/file-chip.js';
+import '../../src/components/file-upload.js';
+import { VoidElement } from '../../src/base.js';
+import { VoidDropzone } from '../../src/components/dropzone.js';
+import type { VoidAttachmentTray } from '../../src/components/attachment-tray.js';
+import type { VoidFileChip } from '../../src/components/file-chip.js';
+import type { VoidFileUpload } from '../../src/components/file-upload.js';
+
+async function mount<T extends VoidElement>(markup: string): Promise<T> {
+  document.body.innerHTML = markup;
+  for (const el of Array.from(document.querySelectorAll<VoidElement>('*'))) await el.updateComplete;
+  return document.body.firstElementChild as T;
+}
+
+const file = (name: string, type = 'image/png', size = 1): File => new File([new Uint8Array(size)], name, { type });
+
+/** An event that carries files, as a drop or a paste does (happy-dom's DataTransfer takes no files). */
+function carrying(type: string, files: File[], extra: object = {}): Event {
+  const e = new Event(type, { bubbles: true, cancelable: true });
+  const data = { files, types: files.length ? ['Files'] : ['text/plain'], items: [], dropEffect: 'none', ...extra };
+  Object.defineProperty(e, type === 'paste' ? 'clipboardData' : 'dataTransfer', { value: data });
+  return e;
+}
+
+afterEach(() => {
+  document.body.innerHTML = '';
+});
+
+describe('VoidDropzone', () => {
+  it('extends VoidElement, renders nothing and leaves its content where it is', async () => {
+    const zone = await mount<VoidDropzone>('<void-dropzone><p>One</p><void-dropzone-trigger><button>Attach</button></void-dropzone-trigger></void-dropzone>');
+    expect(VoidDropzone.prototype).toBeInstanceOf(VoidElement);
+    expect(zone.innerHTML).toBe('<p>One</p><void-dropzone-trigger><button>Attach</button></void-dropzone-trigger>');
+  });
+
+  it('refuses a dropped folder as a type', async () => {
+    const zone = await mount<VoidDropzone>('<void-dropzone multiple></void-dropzone>');
+    const seen: unknown[] = [];
+    zone.addEventListener('void-files', (e) => seen.push((e as CustomEvent).detail.files.map((f: File) => f.name)));
+    zone.addEventListener('void-reject', (e) => seen.push((e as CustomEvent).detail.rejected.map((r: { file: File; reason: string }) => [r.file.name, r.reason])));
+    zone.dispatchEvent(
+      carrying('drop', [file('holiday', ''), file('a.png')], { items: [{ kind: 'file', webkitGetAsEntry: () => ({ isDirectory: true, name: 'holiday' }) }] }),
+    );
+    expect(seen).toEqual([[['holiday', 'type']], ['a.png']]);
+  });
+
+  it('leaves an event something inside has taken', async () => {
+    const zone = await mount<VoidDropzone>('<void-dropzone paste><p>In</p></void-dropzone>');
+    const spy = vi.fn();
+    zone.addEventListener('void-files', spy);
+    zone.querySelector('p')!.addEventListener('drop', (e) => e.preventDefault());
+    zone.querySelector('p')!.addEventListener('paste', (e) => e.preventDefault());
+    zone.querySelector('p')!.dispatchEvent(carrying('drop', [file('a.png')]));
+    zone.querySelector('p')!.dispatchEvent(carrying('paste', [file('a.png')]));
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('keeps a button the author disabled disabled after the zone is enabled again', async () => {
+    const zone = await mount<VoidDropzone>('<void-dropzone disabled><void-dropzone-trigger><button disabled>A</button></void-dropzone-trigger><void-dropzone-trigger><button id="b">B</button></void-dropzone-trigger></void-dropzone>');
+    expect(document.getElementById('b')!.hasAttribute('disabled')).toBe(true);
+    zone.disabled = false;
+    await zone.updateComplete;
+    expect(document.getElementById('b')!.hasAttribute('disabled')).toBe(false);
+    expect(zone.querySelector('button')!.hasAttribute('disabled')).toBe(true);
+  });
+});
+
+describe('VoidFileUpload max-files', () => {
+  it('counts the files it already holds and says the limit', async () => {
+    const el = await mount<VoidFileUpload>('<void-file-upload multiple max-files="2"></void-file-upload>');
+    const rejected: string[] = [];
+    el.addEventListener('void-reject', (e) => rejected.push(...(e as CustomEvent).detail.rejected.map((r: { file: File; reason: string }) => `${r.file.name}:${r.reason}`)));
+    const add = (el as unknown as { _addFiles(f: File[]): void })._addFiles.bind(el);
+    add([file('a.png')]);
+    add([file('b.png'), file('c.png')]);
+    expect(rejected).toEqual(['c.png:count']);
+    expect(el.error).toBe('c.png was not added: at most 2 files can be chosen.');
+  });
+});
+
+describe('VoidFileChip', () => {
+  it('is a group named after the file, and an item in a tray', async () => {
+    const chip = await mount<VoidFileChip>('<void-file-chip name="a.txt"></void-file-chip>');
+    expect([chip.getAttribute('role'), chip.getAttribute('aria-label')]).toEqual(['group', 'a.txt']);
+    const tray = await mount<VoidAttachmentTray>('<void-attachment-tray><void-file-chip name="a.txt"></void-file-chip></void-attachment-tray>');
+    expect([tray.getAttribute('role'), tray.getAttribute('aria-label')]).toEqual(['list', 'Attachments']);
+    expect([tray.firstElementChild!.getAttribute('role'), tray.firstElementChild!.getAttribute('aria-label')]).toEqual(['listitem', null]);
+  });
+
+  it('reads progress="" as unknown, and no attribute as no upload', async () => {
+    const chip = await mount<VoidFileChip>('<void-file-chip name="a.txt" bytes="10" progress=""></void-file-chip>');
+    expect(chip.progress).toBe('');
+    expect(chip.querySelector('[role="progressbar"]')!.hasAttribute('aria-valuenow')).toBe(false);
+    chip.progress = 150;
+    await chip.updateComplete;
+    expect(chip.getAttribute('progress')).toBe('150');
+    expect(chip.querySelector('[role="progressbar"]')!.getAttribute('aria-valuenow')).toBe('100');
+    chip.progress = null;
+    await chip.updateComplete;
+    expect(chip.hasAttribute('progress')).toBe(false);
+    expect(chip.querySelector('[role="progressbar"]')).toBeNull();
+  });
+
+  it('links only while ready, and hides Retry on request', async () => {
+    const chip = await mount<VoidFileChip>('<void-file-chip name="a.txt" href="/a" progress="5"></void-file-chip>');
+    expect(chip.querySelector('a')).toBeNull();
+    chip.progress = null;
+    await chip.updateComplete;
+    expect(chip.querySelector('a')!.getAttribute('href')).toBe('/a');
+    chip.error = 'No';
+    await chip.updateComplete;
+    expect(chip.querySelector('a')).toBeNull();
+    expect(chip.querySelector('.void-file-chip-retry')!.textContent).toBe('Retry');
+    chip.hideRetry = true;
+    await chip.updateComplete;
+    expect(chip.querySelector('.void-file-chip-retry')).toBeNull();
+  });
+
+  describe('expires', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ now: new Date('2026-12-14T09:00:00Z') });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    async function expiring(expires: string): Promise<{ chip: VoidFileChip; asked: string[] }> {
+      const chip = await mount<VoidFileChip>(`<void-file-chip name="a.txt" href="/a?1" expires="${expires}"></void-file-chip>`);
+      const asked: string[] = [];
+      chip.addEventListener('void-expire', (e) => asked.push((e as CustomEvent).detail.src));
+      return { chip, asked };
+    }
+
+    it('asks 30 seconds ahead, also when that is weeks away', async () => {
+      const { asked } = await expiring('2027-03-14T10:00:00Z');
+      const wait = Date.parse('2027-03-14T10:00:00Z') - Date.now() - 30_000;
+      vi.advanceTimersByTime(wait - 1);
+      expect(asked).toEqual([]);
+      vi.advanceTimersByTime(1);
+      expect(asked).toEqual(['/a?1']);
+    });
+
+    it('asks once per link, and not again for the old time when only the link changed', async () => {
+      const { chip, asked } = await expiring('2026-12-14T08:00:00Z');
+      vi.advanceTimersByTime(1);
+      expect(asked).toEqual(['/a?1']);
+      chip.requestUpdate();
+      await chip.updateComplete;
+      chip.href = '/a?2';
+      await chip.updateComplete;
+      vi.advanceTimersByTime(60_000);
+      expect(asked).toEqual(['/a?1']);
+      chip.expires = '2026-12-14T11:00:00Z';
+      await chip.updateComplete;
+      vi.advanceTimersByTime(2 * 3_600_000);
+      expect(asked).toEqual(['/a?1', '/a?2']);
+    });
+
+    it('ignores a time it cannot read, and stops when the chip goes away', async () => {
+      const bad = await expiring('soon');
+      vi.advanceTimersByTime(1e9);
+      expect(bad.asked).toEqual([]);
+      const gone = await expiring('2027-12-14T10:00:00Z');
+      gone.chip.remove();
+      vi.advanceTimersByTime(4e10);
+      expect(gone.asked).toEqual([]);
+    });
+  });
+});

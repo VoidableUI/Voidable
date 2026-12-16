@@ -183,6 +183,16 @@ void-file-upload:not(:defined) {
   min-height: calc(var(--void-space-6) * 2 + var(--void-text-sm) * var(--void-leading-normal) + 4px); /* token-ok: total height with the 2px dashed border on each side (border-box) */
 }
 
+/* The chip's box is the same before and after (file-chip.css); its name stands
+   where the component will write it. */
+void-file-chip:not(:defined)::before {
+  content: attr(name);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--void-text-sm);
+}
+
 /* One row of boxes, 2.5rem tall at the default size. */
 void-pin-input:not(:defined) {
   display: block;

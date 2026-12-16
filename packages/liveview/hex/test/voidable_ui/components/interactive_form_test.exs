@@ -1147,6 +1147,40 @@ defmodule VoidableUI.Components.InteractiveFormTest do
     end
   end
 
+  describe "dropzone, attachment_tray and file_chip" do
+    test "render the tags with their attributes, and only those set" do
+      assigns = %{}
+
+      html =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.dropzone accept="image/*" max_files={3} multiple paste>
+          <VoidableUI.Components.attachment_tray>
+            <VoidableUI.Components.file_chip value="a" name="a.png" bytes={1200} progress={40} removable />
+            <VoidableUI.Components.file_chip value="b" name="b.png" progress="" />
+            <VoidableUI.Components.file_chip value="c" name="c.png" error="Failed" hide_retry />
+          </VoidableUI.Components.attachment_tray>
+        </VoidableUI.Components.dropzone>
+        """)
+
+      assert html =~ ~s(void-dropzone accept="image/*" max-files="3" multiple paste>)
+      assert html =~ ~s(void-file-chip value="a" name="a.png" bytes="1200" progress="40" removable>)
+      assert html =~ ~s(void-file-chip value="b" name="b.png" progress="">)
+      assert html =~ ~s(void-file-chip value="c" name="c.png" error="Failed" hide-retry>)
+    end
+
+    test "events on the tray listen for remove and retry" do
+      assigns = %{}
+
+      html =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.attachment_tray id="files" events />
+        """)
+
+      assert html =~ ~s(phx-hook="VoidEvent")
+      assert html =~ ~s(data-void-events="void-remove,void-retry")
+    end
+  end
+
   # ==========================================================================
   # 12. Switch
   # ==========================================================================

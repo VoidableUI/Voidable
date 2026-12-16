@@ -83,6 +83,9 @@ export {
   Diff,
   Reaction,
   EmojiPicker,
+  Dropzone,
+  AttachmentTray,
+  FileChip,
 } from './components.js';
 
 export type {

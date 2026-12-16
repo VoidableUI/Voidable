@@ -1,0 +1,25 @@
+<void-page>
+  <void-dropzone id="zone" accept="image/*,audio/*,.pdf,.log" max-size="1000000" multiple max-files="3" paste>
+    <p id="inside">A message list.</p>
+    <void-attachment-tray id="tray">
+      <void-file-chip id="up" value="att_1" name="screenshot-of-the-settings-page-2026.png" bytes="245760" type="image/png" progress="62" removable></void-file-chip>
+      <void-file-chip id="bad" value="att_2" name="build.log" bytes="18000" type="text/plain" error="Upload failed" removable></void-file-chip>
+      <void-file-chip id="third" value="att_3" name="notes.pdf" bytes="900" type="application/pdf" removable></void-file-chip>
+    </void-attachment-tray>
+    <void-compose-input id="compose" aria-label="Message" placeholder="Write a message">
+      <void-compose-input-actions>
+        <void-dropzone-trigger><void-button id="attach" size="sm" variant="ghost" aria-label="Attach files">+</void-button></void-dropzone-trigger>
+        <void-button variant="filled" size="sm" type="submit">Send</void-button>
+      </void-compose-input-actions>
+    </void-compose-input>
+  </void-dropzone>
+
+  <void-dropzone id="single"><p>One file, no paste.</p><void-dropzone-trigger><button id="single-attach" type="button">Choose</button></void-dropzone-trigger></void-dropzone>
+
+  <void-dropzone id="outer" multiple><p id="outer-text">Outer</p><void-dropzone id="inner" multiple><p id="inner-text">Inner</p></void-dropzone></void-dropzone>
+
+  <void-attachment-tray id="empty"></void-attachment-tray>
+
+  <p><void-file-chip id="sent" name="diagram.svg" bytes="18342" type="image/svg+xml" thumbnail="/files/image.png?w=20&h=20" href="/files/diagram.svg"></void-file-chip></p>
+  <p><void-file-chip id="thumb" name="shot.png" bytes="1400000" type="image/png" thumbnail="/files/image.png?w=64&h=40"></void-file-chip></p>
+</void-page>

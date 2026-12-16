@@ -636,6 +636,7 @@ function writeParts(byTag, get) {
       ...(part.required ? { required: true } : {}),
       ...(part.max ? { max: part.max } : {}),
       ...(part.control ? { control: true } : {}),
+      ...(part.anywhere ? { anywhere: true } : {}),
       ...(part.children ? { children: part.children } : {}),
       ...(part.ordered ? { ordered: true } : {}),
       ...(part.transparent ? { transparent: part.transparent } : {}),

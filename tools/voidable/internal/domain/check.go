@@ -101,6 +101,30 @@ func (c *Checker) Check(ctx context.Context, file string, src []byte, lang Lang)
 	return out, nil
 }
 
+// ownedFurtherOut reports whether a part that may sit anywhere in its owner
+// (an attach button in the composer of a dropzone) has that owner above its
+// parent. A framework component above it may render the owner unseen.
+func (c *Checker) ownedFurtherOut(t Tag, allowed []string) bool {
+	for _, owner := range allowed {
+		el, ok := c.lib.cat.Element(owner)
+		if !ok {
+			continue
+		}
+		if part, _ := el.Parts.Part(t.Name); part == nil || !part.Anywhere {
+			continue
+		}
+		if t.InComponent {
+			return true
+		}
+		for _, a := range t.Ancestors {
+			if a.Name == owner {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // CheckTag validates one scanned tag.
 func (c *Checker) CheckTag(file string, t Tag) []Finding {
 	cat := c.lib.cat
@@ -123,7 +147,7 @@ func (c *Checker) CheckTag(file string, t Tag) []Finding {
 	if t.SelfClosing && t.Lang.SelfClosingIgnored() {
 		out = append(out, f(t.Line, t.Col, RuleSelfClosing, "", "", "<%s /> is not self-closing in HTML: the parser ignores the slash and following content becomes its children; write <%s></%s>", t.Name, t.Name, t.Name))
 	}
-	if allowed, ok := c.lib.sup.Parents[el.Tag]; ok && t.Parent != "" && !contains(allowed, t.Parent) {
+	if allowed, ok := c.lib.sup.Parents[el.Tag]; ok && t.Parent != "" && !contains(allowed, t.Parent) && !c.ownedFurtherOut(t, allowed) {
 		out = append(out, f(t.Line, t.Col, RuleInvalidParent, "", "", "<%s> is not valid inside <%s>; it belongs in %s", el.Tag, t.Parent, joinTags(allowed)))
 	}
 	for _, a := range t.Attrs {

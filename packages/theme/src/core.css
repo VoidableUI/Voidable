@@ -47,6 +47,9 @@
 @import './components/combobox.css' layer(components.void.components);
 @import './components/slider.css' layer(components.void.components);
 @import './components/file-upload.css' layer(components.void.components);
+@import './components/dropzone.css' layer(components.void.components);
+@import './components/attachment-tray.css' layer(components.void.components);
+@import './components/file-chip.css' layer(components.void.components);
 @import './components/nav-bar.css' layer(components.void.components);
 @import './components/hamburger.css' layer(components.void.components);
 @import './components/compose-input.css' layer(components.void.components);

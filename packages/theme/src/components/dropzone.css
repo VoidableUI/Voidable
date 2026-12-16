@@ -1,0 +1,30 @@
+/* A dropzone wraps content and draws nothing of its own until files are
+   dragged over it: then a dashed edge and a tint lie over the content. */
+/* @tokens void-dropzone
+   --void-dropzone-radius  Corner radius of the mark drawn over the zone while files are dragged over it. */
+
+void-dropzone {
+  position: relative;
+  display: block;
+  min-inline-size: 0;
+}
+
+void-dropzone-trigger {
+  display: contents;
+}
+
+void-dropzone[dragging]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 2px dashed var(--void-color-accent);
+  border-radius: var(--void-dropzone-radius, var(--void-container-radius));
+  background: color-mix(in srgb, var(--void-color-accent) 8%, transparent);
+  pointer-events: none;
+}
+
+/* Straight above a composer, the files being attached stand a step clear of it. */
+void-dropzone > void-attachment-tray:has(+ *) {
+  margin-block-end: var(--void-space-2);
+}

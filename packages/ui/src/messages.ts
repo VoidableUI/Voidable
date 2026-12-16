@@ -82,7 +82,22 @@ export interface MessageParameters {
   'fileUpload.rejectType': { name: string };
   /** `limit` is the size limit written as a number of bytes in the element's locale. */
   'fileUpload.rejectSize': { name: string; limit: string };
-  'fileUpload.rejectCount': { name: string };
+  /** `limit` is how many files the control takes. */
+  'fileUpload.rejectCount': { name: string; limit: number };
+  /** The name of the list of files being attached. */
+  'attachmentTray.label': undefined;
+  /** The name of the link of a chip with an `href`. */
+  'fileChip.download': { name: string };
+  /** Under the file name while an upload of unknown length runs. */
+  'fileChip.uploading': undefined;
+  /** The name of a chip's progress bar. */
+  'fileChip.uploadingFile': { name: string };
+  /** The button of a failed chip, and its name. */
+  'fileChip.retry': undefined;
+  'fileChip.retryFile': { name: string };
+  /** The announcements of a chip in a tray at the end of its upload. */
+  'fileChip.uploaded': { name: string };
+  'fileChip.failed': { name: string; error: string };
   'hamburger.open': undefined;
   'hamburger.close': undefined;
   /** The name of an indicator with no count. */
@@ -223,7 +238,16 @@ const english: { [K in MessageKey]: Message<K> } = {
   'fileUpload.browse': 'browse',
   'fileUpload.rejectType': ({ name }) => `${name} is not an accepted file type.`,
   'fileUpload.rejectSize': ({ name, limit }) => `${name} is larger than the limit of ${limit}.`,
-  'fileUpload.rejectCount': ({ name }) => `${name} was not added: only one file can be chosen.`,
+  'fileUpload.rejectCount': ({ name, limit }, c) =>
+    limit > 1 ? `${name} was not added: at most ${c.number(limit)} files can be chosen.` : `${name} was not added: only one file can be chosen.`,
+  'attachmentTray.label': 'Attachments',
+  'fileChip.download': ({ name }) => `Download ${name}`,
+  'fileChip.uploading': 'Uploading',
+  'fileChip.uploadingFile': ({ name }) => `Uploading ${name}`,
+  'fileChip.retry': 'Retry',
+  'fileChip.retryFile': ({ name }) => `Retry ${name}`,
+  'fileChip.uploaded': ({ name }) => `${name} uploaded`,
+  'fileChip.failed': ({ name, error }) => `${name}: ${error}`,
   'hamburger.open': 'Menu',
   'hamburger.close': 'Close menu',
   'indicator.label': 'notification',

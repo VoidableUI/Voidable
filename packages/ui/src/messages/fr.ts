@@ -53,7 +53,18 @@ registerMessages('fr', {
   'fileUpload.browse': 'parcourez votre appareil',
   'fileUpload.rejectType': ({ name }) => `${name} n’est pas un type de fichier accepté.`,
   'fileUpload.rejectSize': ({ name, limit }) => `${name} dépasse la limite de ${limit}.`,
-  'fileUpload.rejectCount': ({ name }) => `${name} n’a pas été ajouté\u00a0: un seul fichier peut être choisi.`,
+  'fileUpload.rejectCount': ({ name, limit }, c) =>
+    limit > 1
+      ? `${name} n’a pas été ajouté\u00a0: ${c.number(limit)} fichiers au maximum peuvent être choisis.`
+      : `${name} n’a pas été ajouté\u00a0: un seul fichier peut être choisi.`,
+  'attachmentTray.label': 'Pièces jointes',
+  'fileChip.download': ({ name }) => `Télécharger ${name}`,
+  'fileChip.uploading': 'Envoi en cours',
+  'fileChip.uploadingFile': ({ name }) => `Envoi de ${name}`,
+  'fileChip.retry': 'Réessayer',
+  'fileChip.retryFile': ({ name }) => `Réessayer ${name}`,
+  'fileChip.uploaded': ({ name }) => `${name} envoyé`,
+  'fileChip.failed': ({ name, error }) => `${name}\u00a0: ${error}`,
   'hamburger.open': 'Menu',
   'hamburger.close': 'Fermer le menu',
   'indicator.label': 'notification',

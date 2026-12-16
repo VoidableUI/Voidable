@@ -14,6 +14,9 @@
 //                       state stored under <sid>; POST (JSON) merges into it.
 //                       This is a real server round trip, so Turbo page
 //                       refreshes and stream responses go over HTTP.
+//   /files/<name>       generated files for the attachment and media pages (scripts/files.mjs):
+//                       images of any size, a tone and a video clip, with Range support,
+//                       and ?status= / ?delay= to fail or stall.
 //   /echo               echoes the query string (GET form submissions) as JSON
 //                       in <pre id="echo">.
 import { createServer } from 'node:http';
@@ -21,6 +24,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import { sendFile } from './files.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const port = Number(process.env.VOID_TEST_PORT || 4417);
@@ -74,6 +78,8 @@ const server = createServer(async (req, res) => {
       if (!file.startsWith(join(root, '.build')) || !existsSync(file) || statSync(file).isDirectory()) return send(res, 404, 'not found', 'text/plain');
       return send(res, 200, readFileSync(file), types[extname(file)] || 'application/octet-stream');
     }
+
+    if (path.startsWith('/files/')) return await sendFile(req, res, path.slice('/files/'.length), url.searchParams);
 
     if (path === '/echo') {
       const entries = [...url.searchParams.entries()];

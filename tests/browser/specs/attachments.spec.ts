@@ -1,0 +1,266 @@
+// Dropzone, attachment tray and file chip.
+import { test, expect, load, settle, type Page } from '../helpers/test';
+
+type Spec = { name: string; type: string; size?: number };
+
+/** Records the zone events of every dropzone on the page, with the files as data. */
+async function record(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const log: unknown[] = ((window as any).__log = []);
+    for (const name of ['void-files', 'void-reject', 'void-remove', 'void-retry', 'void-expire']) {
+      document.addEventListener(
+        name,
+        (e) => {
+          const d = (e as CustomEvent).detail;
+          log.push({
+            on: (e.target as Element).id,
+            type: name,
+            ...d,
+            ...(d.files ? { files: d.files.map((f: File) => f.name) } : {}),
+            ...(d.rejected ? { rejected: d.rejected.map((r: any) => `${r.file.name}:${r.reason}`) } : {}),
+          });
+        },
+        true,
+      );
+    }
+  });
+}
+
+const log = (page: Page): Promise<any[]> => page.evaluate(() => (window as any).__log);
+
+/** Fires a drag or paste event carrying files (and strings) on `selector`; returns whether the page took it. */
+async function fire(page: Page, selector: string, type: string, files: Spec[], strings: Record<string, string> = {}): Promise<boolean> {
+  return page.evaluate(
+    ([selector, type, files, strings]) => {
+      const data = new DataTransfer();
+      for (const f of files) data.items.add(new File([new Uint8Array(f.size ?? 10)], f.name, { type: f.type }));
+      for (const [k, v] of Object.entries(strings)) data.setData(k, v);
+      const init = { bubbles: true, cancelable: true, composed: true };
+      let e: Event;
+      if (type === 'paste') {
+        e = new ClipboardEvent('paste', { ...init, clipboardData: data });
+        if (!(e as ClipboardEvent).clipboardData?.files.length) Object.defineProperty(e, 'clipboardData', { value: data });
+      } else {
+        e = new DragEvent(type, { ...init, dataTransfer: data });
+      }
+      return !document.querySelector(selector)!.dispatchEvent(e);
+    },
+    [selector, type, files, strings] as const,
+  );
+}
+
+const PNG = { name: 'image.png', type: 'image/png' };
+
+test.beforeEach(async ({ page }) => {
+  await load(page, '/attachments');
+  await record(page);
+});
+
+test('a drop hands over the accepted files and reports the refused ones with the reason', async ({ page }) => {
+  const taken = await fire(page, '#inside', 'drop', [
+    PNG,
+    { name: 'virus.exe', type: 'application/x-msdownload' },
+    { name: 'huge.png', type: 'image/png', size: 1_000_001 },
+    { name: 'Report.PDF', type: '' },
+    { name: 'voice.ogg', type: 'audio/ogg' },
+    { name: 'fourth.png', type: 'image/png' },
+  ]);
+  expect(taken).toBe(true);
+  expect(await log(page)).toEqual([
+    { on: 'zone', type: 'void-reject', rejected: ['virus.exe:type', 'huge.png:size', 'fourth.png:count'] },
+    { on: 'zone', type: 'void-files', files: ['image.png', 'Report.PDF', 'voice.ogg'], source: 'drop' },
+  ]);
+});
+
+test('without multiple one file is taken and the rest are over the count', async ({ page }) => {
+  await fire(page, '#single', 'drop', [PNG, { name: 'b.png', type: 'image/png' }]);
+  expect(await log(page)).toEqual([
+    { on: 'single', type: 'void-reject', rejected: ['b.png:count'] },
+    { on: 'single', type: 'void-files', files: ['image.png'], source: 'drop' },
+  ]);
+});
+
+test('dragging follows the drag across children and ends when it leaves', async ({ page }) => {
+  const zone = page.locator('#zone');
+  await fire(page, '#inside', 'dragenter', [PNG]);
+  expect(await fire(page, '#inside', 'dragover', [PNG])).toBe(true);
+  await expect(zone).toHaveAttribute('dragging', '');
+  // Into another child: entered before the old one is left.
+  await fire(page, '#tray', 'dragenter', [PNG]);
+  await fire(page, '#inside', 'dragleave', [PNG]);
+  await expect(zone).toHaveAttribute('dragging', '');
+  await fire(page, '#tray', 'dragleave', [PNG]);
+  await expect(zone).not.toHaveAttribute('dragging');
+});
+
+test('dragging text is not the zone\'s business', async ({ page }) => {
+  expect(await fire(page, '#inside', 'dragover', [], { 'text/plain': 'hello' })).toBe(false);
+  expect(await fire(page, '#inside', 'drop', [], { 'text/plain': 'hello' })).toBe(false);
+  await expect(page.locator('#zone')).not.toHaveAttribute('dragging');
+  expect(await log(page)).toEqual([]);
+});
+
+test('a disabled zone takes nothing, disables its button, and keeps the browser from opening the file', async ({ page }) => {
+  await page.evaluate(() => document.getElementById('zone')!.setAttribute('disabled', ''));
+  await settle(page);
+  expect(await fire(page, '#inside', 'dragover', [PNG])).toBe(true);
+  expect(await fire(page, '#inside', 'drop', [PNG])).toBe(true);
+  expect(await fire(page, '#compose textarea', 'paste', [PNG])).toBe(false);
+  expect(await log(page)).toEqual([]);
+  await expect(page.locator('#attach')).toHaveAttribute('disabled', '');
+  await page.evaluate(() => document.getElementById('zone')!.removeAttribute('disabled'));
+  await settle(page);
+  await expect(page.locator('#attach')).not.toHaveAttribute('disabled');
+});
+
+test('the inner of two nested zones takes the drop', async ({ page }) => {
+  await fire(page, '#inner-text', 'dragenter', [PNG]);
+  await fire(page, '#inner-text', 'dragover', [PNG]);
+  await expect(page.locator('#inner')).toHaveAttribute('dragging', '');
+  await expect(page.locator('#outer')).not.toHaveAttribute('dragging');
+  await fire(page, '#inner-text', 'drop', [PNG]);
+  expect((await log(page)).map((e) => e.on)).toEqual(['inner']);
+});
+
+test('a pasted screenshot arrives as a file; pasted text and cells are left to the field', async ({ page }) => {
+  const field = '#compose textarea';
+  expect(await fire(page, field, 'paste', [PNG])).toBe(true);
+  expect(await log(page)).toEqual([{ on: 'zone', type: 'void-files', files: ['image.png'], source: 'paste' }]);
+  expect(await fire(page, field, 'paste', [], { 'text/plain': 'just text' })).toBe(false);
+  expect(await fire(page, field, 'paste', [PNG], { 'text/plain': 'A1\tB1', 'text/html': '<table></table>' })).toBe(false);
+  expect(await log(page)).toHaveLength(1);
+  // Opt-in: a zone without `paste` leaves every paste alone.
+  expect(await fire(page, '#single p', 'paste', [PNG])).toBe(false);
+  expect(await log(page)).toHaveLength(1);
+});
+
+test('a real paste of a copied picture, through the system clipboard', async ({ page, context, browserName }) => {
+  test.skip(browserName !== 'chromium', 'only Chromium lets a page put a picture on the clipboard here');
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.evaluate(async () => {
+    const picture = await (await fetch('/files/image.png?w=40&h=30')).blob();
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': picture })]);
+  });
+  await page.locator('#compose textarea').focus();
+  await page.keyboard.press('ControlOrMeta+V');
+  await expect.poll(() => log(page)).toEqual([{ on: 'zone', type: 'void-files', files: ['image.png'], source: 'paste' }]);
+  await page.evaluate(() => navigator.clipboard.writeText('words'));
+  await page.keyboard.press('ControlOrMeta+V');
+  await expect(page.locator('#compose textarea')).toHaveValue('words');
+  expect(await log(page)).toHaveLength(1);
+});
+
+test('the trigger opens the file picker, from the keyboard too, with the zone\'s rules', async ({ page }) => {
+  await page.locator('#attach').focus();
+  const opened = page.waitForEvent('filechooser');
+  await page.keyboard.press('Enter');
+  const chooser = await opened;
+  expect(chooser.isMultiple()).toBe(true);
+  await chooser.setFiles([
+    { name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('a') },
+    { name: 'b.txt', mimeType: 'text/plain', buffer: Buffer.from('b') },
+  ]);
+  await expect.poll(() => log(page)).toEqual([
+    { on: 'zone', type: 'void-reject', rejected: ['b.txt:type'] },
+    { on: 'zone', type: 'void-files', files: ['a.png'], source: 'browse' },
+  ]);
+  // A native button, and one file.
+  const second = page.waitForEvent('filechooser');
+  await page.locator('#single-attach').click();
+  expect((await second).isMultiple()).toBe(false);
+});
+
+test('the tray is a list of chips, and an empty one is nothing', async ({ page }) => {
+  await expect(page.getByRole('list', { name: 'Attachments' }).getByRole('listitem')).toHaveCount(3);
+  await expect(page.locator('#empty')).not.toHaveAttribute('role');
+  await expect(page.locator('#empty')).toBeHidden();
+});
+
+test('a chip shows progress, failure and readiness, and says how an upload ended', async ({ page }) => {
+  const up = page.locator('#up');
+  const bar = up.getByRole('progressbar', { name: /^Uploading screenshot/ });
+  await expect(bar).toHaveAttribute('aria-valuenow', '62');
+  await expect(up).toContainText('62%');
+  await expect(up.getByRole('status')).toHaveText('');
+
+  await page.evaluate(() => document.getElementById('up')!.setAttribute('progress', ''));
+  await expect(bar).not.toHaveAttribute('aria-valuenow');
+  await expect(up).toContainText('Uploading');
+
+  await page.evaluate(() => document.getElementById('up')!.removeAttribute('progress'));
+  await expect(bar).toHaveCount(0);
+  await expect(up).toContainText('246 kB');
+  await expect(up.getByRole('status')).toHaveText('screenshot-of-the-settings-page-2026.png uploaded');
+
+  await page.evaluate(() => document.getElementById('up')!.setAttribute('error', 'Too large'));
+  await expect(up.getByRole('button', { name: /^Retry/ })).toBeVisible();
+  await expect(up.getByRole('status')).toHaveText('screenshot-of-the-settings-page-2026.png: Too large');
+});
+
+test('a long name keeps its extension, and the chip stays in its box', async ({ page }) => {
+  const fit = await page.locator('#up').evaluate((el) => {
+    const stem = el.querySelector('.void-file-chip-stem')!;
+    const ext = el.querySelector('.void-file-chip-extension')!.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    return { cut: stem.scrollWidth > stem.clientWidth, inside: ext.right <= box.right && ext.width > 0 };
+  });
+  expect(fit).toEqual({ cut: true, inside: true });
+});
+
+test('retry and remove report the value; focus stays on the chip, then moves to the next one', async ({ page }) => {
+  await page.evaluate(() => {
+    const tray = document.getElementById('tray')!;
+    tray.addEventListener('void-retry', (e) => {
+      const chip = e.target as HTMLElement;
+      chip.removeAttribute('error');
+      chip.setAttribute('progress', '0');
+    });
+    tray.addEventListener('void-remove', (e) => setTimeout(() => (e.target as HTMLElement).remove(), 30));
+  });
+  await page.locator('#bad').getByRole('button', { name: 'Retry build.log' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#bad').getByRole('button', { name: 'Remove build.log' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#bad')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Remove notes.pdf' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#third')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Remove screenshot/ })).toBeFocused();
+  expect((await log(page)).map((e) => [e.type, e.value])).toEqual([
+    ['void-retry', 'att_2'],
+    ['void-remove', 'att_2'],
+    ['void-remove', 'att_3'],
+  ]);
+});
+
+test('a chip with an href is one download link; an SVG gets an icon, never its picture', async ({ page }) => {
+  const link = page.locator('#sent').getByRole('link', { name: 'Download diagram.svg' });
+  await expect(link).toHaveAttribute('download', 'diagram.svg');
+  await expect(page.locator('#sent img')).toHaveCount(0);
+  await expect(page.locator('#thumb img')).toBeVisible();
+  // Pressed at the icon, far from the text: the whole chip is the link.
+  const started = page.waitForEvent('download');
+  await page.locator('#sent').click({ position: { x: 12, y: 20 } });
+  expect((await started).suggestedFilename()).toBe('diagram.svg');
+});
+
+test('a thumbnail that cannot be loaded falls back to the icon', async ({ page, allowPageErrors }) => {
+  allowPageErrors.value = true;
+  await page.evaluate(() => document.getElementById('thumb')!.setAttribute('thumbnail', '/files/missing.png'));
+  await expect(page.locator('#thumb [data-kind="image"]')).toBeVisible();
+});
+
+test('a chip asks for a fresh link once, half a minute before it expires, and takes it in place', async ({ page }) => {
+  const iso = (ms: number): string => new Date(Date.now() + ms).toISOString();
+  await page.evaluate((expires) => document.getElementById('sent')!.setAttribute('expires', expires), iso(30_800));
+  await settle(page);
+  expect(await log(page)).toEqual([]);
+  await expect.poll(() => log(page)).toEqual([{ on: 'sent', type: 'void-expire', reason: 'expires', src: '/files/diagram.svg' }]);
+  // The link first and its time second, as two writes: not asked again in between.
+  await page.evaluate(() => document.getElementById('sent')!.setAttribute('href', '/files/diagram.svg?sig=2'));
+  await settle(page);
+  await page.evaluate((expires) => document.getElementById('sent')!.setAttribute('expires', expires), iso(3_600_000));
+  await settle(page);
+  await expect(page.locator('#sent a')).toHaveAttribute('href', '/files/diagram.svg?sig=2');
+  expect(await log(page)).toHaveLength(1);
+});

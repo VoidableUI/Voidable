@@ -1,0 +1,52 @@
+---
+title: File Chip
+description: One file with its name, size and a thumbnail or type icon. Uploading, failed, or a download link. Live examples.
+---
+
+import Example from '../../../components/Example.astro';
+
+`<void-file-chip>` shows one file. The same chip stands in an [attachment tray](/components/attachment-tray/) while the file is being attached and in the message once it was sent.
+
+## A file to download
+
+With an `href` the whole chip is one link that downloads the file.
+
+export const ready = `
+<void-file-chip name="report.pdf" bytes="1843200" type="application/pdf" href="/media/CREDITS.txt"></void-file-chip>
+<void-file-chip name="diagram.svg" bytes="18342" type="image/svg+xml" href="/media/CREDITS.txt"></void-file-chip>
+<void-file-chip name="ice.jpg" bytes="57399" type="image/jpeg" thumbnail="/media/ice.jpg" href="/media/ice.jpg"></void-file-chip>`;
+
+export const readyJsx = `
+import { FileChip } from '@voidable/ui-react';
+
+<FileChip name="report.pdf" bytes={1843200} type="application/pdf" href={file.url} />`;
+
+<Example html={ready} jsx={readyJsx} />
+
+Write the size in `bytes`; the chip shows it in the units of the page's language. The icon follows the MIME `type`, or the extension of the name when there is none. An SVG always gets the icon, even with a `thumbnail`.
+
+## Uploading, failed, ready
+
+There is no state attribute. The chip is **uploading** while `progress` is set (0 to 100, or empty while the amount is unknown), **failed** while `error` holds a message, and **ready** otherwise.
+
+export const states = `
+<void-file-chip value="a" name="photo.heic" bytes="3400000" progress="40" removable></void-file-chip>
+<void-file-chip value="b" name="video.mov" bytes="48000000" progress="" removable></void-file-chip>
+<void-file-chip value="c" name="archive.zip" bytes="9000000" error="Connection lost" removable></void-file-chip>
+<void-file-chip value="d" name="setup.exe" bytes="9000000" error="Type not allowed" hide-retry removable></void-file-chip>`;
+
+<Example html={states} />
+
+`void-remove` and `void-retry` carry the chip's `value` and bubble. The chip changes nothing itself.
+
+## Links that expire
+
+If `href` is a signed link, say when it stops working in `expires`. Thirty seconds before, the chip fires `void-expire`; set a fresh `href` and `expires` and it goes on.
+
+```js
+chip.addEventListener('void-expire', async () => {
+  const { url, expires } = await freshLink(chip.value);
+  chip.href = url;
+  chip.expires = expires;
+});
+```

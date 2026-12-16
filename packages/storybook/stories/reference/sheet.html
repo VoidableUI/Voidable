@@ -465,5 +465,27 @@
           <void-reaction value="❤️" count="1" disabled>❤️</void-reaction>
         </void-reaction-bar>
       </void-section>
+
+      <void-section>
+        <void-section-head><h2>Attachments</h2></void-section-head>
+        <void-dropzone accept="image/*,.pdf" multiple paste>
+          <void-attachment-tray>
+            <void-file-chip value="1" name="screenshot-of-the-settings-page.png" bytes="245760" type="image/png" thumbnail="media/ice.jpg" progress="62" removable></void-file-chip>
+            <void-file-chip value="2" name="build.log" bytes="18000" type="text/plain" error="Upload failed" removable></void-file-chip>
+            <void-file-chip value="3" name="report.pdf" bytes="1843200" type="application/pdf" removable></void-file-chip>
+          </void-attachment-tray>
+          <void-compose-input aria-label="Message with files" placeholder="Write a message">
+            <void-compose-input-actions>
+              <void-dropzone-trigger><void-button size="sm" variant="ghost">Attach</void-button></void-dropzone-trigger>
+              <void-button size="sm" variant="filled" type="submit">Send</void-button>
+            </void-compose-input-actions>
+          </void-compose-input>
+        </void-dropzone>
+        <void-actions>
+          <void-file-chip name="diagram.svg" bytes="18342" type="image/svg+xml" href="media/CREDITS.txt"></void-file-chip>
+          <void-file-chip name="interview.mp3" bytes="8200000" type="audio/mpeg" href="media/CREDITS.txt"></void-file-chip>
+          <void-file-chip name="backup.zip" bytes="48000000" type="application/zip"></void-file-chip>
+        </void-actions>
+      </void-section>
   </void-page>
 </main>

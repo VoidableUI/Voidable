@@ -7,11 +7,9 @@ import { actionFor, uid } from '../keyboard.js';
 import { keysConverter, type KeyOverrides } from '../keys.js';
 import { activateKeys } from '../keymaps/activation.js';
 import { localeOf, msg } from '../messages.js';
+import { sortFiles, type FileRejectReason } from '../files.js';
 
 useProjection();
-
-/** Why a file was not taken: `type` (not matched by `accept`), `size` (over `max-size`) or `count` (more files than the zone takes). */
-export type FileRejectReason = 'type' | 'size' | 'count';
 
 /**
  * Drag-and-drop file picker for document uploads, image attachment flows, and import wizards.
@@ -39,6 +37,11 @@ export class VoidFileUpload extends InternalsFormControl(VoidElement) {
   @property({ type: Boolean, reflect: true }) disabled = false;
   /** Largest allowed file in bytes. 0 (the default) means no limit. Larger files are rejected with reason `size`. */
   @property({ type: Number, attribute: 'max-size' }) maxSize = 0;
+  /**
+   * Most files the zone holds, with `multiple`. 0 (the default) means no limit. The ones beyond it, counting those
+   * already chosen, are rejected with reason `count`.
+   */
+  @property({ type: Number, attribute: 'max-files' }) maxFiles = 0;
   /**
    * Error message shown under the zone; while it is set the drop zone is `aria-invalid` and described by
    * it. Set it for a server-side upload failure. The zone also sets it itself when it rejects a file
@@ -169,23 +172,9 @@ export class VoidFileUpload extends InternalsFormControl(VoidElement) {
   };
 
   private _addFiles(incoming: File[]): void {
-    const rejected: { file: File; reason: FileRejectReason }[] = [];
-    let valid: File[] = [];
-    const accepted = this.accept.split(',').map(s => s.trim()).filter(Boolean);
-    for (const file of incoming) {
-      if (accepted.length > 0 && !accepted.some(type => {
-        if (type.startsWith('.')) return file.name.toLowerCase().endsWith(type.toLowerCase());
-        if (type.endsWith('/*')) return file.type.startsWith(type.slice(0, -1));
-        return file.type === type;
-      })) rejected.push({ file, reason: 'type' });
-      else if (this.maxSize > 0 && file.size > this.maxSize) rejected.push({ file, reason: 'size' });
-      else valid.push(file);
-    }
-    // Without `multiple` the zone takes one file: the first acceptable one, the rest are over the count.
-    if (!this.multiple && valid.length > 1) {
-      for (const file of valid.slice(1)) rejected.push({ file, reason: 'count' });
-      valid = valid.slice(0, 1);
-    }
+    // Without `multiple` the zone takes one file, which replaces the old one: the first acceptable, the rest are over the count.
+    const room = !this.multiple ? 1 : this.maxFiles > 0 ? Math.max(0, this.maxFiles - this._files.length) : Infinity;
+    const { accepted: valid, rejected } = sortFiles(incoming, { accept: this.accept, maxSize: this.maxSize, room });
 
     if (rejected.length > 0) {
       this.error = rejected.map(r => this._message(r.file, r.reason)).join(' ');
@@ -216,7 +205,7 @@ export class VoidFileUpload extends InternalsFormControl(VoidElement) {
       }
       return msg(this, 'fileUpload.rejectSize', { name: file.name, limit });
     }
-    return msg(this, 'fileUpload.rejectCount', { name: file.name });
+    return msg(this, 'fileUpload.rejectCount', { name: file.name, limit: this.multiple ? this.maxFiles : 1 });
   }
 
   /** "Drop files here or browse": the language's sentence with the word `browse` drawn as the link. */

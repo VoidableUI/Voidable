@@ -1,0 +1,13 @@
+/* The files being attached, in rows that wrap. Empty, it takes no space. */
+
+void-attachment-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--void-space-2);
+  min-inline-size: 0;
+  font-family: var(--void-font-sans);
+}
+
+void-attachment-tray:not(:has(void-file-chip)) {
+  display: none;
+}
