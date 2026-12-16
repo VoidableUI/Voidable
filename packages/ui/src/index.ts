@@ -56,6 +56,7 @@ export { VoidAttachmentTray } from './components/attachment-tray.js';
 export { VoidFileChip } from './components/file-chip.js';
 export type { FileRejectReason } from './files.js';
 export { VoidImage } from './components/image.js';
+export { VoidLightbox } from './components/lightbox.js';
 export { VoidPlayer } from './components/player.js';
 export type { ExpireReason } from './expiry.js';
 export { VoidNavBar } from './components/nav-bar.js';

@@ -137,6 +137,19 @@ export const attributeHints = {
     download: 'the lightbox has a Download link already; write download-src="..." when the file is saved from another address than src',
     href: 'write lightbox to open the image large; download-src="..." is the address of the Download link in it',
   },
+  'void-lightbox': {
+    src: 'put what is shown in <void-lightbox-content> (an <iframe src="...">, or the application\'s own viewer); download-src="..." is the address of the Download link',
+    href: 'put what is shown in <void-lightbox-content>; download-src="..." is the address of the Download link of the lightbox',
+    download: 'write download-src="..."; without it the lightbox has no Download link',
+    group: 'write lightbox-group="name", the same on each element of the gallery (images too)',
+    gallery: 'write lightbox-group="name", the same on each element of the gallery (images too)',
+    lightbox: 'remove it: a <void-lightbox> always opens its lightbox',
+    title: 'write <void-lightbox-header>...</void-lightbox-header>, or label="..." for a name without a header',
+    name: 'write label="..." (or a <void-lightbox-header>): it names the lightbox',
+    header: 'write <void-lightbox-header>...</void-lightbox-header>: the lightbox shows it above the content',
+    caption: 'write <void-lightbox-caption>...</void-lightbox-caption>: the lightbox shows it below the content',
+    active: 'set open to open the lightbox; the active attribute on <void-lightbox-content> is written by the component while it is shown',
+  },
   'void-player': {
     src: 'put src on the native <audio> or <video> inside: <void-player><audio controls src="..."></audio></void-player>',
     controls: 'put controls on the native <audio> or <video> inside',
@@ -843,6 +856,43 @@ export const parts = {
       },
     ],
   },
+  'void-lightbox': {
+    children: 'parts',
+    ordered: false,
+    skeleton:
+      '<void-lightbox lightbox-group="post-42" download-src="/files/report.pdf"><void-lightbox-trigger><button type="button">report.pdf</button></void-lightbox-trigger><void-lightbox-header>Ada Lovelace, 10:42</void-lightbox-header><void-lightbox-content><iframe src="/files/report.pdf" title="report.pdf"></iframe></void-lightbox-content><void-lightbox-caption>The report for March.</void-lightbox-caption></void-lightbox>',
+    parts: [
+      {
+        tag: 'void-lightbox-trigger',
+        required: true,
+        max: 1,
+        control: true,
+        description: 'Wraps the one control that opens the lightbox (a <button>, a <void-button>); that element gets aria-haspopup="dialog", and focus returns to it when the lightbox closes.',
+      },
+      {
+        tag: 'void-lightbox-header',
+        max: 1,
+        children: 'any',
+        description: 'What the lightbox shows above the content, at the start of its bar: who sent it and when. Its text names the lightbox unless `label` does. Never shown on the page.',
+      },
+      {
+        tag: 'void-lightbox-content',
+        required: true,
+        max: 1,
+        children: 'any',
+        description: 'The large view: never shown on the page, shown in the lightbox while this element is on show. Keeps its elements alive (an iframe is not loaded again where the browser has Element.moveBefore). The arrow keys inside it are its own.',
+        attributes: [
+          { name: 'active', type: 'boolean', description: 'Set by the component while the lightbox shows the content; load it then (or on void-show).' },
+        ],
+      },
+      {
+        tag: 'void-lightbox-caption',
+        max: 1,
+        children: 'any',
+        description: 'What the lightbox shows below the content. A long one scrolls. Never shown on the page.',
+      },
+    ],
+  },
   'void-splitter': {
     children: 'parts',
     ordered: false,
@@ -1019,6 +1069,8 @@ export const accessibleName = {
   'void-drawer': { attributes: ARIA, parts: ['void-drawer-title'], hint: 'write its title as <void-drawer-title>' },
   'void-carousel-previous': { attributes: ARIA, content: true, hint: 'give it aria-label="Previous slide"' },
   'void-carousel-next': { attributes: ARIA, content: true, hint: 'give it aria-label="Next slide"' },
+  // Its name is the lightbox's: label, or the text of its header part (lightbox.ts).
+  'void-lightbox': { attributes: ['label'], parts: ['void-lightbox-header'], hint: 'say what it shows: label="report.pdf", or write a <void-lightbox-header>' },
   'void-avatar': { attributes: [...ARIA, 'alt', 'initials'], hint: 'set alt to the person\'s name (or initials)' },
 };
 

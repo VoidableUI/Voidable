@@ -107,6 +107,13 @@ export interface MessageParameters {
   'image.next': undefined;
   /** Announced when the lightbox moves to another image. */
   'image.position': { index: number; count: number };
+  /** A lightbox that shows more than pictures: its name when the element on show has none, and its buttons. */
+  'lightbox.viewer': undefined;
+  'lightbox.download': undefined;
+  'lightbox.previous': undefined;
+  'lightbox.next': undefined;
+  /** Announced when the lightbox moves to another element of a gallery that is not only pictures. */
+  'lightbox.position': { index: number; count: number };
   'hamburger.open': undefined;
   'hamburger.close': undefined;
   /** The name of an indicator with no count. */
@@ -263,6 +270,11 @@ const english: { [K in MessageKey]: Message<K> } = {
   'image.previous': 'Previous image',
   'image.next': 'Next image',
   'image.position': ({ index, count }) => `Image ${index} of ${count}`,
+  'lightbox.viewer': 'Viewer',
+  'lightbox.download': 'Download',
+  'lightbox.previous': 'Previous',
+  'lightbox.next': 'Next',
+  'lightbox.position': ({ index, count }) => `${index} of ${count}`,
   'hamburger.open': 'Menu',
   'hamburger.close': 'Close menu',
   'indicator.label': 'notification',

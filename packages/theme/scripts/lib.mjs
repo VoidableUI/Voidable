@@ -151,6 +151,11 @@ export function dependenciesOf(name, ownerOfTag) {
   const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   const deps = new Set();
   if (/from\s+'\.\.\/overlay\.js'/.test(code)) deps.add('overlay');
+  // The lightbox of an image is the one of <void-lightbox>: its viewer, an overlay, is styled there.
+  if (/from\s+'\.\.\/lightbox\.js'/.test(code)) {
+    deps.add('overlay');
+    if (name !== 'lightbox') deps.add('lightbox');
+  }
   for (const m of code.matchAll(/<(void-[a-z0-9-]+)/g)) {
     const o = ownerOfTag(m[1]);
     if (o && o !== name) deps.add(o);

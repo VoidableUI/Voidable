@@ -1517,7 +1517,8 @@ defmodule VoidableUI.Components do
   @doc """
   Renders a `<void-image>`: a frame around the `<img>` written inside it.
 
-  `lightbox` opens the image large when it is pressed; images with the same `lightbox_group` open as one gallery.
+  `lightbox` opens the image large when it is pressed; images with the same `lightbox_group` open as one gallery,
+  together with any `<.lightbox>` of that group.
   `download_src` is the address of the lightbox's Download link when it is not the image's `src`; its server must
   answer with `Content-Disposition: attachment`. With `events`, `void-expire` asks for a fresh `src`
   (`%{"reason" => "error" | "expires", "src" => ...}`), and a fresh `download_src` if that is signed too.
@@ -1558,6 +1559,53 @@ defmodule VoidableUI.Components do
       <void-image-header :if={@header != []}>{render_slot(@header)}</void-image-header>
       <void-image-caption :if={@caption != []}>{render_slot(@caption)}</void-image-caption>
     </void-image>
+    """
+  end
+
+  @doc """
+  Renders a `<void-lightbox>`: the lightbox of `<.image>` around content the application supplies (a PDF view, a
+  document), opened by the button in the `:trigger` slot.
+
+  Elements with the same `lightbox_group` (images too) open as one gallery. The `:content` slot is the large view:
+  never shown on the page, and kept alive while the lightbox shows, hides or browses past it (an iframe in it is not
+  loaded again where the browser has `Element.moveBefore`). `label` names it when there is no `:header`.
+  `download_src` adds a Download link. With `events`, `void-show` and `void-hide` tell the server when the content is
+  on show (`%{"reason" => "browse" | ...}`), to load it only then; `active` is on `<void-lightbox-content>` meanwhile.
+
+      <.lightbox lightbox_group={@message.id} label={@file.name} download_src={@file.url} events>
+        <:trigger><button type="button">{@file.name}</button></:trigger>
+        <:header>{@message.sender}</:header>
+        <:content><iframe src={@file.url} title={@file.name}></iframe></:content>
+        <:caption>{@message.text}</:caption>
+      </.lightbox>
+  """
+  attr :id, :string, default: nil
+  attr :label, :string, default: nil
+  attr :lightbox_group, :string, default: nil
+  attr :download_src, :string, default: nil
+  attr :events, :any, default: nil, doc: @events_doc
+  attr :rest, :global, include: ~w(open)
+  slot :trigger, required: true, doc: "the one button that opens the lightbox (`<void-lightbox-trigger>`)"
+  slot :header, doc: "what the lightbox shows above the content (`<void-lightbox-header>`)"
+  slot :content, required: true, doc: "the large view (`<void-lightbox-content>`), shown only in the lightbox"
+  slot :caption, doc: "what the lightbox shows below the content (`<void-lightbox-caption>`)"
+
+  def lightbox(assigns) do
+    ~H"""
+    <void-lightbox
+      id={@id || (@events && auto_id("void-lightbox", @rest))}
+      label={@label}
+      lightbox-group={@lightbox_group}
+      download-src={@download_src}
+      phx-hook={void_hook(@events)}
+      data-void-events={void_events(@events, "void-show,void-hide")}
+      {@rest}
+    >
+      <void-lightbox-trigger>{render_slot(@trigger)}</void-lightbox-trigger>
+      <void-lightbox-header :if={@header != []}>{render_slot(@header)}</void-lightbox-header>
+      <void-lightbox-content>{render_slot(@content)}</void-lightbox-content>
+      <void-lightbox-caption :if={@caption != []}>{render_slot(@caption)}</void-lightbox-caption>
+    </void-lightbox>
     """
   end
 

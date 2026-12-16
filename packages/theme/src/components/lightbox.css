@@ -1,0 +1,338 @@
+/* The lightbox: one viewer over the page for every element of a gallery,
+   <void-image> and <void-lightbox> alike, and the parts of <void-lightbox>,
+   which shows content the application supplies (a document, a PDF view)
+   the way <void-image> shows a picture. */
+/* @tokens void-lightbox
+   --void-lightbox-radius  Corner radius of the content of a <void-lightbox> in the lightbox.
+   --void-lightbox-surface  Fill of the content of a <void-lightbox> in the lightbox: solid, so the dimmed page does not show through a document.
+   --void-lightbox-scrim   Setting: how dark the page behind the lightbox is, from 0 (what the text over it needs) to 1 (nearly black), 0.7 by default. */
+
+/* The element only groups its parts: the trigger's control stands where the
+   element is written. */
+void-lightbox,
+void-lightbox-trigger {
+  display: contents;
+}
+
+/* ── Header, caption and content ──
+   The author's parts: on the page never shown; in the lightbox the content
+   is large, the header above it and the caption below. */
+void-lightbox-header,
+void-lightbox-caption,
+void-lightbox-content {
+  display: none;
+}
+
+.void-lightbox-viewer-caption > :is(void-image-caption, void-lightbox-caption):first-child {
+  display: block; /* one of each at most */
+}
+
+/* The header is a row as tall as the buttons at least: an avatar beside one
+   line or two (name above time) stands centred on them. */
+.void-lightbox-viewer-header > :is(void-image-header, void-lightbox-header):first-child {
+  display: flex;
+  align-items: center;
+  gap: var(--void-space-2);
+  min-block-size: var(--void-control-height);
+  overflow-wrap: break-word; /* breaks a word only when it fits no line, so the items keep their words */
+}
+
+void-lightbox-header > void-avatar {
+  flex: none;
+}
+
+/* Content with a height of its own (a card, a table, text) is as tall as it
+   is, centred with its caption as a picture is, and scrolls inside itself
+   when it is taller than the room. An iframe, an embed, an object or a
+   canvas written alone in it has no height of its own: it takes the whole
+   room. The content is solid: a document is read on it, not over the dimmed
+   page. */
+.void-lightbox-viewer-stage:has(> .void-lightbox-viewer-content > void-lightbox-content > :only-child:is(iframe, embed, object, canvas)) {
+  flex: 1 1 auto;
+}
+
+.void-lightbox-viewer-content:not([hidden]) {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-self: stretch;
+  min-block-size: 0;
+}
+
+.void-lightbox-viewer-content > void-lightbox-content:first-child {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-block-size: 100%;
+  align-self: center;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--void-lightbox-radius, var(--void-container-radius));
+  background: var(--void-lightbox-surface, var(--void-color-page));
+  box-shadow: var(--void-float-shadow);
+}
+
+.void-lightbox-viewer-content > void-lightbox-content:first-child:has(> :only-child:is(iframe, embed, object, canvas)) {
+  block-size: 100%;
+}
+
+void-lightbox-content > :only-child:is(iframe, embed, object, canvas) {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  border: none;
+}
+
+.void-lightbox-viewer-content > void-lightbox-content:first-child:focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: calc(var(--void-focus-ring-width) * -1);
+}
+
+/* ── Lightbox ──
+   An on-media surface (data-void-surface="media"): the page shows through its
+   scrim, and what is written on it is light in both colour schemes. */
+.void-lightbox-viewer {
+  --void-scrim-strength: var(--void-lightbox-scrim, 0.7);
+
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  background: var(--void-color-bg);
+  color: var(--void-color-text);
+  opacity: 0;
+  transition: opacity var(--void-duration-normal) var(--void-ease-out),
+              overlay var(--void-duration-normal) allow-discrete,
+              display var(--void-duration-normal) allow-discrete;
+}
+
+/* The dialog fills the window and is the backdrop itself. */
+.void-lightbox-viewer::backdrop {
+  background: none;
+}
+
+.void-lightbox-viewer[open] {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+:is(void-image, void-lightbox)[open] > .void-lightbox-viewer[open] {
+  opacity: 1;
+}
+
+@starting-style {
+  :is(void-image, void-lightbox)[open] > .void-lightbox-viewer[open] {
+    opacity: 0;
+  }
+}
+
+.void-lightbox-viewer-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--void-space-2);
+  padding: var(--void-space-3) var(--void-space-3) 0 var(--void-space-4);
+}
+
+/* One line is level with the buttons. */
+.void-lightbox-viewer-title,
+.void-lightbox-viewer-count {
+  padding-block: calc((var(--void-control-height) - 1lh) / 2);
+}
+
+.void-lightbox-viewer-header,
+.void-lightbox-viewer-title {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.void-lightbox-viewer-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.void-lightbox-viewer-count {
+  flex: none;
+  color: var(--void-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Text of any length: it takes at most its share of the window and scrolls. */
+.void-lightbox-viewer-header,
+.void-lightbox-viewer-caption {
+  box-sizing: border-box;
+  max-block-size: 30%;
+  max-block-size: 30svh;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+:is(.void-lightbox-viewer-header, .void-lightbox-viewer-caption):focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: calc(var(--void-focus-ring-width) * -1);
+}
+
+/* The picture with its caption under it, together in the middle of what the
+   bar leaves. The picture gives way to the caption. */
+.void-lightbox-viewer-body {
+  grid-row: 2;
+  grid-column: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: var(--void-space-4);
+}
+
+/* A line of its own across the window, so that selecting the text goes on
+   when the pointer leaves it sideways. */
+.void-lightbox-viewer-foot {
+  flex: none;
+}
+
+.void-lightbox-viewer-caption {
+  inline-size: fit-content;
+  max-inline-size: min(100%, var(--void-measure));
+  margin: var(--void-gap-inside) auto 0;
+  padding: var(--void-space-1) var(--void-space-2);
+}
+
+.void-lightbox-viewer-stage {
+  flex: 0 1 auto;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  min-block-size: 0;
+}
+
+/* In a gallery the picture stays clear of the buttons beside it. */
+.void-lightbox-viewer-body:has(~ .void-lightbox-viewer-next) {
+  padding-inline: calc(var(--void-control-height) + 2 * var(--void-space-3));
+}
+
+.void-lightbox-viewer-close,
+.void-lightbox-viewer-download,
+.void-lightbox-viewer-previous,
+.void-lightbox-viewer-next {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: var(--void-control-height);
+  block-size: var(--void-control-height);
+  padding: 0;
+  border: var(--void-control-border-width) solid var(--void-control-border);
+  border-radius: var(--void-control-radius);
+  background: var(--void-color-control-fill);
+  color: var(--void-color-text);
+  cursor: pointer;
+  transition: background-color var(--void-duration-fast) var(--void-ease-in-out),
+              color var(--void-duration-fast) var(--void-ease-in-out);
+}
+
+/* Every button has the dark fill of a control over media and a control
+   border, so it reads over any page behind the scrim. */
+.void-lightbox-viewer-previous,
+.void-lightbox-viewer-next {
+  grid-row: 2;
+  grid-column: 1;
+  align-self: center;
+  justify-self: start;
+  margin-inline: var(--void-space-3);
+}
+
+.void-lightbox-viewer-next { justify-self: end; }
+
+:is(.void-lightbox-viewer-close, .void-lightbox-viewer-download, .void-lightbox-viewer-previous, .void-lightbox-viewer-next):not([aria-disabled]):hover {
+  border-color: var(--void-color-text);
+}
+
+/* The end of the gallery. The button stays (and keeps the focus), quieter. */
+:is(.void-lightbox-viewer-previous, .void-lightbox-viewer-next)[aria-disabled] {
+  border-color: var(--void-color-border);
+  color: var(--void-color-text-disabled);
+  cursor: default;
+}
+
+:is(.void-lightbox-viewer-close, .void-lightbox-viewer-download, .void-lightbox-viewer-previous, .void-lightbox-viewer-next):focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: calc(var(--void-focus-ring-width) * -1);
+}
+
+:is(.void-lightbox-viewer-close, .void-lightbox-viewer-download, .void-lightbox-viewer-previous, .void-lightbox-viewer-next)::before {
+  content: "";
+  inline-size: 1rem;
+  block-size: 1rem;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 4.5l7 7M11.5 4.5l-7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.void-lightbox-viewer-download::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2.5v7.5M5 7.25l3 3 3-3M3 13h10'/%3E%3C/svg%3E"); }
+.void-lightbox-viewer-previous::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 3.5L5.5 8l4.5 4.5'/%3E%3C/svg%3E"); }
+.void-lightbox-viewer-next::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3.5L10.5 8 6 12.5'/%3E%3C/svg%3E"); }
+
+/* On a narrow window the buttons go below the picture, which gets the width. */
+@media (max-width: 40rem) {
+  .void-lightbox-viewer[open]:has(> .void-lightbox-viewer-next) {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  .void-lightbox-viewer-body:has(~ .void-lightbox-viewer-next) {
+    padding-inline: var(--void-space-4);
+  }
+
+  .void-lightbox-viewer-previous,
+  .void-lightbox-viewer-next {
+    grid-row: 3;
+    margin-block-end: var(--void-space-3);
+  }
+}
+
+/* The arrows point the way the gallery goes. */
+:is(.void-lightbox-viewer-previous, .void-lightbox-viewer-next):dir(rtl)::before {
+  transform: scaleX(-1);
+}
+
+/* Which image is shown after moving, for a screen reader. */
+.void-lightbox-viewer-status {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Nothing shows through where the surface has to be solid. */
+@media (prefers-reduced-transparency: reduce) {
+  .void-lightbox-viewer { background: var(--void-color-page); }
+}
+
+@media (forced-colors: active) {
+  .void-lightbox-viewer { background: Canvas; }
+  :is(.void-lightbox-viewer-close, .void-lightbox-viewer-previous, .void-lightbox-viewer-next)::before { background: ButtonText; }
+  .void-lightbox-viewer-download::before { background: LinkText; }
+  :is(.void-lightbox-viewer-previous, .void-lightbox-viewer-next)[aria-disabled]::before { background: GrayText; }
+}
+
+/* Touch targets: the hit areas grow to --void-hit-target (44px) under a
+   coarse pointer, the drawn buttons do not. */
+@media (any-pointer: coarse) {
+  :is(.void-lightbox-viewer-close, .void-lightbox-viewer-download, .void-lightbox-viewer-previous, .void-lightbox-viewer-next)::after {
+    content: ""; position: absolute; inset: 50% auto auto 50%; translate: -50% -50%;
+    min-inline-size: var(--void-hit-target);
+    min-block-size: var(--void-hit-target);
+  }
+}

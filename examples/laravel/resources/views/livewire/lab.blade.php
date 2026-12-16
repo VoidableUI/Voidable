@@ -127,6 +127,15 @@
             </void-image-header>
             <void-image-caption><span id="im2-text">Caption 2, {{ $ticks }}</span></void-image-caption>
         </void-image>
+        <void-lightbox id="im3" lightbox-group="lab" label="Report">
+            <void-lightbox-trigger><button type="button" id="im3-open">Report</button></void-lightbox-trigger>
+            <void-lightbox-header>
+                <span id="im3-sender">Sender 3, {{ $ticks }}</span>
+                <button id="im3-bump" type="button" wire:click="bump">Version {{ $v }}</button>
+            </void-lightbox-header>
+            <void-lightbox-content><iframe id="im3-frame" title="Report" srcdoc="<p>Page 1 of the report.</p>"></iframe></void-lightbox-content>
+            <void-lightbox-caption><span id="im3-text">Caption 3, {{ $ticks }}</span></void-lightbox-caption>
+        </void-lightbox>
     </section>
 
     <section style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap">

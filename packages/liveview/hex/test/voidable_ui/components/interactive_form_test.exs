@@ -1168,6 +1168,43 @@ defmodule VoidableUI.Components.InteractiveFormTest do
       assert html =~ ~s(void-file-chip value="c" name="c.png" error="Failed" hide-retry>)
     end
 
+    test "lightbox writes its parts and nothing the caller did not set" do
+      assigns = %{}
+
+      html =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.lightbox lightbox_group="m1" label="report.pdf" events>
+          <:trigger><button type="button">report.pdf</button></:trigger>
+          <:content><iframe src="/r.pdf" title="report.pdf"></iframe></:content>
+        </VoidableUI.Components.lightbox>
+        """)
+
+      assert html =~ ~s(lightbox-group="m1")
+      assert html =~ ~s(label="report.pdf")
+      assert html =~ ~s(data-void-events="void-show,void-hide")
+      assert html =~ ~s(<void-lightbox-trigger><button type="button">report.pdf</button></void-lightbox-trigger>)
+      assert html =~ ~s(void-lightbox-content><iframe src="/r.pdf")
+      refute html =~ "void-lightbox-header"
+      refute html =~ "void-lightbox-caption"
+      refute html =~ "download-src"
+
+      html =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.lightbox download_src="/r.pdf?save">
+          <:trigger><button type="button">r</button></:trigger>
+          <:header>Ada</:header>
+          <:content>Text</:content>
+          <:caption>Notes</:caption>
+        </VoidableUI.Components.lightbox>
+        """)
+
+      assert html =~ ~s(void-lightbox download-src="/r.pdf?save">)
+      assert html =~ ~s(<void-lightbox-header>Ada</void-lightbox-header>)
+      assert html =~ ~s(<void-lightbox-caption>Notes</void-lightbox-caption>)
+      refute html =~ "data-void-events"
+      refute html =~ ~s( id=)
+    end
+
     test "image wraps the native img" do
       assigns = %{}
 

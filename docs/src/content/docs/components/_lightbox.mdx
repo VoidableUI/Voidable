@@ -1,0 +1,115 @@
+---
+title: Lightbox
+description: The lightbox of an image around content you supply (a PDF view, a document, a table), browsed in one gallery with the images. Live examples.
+---
+
+import Example from '../../../components/Example.astro';
+
+`<void-lightbox>` is the lightbox of [`<void-image>`](/components/image/) around content you supply: a PDF view, a document your application renders, a wide table. A button opens it large over the page, which stays visible behind it, dimmed. Elements with the same `lightbox-group` open as one gallery, pictures and documents together.
+
+## A gallery of pictures and documents
+
+`<void-lightbox-trigger>` wraps the one button that opens it. `<void-lightbox-content>` is the large view: it is never shown on the page. `<void-lightbox-header>` and `<void-lightbox-caption>` are shown above and below it, as on an image.
+
+export const gallery = `
+<void-actions>
+  <void-image lightbox-group="message-7">
+    <img src="/media/city.jpg" width="1600" height="1064" alt="The city at night" style="width: 10rem">
+  </void-image>
+  <void-lightbox lightbox-group="message-7" download-src="/media/CREDITS.txt">
+    <void-lightbox-trigger><void-button>CREDITS.txt</void-button></void-lightbox-trigger>
+    <void-lightbox-header>Ada Lovelace, 10:42</void-lightbox-header>
+    <void-lightbox-content><iframe src="/media/CREDITS.txt" title="CREDITS.txt"></iframe></void-lightbox-content>
+    <void-lightbox-caption>Where the photographs come from.</void-lightbox-caption>
+  </void-lightbox>
+  <void-image lightbox-group="message-7">
+    <img src="/media/ice.jpg" width="1600" height="1200" alt="Sea ice from orbit" style="width: 10rem">
+  </void-image>
+</void-actions>`;
+
+export const galleryJsx = `
+import { Image, Lightbox, LightboxCaption, LightboxContent, LightboxHeader, LightboxTrigger } from '@voidable/ui-react';
+
+<Image lightboxGroup={message.id}>
+  <img src={photo.url} width={photo.width} height={photo.height} alt={photo.name} />
+</Image>
+<Lightbox lightboxGroup={message.id} downloadSrc={file.downloadUrl}>
+  <LightboxTrigger><button type="button">{file.name}</button></LightboxTrigger>
+  <LightboxHeader>{message.sender}</LightboxHeader>
+  <LightboxContent><PdfViewer src={file.url} /></LightboxContent>
+  <LightboxCaption>{message.text}</LightboxCaption>
+</Lightbox>`;
+
+export const galleryHeex = `
+<.image lightbox_group={@message.id}>
+  <img src={@photo.url} width={@photo.width} height={@photo.height} alt={@photo.name} />
+</.image>
+<.lightbox lightbox_group={@message.id} download_src={@file.download_url}>
+  <:trigger><button type="button">{@file.name}</button></:trigger>
+  <:header>{@message.sender}</:header>
+  <:content><iframe src={@file.url} title={@file.name}></iframe></:content>
+  <:caption>{@message.text}</:caption>
+</.lightbox>`;
+
+export const galleryErb = `
+<void-lightbox lightbox-group="<%= message.id %>" download-src="<%= file.download_url %>">
+  <void-lightbox-trigger><button type="button"><%= file.name %></button></void-lightbox-trigger>
+  <void-lightbox-header><%= message.sender %></void-lightbox-header>
+  <void-lightbox-content><iframe src="<%= file.url %>" title="<%= file.name %>"></iframe></void-lightbox-content>
+  <void-lightbox-caption><%= message.text %></void-lightbox-caption>
+</void-lightbox>`;
+
+export const galleryBlade = `
+<void-lightbox lightbox-group="{{ $message->id }}" download-src="{{ $file->download_url }}">
+  <void-lightbox-trigger><button type="button">{{ $file->name }}</button></void-lightbox-trigger>
+  <void-lightbox-header>{{ $message->sender }}</void-lightbox-header>
+  <void-lightbox-content><iframe src="{{ $file->url }}" title="{{ $file->name }}"></iframe></void-lightbox-content>
+  <void-lightbox-caption>{{ $message->text }}</void-lightbox-caption>
+</void-lightbox>`;
+
+<Example html={gallery} jsx={galleryJsx} heex={galleryHeex} erb={galleryErb} blade={galleryBlade} />
+
+One viewer shows the whole gallery, in the order of the page: one count, Previous and Next buttons, and the arrow keys. It does not matter which element it is opened from. Escape, the close button and a press beside the content close it, and focus returns to the button it was opened from. To open it from code, set `open`.
+
+Content with a height of its own (a card, a table, text) is as tall as it is, centred with the caption under it, and scrolls inside itself when it is taller than the window allows. An `<iframe>`, `<embed>`, `<object>` or `<canvas>` written alone in it has no height of its own, so it takes all the room the header and the caption leave. The content has a solid fill (`--void-lightbox-surface`, the page colour of the lightbox's dark [on-media surface](/patterns/ui-over-imagery/) by default), so the dimmed page never shows through a document, and text in it is light, as everywhere in the lightbox.
+
+## Its name
+
+The lightbox is named after the element on show, and that name is announced with its place after browsing ("2 of 3, Ada Lovelace, 10:42"): the text of `<void-lightbox-header>`, or `label` when it has no header or the header is not a good name. Without either it is called "Viewer". `label` is also shown at the top of the lightbox when there is no header.
+
+## Your content stays alive
+
+The parts stay the elements you wrote. While the lightbox shows this element they are in it; otherwise they are where you put them. They are moved with `Element.moveBefore`, which keeps the state of what is in them: an iframe is not loaded again when the lightbox opens, browses past it and closes, or when a server morph changes the page around it. Chrome, Edge and Firefox have `moveBefore`. **WebKit does not yet** (Safari, and WebKitGTK and WPE in desktop and embedded apps): there an `<iframe>` in the content loads again each time it moves into the lightbox or back, because the platform reloads an iframe whenever it is taken out of the document. A `<canvas>` or a `<div>` is not reloaded by a move: its pixels, its children and the state your code keeps on it survive in every engine. If your app runs in WebKit, render the document into a `<div>` or a `<canvas>` (a PDF renderer that draws pages into canvases does) rather than an `<iframe>`. In WebKit a custom element in the content also sees `disconnectedCallback` and `connectedCallback` on each move: do not tear its state down in the first. Your framework may change the parts at any time, also while they are shown.
+
+## Loading it only when it is seen
+
+A PDF should load when someone looks at it, not when the message arrives. Listen for `void-show` and `void-hide` on the element: they fire when a lightbox starts and stops showing its content, whether it was opened on it or the user browsed to it.
+
+```js
+const item = document.querySelector('#report');
+item.addEventListener('void-show', () => viewer.load(item.dataset.src));
+item.addEventListener('void-hide', () => viewer.pause());
+```
+
+`detail.reason` says why: `browse` when the user moved to it or away from it, otherwise the reason of the lightbox's own `void-open` or `void-close` (`trigger`, `keyboard`, `api`, `escape`, `close-button`, `outside`, `parent`). They fire on every element of the gallery, images too. While the content is shown it has the attribute `active`, for CSS or a `MutationObserver`.
+
+`void-open` and `void-close` are the lightbox's own: they fire on the element it was opened from, once each, whatever is browsed in between. Use them to keep `open` in your state, and `void-show` and `void-hide` for the content.
+
+## Keys inside the content
+
+While the focus is inside `<void-lightbox-content>`, the arrow keys are the content's: a zoomed PDF or a wide table scrolls sideways with them. Browse with the Previous and Next buttons, or move the focus out of the content. Outside it the arrows browse, as in a gallery of images. Escape closes from anywhere, except from inside an iframe, whose keys stay inside it. Every key is in the element's key map: `keys` and `configureKeys("void-lightbox", …)` remap or switch them off, and a listener that cancels a key takes it.
+
+## The download link
+
+With `download-src` the lightbox has a Download link to that address while it shows this element; without it there is none. Its server must answer with `Content-Disposition: attachment`, otherwise the page goes to the file.
+
+Pressing it fires `void-download` on this element, with `detail.href`, before the browser follows the link. It is cancelable and does not bubble: cancel it (synchronously, before any `await`) and nothing is downloaded, so you can ask your server for a fresh signed link and start the download yourself. Uncancelled, the link works as usual. Images fire the same event ([Downloading it yourself](/components/image/#downloading-it-yourself)).
+
+```js
+item.addEventListener('void-download', async (event) => {
+  event.preventDefault();
+  const { url } = await freshDownloadLink(item.dataset.fileId);
+  const a = Object.assign(document.createElement('a'), { href: url, download: '' });
+  a.click();
+});
+```

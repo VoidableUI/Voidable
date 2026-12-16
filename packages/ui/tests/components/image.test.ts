@@ -7,7 +7,7 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-const link = (el: Element): HTMLAnchorElement => el.querySelector<HTMLAnchorElement>('.void-image-viewer-download')!;
+const link = (el: Element): HTMLAnchorElement => el.querySelector<HTMLAnchorElement>('.void-lightbox-viewer-download')!;
 
 async function mount(attributes = ''): Promise<VoidImage> {
   document.body.innerHTML = `<void-image lightbox ${attributes}><img src="/a.png" width="10" height="10" alt="A"></void-image>`;
@@ -22,7 +22,7 @@ describe('VoidImage download link', () => {
     const el = await mount();
     expect(el.downloadSrc).toBe('');
     expect(Object.fromEntries(Array.from(link(el).attributes, (a) => [a.name, a.value]))).toEqual({
-      class: 'void-image-viewer-download',
+      class: 'void-lightbox-viewer-download',
       href: '/a.png',
       download: '',
       target: '_blank',
@@ -62,13 +62,13 @@ describe('VoidImage header and caption', () => {
     for (let i = 0; i < 3; i++) for (const id of ['a', 'b']) await $(id)?.updateComplete;
   };
   const press = async (name: string): Promise<void> => {
-    $('a').querySelector<HTMLElement>(`.void-image-viewer-${name}`)!.click();
+    $('a').querySelector<HTMLElement>(`.void-lightbox-viewer-${name}`)!.click();
     await settle();
   };
   /** What the open lightbox shows: header, text of the bar, caption. */
   const shown = (): (string | null)[] => {
     const part = (name: string) => {
-      const slot = $('a').querySelector<HTMLElement>(`.void-image-viewer-${name}`)!;
+      const slot = $('a').querySelector<HTMLElement>(`.void-lightbox-viewer-${name}`)!;
       return slot.hidden ? null : slot.textContent!.trim();
     };
     return [part('header'), part('title'), part('caption')];
@@ -103,7 +103,7 @@ describe('VoidImage header and caption', () => {
     document.body.innerHTML = '<void-image id="a" lightbox><void-image-header><img src="/face.png" alt="Face"></void-image-header><img src="/a.png" alt="A"></void-image>';
     $('a').open = true;
     await settle();
-    expect($('a').querySelector('.void-image-viewer-stage > img')!.getAttribute('src')).toBe('/a.png');
+    expect($('a').querySelector('.void-lightbox-viewer-stage > img')!.getAttribute('src')).toBe('/a.png');
   });
 
   it('a morph finds them where the server wrote them', async () => {
@@ -118,7 +118,7 @@ describe('VoidImage header and caption', () => {
   it('a morph without the hook that drops the dialog loses neither image its parts', async () => {
     await open();
     await press('next');
-    $('a').querySelector('.void-image-viewer')!.remove();
+    $('a').querySelector('.void-lightbox-viewer')!.remove();
     await new Promise((r) => setTimeout(r));
     await settle();
     expect(shown()).toEqual([null, 'B', 'Second']);

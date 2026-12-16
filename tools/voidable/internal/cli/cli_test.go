@@ -131,6 +131,10 @@ func TestCheckFixtures(t *testing.T) {
 			`parts.html:33:28: [invalid-parent] <void-image-caption> is not valid inside <void-card-body>; it belongs in <void-image>`,
 			`parts.html:34:22: [unknown-attribute] unknown attribute caption on <void-image>; write <void-image-caption>`,
 			`parts.html:34:1: [part-misuse] <void-image> has 2 <void-image-header> parts; it takes at most 1`,
+			`parts.html:35:1: [missing-part] <void-lightbox> has no <void-lightbox-trigger>, which it needs`,
+			`parts.html:35:1: [missing-part] <void-lightbox> has no <void-lightbox-content>, which it needs`,
+			`parts.html:36:16: [unknown-attribute] unknown attribute src on <void-lightbox>; put what is shown in <void-lightbox-content>`,
+			`parts.html:37:1: [missing-name] <void-lightbox> has no accessible name`,
 		}, nil},
 	}
 	for _, tt := range tests {
@@ -244,7 +248,7 @@ func TestRefAndGen(t *testing.T) {
 		{[]string{"ref", "void-button", "--format", "json"}, []string{`"tag": "void-button"`, `"values": [`}},
 		{[]string{"ref", "void-tabs"}, []string{"keys (rebind or switch off", "next: Right Arrow (Left Arrow in right-to-left text)"}},
 		{[]string{"ref", "void-dialog", "--format", "markdown"}, []string{"| Action | Default keys | What it does |", "| `close` (essential) | Escape |"}},
-		{[]string{"ref", "--size"}, []string{"text     index", "202 elements"}},
+		{[]string{"ref", "--size"}, []string{"text     index", "207 elements"}},
 		{[]string{"gen", "snippet", "void-dialog", "--lang", "jsx"}, []string{`<void-dialog size="sm" onvoid-close=`, `<void-dialog-title>Delete project</void-dialog-title>`, `<void-button color="error" variant="filled">Delete</void-button>`}},
 		{[]string{"gen", "snippet", "void-dropdown-menu", "--lang", "erb"}, []string{`data-action="void-select->my-controller#handle"`}},
 		{[]string{"gen", "heex"}, []string{"defmodule VoidableUI.Components do", "def status_dot(assigns) do"}},

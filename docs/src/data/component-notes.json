@@ -108,9 +108,23 @@
     "events": {
       "void-expire": "Fires when the link in the `<img>` needs replacing: `detail.reason` is `error` (it did not load) or `expires` (30 seconds before `expires`), `detail.src` the link it is about. At most once per `src`. Set a fresh `src` on the `<img>`, and a fresh `download-src` if that is signed too. It does not bubble.",
       "void-open": "Fires when the lightbox opens. `detail.reason` is `trigger`, `keyboard` or `api`.",
-      "void-close": "Fires before the lightbox closes, and is cancelable when the user caused it. `detail.reason` is `escape`, `close-button`, `outside` (a press beside the picture), `parent` or `api`."
+      "void-close": "Fires before the lightbox closes, and is cancelable when the user caused it. `detail.reason` is `escape`, `close-button`, `outside` (a press beside the picture), `parent` or `api`.",
+      "void-show": "Fires when a lightbox shows this image: it opened on it (`detail.reason` of its `void-open`), or the user browsed to it in a gallery (`browse`). Whichever element the lightbox was opened from. It does not bubble.",
+      "void-hide": "Fires when a lightbox stops showing this image: the user browsed away (`browse`) or the lightbox closed (`detail.reason` of its `void-close`). It does not bubble.",
+      "void-download": "Fires when the lightbox's Download link is pressed while it shows this image, before the browser follows the link; `detail.href` is the link. Cancelable: cancel it to fetch a fresh signed link and start the download yourself. It does not bubble."
     },
     "children": "One native `<img>` (or a `<picture>` around one), with its `src`, `alt`, `width` and `height`. After it, at most one `<void-image-header>` and one `<void-image-caption>`, which only the lightbox shows."
+  },
+  "void-lightbox": {
+    "group": "data-display",
+    "events": {
+      "void-open": "Fires when the lightbox opens from this element. `detail.reason` is `trigger`, `keyboard` or `api`.",
+      "void-close": "Fires before the lightbox opened from this element closes, and is cancelable when the user caused it. `detail.reason` is `escape`, `close-button`, `outside` (a press beside the content), `parent` or `api`.",
+      "void-show": "Fires when a lightbox shows this element's content: it opened on it (`detail.reason` of its `void-open`), or the user browsed to it in a gallery (`browse`). Load the content here. It does not bubble.",
+      "void-hide": "Fires when a lightbox stops showing this element's content: the user browsed away (`browse`) or the lightbox closed (`detail.reason` of its `void-close`). It does not bubble.",
+      "void-download": "Fires when the lightbox's Download link is pressed while it shows this element, before the browser follows the link; `detail.href` is the link. Cancelable: cancel it to fetch a fresh signed link and start the download yourself. It does not bubble."
+    },
+    "children": "One `<void-lightbox-trigger>` around the button that opens it, and one `<void-lightbox-content>`, the large view. Optionally one `<void-lightbox-header>` and one `<void-lightbox-caption>`. Only the trigger is shown on the page."
   },
   "void-player": {
     "group": "data-display",

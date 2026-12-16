@@ -12,9 +12,9 @@ async function record(page: Page): Promise<void> {
   });
 }
 const log = (page: Page): Promise<any[]> => page.evaluate(() => (window as any).__log);
-const viewer = (page: Page, id: string) => page.locator(`#${id} > .void-image-viewer`);
+const viewer = (page: Page, id: string) => page.locator(`#${id} > .void-lightbox-viewer`);
 const opener = (page: Page, id: string) => page.locator(`#${id} > .void-image-open`);
-const large = (page: Page, id: string) => page.locator(`#${id} .void-image-viewer-stage > img`);
+const large = (page: Page, id: string) => page.locator(`#${id} .void-lightbox-viewer-stage > img`);
 const loaded = (page: Page, selector: string) =>
   expect.poll(() => page.evaluate((s) => (document.querySelector(s) as HTMLImageElement)?.naturalWidth ?? 0, selector)).toBeGreaterThan(0);
 
@@ -90,10 +90,10 @@ test('a group opens as one gallery in document order, and the arrow keys stop at
   await opener(page, 'two').click();
   await expectPerceivable(viewer(page, 'two'));
   await expect(large(page, 'two')).toHaveAttribute('alt', 'Wide');
-  await expect(page.locator('.void-image-viewer-count')).toHaveText('2 / 3');
+  await expect(page.locator('.void-lightbox-viewer-count')).toHaveText('2 / 3');
   await page.keyboard.press('ArrowRight');
   await expect(large(page, 'two')).toHaveAttribute('alt', 'Small');
-  await expect(page.locator('#two .void-image-viewer-status')).toHaveText('Image 3 of 3, Small');
+  await expect(page.locator('#two .void-lightbox-viewer-status')).toHaveText('Image 3 of 3, Small');
   await expect(page.getByRole('button', { name: 'Next image' })).toHaveAttribute('aria-disabled', 'true');
   await page.keyboard.press('ArrowRight');
   await expect(large(page, 'two')).toHaveAttribute('alt', 'Small');
@@ -112,7 +112,7 @@ test('a group opens as one gallery in document order, and the arrow keys stop at
 test('every large picture fits the window whole and undistorted', async ({ page }) => {
   await opener(page, 'one').click();
   for (const _ of [0, 1, 2]) {
-    await loaded(page, '#one .void-image-viewer-stage > img');
+    await loaded(page, '#one .void-lightbox-viewer-stage > img');
     const r = await large(page, 'one').evaluate((img: HTMLImageElement) => {
       const b = img.getBoundingClientRect();
       return { top: b.top, left: b.left, right: innerWidth - b.right, bottom: innerHeight - b.bottom, skew: b.width / b.height / (img.naturalWidth / img.naturalHeight), w: b.width, natural: img.naturalWidth, alt: img.alt };
@@ -128,7 +128,7 @@ for (const width of [390, 1280]) {
   test(`the gallery buttons do not cover a wide picture at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await opener(page, 'two').click();
-    await loaded(page, '#two .void-image-viewer-stage > img');
+    await loaded(page, '#two .void-lightbox-viewer-stage > img');
     const img = (await large(page, 'two').boundingBox())!;
     for (const name of ['Previous image', 'Next image']) {
       const b = (await page.getByRole('button', { name }).boundingBox())!;
@@ -140,10 +140,10 @@ for (const width of [390, 1280]) {
 
 test('a press beside the picture closes it, a press on it does not', async ({ page }) => {
   await opener(page, 'solo').click();
-  await loaded(page, '#solo .void-image-viewer-stage > img');
+  await loaded(page, '#solo .void-lightbox-viewer-stage > img');
   await large(page, 'solo').click();
   await expect(page.locator('#solo')).toHaveAttribute('open', '');
-  const stage = await page.locator('#solo .void-image-viewer-stage').boundingBox();
+  const stage = await page.locator('#solo .void-lightbox-viewer-stage').boundingBox();
   await page.mouse.click(stage!.x + 3, stage!.y + 3);
   await expect(viewer(page, 'solo')).toBeHidden();
   expect((await log(page)).at(-1)).toEqual(['void-close', 'solo', 'outside']);
@@ -186,16 +186,16 @@ test('an image that failed before the element existed asks once for a link, and 
 test('a fresh link while the lightbox is open is applied in place, on the same image', async ({ page }) => {
   await opener(page, 'one').click();
   await page.keyboard.press('ArrowRight');
-  await loaded(page, '#one .void-image-viewer-stage > img');
+  await loaded(page, '#one .void-lightbox-viewer-stage > img');
   await page.evaluate(() => {
-    (window as any).__large = document.querySelector('#one .void-image-viewer-stage > img');
+    (window as any).__large = document.querySelector('#one .void-lightbox-viewer-stage > img');
     document.querySelector<HTMLImageElement>('#two > img')!.src = '/files/image.png?w=3000&h=120&sig=2';
   });
   await expect(large(page, 'one')).toHaveAttribute('src', '/files/image.png?w=3000&h=120&sig=2');
   await expect(page.getByRole('link', { name: 'Download image' })).toHaveAttribute('href', '/files/image.png?w=3000&h=120&sig=2');
-  expect(await page.evaluate(() => (window as any).__large === document.querySelector('#one .void-image-viewer-stage > img'))).toBe(true);
+  expect(await page.evaluate(() => (window as any).__large === document.querySelector('#one .void-lightbox-viewer-stage > img'))).toBe(true);
   await expect(page.locator('#one')).toHaveAttribute('open', '');
-  await expect(page.locator('.void-image-viewer-count')).toHaveText('2 / 3');
+  await expect(page.locator('.void-lightbox-viewer-count')).toHaveText('2 / 3');
   expect((await log(page)).map((x) => x[0])).toEqual(['void-open']);
 });
 

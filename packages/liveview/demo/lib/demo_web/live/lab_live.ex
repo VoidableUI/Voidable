@@ -283,6 +283,15 @@ defmodule DemoWeb.LabLive do
           </:header>
           <:caption><span id="im2-text">Caption 2, {@ticks}</span></:caption>
         </V.image>
+        <V.lightbox id="im3" lightbox_group="lab" label="Report">
+          <:trigger><button type="button" id="im3-open">Report</button></:trigger>
+          <:header>
+            <span id="im3-sender">Sender 3, {@ticks}</span>
+            <button id="im3-bump" type="button" phx-click="bump">Version {@v}</button>
+          </:header>
+          <:content><iframe id="im3-frame" title="Report" srcdoc="<p>Page 1 of the report.</p>"></iframe></:content>
+          <:caption><span id="im3-text">Caption 3, {@ticks}</span></:caption>
+        </V.lightbox>
       </section>
 
       <section style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap">
