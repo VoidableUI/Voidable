@@ -4,7 +4,7 @@
 // /lab/two) with the built @voidable/ui and @voidable/ui-liveview packages and
 // the live_voidable Hex package from this repository. Every test gets a new
 // browser context and so a new LiveView.
-import { test, expect, expectedFailure, settle, ready, fillLabForm, addTag, formEntries, mark, kept, typeFast, withoutMoveBefore, type Page } from '../shared';
+import { test, expect, expectedFailure, settle, ready, fillLabForm, addTag, formEntries, mark, kept, typeFast, withoutMoveBefore, lightboxUnderUpdates, type Page } from '../shared';
 
 /** Opens the lab and waits for the LiveView to connect (the dead render has upgraded by then too). */
 async function lab(page: Page, path = '/lab') {
@@ -423,3 +423,19 @@ for (const moveBefore of [true, false]) {
     }
   });
 }
+
+test.describe('an image lightbox with a header and a caption', () => {
+  for (const moveBefore of [true, false]) {
+    test(`updates every 100 ms keep it open, with the parts of the image shown, and phx-click in them works${moveBefore ? '' : ' (no moveBefore)'}`, async ({ page }) => {
+      if (!moveBefore) await withoutMoveBefore(page);
+      await lab(page);
+      await page.click('#timer-on');
+      const lightbox = await lightboxUnderUpdates(page, async () => {});
+      await page.locator('#im2-bump').click();
+      await expect(page.locator('#version')).toHaveText('Server version 2');
+      await expect(page.locator('#im2-bump')).toHaveText('Version 2');
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await lightbox.close();
+    });
+  }
+});

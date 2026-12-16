@@ -3,9 +3,10 @@
    One that opens a lightbox is capped in height, so a tall screenshot does
    not push the conversation off the screen. */
 /* @tokens void-image
-   --void-image-radius  Corner radius of the frame.
+   --void-image-radius  Corner radius of the frame, and of the picture in the lightbox.
    --void-image-border  Edge colour of the frame.
-   --void-image-height  Setting: most an image with a lightbox is tall on the page (24rem by default); pressing it shows the whole picture. */
+   --void-image-height  Setting: most an image with a lightbox is tall on the page (24rem by default); pressing it shows the whole picture.
+   --void-image-scrim   Setting: how dark the page behind the lightbox is, from 0 (what the text over it needs) to 1 (nearly black), 0.7 by default. */
 
 void-image {
   --_void-image-radius: var(--void-image-radius, var(--void-container-radius));
@@ -53,6 +54,32 @@ void-image:is([lightbox], [lightbox-group]) > img,
 void-image:is([lightbox], [lightbox-group]) > picture > img {
   max-block-size: var(--void-image-height, 24rem);
   object-fit: contain;
+}
+
+/* ── Header and caption ──
+   The author's parts: on the page never shown, in the lightbox above and
+   below the picture. */
+void-image-header,
+void-image-caption {
+  display: none;
+}
+
+.void-image-viewer-caption > void-image-caption:first-child {
+  display: block; /* one of each at most */
+}
+
+/* The header is a row as tall as the buttons at least: an avatar beside one
+   line or two (name above time) stands centred on them. */
+.void-image-viewer-header > void-image-header:first-child {
+  display: flex;
+  align-items: center;
+  gap: var(--void-space-2);
+  min-block-size: var(--void-control-height);
+  overflow-wrap: break-word; /* breaks a word only when it fits no line, so the items keep their words */
+}
+
+void-image-header > void-avatar {
+  flex: none;
 }
 
 /* ── Loading and failed ── */
@@ -112,8 +139,12 @@ void-image:dir(rtl) { --_void-dir: -1; }
   outline-offset: calc(var(--void-focus-ring-width) * -1);
 }
 
-/* ── Lightbox ── */
+/* ── Lightbox ──
+   An on-media surface (data-void-surface="media"): the page shows through its
+   scrim, and what is written on it is light in both colour schemes. */
 .void-image-viewer {
+  --void-scrim-strength: var(--void-image-scrim, 0.7);
+
   position: fixed;
   inset: 0;
   box-sizing: border-box;
@@ -131,6 +162,11 @@ void-image:dir(rtl) { --_void-dir: -1; }
   transition: opacity var(--void-duration-normal) var(--void-ease-out),
               overlay var(--void-duration-normal) allow-discrete,
               display var(--void-duration-normal) allow-discrete;
+}
+
+/* The dialog fills the window and is the backdrop itself. */
+.void-image-viewer::backdrop {
+  background: none;
 }
 
 .void-image-viewer[open] {
@@ -152,14 +188,22 @@ void-image[open] > .void-image-viewer[open] {
   display: flex;
   align-items: center;
   gap: var(--void-space-2);
-  min-block-size: calc(var(--void-control-height-lg) + var(--void-space-3));
-  padding-inline: var(--void-space-4) var(--void-space-3);
-  border-block-end: var(--void-rule-head);
+  padding: var(--void-space-3) var(--void-space-3) 0 var(--void-space-4);
 }
 
-.void-image-viewer-caption {
+/* One line is level with the buttons. */
+.void-image-viewer-title,
+.void-image-viewer-count {
+  padding-block: calc((var(--void-control-height) - 1lh) / 2);
+}
+
+.void-image-viewer-header,
+.void-image-viewer-title {
   flex: 1 1 auto;
   min-inline-size: 0;
+}
+
+.void-image-viewer-title {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -171,18 +215,59 @@ void-image[open] > .void-image-viewer[open] {
   font-variant-numeric: tabular-nums;
 }
 
-.void-image-viewer-stage {
+/* Text of any length: it takes at most its share of the window and scrolls. */
+.void-image-viewer-header,
+.void-image-viewer-caption {
+  box-sizing: border-box;
+  max-block-size: 30%;
+  max-block-size: 30svh;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+:is(.void-image-viewer-header, .void-image-viewer-caption):focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: calc(var(--void-focus-ring-width) * -1);
+}
+
+/* The picture with its caption under it, together in the middle of what the
+   bar leaves. The picture gives way to the caption. */
+.void-image-viewer-body {
   grid-row: 2;
   grid-column: 1;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   min-inline-size: 0;
   min-block-size: 0;
   padding: var(--void-space-4);
 }
 
+/* A line of its own across the window, so that selecting the text goes on
+   when the pointer leaves it sideways. */
+.void-image-viewer-foot {
+  flex: none;
+}
+
+.void-image-viewer-caption {
+  inline-size: fit-content;
+  max-inline-size: min(100%, var(--void-measure));
+  margin: var(--void-gap-inside) auto 0;
+  padding: var(--void-space-1) var(--void-space-2);
+}
+
+.void-image-viewer-stage {
+  flex: 0 1 auto;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  min-block-size: 0;
+}
+
 /* In a gallery the picture stays clear of the buttons beside it. */
-.void-image-viewer-stage:has(~ .void-image-viewer-next) {
+.void-image-viewer-body:has(~ .void-image-viewer-next) {
   padding-inline: calc(var(--void-control-height) + 2 * var(--void-space-3));
 }
 
@@ -195,6 +280,8 @@ void-image[open] > .void-image-viewer[open] {
   max-block-size: 100%;
   min-block-size: 0;
   object-fit: contain;
+  border-radius: var(--_void-image-radius);
+  box-shadow: var(--void-float-shadow);
 }
 
 .void-image-viewer-close,
@@ -210,16 +297,17 @@ void-image[open] > .void-image-viewer[open] {
   inline-size: var(--void-control-height);
   block-size: var(--void-control-height);
   padding: 0;
-  border: none;
+  border: var(--void-control-border-width) solid var(--void-control-border);
   border-radius: var(--void-control-radius);
-  background: transparent;
-  color: var(--void-color-text-secondary);
+  background: var(--void-color-control-fill);
+  color: var(--void-color-text);
   cursor: pointer;
   transition: background-color var(--void-duration-fast) var(--void-ease-in-out),
               color var(--void-duration-fast) var(--void-ease-in-out);
 }
 
-/* Over the picture, so they carry a surface of their own. */
+/* Every button has the dark fill of a control over media and a control
+   border, so it reads over any page behind the scrim. */
 .void-image-viewer-previous,
 .void-image-viewer-next {
   grid-row: 2;
@@ -227,20 +315,11 @@ void-image[open] > .void-image-viewer[open] {
   align-self: center;
   justify-self: start;
   margin-inline: var(--void-space-3);
-  border: var(--void-float-border-width) solid var(--void-color-border-control);
-  background: var(--void-float-surface);
-  color: var(--void-color-text);
 }
 
 .void-image-viewer-next { justify-self: end; }
 
-.void-image-viewer-close:hover,
-.void-image-viewer-download:hover {
-  background: var(--void-color-bg-hover);
-  color: var(--void-color-text);
-}
-
-:is(.void-image-viewer-previous, .void-image-viewer-next):not([aria-disabled]):hover {
+:is(.void-image-viewer-close, .void-image-viewer-download, .void-image-viewer-previous, .void-image-viewer-next):not([aria-disabled]):hover {
   border-color: var(--void-color-text);
 }
 
@@ -274,7 +353,7 @@ void-image[open] > .void-image-viewer[open] {
     grid-template-rows: auto minmax(0, 1fr) auto;
   }
 
-  .void-image-viewer-stage:has(~ .void-image-viewer-next) {
+  .void-image-viewer-body:has(~ .void-image-viewer-next) {
     padding-inline: var(--void-space-4);
   }
 
@@ -300,7 +379,13 @@ void-image[open] > .void-image-viewer[open] {
   white-space: nowrap;
 }
 
+/* Nothing shows through where the surface has to be solid. */
+@media (prefers-reduced-transparency: reduce) {
+  .void-image-viewer { background: var(--void-color-page); }
+}
+
 @media (forced-colors: active) {
+  .void-image-viewer { background: Canvas; }
   :is(.void-image-viewer-close, .void-image-viewer-previous, .void-image-viewer-next)::before { background: ButtonText; }
   .void-image-viewer-download::before { background: LinkText; }
   :is(.void-image-viewer-previous, .void-image-viewer-next)[aria-disabled]::before { background: GrayText; }

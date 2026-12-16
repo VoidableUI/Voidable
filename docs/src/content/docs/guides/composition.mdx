@@ -23,7 +23,7 @@ The component finds its parts where they are and wires them up. It sets the role
 ## The rules
 
 - **One way per component.** Each component has a single way of writing it. The implicit forms that came before (`heading="..."`, `slot="trigger"`, the tab-panel element, `text="..."` on a tooltip) are gone, and the [development warnings](/getting-started/development-warnings/) and `voidable check` report them with the correct markup.
-- **Parts are regions, not styling.** Only a real region of the component becomes a part. Its name ends in one of `-trigger`, `-content`, `-title`, `-description`, `-body`, `-actions`, `-header`, `-footer`, `-item`, `-list`, `-suggestions` or `-separator`, following Radix and shadcn/ui where they have a name for it.
+- **Parts are regions, not styling.** Only a real region of the component becomes a part. Its name ends in one of `-trigger`, `-content`, `-title`, `-description`, `-body`, `-actions`, `-header`, `-footer`, `-item`, `-list`, `-suggestions`, `-caption` or `-separator`, following Radix and shadcn/ui where they have a name for it.
 - **At most two levels.** A part can have parts of its own (`<void-tabs-list>` holds `<void-tabs-trigger>`, `<void-card-header>` holds `<void-card-title>`), and it stops there.
 - **Plain tags, plain attributes.** You write no wrapper `<div>`s and no utility classes. A part that only needs styling is CSS-only: `@voidable/theme` styles it and no JavaScript defines it, so it costs nothing. Where a part does have behaviour, such as `<void-dropdown-menu-item>` or `<void-accordion-item>`, it is a registered element like any other.
 - **A trigger wraps one control.** `<void-popover-trigger>`, `<void-dropdown-menu-trigger>`, `<void-hover-card-trigger>` and `<void-tooltip-trigger>` hold exactly one element, the `<void-button>`, `<button>` or link that gets the ARIA. The trigger part itself does not appear in the layout (`display: contents`).
@@ -184,6 +184,7 @@ The machine-readable form of this table is the `voidParts` entry of each compone
 | `<void-compose-input>` | `-description`, `-actions` (required, holding submit & secondary controls) | The `<textarea>` is rendered by the component before the parts, so `<void-field>` labels and describes it. |
 | `<void-multiselect>` | `-content` (required) holding `<void-option>`s, and `<void-option-group>`s of them | The trigger and its chips are rendered by the component. |
 | `<void-select>` | A native `<select>` (required), with native `<option>`s | No parts: the native control is enhanced in place. |
+| `<void-image>` | A native `<img>` (required), then `-header`, `-caption` | Shown only in the lightbox, above and below the picture; never on the page. The component moves them there while it shows the image, and back to their place. |
 | `<void-code>` | `-title`, `-copy` (one control), then a native `<pre><code>` (required) holding the text or `<void-code-line>`s | The `<pre>` is the scroller. Lines are needed only for `line-numbers`. |
 | `<void-diff>` | `-title`, then `<void-diff-hunk>` (required) holding `-header` and `<void-diff-line kind old new>`s | The application computes the diff. Changed words are native `<ins>` and `<del>` inside a line. |
 
@@ -222,7 +223,7 @@ What every component does today, and what it becomes. **Parts** components are c
 | select | Native `<select>` written inside | Enhances the native `<select>` in place | Parts (no parts) |
 | combobox, multiselect, option, option-group | `-content` part holding `void-option` | `void-combobox-content` / `void-multiselect-content` holding `void-option` and `void-option-group` (with `-label`) | Parts |
 | compose-input | Parts around rendered `<textarea>` | `-description`, `-actions` | Parts |
-| image | Native `<img>` written inside | Frames the native `<img>` in place | Parts (no parts) |
+| image | Parts beside a native `<img>` | The `<img>`, framed in place, then `-header`, `-caption` for the lightbox | Parts |
 | player | Native `<audio>` or `<video>` written inside | Frames the native element in place | Parts (no parts) |
 | code | Parts around a native `<pre><code>` | `-title`, `-copy`, the `<pre><code>` (text, or `void-code-line`s) | Parts |
 | diff | Parts | `-title`, `void-diff-hunk` > `-header`, `void-diff-line` | Parts |

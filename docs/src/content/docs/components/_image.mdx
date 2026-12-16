@@ -9,7 +9,7 @@ import Example from '../../../components/Example.astro';
 
 ## An image that opens
 
-With `lightbox`, pressing the image shows it large over the page.
+With `lightbox`, pressing the image shows it large over the page, which stays visible behind it, dimmed.
 
 export const solo = `
 <void-image lightbox>
@@ -27,7 +27,7 @@ import { Image } from '@voidable/ui-react';
 
 Write `width` and `height`, the size of the file: the browser reserves the space from them and nothing moves when the picture arrives. An image that opens is at most 24rem tall on the page, so a long screenshot does not push everything else away; `--void-image-height` changes that. Nothing is cropped or stretched.
 
-Write an `alt` that says what is in the picture. It names the button, and it is the caption in the lightbox.
+Write an `alt` that says what is in the picture. It names the button, and the lightbox shows it above the picture unless you write a header.
 
 ## A gallery
 
@@ -44,6 +44,47 @@ export const gallery = `
 Left and Right move between the images (in a right-to-left page they swap), and stop at the first and the last. Escape, the close button and a press beside the picture close it, and focus returns to the image it was opened from.
 
 To open it from code, set `open`.
+
+## Header and caption
+
+`<void-image-header>` is what the lightbox shows above the picture, at the start of its bar: who sent it and when, for example. `<void-image-caption>` is what it shows below. Write them after the `<img>`, at most one of each. On the page neither is visible or takes space.
+
+export const parts = `
+<void-image lightbox>
+  <img src="/media/ice.jpg" width="1600" height="1200" alt="Sea ice from orbit" style="width: 16rem">
+  <void-image-header><void-avatar initials="AL"></void-avatar><span>Ada Lovelace<br><time datetime="2026-12-14T10:42:00Z" data-void-type="caption">10:42</time></span></void-image-header>
+  <void-image-caption>The ice north of the station this morning. <a href="#map">Show on the map</a></void-image-caption>
+</void-image>`;
+
+export const partsJsx = `
+import { Avatar, Image, ImageCaption, ImageHeader } from '@voidable/ui-react';
+
+<Image lightbox>
+  <img src={file.url} width={file.width} height={file.height} alt={file.name} />
+  <ImageHeader>
+    <Avatar initials={sender.initials} />
+    <span>{sender.name}<br /><time dateTime={sentAt} data-void-type="caption">{time}</time></span>
+  </ImageHeader>
+  <ImageCaption>{message.text}</ImageCaption>
+</Image>`;
+
+<Example html={parts} jsx={partsJsx} />
+
+- **They stay your elements.** Links, buttons, listeners and components in them work in the lightbox. Your framework may change, add or remove them at any time, also while they are shown: the picture is not loaded again, and the lightbox stays open.
+- **In a gallery each image has its own**, and they change with the picture. An image without a header shows its `alt`; one without a caption gives the picture the whole height.
+- **A row.** The header lays its children out in a row, centred on the buttons: an avatar beside one line, or beside two (a name above a time, as here).
+- **Any length.** A long header wraps beside the buttons. A caption takes at most 30% of the window's height and then scrolls, from the keyboard too.
+- **Keys.** The arrow keys stay in a text field you put in a part. When the focused element goes away with its part, focus moves to the close button.
+
+While an image of a gallery is shown, its parts are inside the lightbox of the image the gallery was opened from. Listeners on the parts themselves are unaffected. A handler on an element around one image only (a Stimulus controller, a delegated listener) does not see their events then: put it around all images of the gallery.
+
+## The layer over the page
+
+The lightbox is an [on-media surface](/patterns/ui-over-imagery/): light text on a dark, translucent layer, in both colour schemes and under every theme. Components in the header and the caption take its colours. `--void-image-scrim` sets how dark the layer is, from `0` (as light as the text allows) to `1` (nearly black); the default is `0.7`. Text keeps a contrast of 4.5:1 over any page on the whole range. The layer is solid for people who ask their system for less transparency, and in forced colours. The picture has the radius of `--void-image-radius` and a soft shadow; the Download, close and gallery buttons carry a dark fill and a border of their own, so they read over any page.
+
+```css
+:root { --void-image-scrim: 0.9; }
+```
 
 ## The download link
 

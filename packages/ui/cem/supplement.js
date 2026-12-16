@@ -131,7 +131,9 @@ export const attributeHints = {
     loading: 'put loading on the native <img> inside; while it loads the element has aria-busy="true"',
     srcset: 'put srcset on the native <img> inside',
     group: 'write lightbox-group="name", the same on each image of the gallery',
-    caption: 'write an alt on the <img>: it is the caption in the lightbox',
+    caption: 'write <void-image-caption>...</void-image-caption> after the <img>: the lightbox shows it below the picture',
+    header: 'write <void-image-header>...</void-image-header> after the <img>: the lightbox shows it above the picture',
+    title: 'write <void-image-header>...</void-image-header> after the <img>; without one the lightbox shows the alt of the image',
     download: 'the lightbox has a Download link already; write download-src="..." when the file is saved from another address than src',
     href: 'write lightbox to open the image large; download-src="..." is the address of the Download link in it',
   },
@@ -819,6 +821,25 @@ export const parts = {
         control: true,
         anywhere: true,
         description: 'Wraps the one button that opens the file picker, anywhere inside the zone; its files arrive in the same `void-files`.',
+      },
+    ],
+  },
+  'void-image': {
+    children: 'any',
+    skeleton:
+      '<void-image lightbox><img src="/files/shot.png" width="1440" height="900" alt="The settings page"><void-image-header>Ada Lovelace, 10:42</void-image-header><void-image-caption>Here is the new settings page.</void-image-caption></void-image>',
+    parts: [
+      {
+        tag: 'void-image-header',
+        max: 1,
+        children: 'any',
+        description: 'What the lightbox shows above the picture, at the start of its bar, in place of the `alt`: who sent it and when. Never shown on the page.',
+      },
+      {
+        tag: 'void-image-caption',
+        max: 1,
+        children: 'any',
+        description: 'What the lightbox shows below the picture. A long one scrolls. Never shown on the page.',
       },
     ],
   },

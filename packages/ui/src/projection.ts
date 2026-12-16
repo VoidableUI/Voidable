@@ -65,6 +65,15 @@ export interface ProjectionRegion {
    * found through scroll events, which costs nothing at park time.
    */
   scrolls?: boolean;
+  /**
+   * The container holds the nodes only for a time (an image's header while the
+   * lightbox shows that image) and may belong to another host: `target` returns
+   * null otherwise, and the nodes stay on the host where the consumer put them.
+   * They go back to that place, between the same siblings, when the component
+   * calls {@link ProjectionController.giveBack} and for a morph. While another
+   * host's container holds them, its component sets `data-void-lent` on it.
+   */
+  keepsPlace?: boolean;
 }
 
 export interface ProjectionOptions {
@@ -106,6 +115,8 @@ const START_DATA = 'void-projection';
 const END_DATA = '/void-projection';
 /** Set on each region container, with the region name, so a clone of a rendered host can find them. */
 const CONTAINER_ATTR = 'data-void-projection';
+/** Set by a component on a container that holds another host's nodes: they are never taken for its own. */
+const LENT_ATTR = 'data-void-lent';
 /** Set on each top-level element Lit renders, so stale chrome can be recognised after a clone or morph. */
 const CHROME_ATTR = 'data-void-chrome';
 /** Set on each per-node wrapper of a `wrap` region. */
@@ -192,10 +203,10 @@ interface KeptFocus {
 }
 type FocusDocument = Document & { [FOCUS_KEY]?: KeptFocus };
 
-function keepFocus(host: Element): void {
+function keepFocus(host: Element, containers: Element[]): void {
   const doc = host.ownerDocument as FocusDocument;
   const active = doc.activeElement as HTMLElement | null;
-  if ((doc[FOCUS_KEY] && !doc[FOCUS_KEY].restored) || !active || active === doc.body || !host.contains(active)) return;
+  if ((doc[FOCUS_KEY] && !doc[FOCUS_KEY].restored) || !active || active === doc.body || ![host, ...containers].some(el => el.contains(active))) return;
   const field = active as Partial<HTMLInputElement>;
   let range: KeptFocus['range'] = null;
   try {
@@ -236,8 +247,10 @@ export function isFocusParked(host: Element): boolean {
  * popover that leaving the document closed takes focus only once its
  * overlay shows it again (WebKit, and anywhere without Element.moveBefore).
  */
-export function restoreParkedFocus(doc: Document): void {
+export function restoreParkedFocus(doc: Document): boolean {
   restoreKeptFocus(doc);
+  // Focused, or still on its way: the host that shows it has not re-projected yet.
+  return !!(doc as FocusDocument)[FOCUS_KEY]?.el.isConnected;
 }
 
 function restoreKeptFocus(doc: Document): void {
@@ -365,7 +378,7 @@ export function stripSerializedChrome(host: Element): boolean {
   );
   for (const node of stale) {
     if (!isElement(node)) continue;
-    const isContainer = (el: Element) => el.hasAttribute(CONTAINER_ATTR);
+    const isContainer = (el: Element) => el.hasAttribute(CONTAINER_ATTR) && !el.hasAttribute(LENT_ATTR);
     const found = [node, ...Array.from(node.querySelectorAll(`[${CONTAINER_ATTR}]`))].filter(isContainer);
     for (const container of found) {
       // Containers of a component nested in the chrome, or inside one already lifted, stay.
@@ -635,6 +648,36 @@ export class ProjectionController implements ReactiveController {
     return this._placed.get(node)?.name;
   }
 
+  /** For nodes of `keepsPlace` regions: the host child each one stood before (null: it was the last). */
+  private _next = new WeakMap<Node, Node | null>();
+
+  /** Where on the host a node of a `keepsPlace` region belongs: the child to insert it before, or null for the end. */
+  private _homeOf(node: Node): Node | null {
+    let ref = this._next.get(node) ?? null;
+    // A sibling that is away too, or was replaced since, stood before the next one.
+    for (let i = 0; ref && ref.parentNode !== this._host; i++) ref = i < 100 ? this._next.get(ref) ?? null : null;
+    return ref;
+  }
+
+  /**
+   * Returns the nodes of every `keepsPlace` region to their place on the host.
+   * Call it while `target` still returns the container, or pass the containers
+   * that were lost (a recovery rebuilt the host they belong to).
+   */
+  giveBack(containers?: Element[]): void {
+    const host = this._host;
+    containers ??= this._regions.flatMap(r => (r.keepsPlace && (r.target as () => Element | null | undefined)()) || []);
+    for (const container of containers) {
+      for (const n of Array.from(container.childNodes)) moveNode(host, n, this._homeOf(n));
+    }
+    this._signature = [];
+    this._observedContainers.clear();
+    if (!this._observer || !host.isConnected) return;
+    this._observer.disconnect();
+    this._observer.observe(host, { childList: true });
+    this._observeMarker();
+  }
+
   /** True if `node` is a consumer node that was moved into a region container. */
   isProjected(node: Node): boolean {
     const region = this._placed.get(node);
@@ -695,6 +738,8 @@ export class ProjectionController implements ReactiveController {
       return node;
     }
     const region = this._route(node, 'insert');
+    const home = this._placed.get(ref)?.keepsPlace;
+    if (home) this._next.set(node, ref);
     if (region?.wrap && region === this._placed.get(ref)) {
       this._place(node, region, ref);
     } else if (region && region === this._placed.get(ref) && ref.parentNode) {
@@ -702,7 +747,7 @@ export class ProjectionController implements ReactiveController {
       this._placed.set(node, region);
       if (isElement(node)) this._sawElement = true;
     } else if (!region || !this._place(node, region, null)) {
-      moveNode(this._host, node, null);
+      moveNode(this._host, node, home ? this._homeOf(node) : null);
     }
     return node;
   }
@@ -771,7 +816,7 @@ export class ProjectionController implements ReactiveController {
     // Without moveBefore, moving the focused element (chrome, or consumer content
     // lifted onto the host) blurs it, and Firefox's moveBefore blurs a focused
     // textarea: record it once, before anything moves.
-    keepFocus(host);
+    keepFocus(host, containers.map(c => c[1]));
     // Before anything moves: emptying a container clamps its scroll offsets.
     const scroll: Array<[Element, number, number]> = [];
     for (const [region, container] of containers) {
@@ -781,7 +826,7 @@ export class ProjectionController implements ReactiveController {
     }
     if (this._scrolled) {
       for (const el of this._scrolled) {
-        if (!host.contains(el)) {
+        if (!host.contains(el) && !containers.some(c => c[1] === el)) {
           this._scrolled.delete(el);
           continue;
         }
@@ -790,7 +835,7 @@ export class ProjectionController implements ReactiveController {
       }
     }
     for (const [region] of containers) {
-      for (const n of this._regionNodes(region)) moveNode(host, n, start);
+      for (const n of this._regionNodes(region)) moveNode(host, n, region.keepsPlace ? this._homeOf(n) : start);
     }
     const range: Node[] = [];
     for (let n: Node | null = start; n; n = n.nextSibling) {
@@ -851,7 +896,7 @@ export class ProjectionController implements ReactiveController {
     // (placement is remembered, new nodes are routed as usual); without, it goes
     // back where it was, before the consumer node that followed it if that is
     // still here.
-    const ref = this._regions.length
+    const ref = this._regions.some(r => !r.keepsPlace)
       ? host.firstChild
       : parked.anchor && parked.anchor.parentNode === host
         ? parked.anchor
@@ -1000,7 +1045,7 @@ export class ProjectionController implements ReactiveController {
   /** Region containers inside a stale chrome node that belong to this host, outermost first. */
   private _staleContainers(node: Node): Element[] {
     if (!isElement(node)) return [];
-    const isContainer = (el: Element) => el.hasAttribute(CONTAINER_ATTR) || this._containers.has(el);
+    const isContainer = (el: Element) => (el.hasAttribute(CONTAINER_ATTR) || this._containers.has(el)) && !el.hasAttribute(LENT_ATTR);
     const found = [node, ...Array.from(node.querySelectorAll('*'))].filter(isContainer);
     return found.filter(el => {
       // Skip containers that belong to another component nested in the chrome, and
@@ -1041,7 +1086,7 @@ export class ProjectionController implements ReactiveController {
   private _trackChrome(el: Element): void {
     this._chromeAll.add(el);
     // Container contents are consumer nodes; custom elements own their own children.
-    if (this._containers.has(el) || (el !== this._host && el.localName.includes('-'))) return;
+    if (this._containers.has(el) || el.hasAttribute(CONTAINER_ATTR) || (el !== this._host && el.localName.includes('-'))) return;
     for (let c = el.firstElementChild; c; c = c.nextElementSibling) this._trackChrome(c);
   }
 
@@ -1086,6 +1131,7 @@ export class ProjectionController implements ReactiveController {
     } else {
       const container = region.target();
       if (!container) return false;
+      if (region.keepsPlace && node.parentNode === host) this._next.set(node, node.nextSibling);
       if (!container.hasAttribute(CONTAINER_ATTR)) container.setAttribute(CONTAINER_ATTR, region.name);
       this._containers.add(container);
       if (region.wrap) {
@@ -1127,9 +1173,18 @@ export class ProjectionController implements ReactiveController {
   private _adoptForeign(region: ProjectionRegion): void {
     const container = (region.target as () => Element | null | undefined)();
     if (!container || !this._containers.has(container)) return;
-    for (let n = container.firstChild; n; n = n.nextSibling) {
+    for (const n of Array.from(container.childNodes)) {
       if (this._placed.has(n) || this._owned.has(n)) continue;
-      if (region.accepts && !region.accepts(n, { initial: false, zone: 'insert' })) continue;
+      if (region.accepts && !region.accepts(n, { initial: false, zone: 'insert' })) {
+        // Written beside a part that is away (`header.after(caption)`): it belongs to the host too.
+        if (region.keepsPlace) {
+          const before = n.previousSibling;
+          this._next.set(n, n.nextSibling ?? (before && this._homeOf(before)));
+          const other = this._route(n, 'insert');
+          if (!other || !this._place(n, other, null)) moveNode(this._host, n, this._homeOf(n));
+        }
+        continue;
+      }
       this._placed.set(n, region);
       if (isElement(n)) this._sawElement = true;
     }

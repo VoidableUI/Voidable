@@ -30,6 +30,8 @@ import {
   AttachmentTray,
   FileChip,
   Image,
+  ImageCaption,
+  ImageHeader,
   Splitter,
   SplitterItem,
   SplitterSeparator,
@@ -456,5 +458,27 @@ describe('Image', () => {
     expect(img.getAttribute('src')).toBe('/a.png?2');
     img.dispatchEvent(new Event('error'));
     expect(asked).toEqual([{ reason: 'error', src: '/a.png?2' }]);
+  });
+
+  it('renders, updates and removes the header and the caption while the lightbox shows them', async () => {
+    const ui = (open: boolean, name: string, caption = true) => (
+      <Image lightbox open={open}>
+        <img src="/a.png" width={10} height={10} alt="Shot" />
+        <ImageHeader>{name}</ImageHeader>
+        {caption && <ImageCaption>Text</ImageCaption>}
+      </Image>
+    );
+    const c = await render(ui(false, 'Ada'));
+    const el = c.querySelector('void-image')!;
+    const header = el.querySelector('void-image-header')!;
+    expect(header.parentElement).toBe(el);
+    await rerender(ui(true, 'Ada'));
+    expect(header.closest('dialog')).not.toBeNull();
+    await rerender(ui(true, 'Grace', false));
+    expect(el.querySelector('dialog void-image-header')).toBe(header);
+    expect(header.textContent).toBe('Grace');
+    expect(el.querySelector('void-image-caption')).toBeNull();
+    await rerender(ui(false, 'Grace'));
+    expect(Array.from(el.children).filter((n) => !n.hasAttribute('data-void-chrome')).map((n) => n.localName)).toEqual(['img', 'void-image-header', 'void-image-caption']);
   });
 });

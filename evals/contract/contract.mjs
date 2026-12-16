@@ -146,7 +146,7 @@ export const CONTRACT = {
   'void-image': {
     role: null,
     name: 'the alt of the native <img> inside; with lightbox or lightbox-group a button over it is named "View image: <alt>"',
-    state: ['open (reflected) while its lightbox is open: a modal native <dialog> inside the host, role="dialog" named "Image viewer"', 'aria-busy="true" while the picture loads', 'failed while it could not be loaded; the button is gone then', 'in the lightbox: "Close", "Download image" (a link to download-src, or to the src of the <img>), and in a group "Previous image" and "Next image", aria-disabled at the ends', 'void-expire (does not bubble): detail.reason is error or expires, detail.src the link'],
+    state: ['open (reflected) while its lightbox is open: a modal native <dialog> inside the host, role="dialog" named "Image viewer"', 'aria-busy="true" while the picture loads', 'failed while it could not be loaded; the button is gone then', 'in the lightbox: "Close", "Download image" (a link to download-src, or to the src of the <img>), and in a group "Previous image" and "Next image", aria-disabled at the ends', 'the void-image-header and void-image-caption parts are hidden on the page and ordinary content of the open lightbox: header, buttons, picture, caption', 'void-expire (does not bubble): detail.reason is error or expires, detail.src the link'],
     probe: { html: '<void-image lightbox><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" width="40" height="40" alt="Dot"></void-image>', click: { role: 'button', name: 'View image: Dot' }, expect: { host: { open: '' } }, visible: { role: 'dialog', name: 'Image viewer' } },
   },
   'void-player': {

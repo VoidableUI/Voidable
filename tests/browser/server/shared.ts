@@ -192,3 +192,50 @@ export const withoutMoveBefore = (page: Page) =>
   page.addInitScript(() => {
     delete (Element.prototype as { moveBefore?: unknown }).moveBefore;
   });
+
+/**
+ * A gallery of two images, #im1 and #im2, whose header (a text and a button) and caption the server
+ * renders with a number that grows, while its lightbox is open and the user moves in it. `grow` makes
+ * the server render again, or waits until it has; the pages of every app carry the same ids.
+ */
+export async function lightboxUnderUpdates(page: Page, grow: () => Promise<unknown>) {
+  const dialog = page.getByRole('dialog');
+  const number = async (i: number) => Number((await page.locator(`#im${i}-text`).textContent())!.split(', ')[1]);
+  const focused = () => page.evaluate(() => document.activeElement?.id);
+  // Focus between two renders may be in flight, so every render is counted here, and the last look is after it.
+  const through = async (i: number) => {
+    for (let n = 0; n < 3; n++) {
+      const before = await number(i);
+      await grow();
+      await expect.poll(() => number(i)).toBeGreaterThan(before);
+    }
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator(`#im${i}-sender`)).toBeVisible();
+    await expect(dialog.locator(`#im${i}-text`)).toBeVisible();
+    await expect.poll(focused).toBe(`im${i}-bump`);
+    for (const id of ['im1-text', 'im2-text', 'im1-bump', 'im2-bump']) await expect(page.locator(`#${id}`), id).toHaveCount(1);
+  };
+  await page.getByRole('button', { name: 'View image: First picture' }).click();
+  await expect(dialog).toBeVisible();
+  await page.locator('#im1-bump').focus();
+  await through(1);
+  await page.keyboard.press('ArrowRight');
+  await expect(dialog.locator('#im2-text')).toBeVisible();
+  await expect(page.locator('#im1-text')).toBeHidden();
+  await page.locator('#im2-bump').focus();
+  await through(2);
+  return {
+    /** Closes the lightbox, and checks that every image has its own parts back, unseen. */
+    close: async () => {
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await grow();
+      await settle(page);
+      for (const i of [1, 2]) {
+        await expect(page.locator(`#im${i} > void-image-header > #im${i}-sender`)).toHaveCount(1);
+        await expect(page.locator(`#im${i} > void-image-caption > #im${i}-text`)).toHaveCount(1);
+        await expect(page.locator(`#im${i}-text`)).toBeHidden();
+      }
+    },
+  };
+}

@@ -5,7 +5,7 @@
 // @voidable/ui and @voidable/ui-hotwire packages. Every test gets a new
 // browser context and so a new Rails session with the default lab state.
 import { test as base, expect, type Page } from '@playwright/test';
-import { typeFast, withoutMoveBefore } from '../shared';
+import { lightboxUnderUpdates, typeFast, withoutMoveBefore } from '../shared';
 
 const test = base.extend<{ errors: string[] }>({
   errors: [
@@ -287,5 +287,23 @@ for (const moveBefore of [true, false]) {
         expect(away, 'keystrokes after which focus was elsewhere').toBe(0);
       });
     }
+  });
+}
+
+for (const moveBefore of [true, false]) {
+  test(`refresh morphs keep an image lightbox open, with the header and caption of the image shown${moveBefore ? '' : ' (no moveBefore)'}`, async ({ page }) => {
+    if (!moveBefore) { await withoutMoveBefore(page); await open(page); }
+    const lightbox = await lightboxUnderUpdates(page, async () => {
+      await page.evaluate(() =>
+        fetch('/morph_lab', {
+          method: 'PATCH',
+          headers: { 'X-CSRF-Token': (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement).content, 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: 'bump=1',
+          redirect: 'manual',
+        }),
+      );
+      await refresh(page);
+    });
+    await lightbox.close();
   });
 }
