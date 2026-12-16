@@ -1,8 +1,10 @@
-/* The files being attached, in rows that wrap. Empty, it takes no space. */
+/* The files being attached, in rows that wrap. Empty, it takes no space.
+   A chip with a long error is taller than the others, which keep their height. */
 
 void-attachment-tray {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: var(--void-space-2);
   min-inline-size: 0;
   font-family: var(--void-font-sans);

@@ -46,7 +46,7 @@ export class VoidFileChip extends VoidElement {
   @property({ type: String, reflect: true }) thumbnail = '';
   /** How much is uploaded, 0 to 100. Set means uploading: empty (`progress=""`) while the amount is unknown, and removed when done. */
   @property({ reflect: true, converter: progressConverter }) progress: number | '' | null = null;
-  /** Why the upload failed. While set, the message replaces the size and a Retry button appears. */
+  /** Why the upload failed. While set, the message replaces the size, on as many lines as it needs, and a Retry button appears. */
   @property({ type: String, reflect: true }) error = '';
   /** Leave out the Retry button of a failed chip (a file that can never be accepted). */
   @property({ type: Boolean, reflect: true, attribute: 'hide-retry' }) hideRetry = false;

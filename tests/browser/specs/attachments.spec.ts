@@ -207,6 +207,49 @@ test('a long name keeps its extension, and the chip stays in its box', async ({ 
   expect(fit).toEqual({ cut: true, inside: true });
 });
 
+for (const width of [1280, 390]) {
+  test(`a long error is readable whole at ${width}px: the chip grows in height, not in width`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const bad = page.locator('#bad');
+    const neighbour = (await page.locator('#up').boundingBox())!.height;
+    const measure = () =>
+      bad.evaluate((el) => {
+        const box = (s: string) => el.querySelector(s)!.getBoundingClientRect();
+        const middle = (r: DOMRect) => r.top + r.height / 2;
+        const host = el.getBoundingClientRect();
+        const error = el.querySelector('.void-file-chip-error')!;
+        const text = document.createRange();
+        text.selectNodeContents(error);
+        const ink = text.getBoundingClientRect();
+        return {
+          width: host.width,
+          height: host.height,
+          inside: ink.left >= host.left && ink.right <= box('.void-file-chip-retry').left + 0.5 && ink.top >= host.top && ink.bottom <= host.bottom,
+          cut: error.scrollWidth > error.clientWidth || error.scrollHeight > error.clientHeight,
+          off: ['.void-file-chip-media', '.void-file-chip-retry', '.void-file-chip-remove'].map((s) => Math.abs(middle(box(s)) - middle(host))),
+        };
+      });
+    await page.evaluate(() => document.getElementById('bad')!.setAttribute('error', 'The file is larger than this conversation accepts, so it was left out.'));
+    await settle(page);
+    const long = await measure();
+    // Two sentences more: no wider.
+    await page.evaluate(() => document.getElementById('bad')!.setAttribute('error', `The file is larger than this conversation accepts, so it was left out. Compress it or send a link. ${'x'.repeat(120)}`));
+    await settle(page);
+    const longer = await measure();
+    for (const m of [long, longer]) {
+      expect(m, JSON.stringify(m)).toMatchObject({ inside: true, cut: false });
+      expect(m.width).toBeLessThanOrEqual(272.5);
+      for (const off of m.off) expect(off).toBeLessThanOrEqual(1);
+    }
+    expect(Math.abs(longer.width - long.width)).toBeLessThanOrEqual(0.5);
+    expect(longer.height).toBeGreaterThan(long.height);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    // Its neighbours keep their height, and their size and progress stay on one line.
+    expect((await page.locator('#up').boundingBox())!.height).toBe(neighbour);
+    expect(await page.locator('#up .void-file-chip-detail').evaluate((el) => getComputedStyle(el).whiteSpace)).toBe('nowrap');
+  });
+}
+
 test('retry and remove report the value; focus stays on the chip, then moves to the next one', async ({ page }) => {
   await page.evaluate(() => {
     const tray = document.getElementById('tray')!;

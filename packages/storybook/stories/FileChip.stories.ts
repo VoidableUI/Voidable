@@ -47,6 +47,11 @@ export const Failed: Story = {
   args: { error: 'Connection lost', removable: true },
 };
 
+/** A long message wraps; the chip keeps its width. */
+export const LongError: Story = {
+  args: { error: 'The file is larger than the 25 MB this conversation accepts. Compress it or send a link.', removable: true },
+};
+
 export const Kinds: Story = {
   render: () => html`
     <void-actions>
