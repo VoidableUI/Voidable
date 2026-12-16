@@ -192,7 +192,8 @@ coarse.describe('coarse pointer', () => {
   coarse('the buttons of the lightbox of a void-lightbox take a tap beside them, the gallery buttons too', async ({ page }) => {
     await page.evaluate(() => ((document.getElementById('lightbox') as any).open = true));
     await settle(page);
-    for (const part of ['download', 'close', 'previous']) {
+    // Close last: a tap on it ends the lightbox.
+    for (const part of ['download', 'previous', 'close']) {
       const selector = `#lightbox .void-lightbox-viewer-${part}`;
       expect(await tapAt(page, selector, outside(await rect(page, selector), part === 'previous' ? 'top' : 'bottom', 2)), part).toBe(true);
     }
