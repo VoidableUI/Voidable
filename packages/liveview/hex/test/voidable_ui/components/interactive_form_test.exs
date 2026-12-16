@@ -1193,6 +1193,19 @@ defmodule VoidableUI.Components.InteractiveFormTest do
         """)
 
       assert html =~ ~s(void-image lightbox download-src="/a.png?save")
+      refute html =~ "void-image-header"
+      refute html =~ "void-image-caption"
+
+      html =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.image lightbox>
+          <img src="/a.png" width="10" height="10" alt="Shot" />
+          <:header>Ada</:header>
+          <:caption>Text</:caption>
+        </VoidableUI.Components.image>
+        """)
+
+      assert html =~ ~r{<img [^>]*>\s*<void-image-header>Ada</void-image-header>\s*<void-image-caption>Text</void-image-caption>}
     end
 
     test "player wraps the native media element" do

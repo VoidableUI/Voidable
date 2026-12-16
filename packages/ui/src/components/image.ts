@@ -348,8 +348,8 @@ export class VoidImage extends VoidElement {
   private _onKeydown = (e: KeyboardEvent): void => {
     const target = e.composedPath()[0] as HTMLElement;
     if (target.isContentEditable || target.matches(TAKES_ARROWS)) return;
-    // An image inside the header or the caption, opened over this one, has keys of its own.
-    if (target.closest('.void-image-viewer') !== this._dialog && this.contains(target)) return;
+    // Something in the header or the caption that opened over this (an image, a dialog) has keys of its own.
+    if (target.closest('dialog') !== this._dialog) return;
     const action = actionFor(this, e);
     if (action !== 'next' && action !== 'previous') return;
     if (this._gallery().length < 2) return;

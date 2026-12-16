@@ -10,7 +10,7 @@ const meta: Meta = {
   parameters: {
     docs: {
       description: {
-        component: 'A frame around a native `<img>`: a placeholder while it loads, a lightbox (`lightbox`, or `lightbox-group` for a gallery), and `void-expire` when a signed link needs replacing.',
+        component: 'A frame around a native `<img>`: a placeholder while it loads, a lightbox over the dimmed page (`lightbox`, or `lightbox-group` for a gallery) with a header and a caption of your own, and `void-expire` when a signed link needs replacing.',
       },
     },
   },
@@ -39,6 +39,23 @@ export const Gallery: Story = {
         ['media/city.jpg', 'The city', 1064],
         ['media/ice.jpg', 'The ice', 1200],
       ].map(([src, alt, height]) => html`<void-image lightbox-group="story"><img src=${src} width="1600" height=${height} alt=${alt} style="width: 12rem" /></void-image>`)}
+    </void-actions>
+  `,
+};
+
+/** What the lightbox shows above and below the picture. On the page neither is visible; press an image. */
+export const HeaderAndCaption: Story = {
+  render: () => html`
+    <void-actions>
+      <void-image lightbox-group="message">
+        <img src="media/city.jpg" width="1600" height="1064" alt="The city" style="width: 12rem" />
+        <void-image-header><void-avatar size="sm" initials="AL"></void-avatar> Ada Lovelace <time datetime="2026-12-14T10:42:00Z">10:42</time></void-image-header>
+        <void-image-caption>The city at night, from the second pass. <a href="#map">Show on the map</a></void-image-caption>
+      </void-image>
+      <void-image lightbox-group="message">
+        <img src="media/ice.jpg" width="1600" height="1200" alt="The ice" style="width: 12rem" />
+        <void-image-header><void-avatar size="sm" initials="GH"></void-avatar> Grace Hopper <time datetime="2026-12-14T10:44:00Z">10:44</time></void-image-header>
+      </void-image>
     </void-actions>
   `,
 };

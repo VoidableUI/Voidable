@@ -110,7 +110,7 @@
       "void-open": "Fires when the lightbox opens. `detail.reason` is `trigger`, `keyboard` or `api`.",
       "void-close": "Fires before the lightbox closes, and is cancelable when the user caused it. `detail.reason` is `escape`, `close-button`, `outside` (a press beside the picture), `parent` or `api`."
     },
-    "children": "One native `<img>` (or a `<picture>` around one), with its `src`, `alt`, `width` and `height`."
+    "children": "One native `<img>` (or a `<picture>` around one), with its `src`, `alt`, `width` and `height`. After it, at most one `<void-image-header>` and one `<void-image-caption>`, which only the lightbox shows."
   },
   "void-player": {
     "group": "data-display",

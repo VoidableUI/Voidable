@@ -1522,8 +1522,13 @@ defmodule VoidableUI.Components do
   answer with `Content-Disposition: attachment`. With `events`, `void-expire` asks for a fresh `src`
   (`%{"reason" => "error" | "expires", "src" => ...}`), and a fresh `download_src` if that is signed too.
 
+  The `:header` and `:caption` slots are what the lightbox shows above and below the picture; on the page they are
+  never visible. They may change while the lightbox is open, and `phx-click` and the other bindings work in them.
+
       <.image lightbox_group={@message.id} expires={@file.expires} events>
         <img src={@file.url} width={@file.width} height={@file.height} alt={@file.name} loading="lazy" />
+        <:header>{@message.sender} <time datetime={@message.sent_at}>{@message.time}</time></:header>
+        <:caption>{@message.text}</:caption>
       </.image>
   """
   attr :id, :string, default: nil
@@ -1534,6 +1539,8 @@ defmodule VoidableUI.Components do
   attr :events, :any, default: nil, doc: @events_doc
   attr :rest, :global, include: ~w(open)
   slot :inner_block, required: true
+  slot :header, doc: "what the lightbox shows above the picture (`<void-image-header>`)"
+  slot :caption, doc: "what the lightbox shows below the picture (`<void-image-caption>`)"
 
   def image(assigns) do
     ~H"""
@@ -1548,6 +1555,8 @@ defmodule VoidableUI.Components do
       {@rest}
     >
       {render_slot(@inner_block)}
+      <void-image-header :if={@header != []}>{render_slot(@header)}</void-image-header>
+      <void-image-caption :if={@caption != []}>{render_slot(@caption)}</void-image-caption>
     </void-image>
     """
   end

@@ -298,6 +298,8 @@ Nothing breaks. New components cover sending files with a message or a form, and
 
 `<void-image download-src="...">` gives the Download link of the lightbox an address of its own, for a server that answers it with `Content-Disposition: attachment`. The link then opens no new tab. React: `downloadSrc`, HEEx: `download_src`.
 
+The lightbox of `<void-image>` looks different: it is a dark, translucent layer with the page dimmed behind it, in both colour schemes, where it used to be a solid layer in the page's colours with a line under its bar. `--void-image-scrim: 1` makes the layer nearly black. `<void-image-header>` and `<void-image-caption>` inside the component hold [your own content above and below the picture](/components/image/#header-and-caption). Without a header the lightbox shows the `alt`, as before. React: `ImageHeader` and `ImageCaption`, HEEx: the slots `:header` and `:caption`.
+
 `<void-file-chip progress-text="Finishing…">` shows your own words in place of the percentage while the file uploads. React: `progressText`, HEEx: `progress_text`. The chip's `error` is now shown whole: a long message wraps, and the chip grows in height.
 
 `<void-compose-input allow-empty>` lets a message be files alone: while it is set, an empty composer sends, and `void-submit` carries `detail.value === ''`. Set it while the application holds files ready to send. React: `allowEmpty`, HEEx: `allow_empty`.

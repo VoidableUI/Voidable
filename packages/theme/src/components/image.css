@@ -64,13 +64,8 @@ void-image-caption {
   display: none;
 }
 
-:is(.void-image-viewer-header, .void-image-viewer-caption) > :is(void-image-header, void-image-caption) {
-  display: block;
-}
-
-/* At most one of each. */
-:is(.void-image-viewer-header, .void-image-viewer-caption) > * ~ * {
-  display: none !important; /* after the rule above, whatever the part */
+:is(.void-image-viewer-header, .void-image-viewer-caption) > :is(void-image-header, void-image-caption):first-child {
+  display: block; /* one of each at most */
 }
 
 /* An avatar stands centred on the line of the name without making it taller. */

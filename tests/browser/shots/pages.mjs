@@ -28,7 +28,9 @@ async function click(page, selector) {
 
 const open = (id) => async (page) => {
   await page.evaluate((i) => {
-    document.getElementById(i).open = true;
+    const el = document.getElementById(i);
+    // A base older than the element (shots:compare): photographed as it is.
+    if (el) el.open = true;
   }, id);
 };
 
@@ -53,6 +55,9 @@ export const PAGES = [
   { id: 'ov-dialog', title: 'Overlay: dialog', group: 'overlays', files: ['overlays'], nav: false, setup: async (page) => click(page, '#ov-dialog-trigger') },
   { id: 'ov-drawer', title: 'Overlay: drawer', group: 'overlays', files: ['overlays'], nav: false, setup: async (page) => click(page, '#ov-drawer-trigger') },
   { id: 'ov-image', title: 'Overlay: image lightbox', group: 'overlays', files: ['lightbox'], nav: false, setup: open('ov-image') },
+  { id: 'ov-image-parts', title: 'Overlay: image lightbox, gallery with header and caption', group: 'overlays', files: ['lightbox'], nav: false, setup: open('ov-image-parts') },
+  { id: 'ov-image-alone', title: 'Overlay: image lightbox, one image', group: 'overlays', files: ['lightbox'], nav: false, setup: open('ov-image-alone') },
+  { id: 'ov-image-long', title: 'Overlay: image lightbox, one image with a long caption', group: 'overlays', files: ['lightbox'], nav: false, setup: open('ov-image-long') },
   { id: 'ov-popover', title: 'Overlay: popover', group: 'overlays', files: ['overlays'], nav: false, setup: async (page) => click(page, '#ov-popover-trigger') },
   { id: 'ov-menu', title: 'Overlay: dropdown menu', group: 'overlays', files: ['overlays'], nav: false, setup: async (page) => click(page, '#ov-menu-trigger') },
   {
