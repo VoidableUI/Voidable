@@ -300,6 +300,7 @@ The theme is CSS, computed in the browser. For tools that cannot run CSS, the pa
 | `@voidable/theme/dtcg/voidable.resolver.json` | A DTCG resolver document (Resolver Module 2025.10) that lists those files as the contexts of one `theme` modifier. |
 | `@voidable/theme/json/<theme>.<scheme>.json` | A flat map of custom property to resolved CSS value: `{ "--void-color-bg": "#000000", ... }`. |
 | `@voidable/theme/knobs.json` | The knobs as data: name, range, step, unit, default and description, every shipped theme's values, and the builder's URL. |
+| `@voidable/theme/knobs.js` | The knob data and the builder's link reader as JavaScript, with `parseKnobs` and `applyKnobs` for configuration you do not control (see [Themes from configuration](#themes-from-configuration)). |
 | `@voidable/theme/names` | A TypeScript module: `tokenNames`, `knobNames`, `themeNames`, `skinNames`, the types `TokenName`, `KnobName`, `ThemeName`, `SkinName`, and `cssVar(name)`. |
 
 ```ts
@@ -348,6 +349,58 @@ Live: the first box sets two knobs inline, the second names a theme, and the thi
 </div>
 
 The attribute matters. Custom properties that are computed from other custom properties are resolved where they are declared, so the theme re-declares its derived tokens on `:root` and on every element with `data-theme`, `data-void-theme` or `data-shape`. A knob set on an element without one of those attributes changes nothing below it.
+
+## Themes from configuration
+
+When the look comes from data rather than a stylesheet you wrote (an organisation's default look stored in your database, a user's own choices in their settings, a builder link pasted into a form), read it with `parseKnobs` and set it with `applyKnobs`, from `@voidable/theme/knobs.js`. The module has no dependencies and runs in the browser and in Node, so a server can validate the same input before it stores it.
+
+```ts
+import { parseKnobs, applyKnobs } from '@voidable/theme/knobs.js';
+
+const parsed = parseKnobs('https://voidable.dev/theme/?theme=dune&radius=50&font-sans=serif&colour=red');
+// {
+//   theme: 'dune',
+//   skin: undefined,
+//   knobs: { '--void-radius': '20px', '--void-font-sans': "'Iowan Old Style', …, serif" },
+//   rejected: [{ key: 'colour', value: 'red', reason: 'not a knob' }],
+// }
+applyKnobs(document.documentElement, parsed);
+```
+
+`parseKnobs` takes a builder link (a string or a `URL`), its query string, `URLSearchParams`, or an object `{ theme, skin, knobs }` whose `knobs` are keyed by the link parameter (`accent-hue`) or the property (`--void-accent-hue`), with a number or a string as the value. It never throws, and it never passes text through as CSS:
+
+- Only knobs are kept. A number or a length is clamped to the knob's range and snapped to its step, and the unit is added (`radius=7.4` is `7px`, `font-size=20px` is `1.0625rem`). A radius of 100 or more is the pill, `999px`.
+- A font must be one of the builder's keys (`serif`, `mono`, ...) or a plain font-family list: letters, digits, spaces, quotes, commas and hyphens, nothing else.
+- `theme` and `skin` must name a theme or skin that ships (`themeNames`, `skinNames` in the same module).
+- Everything dropped is in `rejected`, with the key, the value as given and the reason, so you can show it or log it. The builder's preview parameters (`name`, `screen`, `scheme`, `device`) are ignored without a report.
+
+`applyKnobs(element, parsed)` sets the knobs as inline custom properties on the element and writes `data-void-theme` (the theme's name, or empty: [the derived tokens are only recomputed](#theming-part-of-a-page) where the attribute is) and `data-void-skin`. It validates its input again, so it also takes anything `parseKnobs` takes. Calling it again replaces what the last call set; an empty configuration (`applyKnobs(el, {})`) removes the knobs and both attributes. It touches no other inline style. A theme or skin name only takes effect when its stylesheet is loaded (`@voidable/theme/themes/dune.css`, `@voidable/theme/skins/loft.css`).
+
+### A default look with a user's choices on top
+
+Apply the organisation's look to the page and the user's choices to the element inside it that holds your application. The user's knobs override the ones they set; everything they leave alone comes from the organisation:
+
+```ts
+import { parseKnobs, applyKnobs } from '@voidable/theme/knobs.js';
+
+const org = parseKnobs(settings.organisation.theme);  // { theme: 'dune', knobs: { 'accent-hue': 150 } }
+const user = parseKnobs(settings.user.theme);          // { knobs: { 'font-size': 1, density: 1.1 } }
+
+applyKnobs(document.documentElement, org);
+applyKnobs(document.querySelector('#app'), user);
+```
+
+To set both on one element instead, merge them first: the user's theme and skin win when they chose one.
+
+```ts
+applyKnobs(document.documentElement, {
+  theme: user.theme ?? org.theme,
+  skin: user.skin ?? org.skin,
+  knobs: { ...org.knobs, ...user.knobs },
+});
+```
+
+On the server, store what `parseKnobs` returned rather than what was submitted, and send `rejected` back to the form. The colour knobs keep WCAG AA across their whole range (`lint:contrast` checks their extremes), so no value a user can choose makes text unreadable.
 
 ## Dark and light
 

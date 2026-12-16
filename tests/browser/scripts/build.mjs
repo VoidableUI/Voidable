@@ -54,6 +54,8 @@ await Promise.all([
     entryPoints: [require.resolve('@voidable/mermaid/styles.css')],
     outfile: join(out, 'mermaid.css'),
   }),
+  // The knob runtime, as published (@voidable/theme/knobs.js): specs/theme-knobs.spec.ts.
+  iife('theme-knobs', `import { parseKnobs, applyKnobs } from '@voidable/theme/knobs.js'; window.VoidKnobs = { parseKnobs, applyKnobs };`),
   // The testing entry, as a test build would load it: it starts the data-void-ready watcher.
   iife('testing', `import '@voidable/ui/testing';`),
   esbuild.build({
@@ -70,6 +72,11 @@ await Promise.all([
     ...common,
     entryPoints: [require.resolve('@voidable/theme/skins/slab.css')],
     outfile: join(out, 'slab.css'),
+  }),
+  esbuild.build({
+    ...common,
+    entryPoints: [require.resolve('@voidable/theme/themes/console.css')],
+    outfile: join(out, 'console.css'),
   }),
   // Turbo 8 starts Turbo Drive on import and sets window.Turbo.
   iife('turbo', `import '@hotwired/turbo';`),
