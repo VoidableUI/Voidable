@@ -52,7 +52,7 @@ To open it from code, set `open`.
 export const parts = `
 <void-image lightbox>
   <img src="/media/ice.jpg" width="1600" height="1200" alt="Sea ice from orbit" style="width: 16rem">
-  <void-image-header><void-avatar size="sm" initials="AL"></void-avatar> Ada Lovelace <time datetime="2026-12-14T10:42:00Z">10:42</time></void-image-header>
+  <void-image-header><void-avatar initials="AL"></void-avatar><span>Ada Lovelace<br><time datetime="2026-12-14T10:42:00Z" data-void-type="caption">10:42</time></span></void-image-header>
   <void-image-caption>The ice north of the station this morning. <a href="#map">Show on the map</a></void-image-caption>
 </void-image>`;
 
@@ -62,7 +62,8 @@ import { Avatar, Image, ImageCaption, ImageHeader } from '@voidable/ui-react';
 <Image lightbox>
   <img src={file.url} width={file.width} height={file.height} alt={file.name} />
   <ImageHeader>
-    <Avatar size="sm" initials={sender.initials} /> {sender.name} <time dateTime={sentAt}>{time}</time>
+    <Avatar initials={sender.initials} />
+    <span>{sender.name}<br /><time dateTime={sentAt} data-void-type="caption">{time}</time></span>
   </ImageHeader>
   <ImageCaption>{message.text}</ImageCaption>
 </Image>`;
@@ -71,6 +72,7 @@ import { Avatar, Image, ImageCaption, ImageHeader } from '@voidable/ui-react';
 
 - **They stay your elements.** Links, buttons, listeners and components in them work in the lightbox. Your framework may change, add or remove them at any time, also while they are shown: the picture is not loaded again, and the lightbox stays open.
 - **In a gallery each image has its own**, and they change with the picture. An image without a header shows its `alt`; one without a caption gives the picture the whole height.
+- **A row.** The header lays its children out in a row, centred on the buttons: an avatar beside one line, or beside two (a name above a time, as here).
 - **Any length.** A long header wraps beside the buttons. A caption takes at most 30% of the window's height and then scrolls, from the keyboard too.
 - **Keys.** The arrow keys stay in a text field you put in a part. When the focused element goes away with its part, focus moves to the close button.
 
@@ -78,7 +80,7 @@ While an image of a gallery is shown, its parts are inside the lightbox of the i
 
 ## The layer over the page
 
-The lightbox is an [on-media surface](/patterns/ui-over-imagery/): light text on a dark, translucent layer, in both colour schemes and under every theme. Components in the header and the caption take its colours. `--void-image-scrim` sets how dark the layer is, from `0` (as light as the text allows) to `1` (nearly black); the default is `0.7`. Text keeps a contrast of 4.5:1 over any page on the whole range. The layer is solid for people who ask their system for less transparency, and in forced colours.
+The lightbox is an [on-media surface](/patterns/ui-over-imagery/): light text on a dark, translucent layer, in both colour schemes and under every theme. Components in the header and the caption take its colours. `--void-image-scrim` sets how dark the layer is, from `0` (as light as the text allows) to `1` (nearly black); the default is `0.7`. Text keeps a contrast of 4.5:1 over any page on the whole range. The layer is solid for people who ask their system for less transparency, and in forced colours. The picture has the radius of `--void-image-radius` and a soft shadow; the Download, close and gallery buttons carry a dark fill and a border of their own, so they read over any page.
 
 ```css
 :root { --void-image-scrim: 0.9; }

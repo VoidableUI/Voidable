@@ -3,7 +3,7 @@
    One that opens a lightbox is capped in height, so a tall screenshot does
    not push the conversation off the screen. */
 /* @tokens void-image
-   --void-image-radius  Corner radius of the frame.
+   --void-image-radius  Corner radius of the frame, and of the picture in the lightbox.
    --void-image-border  Edge colour of the frame.
    --void-image-height  Setting: most an image with a lightbox is tall on the page (24rem by default); pressing it shows the whole picture.
    --void-image-scrim   Setting: how dark the page behind the lightbox is, from 0 (what the text over it needs) to 1 (nearly black), 0.7 by default. */
@@ -64,14 +64,21 @@ void-image-caption {
   display: none;
 }
 
-:is(.void-image-viewer-header, .void-image-viewer-caption) > :is(void-image-header, void-image-caption):first-child {
+.void-image-viewer-caption > void-image-caption:first-child {
   display: block; /* one of each at most */
 }
 
-/* An avatar stands centred on the line of the name without making it taller. */
+/* The header is a row as tall as the buttons at least: an avatar beside one
+   line or two (name above time) stands centred on them. */
+.void-image-viewer-header > void-image-header:first-child {
+  display: flex;
+  align-items: center;
+  gap: var(--void-space-2);
+  min-block-size: var(--void-control-height);
+}
+
 void-image-header > void-avatar {
-  margin-block: calc((1lh - var(--void-control-height)) / 2);
-  vertical-align: middle;
+  flex: none;
 }
 
 /* ── Loading and failed ── */
@@ -178,13 +185,12 @@ void-image[open] > .void-image-viewer[open] {
 
 .void-image-viewer-bar {
   display: flex;
-  align-items: start;
+  align-items: center;
   gap: var(--void-space-2);
   padding: var(--void-space-3) var(--void-space-3) 0 var(--void-space-4);
 }
 
-/* One line is level with the buttons; more lines go down from there. */
-.void-image-viewer-header,
+/* One line is level with the buttons. */
 .void-image-viewer-title,
 .void-image-viewer-count {
   padding-block: calc((var(--void-control-height) - 1lh) / 2);
@@ -247,7 +253,7 @@ void-image[open] > .void-image-viewer[open] {
 .void-image-viewer-caption {
   inline-size: fit-content;
   max-inline-size: min(100%, var(--void-measure));
-  margin: var(--void-space-3) auto 0;
+  margin: var(--void-gap-inside) auto 0;
   padding: var(--void-space-1) var(--void-space-2);
 }
 
@@ -273,6 +279,8 @@ void-image[open] > .void-image-viewer[open] {
   max-block-size: 100%;
   min-block-size: 0;
   object-fit: contain;
+  border-radius: var(--_void-image-radius);
+  box-shadow: var(--void-float-shadow);
 }
 
 .void-image-viewer-close,
@@ -288,16 +296,17 @@ void-image[open] > .void-image-viewer[open] {
   inline-size: var(--void-control-height);
   block-size: var(--void-control-height);
   padding: 0;
-  border: none;
+  border: var(--void-control-border-width) solid var(--void-control-border);
   border-radius: var(--void-control-radius);
-  background: transparent;
-  color: var(--void-color-text-secondary);
+  background: var(--void-color-control-fill);
+  color: var(--void-color-text);
   cursor: pointer;
   transition: background-color var(--void-duration-fast) var(--void-ease-in-out),
               color var(--void-duration-fast) var(--void-ease-in-out);
 }
 
-/* Over the picture, so they carry a surface of their own. */
+/* Every button has the dark fill of a control over media and a control
+   border, so it reads over any page behind the scrim. */
 .void-image-viewer-previous,
 .void-image-viewer-next {
   grid-row: 2;
@@ -305,20 +314,11 @@ void-image[open] > .void-image-viewer[open] {
   align-self: center;
   justify-self: start;
   margin-inline: var(--void-space-3);
-  border: var(--void-float-border-width) solid var(--void-color-border-control);
-  background: var(--void-float-surface);
-  color: var(--void-color-text);
 }
 
 .void-image-viewer-next { justify-self: end; }
 
-.void-image-viewer-close:hover,
-.void-image-viewer-download:hover {
-  background: var(--void-color-bg-hover);
-  color: var(--void-color-text);
-}
-
-:is(.void-image-viewer-previous, .void-image-viewer-next):not([aria-disabled]):hover {
+:is(.void-image-viewer-close, .void-image-viewer-download, .void-image-viewer-previous, .void-image-viewer-next):not([aria-disabled]):hover {
   border-color: var(--void-color-text);
 }
 

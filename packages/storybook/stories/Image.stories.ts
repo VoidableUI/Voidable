@@ -49,7 +49,7 @@ export const HeaderAndCaption: Story = {
     <void-actions>
       <void-image lightbox-group="message">
         <img src="media/city.jpg" width="1600" height="1064" alt="The city" style="width: 12rem" />
-        <void-image-header><void-avatar size="sm" initials="AL"></void-avatar> Ada Lovelace <time datetime="2026-12-14T10:42:00Z">10:42</time></void-image-header>
+        <void-image-header><void-avatar initials="AL"></void-avatar><span>Ada Lovelace<br><time datetime="2026-12-14T10:42:00Z" data-void-type="caption">10:42</time></span></void-image-header>
         <void-image-caption>The city at night, from the second pass. <a href="#map">Show on the map</a></void-image-caption>
       </void-image>
       <void-image lightbox-group="message">

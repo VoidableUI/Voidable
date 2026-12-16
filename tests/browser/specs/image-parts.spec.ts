@@ -226,11 +226,11 @@ test.describe('header and caption', () => {
           expect(box.y + box.height, about).toBeLessThanOrEqual(height);
           expect(box.width, about).toBeLessThanOrEqual(Math.min(width, 700));
           expect(Math.abs(img.width / img.height / (w / h) - 1), about).toBeLessThan(0.02);
-          // The header wraps, and the buttons stay at the end of the bar, on its first line.
+          // The header wraps, and the buttons stay at the end of the bar, centred on the header beside them.
           const header = await rect(page, '#long-header');
           const button = (await close(page).boundingBox())!;
           const download = await rect(page, '.void-image-viewer-download');
-          expect(button.y).toBeLessThan(20);
+          expect(Math.abs(button.y + button.height / 2 - (header.y + header.height / 2)), about).toBeLessThan(2);
           expect(rtl ? button.x < 20 : button.x + button.width > width - 20, about).toBe(true);
           expect(rtl ? header.x >= download.x + download.width : header.x + header.width <= download.x, about).toBe(true);
           expect(header.y + header.height, about).toBeLessThanOrEqual(img.y);
@@ -326,6 +326,107 @@ test.describe('the layer over the page', () => {
     expect(r.background[3]).toBe(255);
     expect(Math.max(...r.background.slice(0, 3))).toBeLessThan(40);
   });
+
+  test('what the application writes in the parts reads the viewer\'s tokens: light on dark over a light page, and the page\'s again outside', async ({ page }) => {
+    await page.evaluate(() => (document.documentElement.dataset.theme = 'light'));
+    await page.evaluate(() => (document.body.style.background = '#ffffff'));
+    // Each colour as sRGB with alpha, composited over what lies under it: white page, scrim, then its own background.
+    const colours = (ids: string[]) =>
+      page.evaluate((list) => {
+        const paint = (color: string) => {
+          const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+          c.fillStyle = color;
+          c.fillRect(0, 0, 1, 1);
+          return Array.from(c.getImageData(0, 0, 1, 1).data);
+        };
+        const over = (top: number[], under: number[]) => top.slice(0, 3).map((v, i) => v * (top[3] / 255) + under[i] * (1 - top[3] / 255)).concat(255);
+        return list.map((id) => {
+          const el = document.getElementById(id)!;
+          const dialog = el.closest('.void-image-viewer');
+          const base = dialog ? over(paint(getComputedStyle(dialog).backgroundColor), [255, 255, 255]) : [255, 255, 255, 255];
+          const own = paint(getComputedStyle(el).backgroundColor);
+          const under = over(own, base);
+          return { text: over(paint(getComputedStyle(el).color), under), under };
+        });
+      }, ids);
+    const luminance = (rgb: number[]) => {
+      const [r, g, b] = rgb.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const ratio = (a: number[], b: number[]) => {
+      const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    const ids = ['tok-avatar', 'tok-name', 'tok-time', 'tok-link'];
+    const onPage = await colours(['ref-avatar', 'ref-name', 'ref-time', 'ref-link']);
+
+    await open(page, 'tok');
+    const shown = await colours(ids);
+    for (const [i, { text, under }] of shown.entries()) {
+      expect(luminance(text), ids[i]).toBeGreaterThan(luminance(under));
+      expect(Math.min(...text.slice(0, 3)), ids[i]).toBeGreaterThan(180);
+      expect(ratio(text, under), ids[i]).toBeGreaterThanOrEqual(4.5);
+    }
+
+    // Moved out of the viewer onto the page, the same elements take the page's values again.
+    await page.evaluate((list) => list.forEach((id) => document.getElementById('ref')!.append(document.getElementById(id)!)), ids);
+    await settle(page);
+    const outside = await colours(ids);
+    for (const [i, { text }] of outside.entries()) {
+      expect(text.map(Math.round), ids[i]).toEqual(onPage[i].text.map(Math.round));
+      expect(luminance(text), ids[i]).toBeLessThan(luminance([255, 255, 255]) / 2);
+    }
+  });
+
+  test('the picture and its caption are one group in the middle, the picture rounded and without a fill, the buttons filled', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 844 });
+    await open(page, 'two');
+    const r = await viewer(page, 'two').evaluate((dialog) => {
+      const box = (s: string) => dialog.querySelector(s)!.getBoundingClientRect();
+      const img = dialog.querySelector('.void-image-viewer-stage > img')!;
+      const host = dialog.parentElement!;
+      const probe = document.createElement('div');
+      probe.style.marginTop = 'var(--void-gap-inside)';
+      dialog.append(probe);
+      const gap = parseFloat(getComputedStyle(probe).marginTop);
+      probe.remove();
+      const radius = document.createElement('div');
+      radius.style.borderRadius = 'var(--void-image-radius, var(--void-container-radius))';
+      host.append(radius);
+      const expected = getComputedStyle(radius).borderTopLeftRadius;
+      radius.remove();
+      const s = getComputedStyle(img);
+      const buttons = ['.void-image-viewer-close', '.void-image-viewer-download', '.void-image-viewer-previous', '.void-image-viewer-next'].map((sel) => {
+        const b = getComputedStyle(dialog.querySelector(sel)!);
+        return [b.backgroundColor, parseFloat(b.borderTopWidth)];
+      });
+      return { img: box('.void-image-viewer-stage > img'), caption: box('.void-image-viewer-caption'), body: box('.void-image-viewer-body'), gap, radius: s.borderTopLeftRadius, expected, shadow: s.boxShadow, background: s.backgroundColor, buttons };
+    });
+    expect(Math.abs(r.caption.y - (r.img.y + r.img.height) - r.gap)).toBeLessThan(2);
+    const above = r.img.y - r.body.y;
+    const below = r.body.y + r.body.height - (r.caption.y + r.caption.height);
+    expect(Math.abs(above - below)).toBeLessThan(2);
+    expect(r.radius).toBe(r.expected);
+    expect(r.shadow).not.toBe('none');
+    expect(r.background).toBe('rgba(0, 0, 0, 0)');
+    for (const [background, border] of r.buttons) {
+      expect(background).not.toBe('rgba(0, 0, 0, 0)');
+      expect(border).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  for (const width of [1280, 390]) {
+    test(`a header with an avatar and two lines fits the bar and lines up with the buttons, at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await open(page, 'tok');
+      const [avatar, name, time, button, bar] = await Promise.all(['#tok-avatar', '#tok-name', '#tok-time', '#tok .void-image-viewer-close', '#tok .void-image-viewer-bar'].map((s) => rect(page, s)));
+      expect(time.y).toBeGreaterThanOrEqual(name.y + name.height - 1);
+      const middle = (b: { y: number; height: number }) => b.y + b.height / 2;
+      expect(Math.abs(middle(avatar) - middle(button))).toBeLessThan(2);
+      expect(Math.abs((name.y + time.y + time.height) / 2 - middle(button))).toBeLessThan(2);
+      for (const b of [avatar, name, time, button]) expect(b.y + b.height).toBeLessThanOrEqual(bar.y + bar.height + 0.5);
+    });
+  }
 
   test('axe finds nothing with the lightbox open, in either scheme and at either width', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'the rules are the same in every engine');
