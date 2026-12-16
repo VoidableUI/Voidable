@@ -185,6 +185,7 @@ The machine-readable form of this table is the `voidParts` entry of each compone
 | `<void-multiselect>` | `-content` (required) holding `<void-option>`s, and `<void-option-group>`s of them | The trigger and its chips are rendered by the component. |
 | `<void-select>` | A native `<select>` (required), with native `<option>`s | No parts: the native control is enhanced in place. |
 | `<void-image>` | A native `<img>` (required), then `-header`, `-caption` | Shown only in the lightbox, above and below the picture; never on the page. The component moves them there while it shows the image, and back to their place. |
+| `<void-lightbox>` | `-trigger` (one control, required), `-header`, `-content` (required), `-caption` | `-content` is the large view, shown only in the lightbox, with `-header` above and `-caption` below; never on the page. The component moves them there while it shows the element (with `Element.moveBefore`, so an iframe keeps its state) and back to their place, and writes `active` on `-content` meanwhile. |
 | `<void-code>` | `-title`, `-copy` (one control), then a native `<pre><code>` (required) holding the text or `<void-code-line>`s | The `<pre>` is the scroller. Lines are needed only for `line-numbers`. |
 | `<void-diff>` | `-title`, then `<void-diff-hunk>` (required) holding `-header` and `<void-diff-line kind old new>`s | The application computes the diff. Changed words are native `<ins>` and `<del>` inside a line. |
 
@@ -224,6 +225,7 @@ What every component does today, and what it becomes. **Parts** components are c
 | combobox, multiselect, option, option-group | `-content` part holding `void-option` | `void-combobox-content` / `void-multiselect-content` holding `void-option` and `void-option-group` (with `-label`) | Parts |
 | compose-input | Parts around rendered `<textarea>` | `-description`, `-actions` | Parts |
 | image | Parts beside a native `<img>` | The `<img>`, framed in place, then `-header`, `-caption` for the lightbox | Parts |
+| lightbox | Parts | `-trigger`, `-header`, `-content`, `-caption`; one gallery with `void-image` through `lightbox-group` | Parts |
 | player | Native `<audio>` or `<video>` written inside | Frames the native element in place | Parts (no parts) |
 | code | Parts around a native `<pre><code>` | `-title`, `-copy`, the `<pre><code>` (text, or `void-code-line`s) | Parts |
 | diff | Parts | `-title`, `void-diff-hunk` > `-header`, `void-diff-line` | Parts |

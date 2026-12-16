@@ -57,6 +57,7 @@ import type {
   VoidAttachmentTray,
   VoidFileChip,
   VoidImage,
+  VoidLightbox,
   VoidPlayer,
   VoidNavBar,
   VoidHamburger,
@@ -124,6 +125,8 @@ export type OverlayCloseReason =
   | 'escape' | 'outside' | 'blur' | 'trigger' | 'close-button' | 'select' | 'hover' | 'form' | 'parent' | 'api';
 /** The `void-open` / `void-close` pair every overlay fires (on the element itself; they do not bubble). */
 type OverlayEvents = { Open: { reason: OverlayOpenReason }; Close: { reason: OverlayCloseReason } };
+/** When a lightbox shows an element of a gallery, and stops showing it (`browse`: the user moved to another one). */
+type ShowEvents = { Show: { reason: OverlayOpenReason | 'browse' }; Hide: { reason: OverlayCloseReason | 'browse' } };
 
 /**
  * Typed `onVoid*` props. Keys are the PascalCase custom-event suffix
@@ -332,7 +335,7 @@ export const KEYED_TAGS = [
   'void-accordion-item', 'void-button', 'void-calendar', 'void-carousel', 'void-carousel-next', 'void-carousel-previous',
   'void-checkbox', 'void-collapsible', 'void-combobox', 'void-compose-input', 'void-date-picker', 'void-dialog',
   'void-drawer', 'void-dropdown-menu', 'void-dropdown-menu-item', 'void-editable', 'void-emoji-picker', 'void-file-upload', 'void-hamburger',
-  'void-hover-card', 'void-image', 'void-menu', 'void-menu-item', 'void-multiselect', 'void-nav-menu', 'void-number-input',
+  'void-hover-card', 'void-image', 'void-lightbox', 'void-menu', 'void-menu-item', 'void-multiselect', 'void-nav-menu', 'void-number-input',
   'void-pin-input', 'void-popover', 'void-radio', 'void-reaction', 'void-segmented-control', 'void-segmented-control-item', 'void-splitter', 'void-switch',
   'void-table', 'void-tabs', 'void-tags-input', 'void-toggle', 'void-toggle-group', 'void-tooltip',
 ] as const;
@@ -874,7 +877,20 @@ export const Image = wrapWc<VoidImage, {
   expires?: string;
   /** Address of the lightbox's Download link, when it is not the `src` of the image. */
   downloadSrc?: string;
-} & VoidEvents<OverlayEvents & { Expire: { reason: 'error' | 'expires'; src: string } }>>('void-image', 'Image');
+} & VoidEvents<OverlayEvents & ShowEvents & { Expire: { reason: 'error' | 'expires'; src: string } }>>('void-image', 'Image');
+
+/**
+ * Write the parts as children: `<LightboxTrigger>` around one `<button>`, `<LightboxContent>` (shown only in the
+ * lightbox; it stays mounted, so an iframe in it keeps its state), and optionally `<LightboxHeader>` and
+ * `<LightboxCaption>`. Listen for `onVoidShow` / `onVoidHide` to load the content only while it is seen.
+ */
+export const Lightbox = wrapWc<VoidLightbox, {
+  label?: string;
+  lightboxGroup?: string;
+  open?: boolean;
+  /** Address of the lightbox's Download link; there is none without it. */
+  downloadSrc?: string;
+} & VoidEvents<OverlayEvents & ShowEvents>>('void-lightbox', 'Lightbox');
 
 /** Write the `<audio controls>` or `<video controls>` as its child. For a different recording, change the `key`. */
 export const Player = wrapWc<VoidPlayer, {

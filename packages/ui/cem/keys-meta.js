@@ -308,14 +308,27 @@ export const keysMeta = {
   'void-image': {
     intro: 'The button over an image that opens (`lightbox`, `lightbox-group`) is native. The lightbox is a modal: a native `<dialog>` opened with `showModal()`. The keys below act while it is open, on the image it was opened from: set `keys` on each image of a group, or for all of them with `configureKeys("void-image", …)`.',
     actions: {
-      next: 'Shows the next image of the group; stops at the last. In right-to-left pages the default is Left Arrow.',
-      previous: 'Shows the previous image of the group; stops at the first. In right-to-left pages the default is Right Arrow.',
+      next: 'Shows the next image of the group (or `<void-lightbox>` element of it); stops at the last. In right-to-left pages the default is Left Arrow.',
+      previous: 'Shows the previous image of the group (or `<void-lightbox>` element of it); stops at the first. In right-to-left pages the default is Right Arrow.',
       close: 'Closes the lightbox (`void-close` with `reason` `escape`) and returns focus to the image it was opened from, unless a listener calls `preventDefault()` on `void-close`.',
     },
     essential: ['close'],
     browser: [
       ['Enter, Space (on an image that opens)', 'Opens the lightbox, with the focus on its close button.'],
       ['Tab, Shift + Tab (in the lightbox)', 'Move between its download, close, previous and next buttons; the page behind it cannot be reached.'],
+    ],
+  },
+  'void-lightbox': {
+    intro: 'The control in `<void-lightbox-trigger>` is the author\'s (a `<button>`); it gets `aria-haspopup="dialog"`. The lightbox is the one of `<void-image>`, a modal: a native `<dialog>` opened with `showModal()`. The keys below act while it is open, on the element it was opened from: set `keys` on each element of a group, or for all of them with `configureKeys("void-lightbox", …)` (and `configureKeys("void-image", …)` for a gallery opened from an image). While the focus is inside `<void-lightbox-content>` the arrow keys are the content\'s: browse with the Previous and Next buttons.',
+    actions: {
+      next: 'Shows the next element of the group; stops at the last. Not while the focus is inside the content. In right-to-left pages the default is Left Arrow.',
+      previous: 'Shows the previous element of the group; stops at the first. Not while the focus is inside the content. In right-to-left pages the default is Right Arrow.',
+      close: 'Closes the lightbox (`void-close` with `reason` `escape`) and returns focus to the trigger it was opened from, unless a listener calls `preventDefault()` on `void-close`. Inside an iframe in the content, Escape is the iframe\'s.',
+    },
+    essential: ['close'],
+    browser: [
+      ['Enter, Space (on the trigger\'s button)', 'Opens the lightbox, with the focus on its close button.'],
+      ['Tab, Shift + Tab (in the lightbox)', 'Move between its download, close, previous and next buttons and what is focusable in the content; the page behind it cannot be reached.'],
     ],
   },
   'void-popover': {

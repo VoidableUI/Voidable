@@ -7,8 +7,8 @@ import { createRequire } from 'node:module';
 import { test, expect, load, settle, expectAnimationsDone, expectPerceivable, focusedId, scrollLocked, type Page } from '../helpers/test';
 
 const require = createRequire(import.meta.url);
-const viewer = (page: Page, id: string) => page.locator(`#${id} > .void-image-viewer`);
-const large = (page: Page, id: string) => page.locator(`#${id} .void-image-viewer-stage > img`);
+const viewer = (page: Page, id: string) => page.locator(`#${id} > .void-lightbox-viewer`);
+const large = (page: Page, id: string) => page.locator(`#${id} .void-lightbox-viewer-stage > img`);
 const close = (page: Page) => page.getByRole('button', { name: 'Close' });
 const isOpen = (page: Page, id: string) => page.evaluate((i) => document.getElementById(i)!.hasAttribute('open'), id);
 
@@ -45,15 +45,15 @@ test.describe('header and caption', () => {
 
   test('stand above and below the picture, in place of the alt, and read in that order', async ({ page }) => {
     await open(page, 'one');
-    const [header, img, caption, count] = await Promise.all(['#one-header', '#one .void-image-viewer-stage > img', '#one-caption', '.void-image-viewer-count'].map((s) => rect(page, s)));
+    const [header, img, caption, count] = await Promise.all(['#one-header', '#one .void-lightbox-viewer-stage > img', '#one-caption', '.void-lightbox-viewer-count'].map((s) => rect(page, s)));
     expect(header.x).toBeLessThan(40);
     expect(header.y + header.height).toBeLessThanOrEqual(img.y);
     expect(caption.y).toBeGreaterThanOrEqual(img.y + img.height);
     expect(Math.abs(caption.x + caption.width / 2 - (img.x + img.width / 2))).toBeLessThan(1.5);
     expect(header.x + header.width).toBeLessThanOrEqual(count.x);
-    await expect(page.locator('.void-image-viewer-title')).toBeHidden();
+    await expect(page.locator('.void-lightbox-viewer-title')).toBeHidden();
     const order = await viewer(page, 'one').evaluate((dialog) =>
-      ['#one-header', '.void-image-viewer-download', '.void-image-viewer-close', '.void-image-viewer-stage > img', '#one-caption'].map((s) => dialog.querySelector(s)!).every((el, i, all) => !i || !!(all[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)));
+      ['#one-header', '.void-lightbox-viewer-download', '.void-lightbox-viewer-close', '.void-lightbox-viewer-stage > img', '#one-caption'].map((s) => dialog.querySelector(s)!).every((el, i, all) => !i || !!(all[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)));
     expect(order).toBe(true);
     await expect(page.getByRole('dialog', { name: 'Image viewer' })).toBeVisible();
     await expect(page.getByRole('dialog').getByRole('img', { name: 'Settings page' })).toBeVisible();
@@ -69,12 +69,12 @@ test.describe('header and caption', () => {
     await expect(page.locator('#one-header')).toBeHidden();
     await expect(page.locator('#one-caption')).toBeHidden();
     // The caption is content, not an announcement.
-    await expect(page.locator('#one .void-image-viewer-status')).toHaveText('Image 2 of 3, Wide chart');
+    await expect(page.locator('#one .void-lightbox-viewer-status')).toHaveText('Image 2 of 3, Wide chart');
     await page.keyboard.press('ArrowRight');
-    await expect(page.locator('.void-image-viewer-title')).toHaveText('The whole log');
-    await expect(page.locator('.void-image-viewer-title')).toBeVisible();
+    await expect(page.locator('.void-lightbox-viewer-title')).toHaveText('The whole log');
+    await expect(page.locator('.void-lightbox-viewer-title')).toBeVisible();
     await expect(page.locator('#two-header')).toBeHidden();
-    await expect(page.locator('#one .void-image-viewer-caption')).toBeHidden();
+    await expect(page.locator('#one .void-lightbox-viewer-caption')).toBeHidden();
     await page.keyboard.press('ArrowLeft');
     await expect(page.locator('#two-header')).toBeVisible();
     await page.keyboard.press('Escape');
@@ -94,11 +94,11 @@ test.describe('header and caption', () => {
 
   test('are live: added, changed and removed while open, with the picture and the focus left alone', async ({ page }) => {
     await open(page, 'three');
-    await page.evaluate(() => ((window as any).__large = document.querySelector('#three .void-image-viewer-stage > img')));
+    await page.evaluate(() => ((window as any).__large = document.querySelector('#three .void-lightbox-viewer-stage > img')));
     const requests: string[] = [];
     page.on('request', (r) => requests.push(r.url()));
     const still = async () => {
-      expect(await page.evaluate(() => (window as any).__large === document.querySelector('#three .void-image-viewer-stage > img'))).toBe(true);
+      expect(await page.evaluate(() => (window as any).__large === document.querySelector('#three .void-lightbox-viewer-stage > img'))).toBe(true);
       expect(await isOpen(page, 'three')).toBe(true);
       await expect(close(page)).toBeFocused();
     };
@@ -109,7 +109,7 @@ test.describe('header and caption', () => {
     });
     await expect(page.locator('#late')).toBeVisible();
     await expect(page.locator('#late-caption')).toBeVisible();
-    await expect(page.locator('.void-image-viewer-title')).toBeHidden();
+    await expect(page.locator('.void-lightbox-viewer-title')).toBeHidden();
     await still();
     await page.evaluate(() => (document.getElementById('late')!.textContent = 'Changed'));
     await expect(viewer(page, 'three').locator('void-image-header')).toHaveText('Changed');
@@ -125,8 +125,8 @@ test.describe('header and caption', () => {
       document.getElementById('next')!.remove();
       document.getElementById('three')!.removeChild(document.getElementById('late-caption')!);
     });
-    await expect(page.locator('.void-image-viewer-title')).toBeVisible();
-    await expect(page.locator('#three .void-image-viewer-caption')).toBeHidden();
+    await expect(page.locator('.void-lightbox-viewer-title')).toBeVisible();
+    await expect(page.locator('#three .void-lightbox-viewer-caption')).toBeHidden();
     await still();
     expect(requests).toEqual([]);
   });
@@ -216,8 +216,8 @@ test.describe('header and caption', () => {
           }, [w, h] as const);
           await open(page, 'long');
           await expect.poll(() => large(page, 'long').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(w);
-          const img = await rect(page, '#long .void-image-viewer-stage > img');
-          const slot = page.locator('#long .void-image-viewer-caption');
+          const img = await rect(page, '#long .void-lightbox-viewer-stage > img');
+          const slot = page.locator('#long .void-lightbox-viewer-caption');
           const box = (await slot.boundingBox())!;
           const about = `${w}x${h}: ${JSON.stringify({ img, box })}`;
           expect(box.height, about).toBeLessThanOrEqual(height * 0.3 + 1);
@@ -232,7 +232,7 @@ test.describe('header and caption', () => {
           const lines = await page.locator('#long-header time').evaluate((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
           expect(lines, about).toBeLessThan(1.5);
           const button = (await close(page).boundingBox())!;
-          const download = await rect(page, '.void-image-viewer-download');
+          const download = await rect(page, '.void-lightbox-viewer-download');
           expect(Math.abs(button.y + button.height / 2 - (header.y + header.height / 2)), about).toBeLessThan(2);
           expect(rtl ? button.x < 20 : button.x + button.width > width - 20, about).toBe(true);
           expect(rtl ? header.x >= download.x + download.width : header.x + header.width <= download.x, about).toBe(true);
@@ -252,11 +252,11 @@ test.describe('header and caption', () => {
 
   test('a short caption is no tab stop, and without one the picture has the whole height', async ({ page }) => {
     await open(page, 'two');
-    await expect(page.locator('#two .void-image-viewer-caption')).not.toHaveAttribute('tabindex', '0');
+    await expect(page.locator('#two .void-lightbox-viewer-caption')).not.toHaveAttribute('tabindex', '0');
     await page.keyboard.press('ArrowRight');
     await expect.poll(() => large(page, 'two').evaluate((i: HTMLImageElement) => i.naturalHeight)).toBe(2400);
-    const body = await rect(page, '#two .void-image-viewer-body');
-    const img = await rect(page, '#two .void-image-viewer-stage > img');
+    const body = await rect(page, '#two .void-lightbox-viewer-body');
+    const img = await rect(page, '#two .void-lightbox-viewer-stage > img');
     expect(body.height - img.height).toBeLessThan(40);
   });
 
@@ -312,7 +312,7 @@ test.describe('the layer over the page', () => {
       expect(await scrollLocked(page)).toBe(true);
       await page.evaluate(() => (document.querySelector('#two > .void-image-open') as HTMLElement).focus());
       await expect(close(page)).toBeFocused();
-      await page.evaluate(() => document.documentElement.style.setProperty('--void-image-scrim', '0'));
+      await page.evaluate(() => document.documentElement.style.setProperty('--void-lightbox-scrim', '0'));
       expect((await layer(page)).background[3]).toBeLessThan(r.background[3]);
     });
   }
@@ -345,7 +345,7 @@ test.describe('the layer over the page', () => {
         const over = (top: number[], under: number[]) => top.slice(0, 3).map((v, i) => v * (top[3] / 255) + under[i] * (1 - top[3] / 255)).concat(255);
         return list.map((id) => {
           const el = document.getElementById(id)!;
-          const dialog = el.closest('.void-image-viewer');
+          const dialog = el.closest('.void-lightbox-viewer');
           const base = dialog ? over(paint(getComputedStyle(dialog).backgroundColor), [255, 255, 255]) : [255, 255, 255, 255];
           const own = paint(getComputedStyle(el).backgroundColor);
           const under = over(own, base);
@@ -386,7 +386,7 @@ test.describe('the layer over the page', () => {
     await open(page, 'two');
     const r = await viewer(page, 'two').evaluate((dialog) => {
       const box = (s: string) => dialog.querySelector(s)!.getBoundingClientRect();
-      const img = dialog.querySelector('.void-image-viewer-stage > img')!;
+      const img = dialog.querySelector('.void-lightbox-viewer-stage > img')!;
       const host = dialog.parentElement!;
       const probe = document.createElement('div');
       probe.style.marginTop = 'var(--void-gap-inside)';
@@ -399,11 +399,11 @@ test.describe('the layer over the page', () => {
       const expected = getComputedStyle(radius).borderTopLeftRadius;
       radius.remove();
       const s = getComputedStyle(img);
-      const buttons = ['.void-image-viewer-close', '.void-image-viewer-download', '.void-image-viewer-previous', '.void-image-viewer-next'].map((sel) => {
+      const buttons = ['.void-lightbox-viewer-close', '.void-lightbox-viewer-download', '.void-lightbox-viewer-previous', '.void-lightbox-viewer-next'].map((sel) => {
         const b = getComputedStyle(dialog.querySelector(sel)!);
         return [b.backgroundColor, parseFloat(b.borderTopWidth)];
       });
-      return { img: box('.void-image-viewer-stage > img'), caption: box('.void-image-viewer-caption'), body: box('.void-image-viewer-body'), gap, radius: s.borderTopLeftRadius, expected, shadow: s.boxShadow, background: s.backgroundColor, buttons };
+      return { img: box('.void-lightbox-viewer-stage > img'), caption: box('.void-lightbox-viewer-caption'), body: box('.void-lightbox-viewer-body'), gap, radius: s.borderTopLeftRadius, expected, shadow: s.boxShadow, background: s.backgroundColor, buttons };
     });
     expect(Math.abs(r.caption.y - (r.img.y + r.img.height) - r.gap)).toBeLessThan(2);
     const above = r.img.y - r.body.y;
@@ -422,7 +422,7 @@ test.describe('the layer over the page', () => {
     test(`a header with an avatar and two lines fits the bar and lines up with the buttons, at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
       await open(page, 'tok');
-      const [avatar, name, time, button, bar] = await Promise.all(['#tok-avatar', '#tok-name', '#tok-time', '#tok .void-image-viewer-close', '#tok .void-image-viewer-bar'].map((s) => rect(page, s)));
+      const [avatar, name, time, button, bar] = await Promise.all(['#tok-avatar', '#tok-name', '#tok-time', '#tok .void-lightbox-viewer-close', '#tok .void-lightbox-viewer-bar'].map((s) => rect(page, s)));
       expect(time.y).toBeGreaterThanOrEqual(name.y + name.height - 1);
       const middle = (b: { y: number; height: number }) => b.y + b.height / 2;
       expect(Math.abs(middle(avatar) - middle(button))).toBeLessThan(2);
@@ -441,7 +441,7 @@ test.describe('the layer over the page', () => {
         for (const id of ['one', 'long', 'three']) {
           await open(page, id);
           const found = await page.evaluate(async (i) =>
-            (await (window as any).axe.run(`#${i} > .void-image-viewer`, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] } })).violations.map((v: any) => [v.id, v.nodes.map((n: any) => n.target)]), id);
+            (await (window as any).axe.run(`#${i} > .void-lightbox-viewer`, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] } })).violations.map((v: any) => [v.id, v.nodes.map((n: any) => n.target)]), id);
           expect(found, `${id} ${scheme} ${width}`).toEqual([]);
           await page.keyboard.press('Escape');
           await expect(viewer(page, id)).toBeHidden();
@@ -477,7 +477,7 @@ test.describe('React', () => {
       for (let i = 0; i < moves; i++) await page.keyboard.press('ArrowRight');
       const dialog = viewer(page, 'r1');
       await expect(dialog.locator('void-image-header')).toContainText(`Ada ${id}`);
-      await page.evaluate(() => ((window as any).__large = document.querySelector('.void-image-viewer-stage > img')));
+      await page.evaluate(() => ((window as any).__large = document.querySelector('.void-lightbox-viewer-stage > img')));
       await page.locator(`#${id}-like`).click();
       await api(page, 'setName', 'Grace');
       await expect(dialog.locator('void-image-header')).toContainText(`Grace ${id}`);
@@ -485,7 +485,7 @@ test.describe('React', () => {
       expect(await page.evaluate(() => (window as any).events)).toEqual([`like:${id}:Ada`, `like:${id}:Grace`]);
       await api(page, 'setHeader', false);
       await expect(dialog.locator('void-image-header')).toHaveCount(0);
-      await expect(dialog.locator('.void-image-viewer-title')).toHaveText(id);
+      await expect(dialog.locator('.void-lightbox-viewer-title')).toHaveText(id);
       // The button had the focus and went away.
       await expect(close(page)).toBeFocused();
       // A new key: React puts a new caption in and takes the old one out.
@@ -493,7 +493,7 @@ test.describe('React', () => {
       await expect(dialog.locator('void-image-caption')).toHaveText(`Caption 2 of ${id}`);
       await api(page, 'setHeader', true);
       await expect(dialog.locator('void-image-header')).toContainText(`Grace ${id}`);
-      expect(await page.evaluate(() => (window as any).__large === document.querySelector('.void-image-viewer-stage > img'))).toBe(true);
+      expect(await page.evaluate(() => (window as any).__large === document.querySelector('.void-lightbox-viewer-stage > img'))).toBe(true);
       expect(await isOpen(page, 'r1')).toBe(true);
       await page.keyboard.press('Escape');
       await expect(dialog).toBeHidden();
@@ -544,13 +544,13 @@ for (const engine of ['turbo', 'morphdom', 'alpine'] as const) {
           await expect(dialog.locator('void-image-header')).toContainText('Sender 1');
           await dialog.locator('.link').focus();
           await page.evaluate(() => {
-            const d = document.querySelector('#one > .void-image-viewer')!;
-            (window as any).__kept = [d, d.querySelector('.void-image-viewer-stage > img'), d.querySelector('void-image-header'), d.querySelector('void-image-caption'), d.querySelector('.link')];
+            const d = document.querySelector('#one > .void-lightbox-viewer')!;
+            (window as any).__kept = [d, d.querySelector('.void-lightbox-viewer-stage > img'), d.querySelector('void-image-header'), d.querySelector('void-image-caption'), d.querySelector('.link')];
           });
           const kept = () =>
             page.evaluate(() => {
-              const d = document.querySelector('#one > .void-image-viewer')!;
-              const now = [d, d.querySelector('.void-image-viewer-stage > img'), d.querySelector('void-image-header'), d.querySelector('void-image-caption'), d.querySelector('.link')];
+              const d = document.querySelector('#one > .void-lightbox-viewer')!;
+              const now = [d, d.querySelector('.void-lightbox-viewer-stage > img'), d.querySelector('void-image-header'), d.querySelector('void-image-caption'), d.querySelector('.link')];
               return now.map((n, i) => n === (window as any).__kept[i]);
             });
           // The server repeats itself, with a message more.
@@ -568,7 +568,7 @@ for (const engine of ['turbo', 'morphdom', 'alpine'] as const) {
           // It takes the header away, and brings it back.
           await morph(page, markup({ [shown]: '2', header: false, ids }));
           await expect(dialog.locator('void-image-header')).toHaveCount(0);
-          await expect(dialog.locator('.void-image-viewer-title')).toHaveText(shown);
+          await expect(dialog.locator('.void-lightbox-viewer-title')).toHaveText(shown);
           await expect(dialog.locator('void-image-caption')).toContainText('Caption 2');
           await expect(close(page)).toBeFocused();
           await morph(page, markup({ ids }));
@@ -587,7 +587,7 @@ for (const engine of ['turbo', 'morphdom', 'alpine'] as const) {
       await page.evaluate((h) => (window as any).__morph.render(h), markup());
       await open(page, 'one');
       for (const id of ['one', 'two']) {
-        const slot = page.locator('#one .void-image-viewer-caption');
+        const slot = page.locator('#one .void-lightbox-viewer-caption');
         await expect(slot.locator('void-image-caption')).toBeVisible();
         await expect(large(page, 'one')).toHaveAttribute('alt', id);
         await slot.evaluate(async (el) => {

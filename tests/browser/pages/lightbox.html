@@ -1,0 +1,48 @@
+<void-page>
+  <p id="before">A message with two pictures, a report and a table, in one gallery.</p>
+  <div id="gallery" style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap">
+    <void-image id="a" lightbox-group="g">
+      <img src="/files/image.png?w=1200&h=800" width="1200" height="800" alt="Settings page" style="width: 8rem">
+      <void-image-header id="a-header">Ada Lovelace, 10:42</void-image-header>
+    </void-image>
+    <void-lightbox id="doc" lightbox-group="g" download-src="/files/image.png?w=10&h=10&save">
+      <void-lightbox-trigger><button type="button" id="doc-open"><void-file-chip name="report.pdf" bytes="245760" type="application/pdf"></void-file-chip></button></void-lightbox-trigger>
+      <void-lightbox-header id="doc-header">Grace Hopper, 10:44</void-lightbox-header>
+      <void-lightbox-content id="doc-content"><iframe id="frame" title="report.pdf" srcdoc="<!doctype html><title>report</title><p>Page 1 of the report.</p>"></iframe></void-lightbox-content>
+      <void-lightbox-caption id="doc-caption">The report for March. <button type="button" id="doc-like">Like</button></void-lightbox-caption>
+    </void-lightbox>
+    <void-lightbox id="wide" lightbox-group="g" label="Week in numbers">
+      <void-lightbox-trigger><button type="button" id="wide-open">Week in numbers</button></void-lightbox-trigger>
+      <void-lightbox-content id="wide-content"><div id="wide-scroll" tabindex="0" role="region" aria-label="Numbers" style="overflow-x: auto; max-block-size: 100%"><div style="inline-size: 4000px; block-size: 200px; background: linear-gradient(90deg, transparent, var(--void-color-bg-active))">Monday … Sunday</div></div><input id="wide-input" aria-label="Filter" value="abc"></void-lightbox-content>
+    </void-lightbox>
+    <void-image id="b" lightbox-group="g">
+      <img src="/files/image.png?w=800&h=1200" width="800" height="1200" alt="Chart" style="width: 4rem">
+    </void-image>
+  </div>
+  <p>
+    <void-lightbox id="solo">
+      <void-lightbox-trigger><button type="button" id="solo-open">Notes</button></void-lightbox-trigger>
+      <void-lightbox-content id="solo-content"><p>Plain notes, with no name and no Download link.</p></void-lightbox-content>
+    </void-lightbox>
+    <void-lightbox id="keyed" lightbox-group="k" keys='{"next":["n"],"previous":["p"]}' label="First">
+      <void-lightbox-trigger><button type="button" id="keyed-open">Keyed</button></void-lightbox-trigger>
+      <void-lightbox-content>First</void-lightbox-content>
+    </void-lightbox>
+    <void-lightbox id="keyed2" lightbox-group="k" label="Second">
+      <void-lightbox-trigger><button type="button">Keyed 2</button></void-lightbox-trigger>
+      <void-lightbox-content>Second</void-lightbox-content>
+    </void-lightbox>
+  </p>
+</void-page>
+<script>
+  // What the elements of the gallery are told, in order.
+  window.__events = [];
+  for (const el of document.querySelectorAll('void-image, void-lightbox')) {
+    for (const type of ['void-open', 'void-close', 'void-show', 'void-hide']) {
+      el.addEventListener(type, (e) => window.__events.push(`${el.id} ${type.slice(5)} ${e.detail.reason}`));
+    }
+  }
+  // How often the report was loaded.
+  window.__loads = 0;
+  document.getElementById('frame').addEventListener('load', () => window.__loads++);
+</script>

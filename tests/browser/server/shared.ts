@@ -194,7 +194,7 @@ export const withoutMoveBefore = (page: Page) =>
   });
 
 /**
- * A gallery of two images, #im1 and #im2, whose header (a text and a button) and caption the server
+ * A gallery of two images, #im1 and #im2, and a <void-lightbox> #im3 around an iframe, whose header (a text and a button) and caption the server
  * renders with a number that grows, while its lightbox is open and the user moves in it. `grow` makes
  * the server render again, or waits until it has; the pages of every app carry the same ids.
  */
@@ -213,7 +213,7 @@ export async function lightboxUnderUpdates(page: Page, grow: () => Promise<unkno
     await expect(dialog.locator(`#im${i}-sender`)).toBeVisible();
     await expect(dialog.locator(`#im${i}-text`)).toBeVisible();
     await expect.poll(focused).toBe(`im${i}-bump`);
-    for (const id of ['im1-text', 'im2-text', 'im1-bump', 'im2-bump']) await expect(page.locator(`#${id}`), id).toHaveCount(1);
+    for (const id of ['im1-text', 'im2-text', 'im3-text', 'im1-bump', 'im2-bump', 'im3-bump']) await expect(page.locator(`#${id}`), id).toHaveCount(1);
   };
   await page.getByRole('button', { name: 'View image: First picture' }).click();
   await expect(dialog).toBeVisible();
@@ -224,6 +224,23 @@ export async function lightboxUnderUpdates(page: Page, grow: () => Promise<unkno
   await expect(page.locator('#im1-text')).toBeHidden();
   await page.locator('#im2-bump').focus();
   await through(2);
+  // On to the <void-lightbox> of the gallery: its iframe is the application's and is not loaded again by the renders.
+  const frameText = () => page.evaluate(() => (document.getElementById('im3-frame') as HTMLIFrameElement | null)?.contentDocument?.body?.textContent ?? '');
+  await expect.poll(frameText).toContain('Page 1');
+  await page.evaluate(() => (((document.getElementById('im3-frame') as HTMLIFrameElement).contentWindow as any).__mark = 'kept'));
+  await page.keyboard.press('ArrowRight');
+  await expect(dialog.locator('#im3-frame')).toBeVisible();
+  await expect(dialog.locator('void-lightbox-content')).toHaveAttribute('active', '');
+  await page.locator('#im3-bump').focus();
+  await through(3);
+  await expect(dialog.locator('#im3-frame')).toBeVisible();
+  await expect(dialog.locator('void-lightbox-content')).toHaveAttribute('active', '');
+  if (await page.evaluate(() => 'moveBefore' in Element.prototype)) {
+    expect(await page.evaluate(() => ((document.getElementById('im3-frame') as HTMLIFrameElement).contentWindow as any)?.__mark)).toBe('kept');
+  }
+  await page.keyboard.press('ArrowLeft');
+  await expect(dialog.locator('#im2-text')).toBeVisible();
+  await page.locator('#im2-bump').focus();
   return {
     /** Closes the lightbox, and checks that every image has its own parts back, unseen. */
     close: async () => {
@@ -236,6 +253,10 @@ export async function lightboxUnderUpdates(page: Page, grow: () => Promise<unkno
         await expect(page.locator(`#im${i} > void-image-caption > #im${i}-text`)).toHaveCount(1);
         await expect(page.locator(`#im${i}-text`)).toBeHidden();
       }
+      await expect(page.locator('#im3 > void-lightbox-header > #im3-sender')).toHaveCount(1);
+      await expect(page.locator('#im3 > void-lightbox-content > #im3-frame')).toHaveCount(1);
+      await expect(page.locator('#im3 > void-lightbox-content')).not.toHaveAttribute('active');
+      await expect(page.locator('#im3-frame')).toBeHidden();
     },
   };
 }

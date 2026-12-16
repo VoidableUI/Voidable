@@ -83,8 +83,8 @@ function sourceEvents(): Map<string, Set<string>> {
   const out = new Map<string, Set<string>>();
   const bases = new Map<string, string>();
   const dir = resolve(root, 'src/components');
-  // Shared bases outside components/ (modal.ts: dialog and drawer).
-  const files = [...readdirSync(dir).filter((f) => f.endsWith('.ts')).map((f) => resolve(dir, f)), resolve(root, 'src/modal.ts')];
+  // Shared bases outside components/ (modal.ts: dialog and drawer; lightbox.ts: image and lightbox).
+  const files = [...readdirSync(dir).filter((f) => f.endsWith('.ts')).map((f) => resolve(dir, f)), resolve(root, 'src/modal.ts'), resolve(root, 'src/lightbox.ts')];
   for (const path of files) {
     const sf = ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true);
     const visit = (node: ts.Node, cls: string | null) => {
@@ -160,7 +160,7 @@ describe('custom-elements.json', () => {
   it('describes the explicit parts of every component that has them, and no slots for those (#52)', () => {
     const withParts = declared.filter(({ decl }) => (decl as { voidParts?: unknown }).voidParts).map(({ decl }) => decl.tagName!).sort();
     expect(withParts).toEqual(
-      ['void-accordion', 'void-alert', 'void-banner', 'void-breadcrumbs', 'void-card', 'void-carousel', 'void-code', 'void-collapsible', 'void-compose-input', 'void-dialog', 'void-diff', 'void-drawer', 'void-dropdown-menu', 'void-dropzone', 'void-error-fallback', 'void-hover-card', 'void-image', 'void-menu', 'void-menu-group', 'void-menu-item', 'void-nav-menu', 'void-option-group', 'void-panel', 'void-popover', 'void-splitter', 'void-tabs', 'void-toast', 'void-tooltip', 'void-combobox', 'void-multiselect', 'void-table'].sort(),
+      ['void-accordion', 'void-alert', 'void-banner', 'void-breadcrumbs', 'void-card', 'void-carousel', 'void-code', 'void-collapsible', 'void-compose-input', 'void-dialog', 'void-diff', 'void-drawer', 'void-dropdown-menu', 'void-dropzone', 'void-error-fallback', 'void-hover-card', 'void-image', 'void-lightbox', 'void-menu', 'void-menu-group', 'void-menu-item', 'void-nav-menu', 'void-option-group', 'void-panel', 'void-popover', 'void-splitter', 'void-tabs', 'void-toast', 'void-tooltip', 'void-combobox', 'void-multiselect', 'void-table'].sort(),
     );
     for (const tag of withParts) {
       const decl = byTag.get(tag)!.decl as { slots?: unknown[]; voidParts: { parts: { tag: string }[] } };

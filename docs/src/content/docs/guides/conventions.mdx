@@ -52,7 +52,7 @@ Each rule below says why it is the rule. When you add a component, follow them; 
 
 *Why*: one pair of names and one vocabulary means a handler written for a dialog is right for a drawer, a toast and a nav menu.
 
-**A state that is not open has its own pair.** The sidebar's `collapsed` is a narrow rail that stays on screen, not a closed panel, so it is not `open`: `toggle()` fires `void-collapse` or `void-expand` (they do not bubble either).
+**A state that is not open has its own pair.** The sidebar's `collapsed` is a narrow rail that stays on screen, not a closed panel, so it is not `open`: `toggle()` fires `void-collapse` or `void-expand` (they do not bubble either). Being on show in a lightbox is such a state too: a gallery's one viewer belongs to the element it was opened from, which alone fires `void-open` and `void-close`, while every element of the gallery (`void-image`, `void-lightbox`) fires `void-show` and `void-hide` as the lightbox starts and stops showing it. Their `detail.reason` is `browse` when the user moved to it or away from it, and otherwise the reason of the lightbox's `void-open` or `void-close`. *Why*: a `void-close` on browsing would read as the lightbox closing to every handler that keeps `open` in state.
 
 **`void-select` is `{ value, item }`** on every menu-like component (menu, dropdown menu): `value` is the chosen item's `value` attribute and `item` the element.
 

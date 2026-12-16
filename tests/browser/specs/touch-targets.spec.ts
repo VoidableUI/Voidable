@@ -184,8 +184,17 @@ coarse.describe('coarse pointer', () => {
     await page.evaluate(() => ((document.getElementById('image') as any).open = true));
     await settle(page);
     for (const part of ['download', 'close']) {
-      const selector = `#image .void-image-viewer-${part}`;
+      const selector = `#image .void-lightbox-viewer-${part}`;
       expect(await tapAt(page, selector, outside(await rect(page, selector), 'bottom', 2)), part).toBe(true);
+    }
+  });
+
+  coarse('the buttons of the lightbox of a void-lightbox take a tap beside them, the gallery buttons too', async ({ page }) => {
+    await page.evaluate(() => ((document.getElementById('lightbox') as any).open = true));
+    await settle(page);
+    for (const part of ['download', 'close', 'previous']) {
+      const selector = `#lightbox .void-lightbox-viewer-${part}`;
+      expect(await tapAt(page, selector, outside(await rect(page, selector), part === 'previous' ? 'top' : 'bottom', 2)), part).toBe(true);
     }
   });
 

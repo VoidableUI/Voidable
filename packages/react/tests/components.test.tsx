@@ -32,6 +32,11 @@ import {
   Image,
   ImageCaption,
   ImageHeader,
+  Lightbox,
+  LightboxCaption,
+  LightboxContent,
+  LightboxHeader,
+  LightboxTrigger,
   Splitter,
   SplitterItem,
   SplitterSeparator,
@@ -436,6 +441,35 @@ describe('Dropzone, AttachmentTray and FileChip', () => {
       (chip.querySelector('.void-file-chip-remove') as HTMLElement).click();
     });
     expect(removed).toEqual(['a']);
+  });
+});
+
+describe('Lightbox', () => {
+  it('renders its parts, keeps the content React renders through opening and closing, and reports when it is shown', async () => {
+    const seen: string[] = [];
+    const ui = (open: boolean, text: string) => (
+      <Lightbox label="Report" open={open} downloadSrc="/r.pdf" onVoidShow={(e) => seen.push(`show ${e.detail.reason}`)} onVoidHide={(e) => seen.push(`hide ${e.detail.reason}`)}>
+        <LightboxTrigger><button type="button">Report</button></LightboxTrigger>
+        <LightboxHeader>Ada</LightboxHeader>
+        <LightboxContent><p id="text">{text}</p></LightboxContent>
+        <LightboxCaption>March</LightboxCaption>
+      </Lightbox>
+    );
+    const c = await render(ui(false, 'one'));
+    const el = c.querySelector('void-lightbox')!;
+    const text = el.querySelector('#text')!;
+    expect(el.getAttribute('label')).toBe('Report');
+    expect(el.getAttribute('download-src')).toBe('/r.pdf');
+    expect(el.querySelector('void-lightbox-trigger > button')!.getAttribute('aria-haspopup')).toBe('dialog');
+    await rerender(ui(true, 'two'));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(el.querySelector('.void-lightbox-viewer-content #text')).toBe(text);
+    expect(text.textContent).toBe('two');
+    await rerender(ui(false, 'three'));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(el.querySelector(':scope > void-lightbox-content > #text')).toBe(text);
+    expect(text.textContent).toBe('three');
+    expect(seen).toEqual(['show api', 'hide api']);
   });
 });
 

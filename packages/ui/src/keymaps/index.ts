@@ -9,6 +9,7 @@ import { carouselKeys } from './carousel.js';
 import { choiceKeys, radioKeys, toggleGroupKeys } from './choice.js';
 import { composeInputKeys, editableKeys, numberInputKeys, pinInputKeys, tagsInputKeys } from './fields.js';
 import { imageKeys } from './image.js';
+import { lightboxKeys } from './lightbox.js';
 import { dropdownMenuKeys, menuKeys } from './menu.js';
 import { navMenuKeys } from './nav-menu.js';
 import { overlayKeys } from './overlay.js';
@@ -39,6 +40,7 @@ export const keyMaps: Record<string, KeyMap> = {
   'void-hamburger': activateKeys,
   'void-hover-card': overlayKeys,
   'void-image': imageKeys,
+  'void-lightbox': lightboxKeys,
   'void-menu': menuKeys,
   'void-menu-item': activateKeys,
   'void-multiselect': multiselectKeys,
