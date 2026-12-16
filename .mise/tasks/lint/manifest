@@ -51,7 +51,8 @@ function files(dir, test) {
 const read = (list) => list.map((f) => readFileSync(f, 'utf8')).join('\n');
 
 // Block comments and whole-line // comments (not `//` inside URLs on code lines).
-const stripJsComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+// A `/*` straight after a word is a MIME type in a string ('image/*'), not a comment.
+const stripJsComments = (s) => s.replace(/(?<!\w)\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 // Only what HEEx templates render: the bodies of ~H""" ... """ sigils.
 const heexTemplates = (s) => [...s.matchAll(/~H"""([\s\S]*?)"""/g)].map((m) => m[1].replace(/<%!--[\s\S]*?--%>/g, '')).join('\n');
 

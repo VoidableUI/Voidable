@@ -38,6 +38,7 @@ export const ancestorEvents = [
   { tag: 'void-menu', from: 'void-menu-item', events: ['void-select'] },
   { tag: 'void-menu-group', from: 'void-menu-item', events: ['void-select'] },
   { tag: 'void-dropdown-menu', from: 'void-dropdown-menu-item', events: ['void-select'] },
+  { tag: 'void-attachment-tray', from: 'void-file-chip', events: ['void-remove', 'void-retry'] },
 ];
 
 /**

@@ -13,7 +13,8 @@ For a file field that belongs to a form and is submitted with it, use [`<void-fi
 
 Drop a file on the box below, paste a screenshot into it, or press the button.
 
-export const composer = `<void-dropzone accept="image/*,audio/*,video/*,.pdf,.zip" max-size="52428800" max-files="10" multiple paste>
+export const composer = `
+<void-dropzone accept="image/*,audio/*,video/*,.pdf,.zip" max-size="52428800" max-files="10" multiple paste>
   <void-attachment-tray>
     <void-file-chip value="att_01" name="screenshot.png" bytes="245760" type="image/png" progress="62" removable></void-file-chip>
     <void-file-chip value="att_02" name="build.log" bytes="18000" type="text/plain" error="Upload failed" removable></void-file-chip>
