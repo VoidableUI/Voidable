@@ -55,6 +55,8 @@ export type { FileSource } from './components/dropzone.js';
 export { VoidAttachmentTray } from './components/attachment-tray.js';
 export { VoidFileChip } from './components/file-chip.js';
 export type { FileRejectReason } from './files.js';
+export { VoidImage } from './components/image.js';
+export type { ExpireReason } from './expiry.js';
 export { VoidNavBar } from './components/nav-bar.js';
 export { VoidHamburger } from './components/hamburger.js';
 export { VoidComposeInput } from './components/compose-input.js';

@@ -86,6 +86,7 @@ export {
   Dropzone,
   AttachmentTray,
   FileChip,
+  Image,
 } from './components.js';
 
 export type {

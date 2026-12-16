@@ -56,6 +56,7 @@ import type {
   VoidDropzone,
   VoidAttachmentTray,
   VoidFileChip,
+  VoidImage,
   VoidNavBar,
   VoidHamburger,
   VoidComposeInput,
@@ -330,7 +331,7 @@ export const KEYED_TAGS = [
   'void-accordion-item', 'void-button', 'void-calendar', 'void-carousel', 'void-carousel-next', 'void-carousel-previous',
   'void-checkbox', 'void-collapsible', 'void-combobox', 'void-compose-input', 'void-date-picker', 'void-dialog',
   'void-drawer', 'void-dropdown-menu', 'void-dropdown-menu-item', 'void-editable', 'void-emoji-picker', 'void-file-upload', 'void-hamburger',
-  'void-hover-card', 'void-menu', 'void-menu-item', 'void-multiselect', 'void-nav-menu', 'void-number-input',
+  'void-hover-card', 'void-image', 'void-menu', 'void-menu-item', 'void-multiselect', 'void-nav-menu', 'void-number-input',
   'void-pin-input', 'void-popover', 'void-radio', 'void-reaction', 'void-segmented-control', 'void-segmented-control-item', 'void-splitter', 'void-switch',
   'void-table', 'void-tabs', 'void-tags-input', 'void-toggle', 'void-toggle-group', 'void-tooltip',
 ] as const;
@@ -861,6 +862,14 @@ export const FileChip = wrapWc<VoidFileChip, {
   href?: string;
   expires?: string;
 } & VoidEvents<{ Remove: { value: string }; Retry: { value: string }; Expire: { reason: 'expires'; src: string } }>>('void-file-chip', 'FileChip');
+
+/** Write the `<img>` as its child. */
+export const Image = wrapWc<VoidImage, {
+  lightbox?: boolean;
+  lightboxGroup?: string;
+  open?: boolean;
+  expires?: string;
+} & VoidEvents<OverlayEvents & { Expire: { reason: 'error' | 'expires'; src: string } }>>('void-image', 'Image');
 
 export const NavBar = wrapWc<VoidNavBar, {
   sticky?: boolean;

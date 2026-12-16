@@ -98,6 +98,15 @@ export interface MessageParameters {
   /** The announcements of a chip in a tray at the end of its upload. */
   'fileChip.uploaded': { name: string };
   'fileChip.failed': { name: string; error: string };
+  /** The name of the button over an image that opens, from its `alt` (empty when it has none). */
+  'image.open': { alt: string };
+  /** The name of the lightbox, and of its buttons. */
+  'image.viewer': undefined;
+  'image.download': undefined;
+  'image.previous': undefined;
+  'image.next': undefined;
+  /** Announced when the lightbox moves to another image. */
+  'image.position': { index: number; count: number };
   'hamburger.open': undefined;
   'hamburger.close': undefined;
   /** The name of an indicator with no count. */
@@ -248,6 +257,12 @@ const english: { [K in MessageKey]: Message<K> } = {
   'fileChip.retryFile': ({ name }) => `Retry ${name}`,
   'fileChip.uploaded': ({ name }) => `${name} uploaded`,
   'fileChip.failed': ({ name, error }) => `${name}: ${error}`,
+  'image.open': ({ alt }) => (alt ? `View image: ${alt}` : 'View image'),
+  'image.viewer': 'Image viewer',
+  'image.download': 'Download image',
+  'image.previous': 'Previous image',
+  'image.next': 'Next image',
+  'image.position': ({ index, count }) => `Image ${index} of ${count}`,
   'hamburger.open': 'Menu',
   'hamburger.close': 'Close menu',
   'indicator.label': 'notification',

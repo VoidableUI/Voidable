@@ -288,11 +288,12 @@ Nothing breaks. `<void-option-group>` with a `<void-option-group-label>` puts op
 
 ## Attachments
 
-Nothing breaks. Three new components cover sending files with a message or a form:
+Nothing breaks. New components cover sending files with a message or a form, and showing them:
 
 - [`<void-dropzone>`](/components/dropzone/) wraps any content and takes files dropped on it, pasted in it (`paste`) or chosen with the button in its `<void-dropzone-trigger>`. It fires `void-files` with `{ files, source }` and `void-reject` with the same reasons as the file upload. React: `Dropzone`, HEEx: `<.dropzone>`.
 - [`<void-attachment-tray>`](/components/attachment-tray/) is the list of files being attached. React: `AttachmentTray`, HEEx: `<.attachment_tray>`.
 - [`<void-file-chip>`](/components/file-chip/) is one file: uploading, failed, or ready to download. React: `FileChip`, HEEx: `<.file_chip>`.
+- [`<void-image>`](/components/image/) frames an `<img>` you write, with a placeholder while it loads and, with `lightbox` or `lightbox-group`, a lightbox. It fires `void-expire` when a signed link needs replacing. React: `Image`, HEEx: `<.image>`.
 
 `<void-file-upload>` takes `max-files` too: with `multiple`, the files beyond it are refused with reason `count`. A locale of your own that overrides `fileUpload.rejectCount` now gets `limit` as well as `name`.
 

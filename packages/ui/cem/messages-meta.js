@@ -23,7 +23,7 @@ const placeholder = { attribute: 'placeholder' };
 
 /** @type {Record<string, { tags: string[], purpose: string, override: null | { attribute?: string, on?: string, part?: string }, sample?: Record<string, unknown> }>} */
 export const messageMeta = {
-  close: { tags: ['void-dialog', 'void-drawer'], purpose: 'Name of the close button of a dialog or drawer.', override: null },
+  close: { tags: ['void-dialog', 'void-drawer', 'void-image'], purpose: 'Name of the close button of a dialog, a drawer or an image\'s lightbox.', override: null },
   dismiss: { tags: ['void-toast'], purpose: 'Name of the close button that `toast()` writes into a toast it builds.', override: null },
   remove: { tags: ['void-tag'], purpose: 'Name of the remove button of a removable tag.', override: null },
   removeItem: { tags: ['void-multiselect', 'void-tags-input', 'void-file-upload', 'void-file-chip'], purpose: 'Name of the button that removes one chosen option, tag or file.', override: null },
@@ -83,6 +83,12 @@ export const messageMeta = {
   'fileChip.retryFile': { tags: ['void-file-chip'], purpose: 'Name of the button of a failed upload. Keep the text of `fileChip.retry` in it.', override: null },
   'fileChip.uploaded': { tags: ['void-file-chip'], purpose: 'Announcement of a chip in an attachment tray when its upload finished.', override: null },
   'fileChip.failed': { tags: ['void-file-chip'], purpose: 'Announcement of a chip in an attachment tray when its upload failed. `error` is the chip\'s `error`.', override: null, sample: { error: 'Upload failed' } },
+  'image.open': { tags: ['void-image'], purpose: 'Name of the button over an image that opens. `alt` is the image\'s `alt`, empty when it has none.', override: null },
+  'image.viewer': { tags: ['void-image'], purpose: 'Name of the lightbox.', override: null },
+  'image.download': { tags: ['void-image'], purpose: 'Name of the download link in the lightbox.', override: null },
+  'image.previous': { tags: ['void-image'], purpose: 'Name of the button that shows the previous image of the group.', override: null },
+  'image.next': { tags: ['void-image'], purpose: 'Name of the button that shows the next image of the group.', override: null },
+  'image.position': { tags: ['void-image'], purpose: 'Announcement after moving to another image, followed by its `alt`.', override: null },
   'hamburger.open': { tags: ['void-hamburger'], purpose: 'Name of the button while the menu it opens is closed.', override: name },
   'hamburger.close': { tags: ['void-hamburger'], purpose: 'Name of the button while the menu it opens is open.', override: name },
   'indicator.label': { tags: ['void-indicator'], purpose: 'Name of an indicator with no count.', override: name },

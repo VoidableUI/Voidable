@@ -178,6 +178,17 @@ coarse.describe('coarse pointer', () => {
     }
   });
 
+  coarse('a tiny image is 44px to press, and the buttons of its lightbox take a tap beside them', async ({ page }) => {
+    const r = await rect(page, '#image > .void-image-open');
+    expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(41.9);
+    await page.evaluate(() => ((document.getElementById('image') as any).open = true));
+    await settle(page);
+    for (const part of ['download', 'close']) {
+      const selector = `#image .void-image-viewer-${part}`;
+      expect(await tapAt(page, selector, outside(await rect(page, selector), 'bottom', 2)), part).toBe(true);
+    }
+  });
+
   coarse('the slider takes a tap beside its track', async ({ page }) => {
     const r = await rect(page, '#slider input');
     expect(r.height).toBeGreaterThanOrEqual(43.9);

@@ -123,6 +123,16 @@ export const attributeHints = {
     label: 'the zone draws no text: write what it holds inside it, and wrap a button in <void-dropzone-trigger>',
     name: 'the zone is not a form control (it hands the files to void-files); for a file field in a form use <void-file-upload name="...">',
   },
+  'void-image': {
+    src: 'put src on the native <img> inside: <void-image><img src="..." width="1440" height="900" alt="..."></void-image>',
+    alt: 'put alt on the native <img> inside',
+    width: 'put width and height (the size of the file) on the native <img> inside',
+    height: 'put width and height (the size of the file) on the native <img> inside',
+    loading: 'put loading on the native <img> inside; while it loads the element has aria-busy="true"',
+    srcset: 'put srcset on the native <img> inside',
+    group: 'write lightbox-group="name", the same on each image of the gallery',
+    caption: 'write an alt on the <img>: it is the caption in the lightbox',
+  },
   'void-file-chip': {
     size: 'write the size of the file in bytes: bytes="245760"',
     src: 'write href for the download address, or thumbnail for a small picture',
@@ -841,6 +851,10 @@ export const nativeControls = {
   'void-code': {
     tag: 'pre',
     fix: 'write the code in a native <pre><code> inside: <void-code><pre><code>npm install</code></pre></void-code>',
+  },
+  'void-image': {
+    tag: 'img',
+    fix: 'write a native <img> inside: <void-image lightbox><img src="/files/shot.png" width="1440" height="900" alt="The settings page"></void-image>',
   },
   'void-select': {
     tag: 'select',

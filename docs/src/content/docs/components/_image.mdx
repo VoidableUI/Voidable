@@ -1,0 +1,60 @@
+---
+title: Image
+description: A frame around a native img with a placeholder while it loads, a lightbox with a gallery, and a request for a fresh link when a signed one expires. Live examples.
+---
+
+import Example from '../../../components/Example.astro';
+
+`<void-image>` wraps an `<img>` you write yourself. It adds a placeholder while the picture loads, a frame, a lightbox, and a request for a new link when the one in `src` stops working. For a file that should not be drawn, an SVG someone else sent for example, use a [file chip](/components/file-chip/).
+
+## An image that opens
+
+With `lightbox`, pressing the image shows it large over the page.
+
+export const solo = `
+<void-image lightbox>
+  <img src="/media/city.jpg" width="1600" height="1064" alt="A city at night seen from orbit" loading="lazy">
+</void-image>`;
+
+export const soloJsx = `
+import { Image } from '@voidable/ui-react';
+
+<Image lightbox>
+  <img src={file.url} width={file.width} height={file.height} alt={file.name} loading="lazy" />
+</Image>`;
+
+<Example html={solo} jsx={soloJsx} />
+
+Write `width` and `height`, the size of the file: the browser reserves the space from them and nothing moves when the picture arrives. An image that opens is at most 24rem tall on the page, so a long screenshot does not push everything else away; `--void-image-height` changes that. Nothing is cropped or stretched.
+
+Write an `alt` that says what is in the picture. It names the button, and it is the caption in the lightbox.
+
+## A gallery
+
+Images with the same `lightbox-group` open as one gallery, in the order they have in the page.
+
+export const gallery = `
+<void-actions>
+  <void-image lightbox-group="message-1"><img src="/media/city.jpg" width="1600" height="1064" alt="The city" style="width: 12rem"></void-image>
+  <void-image lightbox-group="message-1"><img src="/media/ice.jpg" width="1600" height="1200" alt="The ice" style="width: 12rem"></void-image>
+</void-actions>`;
+
+<Example html={gallery} />
+
+Left and Right move between the images (in a right-to-left page they swap), and stop at the first and the last. Escape, the close button and a press beside the picture close it, and focus returns to the image it was opened from. The download button gives the link in `src` to the browser; a file from another origin is saved only when its server answers with `Content-Disposition: attachment`, and opens in a new tab otherwise.
+
+To open it from code, set `open`.
+
+## Links that expire
+
+When the picture does not load, or thirty seconds before the time in `expires`, the element fires `void-expire` with `{ reason, src }`: once for each `src`. Set a fresh `src` on the `<img>` itself.
+
+```js
+image.addEventListener('void-expire', async () => {
+  const { url, expires } = await freshLink(id);
+  image.querySelector('img').src = url;
+  image.expires = expires;
+});
+```
+
+The image stays the same element, and an open lightbox stays open on it. A browser does not say why a picture failed, so `reason` is `error` for a deleted file too: ask for a new link a fixed number of times, then show that the file is gone. While a picture could not be loaded the element has the attribute `failed`.

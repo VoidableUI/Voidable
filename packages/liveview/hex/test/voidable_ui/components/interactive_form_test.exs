@@ -1168,6 +1168,23 @@ defmodule VoidableUI.Components.InteractiveFormTest do
       assert html =~ ~s(void-file-chip value="c" name="c.png" error="Failed" hide-retry>)
     end
 
+    test "image wraps the native img" do
+      assigns = %{}
+
+      html =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.image lightbox_group="m1" events={["void-expire"]} id="shot">
+          <img src="/a.png" width="10" height="10" alt="Shot" />
+        </VoidableUI.Components.image>
+        """)
+
+      assert html =~ ~s(lightbox-group="m1")
+      assert html =~ ~s(data-void-events="void-expire")
+      assert html =~ ~s(<img src="/a.png")
+      refute html =~ "expires="
+      refute html =~ ~s(lightbox=)
+    end
+
     test "events on the tray listen for remove and retry" do
       assigns = %{}
 
