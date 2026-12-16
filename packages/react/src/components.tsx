@@ -857,6 +857,8 @@ export const FileChip = wrapWc<VoidFileChip, {
   thumbnail?: string;
   /** 0 to 100 while uploading, `''` while the amount is unknown, `null` (or left out) when not uploading. */
   progress?: number | '' | null;
+  /** Shown while uploading, in place of the percentage. */
+  progressText?: string;
   error?: string;
   hideRetry?: boolean;
   removable?: boolean;

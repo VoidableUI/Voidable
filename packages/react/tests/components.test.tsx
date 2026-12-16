@@ -419,7 +419,7 @@ describe('Dropzone, AttachmentTray and FileChip', () => {
     const ui = (progress: number | '' | null) => (
       <Dropzone multiple paste maxFiles={3}>
         <AttachmentTray onVoidRemove={(e) => removed.push(e.detail.value)}>
-          <FileChip value="a" name="a.txt" bytes={1200} progress={progress} removable />
+          <FileChip value="a" name="a.txt" bytes={1200} progress={progress} progressText="Finishing…" removable />
         </AttachmentTray>
         <DropzoneTrigger><button>Attach</button></DropzoneTrigger>
       </Dropzone>
@@ -429,6 +429,7 @@ describe('Dropzone, AttachmentTray and FileChip', () => {
     expect([zone.maxFiles, zone.paste]).toEqual([3, true]);
     const chip = c.querySelector('void-file-chip') as HTMLElement & { progress: unknown; bytes: number };
     expect([chip.progress, chip.bytes]).toEqual([0, 1200]);
+    expect(chip.querySelector('.void-file-chip-detail')!.textContent).toBe('Finishing…');
     await act(async () => {
       (chip.querySelector('.void-file-chip-remove') as HTMLElement).click();
     });

@@ -37,6 +37,15 @@ export const states = `
 
 <Example html={states} />
 
+While it uploads the chip shows the percentage, or "Uploading" while the amount is unknown. `progress-text` puts your own words there, for the time the server still needs after the last byte, for example:
+
+export const finishing = `
+<void-file-chip value="e" name="interview.mp3" bytes="8200000" progress="100" progress-text="Finishing…" removable></void-file-chip>`;
+
+<Example html={finishing} />
+
+It is used only while `progress` is set and there is no `error`. A screen reader gets it as the value of the progress bar; it is not announced when it changes.
+
 The size and the progress stay on one line. An `error` is shown whole: a long one wraps, and the chip grows in height, not in width.
 
 `void-remove` and `void-retry` carry the chip's `value` and bubble. The chip changes nothing itself.

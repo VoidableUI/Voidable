@@ -152,6 +152,8 @@ export const attributeHints = {
     state: 'set progress while uploading and error when it failed; neither means ready',
     status: 'set progress while uploading and error when it failed; neither means ready',
     download: 'write href with the address; the chip is then a download link',
+    'progress-label': 'write progress-text="Finishing…" for the text shown while progress is set',
+    'status-text': 'write progress-text for the text shown while uploading, error for why it failed',
   },
 };
 

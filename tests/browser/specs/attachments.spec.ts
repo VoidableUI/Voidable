@@ -197,6 +197,25 @@ test('a chip shows progress, failure and readiness, and says how an upload ended
   await expect(up.getByRole('status')).toHaveText('screenshot-of-the-settings-page-2026.png: Too large');
 });
 
+test('progress-text stands in for the percentage, on one line, and is the value of the progress bar', async ({ page }) => {
+  const up = page.locator('#up');
+  const bar = up.getByRole('progressbar', { name: /^Uploading screenshot/ });
+  const before = await up.boundingBox();
+  await page.evaluate(() => document.getElementById('up')!.setAttribute('progress-text', 'Finishing…'));
+  await expect(up.locator('.void-file-chip-detail')).toHaveText('Finishing…');
+  await expect(bar).toHaveAttribute('aria-valuenow', '62');
+  await expect(bar).toHaveAttribute('aria-valuetext', 'Finishing…');
+  await expect(up.getByRole('status')).toHaveText('');
+  await page.evaluate(() => document.getElementById('up')!.setAttribute('progress-text', 'The server is storing the file and checking it, which takes a moment'));
+  await settle(page);
+  const after = await up.boundingBox();
+  expect(after!.height).toBe(before!.height);
+  expect(after!.width).toBeLessThanOrEqual(272.5);
+  await page.evaluate(() => document.getElementById('up')!.removeAttribute('progress'));
+  await expect(up).toContainText('246 kB');
+  await expect(up.getByRole('status')).toHaveText('screenshot-of-the-settings-page-2026.png uploaded');
+});
+
 test('a long name keeps its extension, and the chip stays in its box', async ({ page }) => {
   const fit = await page.locator('#up').evaluate((el) => {
     const stem = el.querySelector('.void-file-chip-stem')!;

@@ -140,7 +140,7 @@ export const CONTRACT = {
   'void-file-chip': {
     role: 'group',
     name: 'name attribute; in a void-attachment-tray it is role="listitem" with no name of its own',
-    state: ['progress (reflected; empty while the amount is unknown) and a role="progressbar" named "Uploading <name>"', 'error (reflected), shown as text', 'neither progress nor error: ready', 'buttons "Remove <name>" (removable) and "Retry <name>" (error), and with an href a link "Download <name>" while ready', 'in a tray a polite status says "<name> uploaded" or "<name>: <error>" when an upload ends'],
+    state: ['progress (reflected; empty while the amount is unknown) and a role="progressbar" named "Uploading <name>", with aria-valuetext from progress-text', 'error (reflected), shown as text', 'neither progress nor error: ready', 'buttons "Remove <name>" (removable) and "Retry <name>" (error), and with an href a link "Download <name>" while ready', 'in a tray a polite status says "<name> uploaded" or "<name>: <error>" when an upload ends'],
     probe: { html: '<void-file-chip value="a" name="notes.txt" removable></void-file-chip>', click: { role: 'button', name: 'Remove notes.txt' }, expect: { host: { value: 'a' } }, event: 'void-remove' },
   },
   'void-image': {

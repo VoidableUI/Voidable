@@ -104,6 +104,34 @@ describe('VoidFileChip', () => {
     expect(chip.querySelector('[role="progressbar"]')).toBeNull();
   });
 
+  it('shows progress-text only while uploading, and gives it to the progress bar', async () => {
+    const tray = await mount<VoidAttachmentTray>('<void-attachment-tray><void-file-chip name="a.txt" bytes="10" progress="100" progress-text="Finishing…"></void-file-chip></void-attachment-tray>');
+    const chip = tray.firstElementChild as VoidFileChip;
+    const bar = () => chip.querySelector('[role="progressbar"]');
+    const detail = () => chip.querySelector('.void-file-chip-detail')!.textContent;
+    const said = () => chip.querySelector('[role="status"]')!.textContent;
+    expect(detail()).toBe('Finishing…');
+    expect(['aria-label', 'aria-valuenow', 'aria-valuetext'].map((a) => bar()!.getAttribute(a))).toEqual(['Uploading a.txt', '100', 'Finishing…']);
+    chip.progressText = 'Scanning…';
+    await chip.updateComplete;
+    expect([chip.getAttribute('progress-text'), detail(), said()]).toEqual(['Scanning…', 'Scanning…', '']);
+    chip.progress = '';
+    await chip.updateComplete;
+    expect([detail(), bar()!.getAttribute('aria-valuetext'), bar()!.hasAttribute('aria-valuenow')]).toEqual(['Scanning…', 'Scanning…', false]);
+    chip.error = 'No';
+    await chip.updateComplete;
+    expect([detail(), bar()]).toEqual(['No', null]);
+    chip.error = '';
+    chip.progress = null;
+    await chip.updateComplete;
+    expect([detail(), bar()]).toEqual(['10 bytes', null]);
+    expect(said()).toBe('a.txt uploaded');
+    chip.progressText = '';
+    chip.progress = 100;
+    await chip.updateComplete;
+    expect([detail(), bar()!.hasAttribute('aria-valuetext')]).toEqual(['100%', false]);
+  });
+
   it('links only while ready, and hides Retry on request', async () => {
     const chip = await mount<VoidFileChip>('<void-file-chip name="a.txt" href="/a" progress="5"></void-file-chip>');
     expect(chip.querySelector('a')).toBeNull();

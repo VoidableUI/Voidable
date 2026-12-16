@@ -1472,8 +1472,8 @@ defmodule VoidableUI.Components do
   @doc """
   Renders a `<void-file-chip>`: one file, being attached or sent.
 
-  `progress` is 0 to 100 while uploading, `""` while the amount is unknown and `nil` otherwise; `error` marks the
-  upload as failed.
+  `progress` is 0 to 100 while uploading, `""` while the amount is unknown and `nil` otherwise; `progress_text` is
+  shown in place of the percentage meanwhile. `error` marks the upload as failed.
   """
   attr :id, :string, default: nil
   attr :value, :string, default: nil
@@ -1482,6 +1482,7 @@ defmodule VoidableUI.Components do
   attr :type, :string, default: nil
   attr :thumbnail, :string, default: nil
   attr :progress, :any, default: nil
+  attr :progress_text, :string, default: nil
   attr :error, :string, default: nil
   attr :hide_retry, :boolean, default: false
   attr :removable, :boolean, default: false
@@ -1500,6 +1501,7 @@ defmodule VoidableUI.Components do
       type={@type}
       thumbnail={@thumbnail}
       progress={@progress}
+      progress-text={@progress_text}
       error={@error}
       hide-retry={@hide_retry}
       removable={@removable}
