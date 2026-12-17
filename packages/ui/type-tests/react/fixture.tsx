@@ -64,3 +64,14 @@ export const badDetail = (
     }}
   />
 );
+
+// CSS-only pattern elements are typed with their declared attributes.
+export const pattern = (
+  <void-page width="narrow">
+    <void-page-head flush>
+      <h1>Title</h1>
+    </void-page-head>
+  </void-page>
+);
+// @ts-expect-error: 'huge' is not a width of void-page
+export const badPatternValue = <void-page width="huge" />;

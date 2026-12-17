@@ -28,6 +28,32 @@ export const ok = (
       })}
     />
     <void-bar-chart prop:data={data} prop:showValue height={240} variant="outline" stagger={30} />
+    {/* Plain names are written with setAttribute, so multi-word attributes work by their kebab-case names. */}
+    <void-bar-chart prop:data={data} show-value show-table={false} aria-label="Revenue" />
+    <void-dialog hide-close aria-label="Settings" />
+    {/* CSS-only pattern elements are typed with their declared attributes. */}
+    <void-shell nav="side">
+      <main>
+        <void-page width="narrow">
+          <void-page-head flush>
+            <h1>Title</h1>
+            <void-actions justify="end" />
+          </void-page-head>
+          <void-section>
+            <void-rows>
+              <void-row>
+                <void-row-text>Row</void-row-text>
+              </void-row>
+            </void-rows>
+          </void-section>
+          <void-media scrim="flat" place="bottom">
+            <void-media-content />
+          </void-media>
+          <void-glass />
+          <void-prose width="full" />
+        </void-page>
+      </main>
+    </void-shell>
   </div>
 );
 
@@ -41,6 +67,14 @@ export const badHeight = <void-bar-chart height="tall" />;
 export const plainData = <void-bar-chart data={data} />;
 // @ts-expect-error: prop:data is typed like data
 export const badPropData = <void-bar-chart prop:data={[1, 2, 3]} />;
+// @ts-expect-error: kebab-case attributes are typed like their properties
+export const badKebab = <void-bar-chart show-value="yes" />;
+// @ts-expect-error: kebab-case enum attributes are checked
+export const badKebabEnum = <void-action-input icon-side="middle" />;
+// @ts-expect-error: 'huge' is not a width of void-page
+export const badPatternValue = <void-page width="huge" />;
+// @ts-expect-error: unknown attribute on a pattern element
+export const badPatternName = <void-shell navv="side" />;
 // @ts-expect-error: unknown property
 export const badName = <void-input vlaue="x" />;
 export const badDetail = (

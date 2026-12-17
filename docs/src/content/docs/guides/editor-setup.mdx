@@ -10,14 +10,14 @@ The `@voidable/ui` build writes a [Custom Elements Manifest](https://github.com/
 | `@voidable/ui/custom-elements.json` | `dist/custom-elements.json` | The manifest: every tag with its attributes, properties, defaults and `void-*` events. `package.json` points to it through `customElements`. |
 | `@voidable/ui/web-types.json` | `dist/web-types.json` | JetBrains web-types. WebStorm and other JetBrains IDEs find it through the `web-types` field in `package.json`, so no setup is needed. |
 | `@voidable/ui/vscode.html-custom-data.json` | `dist/vscode.html-custom-data.json` | VS Code HTML custom data: completions and hover docs for tags, attributes and attribute values. |
-| `@voidable/ui/components.json` | `dist/components.json` | Summary: `componentCount`, `tagCount`, `tags`, `components` (`[{ module, tags }]`), `eventNames`, `elements`. |
+| `@voidable/ui/components.json` | `dist/components.json` | Summary: `componentCount`, `tagCount`, `tags`, `components` (`[{ module, tags }]`), `eventNames`, `elements`, plus `parts` and `patterns`, the CSS-only tags (styled by the theme, never registered, not counted as components). |
 | `@voidable/ui/types/react` | `dist/types/react.d.ts` | React 19 `JSX.IntrinsicElements` for every `<void-*>` tag. |
 | `@voidable/ui/types/solid` | `dist/types/solid.d.ts` | Solid 1 `JSX.IntrinsicElements`. |
 | `@voidable/ui/types/solid2` | `dist/types/solid2.d.ts` | Solid 2 (`@solidjs/web`) `JSX.IntrinsicElements`. |
 | `@voidable/ui/types/svelte` | `dist/types/svelte.d.ts` | Svelte 5 `SvelteHTMLElements`. |
 | `@voidable/ui/types/vue` | `dist/types/vue.d.ts` | Vue `GlobalComponents`. |
 | `@voidable/ui/angular` | `dist/angular/index.{js,d.ts}` | Not types: the Angular `ControlValueAccessor` (`VoidValueAccessor`) for every form control. Runtime code, generated from the manifest. |
-| `@voidable/ui/types/elements` | `dist/types/elements.d.ts` | Shared maps the typings above build on: `VoidElementTagNameMap`, `VoidElementProperties`, `VoidElementAttributeNames`, `VoidElementEvents`. |
+| `@voidable/ui/types/elements` | `dist/types/elements.d.ts` | Shared maps the typings above build on: `VoidElementTagNameMap`, `VoidElementProperties`, `VoidElementAttributeNames`, `VoidElementAttributes` (value type per attribute), `VoidElementEvents`. |
 
 ## Framework typings
 
@@ -35,17 +35,17 @@ import type {} from '@voidable/ui/types/react';
 
 Register the elements at runtime as usual (`import '@voidable/ui'` or a per-component import). The typings only describe the elements.
 
-Property types come straight from the element classes. Attribute values are typed as the matching property type. Events use each framework's convention:
+Property types come straight from the element classes. Attribute values are typed as the matching property type. The editor data and every typing also cover the CSS-only parts and the CSS-only pattern elements (`void-shell`, `void-page`, `void-row`, `void-media`, ...): they are typed as `HTMLElement` with the attributes they declare, so no ambient JSX shim is needed for them. Events use each framework's convention:
 
 | Framework | Event handler | Notes |
 |---|---|---|
 | React | `onvoid-change={(e) => e.detail.value}` | Needs **React 19** and `@types/react` 19. React 18 does not set properties or attach custom-event handlers on custom elements, so under `@types/react` 18 every `<void-*>` tag reports the missing requirement. Use `@voidable/ui-react` with React 18. `class` is accepted alongside `className`. |
 | Solid 1 | `on:void-change={(e) => …}` | `prop:`, `attr:` and `bool:` prefixes are typed per element. |
-| Solid 2 | `ref={on('void-input', 'void-change', (e) => …)}` | Solid 2 has no `on:`; see the Solid guide for the typed `on` helper. Object and array properties are `prop:` only. Needs `types/solid2`, not `types/solid`. |
+| Solid 2 | `ref={on('void-input', 'void-change', (e) => …)}` | Solid 2 has no `on:`; see the Solid guide for the typed `on` helper. Object and array properties are `prop:` only; multi-word attributes are also typed by their kebab-case names (`show-value`). Needs `types/solid2`, not `types/solid`. |
 | Svelte 5 | `onvoid-change={(e) => …}` | |
 | Vue | `@void-change="…"` in templates, `onVoidChange` in render functions | `slot` is accepted. |
 
-These frameworks are optional peer dependencies of `@voidable/ui` (`@types/react >=19`, `solid-js >=1.8`, `svelte >=5`, `vue >=3.5`, `@angular/core` and `@angular/forms` `>=19`). Install only the one you use.
+These frameworks are optional peer dependencies of `@voidable/ui` (`@types/react >=19`, `solid-js >=1.8`, `@solidjs/web >=2` for Solid 2, `svelte >=5`, `vue >=3.5`, `@angular/core` and `@angular/forms` `>=19`). Install only the one you use.
 
 ## Angular
 
