@@ -18,6 +18,8 @@ import '@voidable/ui';
 import '@voidable/a2ui';
 ```
 
+`styles.css` declares the theme's cascade-layer order and puts its rules in `components.void.components`, so it can be imported before or after `@voidable/theme` and stays below utility frameworks. Button labels in a surface are arbitrary text, so `void-button` inside `void-a2ui-surface` wraps (long sentences and unbroken URLs included) and stays within its container; short labels keep the control height, and `void-button` elsewhere is unchanged.
+
 ## Usage
 
 ```html

@@ -17,6 +17,7 @@ func TestAddonsNameTheirPackage(t *testing.T) {
 		"void-mermaid":                "@voidable/mermaid",
 		"void-mermaid-source-trigger": "@voidable/mermaid",
 		"void-mermaid-copy":           "@voidable/mermaid",
+		"void-a2ui-surface":           "@voidable/a2ui",
 	}
 	for _, e := range sup.Styled {
 		mod, ok := want[e.Tag]
