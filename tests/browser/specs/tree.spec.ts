@@ -246,3 +246,58 @@ for (const scheme of ['dark', 'light'] as const) {
     expect(m.metaInside).toBe(true);
   });
 }
+
+test('a click in the indent beside an open branch\'s child does not close the branch', async ({ page }) => {
+  await mount(page);
+  const child = item(page, 'src/app.ts');
+  const label = (await child.locator('> void-tree-item-label').boundingBox())!;
+  const parent = (await item(page, 'src').boundingBox())!;
+  // The strip between the parent's inline start and its group's guide line, level with the child's row.
+  const hit = await page.evaluate(([x, y]) => {
+    const el = document.elementFromPoint(x, y);
+    return el?.localName === 'void-tree-item' ? el.getAttribute('value') : el?.localName;
+  }, [parent.x + 2, label.y + label.height / 2] as const);
+  expect(hit).toBe('src');
+  await page.mouse.click(parent.x + 2, label.y + label.height / 2);
+  await expect(item(page, 'src')).toHaveAttribute('open', '');
+  await expect(child).toBeVisible();
+  // A click on the parent's own chevron still closes it.
+  const own = (await item(page, 'src').locator('> void-tree-item-label').boundingBox())!;
+  await page.mouse.click((parent.x + own.x) / 2, own.y + own.height / 2);
+  await expect(item(page, 'src')).not.toHaveAttribute('open', '');
+});
+
+test('under Slab a selected row draws label, meta and chevron in the selected ink, hovered or not', async ({ page }) => {
+  await page.addStyleTag({ url: '/build/slab.css' });
+  await page.evaluate(() => {
+    document.documentElement.setAttribute('data-theme', 'light');
+    document.documentElement.setAttribute('data-void-skin', 'slab');
+    document.documentElement.setAttribute('data-anim-speed', 'off'); // read end colours, not a transition
+  });
+  await mount(page, TREE.replace('aria-label="Files"', 'aria-label="Files" value="src"'));
+  const read = () =>
+    page.evaluate(() => {
+      const src = document.querySelector('void-tree-item[value="src"]')!;
+      const plain = document.querySelector('void-tree-item[value="readme"]')!;
+      return {
+        label: getComputedStyle(src.querySelector(':scope > void-tree-item-label')!).color,
+        meta: getComputedStyle(src.querySelector(':scope > void-tree-item-meta')!).color,
+        chevron: getComputedStyle(src, '::before').backgroundColor,
+        surface: getComputedStyle(src, '::after').backgroundColor,
+        plainSurface: getComputedStyle(plain, '::after').backgroundColor,
+        plainLabel: getComputedStyle(plain.querySelector(':scope > void-tree-item-label')!).color,
+      };
+    });
+  const rest = await read();
+  expect(rest.meta).toBe(rest.label);
+  expect(rest.chevron).toBe(rest.label);
+  // Slab inverts the selected row: a filled surface and an ink unlike an unselected row's text.
+  expect(rest.surface).not.toBe(rest.plainSurface);
+  expect(rest.label).not.toBe(rest.plainLabel);
+  await item(page, 'src').locator('> void-tree-item-label').hover();
+  await settle(page);
+  const hovered = await read();
+  expect(hovered.surface).toBe(rest.surface);
+  expect(hovered.label).toBe(rest.label);
+  expect(hovered.meta).toBe(rest.meta);
+});

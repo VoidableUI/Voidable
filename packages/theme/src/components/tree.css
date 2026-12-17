@@ -133,12 +133,13 @@ void-tree-item:not([open]) > void-tree-group[hidden="until-found"] {
   display: block;
 }
 
-/* Hover: the row under the pointer, not every branch above it. */
-void-tree-item:not([disabled]):hover:not(:has(> void-tree-group:hover))::after {
+/* Hover: the row under the pointer, not every branch above it, and never a
+   selected row, which keeps its own surface and ink. */
+void-tree-item:not([disabled], [selected]):hover:not(:has(> void-tree-group:hover))::after {
   background: var(--void-color-bg-hover);
 }
 
-void-tree-item:not([disabled]):hover:not(:has(> void-tree-group:hover)) > :is(void-tree-item-label, void-tree-item-meta) {
+void-tree-item:not([disabled], [selected]):hover:not(:has(> void-tree-group:hover)) > :is(void-tree-item-label, void-tree-item-meta) {
   color: var(--void-color-text);
 }
 
@@ -151,8 +152,14 @@ void-tree-item[selected]::after {
   border-end-start-radius: 0;
 }
 
-void-tree-item[selected] > void-tree-item-label {
+/* The whole row takes the selected ink, so text and chevron stay legible on a
+   surface that inverts the page (Slab). A badge in the meta keeps its own. */
+void-tree-item[selected] > :is(void-tree-item-label, void-tree-item-meta) {
   color: var(--void-tree-item-ink-selected, var(--void-item-ink-selected));
+}
+
+void-tree-item[selected]:is([expandable], :has(> void-tree-group))::before {
+  background: var(--void-tree-item-ink-selected, var(--void-item-ink-selected));
 }
 
 void-tree-item:focus-visible::after {

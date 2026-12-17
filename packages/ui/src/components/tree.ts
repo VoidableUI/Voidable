@@ -199,6 +199,15 @@ export class VoidTree extends VoidElement {
     if (target !== item && !target.closest(`${LABEL}, ${META}`)) return;
     // A click on the item's own box rather than a part is the chevron (drawn by the theme before the label).
     const onChevron = target === item;
+    // The item's own box also runs down beside its open group (its inline
+    // padding and the group's margin). A pointer click there, below the first
+    // row, is not on the chevron: ignore it rather than collapse the branch.
+    // A synthetic click (no coordinates) still counts as the chevron.
+    if (onChevron && (e.clientX !== 0 || e.clientY !== 0)) {
+      const label = item.querySelector(`:scope > ${LABEL}`);
+      const rect = label?.getBoundingClientRect();
+      if (rect && rect.height > 0 && (e.clientY < rect.top || e.clientY > rect.bottom)) return;
+    }
     if (onChevron && item.branch) {
       item._toggle('trigger');
       return;
