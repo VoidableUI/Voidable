@@ -1,37 +1,50 @@
-/* A unified diff: a container that scrolls sideways, holding hunks of lines.
-   Everything is CSS, so a diff of thousands of lines costs no script per line
-   and looks the same before the component is defined:
+/* A diff: a container that scrolls sideways, holding hunks of lines, unified
+   (one column) or split (old on the left, new on the right). Everything is
+   CSS, so a diff of thousands of lines costs no script per line and looks the
+   same before the component is defined:
 
    - the + and − markers and the line numbers are generated content (read from
-     the line's `kind`, `old` and `new` attributes), so they are never selected
-     or copied;
+     the line's `kind`, `old` and `new` attributes, or a cell's `line`), so they
+     are never selected or copied;
    - a change is never told by colour alone: the marker says it for a line,
      the underline and the strike-through for a word (`ins`, `del`);
    - the marker of a changed line carries a text alternative ("added",
      "removed"; the component sets it from the messages, in the language of the
-     page), and the line numbers are silent. */
+     page), and the line numbers are silent.
+
+   The scroller is the element itself, or `void-diff-body` when the author
+   wrote one: then the element only clips, so its header (the title and the
+   actions) sticks to the top of the page or of a scrolling pane while the
+   lines scroll by. */
 /* @tokens void-diff
-   --void-diff-surface       Fill behind the diff.
+   --void-diff-surface       Fill behind the diff, and behind its header while the header sticks.
    --void-diff-border        Edge colour.
    --void-diff-radius        Corner radius.
-   --void-diff-padding       Space between the edge and the lines, the title and a hunk's header (inline).
+   --void-diff-padding       Space between the edge and the lines, the title, the actions, a hunk's header, an expand bar, a thread and the empty notice (inline).
    --void-diff-font-size     Size of the lines.
    --void-diff-number-width  Setting: width of each of the two line-number columns, a length in ch (4ch, room for 9999, by default). */
 
 void-diff {
   --_void-diff-padding: var(--void-diff-padding, var(--void-space-4));
   --_void-diff-number: var(--void-diff-number-width, 4ch);
-  /* Before the text of a line: the inset, the marker and a space. */
-  --_void-diff-gutter: calc(var(--_void-diff-padding) + 2ch);
-
-  display: grid;
+  --_void-diff-surface: var(--void-diff-surface, var(--void-container-surface));
+  /* Where the gutter starts: the inset, and with `commentable` the room of
+     the + that comments on a line. */
+  --_void-diff-start: var(--_void-diff-padding);
+  /* Before the text of a line: the start, the marker and a space. */
+  --_void-diff-gutter: calc(var(--_void-diff-start) + 2ch);
+  /* Before the text of a split cell: the same, with one number column. */
+  --_void-diff-cell-gutter: calc(var(--_void-diff-start) + 2ch);
   /* One column as wide as the longest line and never narrower than the diff:
      every line's fill then runs the whole scrolled width. */
-  grid-template-columns: minmax(max-content, 1fr);
+  --_void-diff-columns: minmax(max-content, 1fr);
+
+  display: grid;
+  grid-template-columns: var(--_void-diff-columns);
   overflow-x: auto;
   border: var(--void-container-border-width) solid var(--void-diff-border, var(--void-container-border));
   border-radius: var(--void-diff-radius, var(--void-container-radius));
-  background: var(--void-diff-surface, var(--void-container-surface));
+  background: var(--_void-diff-surface);
   color: var(--void-type-code-color);
   font-family: var(--void-type-code-family);
   font-size: var(--void-diff-font-size, var(--void-type-code-size));
@@ -41,41 +54,192 @@ void-diff {
   tab-size: 2;
 }
 
-/* With numbers: the inset, the old number, a space, the new number, a space,
-   the marker and a space. */
+void-diff[commentable] {
+  --_void-diff-start: calc(var(--_void-diff-padding) + 2ch);
+}
+
+/* With numbers: the start, the old number, a space, the new number, a space,
+   the marker and a space; a split cell has one number. */
 void-diff[line-numbers] {
-  --_void-diff-gutter: calc(var(--_void-diff-padding) + var(--_void-diff-number) * 2 + 4ch);
+  --_void-diff-gutter: calc(var(--_void-diff-start) + var(--_void-diff-number) * 2 + 4ch);
+  --_void-diff-cell-gutter: calc(var(--_void-diff-start) + var(--_void-diff-number) + 3ch);
 }
 
 void-diff[wrap] {
-  grid-template-columns: minmax(0, 1fr);
+  --_void-diff-columns: minmax(0, 1fr);
 }
 
-void-diff:focus-visible {
+/* Split: two columns, the old file and the new. */
+void-diff[layout="split"] {
+  --_void-diff-columns: repeat(2, minmax(max-content, 1fr));
+}
+
+void-diff[layout="split"][wrap] {
+  --_void-diff-columns: repeat(2, minmax(0, 1fr));
+}
+
+void-diff:focus-visible,
+void-diff-body:focus-visible {
   outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
   outline-offset: calc(var(--void-focus-ring-width) * -1);
 }
+
+/* ── Header: the title and the actions share the first row ── */
 
 /* The title (a file name) stays in view while the lines scroll sideways. */
 void-diff-title {
   position: sticky;
   inset-inline-start: 0;
   justify-self: start;
+  grid-row: 1;
+  grid-column: 1 / -1;
   padding: var(--void-space-2) var(--_void-diff-padding);
   font-size: var(--void-text-xs);
   color: var(--void-color-text-secondary);
   white-space: nowrap;
 }
 
-/* Hunks. Code is left to right whatever the page is. */
+/* Status, +N −M, a copy or "viewed" button: at the end of the title row. */
+void-diff-actions {
+  position: sticky;
+  inset-inline-end: 0;
+  justify-self: end;
+  grid-row: 1;
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--void-space-2);
+  padding: var(--void-space-1) var(--_void-diff-padding);
+  font-family: var(--void-font-sans);
+  font-size: var(--void-text-xs);
+  color: var(--void-color-text-secondary);
+  white-space: nowrap;
+}
+
+/* With a body, the element no longer scrolls: it clips to its corners and
+   holds a header row of two columns (the title, the actions) over the body,
+   and the header sticks to the top of whatever scrolls the page. */
+void-diff:has(> void-diff-body) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  overflow: clip;
+}
+
+void-diff:has(> void-diff-body) > :is(void-diff-title, void-diff-actions) {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  align-content: center;
+  border-block-end: var(--void-rule-head);
+  /* Opaque, so the lines pass under it: the diff's fill over the page. */
+  background: linear-gradient(var(--_void-diff-surface), var(--_void-diff-surface)) var(--void-color-bg);
+}
+
+void-diff:has(> void-diff-body) > void-diff-title {
+  grid-column: 1;
+  justify-self: stretch;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+void-diff:has(> void-diff-body) > void-diff-actions {
+  grid-column: 2;
+  justify-self: stretch;
+}
+
+void-diff:has(> void-diff-body):not(:has(> void-diff-title)) > void-diff-actions {
+  grid-column: 1 / -1;
+}
+
+/* The body: the scroller, with the same columns the element has without one. */
+void-diff-body {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: var(--_void-diff-columns);
+  overflow-x: auto;
+  /* What spans the scroller (a thread, an expand bar) is as wide as what is
+     in view, not as the longest line. */
+  container-type: inline-size;
+}
+
+/* ── Collapsible: the title is the button that shows the lines ── */
+
+void-diff[collapsible] > void-diff-title {
+  padding-inline-start: calc(var(--_void-diff-padding) + 1rem + var(--void-space-2));
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  outline: none;
+}
+
+void-diff[collapsible] > void-diff-title::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: var(--_void-diff-padding);
+  inline-size: 1rem;
+  block-size: 1rem;
+  translate: 0 -50%;
+  rotate: -90deg;
+  background: var(--void-color-text-secondary);
+  /* token-ok: the chevron's shape; its colour is the background token above */
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6l4 4 4-4' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+void-diff[collapsible][open] > void-diff-title::before {
+  rotate: none;
+}
+
+void-diff[collapsible]:dir(rtl) > void-diff-title::before {
+  rotate: 90deg;
+}
+
+void-diff[collapsible][open]:dir(rtl) > void-diff-title::before {
+  rotate: none;
+}
+
+void-diff[collapsible] > void-diff-title:hover {
+  color: var(--void-color-text);
+}
+
+void-diff[collapsible] > void-diff-title:focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: calc(var(--void-focus-ring-width) * -1);
+}
+
+/* Closed: the lines are not drawn, from the attributes alone (before the
+   script too). Where the browser supports it the component marks them
+   hidden="until-found", which keeps them out of the accessibility tree and
+   lets find-in-page open the diff; such a box keeps no height of its own. */
+void-diff[collapsible]:not([open]) > :is(void-diff-body, void-diff-hunk, void-diff-expand, void-diff-empty):not([hidden="until-found"]) {
+  display: none;
+}
+
+void-diff[collapsible]:not([open]) > [hidden="until-found"] {
+  display: block;
+  min-block-size: 0;
+  padding-block: 0;
+  border-block-width: 0;
+}
+
+void-diff[collapsible]:not([open]) > :is(void-diff-title, void-diff-actions) {
+  border-block-end: none;
+}
+
+/* ── Hunks. Code is left to right whatever the page is ── */
+
 void-diff-hunk {
+  grid-column: 1 / -1;
   display: block;
   padding-block: var(--void-space-2);
   direction: ltr;
   text-align: left;
 }
 
-void-diff-title + void-diff-hunk {
+/* The first content under the header of a diff without a body. */
+void-diff > :is(void-diff-title, void-diff-actions) + :is(void-diff-hunk, void-diff-expand, void-diff-empty) {
   border-block-start: var(--void-rule-head);
 }
 
@@ -84,14 +248,31 @@ void-diff-hunk + void-diff-hunk {
 }
 
 void-diff-header {
+  grid-column: 1 / -1;
   display: block;
   padding: 0 var(--_void-diff-padding) var(--void-space-1);
   color: var(--void-color-text-secondary);
   white-space: pre;
 }
 
-/* Lines. An empty line is still a line tall. */
-void-diff-line {
+/* Split: a hunk and each of its rows share the two columns of the scroller
+   (subgrid), so every left cell is as wide as every other and the two cells
+   of a row are one grid row: a wrapped line keeps its partner level. */
+void-diff[layout="split"] void-diff-hunk {
+  display: grid;
+  grid-template-columns: subgrid;
+}
+
+void-diff-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+}
+
+/* ── Lines and cells. An empty line is still a line tall ── */
+
+void-diff-line,
+void-diff-cell {
   position: relative;
   display: block;
   min-block-size: 1lh;
@@ -99,24 +280,41 @@ void-diff-line {
   white-space: pre;
 }
 
-void-diff[wrap] void-diff-line {
+void-diff-cell {
+  min-inline-size: 0;
+  padding-inline-start: var(--_void-diff-cell-gutter);
+}
+
+/* The line between the two sides. */
+void-diff-cell + void-diff-cell {
+  border-inline-start: var(--void-rule-between);
+}
+
+void-diff[wrap] :is(void-diff-line, void-diff-cell) {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-void-diff-line[kind="add"] {
-  background: var(--void-color-diff-ins-subtle);
+:is(void-diff-line, void-diff-cell)[kind="add"] {
+  background-color: var(--void-color-diff-ins-subtle);
 }
 
-void-diff-line[kind="del"] {
-  background: var(--void-color-diff-del-subtle);
+:is(void-diff-line, void-diff-cell)[kind="del"] {
+  background-color: var(--void-color-diff-del-subtle);
+}
+
+/* The spacer opposite a line that only one side has. */
+void-diff-cell[kind="empty"] {
+  background-color: var(--void-color-bg-secondary);
 }
 
 /* The gutter. `::before` is the marker; with line numbers it is the old
-   number and `::after` is the new number followed by the marker (right
-   aligned, in a fixed-width face, so the columns line up). */
+   number (a cell's only number, followed by its marker) and `::after` is the
+   new number followed by the marker (right aligned, in a fixed-width face, so
+   the columns line up). */
 void-diff-line::before,
-void-diff-line::after {
+void-diff-line::after,
+void-diff-cell::before {
   position: absolute;
   inset-block-start: 0;
   text-align: end;
@@ -126,26 +324,27 @@ void-diff-line::after {
   user-select: none;
 }
 
-void-diff-line[kind="add"]::before,
+:is(void-diff-line, void-diff-cell)[kind="add"]::before,
 void-diff-line[kind="add"]::after {
   color: var(--void-color-diff-ins);
 }
 
-void-diff-line[kind="del"]::before,
+:is(void-diff-line, void-diff-cell)[kind="del"]::before,
 void-diff-line[kind="del"]::after {
   color: var(--void-color-diff-del);
 }
 
-void-diff-line::before {
-  inset-inline-start: var(--_void-diff-padding);
+void-diff-line::before,
+void-diff-cell::before {
+  inset-inline-start: var(--_void-diff-start);
   inline-size: 1ch;
 }
 
-void-diff-line[kind="add"]::before {
+:is(void-diff-line, void-diff-cell)[kind="add"]::before {
   content: "+";
 }
 
-void-diff-line[kind="del"]::before {
+:is(void-diff-line, void-diff-cell)[kind="del"]::before {
   content: "\2212";
 }
 
@@ -158,7 +357,7 @@ void-diff[line-numbers] void-diff-line::before {
 
 void-diff[line-numbers] void-diff-line::after {
   content: attr(new) "  ";
-  inset-inline-start: calc(var(--_void-diff-padding) + var(--_void-diff-number));
+  inset-inline-start: calc(var(--_void-diff-start) + var(--_void-diff-number));
   inline-size: calc(var(--_void-diff-number) + 3ch);
 }
 
@@ -170,16 +369,33 @@ void-diff[line-numbers] void-diff-line[kind="del"]::after {
   content: attr(new) " \2212";
 }
 
+void-diff[line-numbers] void-diff-cell::before {
+  content: "\200B" attr(line) "  ";
+  inline-size: calc(var(--_void-diff-number) + 2ch);
+}
+
+void-diff[line-numbers] void-diff-cell[kind="add"]::before {
+  content: "\200B" attr(line) " +";
+}
+
+void-diff[line-numbers] void-diff-cell[kind="del"]::before {
+  content: "\200B" attr(line) " \2212";
+}
+
+void-diff[line-numbers] void-diff-cell[kind="empty"]::before {
+  content: none;
+}
+
 /* Text alternatives: "added" or "removed" before a changed line, nothing for
    the numbers. The strings come from the component (--_void-diff-added and
    --_void-diff-removed, set from the messages); the English here is what is
    said before the component is defined. */
 @supports (content: "a" / "b") {
-  void-diff-line[kind="add"]::before {
+  :is(void-diff-line, void-diff-cell)[kind="add"]::before {
     content: "+" / var(--_void-diff-added, "added");
   }
 
-  void-diff-line[kind="del"]::before {
+  :is(void-diff-line, void-diff-cell)[kind="del"]::before {
     content: "\2212" / var(--_void-diff-removed, "removed");
   }
 
@@ -206,25 +422,212 @@ void-diff[line-numbers] void-diff-line[kind="del"]::after {
   void-diff[line-numbers] void-diff-line[kind="del"]::after {
     content: attr(new) " \2212" / "";
   }
+
+  void-diff[line-numbers] void-diff-cell::before {
+    content: "\200B" attr(line) "  " / "";
+  }
+
+  void-diff[line-numbers] void-diff-cell[kind="add"]::before {
+    content: "\200B" attr(line) " +" / var(--_void-diff-added, "added");
+  }
+
+  void-diff[line-numbers] void-diff-cell[kind="del"]::before {
+    content: "\200B" attr(line) " \2212" / var(--_void-diff-removed, "removed");
+  }
+
+  void-diff[line-numbers] void-diff-cell[kind="empty"]::before {
+    content: none;
+  }
 }
 
 /* The words that changed inside a line: native <ins> and <del>, with the
    stronger fill over the line's and the underline or strike-through that says
-   the same without colour. */
-void-diff-line ins,
-void-diff-line del {
+   the same without colour. The spans of a syntax highlighter inside keep
+   their own colour: only the fill and the line are drawn here. */
+:is(void-diff-line, void-diff-cell) :is(ins, del) {
   border-radius: var(--void-radius-sm);
   color: inherit;
   text-decoration-thickness: 1px;
 }
 
-void-diff-line ins {
+:is(void-diff-line, void-diff-cell) ins {
   background: var(--void-color-diff-ins-strong);
   text-decoration-line: underline;
   text-underline-offset: 0.2em;
 }
 
-void-diff-line del {
+:is(void-diff-line, void-diff-cell) del {
   background: var(--void-color-diff-del-strong);
   text-decoration-line: line-through;
+}
+
+/* ── Comments: the + in the gutter of a line that can take one ── */
+
+/* The lines a comment can be on: a removed line with its old number, any
+   other with its new one, a cell (not a spacer) with its number. */
+void-diff[commentable] :is(void-diff-line:is([kind="del"][old], :not([kind="del"])[new]), void-diff-cell[line]:not([kind="empty"])) {
+  --_void-diff-plus: var(--void-color-text-secondary);
+  /* Two bars drawn as backgrounds, so the gutter needs no element. */
+  background-image: none;
+  background-repeat: no-repeat;
+  background-size: 1.25ch 0.25ch, 0.25ch 1.25ch;
+  background-position:
+    calc(var(--_void-diff-padding) + 0.25ch) calc(0.5lh - 0.125ch),
+    calc(var(--_void-diff-padding) + 0.75ch) calc(0.5lh - 0.625ch);
+}
+
+void-diff[commentable] :is(void-diff-line:is([kind="del"][old], :not([kind="del"])[new]), void-diff-cell[line]:not([kind="empty"])):is(:hover, :focus-visible) {
+  background-image: linear-gradient(var(--_void-diff-plus), var(--_void-diff-plus)), linear-gradient(var(--_void-diff-plus), var(--_void-diff-plus));
+}
+
+void-diff[commentable] :is(void-diff-line, void-diff-cell):hover {
+  --_void-diff-plus: var(--void-color-text);
+}
+
+void-diff[commentable] :is(void-diff-line, void-diff-cell)::before,
+void-diff[commentable] void-diff-line::after {
+  cursor: pointer;
+}
+
+void-diff[commentable] :is(void-diff-line, void-diff-cell):focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: calc(var(--void-focus-ring-width) * -1);
+}
+
+/* A finger needs a taller line to land on: on a coarse pointer every line
+   that can take a comment is at least the hit target tall (the lines touch,
+   so no pseudo-element can grow past them). */
+@media (any-pointer: coarse) {
+  void-diff[commentable] :is(void-diff-line:is([kind="del"][old], :not([kind="del"])[new]), void-diff-cell[line]:not([kind="empty"])) {
+    min-block-size: max(1lh, var(--void-hit-target));
+  }
+}
+
+/* ── Threads: review comments and forms the application renders ── */
+
+/* Under the line or row it follows. Its content does not widen the diff; in
+   a scrolling body a full-width thread is as wide as what is in view and
+   stays there while the lines scroll sideways. */
+void-diff-thread {
+  grid-column: 1 / -1;
+  display: block;
+  box-sizing: border-box;
+  contain: inline-size;
+  padding: var(--void-space-3) var(--_void-diff-padding);
+  border-block: var(--void-rule-between);
+  color: var(--void-color-text);
+  font-family: var(--void-font-sans);
+  font-size: var(--void-type-body-size);
+  font-variant-numeric: normal;
+  white-space: normal;
+}
+
+void-diff-thread + void-diff-thread {
+  border-block-start: none;
+}
+
+void-diff-thread[side="left"] {
+  grid-column: 1;
+}
+
+void-diff-thread[side="right"] {
+  grid-column: 2;
+}
+
+void-diff:not([layout="split"]) void-diff-thread[side] {
+  grid-column: 1 / -1;
+}
+
+void-diff-body :is(void-diff-thread:not([side]), void-diff-expand, void-diff-empty) {
+  position: sticky;
+  inset-inline-start: 0;
+  max-inline-size: 100cqi;
+}
+
+/* ── Expand: a bar that asks for the hidden context lines ── */
+
+void-diff-expand {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--void-space-2);
+  box-sizing: border-box;
+  contain: inline-size;
+  min-block-size: 1lh;
+  padding: var(--void-space-1) var(--_void-diff-padding);
+  background: var(--void-color-bg-secondary);
+  color: var(--void-color-text-secondary);
+  font-family: var(--void-font-sans);
+  font-size: var(--void-text-xs);
+  white-space: nowrap;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+void-diff-expand::before {
+  content: '';
+  flex-shrink: 0;
+  inline-size: 1rem;
+  block-size: 1rem;
+  background: currentColor;
+  /* token-ok: the unfold icon's shape (lines above and below); its colour is the text colour */
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M5 5l3-3 3 3M5 11l3 3 3-3' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+void-diff-expand[direction="up"]::before {
+  /* token-ok: the chevron up's shape */
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 10l4-4 4 4' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+void-diff-expand[direction="down"]::before {
+  /* token-ok: the chevron down's shape */
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6l4 4 4-4' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+void-diff-expand[role="button"] {
+  cursor: pointer;
+}
+
+void-diff-expand[role="button"]:hover {
+  background: var(--void-color-bg-hover);
+  color: var(--void-color-text);
+}
+
+void-diff-expand:focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: calc(var(--void-focus-ring-width) * -1);
+}
+
+void-diff-hunk + void-diff-expand,
+void-diff-expand + void-diff-hunk {
+  border-block-start: none;
+}
+
+/* ── Empty: why a file has no lines to show ── */
+
+void-diff-empty {
+  grid-column: 1 / -1;
+  display: block;
+  box-sizing: border-box;
+  contain: inline-size;
+  padding: var(--void-space-6) var(--_void-diff-padding);
+  color: var(--void-color-text-secondary);
+  font-family: var(--void-font-sans);
+  font-size: var(--void-type-body-size);
+  text-align: center;
+  white-space: normal;
+}
+
+/* ── High contrast: the fills are gone, so the markers and the lines carry it ── */
+
+@media (forced-colors: active) {
+  void-diff-cell + void-diff-cell,
+  void-diff-thread,
+  void-diff-expand {
+    border-color: CanvasText;
+  }
+
+  void-diff-expand[role="button"] {
+    color: LinkText;
+  }
 }

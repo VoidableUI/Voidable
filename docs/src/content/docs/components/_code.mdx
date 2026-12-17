@@ -116,13 +116,17 @@ No highlighter is bundled: which languages, which grammar and where it runs (the
 - **On the server or at build time** (Rouge, Chroma, Makeup, Pygments, Shiki, Prism): write the highlighted spans into the `<code>`. For line numbers, split the highlighter's output on newlines and wrap each line in a `<void-code-line>`.
 - **In the browser** (highlight.js, Prism): give the `<code>` the conventional `class="language-js"` and run the highlighter as usual. It replaces the content of the `<code>`; the component holds no reference to it and follows the change.
 
-The theme sets no colour on those spans. Colour them with your highlighter's stylesheet, or map its classes to the theme's tokens so that the code follows the theme and the colour scheme, and keeps its contrast:
+The theme sets no colour on those spans. Colour them with your highlighter's stylesheet, or map its classes to the theme's [syntax tokens](/getting-started/tokens/#syntax-colors) so that the code follows the theme and the colour scheme, and keeps 4.5:1 on every surface and on the added and removed fills of a [diff](/components/diff/):
 
 ```css
-.tok-keyword { color: var(--void-color-notice); }
-.tok-string  { color: var(--void-color-success); }
-.tok-number  { color: var(--void-color-info); }
-.tok-comment { color: var(--void-color-text-secondary); }
+.tok-keyword     { color: var(--void-color-syntax-keyword); }
+.tok-string      { color: var(--void-color-syntax-string); }
+.tok-comment     { color: var(--void-color-syntax-comment); }
+.tok-number      { color: var(--void-color-syntax-number); }
+.tok-function    { color: var(--void-color-syntax-function); }
+.tok-type        { color: var(--void-color-syntax-type); }
+.tok-operator    { color: var(--void-color-syntax-operator); }
+.tok-punctuation { color: var(--void-color-syntax-punctuation); }
 ```
 
 Copying takes the text without the markup. Under a strict Content-Security-Policy, choose a highlighter that writes classes, not `style` attributes; the component itself needs neither inline styles nor inline scripts.

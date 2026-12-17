@@ -784,4 +784,28 @@ defmodule VoidableUI.Components.StaticContainerTest do
     assert html =~ ~s(<void-diff-line kind="add" new="2">b = 3</void-diff-line>)
     refute html =~ ~s(id=")
   end
+
+  test "diff writes layout, collapsible, open and commentable only when set, and a hook only with events" do
+    assigns = %{}
+
+    html =
+      rendered_to_string(~H"""
+      <VoidableUI.Components.diff layout="split" collapsible open commentable events={["void-diff-comment"]}>
+        <void-diff-body><void-diff-hunk><void-diff-row><void-diff-cell side="left" line="1">a</void-diff-cell><void-diff-cell side="right" line="1">a</void-diff-cell></void-diff-row></void-diff-hunk></void-diff-body>
+      </VoidableUI.Components.diff>
+      """)
+
+    assert html =~ ~s(layout="split")
+    assert html =~ ~r/collapsible open commentable/
+    assert html =~ ~s(phx-hook="VoidEvent")
+    assert html =~ ~s(data-void-events="void-diff-comment")
+    assert html =~ ~r/id="void-diff-\d+"/
+
+    plain =
+      rendered_to_string(~H"""
+      <VoidableUI.Components.diff><void-diff-hunk></void-diff-hunk></VoidableUI.Components.diff>
+      """)
+
+    refute plain =~ ~r/layout=|collapsible|commentable|phx-hook|id="/
+  end
 end

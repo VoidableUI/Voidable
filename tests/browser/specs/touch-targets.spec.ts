@@ -131,6 +131,7 @@ const BOXES: Array<[string, string]> = [
   ['menu item', '#mi-1'],
   ['large button', '#b-lg'],
   ['pin cell', '#pin .void-pin-cell'],
+  ['commentable diff line', '#diff-comment-line'],
 ];
 
 coarse.describe('coarse pointer', () => {
@@ -166,6 +167,16 @@ coarse.describe('coarse pointer', () => {
       expect(hit).toBe(true);
     });
   }
+
+  coarse('a tap in the gutter of a commentable diff line asks for a comment on it', async ({ page }) => {
+    await page.evaluate(() => {
+      (window as any).__comments = [];
+      document.getElementById('diff-comment')!.addEventListener('void-diff-comment', (e) => (window as any).__comments.push((e as CustomEvent).detail));
+    });
+    const r = await rect(page, '#diff-comment-line');
+    await page.mouse.click(r.x + 6, r.y + r.height - 4);
+    expect(await page.evaluate(() => (window as any).__comments)).toEqual([{ side: 'right', line: 2 }]);
+  });
 
   coarse('dropdown menu items and combobox options are at least 44px tall', async ({ page }) => {
     await page.evaluate(() => {
