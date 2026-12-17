@@ -374,7 +374,7 @@
         },
         {
           "name": "width",
-          "type": "full",
+          "type": "'default' | 'full'",
           "default": "default",
           "description": "full removes the default --void-measure (34rem) line-length cap so prose fills its container"
         },

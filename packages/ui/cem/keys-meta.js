@@ -69,6 +69,18 @@ export const keysMeta = {
     actions: { activate: 'Opens or closes the section (with the focus on the trigger).' },
     essential: ['activate'],
   },
+  'void-diff': {
+    intro: 'Only the diff\'s own controls take keys: the title of a `collapsible` diff (a button), an expand bar with no buttons of its own (a button), and, with `commentable`, the one line that is in the tab order. None is a shortcut. Controls inside a `<void-diff-thread>`, `<void-diff-actions>` or the title keep their own keys.',
+    actions: {
+      activate: 'On the title of a `collapsible` diff: opens or closes it. On an expand bar: fires `void-diff-expand`. On the focused line of a `commentable` diff: fires `void-diff-comment` for it.',
+      next: 'With a line of a `commentable` diff focused: moves the focus to the next line that can take a comment (in a split diff, on the same side). At the last one, the key scrolls as usual.',
+      previous: 'The same, to the previous line.',
+      previousColumn: 'In a split `commentable` diff, with a right cell focused: moves the focus to the left cell of the row. In a unified diff the key scrolls sideways as usual.',
+      nextColumn: 'The same, from a left cell to the right cell of the row.',
+    },
+    essential: ['activate'],
+    browser: [['Tab, Shift + Tab', 'Move to the title, the controls in the header and threads, the expand bars, the line that takes a comment, and the scroller while it overflows.']],
+  },
   'void-accordion-item': {
     intro: 'The trigger is a button (`role="button"`, a tab stop). Set `keys` on each `<void-accordion-item>`, or for all of them with `configureKeys("void-accordion-item", …)`.',
     actions: { activate: 'Opens or closes the item (with the focus on its trigger).' },
@@ -367,5 +379,20 @@ export const keysMeta = {
       activate: 'Toggles collapse when the preceding pane is `collapsible`, or resets the adjacent pair to its initial sizes.',
     },
     essential: ['decrement', 'increment', 'first', 'last', 'activate'],
+  },
+  'void-tree': {
+    intro: 'Pattern: [tree view](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/). One `<void-tree-item>` is the tab stop (roving tabindex): the last focused, else the selected, else the first visible item. The keys act on the focused item; disabled items and items inside closed branches are skipped.',
+    actions: {
+      next: 'Moves focus to the next visible item.',
+      previous: 'Moves focus to the previous visible item.',
+      expand: 'On a closed branch, opens it; on an open branch, moves focus to its first child. Does nothing on a leaf. Mirrors in right-to-left text.',
+      collapse: 'On an open branch, closes it; otherwise moves focus to the parent item. Mirrors in right-to-left text.',
+      first: 'Moves focus to the first visible item.',
+      last: 'Moves focus to the last visible item.',
+      activate: 'Selects the focused item (`void-select`, and `void-change` when the value changed). With `selection="none"`, opens or closes a branch.',
+      typeahead: 'Moves focus to the next visible item whose label starts with the typed characters.',
+    },
+    essential: ['next', 'previous', 'expand', 'collapse', 'activate'],
+    browser: [['Tab, Shift + Tab', 'Move focus into and out of the tree (one tab stop).']],
   },
 };

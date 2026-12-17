@@ -38,6 +38,10 @@ import {
   LightboxHeader,
   LightboxTrigger,
   Splitter,
+  Tree,
+  TreeItem,
+  TreeItemLabel,
+  TreeGroup,
   SplitterItem,
   SplitterSeparator,
 } from '../src/index.js';
@@ -530,5 +534,28 @@ describe('Image', () => {
     expect(el.querySelector('void-image-caption')).toBeNull();
     await rerender(ui(false, 'Grace'));
     expect(Array.from(el.children).filter((n) => !n.hasAttribute('data-void-chrome')).map((n) => n.localName)).toEqual(['img', 'void-image-header', 'void-image-caption']);
+  });
+});
+
+describe('Tree', () => {
+  it('renders TreeItem parts and delivers void-change with the item', async () => {
+    let seen: string | undefined;
+    const c = await render(
+      <Tree aria-label="Files" onVoidChange={(e) => { seen = e.detail.value; }}>
+        <TreeItem value="src" open>
+          <TreeItemLabel>src</TreeItemLabel>
+          <TreeGroup>
+            <TreeItem value="src/a.ts"><TreeItemLabel>a.ts</TreeItemLabel></TreeItem>
+          </TreeGroup>
+        </TreeItem>
+      </Tree>,
+    );
+    const leaf = c.querySelector('void-tree-item[value="src/a.ts"]') as HTMLElement;
+    expect(c.querySelector('void-tree')!.getAttribute('role')).toBe('tree');
+    expect(leaf.getAttribute('role')).toBe('treeitem');
+    await act(async () => {
+      leaf.querySelector('void-tree-item-label')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(seen).toBe('src/a.ts');
   });
 });

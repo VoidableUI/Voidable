@@ -107,6 +107,7 @@
     "@angular/core": ">=19",
     "@angular/forms": ">=19",
     "@types/react": ">=19",
+    "@solidjs/web": ">=2.0.0",
     "solid-js": ">=1.8.0",
     "svelte": ">=5",
     "vue": ">=3.5"
@@ -119,6 +120,9 @@
       "optional": true
     },
     "@types/react": {
+      "optional": true
+    },
+    "@solidjs/web": {
       "optional": true
     },
     "solid-js": {

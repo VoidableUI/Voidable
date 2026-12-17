@@ -72,6 +72,14 @@ export interface MessageParameters {
   'diff.added': undefined;
   /** What a screen reader hears before a removed line of a diff (the text alternative of the − marker). */
   'diff.removed': undefined;
+  /** The description of the line of a `commentable` diff that has the focus: how to comment on it. */
+  'diff.comment': undefined;
+  /** The name of an expand bar of a diff, with no text of its own, that shows the hidden lines above it. */
+  'diff.expandUp': undefined;
+  /** The same, for the hidden lines below it. */
+  'diff.expandDown': undefined;
+  /** The same, for every hidden line it stands for. */
+  'diff.expandAll': undefined;
   'actionInput.action': undefined;
   'editable.placeholder': undefined;
   'errorFallback.heading': undefined;
@@ -246,6 +254,10 @@ const english: { [K in MessageKey]: Message<K> } = {
   'code.copied': 'Copied',
   'diff.added': 'added',
   'diff.removed': 'removed',
+  'diff.comment': 'Press Enter to comment on this line',
+  'diff.expandUp': 'Show lines above',
+  'diff.expandDown': 'Show lines below',
+  'diff.expandAll': 'Show hidden lines',
   'actionInput.action': 'Action',
   'editable.placeholder': 'Click to edit',
   'errorFallback.heading': 'Something went wrong',

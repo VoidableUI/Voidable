@@ -5,3 +5,11 @@ packages:
   - docs
   - evals
   - tests/browser
+
+# @voidable/ui declares @solidjs/web (Solid 2) as an optional peer for its
+# Solid 2 typings; pnpm links the workspace's copy (from type-tests/solid2) into
+# packages/ui, where solid-js is Solid 1 (for type-tests/solid). Nothing in ui
+# imports @solidjs/web at run time, so that pairing is allowed here only.
+peerDependencyRules:
+  allowedVersions:
+    '@solidjs/web>solid-js': '1'

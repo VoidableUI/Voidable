@@ -308,9 +308,23 @@ describe('the generated table', () => {
     const kinds = seen.map((w) => `${w.kind}:${w.tag}:${w.subject}`);
     expect(kinds).toContain('missing-part:void-code:pre');
     expect(seen.find((w) => w.kind === 'missing-part' && w.tag === 'void-code')!.message).toContain('<void-code><pre><code>');
-    expect(kinds).toContain('missing-part:void-diff:void-diff-hunk');
-    expect(seen.find((w) => w.kind === 'missing-part' && w.tag === 'void-diff')!.message).toContain('<void-diff-hunk>');
+    expect(kinds).toContain('wrong-parent:void-diff-line:void-diff');
     expect(kinds).toContain('invalid-value:void-diff-line:kind');
+  });
+
+  it('a diff body and a split row are wrappers the parts may sit in; a cell outside a hunk and a side that does not exist are reported', async () => {
+    document.body.innerHTML =
+      '<void-diff layout="split"><void-diff-title>a.js</void-diff-title><void-diff-actions>+1</void-diff-actions><void-diff-body>' +
+      '<void-diff-expand direction="up"></void-diff-expand><void-diff-hunk><void-diff-row><void-diff-cell side="left" line="1">a</void-diff-cell><void-diff-cell side="right" line="1">a</void-diff-cell></void-diff-row>' +
+      '<void-diff-thread side="right">t</void-diff-thread></void-diff-hunk><void-diff-empty>none</void-diff-empty></void-diff-body></void-diff>';
+    await settled();
+    expect(seen.filter((w) => w.tag.startsWith('void-diff') && w.kind !== 'undefined-element')).toEqual([]);
+    seen.length = 0;
+    document.body.innerHTML = '<void-diff layout="split"><void-diff-cell side="middle">a</void-diff-cell></void-diff>';
+    await settled();
+    const kinds = seen.map((w) => `${w.kind}:${w.tag}:${w.subject}`);
+    expect(kinds).toContain('wrong-parent:void-diff-cell:void-diff');
+    expect(kinds).toContain('invalid-value:void-diff-cell:side');
   });
 });
 

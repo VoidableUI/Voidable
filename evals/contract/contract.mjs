@@ -59,7 +59,7 @@ export const CONTRACT = {
   'void-diff': {
     role: null,
     name: 'its void-diff-title part (then the host is role="group", aria-labelledby the title), or aria-label from the author; without either it has no role and no name',
-    state: ['line-numbers (reflected)', 'wrap (reflected)', 'tabindex="0" on the host while a line is wider than it', 'kind="add" | "del" on each void-diff-line (none or "context" for an unchanged line), old and new for its line numbers: written by the author, read by the theme', 'native <ins> and <del> inside a line are the insertion and deletion roles', 'the + and − markers are CSS generated content whose text alternative is "added" / "removed" (the diff.added and diff.removed messages): in the accessibility tree, not in the DOM'],
+    state: ['layout ("unified" | "split", reflected)', 'line-numbers (reflected)', 'wrap (reflected)', 'collapsible and open (reflected); with collapsible the title part is role="button" with aria-expanded and aria-controls, and the closed lines are out of the accessibility tree (hidden="until-found" where supported)', 'commentable (reflected): one line (or split cell) at a time carries tabindex="0" and an aria-description; void-diff-comment carries { side, line }', 'a void-diff-expand part with no control inside is role="button", named from its direction', 'tabindex="0" on the host (or on the void-diff-body part, when there is one) while a line is wider than it', 'kind="add" | "del" on each void-diff-line (none or "context" for an unchanged line), old and new for its line numbers: written by the author, read by the theme', 'native <ins> and <del> inside a line are the insertion and deletion roles', 'the + and − markers are CSS generated content whose text alternative is "added" / "removed" (the diff.added and diff.removed messages): in the accessibility tree, not in the DOM'],
     gaps: ['markers and line numbers are generated content: a DOM query finds the kind attribute, not the marker'],
   },
   'void-collapsible': {
@@ -274,4 +274,6 @@ export const CONTRACT = {
   },
   'void-toggle-group': { role: 'group', name: 'aria-label from the author', state: ['value (reflected, comma list when multiple; without one, taken from toggles written with pressed)'] },
   'void-tooltip': { role: 'inner', name: 'its void-tooltip-content part (role="tooltip"), linked to the trigger control by aria-describedby', state: ['open (reflected)'] },
+  'void-tree': { role: 'tree', name: 'aria-label / aria-labelledby from the author', state: ['value (reflected)', 'selection (reflected)', 'aria-selected and selected on the void-tree-item children (selection="single")', 'one void-tree-item has tabindex="0" (roving)'] },
+  'void-tree-item': { role: 'treeitem', name: 'its void-tree-item-label part (aria-labelledby)', state: ['open (reflected) and aria-expanded on a branch (a void-tree-group part, or expandable)', 'selected (reflected)', 'disabled (reflected) and aria-disabled', 'the void-tree-group part is role="group"'] },
 };

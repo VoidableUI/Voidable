@@ -1949,6 +1949,78 @@ defmodule VoidableUI.Components do
   end
 
   # ---------------------------------------------------------------------------
+  # Tree (interactive — void-select, void-change)
+  # ---------------------------------------------------------------------------
+
+  @doc """
+  Renders a `<void-tree>` (WAI-ARIA tree view) for file trees and nested outlines.
+
+  Write `<.tree_item>`s as children; give the tree an `aria-label`. `selection` is
+  `single` (default) or `none`; `value` is the selected item's value.
+  """
+  attr :id, :string, default: nil
+  attr :selection, :string, default: nil
+  attr :value, :string, default: nil
+  attr :events, :any, default: nil, doc: @events_doc
+  attr :rest, :global
+  slot :inner_block, required: true
+
+  def tree(assigns) do
+    ~H"""
+    <void-tree
+      id={@id || auto_id("void-tree", @rest)}
+      selection={@selection}
+      value={@value}
+      phx-hook={void_hook(@events)}
+      data-void-events={void_events(@events, "void-change")}
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+    </void-tree>
+    """
+  end
+
+  # ---------------------------------------------------------------------------
+  # TreeItem (interactive — void-open, void-close)
+  # ---------------------------------------------------------------------------
+
+  @doc """
+  Renders a `<void-tree-item>`.
+
+  Write its parts as children: `<void-tree-item-label>` (the text), an optional
+  `<void-tree-item-meta>` (trailing badge or count) and, for a branch, a
+  `<void-tree-group>` holding the nested `<.tree_item>`s. `expandable` marks a
+  branch whose children are loaded on `void-open`.
+  """
+  attr :id, :string, default: nil
+  attr :value, :string, default: nil
+  attr :open, :boolean, default: false
+  attr :expandable, :boolean, default: false
+  attr :selected, :boolean, default: false
+  attr :disabled, :boolean, default: false
+  attr :events, :any, default: nil, doc: @events_doc
+  attr :rest, :global
+  slot :inner_block, required: true
+
+  def tree_item(assigns) do
+    ~H"""
+    <void-tree-item
+      id={@id || auto_id("void-tree-item", @rest)}
+      value={@value}
+      open={@open}
+      expandable={@expandable}
+      selected={@selected}
+      disabled={@disabled}
+      phx-hook={void_hook(@events)}
+      data-void-events={void_events(@events, "void-open,void-close")}
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+    </void-tree-item>
+    """
+  end
+
+  # ---------------------------------------------------------------------------
   # Stat (static)
   # ---------------------------------------------------------------------------
 
@@ -2784,12 +2856,19 @@ defmodule VoidableUI.Components do
   end
 
   @doc """
-  Renders a `<void-diff>`, a unified diff your application computed.
+  Renders a `<void-diff>`, a diff your application computed: unified, or split with `layout="split"`.
 
-  Write an optional `<void-diff-title>` (the file name) and one `<void-diff-hunk>` per hunk, each holding an
-  optional `<void-diff-header>` and one `<void-diff-line>` per line. A line's `kind` is `add`, `del` or
-  `context` (the default); `old` and `new` are its line numbers, shown with `line_numbers`. Wrap the words that
-  changed inside a line in `<ins>` and `<del>`.
+  Write an optional `<void-diff-title>` (the file name) and `<void-diff-actions>` (a badge, counts, buttons),
+  then one `<void-diff-hunk>` per hunk, each holding an optional `<void-diff-header>` and one `<void-diff-line>`
+  per line. A line's `kind` is `add`, `del` or `context` (the default); `old` and `new` are its line numbers,
+  shown with `line_numbers`. Wrap the words that changed inside a line in `<ins>` and `<del>`. In a split diff a
+  hunk holds `<void-diff-row>`s of two `<void-diff-cell>`s, each with `side` (left or right), `kind` and `line`. Wrap the hunks in
+  `<void-diff-body>` to make the header stick; put a `<void-diff-thread>` after a line for a review thread, a
+  `<void-diff-expand>` between hunks for hidden lines and a `<void-diff-empty>` when there are none to show.
+
+  `collapsible` makes the title toggle the lines (`open` shows them); `commentable` offers a comment on every
+  numbered line. With `events`, a comment pushes `void-diff-comment` (`%{"side" => "left" | "right", "line" => n}`)
+  and an expand bar `void-diff-expand` (`%{"direction" => ..., "start" => ..., "end" => ..., "hunk" => ...}`).
 
       <.diff line_numbers>
         <void-diff-title>{@file}</void-diff-title>
@@ -2799,14 +2878,31 @@ defmodule VoidableUI.Components do
         </void-diff-hunk>
       </.diff>
   """
+  attr :id, :string, default: nil
+  attr :layout, :string, default: nil, values: [nil, "unified", "split"]
   attr :line_numbers, :boolean, default: false
   attr :wrap, :boolean, default: false
+  attr :collapsible, :boolean, default: false
+  attr :open, :boolean, default: false
+  attr :commentable, :boolean, default: false
+  attr :events, :any, default: nil, doc: @events_doc
   attr :rest, :global
   slot :inner_block, required: true
 
   def diff(assigns) do
     ~H"""
-    <void-diff line-numbers={@line_numbers} wrap={@wrap} {@rest}>
+    <void-diff
+      id={@id || (@events && auto_id("void-diff", @rest))}
+      layout={@layout}
+      line-numbers={@line_numbers}
+      wrap={@wrap}
+      collapsible={@collapsible}
+      open={@open}
+      commentable={@commentable}
+      phx-hook={void_hook(@events)}
+      data-void-events={void_events(@events, "void-diff-comment,void-diff-expand,void-open,void-close")}
+      {@rest}
+    >
       {render_slot(@inner_block)}
     </void-diff>
     """

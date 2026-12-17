@@ -69,6 +69,8 @@ import type {
   VoidSegmentedControl,
   VoidSegmentedControlItem,
   VoidSplitter,
+  VoidTree,
+  VoidTreeItem,
   VoidStat,
   VoidIndicator,
   VoidMenu,
@@ -336,10 +338,11 @@ const JSON_PROPS: Record<string, readonly string[]> = {
 export const KEYED_TAGS = [
   'void-accordion-item', 'void-button', 'void-calendar', 'void-carousel', 'void-carousel-next', 'void-carousel-previous',
   'void-checkbox', 'void-collapsible', 'void-combobox', 'void-compose-input', 'void-date-picker', 'void-dialog',
+  'void-diff',
   'void-drawer', 'void-dropdown-menu', 'void-dropdown-menu-item', 'void-editable', 'void-emoji-picker', 'void-file-upload', 'void-hamburger',
   'void-hover-card', 'void-image', 'void-lightbox', 'void-menu', 'void-menu-item', 'void-multiselect', 'void-nav-menu', 'void-number-input',
   'void-pin-input', 'void-popover', 'void-radio', 'void-reaction', 'void-segmented-control', 'void-segmented-control-item', 'void-splitter', 'void-switch',
-  'void-table', 'void-tabs', 'void-tags-input', 'void-toggle', 'void-toggle-group', 'void-tooltip',
+  'void-table', 'void-tabs', 'void-tags-input', 'void-toggle', 'void-toggle-group', 'void-tooltip', 'void-tree',
 ] as const;
 for (const t of KEYED_TAGS) JSON_PROPS[t] = [...(JSON_PROPS[t] ?? []), 'keys'];
 
@@ -1005,6 +1008,24 @@ export const Splitter = wrapWc<VoidSplitter, {
   keys?: KeyOverrides | null;
 } & VoidEvents<{ Input: { sizes: number[]; index: number }; Change: { sizes: number[]; index: number } }>>('void-splitter', 'Splitter');
 
+export const Tree = wrapWc<VoidTree, {
+  /** `single` (default): a click, Enter or Space selects an item; `none`: they open and close branches. */
+  selection?: 'single' | 'none';
+  value?: string;
+  keys?: KeyOverrides | null;
+} & VoidEvents<{ Select: { value: string; item: VoidTreeItem }; Change: { value: string; item: VoidTreeItem } }>>('void-tree', 'Tree');
+
+export const TreeItem = wrapWc<VoidTreeItem, {
+  value?: string;
+  open?: boolean;
+  expandable?: boolean;
+  selected?: boolean;
+  disabled?: boolean;
+} & VoidEvents<{
+  Open: { value: string; item: VoidTreeItem; reason: 'trigger' | 'keyboard' | 'find' };
+  Close: { value: string; item: VoidTreeItem; reason: 'trigger' | 'keyboard' | 'find' };
+}>>('void-tree-item', 'TreeItem');
+
 export const Stat = wrapWc<VoidStat, {
   label?: string;
   value?: string;
@@ -1315,14 +1336,26 @@ export const Code = wrapWc<VoidCode, {
 } & VoidEvents<{ Copy: { value: string } }>>('void-code', 'Code');
 
 /**
- * A unified diff the application computed. Children: an optional `DiffTitle`, then one `DiffHunk` per hunk,
- * each holding an optional `DiffHeader` and one `DiffLine` (`kind`, `old`, `new`) per line, with the changed
- * words in native `<ins>` and `<del>`.
+ * A diff the application computed. Children: an optional `DiffTitle` and `DiffActions`, then (optionally inside a
+ * `DiffBody`, which makes the header stick) one `DiffHunk` per hunk, each holding an optional `DiffHeader` and one
+ * `DiffLine` (`kind`, `old`, `new`) per line, or with `layout="split"` one `DiffRow` of two `DiffCell`s (`side`,
+ * `kind`, `line`); the changed words in native `<ins>` and `<del>`. `DiffThread` after a line or row holds a review
+ * thread you render, `DiffExpand` asks for hidden lines (`onVoidDiffExpand`), `DiffEmpty` says why there are none.
+ * With `commentable`, `onVoidDiffComment` fires with `{ side, line }`.
  */
 export const Diff = wrapWc<VoidDiff, {
+  layout?: 'unified' | 'split';
   lineNumbers?: boolean;
   wrap?: boolean;
-}>('void-diff', 'Diff');
+  collapsible?: boolean;
+  open?: boolean;
+  commentable?: boolean;
+} & VoidEvents<{
+  DiffComment: { side: 'left' | 'right'; line: number };
+  DiffExpand: { direction: 'up' | 'down' | 'all'; start: number | null; end: number | null; hunk: string | null };
+  Open: { reason: 'trigger' | 'keyboard' | 'find' };
+  Close: { reason: 'trigger' | 'keyboard' };
+}>>('void-diff', 'Diff');
 
 export const Reaction = wrapWc<VoidReaction, {
   value?: string;

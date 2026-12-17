@@ -1,0 +1,191 @@
+/* @tokens void-tree
+   --void-tree-item-height            Height of a row (the label and meta of one item).
+   --void-tree-indent                 Setting: how far each level of nesting is indented.
+   --void-tree-rule                   The guide line down the inline start of a nested group; none removes it.
+   --void-tree-item-surface-selected  Fill of the selected row.
+   --void-tree-item-ink-selected      Text colour of the selected row. Set it with the surface: lint:contrast checks the pair. */
+
+void-tree {
+  --_void-tree-row: var(--void-tree-item-height, var(--void-control-height-sm));
+  --_void-tree-chevron: 1rem;
+  display: block;
+  min-inline-size: 0;
+  font-family: var(--void-font-sans);
+  font-size: var(--void-control-text-sm);
+  color: var(--void-color-text-secondary);
+}
+
+/* An item is a grid: the chevron (its own ::before, so a click on it lands on
+   the item itself), the label and the meta in the first row, and the group of
+   nested items under them. The row's fill, selection bar and focus ring are its
+   ::after, sized to the first row only, so a selected branch does not paint
+   its children. */
+void-tree-item {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: var(--_void-tree-chevron) minmax(0, 1fr) auto;
+  grid-template-rows: var(--_void-tree-row) auto;
+  padding-inline-start: var(--void-space-1);
+  outline: none;
+  cursor: default;
+  user-select: none;
+}
+
+void-tree-item::before {
+  content: '';
+  grid-row: 1;
+  grid-column: 1;
+  align-self: center;
+  justify-self: center;
+  inline-size: var(--_void-tree-chevron);
+  block-size: var(--_void-tree-chevron);
+}
+
+/* A branch (a group, or children still to load) draws a chevron that points
+   the way the text reads on, and down while open. */
+void-tree-item:is([expandable], :has(> void-tree-group))::before {
+  background: var(--void-color-text-muted);
+  /* token-ok: the chevron's shape; its colour is the background token above */
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M6 4l4 4-4 4' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  cursor: pointer;
+  transition: rotate var(--void-duration-fast) var(--void-ease-in-out);
+}
+
+void-tree-item:is([expandable], :has(> void-tree-group)):dir(rtl)::before {
+  scale: -1 1;
+}
+
+void-tree-item[open]::before {
+  rotate: 90deg;
+}
+
+void-tree-item:dir(rtl)[open]::before {
+  rotate: -90deg;
+}
+
+void-tree-item::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: var(--_void-tree-row);
+  box-sizing: border-box;
+  border-radius: var(--void-control-radius);
+  pointer-events: none;
+  transition: background var(--void-duration-fast) var(--void-ease-in-out);
+}
+
+/* The label and the meta fill the height of the row, so a click anywhere on
+   the row but the chevron lands on one of them. */
+void-tree-item-label {
+  grid-row: 1;
+  grid-column: 2;
+  display: block;
+  min-inline-size: 0;
+  padding-inline: var(--void-space-1);
+  line-height: var(--_void-tree-row);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* An icon in the label sits on the text's centre line. */
+void-tree-item-label > :is(void-icon, svg, img) {
+  vertical-align: middle;
+  margin-inline-end: var(--void-space-1);
+}
+
+void-tree-item-meta {
+  grid-row: 1;
+  grid-column: 3;
+  display: flex;
+  align-items: center;
+  gap: var(--void-space-1);
+  padding-inline-end: var(--void-space-1);
+  white-space: nowrap;
+  font-family: var(--void-type-caption-family);
+  font-size: var(--void-type-caption-size);
+  color: var(--void-type-caption-color);
+}
+
+/* Nested items: indented, with a faint guide line under the parent's chevron. */
+void-tree-group {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  display: block;
+  margin-inline-start: calc(var(--_void-tree-chevron) / 2);
+  padding-inline-start: calc(var(--void-tree-indent, var(--void-space-3)) - var(--_void-tree-chevron) / 2);
+  border-inline-start: var(--void-tree-rule, var(--void-rule-between));
+}
+
+/* Closed, from the item's own attribute, before the script loads as well. The
+   item also marks a closed group hidden="until-found" where the browser can
+   (see tree.ts): that hides it through content-visibility, and find-in-page
+   only searches it while it is not display:none. Its box then has no block
+   size, as it has no block padding. */
+void-tree-item:not([open]) > void-tree-group {
+  display: none;
+}
+
+void-tree-item:not([open]) > void-tree-group[hidden="until-found"] {
+  display: block;
+}
+
+/* Hover: the row under the pointer, not every branch above it, and never a
+   selected row, which keeps its own surface and ink. */
+void-tree-item:not([disabled], [selected]):hover:not(:has(> void-tree-group:hover))::after {
+  background: var(--void-color-bg-hover);
+}
+
+void-tree-item:not([disabled], [selected]):hover:not(:has(> void-tree-group:hover)) > :is(void-tree-item-label, void-tree-item-meta) {
+  color: var(--void-color-text);
+}
+
+/* Selected: the item fill and ink, and the leading bar that keeps 3:1 (WCAG
+   1.4.11) on its own; never weight alone. */
+void-tree-item[selected]::after {
+  background: var(--void-tree-item-surface-selected, var(--void-item-surface-selected));
+  border-inline-start: var(--void-item-border-width-selected) solid var(--void-item-border-selected);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+/* The whole row takes the selected ink, so text and chevron stay legible on a
+   surface that inverts the page (Slab). A badge in the meta keeps its own. */
+void-tree-item[selected] > :is(void-tree-item-label, void-tree-item-meta) {
+  color: var(--void-tree-item-ink-selected, var(--void-item-ink-selected));
+}
+
+void-tree-item[selected]:is([expandable], :has(> void-tree-group))::before {
+  background: var(--void-tree-item-ink-selected, var(--void-item-ink-selected));
+}
+
+void-tree-item:focus-visible::after {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: calc(-1 * var(--void-focus-ring-width));
+}
+
+void-tree-item[disabled] > :is(void-tree-item-label, void-tree-item-meta) {
+  color: var(--void-color-text-disabled);
+}
+
+void-tree-item[disabled]::before {
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  void-tree-item::before,
+  void-tree-item::after {
+    transition: none;
+  }
+}
+
+/* Touch targets: rows touch, so each row is at least --void-hit-target tall
+   under a coarse pointer. */
+@media (any-pointer: coarse) {
+  void-tree {
+    --_void-tree-row: max(var(--void-tree-item-height, var(--void-control-height-sm)), var(--void-hit-target));
+  }
+}

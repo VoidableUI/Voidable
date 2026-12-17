@@ -49,6 +49,8 @@ export {
   SegmentedControl,
   SegmentedControlItem,
   Splitter,
+  Tree,
+  TreeItem,
   Select,
   Sidebar,
   Skeleton,

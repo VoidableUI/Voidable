@@ -397,6 +397,22 @@
       "void-click": "Fires when an `interactive` item is activated."
     }
   },
+  "void-tree": {
+    "group": "navigation",
+    "events": {
+      "void-select": "Fires when the user selects an item (a click, Enter or Space; `bubbles`, `composed`): `detail.value` and `detail.item`.",
+      "void-change": "Fires when the selected value changed because the user selected another item (`bubbles`, `composed`): `detail.value` and `detail.item`."
+    },
+    "children": "`void-tree-item`s; give the tree an `aria-label`."
+  },
+  "void-tree-item": {
+    "group": "navigation",
+    "events": {
+      "void-open": "Fires when the branch opens (`detail.reason`: `trigger`, `keyboard` or `find`), with `detail.value` and `detail.item`. Load the children of an `expandable` item here. Does not bubble.",
+      "void-close": "Fires when the user closes the branch; cancelable. Does not bubble."
+    },
+    "children": "A `void-tree-item-label`, an optional `void-tree-item-meta`, and for a branch a `void-tree-group` holding nested `void-tree-item`s."
+  },
   "void-stat": {
     "group": "data-display"
   },
@@ -427,7 +443,13 @@
   },
   "void-diff": {
     "group": "data-display",
-    "children": "Explicit parts, in this order: `void-diff-title` (optional; the file name) and one `void-diff-hunk` per hunk. A hunk holds an optional `void-diff-header` (the `@@ -1,4 +1,5 @@` line) and one `void-diff-line` per line, with `kind=\"add\"`, `kind=\"del\"` or no `kind` for an unchanged line, and `old` and `new` for its line numbers. Inside a line, the words that changed go in native `<ins>` and `<del>`; any other inline markup is kept."
+    "children": "Explicit parts, in this order: `void-diff-title` (optional; the file name), `void-diff-actions` (optional; a badge, counts, buttons), then the hunks, optionally inside one `void-diff-body` (which makes the header stick while the lines scroll). A hunk holds an optional `void-diff-header` (the `@@ -1,4 +1,5 @@` line) and one `void-diff-line` per line, with `kind=\"add\"`, `kind=\"del\"` or no `kind` for an unchanged line, and `old` and `new` for its line numbers; with `layout=\"split\"`, one `void-diff-row` per row holding a `void-diff-cell side=\"left\"` and a `void-diff-cell side=\"right\"` (`kind` `del`, `add`, `context` or `empty`, `line` its number). A `void-diff-thread` after a line or row holds a review thread; `void-diff-expand` between hunks asks for hidden lines; `void-diff-empty` says why there are none. Inside a line, the words that changed go in native `<ins>` and `<del>`; any other inline markup is kept.",
+    "events": {
+      "void-diff-comment": "With `commentable`: a press in the gutter of a numbered line, or Enter or Space on the line that has the focus. `detail` is `{ side, line }`: `left` and the old number for a removed line, `right` and the new number for the others; a split cell gives its own side and line. Bubbles, composed, cancelable.",
+      "void-diff-expand": "An expand bar with no buttons of its own was pressed, or a button inside one. `detail` is `{ direction, start, end, hunk }` from the bar (a button's `value` of `up`, `down` or `all` gives the direction). Bubbles, composed.",
+      "void-open": "A `collapsible` diff opened: `detail.reason` is `trigger` (a click on the title), `keyboard` or `find` (find-in-page reached its hidden lines). Does not bubble.",
+      "void-close": "The user is collapsing a `collapsible` diff (`reason` `trigger` or `keyboard`). Cancelable: `preventDefault()` keeps it open. Does not bubble."
+    }
   },
   "void-alert": {
     "group": "feedback",

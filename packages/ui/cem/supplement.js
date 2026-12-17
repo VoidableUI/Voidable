@@ -68,6 +68,8 @@ export const allowedParents = {
   // An item also sits inside a group (its parent part is the content, anywhere above it).
   'void-menu-item': ['void-menu-group'],
   'void-list-item': ['void-list'],
+  // Nested items sit in the <void-tree-group> of their parent item, still inside the tree.
+  'void-tree-item': ['void-tree', 'void-tree-group'],
 };
 
 /**
@@ -78,6 +80,7 @@ export const allowedParents = {
  */
 export const requiredChildren = {
   'void-segmented-control': ['void-segmented-control-item'],
+  'void-tree': ['void-tree-item'],
 };
 
 /**
@@ -437,16 +440,47 @@ export const parts = {
   },
   'void-diff': {
     children: 'parts',
-    ordered: true,
+    // Not ordered: expand bars sit between hunks, and the empty notice before or after them.
+    // The body is optional: the hunks, expand bars and the empty notice sit in it or straight in the diff.
+    transparent: ['void-diff-body'],
     skeleton:
       '<void-diff line-numbers><void-diff-title>src/app.js</void-diff-title><void-diff-hunk><void-diff-header>@@ -1,2 +1,2 @@</void-diff-header><void-diff-line old="1" new="1">const a = 1;</void-diff-line><void-diff-line kind="del" old="2">const b = <del>2</del>;</void-diff-line><void-diff-line kind="add" new="2">const b = <ins>3</ins>;</void-diff-line></void-diff-hunk></void-diff>',
     parts: [
-      { tag: 'void-diff-title', max: 1, description: 'The file name (or any heading of the diff), shown above the hunks; names the diff for assistive technology.' },
+      { tag: 'void-diff-title', max: 1, description: 'The file name (or any heading of the diff), shown above the hunks; names the diff for assistive technology. With `collapsible` it is the button that shows and hides the lines.' },
+      {
+        tag: 'void-diff-actions',
+        max: 1,
+        description: 'Beside the title, at the end of the header row: a status badge, the +N −M counts, a copy-path or "viewed" button. Its controls keep their own clicks and keys.',
+      },
+      {
+        tag: 'void-diff-body',
+        max: 1,
+        description:
+          'Optional wrapper of the hunks, expand bars and empty notice. With it the body scrolls sideways instead of the diff, so the title and actions stick to the top of the page or of a scrolling pane (a splitter pane) while the lines scroll by.',
+      },
+      {
+        tag: 'void-diff-empty',
+        max: 1,
+        children: 'any',
+        description: 'Why the file has no lines to show (binary, too large, only renamed), with a button that loads it if the application can. Instead of hunks, or after them.',
+      },
+      {
+        tag: 'void-diff-expand',
+        children: 'any',
+        description:
+          'A full-width bar between or around hunks that stands for hidden context lines. Pressing it (or a button inside it, whose `value` may be up, down or all) fires `void-diff-expand`; the application loads the lines and renders them. Not copied with the code.',
+        attributes: [
+          { name: 'direction', type: "'up' | 'down' | 'all'", description: 'Which hidden lines it shows: those above it (`up`), below it (`down`) or all of them (`all`, the default).' },
+          { name: 'start', type: 'string', description: 'First hidden line number, passed in the event.' },
+          { name: 'end', type: 'string', description: 'Last hidden line number, passed in the event.' },
+          { name: 'hunk', type: 'string', description: 'Any key of the application for the gap (the next hunk\'s id), passed in the event.' },
+        ],
+      },
       {
         tag: 'void-diff-hunk',
-        required: true,
         children: 'parts',
-        ordered: true,
+        // The cells of a split diff sit in rows.
+        transparent: ['void-diff-row'],
         description: 'One hunk: a run of lines that belong together. A rule separates it from the next.',
         parts: [
           { tag: 'void-diff-header', max: 1, description: 'The header line of the hunk, such as @@ -1,4 +1,5 @@ and the enclosing function.' },
@@ -454,11 +488,36 @@ export const parts = {
             tag: 'void-diff-line',
             children: 'any',
             description:
-              'One line. Its text, with the words that changed wrapped in native <ins> (in an added line) or <del> (in a removed line); any other inline markup (the spans of a syntax highlighter) is kept.',
+              'One line of a unified diff. Its text, with the words that changed wrapped in native <ins> (in an added line) or <del> (in a removed line); any other inline markup (the spans of a syntax highlighter) is kept.',
             attributes: [
               { name: 'kind', type: "'add' | 'del' | 'context'", description: 'What happened to the line: `add` (drawn with +), `del` (drawn with −) or `context` (unchanged, the default).' },
               { name: 'old', type: 'string', description: 'Line number in the old file, shown with `line-numbers`. Leave it out on an added line.' },
               { name: 'new', type: 'string', description: 'Line number in the new file, shown with `line-numbers`. Leave it out on a removed line.' },
+            ],
+          },
+          {
+            tag: 'void-diff-row',
+            children: 'any',
+            description: 'One row of a split diff (`layout="split"`): a left and a right void-diff-cell, the old line and the new one, kept level when either wraps.',
+          },
+          {
+            tag: 'void-diff-cell',
+            children: 'any',
+            description:
+              'One side of a split row, inside a void-diff-row. Its text, with changed words in <ins> or <del> and any spans of a syntax highlighter; the spacer opposite a line only the other side has is a cell with kind="empty".',
+            attributes: [
+              { name: 'side', type: "'left' | 'right'", description: 'Which side the cell is: `left` (the old file) or `right` (the new one). Comments on it carry this side.' },
+              { name: 'kind', type: "'add' | 'del' | 'context' | 'empty'", description: 'What happened to the line: `del` (on the left), `add` (on the right), `context` (unchanged, the default) or `empty` (the spacer).' },
+              { name: 'line', type: 'string', description: 'The line number on its side, shown with `line-numbers`. Leave it out on a spacer.' },
+            ],
+          },
+          {
+            tag: 'void-diff-thread',
+            children: 'any',
+            description:
+              'A review thread or comment form, right after the line or row it belongs to. The application renders into it (a framework may mount here); the diff never moves it and leaves its keys and clicks alone.',
+            attributes: [
+              { name: 'side', type: "'left' | 'right'", description: 'In a split diff, the column it sits under: `left` or `right`. Without it the thread spans both.' },
             ],
           },
         ],
@@ -703,6 +762,17 @@ export const parts = {
       '<void-menu-group><void-menu-group-label>File</void-menu-group-label><void-menu-item value="new">New</void-menu-item></void-menu-group>',
     legacy: { attributes: { label: 'write the heading as <void-menu-group-label>...</void-menu-group-label> first in the group' } },
     parts: [{ tag: 'void-menu-group-label', max: 1, description: 'Heading of the group; names it for assistive technology.' }],
+  },
+  'void-tree-item': {
+    children: 'parts',
+    ordered: true,
+    skeleton:
+      '<void-tree-item value="src" open><void-tree-item-label>src</void-tree-item-label><void-tree-item-meta>3</void-tree-item-meta><void-tree-group><void-tree-item value="src/app.ts"><void-tree-item-label>app.ts</void-tree-item-label></void-tree-item></void-tree-group></void-tree-item>',
+    parts: [
+      { tag: 'void-tree-item-label', required: true, max: 1, children: 'any', description: 'The text of the item (a file or folder name), with an optional leading icon. Names the item; truncated with an ellipsis when it does not fit.' },
+      { tag: 'void-tree-item-meta', max: 1, children: 'any', description: 'Trailing information at the inline end of the row (a badge, a count, +12/-3); stays visible when the label is truncated.' },
+      { tag: 'void-tree-group', max: 1, children: 'any', description: 'The nested `<void-tree-item>`s of a branch (role="group"); shown while the item is `open`.' },
+    ],
   },
   'void-option-group': {
     children: 'any',
@@ -1071,6 +1141,8 @@ export const accessibleName = {
   'void-carousel-next': { attributes: ARIA, content: true, hint: 'give it aria-label="Next slide"' },
   // Its name is the lightbox's: label, or the text of its header part (lightbox.ts).
   'void-lightbox': { attributes: ['label'], parts: ['void-lightbox-header'], hint: 'say what it shows: label="report.pdf", or write a <void-lightbox-header>' },
+  // A tree says what it holds.
+  'void-tree': { attributes: ARIA, hint: 'say what it holds: aria-label="Files"' },
   'void-avatar': { attributes: [...ARIA, 'alt', 'initials'], hint: 'set alt to the person\'s name (or initials)' },
 };
 

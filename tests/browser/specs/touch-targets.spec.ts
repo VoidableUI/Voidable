@@ -128,9 +128,13 @@ const GROWN: Array<[string, string, Side[]]> = [
 /** Controls whose own box reaches the minimum (a pseudo-element could not grow them: their neighbours touch). */
 const BOXES: Array<[string, string]> = [
   ['accordion trigger', '#acc-t'],
+  ['tree row', '#tree-leaf > void-tree-item-label'],
   ['menu item', '#mi-1'],
   ['large button', '#b-lg'],
   ['pin cell', '#pin .void-pin-cell'],
+  ['commentable diff line', '#diff-comment-line'],
+  ['collapsible diff title', '#diff-collapsible-title'],
+  ['diff expand bar', '#diff-expand-bar'],
 ];
 
 coarse.describe('coarse pointer', () => {
@@ -166,6 +170,31 @@ coarse.describe('coarse pointer', () => {
       expect(hit).toBe(true);
     });
   }
+
+  coarse('a tap in the gutter of a commentable diff line asks for a comment on it', async ({ page }) => {
+    await page.evaluate(() => {
+      (window as any).__comments = [];
+      document.getElementById('diff-comment')!.addEventListener('void-diff-comment', (e) => (window as any).__comments.push((e as CustomEvent).detail));
+    });
+    const r = await rect(page, '#diff-comment-line');
+    await page.mouse.click(r.x + 6, r.y + r.height - 4);
+    expect(await page.evaluate(() => (window as any).__comments)).toEqual([{ side: 'right', line: 2 }]);
+  });
+
+  coarse('a tap on a collapsible diff title opens it, and a tap on an expand bar asks for the lines', async ({ page }) => {
+    await page.evaluate(() => {
+      (window as any).__expands = [];
+      document.getElementById('diff-expand')!.addEventListener('void-diff-expand', (e) => (window as any).__expands.push((e as CustomEvent).detail));
+    });
+    await expect(page.locator('#diff-collapsible-title')).toHaveAttribute('role', 'button');
+    await expect(page.locator('#diff-expand-bar')).toHaveAttribute('role', 'button');
+    const title = await rect(page, '#diff-collapsible-title');
+    await page.touchscreen.tap(title.x + title.width / 2, title.y + title.height - 3);
+    await expect(page.locator('#diff-collapsible')).toHaveAttribute('open', '');
+    const bar = await rect(page, '#diff-expand-bar');
+    await page.touchscreen.tap(bar.x + bar.width / 2, bar.y + bar.height - 3);
+    await expect.poll(() => page.evaluate(() => (window as any).__expands)).toEqual([{ direction: 'all', start: 1, end: 9, hunk: 'h1' }]);
+  });
 
   coarse('dropdown menu items and combobox options are at least 44px tall', async ({ page }) => {
     await page.evaluate(() => {
@@ -396,5 +425,14 @@ base.describe('fine pointer', () => {
     await load(page, '/touch-targets');
     const heights = await page.evaluate(() => ['#b-md', '#b-sm', '#b-lg', '#tab-one'].map((s) => Math.round(document.querySelector(s)!.getBoundingClientRect().height)));
     expect(heights).toEqual([36, 28, 44, 36]);
+  });
+
+  base('the diff title and expand bar keep their own height', async ({ page }) => {
+    await load(page, '/touch-targets');
+    const heights = await page.evaluate(() => ['#diff-collapsible-title', '#diff-expand-bar'].map((s) => document.querySelector(s)!.getBoundingClientRect().height));
+    for (const h of heights) {
+      expect(h).toBeGreaterThan(10);
+      expect(h).toBeLessThan(40);
+    }
   });
 });

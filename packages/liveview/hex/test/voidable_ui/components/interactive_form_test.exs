@@ -1500,4 +1500,36 @@ defmodule VoidableUI.Components.InteractiveFormTest do
       assert html =~ ~s(data-void-events="void-change")
     end
   end
+
+  describe "tree" do
+    test "renders void-tree and void-tree-item with their attributes and events" do
+      assigns = %{}
+
+      html =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.tree aria-label="Files" value="src/app.ts" events>
+          <VoidableUI.Components.tree_item value="src" open>
+            <void-tree-item-label>src</void-tree-item-label>
+            <void-tree-group>
+              <VoidableUI.Components.tree_item value="src/app.ts">
+                <void-tree-item-label>app.ts</void-tree-item-label>
+              </VoidableUI.Components.tree_item>
+            </void-tree-group>
+          </VoidableUI.Components.tree_item>
+          <VoidableUI.Components.tree_item value="lib" expandable events>
+            <void-tree-item-label>lib</void-tree-item-label>
+          </VoidableUI.Components.tree_item>
+        </VoidableUI.Components.tree>
+        """)
+
+      assert html =~ "<void-tree"
+      assert html =~ ~s(aria-label="Files")
+      assert html =~ ~s(value="src/app.ts")
+      assert html =~ ~s(data-void-events="void-change")
+      assert html =~ ~s(data-void-events="void-open,void-close")
+      assert html =~ "expandable"
+      refute html =~ "selection="
+      refute html =~ "disabled"
+    end
+  end
 end

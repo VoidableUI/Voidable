@@ -266,6 +266,7 @@ function checkConfig(name, overrides, { quiet = false, skin = {} } = {}) {
     // Diff (void-diff): on a changed line, the marker ink, the text and the line numbers (text-secondary) on
     // the subtle fill; on a changed word, the text on the strong fill over that line. Over every surface a
     // diff sits on, the container surface (which a skin may assign) included.
+    const syntax = ['keyword', 'string', 'comment', 'number', 'function', 'type', 'operator', 'punctuation'];
     const diffBases = [...['bg', 'surface', 'bg-secondary', 'bg-elevated'].map((s) => [s, solid(s)]), ['container-surface', flat(tokenColor('--void-container-surface'))]];
     for (const kind of ['ins', 'del']) for (const [s, base] of diffBases) {
       const line = over(c(`diff-${kind}-subtle`), base);
@@ -274,6 +275,15 @@ function checkConfig(name, overrides, { quiet = false, skin = {} } = {}) {
       check(`text on a diff ${kind} line over ${s}`, c('text'), line, 4.5);
       check(`line number (text-secondary) on a diff ${kind} line over ${s}`, c('text-secondary'), line, 4.5);
       check(`text on a diff ${kind} word over ${s}`, c('text'), word, 4.5);
+      // The inks of a syntax highlighter, on the line and on a changed word.
+      for (const syn of syntax) {
+        check(`syntax-${syn} on a diff ${kind} line over ${s}`, c(`syntax-${syn}`), line, 4.5);
+        check(`syntax-${syn} on a diff ${kind} word over ${s}`, c(`syntax-${syn}`), word, 4.5);
+      }
+    }
+    // ...and on a context line, on every surface a diff or a code block sits on.
+    for (const [s, base] of diffBases) for (const syn of syntax) {
+      check(`syntax-${syn} on ${s}`, c(`syntax-${syn}`), base, 4.5);
     }
   }
   return local;

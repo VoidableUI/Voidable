@@ -24,7 +24,7 @@ render(() => <App />, document.getElementById('app')!);
 
 ## Solid 1
 
-Use `vite-plugin-solid` 2.x. Load the typings from `tsconfig.json`; they register every `<void-*>` tag in `JSX.IntrinsicElements`:
+Use `vite-plugin-solid` 2.x. Load the typings from `tsconfig.json`; they register every `<void-*>` tag in `JSX.IntrinsicElements`, including the CSS-only parts and pattern elements (`void-shell`, `void-page`, `void-row`, ...) with their attributes:
 
 ```jsonc
 // tsconfig.json
@@ -62,7 +62,7 @@ export default function App() {
 
 ## Solid 2
 
-Solid 2 moved the JSX types to `@solidjs/web`, removed the `on:` namespace, and sets plain attributes as HTML attributes. Use `vite-plugin-solid` 3 (a pre-release, `3.0.0-next`, at the time of writing) and load the Solid 2 typings, which are a separate entry point:
+Solid 2 moved the JSX types to `@solidjs/web`, removed the `on:` namespace, and sets plain attributes as HTML attributes. Use `@solidjs/vite-plugin` 3 (the Vite plugin for Solid 2, which replaces `vite-plugin-solid`) and load the Solid 2 typings, which are a separate entry point. `@voidable/ui` declares `@solidjs/web` as an optional peer dependency, so strict package managers (pnpm without hoisting) resolve the typings' import of it from your app:
 
 ```jsonc
 // tsconfig.json
@@ -77,7 +77,7 @@ Solid 2 moved the JSX types to `@solidjs/web`, removed the `on:` namespace, and 
 
 (`@voidable/ui/types/solid` augments `solid-js` and does nothing under Solid 2.)
 
-Because plain attributes are strings, anything that is not a string, number or boolean needs `prop:`, and so does any camelCase property. The typings enforce this: an array or object property written as a plain attribute is a type error, and `prop:value={tags()}` is correct. Custom events need a `ref` that adds the listener. This helper, typed from the generated event map, is all it takes:
+Because plain attributes are strings, anything that is not a string, number or boolean needs `prop:`, and so does any camelCase property. The typings enforce this: an array or object property written as a plain attribute is a type error, and `prop:value={tags()}` is correct. A multi-word attribute can also be written by its HTML name, since a plain name is set as an attribute: `<void-bar-chart show-value show-table>` and `prop:showValue={true}` do the same, and the kebab-case names are typed with the attribute's values. Custom events need a `ref` that adds the listener. This helper, typed from the generated event map, is all it takes:
 
 ```tsx
 import type { VoidElementEvents, VoidElementTagNameMap } from '@voidable/ui/types/elements';

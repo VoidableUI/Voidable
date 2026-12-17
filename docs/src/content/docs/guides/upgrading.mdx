@@ -286,9 +286,23 @@ Nothing breaks. `<void-option-group>` with a `<void-option-group-label>` puts op
 
 - **`void-combobox` with `allow-custom`.** Breaking: typed text that differs from an option only by case is now the value as typed. With an option `GPT-5`, typing `gpt-5` used to commit `GPT-5`; it now commits `gpt-5` and selects no option. Text that is exactly an option's label or value still chooses that option, and so does a label in another case when the option's value is another word (`germany` chooses Germany, `de`). Filtering the list still ignores case. If your values are not case-sensitive, normalise them where you read them. Nothing changes without `allow-custom`.
 
+## Tree view
+
+Nothing breaks. `<void-tree>` and `<void-tree-item>` are new: a WAI-ARIA tree view for file trees, directory explorers and nested outlines. Each item holds a `<void-tree-item-label>`, an optional `<void-tree-item-meta>` at the inline end, and for a branch a `<void-tree-group>` of nested items; `expandable` marks a branch whose children are loaded on `void-open`. The tree has `selection` (`single` or `none`), `value` and `keys`, and fires `void-select` and `void-change` (`{ value, item }`); an item fires `void-open` and a cancelable `void-close` (`{ value, item, reason }`). Closed branches are `hidden="until-found"`, so find-in-page opens them. React adds `Tree`, `TreeItem`, `TreeItemLabel`, `TreeItemMeta`, `TreeGroup`; HEEx adds `<.tree>` and `<.tree_item>`. See [Tree](/components/tree/).
+
 ## Rows that wrap
 
 Nothing breaks, but rows look different on narrow screens. `<void-row>` now wraps: its `<void-row-text>` starts from `--void-rows-label-width` (10rem) instead of the length of its text, so a long caption wraps inside the text column and the control stays beside it, and a row narrower than that width plus its control puts the control on a second line. A control is never wider than its row. If you added `flex-wrap: wrap` to rows yourself, you can remove it. Rows with nothing but short text and a value look the same as before.
+
+## Diff review
+
+Nothing breaks: a unified `<void-diff>` as you wrote it looks and behaves as before. New, for code review ([Diff](/components/diff/)):
+
+- `layout="split"` with `<void-diff-row>` and `<void-diff-cell side kind line>`; `collapsible` and `open`; `commentable` and the `void-diff-comment` event; `keys`.
+- New parts: `<void-diff-actions>`, `<void-diff-body>` (the header sticks while the lines scroll), `<void-diff-thread>`, `<void-diff-expand>` (the `void-diff-expand` event) and `<void-diff-empty>`.
+- **New tokens**: `--void-color-syntax-keyword`, `-string`, `-comment`, `-number`, `-function`, `-type`, `-operator`, `-punctuation` ([Syntax colors](/getting-started/tokens/#syntax-colors)).
+- **New messages**: `diff.comment`, `diff.expandUp`, `diff.expandDown` and `diff.expandAll`, in English, French and Arabic.
+- A `<void-diff>` with no `<void-diff-hunk>` is no longer reported: a `<void-diff-empty>` may stand in its place.
 
 ## Attachments
 

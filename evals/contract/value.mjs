@@ -107,6 +107,11 @@ export const VALUE_REFLECTION = {
     user: [{ click: { role: 'radio', name: 'Yearly' } }], afterUser: 'y',
     set: 'm', afterSet: 'm', write: { attribute: 'y', property: 'y' },
   },
+  'void-tree': {
+    html: '<void-tree aria-label="Files" value="a"><void-tree-item value="a"><void-tree-item-label>One</void-tree-item-label></void-tree-item><void-tree-item value="b"><void-tree-item-label>Two</void-tree-item-label></void-tree-item></void-tree>',
+    user: [{ click: { role: 'treeitem', name: 'Two' } }], afterUser: 'b',
+    set: 'a', afterSet: 'a', write: { attribute: 'b', property: 'b' },
+  },
   'void-toggle-group': {
     html: '<void-toggle-group aria-label="Format"><void-toggle value="b">Bold</void-toggle><void-toggle value="i">Italic</void-toggle></void-toggle-group>',
     user: [{ click: { role: 'button', name: 'Italic' } }], afterUser: 'i',
@@ -145,6 +150,7 @@ export const VALUE_REFLECTION = {
   'void-option': identity('<void-option value="a">Apple</void-option>', 'b', 'c'),
   'void-menu-item': identity('<void-menu-item value="a">Apple</void-menu-item>', 'b', 'c'),
   'void-dropdown-menu-item': identity('<void-dropdown-menu-item value="a">Apple</void-dropdown-menu-item>', 'b', 'c'),
+  'void-tree-item': identity('<void-tree aria-label="Files"><void-tree-item value="a"><void-tree-item-label>A</void-tree-item-label></void-tree-item></void-tree>', 'b', 'c'),
   'void-segmented-control-item': identity('<void-segmented-control-item value="a">A</void-segmented-control-item>', 'b', 'c'),
 
   'void-file-upload': {

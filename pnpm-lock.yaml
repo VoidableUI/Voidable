@@ -393,6 +393,10 @@ importers:
         version: 6.1.2
 
   packages/ui:
+    dependencies:
+      '@solidjs/web':
+        specifier: '>=2.0.0'
+        version: 2.0.4(solid-js@1.9.12)
     devDependencies:
       '@angular/compiler':
         specifier: ^21.2.17
@@ -6488,6 +6492,13 @@ snapshots:
   '@sindresorhus/is@4.6.0': {}
 
   '@solidjs/signals@2.0.4': {}
+
+  '@solidjs/web@2.0.4(solid-js@1.9.12)':
+    dependencies:
+      csstype: 3.2.3
+      seroval: 1.8.2
+      seroval-plugins: 1.8.0(seroval@1.8.2)
+      solid-js: 1.9.12
 
   '@solidjs/web@2.0.4(solid-js@2.0.4)':
     dependencies:
