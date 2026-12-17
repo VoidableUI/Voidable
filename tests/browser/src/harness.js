@@ -58,9 +58,31 @@
   };
   const over = (f, b) => [0, 1, 2].map((i) => f[i] * f[3] + b[i] * (1 - f[3])).concat(1);
   /** The opaque colour painted behind `el`: its own and its ancestors' backgrounds composited. */
+  // A ::before or ::after drawn behind the element's children (absolutely positioned, negative
+  // z-index; a tree item's row fill) paints over the element's own background and under `el`,
+  // when its box covers `el` vertically (a row's fill does not reach the nested rows under it).
+  const backdrops = (e, el) => {
+    const out = [];
+    const box = e.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const mid = (r.top + r.bottom) / 2;
+    for (const which of ['::before', '::after']) {
+      const p = getComputedStyle(e, which);
+      if (p.content === 'none' || p.content === 'normal' || p.display === 'none') continue;
+      if (p.position !== 'absolute' || !(parseFloat(p.zIndex) < 0)) continue;
+      const c = rgba(p.backgroundColor);
+      if (!c[3]) continue;
+      const top = box.top + (parseFloat(p.top) || 0);
+      const height = parseFloat(p.height);
+      const bottom = Number.isFinite(height) ? top + height : box.bottom - (parseFloat(p.bottom) || 0);
+      if (mid >= top && mid <= bottom) out.push(c);
+    }
+    return out;
+  };
   const bgOf = (el) => {
     const chain = [];
-    for (let e = el; e; e = e.parentElement) chain.push(rgba(getComputedStyle(e).backgroundColor));
+    // Collected from the element outwards and reversed below: the backdrops go before the element's own fill.
+    for (let e = el; e; e = e.parentElement) chain.push(...backdrops(e, el).reverse(), rgba(getComputedStyle(e).backgroundColor));
     let c = [255, 255, 255, 1];
     for (const layer of chain.reverse()) c = over(layer, c);
     return c;
