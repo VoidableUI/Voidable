@@ -60,6 +60,7 @@ const setup: Record<string, { target?: string; action?: string; prepare?: string
   'void-hover-card': { action: 'close', prepare: 'el.open = true' },
   'void-menu-item': { target: 'void-menu-item' },
   'void-splitter': { target: 'void-splitter-separator', action: 'increment' },
+  'void-tree': { target: 'void-tree-item', action: 'next' },
   'void-emoji-picker': {
     target: '.void-emoji-picker-cell[tabindex="0"], .void-emoji-picker-cell',
     action: 'nextColumn',

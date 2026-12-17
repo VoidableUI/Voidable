@@ -69,6 +69,8 @@ import type {
   VoidSegmentedControl,
   VoidSegmentedControlItem,
   VoidSplitter,
+  VoidTree,
+  VoidTreeItem,
   VoidStat,
   VoidIndicator,
   VoidMenu,
@@ -339,7 +341,7 @@ export const KEYED_TAGS = [
   'void-drawer', 'void-dropdown-menu', 'void-dropdown-menu-item', 'void-editable', 'void-emoji-picker', 'void-file-upload', 'void-hamburger',
   'void-hover-card', 'void-image', 'void-lightbox', 'void-menu', 'void-menu-item', 'void-multiselect', 'void-nav-menu', 'void-number-input',
   'void-pin-input', 'void-popover', 'void-radio', 'void-reaction', 'void-segmented-control', 'void-segmented-control-item', 'void-splitter', 'void-switch',
-  'void-table', 'void-tabs', 'void-tags-input', 'void-toggle', 'void-toggle-group', 'void-tooltip',
+  'void-table', 'void-tabs', 'void-tags-input', 'void-toggle', 'void-toggle-group', 'void-tooltip', 'void-tree',
 ] as const;
 for (const t of KEYED_TAGS) JSON_PROPS[t] = [...(JSON_PROPS[t] ?? []), 'keys'];
 
@@ -1004,6 +1006,24 @@ export const Splitter = wrapWc<VoidSplitter, {
   step?: number;
   keys?: KeyOverrides | null;
 } & VoidEvents<{ Input: { sizes: number[]; index: number }; Change: { sizes: number[]; index: number } }>>('void-splitter', 'Splitter');
+
+export const Tree = wrapWc<VoidTree, {
+  /** `single` (default): a click, Enter or Space selects an item; `none`: they open and close branches. */
+  selection?: 'single' | 'none';
+  value?: string;
+  keys?: KeyOverrides | null;
+} & VoidEvents<{ Select: { value: string; item: VoidTreeItem }; Change: { value: string; item: VoidTreeItem } }>>('void-tree', 'Tree');
+
+export const TreeItem = wrapWc<VoidTreeItem, {
+  value?: string;
+  open?: boolean;
+  expandable?: boolean;
+  selected?: boolean;
+  disabled?: boolean;
+} & VoidEvents<{
+  Open: { value: string; item: VoidTreeItem; reason: 'trigger' | 'keyboard' | 'find' };
+  Close: { value: string; item: VoidTreeItem; reason: 'trigger' | 'keyboard' | 'find' };
+}>>('void-tree-item', 'TreeItem');
 
 export const Stat = wrapWc<VoidStat, {
   label?: string;

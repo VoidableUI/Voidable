@@ -128,6 +128,7 @@ const GROWN: Array<[string, string, Side[]]> = [
 /** Controls whose own box reaches the minimum (a pseudo-element could not grow them: their neighbours touch). */
 const BOXES: Array<[string, string]> = [
   ['accordion trigger', '#acc-t'],
+  ['tree row', '#tree-leaf > void-tree-item-label'],
   ['menu item', '#mi-1'],
   ['large button', '#b-lg'],
   ['pin cell', '#pin .void-pin-cell'],

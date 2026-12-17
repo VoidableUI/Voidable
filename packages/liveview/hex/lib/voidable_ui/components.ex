@@ -1949,6 +1949,78 @@ defmodule VoidableUI.Components do
   end
 
   # ---------------------------------------------------------------------------
+  # Tree (interactive — void-select, void-change)
+  # ---------------------------------------------------------------------------
+
+  @doc """
+  Renders a `<void-tree>` (WAI-ARIA tree view) for file trees and nested outlines.
+
+  Write `<.tree_item>`s as children; give the tree an `aria-label`. `selection` is
+  `single` (default) or `none`; `value` is the selected item's value.
+  """
+  attr :id, :string, default: nil
+  attr :selection, :string, default: nil
+  attr :value, :string, default: nil
+  attr :events, :any, default: nil, doc: @events_doc
+  attr :rest, :global
+  slot :inner_block, required: true
+
+  def tree(assigns) do
+    ~H"""
+    <void-tree
+      id={@id || auto_id("void-tree", @rest)}
+      selection={@selection}
+      value={@value}
+      phx-hook={void_hook(@events)}
+      data-void-events={void_events(@events, "void-change")}
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+    </void-tree>
+    """
+  end
+
+  # ---------------------------------------------------------------------------
+  # TreeItem (interactive — void-open, void-close)
+  # ---------------------------------------------------------------------------
+
+  @doc """
+  Renders a `<void-tree-item>`.
+
+  Write its parts as children: `<void-tree-item-label>` (the text), an optional
+  `<void-tree-item-meta>` (trailing badge or count) and, for a branch, a
+  `<void-tree-group>` holding the nested `<.tree_item>`s. `expandable` marks a
+  branch whose children are loaded on `void-open`.
+  """
+  attr :id, :string, default: nil
+  attr :value, :string, default: nil
+  attr :open, :boolean, default: false
+  attr :expandable, :boolean, default: false
+  attr :selected, :boolean, default: false
+  attr :disabled, :boolean, default: false
+  attr :events, :any, default: nil, doc: @events_doc
+  attr :rest, :global
+  slot :inner_block, required: true
+
+  def tree_item(assigns) do
+    ~H"""
+    <void-tree-item
+      id={@id || auto_id("void-tree-item", @rest)}
+      value={@value}
+      open={@open}
+      expandable={@expandable}
+      selected={@selected}
+      disabled={@disabled}
+      phx-hook={void_hook(@events)}
+      data-void-events={void_events(@events, "void-open,void-close")}
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+    </void-tree-item>
+    """
+  end
+
+  # ---------------------------------------------------------------------------
   # Stat (static)
   # ---------------------------------------------------------------------------
 

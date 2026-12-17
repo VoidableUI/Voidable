@@ -397,6 +397,22 @@
       "void-click": "Fires when an `interactive` item is activated."
     }
   },
+  "void-tree": {
+    "group": "navigation",
+    "events": {
+      "void-select": "Fires when the user selects an item (a click, Enter or Space; `bubbles`, `composed`): `detail.value` and `detail.item`.",
+      "void-change": "Fires when the selected value changed because the user selected another item (`bubbles`, `composed`): `detail.value` and `detail.item`."
+    },
+    "children": "`void-tree-item`s; give the tree an `aria-label`."
+  },
+  "void-tree-item": {
+    "group": "navigation",
+    "events": {
+      "void-open": "Fires when the branch opens (`detail.reason`: `trigger`, `keyboard` or `find`), with `detail.value` and `detail.item`. Load the children of an `expandable` item here. Does not bubble.",
+      "void-close": "Fires when the user closes the branch; cancelable. Does not bubble."
+    },
+    "children": "A `void-tree-item-label`, an optional `void-tree-item-meta`, and for a branch a `void-tree-group` holding nested `void-tree-item`s."
+  },
   "void-stat": {
     "group": "data-display"
   },
