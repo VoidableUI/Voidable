@@ -249,6 +249,21 @@ Inserted and removed text in [`<void-diff>`](/components/diff/). The ink colors 
 | `--void-color-diff-del-subtle` | the removed ink at the tone tint |
 | `--void-color-diff-del-strong` | the removed ink at one and a half times the tone tint |
 
+### Syntax colors
+
+Inks for the spans of a syntax highlighter in [`<void-code>`](/components/code/#syntax-highlighting) and [`<void-diff>`](/components/diff/#syntax-colours). Voidable ships no highlighter: map its classes to these. Each is a status color (or the secondary text) moved toward the foreground, 20% on white and 55% on black, so it follows the scheme, the page tint and a theme's status colors, and keeps 4.5:1 on every surface and on the added and removed fills of a diff, changed words included, in every theme and skin (checked by the contrast lint).
+
+| Token | Value |
+|---|---|
+| `--void-color-syntax-keyword` | notice, toward the foreground |
+| `--void-color-syntax-string` | info, toward the foreground |
+| `--void-color-syntax-comment` | secondary text, toward the text |
+| `--void-color-syntax-number` | warning, toward the foreground |
+| `--void-color-syntax-function` | highlight, toward the foreground |
+| `--void-color-syntax-type` | caution, toward the foreground |
+| `--void-color-syntax-operator` | `var(--void-color-text)` |
+| `--void-color-syntax-punctuation` | secondary text, toward the text |
+
 ---
 
 ## Spacing

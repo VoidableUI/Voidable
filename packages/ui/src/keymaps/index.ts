@@ -7,6 +7,7 @@ import type { KeyMap } from '../keys.js';
 import { activateKeys, pressKeys } from './activation.js';
 import { carouselKeys } from './carousel.js';
 import { choiceKeys, radioKeys, toggleGroupKeys } from './choice.js';
+import { diffKeys } from './diff.js';
 import { composeInputKeys, editableKeys, numberInputKeys, pinInputKeys, tagsInputKeys } from './fields.js';
 import { imageKeys } from './image.js';
 import { lightboxKeys } from './lightbox.js';
@@ -31,6 +32,7 @@ export const keyMaps: Record<string, KeyMap> = {
   'void-compose-input': composeInputKeys,
   'void-date-picker': datePickerKeys,
   'void-dialog': overlayKeys,
+  'void-diff': diffKeys,
   'void-drawer': overlayKeys,
   'void-dropdown-menu': dropdownMenuKeys,
   'void-dropdown-menu-item': activateKeys,

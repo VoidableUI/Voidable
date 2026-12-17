@@ -101,14 +101,18 @@ func (c *Checker) Check(ctx context.Context, file string, src []byte, lang Lang)
 	return out, nil
 }
 
-// ownedFurtherOut reports whether a part that may sit anywhere in its owner
-// (an attach button in the composer of a dropzone) has that owner above its
-// parent. A framework component above it may render the owner unseen.
+// ownedFurtherOut reports whether a part sits in a wrapper its owner declares
+// transparent, or may sit anywhere in its owner (an attach button in the
+// composer of a dropzone) and has that owner above its parent. A framework component above it may render the owner unseen.
 func (c *Checker) ownedFurtherOut(t Tag, allowed []string) bool {
 	for _, owner := range allowed {
 		el, ok := c.lib.cat.Element(owner)
 		if !ok {
 			continue
+		}
+		// A wrapper the owner declares transparent (a diff's body, a split row) may stand between them.
+		if el.Parts != nil && contains(el.Parts.Transparent, t.Parent) {
+			return true
 		}
 		if part, _ := el.Parts.Part(t.Name); part == nil || !part.Anywhere {
 			continue

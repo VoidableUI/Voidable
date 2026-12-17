@@ -294,6 +294,25 @@
   --void-color-diff-del-subtle: color-mix(in srgb, var(--void-color-diff-del) var(--void-tone-tint), transparent);
   --void-color-diff-del-strong: color-mix(in srgb, var(--void-color-diff-del) calc(var(--void-tone-tint) * 1.5), transparent);
 
+  /* ── Syntax ──
+     Inks for the spans of a syntax highlighter in void-code and void-diff
+     (Voidable ships no highlighter: map its classes to these). Each is a
+     status colour, or the secondary text, moved toward the foreground
+     (20% on white, 55% on black, where the fills of a diff are lighter
+     than the page), so it follows the scheme, the page tint
+     and a theme's status overrides and keeps 4.5:1 on every surface and
+     on the added and removed fills of a diff, changed words included
+     (checked by lint:contrast). Comments and punctuation recede; colour
+     marks the rest. */
+  --void-color-syntax-keyword:     color-mix(in srgb, var(--void-status-pole) calc(20% + 35% * var(--void-scheme-dark)), var(--void-color-notice));
+  --void-color-syntax-string:      color-mix(in srgb, var(--void-status-pole) calc(20% + 35% * var(--void-scheme-dark)), var(--void-color-info));
+  --void-color-syntax-comment:     color-mix(in srgb, var(--void-color-text) calc(20% + 35% * var(--void-scheme-dark)), var(--void-color-text-secondary));
+  --void-color-syntax-number:      color-mix(in srgb, var(--void-status-pole) calc(20% + 35% * var(--void-scheme-dark)), var(--void-color-warning));
+  --void-color-syntax-function:    color-mix(in srgb, var(--void-status-pole) calc(20% + 35% * var(--void-scheme-dark)), var(--void-color-highlight));
+  --void-color-syntax-type:        color-mix(in srgb, var(--void-status-pole) calc(20% + 35% * var(--void-scheme-dark)), var(--void-color-caution));
+  --void-color-syntax-operator:    var(--void-color-text);
+  --void-color-syntax-punctuation: color-mix(in srgb, var(--void-color-text) calc(20% + 35% * var(--void-scheme-dark)), var(--void-color-text-secondary));
+
   /* ── Elevation ──
      Only for things that overlap the page. A hairline ring and a soft
      dark shadow; on black the ring and the lifted surface do the
