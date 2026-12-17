@@ -560,13 +560,15 @@ void-diff:not([layout="split"]) void-diff-thread[side] {
   grid-column: 1 / -1;
 }
 
-/* A thread on one side keeps the line between the two sides. */
+/* A thread on one side keeps the line between the two sides. The columns
+   are physical (old file on the left in every direction) and a thread reads
+   in the page's direction, so the seam is a physical side. */
 void-diff[layout="split"] void-diff-thread[side="left"] {
-  border-inline-end: var(--void-rule-between);
+  border-right: var(--void-rule-between);
 }
 
 void-diff[layout="split"] void-diff-thread[side="right"] {
-  border-inline-start: var(--void-rule-between);
+  border-left: var(--void-rule-between);
 }
 
 void-diff-body :is(void-diff-thread:not([side]), void-diff-expand, void-diff-empty) {

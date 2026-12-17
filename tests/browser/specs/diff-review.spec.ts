@@ -418,6 +418,19 @@ test.describe('right to left', () => {
     const right = await box(page, '#comment-split void-diff-cell[side="right"]');
     expect(left.x).toBeLessThan(right.x);
   });
+
+  test('a split thread on one side keeps the seam between the two sides', async ({ page }) => {
+    const m = await page.evaluate(() => {
+      const cs = (sel: string) => getComputedStyle(document.querySelector(sel)!);
+      const l = cs('#thread-left');
+      const r = cs('#thread-right');
+      return { lL: l.borderLeftStyle, lR: l.borderRightStyle, rL: r.borderLeftStyle, rR: r.borderRightStyle };
+    });
+    expect(m.lR, 'left thread: seam on its right').not.toBe('none');
+    expect(m.lL).toBe('none');
+    expect(m.rL, 'right thread: seam on its left').not.toBe('none');
+    expect(m.rR).toBe('none');
+  });
 });
 
 test.describe('expand bars', () => {
