@@ -30,7 +30,7 @@ const sourceOf = (t: (typeof themes)[number]) =>
 
 // Counts, version and bundle size are derived at build time (see src/lib/stats.ts).
 const { version, bundleSize, smallestComponentSize } = stats;
-const description = `Framework-agnostic web component library built with Lit 3. ${stats.elements} custom elements, Light DOM, zero visual CSS, token theming. ${stats.adapters} adapter packages for React, Hotwire, Alpine, and LiveView, typings for Vue, Solid, Svelte, and Angular, plus guides for Lit, Qwik, Astro, and vanilla JS.`;
+const description = 'Framework-agnostic Lit 3 web components. Light DOM, zero visual CSS, token-driven theming across HTML, React, Rails, Phoenix, and Laravel.';
 const siteTitle = 'Voidable. Devoid of style.';
 const canonical = new URL('/', Astro.site ?? 'https://voidable.dev').href;
 const ogImage = new URL('/og.png', canonical).href;

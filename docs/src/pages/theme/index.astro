@@ -68,7 +68,7 @@ const pairs = [
 ];
 
 const title = 'Theme builder · Voidable';
-const description = 'Turn a dozen knobs and watch a real application change. Leave with a dozen lines of CSS, a link that carries every knob, a prompt for your agent and the tokens as DTCG JSON.';
+const description = 'Turn a dozen design knobs and watch a real app change live. Export CSS, a shareable link, an agent prompt, or DTCG JSON.';
 const canonical = new URL('/theme/', Astro.site ?? 'https://voidable.dev').href;
 const ogImage = new URL('/og.png', canonical).href;
 ---
@@ -85,8 +85,16 @@ const ogImage = new URL('/og.png', canonical).href;
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content="en" />
     <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={title} />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content={title} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
