@@ -1,4 +1,9 @@
-@layer void.components {
+/* The theme's layer order, declared first (as in @voidable/theme's layers.css) so that loading this
+   file before @voidable/theme cannot create components.void.components ahead of the theme's other layers,
+   and loading it after a utility framework cannot put these rules above its utilities. */
+@layer theme, base, components.void.reset, components.void.tokens, components.void.themes, components.void.type, components.void.components, components.void.patterns, components.void.skins, components.void.a11y, utilities;
+
+@layer components.void.components {
   void-a2ui-surface {
     display: block;
     min-width: 0;
@@ -24,6 +29,18 @@
   .void-a2ui-column > *,
   .void-a2ui-list > * {
     min-width: 0;
+    max-inline-size: 100%;
+  }
+
+  /* A2UI button labels are arbitrary text (a sentence, a URL), unlike the short labels void-button
+     is drawn for: let them wrap and stay inside their container. Short labels keep the control height. */
+  void-a2ui-surface void-button {
+    white-space: normal;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+    text-align: start;
+    justify-content: flex-start;
+    padding-block: var(--void-space-2, 0.5rem);
   }
 
   [data-justify='start'] {

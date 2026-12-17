@@ -14,6 +14,7 @@
     "@types/node": "^25.6.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@voidable/a2ui": "workspace:*",
     "@voidable/mermaid": "workspace:*",
     "@voidable/theme": "workspace:*",
     "@voidable/ui": "workspace:*",

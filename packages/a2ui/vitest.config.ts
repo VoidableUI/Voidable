@@ -9,5 +9,7 @@ export default defineConfig({
       reportsDirectory: 'coverage',
     },
     environment: 'happy-dom',
+    // The layer contract tests read stylesheets as text (`?raw`); Vitest empties CSS it does not include.
+    css: { include: [/\.css\?raw$/] },
   },
 });

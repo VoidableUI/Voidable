@@ -12,6 +12,8 @@ import {
   type VoidA2uiActionDetail,
   type VoidA2uiErrorDetail,
 } from '../src/index.js';
+import styles from '../src/styles.css?raw';
+import themeLayers from '../../theme/src/layers.css?raw';
 
 const mounted: HTMLElement[] = [];
 
@@ -564,5 +566,29 @@ describe('<void-a2ui-surface> security & resilience defaults', () => {
     ];
     await flush(surface);
     expect(errors.length).toBeGreaterThan(0);
+  });
+});
+
+describe('@voidable/a2ui styles.css', () => {
+  const code = styles.replace(/\/\*[\s\S]*?\*\//g, '');
+  const statement = (css: string) => /@layer\s+([^{};]+);/.exec(css)?.[1].replace(/\s+/g, ' ').trim();
+
+  it("declares the theme's layer order first, so its load order cannot reorder the layers", () => {
+    expect(code.trimStart().startsWith('@layer ')).toBe(true);
+    expect(statement(code)).toBe(statement(themeLayers));
+  });
+
+  it("puts every rule in the theme's components layer", () => {
+    const blocks = [...code.matchAll(/@layer\s+([^{};]+)\{/g)].map((m) => m[1].trim());
+    expect(blocks).toEqual(['components.void.components']);
+    expect(code).not.toMatch(/@layer\s+void\.components/);
+  });
+
+  it('lets buttons inside a surface wrap, leaving void-button itself alone', () => {
+    const rule = /void-a2ui-surface void-button\s*\{([^}]*)\}/.exec(code)?.[1] ?? '';
+    expect(rule).toMatch(/white-space:\s*normal/);
+    expect(rule).toMatch(/max-inline-size:\s*100%/);
+    expect(rule).toMatch(/overflow-wrap:\s*anywhere/);
+    expect(code).not.toMatch(/(^|[},]\s*)void-button\s*\{/);
   });
 });

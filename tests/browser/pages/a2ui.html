@@ -1,0 +1,72 @@
+<!doctype html>
+<!-- @voidable/a2ui surfaces with long button labels. Query: ?order=theme-first|a2ui-first (stylesheet order),
+     ?theme=dark|light, ?dir=ltr|rtl. Each surface's payload is set from the script at the end. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>a2ui</title>
+<script src="/build/harness.js"></script>
+<script>
+  (() => {
+    const q = new URLSearchParams(location.search);
+    const root = document.documentElement;
+    root.setAttribute('data-theme', q.get('theme') || 'dark');
+    root.setAttribute('dir', q.get('dir') || 'ltr');
+    const sheets = q.get('order') === 'a2ui-first' ? ['a2ui', 'theme'] : ['theme', 'a2ui'];
+    for (const name of sheets) document.write(`<link rel="stylesheet" href="/build/${name}.css">`);
+  })();
+</script>
+<script defer src="/build/ui.js"></script>
+<script defer src="/build/a2ui.js"></script>
+</head>
+<body>
+<main style="padding: 1rem; display: grid; gap: 1.5rem; max-width: 40rem">
+  <h1>A2UI buttons</h1>
+  <void-a2ui-surface id="choice"></void-a2ui-surface>
+  <void-a2ui-surface id="options"></void-a2ui-surface>
+  <void-a2ui-surface id="token"></void-a2ui-surface>
+</main>
+<script>
+  const LONG = 'Keep the current plan for now and review it again at the end of the quarter, once the usage figures for every team are in and the budget is settled.';
+  const TOKEN = 'https://example.test/a/very/long/path/without/any/spaces/' + 'segment-'.repeat(12) + 'end?query=identifier_' + 'x'.repeat(40);
+  const catalogId = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
+  const image = `${location.origin}/files/image.png?w=160&h=90`;
+  const action = { event: { name: 'pick' } };
+  const button = (id, text) => [
+    { id, component: 'Button', child: `${id}Text`, action },
+    { id: `${id}Text`, component: 'Text', text },
+  ];
+  const surface = (surfaceId, components) => [{ version: '1.0', createSurface: { surfaceId, catalogId, components } }];
+  const payloads = {
+    // A single choice with one long label, in a Card around a Column.
+    choice: surface('choice', [
+      { id: 'root', component: 'Card', child: 'col' },
+      { id: 'col', component: 'Column', children: ['q', 'short', 'long'] },
+      { id: 'q', component: 'Text', text: 'What should happen next?' },
+      ...button('short', 'Cancel'),
+      ...button('long', LONG),
+    ]),
+    // Options with images in a wrapping Row, each a Column of image and button.
+    options: surface('options', [
+      { id: 'root', component: 'Card', child: 'row' },
+      { id: 'row', component: 'Row', children: ['o1', 'o2', 'o3'] },
+      ...[1, 2, 3].flatMap((n) => [
+        { id: `o${n}`, component: 'Column', children: [`img${n}`, `b${n}`] },
+        { id: `img${n}`, component: 'Image', url: image, description: `Option ${n}`, variant: 'smallFeature' },
+        ...button(`b${n}`, `Option ${n}: ${LONG}`),
+      ]),
+    ]),
+    // An unbroken token (a URL) as a label.
+    token: surface('token', [
+      { id: 'root', component: 'Card', child: 'col' },
+      { id: 'col', component: 'Column', children: ['t'] },
+      ...button('t', TOKEN),
+    ]),
+  };
+  addEventListener('DOMContentLoaded', () => {
+    for (const [id, payload] of Object.entries(payloads)) document.getElementById(id).payload = payload;
+  });
+</script>
+</body>
+</html>

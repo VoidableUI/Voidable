@@ -54,6 +54,13 @@ await Promise.all([
     entryPoints: [require.resolve('@voidable/mermaid/styles.css')],
     outfile: join(out, 'mermaid.css'),
   }),
+  // The A2UI surface renderer and its stylesheet: specs/a2ui.spec.ts.
+  iife('a2ui', `import '@voidable/a2ui';`),
+  esbuild.build({
+    ...common,
+    entryPoints: [require.resolve('@voidable/a2ui/styles.css')],
+    outfile: join(out, 'a2ui.css'),
+  }),
   // The knob runtime, as published (@voidable/theme/knobs.js): specs/theme-knobs.spec.ts.
   iife('theme-knobs', `import { parseKnobs, applyKnobs } from '@voidable/theme/knobs.js'; window.VoidKnobs = { parseKnobs, applyKnobs };`),
   // The testing entry, as a test build would load it: it starts the data-void-ready watcher.
