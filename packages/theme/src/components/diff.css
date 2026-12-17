@@ -162,6 +162,10 @@ void-diff-body {
   /* What spans the scroller (a thread, an expand bar) is as wide as what is
      in view, not as the longest line. */
   container-type: inline-size;
+  /* Code is left to right whatever the page is, and so is the scroller: in a
+     right-to-left page it opens at the start of the lines (and the gutter),
+     not scrolled to their far end. */
+  direction: ltr;
 }
 
 /* ── Collapsible: the title is the button that shows the lines ── */
@@ -503,6 +507,19 @@ void-diff[commentable] :is(void-diff-line, void-diff-cell):focus-visible {
   }
 }
 
+/* The two other controls of a diff, the title that opens it and an expand
+   bar, are as tall as a finger needs too. */
+@media (any-pointer: coarse) {
+  void-diff[collapsible] > void-diff-title,
+  void-diff-expand[role="button"] {
+    min-block-size: max(1lh, var(--void-hit-target));
+  }
+
+  void-diff[collapsible] > void-diff-title {
+    align-content: center;
+  }
+}
+
 /* ── Threads: review comments and forms the application renders ── */
 
 /* Under the line or row it follows. Its content does not widen the diff; in
@@ -522,7 +539,12 @@ void-diff-thread {
   white-space: normal;
 }
 
-void-diff-thread + void-diff-thread {
+/* Two threads in a row share a rule only where they span the same columns:
+   a full-width thread after one on a side keeps its whole top rule. */
+void-diff:not([layout="split"]) void-diff-thread + void-diff-thread,
+void-diff-thread:not([side]) + void-diff-thread:not([side]),
+void-diff-thread[side="left"] + void-diff-thread[side="left"],
+void-diff-thread[side="right"] + void-diff-thread[side="right"] {
   border-block-start: none;
 }
 
@@ -538,10 +560,31 @@ void-diff:not([layout="split"]) void-diff-thread[side] {
   grid-column: 1 / -1;
 }
 
+/* A thread on one side keeps the line between the two sides. */
+void-diff[layout="split"] void-diff-thread[side="left"] {
+  border-inline-end: var(--void-rule-between);
+}
+
+void-diff[layout="split"] void-diff-thread[side="right"] {
+  border-inline-start: var(--void-rule-between);
+}
+
 void-diff-body :is(void-diff-thread:not([side]), void-diff-expand, void-diff-empty) {
   position: sticky;
-  inset-inline-start: 0;
+  /* The body is always left to right; a part that reads in the page's
+     direction (below) still sticks to its left edge. */
+  left: 0;
   max-inline-size: 100cqi;
+}
+
+/* Prose in a right-to-left diff reads right to left; only the code does not. */
+void-diff:dir(rtl) :is(void-diff-thread, void-diff-expand) {
+  direction: rtl;
+  text-align: start;
+}
+
+void-diff:dir(rtl) void-diff-empty {
+  direction: rtl;
 }
 
 /* ── Expand: a bar that asks for the hidden context lines ── */

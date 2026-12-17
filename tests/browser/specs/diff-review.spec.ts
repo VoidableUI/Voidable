@@ -334,6 +334,90 @@ test.describe('comments', () => {
     expect(tb.x).toBeCloseTo(left.x, 0);
     expect(tb.right).toBeCloseTo(right.right, 0);
   });
+
+  test('split: a thread on one side keeps the line between the sides, and a full-width thread after it keeps its whole top rule', async ({ page }) => {
+    const m = await page.evaluate(() => {
+      const cs = (sel: string) => getComputedStyle(document.querySelector(sel)!);
+      const seam = cs('#comment-split void-diff-cell + void-diff-cell');
+      return {
+        seam: [seam.borderLeftStyle, seam.borderLeftWidth, seam.borderLeftColor],
+        left: [cs('#thread-left').borderRightStyle, cs('#thread-left').borderRightWidth, cs('#thread-left').borderRightColor],
+        right: [cs('#thread-right').borderLeftStyle, cs('#thread-right').borderLeftWidth, cs('#thread-right').borderLeftColor],
+        both: [cs('#thread-both').borderTopStyle, cs('#thread-both').borderTopWidth],
+        bothSides: [cs('#thread-both').borderLeftStyle, cs('#thread-both').borderRightStyle],
+      };
+    });
+    expect(m.seam[0]).not.toBe('none');
+    expect(m.left, 'the left thread ends at the seam').toEqual(m.seam);
+    expect(m.right, 'the right thread starts at the seam').toEqual(m.seam);
+    expect(m.both[0], 'the full-width thread after a side thread keeps its top rule').not.toBe('none');
+    expect(parseFloat(m.both[1])).toBeGreaterThan(0);
+    expect(m.bothSides).toEqual(['none', 'none']);
+  });
+});
+
+test.describe('right to left', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
+    await settle(page);
+  });
+
+  test('the body opens at the start of the lines: the gutter and the short lines are in view', async ({ page }) => {
+    const m = await page.locator('#sticky').evaluate((diff) => {
+      diff.scrollIntoView({ block: 'start' });
+      const body = diff.querySelector('void-diff-body') as HTMLElement;
+      const b = body.getBoundingClientRect();
+      const short = diff.querySelector('void-diff-line[old="8"]')!;
+      const range = document.createRange();
+      range.selectNodeContents(short);
+      const text = range.getBoundingClientRect();
+      const cs = (el: Element) => getComputedStyle(el).direction;
+      return {
+        scrolls: body.scrollWidth > body.clientWidth + 1,
+        scrollLeft: body.scrollLeft,
+        body: { left: b.left, right: b.right },
+        line: short.getBoundingClientRect().left,
+        text: { left: text.left, right: text.right },
+        bodyDir: cs(body),
+        lineDir: cs(short),
+        titleDir: cs(diff.querySelector('void-diff-title')!),
+      };
+    });
+    expect(m.scrolls, 'a long line makes the body scroll').toBe(true);
+    expect(m.scrollLeft).toBe(0);
+    expect(m.line).toBeCloseTo(m.body.left, 0);
+    expect(m.text.left, 'a short line is in view').toBeGreaterThanOrEqual(m.body.left);
+    expect(m.text.right).toBeLessThanOrEqual(m.body.right);
+    expect(m).toMatchObject({ bodyDir: 'ltr', lineDir: 'ltr', titleDir: 'rtl' });
+  });
+
+  test('threads, expand bars and the empty notice read right to left; the code does not', async ({ page }) => {
+    const m = await page.evaluate(() => {
+      const cs = (sel: string) => getComputedStyle(document.querySelector(sel)!);
+      return {
+        thread: cs('#thread-left').direction,
+        threadAlign: cs('#thread-both').textAlign,
+        expand: cs('#expand-up').direction,
+        empty: cs('#empty void-diff-empty').direction,
+        emptyAlign: cs('#empty void-diff-empty').textAlign,
+        line: cs('#expand void-diff-line').direction,
+        cell: cs('#comment-split void-diff-cell').direction,
+      };
+    });
+    expect(m.thread).toBe('rtl');
+    expect(['start', 'right']).toContain(m.threadAlign);
+    expect(m.expand).toBe('rtl');
+    expect(m.empty).toBe('rtl');
+    expect(m.emptyAlign).toBe('center');
+    expect(m.line).toBe('ltr');
+    expect(m.cell).toBe('ltr');
+  });
+
+  test('a split diff keeps the old file on the left', async ({ page }) => {
+    const left = await box(page, '#comment-split void-diff-cell[side="left"]');
+    const right = await box(page, '#comment-split void-diff-cell[side="right"]');
+    expect(left.x).toBeLessThan(right.x);
+  });
 });
 
 test.describe('expand bars', () => {
