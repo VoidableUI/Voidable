@@ -36,6 +36,19 @@ export class VoidTabs extends VoidElement {
    * reflects) and fires `void-change`.
    */
   @property({ type: String, reflect: true }) value = '';
+  /**
+   * How the row of tabs is drawn. The same parts, roles and keys in every variant.
+   * - `folder` (default): the selected tab is an outlined tab, open at the bottom, with a cap along its top edge,
+   *   opening into the panel below; the other tabs sit on the baseline.
+   * - `strip`: the tabs sit in a recessed tray, with hairlines between them; the selected tab is cut out of the tray,
+   *   capped along its top edge.
+   * - `enclosed`: the tray and the open tab of `strip`, joined to a framed panel (the content gets a border and padding).
+   * - `underline`: a light fill and a bar under the selected tab, on one baseline.
+   * - `segmented`: drawn like `<void-segmented-control>`, still a tablist with tab panels. Use it to switch panels; use
+   *   the segmented control to pick a value.
+   * Server-rendered markup without the attribute is drawn as `folder` before the script loads.
+   */
+  @property({ type: String, reflect: true }) variant: 'folder' | 'strip' | 'enclosed' | 'underline' | 'segmented' = 'folder';
   /** Size step of the tabs: `sm`, `md` (default) or `lg`. */
   @property({ type: String, reflect: true }) size: 'sm' | 'md' | 'lg' = 'md';
   /**

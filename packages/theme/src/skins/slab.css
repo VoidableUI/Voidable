@@ -104,4 +104,11 @@
 
   /* Figures are a ruled grid. */
   --void-figures-rule: var(--_void-slab-heavy);
+
+  /* Tabs are ruled cells; the selected one is inverted. */
+  --void-tabs-trigger-surface-selected: var(--_void-slab-ink);
+  --void-tabs-trigger-ink-selected: var(--void-color-bg);
+  --void-tabs-trigger-border-width-selected: 0px;
+  --void-tabs-rule-between: var(--void-rule);
+  --void-tabs-surface: transparent;
 }

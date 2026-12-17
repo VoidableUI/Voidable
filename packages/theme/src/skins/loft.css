@@ -121,4 +121,12 @@
   --void-collapsible-rule-frame: var(--void-container-border-width) solid transparent;
   --void-collapsible-radius: var(--void-radius-lg);
   --void-collapsible-shadow: var(--_void-loft-shadow);
+
+  /* Tabs are lifted tiles on a soft tray, with no lines. */
+  --void-tabs-surface: var(--void-color-bg-hover);
+  --void-tabs-trigger-surface-selected: var(--void-color-surface);
+  --void-tabs-trigger-shadow-selected: var(--void-shadow-sm);
+  --void-tabs-trigger-border-width-selected: 0px;
+  --void-tabs-radius: var(--void-radius-lg);
+  --void-tabs-rule: 1px solid transparent;
 }
