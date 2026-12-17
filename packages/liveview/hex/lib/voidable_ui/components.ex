@@ -781,6 +781,7 @@ defmodule VoidableUI.Components do
   """
   attr :id, :string, default: nil
   attr :value, :string, default: nil
+  attr :variant, :string, default: nil, values: [nil, "folder", "strip", "enclosed", "underline", "segmented"]
   attr :size, :string, default: nil
   attr :activation, :string, default: nil
   attr :events, :any, default: nil, doc: @events_doc
@@ -792,6 +793,7 @@ defmodule VoidableUI.Components do
     <void-tabs
       id={@id || auto_id("void-tabs", @rest)}
       value={@value}
+      variant={@variant}
       size={@size}
       activation={@activation}
       phx-hook={void_hook(@events)}

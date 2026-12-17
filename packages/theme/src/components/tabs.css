@@ -1,13 +1,34 @@
 /* @tokens void-tabs
-   --void-tabs-height     Height of a tab. Applies at every size step; for a proportional change set the --void-control-* steps instead.
-   --void-tabs-padding    Inline padding of a tab. Applies at every size step; for a proportional change set the --void-control-* steps instead.
-   --void-tabs-font-size  Size of a tab's label. Applies at every size step; for a proportional change set the --void-control-* steps instead.
-   --void-tabs-rule       The line under the row of tabs. */
+   --void-tabs-height                         Height of a tab. Applies at every size step; for a proportional change set the --void-control-* steps instead.
+   --void-tabs-padding                        Inline padding of a tab. Applies at every size step; for a proportional change set the --void-control-* steps instead.
+   --void-tabs-font-size                      Size of a tab's label. Applies at every size step; for a proportional change set the --void-control-* steps instead.
+   --void-tabs-rule                           The baseline under the row of tabs, the outline of the open tab (folder, strip, enclosed) and the frame of the enclosed panel. A whole border; none removes it.
+   --void-tabs-rule-between                   Line between two adjacent tabs that are not selected (folder, strip, enclosed, underline). A whole border; none removes it. Strip and enclosed draw one by default.
+   --void-tabs-surface                        Fill of the tray behind the tabs (strip, enclosed, segmented).
+   --void-tabs-radius                         Corner radius: the top corners of a tab (folder, underline), the tray's outer ends (strip, enclosed), the segmented track and its tabs.
+   --void-tabs-trigger-surface-selected       Fill of the selected tab. Transparent in folder, strip and enclosed, so the tab opens into whatever is behind it.
+   --void-tabs-trigger-ink-selected           Label colour of the selected tab.
+   --void-tabs-trigger-border-selected        Colour of the selected tab's indicator: the cap (folder, strip, enclosed) or the bar (underline).
+   --void-tabs-trigger-border-width-selected  Weight of that indicator. 0px removes it; enclosed draws none unless it is set.
+   --void-tabs-trigger-shadow-selected        Lift of the selected tab. None by default. */
 
 void-tabs {
   --_void-tabs-height: var(--void-tabs-height, var(--void-control-height));
   --_void-tabs-padding: var(--void-tabs-padding, var(--void-control-padding));
   --_void-tabs-font-size: var(--void-tabs-font-size, var(--void-control-text));
+  --_void-tabs-rule: var(--void-tabs-rule, var(--void-rule-head));
+  --_void-tabs-between: var(--void-tabs-rule-between, none);
+  --_void-tabs-radius: var(--void-tabs-radius, var(--void-control-radius));
+  --_void-tabs-tray: var(--void-tabs-surface, var(--void-color-bg-secondary));
+  --_void-tabs-ink-selected: var(--void-tabs-trigger-ink-selected, var(--void-item-ink-selected));
+  --_void-tabs-fill-selected: var(--void-tabs-trigger-surface-selected, transparent);
+  --_void-tabs-indicator: var(--void-tabs-trigger-border-selected, var(--void-item-border-selected));
+  --_void-tabs-indicator-width: var(--void-tabs-trigger-border-width-selected, var(--void-item-border-width-selected));
+  /* A shadow list, so the default is a zero shadow rather than none: the
+     folder cap is composed with it. */
+  --_void-tabs-shadow-selected: var(--void-tabs-trigger-shadow-selected, 0 0 transparent);
+  /* The baseline's run before the first tab. */
+  --_void-tabs-lead: 0px;
 
   display: flex;
   flex-direction: column;
@@ -30,11 +51,21 @@ void-tabs {
 
 /* A row with more tabs than fit scrolls sideways inside itself; it used to
    push the page wider than the screen. Tabs keep their width and their
-   label on one line, and snap to the start of the row. */
+   label on one line, and snap to the start of the row.
+
+   The row is a scroll container, so nothing may reach outside it (a
+   negative margin, a tab painted over the row's own border: both are cut
+   off). The row therefore draws no line of its own: the baseline is each
+   tab's own bottom border plus two spacers, ::before (the run before the
+   first tab) and ::after (the rest of the row, nothing when the row
+   overflows). The selected tab keeps the width of that border but makes it
+   transparent: the seam under it is a hole in the line, not a tab painted
+   over a line, so it opens into whatever is behind it (the page, a card, a
+   dialog) with no surface-specific rule, and stays right while the row
+   scrolls. */
 void-tabs-list {
   display: flex;
-  border-bottom: var(--void-tabs-rule, var(--void-rule-head));
-  gap: var(--void-space-2);
+  gap: 0;
   order: -1;
   min-width: 0;
   overflow-x: auto;
@@ -44,6 +75,16 @@ void-tabs-list {
   -webkit-mask-image: linear-gradient(to right, transparent, black var(--_void-tabs-fade-start), black calc(100% - var(--_void-tabs-fade-end)), transparent);
   mask-image: linear-gradient(to right, transparent, black var(--_void-tabs-fade-start), black calc(100% - var(--_void-tabs-fade-end)), transparent);
 }
+
+void-tabs-list::before,
+void-tabs-list::after {
+  content: "";
+  flex: none;
+  border-bottom: var(--_void-tabs-rule);
+}
+
+void-tabs-list::before { inline-size: var(--_void-tabs-lead); }
+void-tabs-list::after { flex: 1 0 0; }
 
 /* The fade follows the scroll direction, which runs from the right in RTL. */
 void-tabs-list:dir(rtl) {
@@ -73,13 +114,15 @@ void-tabs-list::-webkit-scrollbar {
 
 /* A tab: the trigger part itself is the control (role="tab", a tab stop). */
 void-tabs-trigger {
+  position: relative;
   display: inline-flex;
   align-items: center;
+  gap: var(--void-space-2);
   flex: none;
   box-sizing: border-box;
   background: none;
   border: none;
-  border-bottom: 2px solid transparent;
+  border-bottom: var(--_void-tabs-rule);
   border-radius: 0;
   white-space: nowrap;
   scroll-snap-align: start;
@@ -90,17 +133,33 @@ void-tabs-trigger {
   color: var(--void-color-text-secondary);
   cursor: pointer;
   transition: color var(--void-duration-fast) var(--void-ease-in-out),
-              background var(--void-duration-fast) var(--void-ease-in-out),
-              border-bottom-color var(--void-duration-fast) var(--void-ease-in-out);
-  /* The marker of the selected tab sits on the row's rule, not over it: the
-     row is a scroll container, and anything that reached outside it (a
-     negative margin, an outline outside the tab) would be cut off. */
+              background-color var(--void-duration-fast) var(--void-ease-in-out);
+  /* The focus ring is drawn inside the tab: anything outside it would be
+     cut off by the row. */
   outline: none;
   user-select: none;
 }
 
+void-tabs-trigger svg {
+  inline-size: 1em;
+  block-size: 1em;
+  flex: none;
+}
+
+/* The line between two tabs that are not selected. Drawn by a pseudo-element
+   rather than a border, so a tab keeps its width when the selection moves. */
+void-tabs-trigger:not([active]) + void-tabs-trigger:not([active])::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-inline-start: var(--_void-tabs-between);
+  pointer-events: none;
+}
+
 void-tabs-trigger:hover {
   color: var(--void-color-text);
+  background-color: var(--void-color-bg-hover);
 }
 
 void-tabs-trigger:focus-visible {
@@ -108,8 +167,11 @@ void-tabs-trigger:focus-visible {
   outline-offset: calc(-1 * var(--void-focus-ring-width));
 }
 
+/* Disabled is ink, never opacity: opacity would fade the tab's stretch of
+   the baseline or the tray and break the line. */
 void-tabs-trigger[disabled] {
-  opacity: 0.5;
+  opacity: 1;
+  color: var(--void-color-text-disabled);
   cursor: default;
   pointer-events: none;
 }
@@ -117,8 +179,30 @@ void-tabs-trigger[disabled] {
 /* [active] is written by <void-tabs>, and may be rendered by the server so the
    selected tab shows before the script loads. */
 void-tabs-trigger[active] {
-  color: var(--void-color-text);
-  border-bottom-color: var(--void-color-accent);
+  color: var(--_void-tabs-ink-selected);
+  background-color: var(--_void-tabs-fill-selected);
+  box-shadow: var(--_void-tabs-shadow-selected);
+  border-bottom-color: transparent;
+}
+
+/* The outline of the open tab (folder, strip, enclosed): drawn by a
+   pseudo-element over the tab, so no tab changes width when the selection
+   moves, and down to the foot of the tab, where it meets the baseline of
+   its neighbours (the open tab has no bottom border at all). */
+void-tabs:not([variant="underline"], [variant="segmented"]) void-tabs-trigger[active] {
+  border-bottom-width: 0;
+}
+
+void-tabs:not([variant="underline"], [variant="segmented"]) void-tabs-trigger[active]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: var(--_void-tabs-rule);
+  border-bottom: none;
+  border-radius: inherit;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  pointer-events: none;
 }
 
 void-tabs-content {
@@ -133,13 +217,176 @@ void-tabs-content[active] {
 void-tabs[size="sm"] { --_void-tabs-height: var(--void-tabs-height, var(--void-control-height-sm)); --_void-tabs-padding: var(--void-tabs-padding, var(--void-control-padding-sm)); --_void-tabs-font-size: var(--void-tabs-font-size, var(--void-control-text-sm)); }
 void-tabs[size="lg"] { --_void-tabs-height: var(--void-tabs-height, var(--void-control-height-lg)); --_void-tabs-padding: var(--void-tabs-padding, var(--void-control-padding-lg)); --_void-tabs-font-size: var(--void-tabs-font-size, var(--void-control-text-lg)); }
 
+/* ── folder (the default): the selected tab is outlined, capped along its
+   top, and open at the bottom into the panel. Server markup without the
+   attribute is drawn the same way before the script loads. ── */
+void-tabs:not([variant="strip"], [variant="enclosed"], [variant="underline"], [variant="segmented"]) {
+  --_void-tabs-lead: var(--void-space-2);
+}
+
+void-tabs:not([variant="strip"], [variant="enclosed"], [variant="underline"], [variant="segmented"]) void-tabs-trigger {
+  border-radius: var(--_void-tabs-radius) var(--_void-tabs-radius) 0 0;
+}
+
+void-tabs:not([variant="strip"], [variant="enclosed"], [variant="underline"], [variant="segmented"]) void-tabs-trigger[active]::before {
+  box-shadow: inset 0 var(--_void-tabs-indicator-width) 0 var(--_void-tabs-indicator);
+}
+
+/* ── strip: the tabs sit in a recessed tray; the selected tab is a window
+   cut out of it, square-topped, with a flush cap. The cap is a real border,
+   reserved transparent on every tab so heights never differ, and so it
+   stays in forced colours. ── */
+void-tabs[variant="strip"] {
+  --_void-tabs-lead: var(--void-space-2);
+  --_void-tabs-between: var(--void-tabs-rule-between, var(--void-rule-between));
+}
+
+void-tabs[variant="strip"] > void-tabs-list::before,
+void-tabs[variant="strip"] > void-tabs-list::after,
+void-tabs[variant="strip"] void-tabs-trigger:not([active]) {
+  background-color: var(--_void-tabs-tray);
+}
+
+void-tabs[variant="strip"] > void-tabs-list::before { border-start-start-radius: var(--_void-tabs-radius); }
+void-tabs[variant="strip"] > void-tabs-list::after { border-start-end-radius: var(--_void-tabs-radius); }
+
+void-tabs[variant="strip"] void-tabs-trigger {
+  border-top: var(--_void-tabs-indicator-width) solid transparent;
+}
+
+void-tabs[variant="strip"] void-tabs-trigger:not([active]):hover {
+  background-color: var(--void-color-bg-hover);
+}
+
+void-tabs[variant="strip"] void-tabs-trigger[active] {
+  border-top-color: var(--_void-tabs-indicator);
+}
+
+/* The outline begins under the cap, which spans the whole tab. */
+void-tabs[variant="strip"] void-tabs-trigger[active]::before {
+  border-top: none;
+}
+
+/* ── enclosed: the tray of strip and an outlined open tab, joined to a
+   framed panel. ── */
+void-tabs[variant="enclosed"] {
+  --_void-tabs-between: var(--void-tabs-rule-between, var(--void-rule-between));
+  --_void-tabs-indicator-width: var(--void-tabs-trigger-border-width-selected, 0px);
+}
+
+void-tabs[variant="enclosed"] > void-tabs-list {
+  border: var(--_void-tabs-rule);
+  border-bottom: none;
+  border-start-start-radius: var(--_void-tabs-radius);
+  border-start-end-radius: var(--_void-tabs-radius);
+}
+
+void-tabs[variant="enclosed"] > void-tabs-list::before { display: none; }
+
+void-tabs[variant="enclosed"] > void-tabs-list::after,
+void-tabs[variant="enclosed"] void-tabs-trigger:not([active]) {
+  background-color: var(--_void-tabs-tray);
+}
+
+void-tabs[variant="enclosed"] void-tabs-trigger:not([active]):hover {
+  background-color: var(--void-color-bg-hover);
+}
+
+/* The frame is the top of the open tab, and its line at the start of the row. */
+void-tabs[variant="enclosed"] void-tabs-trigger[active]::before {
+  border-top: none;
+  box-shadow: inset 0 var(--_void-tabs-indicator-width) 0 var(--_void-tabs-indicator);
+}
+
+void-tabs[variant="enclosed"] void-tabs-trigger[active]:first-child::before {
+  border-inline-start: none;
+}
+
+void-tabs[variant="enclosed"] > void-tabs-content {
+  border: var(--_void-tabs-rule);
+  border-top: none;
+  border-end-start-radius: var(--_void-tabs-radius);
+  border-end-end-radius: var(--_void-tabs-radius);
+  padding: var(--void-container-padding);
+}
+
+/* ── underline: one baseline; a light fill and a flush bar under the
+   selected tab. ── */
+void-tabs[variant="underline"] {
+  --_void-tabs-fill-selected: var(--void-tabs-trigger-surface-selected, var(--void-item-surface-selected));
+}
+
+void-tabs[variant="underline"] void-tabs-trigger {
+  border-radius: var(--_void-tabs-radius) var(--_void-tabs-radius) 0 0;
+}
+
+void-tabs[variant="underline"] void-tabs-trigger[active] {
+  border-bottom: var(--_void-tabs-indicator-width) solid var(--_void-tabs-indicator);
+}
+
+/* ── segmented: drawn like <void-segmented-control>, with the semantics of
+   tabs (a tablist and its panels, a row that scrolls). Hover changes only
+   the ink: the hover and selected fills are one step apart and would read
+   alike. ── */
+void-tabs[variant="segmented"] {
+  --_void-tabs-tray: var(--void-tabs-surface, var(--void-color-surface));
+  --_void-tabs-fill-selected: var(--void-tabs-trigger-surface-selected, var(--void-color-bg-active));
+  --_void-tabs-between: none;
+}
+
+void-tabs[variant="segmented"] > void-tabs-list {
+  align-self: flex-start;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+  padding: 2px;
+  gap: 2px;
+  background-color: var(--_void-tabs-tray);
+  border: var(--void-control-border-width) solid var(--void-control-border);
+  border-radius: var(--_void-tabs-radius);
+}
+
+void-tabs[variant="segmented"] > void-tabs-list::before,
+void-tabs[variant="segmented"] > void-tabs-list::after {
+  display: none;
+}
+
+void-tabs[variant="segmented"] void-tabs-trigger {
+  border: none;
+  border-radius: max(0px, calc(var(--_void-tabs-radius) - 2px));
+  min-height: calc(var(--_void-tabs-height) - 6px);
+}
+
+void-tabs[variant="segmented"] void-tabs-trigger:not([active]):hover {
+  background-color: transparent;
+}
+
+/* Forced colours drop box-shadows, which draw the folder and enclosed cap:
+   there the open tab's outline takes a top border in the system highlight. */
+@media (forced-colors: active) {
+  void-tabs:not([variant="strip"], [variant="underline"], [variant="segmented"]) void-tabs-trigger[active]::before {
+    border-top: 2px solid Highlight;
+  }
+
+  void-tabs[variant="segmented"] void-tabs-trigger[active] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  /* The open tab's outline runs where the focus ring would: draw the ring
+     inside it, so focus still shows on the selected tab. */
+  void-tabs-trigger[active]:focus-visible {
+    outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+    outline-offset: calc(-2 * var(--void-focus-ring-width));
+  }
+}
+
 /* Touch targets: the row of tabs scrolls, so it clips anything that reaches
    outside it and a tab cannot grow a pseudo-element past it. Under a coarse
    pointer the row instead takes the missing height as padding above the tabs
    (the tabs sit on the rule) and gives it back as a negative margin, so
    nothing moves; the tab's ::after fills that padding. A tab is as wide as its
-   label, with eight pixels between tabs, and is not extended along the row.
-   At the large size a tab is already 44px tall. */
+   label and is not extended along the row. At the large size a tab is
+   already 44px tall. */
 @media (any-pointer: coarse) {
   void-tabs-list {
     --_void-tabs-extra: max(0px, calc(var(--void-hit-target) - var(--_void-tabs-height)));
@@ -147,10 +394,26 @@ void-tabs[size="lg"] { --_void-tabs-height: var(--void-tabs-height, var(--void-c
     margin-block-start: calc(-1 * var(--_void-tabs-extra));
   }
 
-  void-tabs-trigger { position: relative; }
   void-tabs-trigger::after {
     content: ""; position: absolute;
     inset-block: calc(-1 * var(--_void-tabs-extra)) 0;
     inset-inline: 0;
+  }
+
+  /* The enclosed frame begins above that padding: the tray fills it. */
+  void-tabs[variant="enclosed"] > void-tabs-list {
+    background: linear-gradient(var(--_void-tabs-tray), var(--_void-tabs-tray)) top / 100% var(--_void-tabs-extra) no-repeat;
+  }
+
+  /* The segmented track is one drawn box, so the padding would draw too:
+     there the tabs themselves are 44px tall. */
+  void-tabs[variant="segmented"] > void-tabs-list {
+    --_void-tabs-extra: 0px;
+    padding: 2px;
+    margin-block-start: 0;
+  }
+
+  void-tabs[variant="segmented"] void-tabs-trigger {
+    min-height: max(calc(var(--_void-tabs-height) - 6px), var(--void-hit-target));
   }
 }

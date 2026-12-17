@@ -706,6 +706,24 @@ defmodule VoidableUI.Components.InteractiveUITest do
       assert html =~ ~s(size="sm")
     end
 
+    test "renders variant when provided and omits it otherwise" do
+      assigns = %{}
+
+      html =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.tabs variant="strip">Tabs</VoidableUI.Components.tabs>
+        """)
+
+      assert html =~ ~s(variant="strip")
+
+      plain =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.tabs>Tabs</VoidableUI.Components.tabs>
+        """)
+
+      refute plain =~ "variant="
+    end
+
     test "omits nil-default attributes when not set" do
       assigns = %{}
 

@@ -609,6 +609,8 @@ export const Dialog = wrapWc<VoidDialog, {
 
 export const Tabs = wrapWc<VoidTabs, {
   value?: string;
+  /** How the row is drawn: `folder` (default), `strip`, `enclosed`, `underline` or `segmented`. */
+  variant?: 'folder' | 'strip' | 'enclosed' | 'underline' | 'segmented';
   size?: 'sm' | 'md' | 'lg';
   /** `manual` (default): Enter or Space select the focused tab; `auto`: arrow keys select it. */
   activation?: 'manual' | 'auto';
