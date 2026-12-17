@@ -432,6 +432,58 @@ export const Rows: Story = {
     `),
 };
 
+// Rows in a narrow column: a long caption wraps inside the text column and
+// leaves the control beside it; in the narrower column the control moves under
+// the text. --void-rows-label-width sets where that happens.
+export const RowsThatWrap: Story = {
+  render: () =>
+    inPage(html`
+      <void-stack>
+        <div style="max-inline-size: 420px">
+          <void-rows>
+            <void-row>
+              <void-row-text>
+                <span>Density</span>
+                <span data-void-type="caption">Rows.</span>
+              </void-row-text>
+              <void-segmented-control value="normal" aria-label="Density">
+                <void-segmented-control-item value="compact">Compact</void-segmented-control-item>
+                <void-segmented-control-item value="normal">Normal</void-segmented-control-item>
+                <void-segmented-control-item value="roomy">Roomy</void-segmented-control-item>
+              </void-segmented-control>
+            </void-row>
+            <void-row>
+              <void-row-text>
+                <span>Spacing</span>
+                <span data-void-type="caption">How much room each row of a table takes, from tight rows that show the most at once to roomy rows that are easier to read.</span>
+              </void-row-text>
+              <void-segmented-control value="normal" aria-label="Spacing">
+                <void-segmented-control-item value="compact">Compact</void-segmented-control-item>
+                <void-segmented-control-item value="normal">Normal</void-segmented-control-item>
+                <void-segmented-control-item value="roomy">Roomy</void-segmented-control-item>
+              </void-segmented-control>
+            </void-row>
+          </void-rows>
+        </div>
+        <div style="max-inline-size: 260px">
+          <void-rows>
+            <void-row>
+              <void-row-text>
+                <span>Density</span>
+                <span data-void-type="caption">Rows.</span>
+              </void-row-text>
+              <void-segmented-control value="normal" aria-label="Density, narrow">
+                <void-segmented-control-item value="compact">Compact</void-segmented-control-item>
+                <void-segmented-control-item value="normal">Normal</void-segmented-control-item>
+                <void-segmented-control-item value="roomy">Roomy</void-segmented-control-item>
+              </void-segmented-control>
+            </void-row>
+          </void-rows>
+        </div>
+      </void-stack>
+    `),
+};
+
 // A tone on a row: its text and the code text in it are one status colour.
 export const RowsWithTone: Story = {
   render: () =>
