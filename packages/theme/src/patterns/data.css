@@ -30,7 +30,8 @@
    --void-rows-rule-edge  The lines above the first row and below the last.
    --void-rows-padding    Block padding of a row.
    --void-rows-surface-hover   Fill of a row that is a link or a button while the pointer is over it.
-   --void-rows-surface-active  Fill of that row while it is pressed. */
+   --void-rows-surface-active  Fill of that row while it is pressed.
+   --void-rows-label-width  Setting: minimum width of the text column before a row wraps its control onto a second line. Default 10rem. */
 
 void-figure {
   display: flex;
@@ -322,7 +323,11 @@ void-description-list[layout="grid"] dd {
        </void-row>
      </void-rows>
    For settings, event lists and anything that is one thing per line
-   but is not tabular. */
+   but is not tabular.
+   The text column starts from a width that does not depend on its text
+   (--void-rows-label-width), so a longer caption wraps inside the column
+   and never moves the control; a row narrower than that width plus the
+   control puts the control on a second line, whatever the text says. */
 void-rows {
   display: flex;
   flex-direction: column;
@@ -333,8 +338,9 @@ void-rows {
 void-row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: var(--void-gap-inside);
+  gap: var(--void-gap-tight) var(--void-gap-inside);
   padding-block: var(--void-rows-padding, var(--void-gap-inside));
   border-bottom: var(--void-rows-rule, var(--void-rule-between));
   min-width: 0;
@@ -371,8 +377,15 @@ void-row-text {
   max-width: var(--void-measure);
 }
 
+void-row > void-row-text {
+  flex: 1 1 var(--void-rows-label-width, 10rem);
+}
+
+/* A control keeps its own width, but never more than the row: a segmented
+   control or a long value then wraps inside itself instead of overflowing. */
 void-row > :not(void-row-text) {
   flex: none;
+  max-width: 100%;
 }
 
 /* A row that is a link or a button: one real <a href> or <button> in the

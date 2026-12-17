@@ -1,0 +1,53 @@
+<!-- void-row wrapping: the text column has a basis that does not depend on its
+     text, so a longer caption wraps inside the column and never moves the
+     control onto a second line; below the threshold the control wraps,
+     whatever the text. Specs: row-wrap.spec.ts. -->
+<main style="padding: 1rem; display: grid; gap: 2rem; justify-items: start">
+  <div id="box" style="width: 420px">
+    <void-rows>
+      <void-row id="row">
+        <void-row-text id="text">
+          <span>Density</span>
+          <span data-void-type="caption" id="caption">Rows.</span>
+        </void-row-text>
+        <void-segmented-control id="control" value="a" aria-label="Density">
+          <void-segmented-control-item value="a">Compact</void-segmented-control-item>
+          <void-segmented-control-item value="b">Normal</void-segmented-control-item>
+          <void-segmented-control-item value="c">Roomy</void-segmented-control-item>
+        </void-segmented-control>
+      </void-row>
+      <!-- An application that asked for wrapping itself, as it had to before. -->
+      <void-row id="row-wrap" style="flex-wrap: wrap">
+        <void-row-text id="text-wrap">
+          <span>Density</span>
+          <span data-void-type="caption" id="caption-wrap">Rows.</span>
+        </void-row-text>
+        <void-segmented-control id="control-wrap" value="a" aria-label="Density again">
+          <void-segmented-control-item value="a">Compact</void-segmented-control-item>
+          <void-segmented-control-item value="b">Normal</void-segmented-control-item>
+          <void-segmented-control-item value="c">Roomy</void-segmented-control-item>
+        </void-segmented-control>
+      </void-row>
+    </void-rows>
+  </div>
+  <div id="tiny" style="width: 160px">
+    <void-rows>
+      <void-row id="row-tiny">
+        <void-row-text><span>Range</span></void-row-text>
+        <void-segmented-control id="control-tiny" value="a" aria-label="Range">
+          <void-segmented-control-item value="a">Last twenty-four hours</void-segmented-control-item>
+          <void-segmented-control-item value="b">Previous seven days</void-segmented-control-item>
+        </void-segmented-control>
+      </void-row>
+    </void-rows>
+  </div>
+  <void-table id="table" aria-label="Stations">
+    <table>
+      <thead><tr><th>Name</th><th>Status</th></tr></thead>
+      <tbody><tr>
+        <td><void-row-text id="cell-text"><span>Ground station</span><span data-void-type="caption">Tromsø</span></void-row-text></td>
+        <td>Up</td>
+      </tr></tbody>
+    </table>
+  </void-table>
+</main>

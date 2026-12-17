@@ -180,6 +180,10 @@ export const settingsJsx = `
 
 `void-row-text` also works in a table cell, for a name with a line of detail under it.
 
+### Narrow rows
+
+A row wraps. The text column starts 10rem wide whatever it says, and takes the room the control leaves: a longer caption wraps inside the column and never pushes the control onto a second line. When the row is narrower than that width plus the control (a phone, a narrow dialog), the control moves under the text, a tight gap below it, however short the text is. Set `--void-rows-label-width` on the row, the list or an ancestor to move that point: a larger value wraps sooner. A control is never wider than its row, so a segmented control with long labels wraps its own segments instead of overflowing.
+
 ### A state word and a control
 
 The end of a row can hold more than one thing: put them in `<void-actions>`. A `<void-state>` beside a small button says what the thing is doing and offers the one action on it; they sit a tight gap apart on the row's centre line. When the last button is a `ghost` one, its label ends on the row's edge, in line with the values and switches of the other rows.
@@ -305,6 +309,8 @@ export const tonedJsx = `
 A skin, or your own CSS, restyles this pattern through its tokens. The theme never declares them, so one declaration wins on the element, an ancestor or `:root`. See [Theming](/getting-started/theming/#component-tokens).
 
 <Tokens component="description-list" />
+
+<Tokens component="rows" />
 
 ## Why this form
 
