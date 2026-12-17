@@ -376,6 +376,20 @@
         </void-accordion>
         <void-collapsible><void-collapsible-trigger>Collapsible, closed</void-collapsible-trigger><void-collapsible-content>Hidden content.</void-collapsible-content></void-collapsible>
         <void-collapsible open><void-collapsible-trigger>Collapsible, open</void-collapsible-trigger><void-collapsible-content>Content of an open collapsible, framed with its trigger.</void-collapsible-content></void-collapsible>
+        <void-tree aria-label="Files" value="src/tree.ts" style="max-inline-size: 22rem;">
+          <void-tree-item value="src" open>
+            <void-tree-item-label>src</void-tree-item-label>
+            <void-tree-item-meta>3</void-tree-item-meta>
+            <void-tree-group>
+              <void-tree-item value="src/button.ts"><void-tree-item-label>button.ts</void-tree-item-label><void-tree-item-meta>+4 −1</void-tree-item-meta></void-tree-item>
+              <void-tree-item value="src/tree.ts"><void-tree-item-label>tree.ts</void-tree-item-label><void-tree-item-meta><void-badge color="success">new</void-badge></void-tree-item-meta></void-tree-item>
+              <void-tree-item value="src/a-long-name"><void-tree-item-label>a-file-name-long-enough-to-be-cut-off-at-the-end.ts</void-tree-item-label><void-tree-item-meta>+120</void-tree-item-meta></void-tree-item>
+            </void-tree-group>
+          </void-tree-item>
+          <void-tree-item value="docs"><void-tree-item-label>docs</void-tree-item-label><void-tree-group><void-tree-item value="docs/a.md"><void-tree-item-label>a.md</void-tree-item-label></void-tree-item></void-tree-group></void-tree-item>
+          <void-tree-item value="vendor" disabled><void-tree-item-label>vendor</void-tree-item-label></void-tree-item>
+          <void-tree-item value="package.json"><void-tree-item-label>package.json</void-tree-item-label></void-tree-item>
+        </void-tree>
         <void-list dividers>
           <void-list-item>Item one</void-list-item>
           <void-list-item>Item two</void-list-item>

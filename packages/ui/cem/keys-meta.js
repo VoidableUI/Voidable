@@ -380,4 +380,19 @@ export const keysMeta = {
     },
     essential: ['decrement', 'increment', 'first', 'last', 'activate'],
   },
+  'void-tree': {
+    intro: 'Pattern: [tree view](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/). One `<void-tree-item>` is the tab stop (roving tabindex): the last focused, else the selected, else the first visible item. The keys act on the focused item; disabled items and items inside closed branches are skipped.',
+    actions: {
+      next: 'Moves focus to the next visible item.',
+      previous: 'Moves focus to the previous visible item.',
+      expand: 'On a closed branch, opens it; on an open branch, moves focus to its first child. Does nothing on a leaf. Mirrors in right-to-left text.',
+      collapse: 'On an open branch, closes it; otherwise moves focus to the parent item. Mirrors in right-to-left text.',
+      first: 'Moves focus to the first visible item.',
+      last: 'Moves focus to the last visible item.',
+      activate: 'Selects the focused item (`void-select`, and `void-change` when the value changed). With `selection="none"`, opens or closes a branch.',
+      typeahead: 'Moves focus to the next visible item whose label starts with the typed characters.',
+    },
+    essential: ['next', 'previous', 'expand', 'collapse', 'activate'],
+    browser: [['Tab, Shift + Tab', 'Move focus into and out of the tree (one tab stop).']],
+  },
 };

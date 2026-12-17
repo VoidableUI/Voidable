@@ -211,6 +211,18 @@
     forced-color-adjust: none;
   }
 
+  /* The tree's chevron is a masked background, which forced colours repaint
+     to Canvas; the selected row's fill is dropped, so its leading bar marks it. */
+  void-tree-item:is([expandable], :has(> void-tree-group))::before {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  void-tree-item[selected]::after {
+    border-inline-start: var(--void-space-1) solid Highlight;
+    forced-color-adjust: none;
+  }
+
   void-splitter-separator:hover,
   void-splitter-separator[dragging],
   void-splitter-separator:focus-visible {

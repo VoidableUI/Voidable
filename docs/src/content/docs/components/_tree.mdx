@@ -1,0 +1,92 @@
+---
+title: Tree
+description: Hierarchical tree view for file trees, directory explorers and nested outlines, with the WAI-ARIA keyboard model. Live examples.
+---
+
+import Example from '../../../components/Example.astro';
+
+`<void-tree>` is a WAI-ARIA [tree view](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/). Each `<void-tree-item>` holds a `<void-tree-item-label>` (the text, with an optional leading icon), an optional `<void-tree-item-meta>` at the inline end (a badge, a count, `+12 −3`), and, for a branch, a `<void-tree-group>` of nested items. Everything stays where you wrote it: the tree adds the roles (`tree`, `treeitem`, `group`), `aria-expanded`, `aria-selected` and one tab stop. Give the tree an `aria-label`.
+
+## Selecting a file
+
+With `selection="single"` (the default) a click, Enter or Space selects an item: its `value` becomes the tree's, it gets `selected`, and the tree fires `void-select` and `void-change` with `{ value, item }`. A click on a branch's chevron opens or closes it and leaves the selection alone. Set the initial selection with `value` on the tree (or `selected` on an item).
+
+export const files = `
+<void-tree aria-label="Files" value="src/components/tree.ts" style="max-inline-size: 20rem;">
+  <void-tree-item value="src" open>
+    <void-tree-item-label>src</void-tree-item-label>
+    <void-tree-group>
+      <void-tree-item value="src/components" open>
+        <void-tree-item-label>components</void-tree-item-label>
+        <void-tree-item-meta>3</void-tree-item-meta>
+        <void-tree-group>
+          <void-tree-item value="src/components/button.ts"><void-tree-item-label>button.ts</void-tree-item-label></void-tree-item>
+          <void-tree-item value="src/components/splitter.ts"><void-tree-item-label>splitter.ts</void-tree-item-label></void-tree-item>
+          <void-tree-item value="src/components/tree.ts"><void-tree-item-label>tree.ts</void-tree-item-label><void-tree-item-meta><void-badge color="success">new</void-badge></void-tree-item-meta></void-tree-item>
+        </void-tree-group>
+      </void-tree-item>
+      <void-tree-item value="src/index.ts"><void-tree-item-label>index.ts</void-tree-item-label></void-tree-item>
+    </void-tree-group>
+  </void-tree-item>
+  <void-tree-item value="docs">
+    <void-tree-item-label>docs</void-tree-item-label>
+    <void-tree-group>
+      <void-tree-item value="docs/guide.md"><void-tree-item-label>guide.md</void-tree-item-label></void-tree-item>
+    </void-tree-group>
+  </void-tree-item>
+  <void-tree-item value="package.json"><void-tree-item-label>package.json</void-tree-item-label></void-tree-item>
+</void-tree>`;
+
+export const filesJsx = `
+import { Tree, TreeItem, TreeItemLabel, TreeGroup } from '@voidable/ui-react';
+
+<Tree aria-label="Files" value={path} onVoidChange={(e) => setPath(e.detail.value)}>
+  <TreeItem value="src" open>
+    <TreeItemLabel>src</TreeItemLabel>
+    <TreeGroup>
+      <TreeItem value="src/index.ts"><TreeItemLabel>index.ts</TreeItemLabel></TreeItem>
+    </TreeGroup>
+  </TreeItem>
+</Tree>`;
+
+<Example html={files} jsx={filesJsx} />
+
+## Changed files with statistics
+
+`<void-tree-item-meta>` stays visible at the inline end; a long label is cut off with an ellipsis instead. With `selection="none"` nothing is selected and Enter, Space and a click open and close branches, which suits a tree of links or a plain outline.
+
+export const changes = `
+<void-tree aria-label="Changed files" selection="none" style="max-inline-size: 18rem;">
+  <void-tree-item value="packages" open>
+    <void-tree-item-label>packages/theme/src/components</void-tree-item-label>
+    <void-tree-item-meta>+128 −4</void-tree-item-meta>
+    <void-tree-group>
+      <void-tree-item value="tree.css"><void-tree-item-label>tree.css</void-tree-item-label><void-tree-item-meta>+120</void-tree-item-meta></void-tree-item>
+      <void-tree-item value="forced-colors.css"><void-tree-item-label>forced-colors.css</void-tree-item-label><void-tree-item-meta>+8 −4</void-tree-item-meta></void-tree-item>
+    </void-tree-group>
+  </void-tree-item>
+</void-tree>`;
+
+<Example html={changes} />
+
+## Loading children on demand
+
+Mark a branch whose children are not in the page yet `expandable`: it gets a chevron and `aria-expanded="false"`. Listen for `void-open` on the item (it does not bubble; listen on the tree in the capture phase to handle every item) and add a `<void-tree-group>` with the children; the tree wires them as they arrive.
+
+```js
+tree.addEventListener('void-open', async (e) => {
+  const { item, value } = e.detail;
+  if (!item.expandable || item.querySelector('void-tree-group')) return;
+  const group = document.createElement('void-tree-group');
+  group.innerHTML = await fetchChildren(value); // <void-tree-item> markup
+  item.append(group);
+}, { capture: true });
+```
+
+## Find in page
+
+A closed branch's group is hidden by the theme from the item's `open` attribute, before the script loads as well. Where the browser supports `hidden="until-found"` (Chrome, Edge, Firefox) the group also carries it, so find-in-page, a text fragment or an in-page link to something inside opens every closed branch above the match (`void-open` with `reason: 'find'`).
+
+## Styling
+
+Rows are `--void-control-height-sm` tall and grow to `--void-hit-target` under a coarse pointer. Override `--void-tree-item-height`, `--void-tree-indent` or `--void-tree-rule` (`none` removes the guide line) on the tree or an ancestor; the selected row uses the item role tokens (`--void-item-*-selected`), with `--void-tree-item-surface-selected` and `--void-tree-item-ink-selected` to override them for the tree alone.

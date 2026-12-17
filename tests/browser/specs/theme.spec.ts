@@ -147,9 +147,13 @@ test('every keyboard stop on the kitchen page shows a focus indicator of 3:1', a
       return el;
     });
     const focusedShot = await shotTarget.screenshot();
-    // 2. Blur, and let a popup that opened on focus close again.
+    // 2. Blur, and let a popup that opened on focus close again. Only a popup closes on blur:
+    // an open disclosure or tree item stays expanded.
     await page.evaluate(() => (window as any).__focusProbe.a.blur());
-    await page.waitForFunction(() => (window as any).__focusProbe.a.closest('[aria-expanded]')?.getAttribute('aria-expanded') !== 'true');
+    await page.waitForFunction(() => {
+      const owner = (window as any).__focusProbe.a.closest('[aria-expanded]');
+      return !owner?.matches('[aria-haspopup], [role="combobox"]') || owner.getAttribute('aria-expanded') !== 'true';
+    });
     await settle(page);
     const blurredShot = await shotTarget.screenshot();
     // 3. Find what changed, and its contrast.

@@ -70,6 +70,8 @@ export { VoidEmojiPicker } from './components/emoji-picker.js';
 export type { EmojiCategory, EmojiEntry } from './emoji-data.js';
 export { VoidSegmentedControl, VoidSegmentedControlItem } from './components/segmented-control.js';
 export { VoidSplitter } from './components/splitter.js';
+export { VoidTree, VoidTreeItem } from './components/tree.js';
+export type { TreeSelectDetail, TreeToggleDetail, TreeToggleReason } from './components/tree.js';
 export { VoidStat } from './components/stat.js';
 
 export { VoidCalendar, VoidDatePicker } from './components/calendar.js';

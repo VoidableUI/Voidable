@@ -68,6 +68,8 @@ export const allowedParents = {
   // An item also sits inside a group (its parent part is the content, anywhere above it).
   'void-menu-item': ['void-menu-group'],
   'void-list-item': ['void-list'],
+  // Nested items sit in the <void-tree-group> of their parent item, still inside the tree.
+  'void-tree-item': ['void-tree', 'void-tree-group'],
 };
 
 /**
@@ -78,6 +80,7 @@ export const allowedParents = {
  */
 export const requiredChildren = {
   'void-segmented-control': ['void-segmented-control-item'],
+  'void-tree': ['void-tree-item'],
 };
 
 /**
@@ -760,6 +763,17 @@ export const parts = {
     legacy: { attributes: { label: 'write the heading as <void-menu-group-label>...</void-menu-group-label> first in the group' } },
     parts: [{ tag: 'void-menu-group-label', max: 1, description: 'Heading of the group; names it for assistive technology.' }],
   },
+  'void-tree-item': {
+    children: 'parts',
+    ordered: true,
+    skeleton:
+      '<void-tree-item value="src" open><void-tree-item-label>src</void-tree-item-label><void-tree-item-meta>3</void-tree-item-meta><void-tree-group><void-tree-item value="src/app.ts"><void-tree-item-label>app.ts</void-tree-item-label></void-tree-item></void-tree-group></void-tree-item>',
+    parts: [
+      { tag: 'void-tree-item-label', required: true, max: 1, children: 'any', description: 'The text of the item (a file or folder name), with an optional leading icon. Names the item; truncated with an ellipsis when it does not fit.' },
+      { tag: 'void-tree-item-meta', max: 1, children: 'any', description: 'Trailing information at the inline end of the row (a badge, a count, +12/-3); stays visible when the label is truncated.' },
+      { tag: 'void-tree-group', max: 1, children: 'any', description: 'The nested `<void-tree-item>`s of a branch (role="group"); shown while the item is `open`.' },
+    ],
+  },
   'void-option-group': {
     children: 'any',
     skeleton:
@@ -1127,6 +1141,8 @@ export const accessibleName = {
   'void-carousel-next': { attributes: ARIA, content: true, hint: 'give it aria-label="Next slide"' },
   // Its name is the lightbox's: label, or the text of its header part (lightbox.ts).
   'void-lightbox': { attributes: ['label'], parts: ['void-lightbox-header'], hint: 'say what it shows: label="report.pdf", or write a <void-lightbox-header>' },
+  // A tree says what it holds.
+  'void-tree': { attributes: ARIA, hint: 'say what it holds: aria-label="Files"' },
   'void-avatar': { attributes: [...ARIA, 'alt', 'initials'], hint: 'set alt to the person\'s name (or initials)' },
 };
 
