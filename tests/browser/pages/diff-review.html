@@ -1,0 +1,140 @@
+<!-- void-diff for code review: split rows, the sticky header of a body, collapsing, comments in the gutter,
+     threads, expand bars, the empty notice and syntax colours. specs/diff-review.spec.ts drives it. -->
+<style>
+  .cell { width: 520px; margin-block-end: 24px; }
+  .pane { width: 520px; height: 220px; overflow: auto; margin-block-end: 24px; }
+  .tok-k { color: var(--void-color-syntax-keyword); }
+  .tok-s { color: var(--void-color-syntax-string); }
+  .tok-c { color: var(--void-color-syntax-comment); }
+  .tok-n { color: var(--void-color-syntax-number); }
+  .tok-f { color: var(--void-color-syntax-function); }
+  .tok-t { color: var(--void-color-syntax-type); }
+  .tok-o { color: var(--void-color-syntax-operator); }
+  .tok-p { color: var(--void-color-syntax-punctuation); }
+</style>
+<main style="padding: 16px">
+  <div class="cell">
+    <void-diff id="split" layout="split" line-numbers wrap>
+      <void-diff-title>src/split.js</void-diff-title>
+      <void-diff-actions><void-badge color="success">modified</void-badge><span>+2 −1</span></void-diff-actions>
+      <void-diff-body>
+        <void-diff-hunk>
+          <void-diff-header>@@ -1,3 +1,4 @@</void-diff-header>
+          <void-diff-row><void-diff-cell side="left" line="1">const a = 1;</void-diff-cell><void-diff-cell side="right" line="1">const a = 1;</void-diff-cell></void-diff-row>
+          <void-diff-row><void-diff-cell side="left" kind="del" line="2">const b = <del>2</del>;</void-diff-cell><void-diff-cell side="right" kind="add" line="2">const b = <ins>3</ins>; // and a long comment that wraps over several lines on the right and only on the right, so the row grows</void-diff-cell></void-diff-row>
+          <void-diff-row><void-diff-cell side="left" kind="empty"></void-diff-cell><void-diff-cell side="right" kind="add" line="3">const c = 4;</void-diff-cell></void-diff-row>
+          <void-diff-row><void-diff-cell side="left" line="3">export { a, b };</void-diff-cell><void-diff-cell side="right" line="4">export { a, b };</void-diff-cell></void-diff-row>
+        </void-diff-hunk>
+      </void-diff-body>
+    </void-diff>
+  </div>
+
+  <div class="pane" id="pane">
+    <void-diff id="sticky" line-numbers>
+      <void-diff-title>src/a/very/long/path/to/a/file/that/is/sticky.js</void-diff-title>
+      <void-diff-actions><button type="button" id="copy-path">Copy path</button></void-diff-actions>
+      <void-diff-body>
+        <void-diff-hunk>
+          <void-diff-line old="1" new="1">line 1</void-diff-line>
+          <void-diff-line old="2" new="2">line 2</void-diff-line>
+          <void-diff-line old="3" new="3">line 3</void-diff-line>
+          <void-diff-line old="4" new="4">line 4</void-diff-line>
+          <void-diff-line old="5" new="5">line 5</void-diff-line>
+          <void-diff-line old="6" new="6">line 6</void-diff-line>
+          <void-diff-line kind="del" old="7">line 7 is removed and is a very long line that is far wider than the pane it is shown in, so the body scrolls</void-diff-line>
+          <void-diff-line kind="add" new="7">line 7 is added</void-diff-line>
+          <void-diff-line old="8" new="8">line 8</void-diff-line>
+          <void-diff-line old="9" new="9">line 9</void-diff-line>
+          <void-diff-line old="10" new="10">line 10</void-diff-line>
+          <void-diff-line old="11" new="11">line 11</void-diff-line>
+          <void-diff-line old="12" new="12">line 12</void-diff-line>
+          <void-diff-line old="13" new="13">line 13</void-diff-line>
+          <void-diff-line old="14" new="14">line 14</void-diff-line>
+          <void-diff-line old="15" new="15">line 15</void-diff-line>
+          <void-diff-line old="16" new="16">line 16</void-diff-line>
+          <void-diff-line old="17" new="17">line 17</void-diff-line>
+          <void-diff-line old="18" new="18">line 18</void-diff-line>
+          <void-diff-line old="19" new="19">line 19</void-diff-line>
+          <void-diff-line old="20" new="20">line 20</void-diff-line>
+        </void-diff-hunk>
+      </void-diff-body>
+    </void-diff>
+  </div>
+
+  <div class="cell">
+    <void-diff id="collapsed" collapsible>
+      <void-diff-title>src/collapsed.js</void-diff-title>
+      <void-diff-actions><button type="button" id="viewed">Viewed</button></void-diff-actions>
+      <void-diff-body>
+        <void-diff-hunk>
+          <void-diff-line kind="add" new="1">const zebraquux = true;</void-diff-line>
+        </void-diff-hunk>
+      </void-diff-body>
+    </void-diff>
+  </div>
+
+  <div class="cell">
+    <void-diff id="comment" commentable line-numbers>
+      <void-diff-title>src/comment.js</void-diff-title>
+      <void-diff-hunk>
+        <void-diff-header>@@ -10,3 +10,3 @@</void-diff-header>
+        <void-diff-line old="10" new="10">let sum = 0;</void-diff-line>
+        <void-diff-line kind="del" old="11">sum += price;</void-diff-line>
+        <void-diff-line kind="add" new="11">sum += price * quantity;</void-diff-line>
+        <void-diff-thread id="thread">
+          <p>Should quantity be checked?</p>
+          <input id="thread-input" aria-label="Reply">
+          <textarea id="thread-text" aria-label="Comment"></textarea>
+          <button type="button" id="thread-send">Send</button>
+        </void-diff-thread>
+        <void-diff-line kind="context" old="12" new="12">return sum;</void-diff-line>
+        <void-diff-line>no numbers</void-diff-line>
+      </void-diff-hunk>
+    </void-diff>
+  </div>
+
+  <div class="cell">
+    <void-diff id="comment-split" layout="split" commentable line-numbers>
+      <void-diff-hunk>
+        <void-diff-row><void-diff-cell side="left" line="1">one</void-diff-cell><void-diff-cell side="right" line="1">one</void-diff-cell></void-diff-row>
+        <void-diff-row><void-diff-cell side="left" kind="del" line="2">two</void-diff-cell><void-diff-cell side="right" kind="empty"></void-diff-cell></void-diff-row>
+        <void-diff-thread side="left" id="thread-left">On the old line two</void-diff-thread>
+        <void-diff-row><void-diff-cell side="left" line="3">three</void-diff-cell><void-diff-cell side="right" kind="add" line="2">three!</void-diff-cell></void-diff-row>
+        <void-diff-thread side="right" id="thread-right">On the new line two</void-diff-thread>
+        <void-diff-thread id="thread-both">Across both</void-diff-thread>
+      </void-diff-hunk>
+    </void-diff>
+  </div>
+
+  <div class="cell">
+    <void-diff id="expand" line-numbers>
+      <void-diff-title>src/expand.js</void-diff-title>
+      <void-diff-body>
+        <void-diff-expand id="expand-up" direction="up" start="1" end="9" hunk="h1"></void-diff-expand>
+        <void-diff-hunk>
+          <void-diff-line old="10" new="10">ten</void-diff-line>
+        </void-diff-hunk>
+        <void-diff-expand id="expand-buttons" start="11" end="39" hunk="h2"><button type="button" value="down" id="expand-down">Show 10 below</button><button type="button" value="all" id="expand-all">Show all 29</button><span id="expand-text">29 hidden lines</span></void-diff-expand>
+        <void-diff-hunk>
+          <void-diff-line old="40" new="40">forty</void-diff-line>
+        </void-diff-hunk>
+      </void-diff-body>
+    </void-diff>
+  </div>
+
+  <div class="cell">
+    <void-diff id="empty">
+      <void-diff-title>assets/logo.png</void-diff-title>
+      <void-diff-empty>Binary file not shown. <button type="button" id="load">Load diff</button></void-diff-empty>
+    </void-diff>
+  </div>
+
+  <div class="cell">
+    <void-diff id="syntax" line-numbers>
+      <void-diff-hunk>
+        <void-diff-line kind="del" old="1"><span class="tok-k">const</span> <span class="tok-f">total</span> <span class="tok-o">=</span> <del><span class="tok-n">2</span></del><span class="tok-p">;</span> <span class="tok-c">// old</span></void-diff-line>
+        <void-diff-line kind="add" new="1"><span class="tok-k">const</span> <span class="tok-f">total</span> <span class="tok-o">=</span> <ins><span class="tok-s">"3"</span></ins><span class="tok-p">;</span> <span class="tok-t">Total</span></void-diff-line>
+      </void-diff-hunk>
+    </void-diff>
+  </div>
+</main>

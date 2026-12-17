@@ -69,6 +69,18 @@ export const keysMeta = {
     actions: { activate: 'Opens or closes the section (with the focus on the trigger).' },
     essential: ['activate'],
   },
+  'void-diff': {
+    intro: 'Only the diff\'s own controls take keys: the title of a `collapsible` diff (a button), an expand bar with no buttons of its own (a button), and, with `commentable`, the one line that is in the tab order. None is a shortcut. Controls inside a `<void-diff-thread>`, `<void-diff-actions>` or the title keep their own keys.',
+    actions: {
+      activate: 'On the title of a `collapsible` diff: opens or closes it. On an expand bar: fires `void-diff-expand`. On the focused line of a `commentable` diff: fires `void-diff-comment` for it.',
+      next: 'With a line of a `commentable` diff focused: moves the focus to the next line that can take a comment (in a split diff, on the same side). At the last one, the key scrolls as usual.',
+      previous: 'The same, to the previous line.',
+      previousColumn: 'In a split `commentable` diff, with a right cell focused: moves the focus to the left cell of the row. In a unified diff the key scrolls sideways as usual.',
+      nextColumn: 'The same, from a left cell to the right cell of the row.',
+    },
+    essential: ['activate'],
+    browser: [['Tab, Shift + Tab', 'Move to the title, the controls in the header and threads, the expand bars, the line that takes a comment, and the scroller while it overflows.']],
+  },
   'void-accordion-item': {
     intro: 'The trigger is a button (`role="button"`, a tab stop). Set `keys` on each `<void-accordion-item>`, or for all of them with `configureKeys("void-accordion-item", …)`.',
     actions: { activate: 'Opens or closes the item (with the focus on its trigger).' },

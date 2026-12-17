@@ -142,8 +142,45 @@ for (const mod of manifest.modules) {
     visit(decl.tagName, decl.voidParts.parts);
   }
 }
-/** Registered elements and CSS-only parts, for editor data and typings. */
-const allElements = [...elements, ...partElements].sort((a, b) => a.tagName.localeCompare(b.tagName));
+// CSS-only pattern elements (`void-shell`, `void-page`, `void-row`, ...): styled
+// by @voidable/theme, never registered, declared with their attributes in the
+// `styled` list of the voidable tool's rules.json (the same list
+// cem/dev-table.js reads). Like CSS-only parts they are typed as HTMLElement
+// with attributes only, and they are not components. `addons` (elements of
+// opt-in packages such as <void-mermaid>) are typed by their own packages.
+const rulesFile = resolve(root, '../../tools/voidable/internal/infra/embedded/data/supplement/rules.json');
+const rules = JSON.parse(readFileSync(rulesFile, 'utf8'));
+const known = new Set([...elements, ...partElements].map((el) => el.tagName));
+/** @type {(El & { cssOnly: true, pattern: true })[]} */
+const styledElements = (rules.styled ?? []).map((s) => {
+  if (!/^void-/.test(s.tag)) throw new Error(`styled element ${s.tag} is not a void-* tag`);
+  if (known.has(s.tag)) throw new Error(`${s.tag} is both a styled pattern element and a component or part`);
+  const attributes = (s.attributes ?? []).map((a) => ({
+    name: a.name,
+    type: a.type,
+    default: a.default === '' ? undefined : a.default,
+    description: a.description,
+    reflects: false,
+  }));
+  return {
+    tagName: s.tag,
+    className: undefined,
+    module: undefined,
+    description: `${s.description} A CSS-only pattern element (styled by @voidable/theme, never registered).`,
+    attributes,
+    extraAttributes: attributes,
+    properties: [],
+    events: [],
+    cssOnly: true,
+    pattern: true,
+  };
+});
+if (styledElements.length === 0) throw new Error(`${rulesFile} declares no styled pattern elements`);
+
+/** Registered elements, CSS-only parts and pattern elements, for editor data and typings. */
+const allElements = [...elements, ...partElements, ...styledElements].sort((a, b) =>
+  a.tagName.localeCompare(b.tagName),
+);
 
 const write = (rel, content) => {
   const file = resolve(dist, rel);
@@ -284,6 +321,8 @@ write(
     tags: elements.map((el) => el.tagName),
     // CSS-only parts: tags the theme styles inside a component, not components.
     parts: partElements.map((el) => ({ tag: el.tagName, owner: el.owner })),
+    // CSS-only pattern elements: page structure the theme styles, not components.
+    patterns: styledElements.map((el) => el.tagName).sort(),
     components,
     elements: elements.map((el) => ({
       tag: el.tagName,
@@ -349,9 +388,27 @@ const q = (s) => `'${s}'`;
 const camel = (s) => s.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
 const pascal = (s) => camel(s).replace(/^./, (c) => c.toUpperCase());
 
+/**
+ * TypeScript type of an attribute's value as written in markup: its declared
+ * type when that is made of strings, numbers, booleans and their literals
+ * (null and undefined dropped, since an absent attribute is the null), else
+ * `string` (an attribute value is a string).
+ */
+function attributeValueType(type) {
+  if (!type) return 'string';
+  const parts = type
+    .split('|')
+    .map((s) => s.trim())
+    .filter((p) => p !== 'null' && p !== 'undefined');
+  const primitive = (p) =>
+    p === 'string' || p === 'number' || p === 'boolean' || /^'[^']*'$/.test(p) || /^"[^"]*"$/.test(p) || /^-?\d+(\.\d+)?$/.test(p);
+  return parts.length && parts.every(primitive) ? parts.join(' | ') : 'string';
+}
+
 const elementLines = [];
 const propLines = [];
 const attrLines = [];
+const attrTypeLines = [];
 const eventLines = [];
 for (const el of allElements) {
   if (el.className) addImport(moduleSpecifier(el.module), el.className);
@@ -365,6 +422,11 @@ for (const el of allElements) {
   propLines.push(`  ${q(el.tagName)}: ${pick}${extra};`);
   attrLines.push(
     `  ${q(el.tagName)}: ${el.attributes.length ? el.attributes.map((a) => q(a.name)).join(' | ') : 'never'};`,
+  );
+  attrTypeLines.push(
+    el.attributes.length
+      ? `  ${q(el.tagName)}: { ${el.attributes.map((a) => `${q(a.name)}?: ${attributeValueType(a.type)}`).join('; ')} };`
+      : `  ${q(el.tagName)}: {};`,
   );
   eventLines.push(
     el.events.length
@@ -382,7 +444,11 @@ write(
   `// ${HEADER}
 ${importLines.join('\n')}
 
-/** Every custom element registered by @voidable/ui and every CSS-only part (HTMLElement), keyed by tag name. */
+/**
+ * Every custom element registered by @voidable/ui, plus every CSS-only part and
+ * CSS-only pattern element (\`void-shell\`, \`void-page\`, ...; typed as
+ * HTMLElement), keyed by tag name.
+ */
 export interface VoidElementTagNameMap {
 ${elementLines.join('\n')}
 }
@@ -398,6 +464,11 @@ ${propLines.join('\n')}
 /** HTML attribute names of each element. */
 export interface VoidElementAttributeNames {
 ${attrLines.join('\n')}
+}
+
+/** Value type of each HTML attribute of each element, as written in markup (all optional). */
+export interface VoidElementAttributes {
+${attrTypeLines.join('\n')}
 }
 
 /** \`void-*\` events dispatched by (or bubbling through) each element, keyed by event name. */
@@ -543,22 +614,30 @@ ${perTag((el) => `VoidVueElement<${q(el.tagName)}, ${eventHandlers(el, (n) => `o
 // attributes: only strings, numbers and booleans survive that, so object and
 // array properties are typed as `prop:` only and a plain `data={...}` is a type
 // error instead of a silent no-op. Plain camelCase names are lowercased by the
-// compiler (as in Solid 1), so those need `prop:` too.
+// compiler (as in Solid 1), so those need `prop:` too. Because plain names are
+// written with setAttribute, a multi-word property is also reachable by its
+// kebab-case attribute name (`show-value`, `hide-close`), typed from
+// `VoidElementAttributes`.
 write(
   'types/solid2.d.ts',
   `// ${HEADER}
 // Usage: import type {} from '@voidable/ui/types/solid2';  (Solid 2+)
 import type { JSX } from '@solidjs/web';
-${typesImport}
+import type { VoidElementTagNameMap, VoidElementProperties, VoidElementAttributes } from './elements.js';
 
 type VoidSolid2Primitive = string | number | boolean;
 type VoidSolid2Plain<P> = {
   [K in keyof P as K extends Lowercase<K & string> ? (NonNullable<P[K]> extends VoidSolid2Primitive ? K : never) : never]?: P[K];
 };
+/** Multi-word attributes by their kebab-case names, written with setAttribute. */
+type VoidSolid2Kebab<T extends keyof VoidElementTagNameMap> = {
+  [K in keyof VoidElementAttributes[T] & string as K extends \`\${string}-\${string}\` ? K : never]?: VoidElementAttributes[T][K];
+};
 
 type VoidSolid2Props<T extends keyof VoidElementTagNameMap> =
-  Omit<JSX.HTMLAttributes<VoidElementTagNameMap[T]>, keyof VoidElementProperties[T] | \`prop:\${string}\`> &
+  Omit<JSX.HTMLAttributes<VoidElementTagNameMap[T]>, keyof VoidElementProperties[T] | keyof VoidSolid2Kebab<T> | \`prop:\${string}\`> &
   VoidSolid2Plain<VoidElementProperties[T]> &
+  VoidSolid2Kebab<T> &
   { [K in keyof VoidElementProperties[T] & string as \`prop:\${K}\`]?: VoidElementProperties[T][K] };
 
 declare module '@solidjs/web' {

@@ -162,4 +162,132 @@ describe('VoidDiff', () => {
       expect(server.style.getPropertyValue('--_void-diff-added')).toBe('"added"');
     });
   });
+
+  describe('commentable', () => {
+    it('writes on one line only, even in a large diff: the first that can take a comment', async () => {
+      const lines = '<void-diff-line>no number</void-diff-line>' + Array.from({ length: 2000 }, (_, i) => `<void-diff-line new="${i + 1}">line ${i}</void-diff-line>`).join('');
+      const el = await mount(`<void-diff commentable line-numbers><void-diff-hunk>${lines}</void-diff-hunk></void-diff>`);
+      const written = Array.from(el.querySelectorAll('void-diff-line')).filter(l => l.attributes.length > 1);
+      expect(written.length).toBe(1);
+      expect(written[0].getAttribute('new')).toBe('1');
+      expect(written[0].getAttribute('tabindex')).toBe('0');
+      expect(written[0].getAttribute('aria-description')).toBe('Press Enter to comment on this line');
+    });
+
+    it('takes the stop off when commentable goes, and finds a new one when its line is removed', async () => {
+      const el = await mount(`<void-diff commentable>${HUNK}</void-diff>`);
+      const first = el.querySelector('void-diff-line')!;
+      expect(first.getAttribute('tabindex')).toBe('0');
+      first.remove();
+      await tick();
+      expect(el.querySelector('void-diff-line[kind="del"]')!.getAttribute('tabindex')).toBe('0');
+      el.commentable = false;
+      await el.updateComplete;
+      expect(el.querySelectorAll('[tabindex]').length).toBe(0);
+    });
+
+    it('Enter on the stop fires void-diff-comment with the side and line; keydown events from a thread are ignored', async () => {
+      const el = await mount(`<void-diff commentable><void-diff-hunk><void-diff-line kind="del" old="7">a</void-diff-line><void-diff-thread><input></void-diff-thread></void-diff-hunk></void-diff>`);
+      const seen: unknown[] = [];
+      el.addEventListener('void-diff-comment', e => seen.push((e as CustomEvent).detail));
+      const line = el.querySelector('void-diff-line')!;
+      line.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      el.querySelector('input')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      expect(seen).toEqual([{ side: 'left', line: 7 }]);
+    });
+
+    it('a morph keeps the stop on the matching line', async () => {
+      const markup = `<void-diff commentable>${HUNK}</void-diff>`;
+      const el = await mount(markup);
+      const incoming = document.createElement('div');
+      incoming.innerHTML = markup;
+      el.voidBeforeMorph(incoming.firstElementChild as HTMLElement);
+      expect(incoming.querySelector('void-diff-line')!.getAttribute('tabindex')).toBe('0');
+    });
+  });
+
+  describe('split', () => {
+    it('a cell takes a comment for its side and line, a spacer none', async () => {
+      const el = await mount(
+        '<void-diff layout="split" commentable><void-diff-hunk><void-diff-row><void-diff-cell side="left" kind="empty"></void-diff-cell><void-diff-cell side="right" kind="add" line="4">a</void-diff-cell></void-diff-row></void-diff-hunk></void-diff>',
+      );
+      expect(el.getAttribute('layout')).toBe('split');
+      const right = el.querySelector('void-diff-cell[side="right"]')!;
+      expect(right.getAttribute('tabindex')).toBe('0');
+      expect(el.querySelector('[kind="empty"]')!.hasAttribute('tabindex')).toBe(false);
+      const seen: unknown[] = [];
+      el.addEventListener('void-diff-comment', e => seen.push((e as CustomEvent).detail));
+      right.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true }));
+      expect(seen).toEqual([{ side: 'right', line: 4 }]);
+    });
+  });
+
+  describe('collapsible', () => {
+    it('makes the title a button that controls the body, and toggles open from it', async () => {
+      const el = await mount(`<void-diff collapsible><void-diff-title>a.js</void-diff-title><void-diff-body>${HUNK}</void-diff-body></void-diff>`);
+      const title = el.querySelector('void-diff-title')!;
+      const body = el.querySelector('void-diff-body')!;
+      expect(title.getAttribute('role')).toBe('button');
+      expect(title.getAttribute('aria-expanded')).toBe('false');
+      expect(title.getAttribute('aria-controls')).toBe(body.id);
+      const seen: string[] = [];
+      el.addEventListener('void-open', e => seen.push(`open:${(e as CustomEvent).detail.reason}`));
+      el.addEventListener('void-close', e => seen.push(`close:${(e as CustomEvent).detail.reason}`));
+      title.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      await el.updateComplete;
+      expect(el.open).toBe(true);
+      expect(title.getAttribute('aria-expanded')).toBe('true');
+      title.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      await el.updateComplete;
+      expect(el.open).toBe(false);
+      expect(seen).toEqual(['open:trigger', 'close:keyboard']);
+    });
+
+    it('a control in the title or the actions does not toggle', async () => {
+      const el = await mount(`<void-diff collapsible><void-diff-title>a.js <a href="#x">open</a></void-diff-title><void-diff-actions><button>Viewed</button></void-diff-actions>${HUNK}</void-diff>`);
+      el.querySelector('a')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      el.querySelector('button')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      await el.updateComplete;
+      expect(el.open).toBe(false);
+    });
+
+    it('writes nothing on the title without collapsible', async () => {
+      const el = await mount(FULL);
+      const title = el.querySelector('void-diff-title')!;
+      expect(Array.from(title.attributes).map(a => a.name)).toEqual(['id']);
+    });
+  });
+
+  describe('body', () => {
+    it('makes the body the tab stop while it overflows, not the element', async () => {
+      const el = await mount(`<void-diff><void-diff-title>a.js</void-diff-title><void-diff-body>${HUNK}</void-diff-body></void-diff>`);
+      const body = el.querySelector('void-diff-body') as HTMLElement;
+      Object.defineProperty(body, 'scrollWidth', { configurable: true, value: 900 });
+      Object.defineProperty(body, 'clientWidth', { configurable: true, value: 400 });
+      (el as unknown as { _overflow: { measure(): void } })._overflow.measure();
+      expect(body.getAttribute('tabindex')).toBe('0');
+      expect(el.hasAttribute('tabindex')).toBe(false);
+    });
+  });
+
+  describe('expand', () => {
+    it('a bare bar is a named button and fires void-diff-expand; a bar with buttons is not', async () => {
+      const el = await mount(
+        `<void-diff><void-diff-expand id="a" direction="down" start="5" end="9" hunk="h"></void-diff-expand>${HUNK}<void-diff-expand id="b" start="20"><button value="up">Up</button></void-diff-expand></void-diff>`,
+      );
+      const a = el.querySelector('#a')!;
+      const b = el.querySelector('#b')!;
+      expect(a.getAttribute('role')).toBe('button');
+      expect(a.getAttribute('aria-label')).toBe('Show lines below');
+      expect(b.hasAttribute('role')).toBe(false);
+      const seen: unknown[] = [];
+      el.addEventListener('void-diff-expand', e => seen.push((e as CustomEvent).detail));
+      a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      b.querySelector('button')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      expect(seen).toEqual([
+        { direction: 'down', start: 5, end: 9, hunk: 'h' },
+        { direction: 'up', start: 20, end: null, hunk: null },
+      ]);
+    });
+  });
 });

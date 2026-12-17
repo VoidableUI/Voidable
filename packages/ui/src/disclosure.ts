@@ -32,21 +32,23 @@ export class ClosedContent {
     private readonly _parts: PartsController,
   ) {}
 
-  /** Brings the content part's `hidden` attribute in line with `open` (call it from the component's wiring). */
-  sync(content: HTMLElement | null, open: boolean): void {
+  /** Brings the `hidden` attribute of the content part (or parts) in line with `open` (call it from the component's wiring). */
+  sync(content: HTMLElement | readonly HTMLElement[] | null, open: boolean): void {
     const pass = ++this._pass;
-    if (!content) return;
+    const parts = content === null ? [] : Array.isArray(content) ? (content as readonly HTMLElement[]) : [content as HTMLElement];
+    if (parts.length === 0) return;
     if (open || !supportsUntilFound()) {
-      this._parts.set(content, 'hidden', null);
+      for (const part of parts) this._parts.set(part, 'hidden', null);
       return;
     }
     const settle = (): void => {
-      if (pass === this._pass && content.isConnected) this._parts.set(content, 'hidden', 'until-found');
+      if (pass !== this._pass) return;
+      for (const part of parts) if (part.isConnected) this._parts.set(part, 'hidden', 'until-found');
     };
     // Reading the animations flushes style, so a transition that this change started exists by now.
     const running =
       typeof this._host.getAnimations === 'function'
-        ? [...this._host.getAnimations(), ...content.getAnimations()].filter(a => 'transitionProperty' in a && a.playState === 'running')
+        ? [...this._host.getAnimations(), ...parts.flatMap(p => p.getAnimations())].filter(a => 'transitionProperty' in a && a.playState === 'running')
         : [];
     if (running.length === 0) settle();
     else void Promise.allSettled(running.map(a => a.finished)).then(settle);

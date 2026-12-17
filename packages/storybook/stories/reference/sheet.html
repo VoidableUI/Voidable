@@ -463,6 +463,23 @@
             <void-diff-line kind="add" new="42">export const digits = <ins>3</ins>;</void-diff-line>
           </void-diff-hunk>
         </void-diff>
+        <void-diff layout="split" line-numbers wrap commentable>
+          <void-diff-title>src/rates.js</void-diff-title>
+          <void-diff-actions><void-badge color="warning">modified</void-badge><span>+2 −1</span></void-diff-actions>
+          <void-diff-body>
+            <void-diff-expand direction="up" start="1" end="4"></void-diff-expand>
+            <void-diff-hunk>
+              <void-diff-row><void-diff-cell side="left" line="5">const base = 100;</void-diff-cell><void-diff-cell side="right" line="5">const base = 100;</void-diff-cell></void-diff-row>
+              <void-diff-row><void-diff-cell side="left" kind="del" line="6">const rate = <del>0.2</del>;</void-diff-cell><void-diff-cell side="right" kind="add" line="6">const rate = <ins>vatRate(country)</ins>;</void-diff-cell></void-diff-row>
+              <void-diff-thread side="right"><p>Which countries does vatRate cover?</p></void-diff-thread>
+              <void-diff-row><void-diff-cell side="left" kind="empty"></void-diff-cell><void-diff-cell side="right" kind="add" line="7">export { rate };</void-diff-cell></void-diff-row>
+            </void-diff-hunk>
+          </void-diff-body>
+        </void-diff>
+        <void-diff collapsible>
+          <void-diff-title>assets/logo.png</void-diff-title>
+          <void-diff-empty>Binary file not shown.</void-diff-empty>
+        </void-diff>
         <void-diff wrap>
           <void-diff-hunk>
             <void-diff-line>You may cancel <del>within 14 days</del><ins>within 30 days</ins> of the purchase. Refunds are paid to the <del>original</del> payment method <ins>you choose</ins>.</void-diff-line>

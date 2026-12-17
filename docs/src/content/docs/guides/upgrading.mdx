@@ -294,6 +294,16 @@ Nothing breaks. `<void-tree>` and `<void-tree-item>` are new: a WAI-ARIA tree vi
 
 Nothing breaks, but rows look different on narrow screens. `<void-row>` now wraps: its `<void-row-text>` starts from `--void-rows-label-width` (10rem) instead of the length of its text, so a long caption wraps inside the text column and the control stays beside it, and a row narrower than that width plus its control puts the control on a second line. A control is never wider than its row. If you added `flex-wrap: wrap` to rows yourself, you can remove it. Rows with nothing but short text and a value look the same as before.
 
+## Diff review
+
+Nothing breaks: a unified `<void-diff>` as you wrote it looks and behaves as before. New, for code review ([Diff](/components/diff/)):
+
+- `layout="split"` with `<void-diff-row>` and `<void-diff-cell side kind line>`; `collapsible` and `open`; `commentable` and the `void-diff-comment` event; `keys`.
+- New parts: `<void-diff-actions>`, `<void-diff-body>` (the header sticks while the lines scroll), `<void-diff-thread>`, `<void-diff-expand>` (the `void-diff-expand` event) and `<void-diff-empty>`.
+- **New tokens**: `--void-color-syntax-keyword`, `-string`, `-comment`, `-number`, `-function`, `-type`, `-operator`, `-punctuation` ([Syntax colors](/getting-started/tokens/#syntax-colors)).
+- **New messages**: `diff.comment`, `diff.expandUp`, `diff.expandDown` and `diff.expandAll`, in English, French and Arabic.
+- A `<void-diff>` with no `<void-diff-hunk>` is no longer reported: a `<void-diff-empty>` may stand in its place.
+
 ## Attachments
 
 Nothing breaks. New components cover sending files with a message or a form, and showing them:
