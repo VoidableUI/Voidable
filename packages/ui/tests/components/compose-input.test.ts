@@ -643,6 +643,37 @@ describe('VoidComposeInput', () => {
       ta.dispatchEvent(new Event('compositionend', { bubbles: true }));
     });
 
+    it('replaceRange takes focus back from a toolbar button, but not when disabled or read-only', async () => {
+      const el = await mountComposer(`
+        <void-compose-input value="make bold" aria-label="Message">
+          <void-compose-input-toolbar><button type="button">B</button></void-compose-input-toolbar>
+          <void-compose-input-actions>
+            <void-button type="submit">Send</void-button>
+          </void-compose-input-actions>
+        </void-compose-input>
+      `);
+      const ta = el.querySelector('textarea')!;
+      const button = el.querySelector('void-compose-input-toolbar > button') as HTMLButtonElement;
+      // The textarea is still the first child: the toolbar part is never moved ahead of it.
+      expect(el.firstElementChild).toBe(ta);
+      const inputs: string[] = [];
+      el.addEventListener('void-input', (e) => inputs.push((e as CustomEvent).detail.value));
+      button.focus();
+      expect(document.activeElement).toBe(button);
+      el.replaceRange(5, 9, '**bold**', 'select');
+      expect(document.activeElement).toBe(ta);
+      expect(el.value).toBe('make **bold**');
+      expect([el.selectionStart, el.selectionEnd]).toEqual([5, 13]);
+      expect(inputs).toEqual(['make **bold**']);
+
+      button.focus();
+      el.readonly = true;
+      await el.updateComplete;
+      el.replaceRange(0, 4, 'take');
+      expect(document.activeElement).toBe(button);
+      expect(el.value).toBe('take **bold**');
+    });
+
     it('syncs dynamically replaced options before immediate Tab and fires void-select before void-close', async () => {
       const el = await mountComposer(`
         <void-compose-input open value="@" aria-label="Message">

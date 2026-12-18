@@ -1533,6 +1533,32 @@ defmodule VoidableUI.Components.InteractiveFormTest do
     end
   end
 
+  describe "toolbar" do
+    test "renders void-toolbar with only the attributes the caller set" do
+      assigns = %{}
+
+      html =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.toolbar label="Formatting" orientation="vertical">
+          <button>Bold</button>
+        </VoidableUI.Components.toolbar>
+        """)
+
+      assert html =~ "<void-toolbar"
+      assert html =~ ~s(label="Formatting")
+      assert html =~ ~s(orientation="vertical")
+      refute html =~ "data-void-events"
+
+      plain =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.toolbar><button>Bold</button></VoidableUI.Components.toolbar>
+        """)
+
+      refute plain =~ "label="
+      refute plain =~ "orientation="
+    end
+  end
+
   describe "deck" do
     test "renders void-deck and void-deck-item with their attributes and no event bridge" do
       assigns = %{}

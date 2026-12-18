@@ -814,3 +814,168 @@ test('open suggestions follow the caret when a webfont arrives after they opened
   await expect.poll(caretX).toBeLessThan(before - 20);
   await expect.poll(offset).toBeLessThanOrEqual(1);
 });
+
+// ── <void-compose-input-toolbar>: a header band inside the one border ─────────────────────────────────────────
+
+const toolbarComposer = (attrs = '', toolbarAttrs = '') => `
+  <div style="inline-size: 32rem;">
+    <void-compose-input id="ci" aria-label="Message" value="make this bold" ${attrs}>
+      <void-compose-input-toolbar ${toolbarAttrs}>
+        <void-toolbar label="Formatting">
+          <void-button id="bold" variant="ghost" aria-label="Bold">B</void-button>
+          <void-button id="italic" variant="ghost" aria-label="Italic">I</void-button>
+          <void-divider orientation="vertical"></void-divider>
+          <void-button id="big" variant="ghost" size="lg" aria-label="Large">L</void-button>
+        </void-toolbar>
+      </void-compose-input-toolbar>
+      <void-compose-input-actions>
+        <void-button variant="filled" size="sm" type="submit">Send</void-button>
+      </void-compose-input-actions>
+    </void-compose-input>
+  </div>`;
+
+const plainComposer = (attrs = '') => `
+  <div style="inline-size: 32rem;">
+    <void-compose-input id="ci" aria-label="Message" value="make this bold" ${attrs}>
+      <void-compose-input-actions>
+        <void-button variant="filled" size="sm" type="submit">Send</void-button>
+      </void-compose-input-actions>
+    </void-compose-input>
+  </div>`;
+
+/** Boxes of the composer, its toolbar band, textarea and actions, relative to the composer. */
+async function composerLayout(page: Page) {
+  return page.evaluate(() => {
+    const host = document.getElementById('ci')!;
+    const h = host.getBoundingClientRect();
+    const box = (sel: string) => {
+      const el = host.querySelector(sel);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { x: r.x - h.x, y: r.y - h.y, w: r.width, h: r.height, bottom: r.bottom - h.y };
+    };
+    const cs = getComputedStyle(host);
+    const band = host.querySelector('void-compose-input-toolbar');
+    return {
+      host: { w: h.width, h: h.height, border: parseFloat(cs.borderTopWidth) },
+      toolbar: box('void-compose-input-toolbar'),
+      rule: band ? getComputedStyle(band).borderBottomWidth : null,
+      textarea: box('textarea')!,
+      actions: box('void-compose-input-actions')!,
+      first: host.firstElementChild!.localName,
+      bold: (host.querySelector('#bold') as HTMLElement | null)?.getBoundingClientRect().height ?? null,
+      big: (host.querySelector('#big') as HTMLElement | null)?.getBoundingClientRect().height ?? null,
+      send: host.querySelector('void-compose-input-actions void-button')!.getBoundingClientRect().height,
+    };
+  });
+}
+
+for (const inline of [false, true]) {
+  const mode = inline ? 'inline' : 'stacked';
+  test(`${mode}: the toolbar band sits first inside the one border, full width, ruled off from the text`, async ({ page }) => {
+    await mount(page, toolbarComposer(inline ? 'inline' : ''));
+    const l = await composerLayout(page);
+    // The textarea stays the first child (void-field finds it); the grid draws the band first.
+    expect(l.first).toBe('textarea');
+    const tb = l.toolbar!;
+    expect(tb.y).toBeCloseTo(l.host.border, 0);
+    expect(tb.x).toBeCloseTo(l.host.border, 0);
+    expect(tb.w).toBeCloseTo(l.host.w - 2 * l.host.border, 0);
+    expect(parseFloat(l.rule!)).toBeGreaterThan(0);
+    expect(l.textarea.y).toBeGreaterThanOrEqual(tb.bottom);
+    expect(l.actions.y).toBeGreaterThanOrEqual(tb.bottom);
+    if (inline) expect(l.actions.y).toBeLessThan(l.textarea.bottom);
+    else expect(l.actions.y).toBeGreaterThanOrEqual(l.textarea.bottom - 1);
+    // Controls in the band are small, like Send; an explicit size="lg" is kept.
+    expect(l.bold).toBeCloseTo(l.send, 0);
+    expect(l.big!).toBeGreaterThan(l.bold!);
+  });
+
+  test(`${mode}: a hidden toolbar band leaves the composer exactly as one without it`, async ({ page }) => {
+    await mount(page, plainComposer(inline ? 'inline' : ''));
+    const without = await composerLayout(page);
+    await mount(page, toolbarComposer(inline ? 'inline' : '', 'hidden'));
+    const hidden = await composerLayout(page);
+    expect(await page.locator('void-compose-input-toolbar').evaluate((el) => getComputedStyle(el).display)).toBe('none');
+    expect(hidden.host).toEqual(without.host);
+    expect(hidden.textarea).toEqual(without.textarea);
+    expect(hidden.actions).toEqual(without.actions);
+    // Showing it again adds the band; hiding it again restores the original box.
+    await page.locator('void-compose-input-toolbar').evaluate((el) => el.removeAttribute('hidden'));
+    await settle(page);
+    const shown = await composerLayout(page);
+    expect(shown.host.h).toBeGreaterThan(without.host.h);
+    await page.locator('void-compose-input-toolbar').evaluate((el) => el.setAttribute('hidden', ''));
+    await settle(page);
+    expect((await composerLayout(page)).host).toEqual(without.host);
+  });
+}
+
+test('inline toolbar band without field-sizing: the sizer moves to the text row and the box still grows', async ({ page }) => {
+  await page.addInitScript(() => {
+    const origSupports = CSS.supports.bind(CSS);
+    CSS.supports = (prop: string, ...rest: string[]) =>
+      prop === 'field-sizing' || prop.startsWith('field-sizing:') ? false : origSupports(prop, ...(rest as [string]));
+  });
+  await load(page, '/blank');
+  await mount(page, toolbarComposer('inline rows="1" max-rows="4"'));
+  const host = page.locator('#ci');
+  const sizer = await host.locator('.void-compose-input-sizer').evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return { position: cs.position, col: cs.gridColumnStart, row: cs.gridRowStart };
+  });
+  expect(sizer).toEqual({ position: 'static', col: '1', row: '2' });
+  const l = await composerLayout(page);
+  const ta = host.locator('textarea');
+  const before = (await ta.boundingBox())!.height;
+  await ta.fill('One\nTwo\nThree');
+  await settle(page);
+  expect((await ta.boundingBox())!.height).toBeGreaterThan(before + 14);
+  const after = await composerLayout(page);
+  expect(after.textarea.y).toBeGreaterThanOrEqual(l.toolbar!.bottom);
+});
+
+test('a toolbar button that calls replaceRange returns focus to the text, fires one void-input and Undo reverts it', async ({ page }) => {
+  await mount(page, toolbarComposer());
+  await page.evaluate(() => {
+    const el = document.getElementById('ci') as any;
+    (window as any).__inputs = [];
+    el.addEventListener('void-input', (e: any) => (window as any).__inputs.push(e.detail.value));
+    document.getElementById('bold')!.addEventListener('click', () => {
+      const s = el.selectionStart as number;
+      const e = el.selectionEnd as number;
+      el.replaceRange(s, e, `**${el.value.slice(s, e)}**`, 'select');
+    });
+  });
+  const ta = page.getByRole('textbox', { name: 'Message' });
+  await ta.click();
+  await ta.press('End');
+  await ta.pressSequentially(' now');
+  await expect(ta).toHaveValue('make this bold now');
+  await page.evaluate(() => (document.getElementById('ci') as any).setSelectionRange(10, 14));
+  (await page.evaluate(() => ((window as any).__inputs = [])));
+
+  await page.locator('#bold').click();
+  await settle(page);
+  await expect(ta).toBeFocused();
+  await expect(ta).toHaveValue('make this **bold** now');
+  expect(await page.evaluate(() => (window as any).__inputs)).toEqual(['make this **bold** now']);
+  expect(await ta.evaluate((t: HTMLTextAreaElement) => [t.selectionStart, t.selectionEnd])).toEqual([10, 18]);
+
+  await ta.press('ControlOrMeta+z');
+  await expect(ta).toHaveValue('make this bold now');
+  // The typing before it is still on the stack.
+  await ta.press('ControlOrMeta+z');
+  await expect(ta).not.toHaveValue('make this bold now');
+});
+
+test('a disabled composer is edited by replaceRange without taking focus', async ({ page }) => {
+  await mount(page, toolbarComposer('disabled'));
+  await page.locator('#bold').evaluate((b: HTMLElement) => b.focus());
+  const active = await page.evaluate(() => {
+    (document.getElementById('ci') as any).replaceRange(0, 4, 'take');
+    return document.activeElement?.localName;
+  });
+  expect(active).not.toBe('textarea');
+  await expect(page.locator('#ci textarea')).toHaveValue('take this bold');
+});

@@ -85,6 +85,7 @@ import type {
   VoidDatePicker,
   VoidNumberInput,
   VoidToggleGroup,
+  VoidToolbar,
   VoidCollapsible,
   VoidEditable,
   VoidHoverCard,
@@ -344,7 +345,7 @@ export const KEYED_TAGS = [
   'void-drawer', 'void-dropdown-menu', 'void-dropdown-menu-item', 'void-editable', 'void-emoji-picker', 'void-file-upload', 'void-hamburger',
   'void-hover-card', 'void-image', 'void-lightbox', 'void-menu', 'void-menu-item', 'void-multiselect', 'void-nav-menu', 'void-number-input',
   'void-pin-input', 'void-player', 'void-popover', 'void-radio', 'void-reaction', 'void-segmented-control', 'void-segmented-control-item', 'void-splitter', 'void-switch',
-  'void-table', 'void-tabs', 'void-tags-input', 'void-toggle', 'void-toggle-group', 'void-tooltip', 'void-tree',
+  'void-table', 'void-tabs', 'void-tags-input', 'void-toggle', 'void-toggle-group', 'void-toolbar', 'void-tooltip', 'void-tree',
 ] as const;
 for (const t of KEYED_TAGS) JSON_PROPS[t] = [...(JSON_PROPS[t] ?? []), 'keys'];
 
@@ -1171,6 +1172,12 @@ export const ToggleGroup = wrapWc<VoidToggleGroup, {
   /** Form validation: the control must have a value. */
   required?: boolean;
 } & VoidEvents<{ Change: { value: string | string[] } }>>('void-toggle-group', 'ToggleGroup');
+
+export const Toolbar = wrapWc<VoidToolbar, {
+  orientation?: 'horizontal' | 'vertical';
+  /** Accessible name, written as `aria-label` unless one is given. */
+  label?: string;
+}>('void-toolbar', 'Toolbar');
 
 export const Collapsible = wrapWc<VoidCollapsible, {
   open?: boolean;

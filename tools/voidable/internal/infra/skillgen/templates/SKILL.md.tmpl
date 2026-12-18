@@ -93,7 +93,7 @@ A screen is assembled from named patterns. They are CSS-only elements (styled by
 | One thing per line with a control or value at the end | `void-rows` > `void-row` > `void-row-text` + the control |
 | A whole row that is a link or a button | ONE `<a href>` or `<button>` inside `void-row-text` (never wrap the row, never a second control in it) |
 | A state (running, failed, idle) | `<void-state color="success">Running</void-state>`: always with the word |
-| Controls above a table | `void-toolbar` (search, filters, `void-spacer`, ghost icon buttons) |
+| Controls above a table, or a row of formatting buttons | `void-toolbar` (search, filters, `void-spacer`, ghost icon buttons; its buttons are one tab stop, arrow keys move between them) |
 | Nothing to show | `void-empty` (icon, `<h3>`, `<p>`, `void-actions`) |
 | A row of buttons | `void-actions` (`justify="end"` under a form) |
 | Hide something on a phone | `data-void-hide="narrow"` on any element (a table column, a secondary button) |

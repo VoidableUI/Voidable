@@ -12,7 +12,7 @@ import { keysConverter, type KeyOverrides } from '../keys.js';
 import { composeInputKeys, composeInputSendKeys, composeInputSuggestionsKeys } from '../keymaps/fields.js';
 import { VoidOption } from './option.js';
 
-const PART_TAGS = ['void-compose-input-description', 'void-compose-input-actions', 'void-compose-input-suggestions'] as const;
+const PART_TAGS = ['void-compose-input-toolbar', 'void-compose-input-description', 'void-compose-input-actions', 'void-compose-input-suggestions'] as const;
 const SUBMIT_SELECTOR = 'void-button[type="submit"], button[type="submit"], input[type="submit"]';
 const MIRROR_CSS_PROPS = [
   'direction', 'overflow-x', 'overflow-y',
@@ -34,6 +34,10 @@ const fieldSizing = (): boolean => typeof CSS !== 'undefined' && !!CSS.supports?
  * `<void-compose-input-actions>` holding author action controls (including `<void-button type="submit">`
  * or `<button type="submit">`). The rendered `<textarea>` comes first and the parts are never moved,
  * so `<void-field>` labels, describes, and marks the box invalid as with any form control.
+ *
+ * An optional `<void-compose-input-toolbar>` is a header band inside the box's border, above the text, for
+ * formatting buttons or a `<void-toolbar>`; it is drawn first whatever its place in the markup. Its buttons call
+ * `replaceRange()`, which returns focus to the text and keeps the edit on the browser's undo stack.
  *
  * @fires {CustomEvent<{ value: string; composing: boolean }>} void-input - Fired on each edit of the draft (`composing` is true during IME composition).
  * @fires {CustomEvent<{ value: string }>} void-change - Fired when the draft is committed on blur/change.
@@ -259,8 +263,13 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
   }
 
   /**
-   * Replaces `[start, end)` in the inner textarea while preserving native undo history when focused,
-   * then syncs value/height/overlay and fires a single `void-input`.
+   * Replaces `[start, end)` in the inner textarea, then syncs value/height/overlay and fires a single `void-input`.
+   *
+   * Focus and undo: the edit goes through the browser's own text insertion, so Control+Z (Command+Z) undoes it
+   * like typed text. That needs the textarea to have focus, so when focus is elsewhere (a toolbar button that was
+   * clicked, an emoji picker in a popover) and the composer is neither `disabled` nor `readonly`, the textarea
+   * takes focus first (`preventScroll`) and keeps it afterwards, with the caret or selection given by
+   * `selectMode`. A disabled or read-only composer is edited without focus and without an undo entry.
    */
   replaceRange(start: number, end: number, text: string, selectMode: 'select' | 'start' | 'end' | 'preserve' = 'end'): void {
     const ta = this.formNativeControl();
@@ -272,9 +281,13 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
     const prevEnd = ta.selectionEnd ?? hi;
     const expected = `${ta.value.slice(0, lo)}${text}${ta.value.slice(hi)}`;
     const doc = this.ownerDocument;
-    const wasFocused = doc.activeElement === ta;
+    // Native insertion (and so undo) needs focus: take it back from a toolbar button or a popover.
+    if (doc.activeElement !== ta && ta.isConnected && !ta.disabled && !ta.readOnly && !this.formDisabled && this.getAttribute('aria-disabled') !== 'true') {
+      ta.focus({ preventScroll: true });
+    }
+    const focused = doc.activeElement === ta;
     let replaced = false;
-    if (wasFocused && typeof doc.execCommand === 'function') {
+    if (focused && typeof doc.execCommand === 'function') {
       ta.setSelectionRange(lo, hi);
       this.#suppressNativeInput = true;
       try {

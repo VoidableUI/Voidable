@@ -55,6 +55,72 @@ export const AttachmentsOnly: Story = {
   `,
 };
 
+const formatting = html`
+  <void-compose-input-toolbar>
+    <void-toolbar label="Formatting">
+      <void-toggle size="sm" aria-label="Bold"><i class="ti ti-bold"></i></void-toggle>
+      <void-toggle size="sm" aria-label="Italic"><i class="ti ti-italic"></i></void-toggle>
+      <void-divider orientation="vertical"></void-divider>
+      <void-button variant="ghost" size="sm" aria-label="Insert link"><i class="ti ti-link"></i></void-button>
+    </void-toolbar>
+  </void-compose-input-toolbar>
+`;
+
+/** A `void-compose-input-toolbar` part: a header band inside the single border, above the text. */
+export const WithToolbar: Story = {
+  render: () => html`
+    <void-field label="Message">
+      <void-compose-input placeholder="Type a message...">
+        ${formatting}
+        <void-compose-input-actions>
+          <void-button variant="filled" size="sm" type="submit">Send</void-button>
+        </void-compose-input-actions>
+      </void-compose-input>
+    </void-field>
+  `,
+};
+
+/** With `inline` the actions stay beside the text and the toolbar sits above. */
+export const WithToolbarInline: Story = {
+  render: () => html`
+    <void-field label="Message">
+      <void-compose-input inline placeholder="Type a message...">
+        ${formatting}
+        <void-compose-input-actions>
+          <void-button variant="filled" size="sm" type="submit">Send</void-button>
+        </void-compose-input-actions>
+      </void-compose-input>
+    </void-field>
+  `,
+};
+
+/** `hidden` on the toolbar removes it without a trace; the toggle shows it. */
+export const ToolbarToggle: Story = {
+  render: () => html`
+    <void-field label="Message">
+      <void-compose-input placeholder="Type a message...">
+        <void-compose-input-toolbar hidden id="story-toolbar">
+          <void-toolbar label="Formatting">
+            <void-toggle size="sm" aria-label="Bold"><i class="ti ti-bold"></i></void-toggle>
+            <void-toggle size="sm" aria-label="Italic"><i class="ti ti-italic"></i></void-toggle>
+          </void-toolbar>
+        </void-compose-input-toolbar>
+        <void-compose-input-actions>
+          <void-toggle
+            size="sm"
+            aria-label="Show formatting"
+            @click=${(e: Event) => {
+              const part = (e.currentTarget as Element).closest('void-compose-input')!.querySelector('void-compose-input-toolbar')!;
+              part.toggleAttribute('hidden');
+            }}
+          ><i class="ti ti-typography"></i></void-toggle>
+          <void-button variant="filled" size="sm" type="submit">Send</void-button>
+        </void-compose-input-actions>
+      </void-compose-input>
+    </void-field>
+  `,
+};
+
 export const Sending: Story = {
   render: () => html`
     <void-field label="Message">

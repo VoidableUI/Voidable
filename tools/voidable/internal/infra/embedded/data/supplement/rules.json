@@ -276,11 +276,6 @@
       "attributes": []
     },
     {
-      "tag": "void-toolbar",
-      "description": "Row of controls above a table or list: search field, filters, void-spacer, then ghost icon buttons. Wraps.",
-      "attributes": []
-    },
-    {
       "tag": "void-empty",
       "description": "Empty state: an optional icon (<svg> or <i>), a heading (<h3>), a <p>, and optional void-actions. Centred.",
       "attributes": [

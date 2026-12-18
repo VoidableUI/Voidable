@@ -1,0 +1,88 @@
+/* ── void-toolbar: a row of controls that is one tab stop ──
+     <void-toolbar label="Formatting">
+       <void-toggle aria-label="Bold">…</void-toggle>
+       <void-divider orientation="vertical"></void-divider>
+       <void-button variant="ghost" aria-label="Link">…</void-button>
+     </void-toolbar>
+   Above a table or list it holds the search field and filters too:
+     <void-toolbar>
+       <void-input type="search" placeholder="Search"></void-input>
+       <void-select>…</void-select>
+       <void-spacer></void-spacer>
+       <void-button variant="ghost" aria-label="Refresh">…</void-button>
+     </void-toolbar>
+   One row that wraps. A search field takes the room it needs and no
+   more; void-spacer pushes what follows to the far end. A vertical toolbar
+   is a column. The gap is the layout's tightest step, aliased once so the
+   touch targets below can cap themselves at it. */
+void-toolbar {
+  --_void-toolbar-gap: var(--void-gap-tight);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--_void-toolbar-gap);
+  min-width: 0;
+}
+
+void-toolbar[orientation="vertical"] {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  inline-size: fit-content;
+}
+
+void-toolbar > :is(void-input, void-action-input) {
+  flex: 1 1 12rem;
+  max-width: 20rem;
+}
+
+void-toolbar > :is(void-select, void-combobox, void-multiselect) {
+  flex: 0 1 11rem;
+  width: auto;
+}
+
+/* On a phone the fields take the row: a search field that stops 40px short
+   of the edge and a select that stops halfway are two ragged ends. The
+   search field has a row to itself, a picker grows to fill its own. */
+@media (max-width: 30rem) {
+  void-toolbar > :is(void-input, void-action-input) {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  void-toolbar > :is(void-select, void-combobox, void-multiselect) {
+    flex-grow: 1;
+  }
+}
+
+/* Text in a toolbar (a count, a selection summary) is quiet. */
+void-toolbar > :is(span, p) {
+  color: var(--void-color-text-secondary);
+  font-size: var(--void-type-body-size);
+}
+
+/* A divider between groups: in a row, a short vertical line the height of a
+   small control, centred; in a column, a line across it. */
+void-toolbar > void-divider[orientation="vertical"] {
+  align-self: center;
+  block-size: var(--void-control-height-sm);
+}
+
+void-toolbar[orientation="vertical"] > void-divider:not([orientation="vertical"]) {
+  align-self: stretch;
+}
+
+/* Touch targets: the controls of a toolbar sit a gap apart, so each grows by
+   half the gap at most along the toolbar, and fully across it. */
+@media (any-pointer: coarse) {
+  void-toolbar > :is(void-button, void-toggle)::after,
+  void-toolbar > void-button > :is(a, button)::after {
+    min-inline-size: min(var(--void-hit-target), calc(100% + 2 * var(--void-control-border-width) + var(--_void-toolbar-gap)));
+  }
+
+  void-toolbar[orientation="vertical"] > :is(void-button, void-toggle)::after,
+  void-toolbar[orientation="vertical"] > void-button > :is(a, button)::after {
+    min-inline-size: var(--void-hit-target);
+    min-block-size: min(var(--void-hit-target), calc(100% + 2 * var(--void-control-border-width) + var(--_void-toolbar-gap)));
+  }
+}

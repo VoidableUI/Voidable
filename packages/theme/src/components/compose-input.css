@@ -130,6 +130,58 @@ void-compose-input-actions > void-button:not([size="lg"]) {
   --_void-button-font-size: var(--void-button-font-size, var(--void-control-text-sm));
 }
 
+/* ── The toolbar band ──
+   An optional header inside the box's one border: it reaches both edges and
+   the top, and a hairline divides it from the text. The textarea stays first
+   in the DOM (a void-field finds it there); the grid draws the band first.
+   Absent or [hidden] (display: none, from the reset), none of the rules
+   below applies and the box is exactly what it is without one. */
+void-compose-input-toolbar {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--void-space-1);
+  min-width: 0;
+  margin: calc(-1 * var(--void-space-2)) calc(-1 * var(--void-space-2)) 0;
+  padding: var(--void-space-1) var(--void-space-2);
+  border-block-end: var(--void-rule-between);
+}
+
+void-compose-input-toolbar > void-toolbar {
+  --_void-toolbar-gap: var(--void-space-1);
+  flex: 1 1 auto;
+}
+
+void-compose-input:has(> void-compose-input-toolbar:not([hidden])) {
+  grid-template-rows: auto auto auto;
+}
+
+void-compose-input:has(> void-compose-input-toolbar:not([hidden])) > :is(.void-compose-input-textarea, .void-compose-input-sizer) {
+  grid-row: 2;
+}
+
+void-compose-input:has(> void-compose-input-toolbar:not([hidden])) > :is(void-compose-input-description, void-compose-input-actions) {
+  grid-row: 3;
+}
+
+void-compose-input[inline]:has(> void-compose-input-toolbar:not([hidden])) > void-compose-input-actions {
+  grid-row: 2;
+}
+
+/* Controls in the band are compact, as in the actions row. */
+void-compose-input-toolbar void-button:not([size="lg"]) {
+  --_void-button-height: var(--void-button-height, var(--void-control-height-sm));
+  --_void-button-padding: var(--void-button-padding, calc(var(--void-control-padding-sm) * 1.25));
+  --_void-button-font-size: var(--void-button-font-size, var(--void-control-text-sm));
+}
+
+void-compose-input-toolbar void-toggle:not([size="lg"]) {
+  --_void-toggle-size: var(--void-toggle-size, var(--void-control-height-sm));
+  --_void-toggle-font-size: var(--void-toggle-font-size, var(--void-control-text-sm));
+}
+
 void-compose-input:is([disabled], [aria-disabled="true"]) {
   background: var(--void-field-surface-disabled);
   opacity: 0.5;

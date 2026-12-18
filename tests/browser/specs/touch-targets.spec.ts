@@ -359,6 +359,21 @@ coarse.describe('coarse pointer', () => {
     expect(await tapAt(page, '#tgv-a', outside(a, 'right', 2))).toBe(true);
   });
 
+  coarse('toolbar: a tap between two controls goes to the nearer one', async ({ page }) => {
+    await nearerWins(page, '#tb-a', '#tb-b', 'x', true);
+    await nearerWins(page, '#tb-b', '#tb-c', 'x', true);
+    // Small controls: across the row each one still has its full 44px.
+    const a = await rect(page, '#tb-a');
+    expect(a.height).toBeLessThan(44);
+    expect(await tapAt(page, '#tb-a', outside(a, 'bottom', 2))).toBe(true);
+  });
+
+  coarse('vertical toolbar: a tap between two controls goes to the nearer one', async ({ page }) => {
+    await nearerWins(page, '#tbv-a', '#tbv-b', 'y', true);
+    const a = await rect(page, '#tbv-a');
+    expect(await tapAt(page, '#tbv-a', outside(a, 'right', 2))).toBe(true);
+  });
+
   coarse('pagination: a tap between two buttons goes to the nearer one', async ({ page }) => {
     await nearerWins(page, '#pg .void-pagination-btn:nth-of-type(2)', '#pg .void-pagination-btn:nth-of-type(3)', 'x', true);
   });

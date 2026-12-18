@@ -188,23 +188,30 @@ test('every keyboard stop on the kitchen page shows a focus indicator of 3:1', a
 test('the compose-input focus indicator changes by 3:1', async ({ page }) => {
   await load(page, '/kitchen');
   await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
-  const ta = page.locator('void-compose-input textarea');
-  await ta.focus();
-  const r = await ta.evaluate((el) => {
-    const { rgba, over, bgOf, ratio } = (window as any).__color;
-    const els = [el, el.parentElement!, el.parentElement!.parentElement!];
-    const snap = () => els.map((e) => { const c = getComputedStyle(e); return [c.outlineStyle !== 'none' ? c.outlineColor : '', c.boxShadow, c.borderTopColor]; });
-    const f = snap();
-    (el as HTMLElement).blur();
-    const u = snap();
-    let best = 1;
-    els.forEach((e, k) => {
-      const behind = bgOf(e.parentElement!);
-      for (let j = 0; j < 3; j++) if (f[k][j] && f[k][j] !== u[k][j] && f[k][j] !== 'none') best = Math.max(best, ratio(over(rgba(f[k][j].match(/(?:rgba?|color|oklab)\([^)]*\)/)?.[0] ?? f[k][j]), behind), over(rgba(u[k][j].match(/(?:rgba?|color|oklab)\([^)]*\)/)?.[0] ?? 'transparent'), behind)));
+  // Every compose-input on the page (the plain one and the one with a toolbar).
+  const all = page.locator('void-compose-input textarea');
+  const count = await all.count();
+  expect(count).toBeGreaterThanOrEqual(1);
+  for (let i = 0; i < count; i++) {
+    const ta = all.nth(i);
+    const name = (await ta.getAttribute('aria-label')) ?? `#${i}`;
+    await ta.focus();
+    const r = await ta.evaluate((el) => {
+      const { rgba, over, bgOf, ratio } = (window as any).__color;
+      const els = [el, el.parentElement!, el.parentElement!.parentElement!];
+      const snap = () => els.map((e) => { const c = getComputedStyle(e); return [c.outlineStyle !== 'none' ? c.outlineColor : '', c.boxShadow, c.borderTopColor]; });
+      const f = snap();
+      (el as HTMLElement).blur();
+      const u = snap();
+      let best = 1;
+      els.forEach((e, k) => {
+        const behind = bgOf(e.parentElement!);
+        for (let j = 0; j < 3; j++) if (f[k][j] && f[k][j] !== u[k][j] && f[k][j] !== 'none') best = Math.max(best, ratio(over(rgba(f[k][j].match(/(?:rgba?|color|oklab)\([^)]*\)/)?.[0] ?? f[k][j]), behind), over(rgba(u[k][j].match(/(?:rgba?|color|oklab)\([^)]*\)/)?.[0] ?? 'transparent'), behind)));
+      });
+      return best;
     });
-    return best;
-  });
-  expect(r).toBeGreaterThanOrEqual(3);
+    expect(r, `compose-input ${name}`).toBeGreaterThanOrEqual(3);
+  }
 });
 
 // A selected or highlighted item (WCAG 1.4.11): what marks it keeps 3:1 against
