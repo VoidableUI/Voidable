@@ -367,6 +367,16 @@ export const keysMeta = {
       ['Tab (off the trigger)', 'Hides the tooltip.'],
     ],
   },
+  'void-player': {
+    intro: 'The controls are the browser\'s own `<audio controls>` or `<video controls>`. The keys below act while the focus is on the media element or anything else inside the player, except a text field, and replace each browser\'s own seeking step so that every browser seeks the same distance. They are physical arrows: a timeline does not turn round in right-to-left pages. Set `seek-step="0"` to leave the arrows to the browser.',
+    actions: {
+      seekBack: 'Seeks back by `seek-step` seconds (5 by default); stops at the start.',
+      seekForward: 'Seeks forward by `seek-step` seconds (5 by default); stops at the end.',
+    },
+    browser: [
+      ['Tab, Shift + Tab', 'Move between the browser\'s controls.'],
+    ],
+  },
   'void-splitter': {
     intro: 'Pattern: [window splitter](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/). Each `<void-splitter-separator>` is a `role="separator"` tab stop between adjacent `<void-splitter-item>` panes; arrow keys use Up/Down when `orientation="vertical"`.',
     actions: {

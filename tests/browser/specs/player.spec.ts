@@ -146,3 +146,138 @@ test('the frame fits its container and the video keeps its proportions', async (
   expect(r!.width).toBeLessThanOrEqual(200);
   expect(r!.width / r!.height).toBeCloseTo(320 / 180, 1);
 });
+
+// Keyboard seeking: the arrows seek by `seek-step` seconds in every browser, in place of each browser's own step.
+/** Seeks to `t`, waits until it is there, and puts the focus on the media element. */
+const at = async (page: Page, id: string, t: number) => {
+  await media(page, id, `return new Promise((done) => { m.addEventListener("seeked", () => requestAnimationFrame(() => done()), { once: true }); m.currentTime = ${t}; })`);
+  await page.focus(`#${id} audio, #${id} video`);
+};
+const time = async (page: Page, id: string) => (await state(page, id)).time;
+const settled = (page: Page, id: string) => media(page, id, 'return m.seeking ? new Promise((done) => m.addEventListener("seeked", () => done(), { once: true })) : null');
+
+for (const id of ['audio', 'video'] as const) {
+  test(`${id}: the arrows seek 5 s back and forward, once, paused and playing`, async ({ page }) => {
+    await ready(page, id);
+    // The clip is about 10 s long: start where 5 s on is still before the end.
+    const start = Math.min(8, Math.floor(((await media(page, id, 'return m.duration')) as number) - 6));
+    await at(page, id, start);
+    await page.keyboard.press('ArrowRight');
+    await settled(page, id);
+    expect(await time(page, id)).toBeCloseTo(start + 5, 1);
+    await page.keyboard.press('ArrowLeft');
+    await settled(page, id);
+    expect(await time(page, id)).toBeCloseTo(start, 1);
+    expect((await state(page, id)).paused).toBe(true);
+
+    await media(page, id, 'm.muted = true; return m.play()');
+    await expect.poll(() => time(page, id)).toBeGreaterThan(start + 0.1);
+    const before = await time(page, id);
+    await page.keyboard.press('ArrowRight');
+    await settled(page, id);
+    const after = await time(page, id);
+    // Five seconds on from where it was, plus what played meanwhile: not a second step from the browser.
+    expect(after).toBeGreaterThan(before + 5 - 0.1);
+    expect(after).toBeLessThan(before + 5 + 1);
+    expect((await state(page, id)).paused).toBe(false);
+  });
+
+  test(`${id}: seeking stops at the start and at the end`, async ({ page }) => {
+    await ready(page, id);
+    await at(page, id, 2);
+    await page.keyboard.press('ArrowLeft');
+    await settled(page, id);
+    expect(await time(page, id)).toBe(0);
+    const duration = (await media(page, id, 'return m.duration')) as number;
+    await at(page, id, duration - 2);
+    await page.keyboard.press('ArrowRight');
+    await settled(page, id);
+    expect(await time(page, id)).toBeCloseTo(duration, 1);
+  });
+}
+
+test('seek-step sets the distance; 0 leaves the arrows to the browser', async ({ page }) => {
+  await ready(page, 'audio');
+  await page.evaluate(() => document.querySelector('#audio')!.setAttribute('seek-step', '10'));
+  await at(page, 'audio', 2);
+  await page.keyboard.press('ArrowRight');
+  await settled(page, 'audio');
+  expect(await time(page, 'audio')).toBeCloseTo(12, 1);
+  await page.evaluate(() => {
+    document.querySelector('#audio')!.setAttribute('seek-step', '0');
+    (window as any).__cancelled = null;
+    document.addEventListener('keydown', (e) => { (window as any).__cancelled = e.defaultPrevented; }, { once: true });
+  });
+  await page.keyboard.press('ArrowRight');
+  expect(await page.evaluate(() => (window as any).__cancelled)).toBe(false);
+});
+
+test('keys and configureKeys rebind and unbind the actions', async ({ page }) => {
+  await ready(page, 'audio');
+  await page.evaluate(() => document.querySelector('#audio')!.setAttribute('keys', '{"seekForward":["l"],"seekBack":null}'));
+  await at(page, 'audio', 8);
+  await page.keyboard.press('l');
+  await settled(page, 'audio');
+  expect(await time(page, 'audio')).toBeCloseTo(13, 1);
+  await page.evaluate(() => {
+    (window as any).__cancelled = null;
+    document.addEventListener('keydown', (e) => { (window as any).__cancelled = e.defaultPrevented; }, { once: true });
+  });
+  await page.keyboard.press('ArrowLeft');
+  expect(await page.evaluate(() => (window as any).__cancelled)).toBe(false);
+
+  await page.evaluate(() => {
+    document.querySelector('#audio')!.removeAttribute('keys');
+    (window as any).VoidUI.configureKeys('void-player', { seekBack: ['j'] });
+  });
+  await at(page, 'audio', 8);
+  await page.keyboard.press('j');
+  await settled(page, 'audio');
+  expect(await time(page, 'audio')).toBeCloseTo(3, 1);
+  await page.keyboard.press('ArrowRight');
+  await settled(page, 'audio');
+  expect(await time(page, 'audio')).toBeCloseTo(8, 1);
+  await page.evaluate(() => (window as any).VoidUI.configureKeys('void-player', null));
+});
+
+test('a key an ancestor cancels is left alone, and the player does not stop the key', async ({ page }) => {
+  await ready(page, 'audio');
+  await page.evaluate(() => {
+    const seen: string[] = ((window as any).__seen = []);
+    document.addEventListener('keydown', (e) => { seen.push(`up:${e.defaultPrevented}`); });
+    document.querySelector('#audio audio')!.addEventListener('keydown', () => seen.push('target'));
+  });
+  await at(page, 'audio', 8);
+  await page.keyboard.press('ArrowRight');
+  await settled(page, 'audio');
+  expect(await time(page, 'audio')).toBeCloseTo(13, 1);
+  expect(await page.evaluate(() => (window as any).__seen)).toEqual(['target', 'up:true']);
+
+  await page.evaluate(() => {
+    (window as any).__seen.length = 0;
+    document.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') e.preventDefault(); }, { capture: true });
+    (window as any).__seeking = 0;
+    document.querySelector('#audio audio')!.addEventListener('seeking', () => (window as any).__seeking++);
+  });
+  await page.keyboard.press('ArrowRight');
+  // A frame for a seek that should not happen.
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  expect(await page.evaluate(() => (window as any).__seeking)).toBe(0);
+  expect(await time(page, 'audio')).toBeCloseTo(13, 1);
+  expect(await page.evaluate(() => (window as any).__seen)).toEqual(['target', 'up:true']);
+});
+
+test('the arrows in a text field inside the player are the field\'s', async ({ page }) => {
+  await ready(page, 'notes');
+  await at(page, 'notes', 8);
+  for (const field of ['#note', '#editable']) {
+    await page.focus(field);
+    await page.evaluate(() => {
+      (window as any).__cancelled = null;
+      document.addEventListener('keydown', (e) => { (window as any).__cancelled = e.defaultPrevented; }, { once: true });
+    });
+    await page.keyboard.press('ArrowRight');
+    expect(await page.evaluate(() => (window as any).__cancelled)).toBe(false);
+    expect(await time(page, 'notes')).toBeCloseTo(8, 1);
+  }
+});

@@ -1,6 +1,8 @@
 import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
 import { ExpiryController, type ExpireReason } from '../expiry.js';
+import { actionFor, keysConverter, type KeyOverrides } from '../keys.js';
+import { playerKeys } from '../keymaps/player.js';
 
 /**
  * Frame around a native `<audio controls>` or `<video controls>` that keeps the place when its link is replaced.
@@ -10,11 +12,22 @@ import { ExpiryController, type ExpireReason } from '../expiry.js';
  * position, playing if it was playing and paused if it was not: that is what a signed link that expires needs. For a
  * different recording, write a new element (in a keyed list, give it a new key).
  *
+ * Left Arrow and Right Arrow seek back and forward by `seek-step` seconds (5 by default) in every browser, in place of
+ * each browser's own step, while the focus is on the media element or anything else inside the player but a text field.
+ *
  * @fires {CustomEvent<{ reason: 'error' | 'expires'; src: string }>} void-expire - The link needs replacing: it failed to load (`error`; a browser does not say whether it had expired) or is about to expire (`expires`, 30 seconds before the time in `expires`). Set a fresh `src` on the media element. At most once per `src`. Does not bubble.
  */
 export class VoidPlayer extends VoidElement {
   /** When the link in the media element's `src` stops working, as an ISO 8601 date-time with a zone (`2026-12-14T10:00:00Z`). */
   @property({ type: String, reflect: true }) expires = '';
+
+  /** Seconds that Left Arrow and Right Arrow seek back and forward. Zero, a negative number or anything that is not a number turns the keys off (the browser's own seeking applies). */
+  @property({ type: Number, attribute: 'seek-step' }) seekStep = 5;
+
+  /** Rebind or unbind key actions: JSON mapping an action to a key, a list of keys, or null. */
+  @property({ attribute: 'keys', converter: keysConverter }) keys: KeyOverrides | null = null;
+  /** @internal The actions of this element and their default keys. */
+  static readonly keyMap = playerKeys;
 
   private _media: HTMLMediaElement | null = null;
   // Where the listener is. Kept from the media events: once `src` changes, the element itself is back at 0 and paused.
@@ -44,6 +57,7 @@ export class VoidPlayer extends VoidElement {
   override connectedCallback(): void {
     super.connectedCallback();
     for (const type of VoidPlayer._events) this.addEventListener(type, this._onMedia, true);
+    this.addEventListener('keydown', this._onKeyDown, true);
     this._observer ??= new MutationObserver(this._onMutations);
     this._observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
     this._adopt();
@@ -52,6 +66,7 @@ export class VoidPlayer extends VoidElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     for (const type of VoidPlayer._events) this.removeEventListener(type, this._onMedia, true);
+    this.removeEventListener('keydown', this._onKeyDown, true);
     this._observer?.disconnect();
   }
 
@@ -139,6 +154,28 @@ export class VoidPlayer extends VoidElement {
       default:
         if (!this._restoring) this._time = media.currentTime;
     }
+  };
+
+  /**
+   * Seen on the way down, before the native controls: they would seek by their own step (it differs per browser), so the
+   * key is cancelled. Propagation goes on: listeners further down and on the way up still see the key.
+   */
+  private _onKeyDown = (e: KeyboardEvent): void => {
+    const media = this._media;
+    if (!media) return;
+    const target = e.target as HTMLElement | null;
+    if (target && target !== media && (target.isContentEditable || /^(input|textarea|select)$/i.test(target.localName))) return;
+    const action = actionFor(this, e, playerKeys);
+    if (action !== 'seekBack' && action !== 'seekForward') return;
+    const step = Number(this.seekStep);
+    if (!Number.isFinite(step) || step <= 0) return;
+    e.preventDefault();
+    // While a new link loads the element's own position means nothing: the place kept is the one to move.
+    const from = this._restoring ? this._time : media.currentTime;
+    let to = Math.max(0, from + (action === 'seekForward' ? step : -step));
+    if (Number.isFinite(media.duration)) to = Math.min(to, media.duration);
+    this._time = to;
+    if (!this._restoring) media.currentTime = to;
   };
 
   private _resume(): void {

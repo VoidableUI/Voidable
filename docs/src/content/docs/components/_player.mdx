@@ -30,6 +30,26 @@ export const video = `
 
 Name the media element with `aria-label`, and give a video its `width` and `height` so that the browser reserves the space. Captions are the browser's too: write a `<track kind="captions">` inside the `<video>`.
 
+## Seeking with the keyboard
+
+With the focus on the media element (or anything else in the player but a text field), Left Arrow and Right Arrow seek back and forward by `seek-step` seconds, 5 by default, and stop at the start and the end. Every browser has its own step for these keys; the player replaces it so that they move the same distance everywhere.
+
+```html
+<void-player seek-step="10">
+  <audio controls preload="metadata" src="/talk.mp3" aria-label="Talk"></audio>
+</void-player>
+```
+
+`seek-step="0"` leaves the arrows to the browser. To bind other keys, use `keys` on one player or `configureKeys` for all of them:
+
+```js
+import { configureKeys } from '@voidable/ui';
+
+configureKeys('void-player', { seekBack: ['ArrowLeft', 'j'], seekForward: ['ArrowRight', 'l'] });
+```
+
+A listener that calls `preventDefault()` on the `keydown` before the player sees it (in the capture phase on an ancestor) keeps the key for itself. The player does not stop the key: listeners further on still receive it.
+
 ## Links that expire
 
 When the media does not load or stops loading, or thirty seconds before the time in `expires`, the element fires `void-expire` with `{ reason, src }`: once for each `src`. Set a fresh `src` on the media element.

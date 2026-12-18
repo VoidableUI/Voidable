@@ -343,7 +343,7 @@ export const KEYED_TAGS = [
   'void-diff',
   'void-drawer', 'void-dropdown-menu', 'void-dropdown-menu-item', 'void-editable', 'void-emoji-picker', 'void-file-upload', 'void-hamburger',
   'void-hover-card', 'void-image', 'void-lightbox', 'void-menu', 'void-menu-item', 'void-multiselect', 'void-nav-menu', 'void-number-input',
-  'void-pin-input', 'void-popover', 'void-radio', 'void-reaction', 'void-segmented-control', 'void-segmented-control-item', 'void-splitter', 'void-switch',
+  'void-pin-input', 'void-player', 'void-popover', 'void-radio', 'void-reaction', 'void-segmented-control', 'void-segmented-control-item', 'void-splitter', 'void-switch',
   'void-table', 'void-tabs', 'void-tags-input', 'void-toggle', 'void-toggle-group', 'void-tooltip', 'void-tree',
 ] as const;
 for (const t of KEYED_TAGS) JSON_PROPS[t] = [...(JSON_PROPS[t] ?? []), 'keys'];
@@ -904,6 +904,9 @@ export const Lightbox = wrapWc<VoidLightbox, {
 /** Write the `<audio controls>` or `<video controls>` as its child. For a different recording, change the `key`. */
 export const Player = wrapWc<VoidPlayer, {
   expires?: string;
+  /** Seconds that Left Arrow and Right Arrow seek (5 by default); `0` leaves the arrows to the browser. */
+  seekStep?: number;
+  keys?: KeyOverrides | null;
 } & VoidEvents<{ Expire: { reason: 'error' | 'expires'; src: string } }>>('void-player', 'Player');
 
 export const NavBar = wrapWc<VoidNavBar, {
