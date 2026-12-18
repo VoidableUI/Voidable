@@ -36,6 +36,7 @@ import type {
   A2uiRendererMap,
   VoidA2uiActionDetail,
   VoidA2uiErrorDetail,
+  VoidA2uiSubmitDetail,
 } from './types.js';
 
 export interface CreateProcessorOptions
@@ -106,6 +107,7 @@ function collectReachableNodes(
  * @attr {number} max-svg-path-length - Maximum `svgPath` length for `Icon` (default: 2048).
  *
  * @fires {CustomEvent<VoidA2uiActionDetail>} void-a2ui-action - A user interacted with an A2UI action component.
+ * @fires {CustomEvent<VoidA2uiSubmitDetail>} void-a2ui-submit - The user pressed Enter in a single-line `TextField` (cancelable; cancelling prevents the keydown's default).
  * @fires {CustomEvent<VoidA2uiErrorDetail>} void-a2ui-error - Validation, security, or rendering error on the surface.
  */
 export class VoidA2uiSurface extends LitElement {
@@ -431,6 +433,26 @@ export class VoidA2uiSurface extends LitElement {
     );
   }
 
+  private _emitSubmit(sourceComponentId: string, value: string): boolean {
+    const detail: VoidA2uiSubmitDetail = {
+      surfaceId: this._boundSurface?.id ?? this.surfaceId ?? '',
+      sourceComponentId,
+      value,
+      timestamp: new Date().toISOString(),
+      ...(this._activeProcessor
+        ? { dataModel: this._activeProcessor.getRendererDataModel() }
+        : {}),
+    };
+    return this.dispatchEvent(
+      new CustomEvent<VoidA2uiSubmitDetail>('void-a2ui-submit', {
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+        detail,
+      }),
+    );
+  }
+
   private _emitError(detail: VoidA2uiErrorDetail): void {
     this.dispatchEvent(
       new CustomEvent<VoidA2uiErrorDetail>('void-a2ui-error', {
@@ -472,6 +494,7 @@ export class VoidA2uiSurface extends LitElement {
         }
       },
       reportError: (detail) => this._emitError(detail),
+      emitSubmit: (sourceComponentId, value) => this._emitSubmit(sourceComponentId, value),
       msg: msgFn,
       allowPasswordFields: Boolean(this.allowPasswordFields),
       maxDepth,

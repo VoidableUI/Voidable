@@ -28,6 +28,19 @@ export interface VoidA2uiActionDetail {
   dataModel?: Record<string, unknown>;
 }
 
+export interface VoidA2uiSubmitDetail {
+  /** Surface ID where the submission originated. */
+  surfaceId: string;
+  /** A2UI component ID of the `TextField` the user pressed Enter in. */
+  sourceComponentId: string;
+  /** Live text of the field when Enter was pressed. */
+  value: string;
+  /** ISO-8601 timestamp of the submission. */
+  timestamp: string;
+  /** Current surface data model snapshot (already holding `value`) formatted for the active protocol version. */
+  dataModel?: Record<string, unknown>;
+}
+
 export interface VoidA2uiErrorDetail {
   /** Machine-readable error code (`INVALID_PAYLOAD`, `BLOCKED_URL`, `INVALID_SVG_PATH`, `MAX_DEPTH_EXCEEDED`, `MAX_NODES_EXCEEDED`, `PASSWORD_FIELD_DISABLED`, `UNSAFE_MARKDOWN_RESULT`, or `@a2ui/web_core` code). */
   code: string;
@@ -47,6 +60,8 @@ export interface A2uiRenderContext {
   readonly isModalOpen: (nodeId: string) => boolean;
   readonly setModalOpen: (nodeId: string, open: boolean) => void;
   readonly reportError: (detail: VoidA2uiErrorDetail) => void;
+  /** Dispatches `void-a2ui-submit`; returns `false` when a listener cancelled it. */
+  readonly emitSubmit: (sourceComponentId: string, value: string) => boolean;
   readonly msg: (key: A2uiMessageKey) => string;
   readonly allowPasswordFields: boolean;
   readonly maxDepth: number;
