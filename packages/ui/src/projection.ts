@@ -297,6 +297,7 @@ function moveNode(parent: Node, node: Node, ref: Node | null): void {
   if (typeof movable.moveBefore === 'function' && node.isConnected && parent.isConnected && !isSelectPart(parent, node)) {
     try {
       movable.moveBefore(node, ref);
+      repaintMediaControls(node);
       return;
     } catch {
       // Different roots, or a node type moveBefore does not take: insert instead.
@@ -305,6 +306,21 @@ function moveNode(parent: Node, node: Node, ref: Node | null): void {
   const restore = captureFocus(node);
   Node.prototype.insertBefore.call(parent, node, ref);
   restore?.();
+}
+
+/**
+ * Chromium paints no native control bar on an `<audio controls>` or `<video controls>` moved with `moveBefore` (the
+ * element itself or an ancestor), not even on hover, until `controls` is set again; it plays on, but cannot be started
+ * with the pointer. Setting it off and on in the same task draws the bar again and changes nothing else: no frame, focus
+ * fix-up or media state sees the gap.
+ */
+function repaintMediaControls(node: Node): void {
+  if (!isElement(node)) return;
+  const media = node.matches('audio[controls], video[controls]') ? [node] : node.querySelectorAll('audio[controls], video[controls]');
+  for (const el of media as Iterable<HTMLMediaElement>) {
+    el.controls = false;
+    el.controls = true;
+  }
 }
 
 /**

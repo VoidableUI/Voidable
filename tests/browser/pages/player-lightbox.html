@@ -31,6 +31,9 @@
     </void-player>
   </div>
   <div style="display: flex; gap: 1rem; flex-wrap: wrap">
+    <void-player id="bare" lightbox label="Silent clip">
+      <video id="bare-video" muted preload="none" width="320" height="180" poster="/files/image.png?w=320&h=180" src="/files/clip.webm?sig=1&bare"></video>
+    </void-player>
     <void-lightbox id="wrap-video" label="Wrapped video">
       <void-lightbox-trigger><button type="button" id="wrap-video-open">Wrapped video</button></void-lightbox-trigger>
       <void-lightbox-content><video id="wrap-video-video" controls muted preload="auto" width="320" height="180" src="/files/clip.webm?sig=1&wrap"></video></void-lightbox-content>
