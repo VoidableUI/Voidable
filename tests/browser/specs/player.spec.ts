@@ -1,5 +1,5 @@
 // Player: a new link goes on from the same place. The files come from a server that answers byte ranges.
-import { test, expect, load, type Page } from '../helpers/test';
+import { test, expect, load, settle, type Page } from '../helpers/test';
 
 async function record(page: Page): Promise<void> {
   await page.evaluate(() => {
@@ -280,4 +280,153 @@ test('the arrows in a text field inside the player are the field\'s', async ({ p
     expect(await page.evaluate(() => (window as any).__cancelled)).toBe(false);
     expect(await time(page, 'notes')).toBeCloseTo(8, 1);
   }
+});
+
+// A press on the native controls. Chromium leaves the focus on the control pressed, inside the media element's own
+// controls, and keeps every key there to itself: the player moves the focus back onto the media element. The other
+// engines leave the focus on the media element, and draw their controls differently, so these run in Chromium.
+test.describe('after a press on the native controls', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chromium keeps the focus inside its native controls; their layout is per engine');
+
+  /** Where Chromium draws each control of the media element, from its box. */
+  const controls = async (page: Page, id: 'audio' | 'video') => {
+    const b = (await page.locator(`#${id} ${id}`).boundingBox())!;
+    const row = id === 'audio' ? b.y + b.height / 2 : b.y + b.height - 45;
+    const timeline = id === 'audio' ? { y: row, from: b.x + 135, to: b.x + b.width - 95 } : { y: b.y + b.height - 17, from: b.x + 25, to: b.x + b.width - 25 };
+    return { play: { x: b.x + 25, y: row }, mute: { x: b.x + b.width - (id === 'audio' ? 59 : 115), y: row }, timeline };
+  };
+  const focus = (page: Page, id: string) =>
+    page.evaluate((id) => {
+      const m = document.querySelector(`#${id} audio, #${id} video`)!;
+      return m.matches(':focus') ? 'media' : m.matches(':focus-within') ? 'controls' : 'outside';
+    }, id);
+  /** Puts the media element at `t` without touching the focus. */
+  const place = (page: Page, id: string, t: number) =>
+    media(page, id, `return new Promise((done) => { m.addEventListener("seeked", () => requestAnimationFrame(() => done()), { once: true }); m.currentTime = ${t}; })`);
+  const arrows = async (page: Page, id: string) => {
+    await media(page, id, 'm.pause()');
+    await place(page, id, 4);
+    await page.keyboard.press('ArrowRight');
+    await settled(page, id);
+    expect(await time(page, id)).toBeCloseTo(9, 1);
+    await page.keyboard.press('ArrowLeft');
+    await settled(page, id);
+    expect(await time(page, id)).toBeCloseTo(4, 1);
+  };
+
+  for (const id of ['audio', 'video'] as const) {
+    test(`${id}: play, pause, a press on the timeline (and mute) leave the arrows seeking`, async ({ page }) => {
+      await ready(page, id);
+      await media(page, id, 'm.muted = true');
+      const c = await controls(page, id);
+
+      await page.mouse.click(c.play.x, c.play.y);
+      await expect.poll(async () => (await state(page, id)).paused).toBe(false);
+      expect(await focus(page, id)).toBe('media');
+      // The second press moves the focus within the element: no focusin, only the pause.
+      await page.mouse.click(c.play.x, c.play.y);
+      await expect.poll(async () => (await state(page, id)).paused).toBe(true);
+      await expect.poll(() => focus(page, id)).toBe('media');
+      await arrows(page, id);
+
+      await page.mouse.click(c.timeline.from + (c.timeline.to - c.timeline.from) * 0.75, c.timeline.y);
+      const duration = (await media(page, id, 'return m.duration')) as number;
+      await expect.poll(() => time(page, id)).toBeGreaterThan(duration * 0.75 - 1.5);
+      expect(await time(page, id)).toBeLessThan(duration * 0.75 + 1.5);
+      await expect.poll(() => focus(page, id)).toBe('media');
+      await arrows(page, id);
+
+      // The clip has no sound, so its mute button is off.
+      if (id === 'audio') {
+        await media(page, id, 'm.muted = false');
+        await page.mouse.click(c.mute.x, c.mute.y);
+        await expect.poll(() => media(page, id, 'return m.muted')).toBe(true);
+        await expect.poll(() => focus(page, id)).toBe('media');
+        await arrows(page, id);
+      }
+      // The page did not scroll to the element.
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    });
+
+    test(`${id}: a drag along the timeline still scrubs, and the arrows seek afterwards`, async ({ page }) => {
+      await ready(page, id);
+      const c = await controls(page, id);
+      // Twice: the second drag starts with the focus already on the media element.
+      for (const [from, to] of [[0.1, 0.6], [0.6, 0.2]]) {
+        const x = (f: number) => c.timeline.from + (c.timeline.to - c.timeline.from) * f;
+        await page.mouse.move(x(from), c.timeline.y);
+        await page.mouse.down();
+        await page.mouse.move(x((from + to) / 2), c.timeline.y, { steps: 4 });
+        await page.mouse.move(x(to), c.timeline.y, { steps: 4 });
+        await page.mouse.up();
+        await settled(page, id);
+        const duration = (await media(page, id, 'return m.duration')) as number;
+        expect(await time(page, id)).toBeGreaterThan(duration * to - 2);
+        expect(await time(page, id)).toBeLessThan(duration * to + 2);
+        await expect.poll(() => focus(page, id)).toBe('media');
+      }
+      await arrows(page, id);
+    });
+  }
+
+  test('Tab and Shift+Tab onto the native controls leave the focus there', async ({ page }) => {
+    await ready(page, 'video');
+    await page.evaluate(() => {
+      const before = Object.assign(document.createElement('button'), { id: 'before', textContent: 'Before' });
+      const after = Object.assign(document.createElement('button'), { id: 'after', textContent: 'After' });
+      document.querySelector('#video')!.before(before);
+      document.querySelector('#video')!.after(after);
+    });
+    await page.focus('#before');
+    await page.keyboard.press('Tab');
+    expect(await focus(page, 'video')).toBe('media');
+    await page.keyboard.press('Tab');
+    await settle(page);
+    expect(await focus(page, 'video')).toBe('controls');
+    // Space on the control (play) is the control's, and the focus stays with it.
+    await page.keyboard.press('Space');
+    await expect.poll(async () => (await state(page, 'video')).paused).toBe(false);
+    await settle(page);
+    expect(await focus(page, 'video')).toBe('controls');
+    await media(page, 'video', 'm.pause()');
+    await settle(page);
+    expect(await focus(page, 'video')).toBe('controls');
+
+    await page.focus('#after');
+    await page.keyboard.press('Shift+Tab');
+    await settle(page);
+    expect(await focus(page, 'video')).toBe('controls');
+    await media(page, 'video', 'm.muted = !m.muted');
+    await settle(page);
+    expect(await focus(page, 'video')).toBe('controls');
+
+    // A press after the keyboard has left: the focus goes back to the element again.
+    await page.focus('#after');
+    const c = await controls(page, 'video');
+    await page.mouse.click(c.play.x, c.play.y);
+    await expect.poll(async () => (await state(page, 'video')).paused).toBe(false);
+    await expect.poll(() => focus(page, 'video')).toBe('media');
+  });
+
+  test('with seek-step="0" or the seek actions unbound, the focus stays on the control pressed', async ({ page }) => {
+    await ready(page, 'audio');
+    const c = await controls(page, 'audio');
+    for (const set of ['el.setAttribute("seek-step", "0")', 'el.setAttribute("keys", JSON.stringify({ seekBack: null, seekForward: [] }))']) {
+      await page.evaluate(([set]) => {
+        const el = document.querySelector('#audio')!;
+        el.setAttribute('seek-step', '5');
+        el.removeAttribute('keys');
+        new Function('el', set)(el);
+        (document.activeElement as HTMLElement | null)?.blur();
+      }, [set]);
+      await page.mouse.click(c.play.x, c.play.y);
+      await expect.poll(async () => (await state(page, 'audio')).paused).toBe(false);
+      await settle(page);
+      expect(await focus(page, 'audio')).toBe('controls');
+      await page.mouse.click(c.play.x, c.play.y);
+      await expect.poll(async () => (await state(page, 'audio')).paused).toBe(true);
+      await settle(page);
+      expect(await focus(page, 'audio')).toBe('controls');
+    }
+  });
 });

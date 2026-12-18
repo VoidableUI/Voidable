@@ -82,7 +82,7 @@ While another element's lightbox shows it, the player still keeps its place on a
 
 ## Seeking with the keyboard
 
-With the focus on the media element (or anything else in the player but a text field or the buttons of its lightbox), Left Arrow and Right Arrow seek back and forward by `seek-step` seconds, 5 by default, and stop at the start and the end. Every browser has its own step for these keys; the player replaces it so that they move the same distance everywhere.
+With the focus on the media element (or anything else in the player but a text field or the buttons of its lightbox), Left Arrow and Right Arrow seek back and forward by `seek-step` seconds, 5 by default, and stop at the start and the end. Every browser has its own step for these keys; the player replaces it so that they move the same distance everywhere. A press on the browser's own controls (play, the timeline, mute) puts the focus back on the media element, so the arrows go on seeking after it; when Tab or Shift+Tab moves the focus onto one of those controls it stays there, and with `seek-step="0"` or both seek actions unbound the player leaves the focus where the browser put it.
 
 ```html
 <void-player seek-step="10">

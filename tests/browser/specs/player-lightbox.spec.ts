@@ -197,6 +197,50 @@ test.describe('void-player with a lightbox', () => {
     expect((await video(page, 'v1-video')).time).toBeCloseTo(0, 1);
   });
 
+  test('after a press on the native controls in the lightbox the arrows seek, and on the Close button they browse', async ({ page, browserName }) => {
+    // Chromium keeps the focus inside its native controls after a press, and draws them the same in every engine only
+    // there; the other engines leave the focus on the video.
+    test.skip(browserName !== 'chromium', 'Only Chromium keeps the focus inside its native controls; their layout is per engine');
+    const focus = () =>
+      page.evaluate(() => {
+        const m = document.getElementById('v1-video')!;
+        return m.matches(':focus') ? 'media' : m.matches(':focus-within') ? 'controls' : 'outside';
+      });
+    const at = (t: number) =>
+      media(page, 'v1-video', `m.pause(); return new Promise((done) => { m.addEventListener("seeked", () => requestAnimationFrame(() => done()), { once: true }); m.currentTime = ${t}; })`);
+    const seeks = async () => {
+      await at(4);
+      await page.keyboard.press('ArrowRight');
+      await expect.poll(async () => (await video(page, 'v1-video')).time).toBeCloseTo(9, 1);
+      await page.keyboard.press('ArrowLeft');
+      await expect.poll(async () => (await video(page, 'v1-video')).time).toBeCloseTo(4, 1);
+      await expect(page.locator('#v1 .void-lightbox-viewer-count')).toHaveText('2 / 5');
+    };
+    await ready(page, 'v1-video');
+    await page.evaluate(() => ((document.getElementById('v1') as any).open = true));
+    await opened(page, 'v1');
+    const b = (await page.locator('#v1-video').boundingBox())!;
+    const play = { x: b.x + 25, y: b.y + b.height - 45 };
+
+    await page.mouse.click(play.x, play.y);
+    await expect.poll(async () => (await video(page, 'v1-video')).paused).toBe(false);
+    await expect.poll(focus).toBe('media');
+    await page.mouse.click(play.x, play.y);
+    await expect.poll(async () => (await video(page, 'v1-video')).paused).toBe(true);
+    await expect.poll(focus).toBe('media');
+    await seeks();
+
+    await page.mouse.click(b.x + 25 + (b.width - 50) * 0.3, b.y + b.height - 17);
+    await expect.poll(async () => (await video(page, 'v1-video')).time).toBeLessThan(4.5);
+    await expect.poll(focus).toBe('media');
+    await seeks();
+
+    await page.getByRole('button', { name: 'Close' }).focus();
+    await page.keyboard.press('ArrowLeft');
+    await settle(page);
+    await expect(page.locator('#v1 .void-lightbox-viewer-count')).toHaveText('1 / 5');
+  });
+
   test('lent to an image\'s lightbox, the video still seeks, keeps its place on a new link and reports a failed one', async ({ page, allowPageErrors }) => {
     allowPageErrors.value = true;
     await ready(page, 'v1-video');
