@@ -151,6 +151,10 @@ export const VALUE_REFLECTION = {
   'void-menu-item': identity('<void-menu-item value="a">Apple</void-menu-item>', 'b', 'c'),
   'void-dropdown-menu-item': identity('<void-dropdown-menu-item value="a">Apple</void-dropdown-menu-item>', 'b', 'c'),
   'void-tree-item': identity('<void-tree aria-label="Files"><void-tree-item value="a"><void-tree-item-label>A</void-tree-item-label></void-tree-item></void-tree>', 'b', 'c'),
+  'void-deck': {
+    html: '<void-deck value="a"><void-deck-item name="a">One</void-deck-item><void-deck-item name="b">Two</void-deck-item><void-deck-item name="c">Three</void-deck-item></void-deck>',
+    set: 'b', afterSet: 'b', write: { attribute: 'c', property: 'c' },
+  },
   'void-segmented-control-item': identity('<void-segmented-control-item value="a">A</void-segmented-control-item>', 'b', 'c'),
 
   'void-file-upload': {

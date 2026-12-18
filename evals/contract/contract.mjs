@@ -276,4 +276,6 @@ export const CONTRACT = {
   'void-tooltip': { role: 'inner', name: 'its void-tooltip-content part (role="tooltip"), linked to the trigger control by aria-describedby', state: ['open (reflected)'] },
   'void-tree': { role: 'tree', name: 'aria-label / aria-labelledby from the author', state: ['value (reflected)', 'selection (reflected)', 'aria-selected and selected on the void-tree-item children (selection="single")', 'one void-tree-item has tabindex="0" (roving)'] },
   'void-tree-item': { role: 'treeitem', name: 'its void-tree-item-label part (aria-labelledby)', state: ['open (reflected) and aria-expanded on a branch (a void-tree-group part, or expandable)', 'selected (reflected)', 'disabled (reflected) and aria-disabled', 'the void-tree-group part is role="group"'] },
+  'void-deck': { role: null, name: 'none (a stage; each item holds its own headings)', state: ['value (reflected): the name of the item shown', 'direction (reflected)'] },
+  'void-deck-item': { role: null, name: 'none', state: ['active (reflected) on the item shown', 'hidden, inert and aria-hidden="true" on every other item'] },
 };

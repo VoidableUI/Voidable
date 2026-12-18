@@ -180,6 +180,8 @@
   --void-ease-in:     cubic-bezier(0.4, 0, 1, 0.2);
   --void-ease-out:    cubic-bezier(0, 0, 0.2, 1);
   --void-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  /* Fast response, soft landing, no overshoot: content that moves across a stage. */
+  --void-ease-emphasized: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* ── Z-index layers ── */
   --void-z-dropdown: 100;

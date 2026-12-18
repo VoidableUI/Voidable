@@ -1,0 +1,86 @@
+/* @tokens void-deck
+   --void-deck-distance  Setting: how far an item glides as it enters or leaves the stage. */
+
+/* A stage that shows one item at a time. Every item sits in the same grid
+   cell, so the item that leaves and the one that enters overlap during a
+   transition instead of stacking, and nothing clips them. */
+void-deck {
+  --_void-deck-distance: var(--void-deck-distance, clamp(2.5rem, 8vw, 5rem));
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+}
+
+void-deck > void-deck-item {
+  /* 1 moves toward the inline end, -1 toward the start: mirrored in RTL. */
+  --_void-deck-sign: 1;
+  display: block;
+  grid-area: 1 / 1;
+  min-inline-size: 0;
+}
+
+/* The deck hides every item but the one shown; `display` above must not undo it. */
+void-deck > void-deck-item[hidden] {
+  display: none;
+}
+
+void-deck > void-deck-item:dir(rtl) {
+  --_void-deck-sign: -1;
+}
+
+/* The deck writes `motion` on the two items of a transition and removes it
+   when they settle. Going forward, the new item comes in from the inline end
+   and the old one leaves toward the start; going backward, the reverse. */
+void-deck > void-deck-item[motion] {
+  animation-timing-function: var(--void-ease-emphasized);
+  animation-fill-mode: both;
+}
+
+void-deck > void-deck-item[motion^="enter"] {
+  animation-name: void-deck-enter;
+  animation-duration: var(--void-duration-stage);
+}
+
+void-deck > void-deck-item[motion^="leave"] {
+  animation-name: void-deck-leave;
+  animation-duration: calc(var(--void-duration-stage) * 0.65);
+  pointer-events: none;
+}
+
+void-deck > void-deck-item[motion="enter-forward"] {
+  --_void-deck-shift: calc(var(--_void-deck-distance) * var(--_void-deck-sign));
+}
+
+void-deck > void-deck-item[motion="enter-backward"] {
+  --_void-deck-shift: calc(var(--_void-deck-distance) * var(--_void-deck-sign) * -1);
+}
+
+void-deck > void-deck-item[motion="leave-forward"] {
+  --_void-deck-shift: calc(var(--_void-deck-distance) * var(--_void-deck-sign) * -1);
+}
+
+void-deck > void-deck-item[motion="leave-backward"] {
+  --_void-deck-shift: calc(var(--_void-deck-distance) * var(--_void-deck-sign));
+}
+
+@keyframes void-deck-enter {
+  from {
+    translate: var(--_void-deck-shift) 0;
+    opacity: 0;
+  }
+}
+
+@keyframes void-deck-leave {
+  to {
+    translate: var(--_void-deck-shift) 0;
+    opacity: 0;
+  }
+}
+
+/* --void-duration-stage is already 0 here; no animation at all is cleaner. */
+@media (prefers-reduced-motion: reduce) {
+  void-deck > void-deck-item[motion] {
+    animation: none;
+  }
+}

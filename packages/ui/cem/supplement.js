@@ -70,6 +70,8 @@ export const allowedParents = {
   'void-list-item': ['void-list'],
   // Nested items sit in the <void-tree-group> of their parent item, still inside the tree.
   'void-tree-item': ['void-tree', 'void-tree-group'],
+  // Only a direct child counts: a deck shows its own items, not those of a deck nested in one.
+  'void-deck-item': ['void-deck'],
 };
 
 /**
@@ -81,6 +83,7 @@ export const allowedParents = {
 export const requiredChildren = {
   'void-segmented-control': ['void-segmented-control-item'],
   'void-tree': ['void-tree-item'],
+  'void-deck': ['void-deck-item'],
 };
 
 /**
@@ -90,6 +93,15 @@ export const requiredChildren = {
  * @type {Record<string, Record<string, string>>}
  */
 export const attributeHints = {
+  'void-deck': {
+    current: 'write value="<name of the item to show>"',
+    index: 'write value="<name of the item to show>"; each <void-deck-item> has a name',
+    step: 'write value="<name of the item to show>"; each <void-deck-item> has a name',
+    active: 'write value="<name of the item to show>"',
+  },
+  'void-deck-item': {
+    value: 'write name="..." (the deck\'s value names the item shown)',
+  },
   'void-input': {
     label: 'wrap the control in <void-field label="...">',
     list: 'for suggestions the user may also type past, use <void-combobox allow-custom> with <void-option>s',

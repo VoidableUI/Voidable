@@ -60,6 +60,7 @@
 @import './components/segmented-control.css' layer(components.void.components);
 @import './components/splitter.css' layer(components.void.components);
 @import './components/tree.css' layer(components.void.components);
+@import './components/deck.css' layer(components.void.components);
 @import './components/toggle.css' layer(components.void.components);
 @import './components/toggle-group.css' layer(components.void.components);
 @import './components/reaction.css' layer(components.void.components);

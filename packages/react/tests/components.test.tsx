@@ -42,6 +42,8 @@ import {
   TreeItem,
   TreeItemLabel,
   TreeGroup,
+  Deck,
+  DeckItem,
   SplitterItem,
   SplitterSeparator,
 } from '../src/index.js';
@@ -557,5 +559,27 @@ describe('Tree', () => {
       leaf.querySelector('void-tree-item-label')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
     expect(seen).toBe('src/a.ts');
+  });
+});
+
+describe('Deck', () => {
+  it('shows the item its value names and delivers void-change', async () => {
+    let seen: { value: string; previous: string; direction: string } | undefined;
+    const ui = (value: string) => (
+      <Deck value={value} onVoidChange={(e) => { seen = e.detail; }}>
+        <DeckItem name="one">One</DeckItem>
+        <DeckItem name="two">Two</DeckItem>
+      </Deck>
+    );
+    const c = await render(ui('one'));
+    const items = Array.from(c.querySelectorAll('void-deck-item')) as HTMLElement[];
+    const settle = () => act(async () => { for (let n = 0; n < 4; n++) await new Promise((r) => setTimeout(r, 0)); });
+    await settle();
+    expect(items.map((i) => i.hidden)).toEqual([false, true]);
+    expect(seen).toBeUndefined();
+    await rerender(ui('two'));
+    await settle();
+    expect(items.map((i) => i.hidden)).toEqual([true, false]);
+    expect(seen).toEqual({ value: 'two', previous: 'one', direction: 'forward' });
   });
 });
