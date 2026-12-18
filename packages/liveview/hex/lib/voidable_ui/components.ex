@@ -1616,7 +1616,8 @@ defmodule VoidableUI.Components do
 
   A new `src` on the media element goes on from the same position, playing or paused as it was. For a different
   recording give the component another `id`. With `events`, `void-expire` asks for a fresh `src`
-  (`%{"reason" => "error" | "expires", "src" => ...}`).
+  (`%{"reason" => "error" | "expires", "src" => ...}`). Left Arrow and Right Arrow seek by `seek_step` seconds
+  (5 by default; `0` leaves the arrows to the browser).
 
       <.player id={@file.id} expires={@file.expires} events>
         <video controls src={@file.url} width="1280" height="720" preload="metadata"></video>
@@ -1624,6 +1625,7 @@ defmodule VoidableUI.Components do
   """
   attr :id, :string, default: nil
   attr :expires, :string, default: nil
+  attr :seek_step, :any, default: nil, doc: "seconds that Left Arrow and Right Arrow seek (5 by default)"
   attr :events, :any, default: nil, doc: @events_doc
   attr :rest, :global
   slot :inner_block, required: true
@@ -1633,6 +1635,7 @@ defmodule VoidableUI.Components do
     <void-player
       id={@id || (@events && auto_id("void-player", @rest))}
       expires={@expires}
+      seek-step={@seek_step}
       phx-hook={void_hook(@events)}
       data-void-events={void_events(@events, "void-expire")}
       {@rest}

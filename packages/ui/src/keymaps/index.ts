@@ -14,6 +14,7 @@ import { lightboxKeys } from './lightbox.js';
 import { dropdownMenuKeys, menuKeys } from './menu.js';
 import { navMenuKeys } from './nav-menu.js';
 import { overlayKeys } from './overlay.js';
+import { playerKeys } from './player.js';
 import { calendarKeys, comboboxKeys, datePickerKeys, emojiPickerKeys, multiselectKeys } from './pickers.js';
 import { splitterKeys } from './splitter.js';
 import { tableKeys } from './table.js';
@@ -50,6 +51,7 @@ export const keyMaps: Record<string, KeyMap> = {
   'void-nav-menu': navMenuKeys,
   'void-number-input': numberInputKeys,
   'void-pin-input': pinInputKeys,
+  'void-player': playerKeys,
   'void-popover': overlayKeys,
   'void-radio': radioKeys,
   'void-reaction': activateKeys,
