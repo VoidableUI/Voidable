@@ -241,6 +241,31 @@ test.describe('void-player with a lightbox', () => {
     await expect(page.locator('#v1 .void-lightbox-viewer-count')).toHaveText('1 / 5');
   });
 
+  for (const delay of [0, 50]) {
+    test(`in the lightbox, the native play button plays and pauses the video on a ${delay ? 'held' : 'quick'} press, and the arrows seek afterwards`, async ({ page, browserName }) => {
+      await ready(page, 'v1-video');
+      await media(page, 'v1-video', 'm.muted = true');
+      await page.evaluate(() => ((document.getElementById('v1') as any).open = true));
+      await opened(page, 'v1');
+      const b = (await page.locator('#v1-video').boundingBox())!;
+      // Where each engine draws the play button: WebKit in the middle until the video plays, then in its bar.
+      const first = browserName === 'webkit' ? { x: b.x + b.width / 2, y: b.y + b.height / 2 } : { x: b.x + 25, y: b.y + b.height - (browserName === 'firefox' ? 20 : 45) };
+      const second = browserName === 'webkit' ? { x: b.x + 30, y: b.y + b.height - 22 } : first;
+      await page.mouse.click(first.x, first.y, { delay });
+      await expect.poll(async () => (await video(page, 'v1-video')).paused).toBe(false);
+      await page.mouse.move(second.x, second.y);
+      await page.mouse.click(second.x, second.y, { delay });
+      await expect.poll(async () => (await video(page, 'v1-video')).paused).toBe(true);
+      await expect.poll(() => page.evaluate(() => { const m = document.getElementById('v1-video')!; return m.matches(':focus') ? 'media' : m.matches(':focus-within') ? 'controls' : document.activeElement?.outerHTML.slice(0, 80); })).toBe('media');
+      await media(page, 'v1-video', 'return new Promise((done) => { m.addEventListener("seeked", () => requestAnimationFrame(() => done()), { once: true }); m.currentTime = 4; })');
+      await page.keyboard.press('ArrowRight');
+      await expect.poll(async () => (await video(page, 'v1-video')).time).toBeCloseTo(9, 1);
+      await page.keyboard.press('ArrowLeft');
+      await expect.poll(async () => (await video(page, 'v1-video')).time).toBeCloseTo(4, 1);
+      await expect(page.locator('#v1 .void-lightbox-viewer-count')).toHaveText('2 / 5');
+    });
+  }
+
   test('lent to an image\'s lightbox, the video still seeks, keeps its place on a new link and reports a failed one', async ({ page, allowPageErrors }) => {
     allowPageErrors.value = true;
     await ready(page, 'v1-video');
