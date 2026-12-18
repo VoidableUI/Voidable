@@ -42,7 +42,7 @@ test('every component renders under a strict Content Security Policy', async ({ 
     by('k-donut').data = { segments: [{ name: 'Organic', value: 48, color: '#33aa66' }, { name: 'Referral', value: 23 }, { name: 'Direct', value: 29 }] };
     document.querySelector('main')!.insertAdjacentHTML(
       'beforeend',
-      `<void-progress id="p-det" value="65" aria-label="Upload"></void-progress>
+      `<void-progress id="p-det" value="65" target="40" aria-label="Upload"></void-progress>
        <void-progress indeterminate aria-label="Working"></void-progress>
        <void-slider value="70" show-value aria-label="Volume"></void-slider>
        <void-textarea autosize rows="2" max-rows="6" aria-label="Notes"></void-textarea>
@@ -60,6 +60,7 @@ test('every component renders under a strict Content Security Policy', async ({ 
   expect(await page.locator('#k-bar .void-bar-chart-bar').count()).toBeGreaterThan(0);
   expect(await page.locator('#g-zones .void-gauge-zone').count()).toBeGreaterThan(0);
   expect(await page.locator('#p-det .void-progress-fill').evaluate((el) => (el as HTMLElement).style.getPropertyValue('--void-progress-fill'))).toBe('65%');
+  expect(await page.locator('#p-det .void-progress-target').evaluate((el) => (el as HTMLElement).style.getPropertyValue('--_void-progress-target'))).toBe('40%');
   // The toast announcers' rule reached the shadow root.
   expect(await page.locator('void-toast-container').evaluate((c) => getComputedStyle(c.shadowRoot!.querySelector('[data-void-announcer]')!).position)).toBe('absolute');
 

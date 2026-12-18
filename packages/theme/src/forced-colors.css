@@ -257,6 +257,11 @@
     background: Highlight;
   }
 
+  .void-progress-target {
+    background: ButtonText;
+    box-shadow: 0 0 0 1px Canvas;
+  }
+
   void-slider input[type="range"] {
     border: 1px solid ButtonText;
     background: linear-gradient(
