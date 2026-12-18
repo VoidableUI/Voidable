@@ -54,6 +54,7 @@ export type OverlayCloseReason =
   | 'blur'
   | 'trigger'
   | 'close-button'
+  | 'swipe'
   | 'select'
   | 'hover'
   | 'form'
@@ -116,9 +117,16 @@ export interface OverlayOptions {
 }
 
 /** Same as a native `<dialog>`'s `cancel`: not cancelable for programmatic changes. */
-const USER_REASONS = new Set<OverlayCloseReason>(['escape', 'outside', 'blur', 'trigger', 'close-button', 'select', 'hover']);
+const USER_REASONS = new Set<OverlayCloseReason>(['escape', 'outside', 'blur', 'trigger', 'close-button', 'swipe', 'select', 'hover']);
 /** Overlays that come and go with the pointer or focus and never take outside presses. */
 const TRANSIENT = new Set<OverlayKind>(['tooltip', 'hover']);
+const notTransient = (c: OverlayController): boolean => !TRANSIENT.has(c.kind);
+
+/** The parts of the platform's `CloseWatcher` used here (not in every DOM typing yet). */
+interface CloseWatcherLike extends EventTarget {
+  destroy(): void;
+}
+type CloseWatcherConstructor = new () => CloseWatcherLike;
 
 const TABBABLE =
   'a[href], area[href], button, input, select, textarea, iframe, summary, audio[controls], video[controls], [contenteditable]:not([contenteditable="false"]), [tabindex]';
@@ -233,6 +241,8 @@ class OverlayRegistry {
   private _positioned = new Set<OverlayController>();
   private _frame = 0;
   private _resize: ResizeObserver | null = null;
+  private readonly _listeners = new Set<(count: number) => void>();
+  private _count = 0;
 
   constructor(private readonly _doc: Document) {}
 
@@ -242,16 +252,49 @@ class OverlayRegistry {
   }
 
   push(c: OverlayController): void {
-    this.remove(c, false);
+    const i = this.stack.indexOf(c);
+    if (i >= 0) this.stack.splice(i, 1);
     this.stack.push(c);
     this._listen();
+    this._notify();
   }
 
-  remove(c: OverlayController, cleanup = true): void {
+  remove(c: OverlayController): void {
     const i = this.stack.indexOf(c);
     if (i >= 0) this.stack.splice(i, 1);
     this.unposition(c);
-    if (cleanup && !this.stack.length) this._unlisten();
+    if (!this.stack.length) this._unlisten();
+    this._notify();
+  }
+
+  /** Open overlays that are not transient (tooltips and hover cards come and go with the pointer). */
+  get count(): number {
+    return this.stack.filter(notTransient).length;
+  }
+
+  subscribe(listener: (count: number) => void): () => void {
+    this._listeners.add(listener);
+    return () => {
+      this._listeners.delete(listener);
+    };
+  }
+
+  private _notify(): void {
+    const count = this.count;
+    if (count === this._count) return;
+    this._count = count;
+    // A snapshot: a listener may unsubscribe (itself or another) while being called.
+    for (const listener of [...this._listeners]) {
+      if (!this._listeners.has(listener)) continue;
+      try {
+        listener(count);
+      } catch (error) {
+        // One failing listener must not keep the others (or the overlay) from working.
+        queueMicrotask(() => {
+          throw error;
+        });
+      }
+    }
   }
 
   top(filter: (c: OverlayController) => boolean = () => true): OverlayController | undefined {
@@ -378,8 +421,9 @@ class OverlayRegistry {
     const top = this.top();
     if (!top) return;
     if (actionFor(top.host, e) !== 'close') {
-      // Escape with `close` unbound: a modal must not close from the browser's own close request either.
-      if (e.key === 'Escape' && top.kind === 'modal') e.preventDefault();
+      // Escape with `close` unbound: the browser's own close request (a modal's `<dialog>`, a non-modal overlay's
+      // CloseWatcher) must not close it either.
+      if (e.key === 'Escape' && notTransient(top)) e.preventDefault();
       return;
     }
     // Handled here for every engine: the native dialog's own close request
@@ -547,6 +591,8 @@ export class OverlayController implements ReactiveController {
   private _reshowMarked: HTMLElement | null = null;
   /** Focus was inside the surface at some point while open. */
   private _hadFocus = false;
+  /** The platform close watcher of an open non-modal overlay (Back on Android, Escape elsewhere). */
+  private _closeWatcher: CloseWatcherLike | null = null;
   private readonly _attr: (el: Element, name: string, value: string | null) => void;
   private readonly _css: (el: HTMLElement, property: string, value: string | null) => void;
 
@@ -728,6 +774,7 @@ export class OverlayController implements ReactiveController {
       this._locked = true;
     }
     this._show(surface);
+    this._watchClose();
     this._position();
     this._syncTriggerAria();
     const reason = this._openReason;
@@ -897,6 +944,7 @@ export class OverlayController implements ReactiveController {
     // Overlays opened inside this one go first (a select inside a popover inside a dialog).
     for (const nested of this._registry.nestedIn(this).reverse()) nested._closeForParent();
     this._active = false;
+    this._unwatchClose();
     if (this._checkFrame) doc.defaultView?.cancelAnimationFrame(this._checkFrame);
     this._checkFrame = 0;
     if (surface) this._hide(surface);
@@ -1028,8 +1076,56 @@ export class OverlayController implements ReactiveController {
     // Escape is routed through the stack (see OverlayRegistry); never let the
     // dialog close itself, which could bypass hide-close or void-close.
     e.preventDefault();
-    if (this._registry.top() === this) this.requestClose('escape');
+    // A tooltip still showing inside the dialog does not stand in the way.
+    if (this._registry.top(notTransient) === this) this.requestClose('escape');
   };
+
+  /**
+   * A `popover="manual"` surface gets no close request from the platform, so the Back gesture of a phone (or an
+   * installed web app) would leave the page instead of closing the open menu. A `CloseWatcher`, where the browser has
+   * one, routes it through `requestClose('escape')`: the topmost overlay only, `hide-close` and a cancelled
+   * `void-close` keep it open. Modals have the native `<dialog>`'s own (handled in `_onCancel`), and tooltips and hover
+   * cards take none.
+   */
+  private _watchClose(): void {
+    if (this._modal || TRANSIENT.has(this.kind) || this._closeWatcher) return;
+    const view = this.host.ownerDocument.defaultView as (Window & { CloseWatcher?: CloseWatcherConstructor }) | null;
+    const Watcher = view?.CloseWatcher;
+    if (typeof Watcher !== 'function') return;
+    let watcher: CloseWatcherLike;
+    try {
+      watcher = new Watcher();
+    } catch {
+      return;
+    }
+    // Set when `cancel` already made the close request, so the `close` that follows does not make it again.
+    let handled = false;
+    const isTop = (): boolean => this._registry.top(notTransient) === this;
+    watcher.addEventListener('cancel', e => {
+      if (!isTop() || !this.requestClose('escape')) {
+        e.preventDefault();
+        // Kept alive (when the event could be cancelled): a later request is a new one.
+        handled = false;
+        return;
+      }
+      handled = true;
+    });
+    watcher.addEventListener('close', () => {
+      if (this._closeWatcher === watcher) this._closeWatcher = null;
+      if (!handled && this._active && this._o.isOpen() && isTop()) this.requestClose('escape');
+      handled = false;
+      // Still open (the close was refused, or the browser would not let `cancel` keep the watcher): watch again.
+      if (this._active && this._o.isOpen()) this._watchClose();
+    });
+    this._closeWatcher = watcher;
+  }
+
+  private _unwatchClose(): void {
+    const watcher = this._closeWatcher;
+    this._closeWatcher = null;
+    // Fires neither `cancel` nor `close`.
+    watcher?.destroy();
+  }
 
   private _onSurfaceFocus = (): void => {
     if (this._active) this._hadFocus = true;
@@ -1217,4 +1313,39 @@ export function forceOverlayFallback(doc: Document, force: boolean): void {
 export function overlayState(doc: Document): { stack: HTMLElement[]; locks: number } {
   const r = (doc as RegistryDocument)[REGISTRY_KEY];
   return { stack: r ? r.stack.map(c => c.host) : [], locks: r ? r.locked : 0 };
+}
+
+function registryOf(doc: Document | undefined): OverlayRegistry | null {
+  const d = doc ?? (typeof document === 'undefined' ? undefined : document);
+  return d ? OverlayRegistry.of(d) : null;
+}
+
+/**
+ * How many overlays are open in `doc` (default: the current document), counting dialogs, drawers, lightboxes,
+ * popovers, menus and pickers but not tooltips or hover cards. For a host's Back button: when it is above zero,
+ * Back should close an overlay ({@link dismissTopOverlay}) rather than navigate.
+ */
+export function openOverlayCount(doc?: Document): number {
+  return registryOf(doc)?.count ?? 0;
+}
+
+/**
+ * Asks the topmost open overlay of `doc` (tooltips and hover cards aside) to close, as Escape does: its `void-close`
+ * (`reason: 'escape'`) may be cancelled and `hide-close` keeps it open. Returns `false` when nothing was open, and
+ * `true` when an overlay took the request, whether or not it closed (a Back press it consumed must not also navigate).
+ */
+export function dismissTopOverlay(doc?: Document): boolean {
+  const top = registryOf(doc)?.top(notTransient);
+  if (!top) return false;
+  top.requestClose('escape');
+  return true;
+}
+
+/**
+ * Calls `listener` with {@link openOverlayCount} whenever it changes in `doc` (default: the current document).
+ * Returns the function that unsubscribes. The state lives on the document, so every copy of the library loaded in
+ * the page (Module Federation) reports the same stack.
+ */
+export function onOverlayStackChange(listener: (count: number) => void, doc?: Document): () => void {
+  return registryOf(doc)?.subscribe(listener) ?? (() => {});
 }

@@ -261,7 +261,7 @@
     "group": "overlays",
     "events": {
       "void-open": "Fires when the drawer opens. `detail.reason` is `api`. It does not bubble.",
-      "void-close": "Fires before the drawer closes, on the drawer only (it does not bubble). `detail.reason` is `escape`, `outside` (the backdrop), `close-button`, `form`, `parent` or `api`. Call `preventDefault()` to keep it open when the user caused the close."
+      "void-close": "Fires before the drawer closes, on the drawer only (it does not bubble). `detail.reason` is `escape`, `outside` (the backdrop), `close-button`, `swipe` (a touch swipe toward its edge), `form`, `parent` or `api`. Call `preventDefault()` to keep it open when the user caused the close; a cancelled swipe snaps the drawer back."
     },
     "children": "The same parts as the dialog: `void-drawer-title`, `void-drawer-description`, `void-drawer-body` and `void-drawer-actions`, in that order."
   },
