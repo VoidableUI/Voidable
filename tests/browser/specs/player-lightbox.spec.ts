@@ -393,6 +393,127 @@ test.describe('void-player and void-image in the content of an outer void-lightb
   });
 });
 
+/**
+ * Whether the browser draws its native controls on the video: a still picture of it, hovered, differs from one without
+ * `controls`. Chromium drew no bar at all on a video moved with `Element.moveBefore` until `controls` was set again
+ * (taking the second picture sets it again, so this is asked once per move).
+ */
+async function controlsPainted(page: Page, id: string): Promise<boolean> {
+  const el = page.locator(`#${id}`);
+  await el.hover();
+  // The native controls fade in: the picture is taken once two in a row agree.
+  let last: Buffer = Buffer.alloc(0);
+  await expect
+    .poll(async () => {
+      const shot = await el.screenshot({ animations: 'disabled', caret: 'hide' });
+      const same = shot.equals(last);
+      last = shot;
+      return same;
+    }, { message: `${id} settled` })
+    .toBe(true);
+  const bare = await page.evaluate(async (id) => {
+    const m = document.getElementById(id) as HTMLVideoElement;
+    m.controls = false;
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    return true;
+  }, id);
+  expect(bare).toBe(true);
+  const without = await el.screenshot({ animations: 'disabled', caret: 'hide' });
+  await page.evaluate((id) => ((document.getElementById(id) as HTMLVideoElement).controls = true), id);
+  return !last.equals(without);
+}
+
+/** Where each engine draws the play button of a paused video that has not played yet. */
+function playButton(browserName: string, b: { x: number; y: number; width: number; height: number }) {
+  if (browserName === 'webkit') return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  return { x: b.x + 25, y: b.y + b.height - (browserName === 'firefox' ? 20 : 45) };
+}
+
+test.describe('void-player with a lightbox: native controls after a move', () => {
+  test.beforeEach(async ({ page }) => {
+    await load(page, '/player-lightbox');
+  });
+
+  test('opened from its button, the paused video shows its native controls in the lightbox, plays from them and shows them again on the page', async ({ page, browserName }) => {
+    await ready(page, 'solo-video');
+    expect(await controlsPainted(page, 'solo-video'), 'on the page').toBe(true);
+    await page.getByRole('button', { name: 'Expand video: Release walkthrough' }).click();
+    await opened(page, 'solo');
+    expect(await parentOf(page, 'solo-video')).toBe('void-lightbox-viewer-content');
+    expect(await controlsPainted(page, 'solo-video'), 'in the lightbox').toBe(true);
+    const b = (await page.locator('#solo-video').boundingBox())!;
+    const play = playButton(browserName, b);
+    await page.mouse.click(play.x, play.y);
+    await expect.poll(async () => (await video(page, 'solo-video')).paused).toBe(false);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => open(page, 'solo')).toBe(false);
+    await settle(page);
+    expect(await parentOf(page, 'solo-video')).toBe('solo');
+    await expect.poll(async () => (await video(page, 'solo-video')).paused).toBe(true);
+    expect(await controlsPainted(page, 'solo-video'), 'back on the page').toBe(true);
+  });
+
+  test('browsed to in a gallery, a paused video shows its native controls, again after browsing away and back, and on the page', async ({ page }) => {
+    await ready(page, 'v1-video');
+    await page.locator('#img > .void-image-open').click();
+    await opened(page, 'img');
+    await page.keyboard.press('ArrowRight');
+    await settle(page);
+    await expect(viewer(page, 'img').locator('#v1-video')).toBeVisible();
+    expect(await controlsPainted(page, 'v1-video'), 'browsed to').toBe(true);
+    await page.getByRole('button', { name: 'Close' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await settle(page);
+    expect(await parentOf(page, 'v1-video')).toBe('v1');
+    await page.keyboard.press('ArrowLeft');
+    await settle(page);
+    await expect(viewer(page, 'img').locator('#v1-video')).toBeVisible();
+    expect(await controlsPainted(page, 'v1-video'), 'browsed back to').toBe(true);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => open(page, 'img')).toBe(false);
+    await settle(page);
+    expect(await parentOf(page, 'v1-video')).toBe('v1');
+    expect(await controlsPainted(page, 'v1-video'), 'back on the page').toBe(true);
+  });
+
+  for (const host of ['wrap-video', 'wrap-player']) {
+    test(`a void-lightbox shows the native controls of the paused video in its content (${host === 'wrap-video' ? 'bare' : 'in a void-player'})`, async ({ page }) => {
+      await page.locator(`#${host}-open`).click();
+      await opened(page, host);
+      await expect(viewer(page, host).locator(`#${host}-video`)).toBeVisible();
+      expect(await controlsPainted(page, `${host}-video`)).toBe(true);
+    });
+  }
+
+  test('a playing video goes on from the same place, and a video without controls gets none', async ({ page, browserName }) => {
+    await ready(page, 'solo-video');
+    await media(page, 'solo-video', 'm.currentTime = 2; return m.play()');
+    await expect.poll(async () => (await video(page, 'solo-video')).time).toBeGreaterThan(2.1);
+    await page.getByRole('button', { name: 'Expand video: Release walkthrough' }).click();
+    await opened(page, 'solo');
+    const moved = await video(page, 'solo-video');
+    expect(moved.time).toBeGreaterThan(2);
+    // Element.moveBefore (Chromium) moves it without stopping it.
+    if (browserName === 'chromium') {
+      expect(moved.paused).toBe(false);
+      await expect.poll(async () => (await video(page, 'solo-video')).time).toBeGreaterThan(moved.time);
+    }
+    expect(await page.evaluate(() => (document.getElementById('solo-video') as HTMLVideoElement).controls)).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => open(page, 'solo')).toBe(false);
+
+    await page.getByRole('button', { name: 'Expand video: Silent clip' }).click();
+    await opened(page, 'bare');
+    expect(await parentOf(page, 'bare-video')).toBe('void-lightbox-viewer-content');
+    await expect(page.locator('#bare-video')).not.toHaveAttribute('controls');
+    await page.keyboard.press('Escape');
+    await expect.poll(() => open(page, 'bare')).toBe(false);
+    await settle(page);
+    expect(await parentOf(page, 'bare-video')).toBe('bare');
+    await expect(page.locator('#bare-video')).not.toHaveAttribute('controls');
+  });
+});
+
 /** The video's box lies inside the stage and the window, clear of the bar and the gallery buttons. */
 async function fitsStage(page: Page, host: string, videoId: string): Promise<void> {
   const g = await page.evaluate(
