@@ -2,6 +2,8 @@
 title: Compose input
 ---
 
+import Example from '../../../components/Example.astro';
+
 ## A message that is only files
 
 The composer does not send while it has no text. With [attachments](/components/dropzone/#sending-files-without-text) staged, a message may be a file on its own: set `allow-empty` while the files are ready to send and remove it otherwise, and Enter, a click on the send button or a form submission sends with `detail.value` set to `''`.
@@ -18,3 +20,38 @@ The composer does not send while it has no text. With [attachments](/components/
 ```
 
 `disabled`, `sending`, `required` and a disabled send button still stop it. The `empty` attribute it writes on itself still means "no text", so a style keyed to it is unaffected.
+
+## A toolbar above the text
+
+Write a `void-compose-input-toolbar` first in the composer for formatting buttons or any row of controls. It sits inside the composer's single border, above the text, closed by a hairline; the markup order does not matter to the layout, but parts are ordered, so write it first. Put a [`void-toolbar`](/components/toolbar/) in it so the buttons are one tab stop with arrow-key navigation. Buttons and toggles inside are drawn `sm` unless they say `size="lg"`.
+
+export const composeToolbar = `
+<void-compose-input aria-label="Message" placeholder="Write a message">
+  <void-compose-input-toolbar>
+    <void-toolbar label="Formatting">
+      <void-toggle size="sm" aria-label="Bold"><i class="ti ti-bold"></i></void-toggle>
+      <void-toggle size="sm" aria-label="Italic"><i class="ti ti-italic"></i></void-toggle>
+      <void-divider orientation="vertical"></void-divider>
+      <void-button variant="ghost" size="sm" aria-label="Insert link"><i class="ti ti-link"></i></void-button>
+    </void-toolbar>
+  </void-compose-input-toolbar>
+  <void-compose-input-actions>
+    <void-button variant="filled" size="sm" type="submit">Send</void-button>
+  </void-compose-input-actions>
+</void-compose-input>`;
+
+<Example html={composeToolbar} />
+
+With `inline` the composer stays one row and the toolbar still sits above it. Set `hidden` on the toolbar part to show the composer without it (a "Format" toggle that reveals the toolbar): a hidden toolbar takes no space, so nothing jumps.
+
+### Editing the draft from a button
+
+A formatting button calls `replaceRange(start, end, text, selectMode)` with the textarea's `selectionStart` and `selectionEnd`. If focus is elsewhere (it is on the button you just clicked), `replaceRange()` first moves focus back to the textarea without scrolling, unless the composer is disabled, read-only or `aria-disabled`; the edit then goes through the browser's native text insertion. That has three consequences: one `void-input` fires, the selection updates, and Ctrl/Cmd+Z undoes the replacement. Focus stays in the textarea afterwards.
+
+```js
+const composer = document.querySelector('void-compose-input');
+document.querySelector('[aria-label="Bold"]').addEventListener('click', () => {
+  const { selectionStart: s, selectionEnd: e, value } = composer;
+  composer.replaceRange(s, e, `**${value.slice(s, e)}**`, 'select');
+});
+```

@@ -31,6 +31,7 @@ const setup: Record<string, { target?: string; action?: string; prepare?: string
   },
   'void-tabs': { target: 'void-tabs-trigger', action: 'last' },
   'void-toggle-group': { target: 'void-toggle', action: 'last' },
+  'void-toolbar': { target: 'void-toggle', action: 'last' },
   'void-segmented-control': { target: 'void-segmented-control-item', action: 'last' },
   'void-radio': { snippet: 'void-radio-group', target: 'void-radio', action: 'next' },
   'void-nav-menu': { target: 'void-nav-menu-trigger button', action: 'next' },

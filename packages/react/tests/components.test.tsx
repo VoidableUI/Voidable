@@ -44,6 +44,7 @@ import {
   TreeGroup,
   Deck,
   DeckItem,
+  Toolbar,
   SplitterItem,
   SplitterSeparator,
 } from '../src/index.js';
@@ -581,5 +582,22 @@ describe('Deck', () => {
     await settle();
     expect(items.map((i) => i.hidden)).toEqual([true, false]);
     expect(seen).toBe(0);
+  });
+});
+
+describe('Toolbar', () => {
+  it('renders a named toolbar whose buttons are one tab stop', async () => {
+    const c = await render(
+      <Toolbar label="Formatting" orientation="vertical">
+        <button>Bold</button>
+        <button>Italic</button>
+      </Toolbar>,
+    );
+    const el = c.querySelector('void-toolbar') as HTMLElement & { updateComplete: Promise<unknown> };
+    await act(async () => { await el.updateComplete; await new Promise((r) => setTimeout(r, 0)); });
+    expect(el.getAttribute('role')).toBe('toolbar');
+    expect(el.getAttribute('aria-label')).toBe('Formatting');
+    expect(el.getAttribute('aria-orientation')).toBe('vertical');
+    expect(Array.from(el.querySelectorAll('button')).map((b) => b.getAttribute('tabindex'))).toEqual(['0', '-1']);
   });
 });

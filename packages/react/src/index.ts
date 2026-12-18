@@ -70,6 +70,7 @@ export {
   ToastContainer,
   Toggle,
   ToggleGroup,
+  Toolbar,
   Tooltip,
   Collapsible,
   ColorPicker,

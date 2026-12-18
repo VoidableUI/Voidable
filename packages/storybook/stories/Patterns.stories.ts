@@ -16,7 +16,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'CSS-only elements for the frame and the parts of a page: void-shell, void-page, void-page-head, void-section, void-figures, void-description-list, void-rows, void-state, void-toolbar and void-empty. Compose them; write no layout CSS.',
+          'CSS-only elements for the frame and the parts of a page: void-shell, void-page, void-page-head, void-section, void-figures, void-description-list, void-rows, void-state and void-empty. Compose them; write no layout CSS.',
       },
     },
   },
@@ -548,62 +548,6 @@ export const EmptyState: Story = {
         <p>Notes are shown to the operator on call.</p>
         <void-actions><void-button size="sm">Add a note</void-button></void-actions>
       </void-empty>
-    `),
-};
-
-// Search, filters, a count and list actions above a table.
-export const Toolbar: Story = {
-  render: () =>
-    inPage(html`
-      <void-section>
-        <void-toolbar>
-          <void-input type="search" placeholder="Search stations" aria-label="Search stations"></void-input>
-          <void-select aria-label="Station region">
-            <select>
-              <option>All regions</option>
-              <option>Arctic</option>
-              <option>Southern</option>
-            </select>
-          </void-select>
-          <void-select aria-label="Station state">
-            <select>
-              <option>Any state</option>
-              <option>Online</option>
-              <option>Degraded</option>
-            </select>
-          </void-select>
-          <void-spacer></void-spacer>
-          <span>3 of 44</span>
-          <void-button variant="ghost">Export</void-button>
-        </void-toolbar>
-        <void-table aria-label="Stations">
-          <table>
-            <thead>
-              <tr><th>Station</th><th>State</th><th data-numeric>Passes</th><th></th></tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><void-row-text><span>Svalbard 1</span><span data-void-type="caption">Arctic</span></void-row-text></td>
-                <td><void-state color="success">Online</void-state></td>
-                <td data-numeric>212</td>
-                <td><void-actions justify="end"><void-button variant="ghost" size="sm">Open</void-button></void-actions></td>
-              </tr>
-              <tr>
-                <td><void-row-text><span>Tromsø 2</span><span data-void-type="caption">Arctic</span></void-row-text></td>
-                <td><void-state color="warning">Degraded</void-state></td>
-                <td data-numeric>96</td>
-                <td><void-actions justify="end"><void-button variant="ghost" size="sm">Open</void-button></void-actions></td>
-              </tr>
-              <tr>
-                <td><void-row-text><span>Troll</span><span data-void-type="caption">Southern</span></void-row-text></td>
-                <td><void-state color="error">Offline</void-state></td>
-                <td data-numeric>0</td>
-                <td><void-actions justify="end"><void-button variant="ghost" size="sm">Open</void-button></void-actions></td>
-              </tr>
-            </tbody>
-          </table>
-        </void-table>
-      </void-section>
     `),
 };
 

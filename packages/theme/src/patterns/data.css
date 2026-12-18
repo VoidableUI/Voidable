@@ -446,53 +446,6 @@ void-table void-row-text {
   gap: 0;
 }
 
-/* ── void-toolbar: the controls above a table or a list ──
-     <void-toolbar>
-       <void-input type="search" placeholder="Search"></void-input>
-       <void-select>…</void-select>
-       <void-spacer></void-spacer>
-       <void-button variant="ghost" aria-label="Refresh">…</void-button>
-     </void-toolbar>
-   One row that wraps. A search field takes the room it needs and no
-   more; void-spacer pushes what follows to the far end. */
-void-toolbar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--void-gap-tight);
-  min-width: 0;
-}
-
-void-toolbar > :is(void-input, void-action-input) {
-  flex: 1 1 12rem;
-  max-width: 20rem;
-}
-
-void-toolbar > :is(void-select, void-combobox, void-multiselect) {
-  flex: 0 1 11rem;
-  width: auto;
-}
-
-/* On a phone the fields take the row: a search field that stops 40px short
-   of the edge and a select that stops halfway are two ragged ends. The
-   search field has a row to itself, a picker grows to fill its own. */
-@media (max-width: 30rem) {
-  void-toolbar > :is(void-input, void-action-input) {
-    flex-basis: 100%;
-    max-width: none;
-  }
-
-  void-toolbar > :is(void-select, void-combobox, void-multiselect) {
-    flex-grow: 1;
-  }
-}
-
-/* Text in a toolbar (a count, a selection summary) is quiet. */
-void-toolbar > :is(span, p) {
-  color: var(--void-color-text-secondary);
-  font-size: var(--void-type-body-size);
-}
-
 /* ── void-empty: nothing here yet ──
      <void-empty>
        <svg aria-hidden="true">…</svg>            optional icon

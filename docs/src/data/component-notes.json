@@ -49,7 +49,7 @@
       "void-change": "Fires when the user commits an edit (on blur/change). `detail.value` is the draft text.",
       "void-submit": "Cancelable event fired when sending (submit button or send key) while there is text (or `allow-empty` is set) and not `sending`. `detail.value` is the message (`''` for a message that is only attachments) (`el.value` stays populated inside handlers); call `preventDefault()` to keep the draft or cancel an enclosing `<form>` submission."
     },
-    "children": "An optional `void-compose-input-description` (helper hint or reason, wired via `aria-describedby`) and a `void-compose-input-actions` holding author buttons (including a `void-button` or native `button` with `type=\"submit\"`). The component renders the `<textarea>` first."
+    "children": "An optional `void-compose-input-description` (helper hint or reason, wired via `aria-describedby`) and a `void-compose-input-actions` holding author buttons (including a `void-button` or native `button` with `type=\"submit\"`). The component renders the `<textarea>` first. An optional `void-compose-input-toolbar` written first: a header band inside the border, above the text, holding a `void-toolbar` of formatting buttons (`hidden` removes it)."
   },
   "void-date-picker": {
     "group": "forms",
@@ -572,5 +572,9 @@
       "void-select": "Fires when an emoji is chosen from the quick strip or grid (`bubbles`, `composed`): `detail.value`, `detail.item`, `detail.label`."
     },
     "children": "None. Compose inside `<void-popover close-on-select>` for an anchored popup."
+  },
+  "void-toolbar": {
+    "group": "layout",
+    "children": "Buttons, toggles, links and menu or popover triggers (one tab stop between them), `void-divider orientation=\"vertical\"` between groups, and for a filter row also fields, a `void-spacer` and a count."
   }
 }

@@ -147,6 +147,16 @@ export const keysMeta = {
       previous: 'Moves focus to the previous toggle, wrapping at the ends.',
     },
   },
+  'void-toolbar': {
+    intro: 'Pattern: [toolbar](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/). The buttons, toggles and links of the toolbar are one tab stop (roving tabindex): the one last focused, else the first enabled one. Text fields, selects and other form fields keep their own tab stop, and the arrow keys stay theirs while they have focus; so do the controls inside an open popover or menu. A vertical toolbar (`orientation="vertical"`) starts with Down Arrow and Up Arrow instead.',
+    actions: {
+      next: 'Moves focus to the next control of the toolbar, wrapping at the end. In right-to-left pages the horizontal default is Left Arrow.',
+      previous: 'Moves focus to the previous control, wrapping at the start.',
+      first: 'Moves focus to the first control.',
+      last: 'Moves focus to the last control.',
+    },
+    browser: [['Tab', 'Enters the toolbar on its tab stop, then leaves it (fields inside it are tab stops of their own).']],
+  },
   'void-menu': {
     intro: 'Pattern: [menu](https://www.w3.org/WAI/ARIA/apg/patterns/menu/). The `<void-menu-content>` of `<void-menu>` is the `menu` and its items are `menuitem`s (groups are `group`s). The items are one tab stop, and the tab stop follows focus. Keys are handled on the menu, so arrow keys keep working in every other control on the page.',
     actions: {

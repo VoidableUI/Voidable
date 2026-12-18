@@ -1,6 +1,6 @@
 ---
 title: Patterns
-description: The recurring pieces of an application screen (shell, page head, section, figures, description list, state, empty state, toolbar) as CSS-only elements, so pages are composed and no layout CSS is written.
+description: The recurring pieces of an application screen (shell, page head, section, figures, description list, state, empty state) as CSS-only elements, so pages are composed and no layout CSS is written.
 ---
 
 Components are the controls. **Patterns** are what is between them: the frame of the application, the head of a page, a titled section, a row of figures, a list of labels and values. Every application needs them, and when a library does not name them each screen invents them again, slightly differently.
@@ -53,7 +53,6 @@ Patterns come with `@voidable/theme`. If you import the theme piece by piece, th
 | [Description list](/patterns/description-list/) | `void-description-list`, `void-rows`, `void-row` | Labels and their values; one thing per line |
 | [State](/patterns/state/) | `void-state` | A state as a dot and a word |
 | [Empty state](/patterns/empty-state/) | `void-empty` | Nothing here yet, and what to do about it |
-| [Toolbar](/patterns/toolbar/) | `void-toolbar` | Search, filters and actions above a table |
 | [UI over imagery](/patterns/ui-over-imagery/) | `void-media`, `void-media-content`, `void-glass` | Text and controls over a photograph |
 
 ## Rules that hold everywhere
@@ -83,7 +82,7 @@ declare module 'react' {
       'void-section': Pattern; 'void-section-head': Pattern; 'void-split': Pattern; 'void-stack': Pattern; 'void-card-grid': Pattern;
       'void-figures': Pattern; 'void-figure': Pattern; 'void-delta': Pattern; 'void-state': Pattern;
       'void-description-list': Pattern; 'void-rows': Pattern; 'void-row': Pattern; 'void-row-text': Pattern;
-      'void-toolbar': Pattern; 'void-empty': Pattern;
+      'void-empty': Pattern;
       'void-prose': Pattern;
       'void-media': Pattern; 'void-media-content': Pattern; 'void-glass': Pattern;
     }

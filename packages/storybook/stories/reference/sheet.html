@@ -520,6 +520,25 @@
             </void-compose-input-actions>
           </void-compose-input>
         </void-dropzone>
+        <void-toolbar label="Formatting">
+          <void-toggle size="sm" aria-label="Bold"><i class="ti ti-bold"></i></void-toggle>
+          <void-toggle size="sm" aria-label="Italic"><i class="ti ti-italic"></i></void-toggle>
+          <void-divider orientation="vertical"></void-divider>
+          <void-button variant="ghost" size="sm" aria-label="Insert link"><i class="ti ti-link"></i></void-button>
+        </void-toolbar>
+        <void-compose-input aria-label="Message with formatting" placeholder="Write a message">
+          <void-compose-input-toolbar>
+            <void-toolbar label="Message formatting">
+              <void-toggle size="sm" aria-label="Bold"><i class="ti ti-bold"></i></void-toggle>
+              <void-toggle size="sm" aria-label="Italic"><i class="ti ti-italic"></i></void-toggle>
+              <void-divider orientation="vertical"></void-divider>
+              <void-button variant="ghost" size="sm" aria-label="Insert link"><i class="ti ti-link"></i></void-button>
+            </void-toolbar>
+          </void-compose-input-toolbar>
+          <void-compose-input-actions>
+            <void-button size="sm" variant="filled" type="submit">Send</void-button>
+          </void-compose-input-actions>
+        </void-compose-input>
         <void-actions>
           <void-file-chip name="diagram.svg" bytes="18342" type="image/svg+xml" href="media/CREDITS.txt"></void-file-chip>
           <void-file-chip name="interview.mp3" bytes="8200000" type="audio/mpeg" href="media/CREDITS.txt"></void-file-chip>

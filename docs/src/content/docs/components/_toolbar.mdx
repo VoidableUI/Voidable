@@ -1,0 +1,151 @@
+---
+title: Toolbar
+---
+
+import Example from '../../../components/Example.astro';
+
+`<void-toolbar>` is a row (or column) of controls that is **one tab stop**. Tab enters it on the control last focused, the first one otherwise, and the arrow keys, Home and End move between the buttons, toggles and links; Tab again leaves. It is `role="toolbar"`, so a screen reader announces it as one group. Use it for the formatting buttons of an editor or composer, the actions above a list, or the filter row above a table. Give it a name with `label` (or `aria-label`).
+
+## A formatting toolbar
+
+Toggles for what is on or off, ghost buttons for what happens once, a vertical `void-divider` between groups. Each control needs an `aria-label`: there is no room for text.
+
+export const formatting = `
+<void-toolbar label="Formatting">
+  <void-toggle size="sm" aria-label="Bold"><i class="ti ti-bold"></i></void-toggle>
+  <void-toggle size="sm" aria-label="Italic"><i class="ti ti-italic"></i></void-toggle>
+  <void-toggle size="sm" aria-label="Underline"><i class="ti ti-underline"></i></void-toggle>
+  <void-divider orientation="vertical"></void-divider>
+  <void-button variant="ghost" size="sm" aria-label="Bulleted list"><i class="ti ti-list"></i></void-button>
+  <void-button variant="ghost" size="sm" aria-label="Numbered list"><i class="ti ti-list-numbers"></i></void-button>
+  <void-divider orientation="vertical"></void-divider>
+  <void-button variant="ghost" size="sm" aria-label="Insert link"><i class="ti ti-link"></i></void-button>
+</void-toolbar>`;
+
+<Example html={formatting} />
+
+Buttons wrapped in a `void-popover-trigger`, `void-dropdown-menu-trigger` or `void-tooltip-trigger`, and a `void-toggle-group`, count as items too. Disabled and hidden controls are skipped. The controls inside an open popover or menu keep their own keys.
+
+## Keyboard
+
+| Key | Action |
+|-----|--------|
+| Arrow Right / Arrow Left | Next / previous control; wraps at the ends. Mirrored in right-to-left text. |
+| Home / End | First / last control |
+
+A vertical toolbar uses Arrow Down and Arrow Up instead. Text fields, selects and other form fields in the toolbar keep their own tab stop and their own arrow keys. Rebind or switch off an action with `keys`, for example `keys='{"first":[],"last":[]}'`.
+
+## Vertical
+
+```html
+<void-toolbar orientation="vertical" label="Tools">
+  <void-button variant="ghost" aria-label="Select"><i class="ti ti-pointer"></i></void-button>
+  <void-button variant="ghost" aria-label="Draw"><i class="ti ti-pencil"></i></void-button>
+  <void-divider></void-divider>
+  <void-button variant="ghost" aria-label="Erase"><i class="ti ti-eraser"></i></void-button>
+</void-toolbar>
+```
+
+`orientation` is written as `aria-orientation`; use a horizontal `void-divider` between groups in a column.
+
+## Filters above a table
+
+The same element is the row of search, filters and actions above a table or list. It gives the search field room, keeps the filters compact and wraps when it runs out of width. Fields keep their own tab stop, so a keyboard user tabs through them as in any form; only the buttons share one.
+
+export const toolbar = `
+<void-toolbar label="Station filters">
+  <void-input type="search" placeholder="Search stations" aria-label="Search stations"></void-input>
+  <void-select aria-label="Station region">
+    <select>
+      <option>All regions</option>
+      <option>Arctic</option>
+      <option>Southern</option>
+    </select>
+  </void-select>
+  <void-select aria-label="Station state">
+    <select>
+      <option>Any state</option>
+      <option>Online</option>
+      <option>Degraded</option>
+    </select>
+  </void-select>
+  <void-spacer></void-spacer>
+  <span>44 stations</span>
+  <void-button variant="ghost">Export</void-button>
+</void-toolbar>`;
+
+export const toolbarErb = `
+<%= form_with url: stations_path, method: :get, data: { turbo_frame: "stations" } do |form| %>
+  <void-toolbar label="Station filters">
+    <void-input type="search" name="q" value="<%= params[:q] %>"
+                placeholder="Search stations" aria-label="Search stations"></void-input>
+    <void-select aria-label="Station region">
+      <select name="region">
+        <option value="">All regions</option>
+        <%= options_for_select Station.regions.keys.map { [_1.humanize, _1] }, params[:region] %>
+      </select>
+    </void-select>
+    <void-spacer></void-spacer>
+    <span><%= pluralize @stations.total_count, "station" %></span>
+    <void-button variant="ghost"><%= link_to "Export", stations_path(format: :csv) %></void-button>
+  </void-toolbar>
+<% end %>`;
+
+export const toolbarJsx = `
+<Toolbar label="Station filters">
+  <Input type="search" placeholder="Search stations" aria-label="Search stations"
+         value={query} onVoidInput={(event) => setQuery(event.detail.value)} />
+  <Select aria-label="Station region" value={region} onVoidChange={(event) => setRegion(event.detail.value)}>
+    <option value="">All regions</option>
+    {regions.map((r) => <option key={r} value={r}>{r}</option>)}
+  </Select>
+  <void-spacer />
+  <span>{stations.length} stations</span>
+  <Button variant="ghost" onVoidClick={exportCsv}>Export</Button>
+</Toolbar>`;
+
+<Example html={toolbar} erb={toolbarErb} jsx={toolbarJsx} />
+
+Left to right, from what narrows the list to what acts on it: search, filters, a `<void-spacer>` (everything after it sits at the far end), a count in a `<span>` (small, quiet, tabular figures), then `ghost` buttons for actions on the list. The page's primary action belongs in the [page head](/patterns/page-head/). Every control needs a name: the placeholder is not a label.
+
+Put the toolbar and the table in one section. The toolbar has no line of its own: the table's header line closes it.
+
+export const withTable = `
+<void-section>
+  <void-toolbar label="Station filters">
+    <void-input type="search" placeholder="Search stations" aria-label="Search stations"></void-input>
+    <void-spacer></void-spacer>
+    <span>3 of 44</span>
+  </void-toolbar>
+  <void-table aria-label="Stations">
+    <table>
+      <thead><tr><th>Station</th><th>State</th><th data-numeric>Passes</th><th></th></tr></thead>
+      <tbody>
+        <tr>
+          <td><void-row-text><span>Svalbard 1</span><span data-void-type="caption">Arctic</span></void-row-text></td>
+          <td><void-state color="success">Online</void-state></td>
+          <td data-numeric>212</td>
+          <td><void-actions justify="end"><void-button variant="ghost" size="sm">Open</void-button></void-actions></td>
+        </tr>
+        <tr>
+          <td><void-row-text><span>Tromsø 2</span><span data-void-type="caption">Arctic</span></void-row-text></td>
+          <td><void-state color="warning">Degraded</void-state></td>
+          <td data-numeric>96</td>
+          <td><void-actions justify="end"><void-button variant="ghost" size="sm">Open</void-button></void-actions></td>
+        </tr>
+      </tbody>
+    </table>
+  </void-table>
+</void-section>`;
+
+<Example html={withTable} />
+
+On a narrow screen the row wraps: the search field keeps at least 12rem and the rest flows onto the next line. A toolbar with more than three filters should move them into a `void-popover` behind one "Filters" button.
+
+## In a composer
+
+Put a toolbar in a [compose input](/components/compose-input/#a-toolbar-above-the-text) with the `void-compose-input-toolbar` part.
+
+## Upgrading
+
+`void-toolbar` was a CSS-only pattern with no role and no keys. It is now a component: it has `role="toolbar"`, its buttons share one tab stop and the arrow keys move between them. Nothing else changes for a filter row; fields still tab one by one. Remove any script that did the same, and name the toolbar with `label`.

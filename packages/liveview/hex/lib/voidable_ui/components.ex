@@ -1880,6 +1880,34 @@ defmodule VoidableUI.Components do
   end
 
   # ---------------------------------------------------------------------------
+  # Toolbar (keyboard only — no events)
+  # ---------------------------------------------------------------------------
+
+  @doc """
+  Renders a `<void-toolbar>`: a row of controls that is one tab stop (arrow keys,
+  Home and End move between its buttons, toggles and links; fields keep their own
+  tab stop). Use `<.divider orientation="vertical" />` between groups.
+  """
+  attr :id, :string, default: nil
+  attr :orientation, :string, default: nil
+  attr :label, :string, default: nil
+  attr :rest, :global
+  slot :inner_block, required: true
+
+  def toolbar(assigns) do
+    ~H"""
+    <void-toolbar
+      id={@id || auto_id("void-toolbar", @rest)}
+      orientation={@orientation}
+      label={@label}
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+    </void-toolbar>
+    """
+  end
+
+  # ---------------------------------------------------------------------------
   # SegmentedControl (interactive — void-change)
   # ---------------------------------------------------------------------------
 

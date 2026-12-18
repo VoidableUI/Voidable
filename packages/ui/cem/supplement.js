@@ -879,6 +879,13 @@ export const parts = {
     },
     parts: [
       {
+        tag: 'void-compose-input-toolbar',
+        max: 1,
+        children: 'any',
+        description:
+          'Optional header band inside the box\'s border, above the text, divided from it by a hairline: formatting buttons or a <void-toolbar>. Drawn first whatever its place; [hidden] removes it without a trace. Its buttons edit the draft with replaceRange(), which keeps undo.',
+      },
+      {
         tag: 'void-compose-input-description',
         max: 1,
         description: 'Optional helper text, keyboard hint, or unavailable reason shown below the box; describes the inner textarea via aria-describedby.',

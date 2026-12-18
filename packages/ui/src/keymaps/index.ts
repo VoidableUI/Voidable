@@ -19,6 +19,7 @@ import { calendarKeys, comboboxKeys, datePickerKeys, emojiPickerKeys, multiselec
 import { splitterKeys } from './splitter.js';
 import { tableKeys } from './table.js';
 import { tabsKeys } from './tabs.js';
+import { toolbarKeys } from './toolbar.js';
 import { treeKeys } from './tree.js';
 
 export const keyMaps: Record<string, KeyMap> = {
@@ -64,6 +65,7 @@ export const keyMaps: Record<string, KeyMap> = {
   'void-tags-input': tagsInputKeys,
   'void-toggle': activateKeys,
   'void-toggle-group': toggleGroupKeys,
+  'void-toolbar': toolbarKeys,
   'void-tooltip': overlayKeys,
   'void-tree': treeKeys,
 };
