@@ -1,0 +1,303 @@
+// SPDX-License-Identifier: MIT
+//
+// <void-player lightbox>: a video shown large in the lightbox of <void-image>, alone and in a gallery with images,
+// documents and other videos. The video plays inline, opens from its own button or from code, moves into the
+// lightbox and back without losing its place, pauses when it leaves the show, keeps reporting expired links and
+// seeking by `seek-step` while another element's lightbox has it, and fits the stage whole, 16:9 or 9:16.
+import { test, expect, load, settle, expectAnimationsDone, expectPerceivable, type Page } from '../helpers/test';
+
+const viewer = (page: Page, id: string) => page.locator(`#${id} > .void-lightbox-viewer`);
+const parentOf = (page: Page, id: string) =>
+  page.evaluate((id) => {
+    const p = document.getElementById(id)!.parentElement!;
+    return p.id || p.className;
+  }, id);
+const video = (page: Page, id: string) =>
+  page.evaluate((id) => {
+    const m = document.getElementById(id) as HTMLVideoElement;
+    return { time: m.currentTime, paused: m.paused, ready: m.readyState, src: m.currentSrc.split('?')[1] ?? '' };
+  }, id);
+/** Runs `code` with the video as `m`. */
+const media = (page: Page, id: string, code: string) => page.evaluate(([id, code]) => new Function('m', code)(document.getElementById(id)), [id, code] as const);
+const ready = (page: Page, id: string) => expect.poll(async () => (await video(page, id)).ready, { message: `${id} loaded` }).toBeGreaterThanOrEqual(1);
+const events = (page: Page) => page.evaluate(() => (window as any).__events.splice(0) as string[]);
+const open = (page: Page, id: string) => page.evaluate((id) => (document.getElementById(id) as any).open as boolean, id);
+
+async function opened(page: Page, id: string): Promise<void> {
+  await expectPerceivable(viewer(page, id));
+  await expectAnimationsDone(viewer(page, id));
+  await settle(page);
+}
+
+async function record(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const log: string[] = ((window as any).__events = []);
+    for (const el of document.querySelectorAll('void-player, void-image, void-lightbox')) {
+      for (const type of ['void-open', 'void-close', 'void-show', 'void-hide', 'void-download', 'void-expire']) {
+        el.addEventListener(type, (e) => {
+          const d = (e as CustomEvent).detail ?? {};
+          log.push(`${el.id}:${type}:${d.reason ?? d.href?.split('/').pop() ?? ''}`);
+        });
+      }
+    }
+  });
+}
+
+test.describe('void-player with a lightbox', () => {
+  test.beforeEach(async ({ page }) => {
+    await load(page, '/player-lightbox');
+    await record(page);
+  });
+
+  test('plays where it is: its header and caption are not on the page, an audio player gets no button', async ({ page }) => {
+    await ready(page, 'solo-video');
+    await expect(page.locator('#solo-video')).toBeVisible();
+    for (const id of ['solo-header', 'solo-caption', 'v1-header', 'v1-caption']) await expect(page.locator(`#${id}`)).toBeHidden();
+    const button = page.getByRole('button', { name: 'Expand video: Release walkthrough' });
+    await expect(button).toBeVisible();
+    await expect(button).toHaveAttribute('aria-haspopup', 'dialog');
+    await expect(page.locator('#sound > .void-player-open')).toHaveCount(0);
+    // A press on the video is the video's: it plays, nothing opens.
+    const box = (await page.locator('#solo-video').boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 3);
+    await settle(page);
+    expect(await open(page, 'solo')).toBe(false);
+    expect(await parentOf(page, 'solo-video')).toBe('solo');
+    // The button sits at the top end of the frame, inside it.
+    const b = (await button.boundingBox())!;
+    expect(b.y - box.y).toBeLessThan(16);
+    expect(box.x + box.width - (b.x + b.width)).toBeLessThan(16);
+  });
+
+  test('the button opens it with the video in the stage, header and caption round it; Escape puts it back', async ({ page }) => {
+    await ready(page, 'solo-video');
+    const before = (await page.locator('#solo').boundingBox())!;
+    await page.getByRole('button', { name: 'Expand video: Release walkthrough' }).click();
+    await opened(page, 'solo');
+    await expect(page.getByRole('dialog')).toHaveAccessibleName('Video viewer');
+    await expect(page.getByRole('button', { name: 'Close' })).toBeFocused();
+    expect(await parentOf(page, 'solo-video')).toBe('void-lightbox-viewer-content');
+    await expect(viewer(page, 'solo').locator('.void-lightbox-viewer-stage #solo-video')).toBeVisible();
+    const [header, box, caption] = await Promise.all(['#solo-header', '#solo-video', '#solo-caption'].map(async (s) => (await page.locator(s).boundingBox())!));
+    expect(header.y + header.height).toBeLessThanOrEqual(box.y);
+    expect(caption.y).toBeGreaterThanOrEqual(box.y + box.height);
+    // The frame on the page keeps its room while the video is away.
+    const lent = (await page.locator('#solo').boundingBox())!;
+    expect([Math.round(lent.width), Math.round(lent.height)]).toEqual([Math.round(before.width), Math.round(before.height)]);
+    const link = page.getByRole('link', { name: 'Download video' });
+    await expect(link).toHaveAttribute('href', '/files/clip.webm?save');
+    await expect(link).not.toHaveAttribute('target', /.*/);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => open(page, 'solo')).toBe(false);
+    await settle(page);
+    expect(await parentOf(page, 'solo-video')).toBe('solo');
+    await expect(page.locator('#solo > .void-player-open')).toBeFocused();
+    await expect(page.locator('#solo-header')).toBeHidden();
+    expect(await events(page)).toEqual(['solo:void-open:trigger', 'solo:void-show:trigger', 'solo:void-close:escape', 'solo:void-hide:escape']);
+  });
+
+  test('opens and closes from code; a playing video goes on playing in it and pauses when it closes', async ({ page, browserName }) => {
+    await ready(page, 'solo-video');
+    await media(page, 'solo-video', 'm.currentTime = 2; return m.play()');
+    await expect.poll(async () => (await video(page, 'solo-video')).time).toBeGreaterThan(2.1);
+    await page.evaluate(() => ((document.getElementById('solo') as any).open = true));
+    await opened(page, 'solo');
+    expect(await parentOf(page, 'solo-video')).toBe('void-lightbox-viewer-content');
+    const moved = await video(page, 'solo-video');
+    // It was not loaded again: the place is kept (and with Element.moveBefore, it never stopped).
+    expect(moved.time).toBeGreaterThan(2);
+    if (browserName === 'chromium') expect(moved.paused).toBe(false);
+    await page.evaluate(() => ((document.getElementById('solo') as any).open = false));
+    await expect.poll(async () => (await video(page, 'solo-video')).paused).toBe(true);
+    await settle(page);
+    expect(await parentOf(page, 'solo-video')).toBe('solo');
+    expect((await video(page, 'solo-video')).time).toBeGreaterThan(2);
+    expect(await events(page)).toEqual(['solo:void-open:api', 'solo:void-show:api', 'solo:void-close:api', 'solo:void-hide:api']);
+  });
+
+  test('a gallery of videos, an image and a document: browsing lends each its parts and pauses the one left', async ({ page }) => {
+    await ready(page, 'v1-video');
+    await media(page, 'v1-video', 'return m.play()');
+    await page.locator('#v1 > .void-player-open').click();
+    await opened(page, 'v1');
+    await expect(page.locator('#v1 .void-lightbox-viewer-count')).toHaveText('2 / 5');
+    await expect(viewer(page, 'v1').locator('#v1-header')).toBeVisible();
+    await expect(viewer(page, 'v1').locator('#v1-caption')).toBeVisible();
+    // The arrows on the lightbox's buttons browse.
+    await page.keyboard.press('ArrowRight');
+    await settle(page);
+    await expect(page.locator('#v1 .void-lightbox-viewer-count')).toHaveText('3 / 5');
+    expect((await video(page, 'v1-video')).paused).toBe(true);
+    expect(await parentOf(page, 'v1-video')).toBe('v1');
+    expect(await parentOf(page, 'tall-video')).toBe('void-lightbox-viewer-content');
+    await expect(page.locator('#v1 .void-lightbox-viewer-title')).toHaveText('Portrait clip');
+    await expect(page.locator('#v1-header')).toBeHidden();
+    // On to the document, the second video and back; the audio player is no part of the gallery.
+    await page.keyboard.press('ArrowRight');
+    await settle(page);
+    await expect(viewer(page, 'v1').locator('#doc-content')).toBeVisible();
+    await page.keyboard.press('ArrowRight');
+    await settle(page);
+    await expect(page.locator('#v1 .void-lightbox-viewer-count')).toHaveText('5 / 5');
+    expect(await parentOf(page, 'v2-video')).toBe('void-lightbox-viewer-content');
+    // Without download-src the Download link is the video's own link, in a new tab, and asks the video shown first.
+    const link = page.getByRole('link', { name: 'Download video' });
+    await expect(link).toHaveAttribute('href', '/files/clip.webm?sig=1&v2');
+    await expect(link).toHaveAttribute('target', '_blank');
+    await page.evaluate(() => document.getElementById('v2')!.addEventListener('void-download', (e) => e.preventDefault(), { once: true }));
+    await link.click();
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await settle(page);
+    await expect(page.locator('#v1 .void-lightbox-viewer-count')).toHaveText('1 / 5');
+    await expect(viewer(page, 'v1').locator('.void-lightbox-viewer-stage > img')).toBeVisible();
+    for (const id of ['v1-video', 'tall-video', 'v2-video']) expect(await parentOf(page, id), id).toBe(id.replace('-video', ''));
+    await page.keyboard.press('Escape');
+    await expect.poll(() => open(page, 'v1')).toBe(false);
+    await expect(page.locator('#v1 > .void-player-open')).toBeFocused();
+    expect(await events(page)).toEqual([
+      'v1:void-open:trigger',
+      'v1:void-show:trigger',
+      'v1:void-hide:browse',
+      'tall:void-show:browse',
+      'tall:void-hide:browse',
+      'doc:void-show:browse',
+      'doc:void-hide:browse',
+      'v2:void-show:browse',
+      'v2:void-download:clip.webm?sig=1&v2',
+      'v2:void-hide:browse',
+      'doc:void-show:browse',
+      'doc:void-hide:browse',
+      'tall:void-show:browse',
+      'tall:void-hide:browse',
+      'v1:void-show:browse',
+      'v1:void-hide:browse',
+      'img:void-show:browse',
+      'v1:void-close:escape',
+      'img:void-hide:escape',
+    ]);
+  });
+
+  test('on the video the arrows seek by seek-step; on the buttons they browse', async ({ page }) => {
+    await ready(page, 'v1-video');
+    await page.evaluate(() => ((document.getElementById('v1') as any).open = true));
+    await opened(page, 'v1');
+    await page.locator('#v1-video').focus();
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(async () => (await video(page, 'v1-video')).time).toBeCloseTo(5, 1);
+    await page.keyboard.press('ArrowLeft');
+    await expect.poll(async () => (await video(page, 'v1-video')).time).toBeCloseTo(0, 1);
+    await expect(page.locator('#v1 .void-lightbox-viewer-count')).toHaveText('2 / 5');
+    await page.getByRole('button', { name: 'Close' }).focus();
+    await page.keyboard.press('ArrowLeft');
+    await settle(page);
+    await expect(page.locator('#v1 .void-lightbox-viewer-count')).toHaveText('1 / 5');
+    expect((await video(page, 'v1-video')).time).toBeCloseTo(0, 1);
+  });
+
+  test('lent to an image\'s lightbox, the video still seeks, keeps its place on a new link and reports a failed one', async ({ page, allowPageErrors }) => {
+    allowPageErrors.value = true;
+    await ready(page, 'v1-video');
+    await page.locator('#img > .void-image-open').click();
+    await opened(page, 'img');
+    await page.keyboard.press('ArrowRight');
+    await settle(page);
+    // The video is in the image's dialog now.
+    await expect(viewer(page, 'img').locator('#v1-video')).toBeVisible();
+    await page.locator('#v1-video').focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(async () => (await video(page, 'v1-video')).time).toBeCloseTo(10, 0);
+    await media(page, 'v1-video', 'm.currentTime = 6');
+    await expect.poll(async () => (await video(page, 'v1-video')).time).toBeCloseTo(6, 1);
+    await media(page, 'v1-video', 'm.src = "/files/clip.webm?sig=2&v1"');
+    await expect.poll(() => video(page, 'v1-video')).toMatchObject({ src: 'sig=2&v1', paused: true });
+    await expect.poll(async () => (await video(page, 'v1-video')).time).toBeCloseTo(6, 1);
+    await events(page);
+    await media(page, 'v1-video', 'm.src = "/files/clip.webm?status=403"');
+    await expect.poll(() => events(page)).toEqual(['v1:void-expire:error']);
+    // Still in the gallery: Escape from the video closes the lightbox, and the video goes home.
+    await page.keyboard.press('Escape');
+    await expect.poll(() => open(page, 'img')).toBe(false);
+    await settle(page);
+    expect(await parentOf(page, 'v1-video')).toBe('v1');
+  });
+});
+
+/** The video's box lies inside the stage and the window, clear of the bar and the gallery buttons. */
+async function fitsStage(page: Page, host: string, videoId: string): Promise<void> {
+  const g = await page.evaluate(
+    ([host, videoId]) => {
+      const dialog = document.querySelector(`#${host} > .void-lightbox-viewer`)!;
+      const r = (el: Element | null) => (el ? el.getBoundingClientRect().toJSON() : null);
+      const v = document.getElementById(videoId)!;
+      const content = v.closest('void-lightbox-content');
+      return {
+        video: r(v),
+        stage: r(dialog.querySelector('.void-lightbox-viewer-stage')),
+        bar: r(dialog.querySelector('.void-lightbox-viewer-bar')),
+        previous: r(dialog.querySelector('.void-lightbox-viewer-previous')),
+        next: r(dialog.querySelector('.void-lightbox-viewer-next')),
+        caption: r(dialog.querySelector('.void-lightbox-viewer-caption:not([hidden])')),
+        window: { width: innerWidth, height: innerHeight },
+        scrolls: content ? content.scrollHeight > content.clientHeight + 1 || content.scrollWidth > content.clientWidth + 1 : false,
+        ratio: v.getBoundingClientRect().width / v.getBoundingClientRect().height,
+      };
+    },
+    [host, videoId] as const,
+  );
+  const { video: v, stage: s } = g;
+  expect(v && s, 'measured').toBeTruthy();
+  expect(v!.width).toBeGreaterThan(50);
+  expect(v!.height).toBeGreaterThan(50);
+  const inside = (a: DOMRect, b: { x: number; y: number; width: number; height: number }) =>
+    a.x >= b.x - 0.5 && a.y >= b.y - 0.5 && a.x + a.width <= b.x + b.width + 0.5 && a.y + a.height <= b.y + b.height + 0.5;
+  expect(inside(v!, s!), `video ${JSON.stringify(v)} in stage ${JSON.stringify(s)}`).toBe(true);
+  expect(inside(v!, { x: 0, y: 0, ...g.window }), 'video in the window').toBe(true);
+  expect(v!.y).toBeGreaterThanOrEqual(g.bar!.y + g.bar!.height - 0.5);
+  if (g.caption) expect(g.caption.y).toBeGreaterThanOrEqual(v!.y + v!.height - 0.5);
+  const apart = (a: DOMRect, b: DOMRect | null) => !b || a.x + a.width <= b.x + 0.5 || b.x + b.width <= a.x + 0.5 || a.y + a.height <= b.y + 0.5 || b.y + b.height <= a.y + 0.5;
+  expect(apart(v!, g.previous), 'clear of Previous').toBe(true);
+  expect(apart(v!, g.next), 'clear of Next').toBe(true);
+  expect(g.scrolls, 'no scrollbar in the content').toBe(false);
+}
+
+for (const scheme of ['dark', 'light'] as const) {
+  for (const size of [{ width: 1440, height: 900 }, { width: 1024, height: 480 }, { width: 390, height: 844 }]) {
+    test.describe(`geometry, ${scheme}, ${size.width}x${size.height}`, () => {
+      test.use({ viewport: size });
+      test.beforeEach(async ({ page }) => {
+        await load(page, `/player-lightbox?theme=${scheme}`);
+      });
+
+      test('on the page a video with a lightbox is capped in height, 16:9 and 9:16 alike', async ({ page }) => {
+        await ready(page, 'solo-video');
+        for (const [id, ratio] of [['solo', 16 / 9], ['tall', 9 / 16]] as const) {
+          const frame = (await page.locator(`#${id}`).boundingBox())!;
+          const v = (await page.locator(`#${id}-video`).boundingBox())!;
+          expect(frame.height, id).toBeLessThanOrEqual(24 * 16 + 2.5);
+          expect(v.width / v.height, id).toBeCloseTo(ratio, 1);
+          expect(frame.x + frame.width, id).toBeLessThanOrEqual(size.width);
+        }
+      });
+
+      for (const [id, from] of [['solo-video', 'solo'], ['tall-video', 'tall']] as const) {
+        test(`the lightbox of a player fits ${from === 'solo' ? '16:9' : '9:16'} whole in its stage`, async ({ page }) => {
+          await page.evaluate((id) => ((document.getElementById(id) as any).open = true), from);
+          await opened(page, from);
+          await fitsStage(page, from, id);
+        });
+      }
+
+      for (const host of ['wrap-video', 'wrap-tall', 'wrap-player']) {
+        test(`a void-lightbox around a ${host.replace('wrap-', '')} fits it whole, without a scrollbar`, async ({ page }) => {
+          await page.evaluate((id) => ((document.getElementById(id) as any).open = true), host);
+          await opened(page, host);
+          await fitsStage(page, host, `${host}-video`);
+        });
+      }
+    });
+  }
+}

@@ -138,6 +138,9 @@ func TestCheckFixtures(t *testing.T) {
 			`parts.html:38:88: [invalid-value] kind="gone" is not valid on <void-diff-cell>; allowed: add|del|context|empty`,
 			`parts.html:39:1: [part-misuse] <void-compose-input> has 2 <void-compose-input-toolbar> parts; it takes at most 1`,
 			`parts.html:38:151: [invalid-parent] <void-diff-cell> is not valid inside <void-diff>; it belongs in <void-diff-hunk>`,
+			`parts.html:40:28: [invalid-parent] <void-player-caption> is not valid inside <void-card-body>; it belongs in <void-player>`,
+			`parts.html:41:23: [unknown-attribute] unknown attribute caption on <void-player>; write <void-player-caption>`,
+			`parts.html:41:1: [part-misuse] <void-player> has 2 <void-player-header> parts; it takes at most 1`,
 		}, nil},
 	}
 	for _, tt := range tests {
@@ -251,7 +254,7 @@ func TestRefAndGen(t *testing.T) {
 		{[]string{"ref", "void-button", "--format", "json"}, []string{`"tag": "void-button"`, `"values": [`}},
 		{[]string{"ref", "void-tabs"}, []string{"keys (rebind or switch off", "next: Right Arrow (Left Arrow in right-to-left text)"}},
 		{[]string{"ref", "void-dialog", "--format", "markdown"}, []string{"| Action | Default keys | What it does |", "| `close` (essential) | Escape |"}},
-		{[]string{"ref", "--size"}, []string{"text     index", "223 elements"}},
+		{[]string{"ref", "--size"}, []string{"text     index", "225 elements"}},
 		{[]string{"gen", "snippet", "void-dialog", "--lang", "jsx"}, []string{`<void-dialog size="sm" onvoid-close=`, `<void-dialog-title>Delete project</void-dialog-title>`, `<void-button color="error" variant="filled">Delete</void-button>`}},
 		{[]string{"gen", "snippet", "void-dropdown-menu", "--lang", "erb"}, []string{`data-action="void-select->my-controller#handle"`}},
 		{[]string{"gen", "heex"}, []string{"defmodule VoidableUI.Components do", "def status_dot(assigns) do"}},

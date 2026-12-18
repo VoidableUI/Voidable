@@ -1622,13 +1622,31 @@ defmodule VoidableUI.Components do
       <.player id={@file.id} expires={@file.expires} events>
         <video controls src={@file.url} width="1280" height="720" preload="metadata"></video>
       </.player>
+
+  `lightbox` gives a `<video>` a button at its top end that shows it large in the lightbox of `<.image>`; players
+  with the same `lightbox_group` open as one gallery, with any `<.image>` and `<.lightbox>` of that group. The video
+  pauses when the lightbox browses away from it or closes. `label` names the video; `download_src` is the address of
+  the lightbox's Download link when it is not the video's `src`. The `:header` and `:caption` slots are what the
+  lightbox shows above and below the video; on the page they are never visible.
+
+      <.player id={@file.id} lightbox_group={@message.id} label={@file.name} events>
+        <video controls src={@file.url} width="1920" height="1080" preload="metadata"></video>
+        <:header>{@message.sender}</:header>
+        <:caption>{@message.text}</:caption>
+      </.player>
   """
   attr :id, :string, default: nil
   attr :expires, :string, default: nil
   attr :seek_step, :any, default: nil, doc: "seconds that Left Arrow and Right Arrow seek (5 by default)"
+  attr :lightbox, :boolean, default: false
+  attr :lightbox_group, :string, default: nil
+  attr :label, :string, default: nil
+  attr :download_src, :string, default: nil
   attr :events, :any, default: nil, doc: @events_doc
-  attr :rest, :global
+  attr :rest, :global, include: ~w(open)
   slot :inner_block, required: true
+  slot :header, doc: "what the lightbox shows above the video (`<void-player-header>`)"
+  slot :caption, doc: "what the lightbox shows below the video (`<void-player-caption>`)"
 
   def player(assigns) do
     ~H"""
@@ -1636,11 +1654,17 @@ defmodule VoidableUI.Components do
       id={@id || (@events && auto_id("void-player", @rest))}
       expires={@expires}
       seek-step={@seek_step}
+      lightbox={@lightbox}
+      lightbox-group={@lightbox_group}
+      label={@label}
+      download-src={@download_src}
       phx-hook={void_hook(@events)}
       data-void-events={void_events(@events, "void-expire")}
       {@rest}
     >
       {render_slot(@inner_block)}
+      <void-player-header :if={@header != []}>{render_slot(@header)}</void-player-header>
+      <void-player-caption :if={@caption != []}>{render_slot(@caption)}</void-player-caption>
     </void-player>
     """
   end

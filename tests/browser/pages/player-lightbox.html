@@ -1,0 +1,48 @@
+<void-page>
+  <p id="before">Videos with a lightbox: alone, and in one gallery with an image, a document and an audio player.</p>
+  <p>
+    <void-player id="solo" lightbox label="Release walkthrough" download-src="/files/clip.webm?save">
+      <video id="solo-video" controls muted preload="auto" width="320" height="180" src="/files/clip.webm?sig=1&solo"></video>
+      <void-player-header id="solo-header">Ada Lovelace, 10:42</void-player-header>
+      <void-player-caption id="solo-caption">The release walkthrough.</void-player-caption>
+    </void-player>
+  </p>
+  <div id="gallery" style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap">
+    <void-image id="img" lightbox-group="g">
+      <img src="/files/image.png?w=1200&h=800" width="1200" height="800" alt="Settings page" style="width: 8rem">
+    </void-image>
+    <void-player id="v1" lightbox-group="g" label="First clip">
+      <video id="v1-video" controls muted preload="auto" width="320" height="180" src="/files/clip.webm?sig=1&v1"></video>
+      <void-player-header id="v1-header">Grace Hopper, 10:44</void-player-header>
+      <void-player-caption id="v1-caption">The first clip.</void-player-caption>
+    </void-player>
+    <void-player id="tall" lightbox-group="g" label="Portrait clip">
+      <video id="tall-video" controls muted preload="none" width="360" height="640" poster="/files/image.png?w=360&h=640" src="/files/clip.webm?sig=1&tall"></video>
+    </void-player>
+    <void-lightbox id="doc" lightbox-group="g" label="Report">
+      <void-lightbox-trigger><button type="button" id="doc-open">Report</button></void-lightbox-trigger>
+      <void-lightbox-content id="doc-content"><p>Page 1 of the report.</p></void-lightbox-content>
+    </void-lightbox>
+    <void-player id="v2" lightbox-group="g" label="Second clip">
+      <video id="v2-video" controls muted preload="auto" width="320" height="180" src="/files/clip.webm?sig=1&v2"></video>
+    </void-player>
+    <void-player id="sound" lightbox-group="g">
+      <audio id="sound-audio" controls preload="auto" src="/files/tone.wav?sig=1&sound"></audio>
+    </void-player>
+  </div>
+  <div style="display: flex; gap: 1rem; flex-wrap: wrap">
+    <void-lightbox id="wrap-video" label="Wrapped video">
+      <void-lightbox-trigger><button type="button" id="wrap-video-open">Wrapped video</button></void-lightbox-trigger>
+      <void-lightbox-content><video id="wrap-video-video" controls muted preload="auto" width="320" height="180" src="/files/clip.webm?sig=1&wrap"></video></void-lightbox-content>
+    </void-lightbox>
+    <void-lightbox id="wrap-tall" label="Wrapped portrait video">
+      <void-lightbox-trigger><button type="button" id="wrap-tall-open">Wrapped portrait video</button></void-lightbox-trigger>
+      <void-lightbox-content><video id="wrap-tall-video" controls muted preload="none" width="360" height="640" poster="/files/image.png?w=360&h=640" src="/files/clip.webm?sig=1&wraptall"></video></void-lightbox-content>
+    </void-lightbox>
+    <void-lightbox id="wrap-player" label="Wrapped player">
+      <void-lightbox-trigger><button type="button" id="wrap-player-open">Wrapped player</button></void-lightbox-trigger>
+      <void-lightbox-content><void-player><video id="wrap-player-video" controls muted preload="none" width="360" height="640" poster="/files/image.png?w=360&h=640" src="/files/clip.webm?sig=1&wrapplayer"></video></void-player></void-lightbox-content>
+    </void-lightbox>
+  </div>
+  <p id="after">After the players.</p>
+</void-page>

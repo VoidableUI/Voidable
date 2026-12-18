@@ -174,6 +174,15 @@ export const attributeHints = {
     height: 'put width and height on the native <video> inside',
     autoplay: 'put autoplay on the native <audio> or <video> inside',
     preload: 'put preload on the native <audio> or <video> inside',
+    group: 'write lightbox-group="name", the same on each player, image or <void-lightbox> of the gallery',
+    gallery: 'write lightbox-group="name", the same on each player, image or <void-lightbox> of the gallery',
+    expand: 'write lightbox: a button at the top end of the <video> shows it large',
+    fullscreen: 'write lightbox for the large view in the page\'s lightbox; the native controls have their own full-screen button',
+    theater: 'write lightbox: a button at the top end of the <video> shows it large',
+    caption: 'write <void-player-caption>...</void-player-caption> after the <video>: the lightbox shows it below the video',
+    header: 'write <void-player-header>...</void-player-header> after the <video>: the lightbox shows it above the video',
+    title: 'write label="..." to name the video, or <void-player-header>...</void-player-header> for what the lightbox shows above it',
+    download: 'the lightbox has a Download link already; write download-src="..." when the file is saved from another address than src',
   },
   'void-file-chip': {
     size: 'write the size of the file in bytes: bytes="245760"',
@@ -942,6 +951,25 @@ export const parts = {
         max: 1,
         children: 'any',
         description: 'What the lightbox shows below the picture. A long one scrolls. Never shown on the page.',
+      },
+    ],
+  },
+  'void-player': {
+    children: 'any',
+    skeleton:
+      '<void-player lightbox label="Release walkthrough"><video controls src="/files/walkthrough.mp4" width="1920" height="1080"></video><void-player-header>Ada Lovelace, 10:42</void-player-header><void-player-caption>The release walkthrough.</void-player-caption></void-player>',
+    parts: [
+      {
+        tag: 'void-player-header',
+        max: 1,
+        children: 'any',
+        description: 'What the lightbox shows above the video, at the start of its bar: who sent it and when. Never shown on the page. Only for a `<video>` with `lightbox` or `lightbox-group`.',
+      },
+      {
+        tag: 'void-player-caption',
+        max: 1,
+        children: 'any',
+        description: 'What the lightbox shows below the video. A long one scrolls. Never shown on the page. Only for a `<video>` with `lightbox` or `lightbox-group`.',
       },
     ],
   },

@@ -116,6 +116,11 @@ export interface MessageParameters {
   /** Announced when the lightbox moves to another image. */
   'image.position': { index: number; count: number };
   /** A lightbox that shows more than pictures: its name when the element on show has none, and its buttons. */
+  /** The button over a video that opens it in the lightbox, from the player's `label` (empty when it has none). */
+  'player.open': { label: string };
+  /** The name of the lightbox while it shows a video, and of its Download link. */
+  'player.viewer': undefined;
+  'player.download': undefined;
   'lightbox.viewer': undefined;
   'lightbox.download': undefined;
   'lightbox.previous': undefined;
@@ -293,6 +298,9 @@ const english: { [K in MessageKey]: Message<K> } = {
   'image.previous': 'Previous image',
   'image.next': 'Next image',
   'image.position': ({ index, count }) => `Image ${index} of ${count}`,
+  'player.open': ({ label }) => (label ? `Expand video: ${label}` : 'Expand video'),
+  'player.viewer': 'Video viewer',
+  'player.download': 'Download video',
   'lightbox.viewer': 'Viewer',
   'lightbox.download': 'Download',
   'lightbox.previous': 'Previous',

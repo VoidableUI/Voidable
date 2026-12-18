@@ -378,13 +378,18 @@ export const keysMeta = {
     ],
   },
   'void-player': {
-    intro: 'The controls are the browser\'s own `<audio controls>` or `<video controls>`. The keys below act while the focus is on the media element or anything else inside the player, except a text field, and replace each browser\'s own seeking step so that every browser seeks the same distance. They are physical arrows: a timeline does not turn round in right-to-left pages. Set `seek-step="0"` to leave the arrows to the browser.',
+    intro: 'The controls are the browser\'s own `<audio controls>` or `<video controls>`. The seeking keys act while the focus is on the media element (on the page or in the lightbox) or anything else inside the player but the lightbox\'s buttons, except a text field, and replace each browser\'s own seeking step so that every browser seeks the same distance. They are physical arrows: a timeline does not turn round in right-to-left pages. Set `seek-step="0"` to leave the arrows to the browser. A video with `lightbox` or `lightbox-group` opens the lightbox of `<void-image>` (a modal: a native `<dialog>` opened with `showModal()`); its keys act while the focus is on the lightbox\'s buttons.',
     actions: {
       seekBack: 'Seeks back by `seek-step` seconds (5 by default); stops at the start.',
       seekForward: 'Seeks forward by `seek-step` seconds (5 by default); stops at the end.',
+      next: 'In the open lightbox, shows the next element of the group (the video pauses); stops at the last. Not while the focus is on the video, where the arrows seek. In right-to-left pages the default is Left Arrow.',
+      previous: 'In the open lightbox, shows the previous element of the group (the video pauses); stops at the first. Not while the focus is on the video, where the arrows seek. In right-to-left pages the default is Right Arrow.',
+      close: 'Closes the lightbox (`void-close` with `reason` `escape`), pauses the video and returns focus to the expand button, unless a listener calls `preventDefault()` on `void-close`.',
     },
+    essential: ['close'],
     browser: [
-      ['Tab, Shift + Tab', 'Move between the browser\'s controls.'],
+      ['Tab, Shift + Tab', 'Move between the browser\'s controls, the expand button and, in the lightbox, its download, close, previous and next buttons.'],
+      ['Enter, Space (on the expand button)', 'Opens the lightbox, with the focus on its close button.'],
     ],
   },
   'void-splitter': {

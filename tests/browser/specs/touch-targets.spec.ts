@@ -223,6 +223,19 @@ coarse.describe('coarse pointer', () => {
     }
   });
 
+  coarse('the expand button of a video takes a tap beside it, over the video, and opens its lightbox', async ({ page }) => {
+    const selector = '#player > .void-player-open';
+    const r = await rect(page, selector);
+    // Drawn smaller than the target: the tap lands outside what is drawn.
+    expect(r.height).toBeLessThan(41);
+    for (const side of ['bottom', 'left'] as const) {
+      expect(await tapAt(page, selector, outside(await rect(page, selector), side, 4)), `${side}: ${await landedOn(page)}`).toBe(true);
+      await expect.poll(() => page.evaluate(() => (document.getElementById('player') as any).open)).toBe(true);
+      await page.evaluate(() => ((document.getElementById('player') as any).open = false));
+      await settle(page);
+    }
+  });
+
   coarse('the buttons of the lightbox of a void-lightbox take a tap beside them, the gallery buttons too', async ({ page }) => {
     await page.evaluate(() => ((document.getElementById('lightbox') as any).open = true));
     await settle(page);

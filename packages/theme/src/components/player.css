@@ -1,17 +1,23 @@
 /* A frame around the author's <audio> or <video>. The controls are the
-   browser's and follow the page's colour scheme. */
+   browser's and follow the page's colour scheme. A video with a lightbox is
+   capped in height on the page, as an image with one is, and has a button
+   at its top end that shows it large. */
 /* @tokens void-player
    --void-player-radius  Corner radius of the frame.
    --void-player-border  Edge colour of the frame.
-   --void-player-width   Setting: how wide an audio player is (24rem by default), never wider than its container. */
+   --void-player-width   Setting: how wide an audio player is (24rem by default), never wider than its container.
+   --void-player-height  Setting: most a video with a lightbox is tall on the page (24rem by default); its expand button shows the whole video. */
 
 void-player {
+  --_void-player-radius: var(--void-player-radius, var(--void-container-radius));
+
+  position: relative;
   display: inline-block;
   box-sizing: border-box;
   max-inline-size: 100%;
   overflow: clip;
   border: var(--void-container-border-width) solid var(--void-player-border, var(--void-container-border));
-  border-radius: var(--void-player-radius, var(--void-container-radius));
+  border-radius: var(--_void-player-radius);
   background: var(--void-container-surface);
   vertical-align: top;
 }
@@ -36,4 +42,84 @@ void-player > audio {
 void-player > audio::-webkit-media-controls-enclosure {
   border-radius: 0;
   background: transparent;
+}
+
+/* The height is capped through the width of the frame, with the ratio the
+   component reads from the video, so a portrait video gets no bars beside it. */
+void-player:is([lightbox], [lightbox-group]):has(> video) {
+  max-inline-size: min(100%, var(--void-player-height, 24rem) * var(--_void-player-ratio, 100) + 2 * var(--void-container-border-width));
+}
+
+void-player:is([lightbox], [lightbox-group]) > video {
+  max-block-size: var(--void-player-height, 24rem);
+  object-fit: contain;
+}
+
+/* While the lightbox has the video, the frame keeps the room it took, so the
+   page does not move behind the lightbox. */
+void-player:is([lightbox], [lightbox-group]):not(:has(> :is(video, audio))) {
+  inline-size: var(--_void-player-lent-inline, min(100%, var(--void-player-height, 24rem) * var(--_void-player-ratio, 1.7778)));
+  block-size: var(--_void-player-lent-block, auto);
+  aspect-ratio: var(--_void-player-ratio, 16 / 9);
+}
+
+/* ── Header and caption ──
+   The author's parts: on the page never shown, in the lightbox above and
+   below the video (lightbox.css). */
+void-player-header,
+void-player-caption {
+  display: none;
+}
+
+/* ── The expand button at the top end of the video ──
+   A control over media (data-void-surface="media"): a dark fill and a light
+   mark over any frame of the video, dark or light. */
+.void-player-open {
+  position: absolute;
+  inset-block-start: var(--void-space-2);
+  inset-inline-end: var(--void-space-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: var(--void-control-height-sm);
+  block-size: var(--void-control-height-sm);
+  padding: 0;
+  border: var(--void-control-border-width) solid var(--void-control-border);
+  border-radius: var(--void-control-radius);
+  background: var(--void-color-control-fill);
+  color: var(--void-color-text);
+  cursor: zoom-in;
+  transition: border-color var(--void-duration-fast) var(--void-ease-in-out);
+}
+
+.void-player-open::before {
+  content: "";
+  inline-size: 1rem;
+  block-size: 1rem;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.5 2.5h4v4M13.5 2.5L9 7M6.5 13.5h-4v-4M2.5 13.5L7 9'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.void-player-open:hover {
+  border-color: var(--void-color-text);
+}
+
+.void-player-open:focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: calc(var(--void-focus-ring-width) * -1);
+}
+
+@media (forced-colors: active) {
+  .void-player-open::before { background: ButtonText; }
+}
+
+/* Touch target: the hit area grows to --void-hit-target (44px) under a coarse
+   pointer, the drawn button does not. */
+@media (any-pointer: coarse) {
+  .void-player-open::after {
+    content: ""; position: absolute; inset: 50% auto auto 50%; translate: -50% -50%;
+    min-inline-size: var(--void-hit-target);
+    min-block-size: var(--void-hit-target);
+  }
 }
