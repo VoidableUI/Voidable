@@ -11,6 +11,7 @@ import {
   sanitizeSvgPath,
   type VoidA2uiActionDetail,
   type VoidA2uiErrorDetail,
+  type VoidA2uiSubmitDetail,
 } from '../src/index.js';
 import styles from '../src/styles.css?raw';
 import themeLayers from '../../theme/src/layers.css?raw';
@@ -567,6 +568,145 @@ describe('<void-a2ui-surface> security & resilience defaults', () => {
     await flush(surface);
     expect(errors.length).toBeGreaterThan(0);
   });
+});
+
+describe('<void-a2ui-surface> void-a2ui-submit on Enter in TextField', () => {
+  function textFieldPayload(version: '1.0' | 'v0.9', strict = false) {
+    const v10 = version === '1.0';
+    const bind = (path: string) => (v10 ? { '@path': path } : { path });
+    return {
+      v10,
+      strict,
+      messages: [
+        {
+          version,
+          createSurface: {
+            surfaceId: 'sub',
+            catalogId: v10 ? VOID_A2UI_CATALOG_IDS.v1_0 : VOID_A2UI_CATALOG_IDS.v0_9,
+            sendDataModel: true,
+          },
+        },
+        {
+          version,
+          updateDataModel: { surfaceId: 'sub', path: '/', value: { q: '', n: '', pw: '', note: '' } },
+        },
+        {
+          version,
+          updateComponents: {
+            surfaceId: 'sub',
+            components: [
+              { id: 'root', component: 'Column', children: ['q', 'n', 'pw', 'note'] },
+              { id: 'q', component: 'TextField', label: 'Query', value: bind('/q') },
+              { id: 'n', component: 'TextField', label: 'Amount', variant: 'number', value: bind('/n') },
+              { id: 'pw', component: 'TextField', label: 'Secret', variant: 'obscured', value: bind('/pw') },
+              { id: 'note', component: 'TextField', label: 'Note', variant: 'longText', value: bind('/note') },
+            ],
+          },
+        },
+      ],
+    };
+  }
+
+  async function setup(version: '1.0' | 'v0.9' = '1.0', strict = false) {
+    const surface = mountSurface({ 'allow-password-fields': true, ...(strict ? { strict: true } : {}) });
+    const errors: VoidA2uiErrorDetail[] = [];
+    const submits: VoidA2uiSubmitDetail[] = [];
+    surface.addEventListener('void-a2ui-error', (e) => errors.push((e as CustomEvent<VoidA2uiErrorDetail>).detail));
+    surface.addEventListener('void-a2ui-submit', (e) => submits.push((e as CustomEvent<VoidA2uiSubmitDetail>).detail));
+    const { messages } = textFieldPayload(version, strict);
+    if (version === 'v0.9') {
+      const processor = createVoidA2uiProcessor({ version: 'v0.9', strict });
+      surface.processor = processor;
+      processor.processMessages(messages as never);
+    } else {
+      surface.payload = messages;
+    }
+    await flush(surface);
+    const native = (tag: string, i: number) =>
+      surface.querySelectorAll(tag)[i]?.querySelector('input, textarea') as HTMLInputElement | HTMLTextAreaElement;
+    return { surface, errors, submits, native };
+  }
+
+  function press(target: Element, init: KeyboardEventInit & { keyCode?: number } = {}): KeyboardEvent {
+    const e = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, composed: true, ...init });
+    if (init.keyCode !== undefined) Object.defineProperty(e, 'keyCode', { value: init.keyCode });
+    target.dispatchEvent(e);
+    return e;
+  }
+
+  it('fires for shortText, number and obscured with the live value and synced dataModel', async () => {
+    const { errors, submits, native } = await setup();
+    expect(errors).toEqual([]);
+    const cases: Array<[number, string, string]> = [
+      [0, 'q', 'hello'],
+      [1, 'n', '42'],
+      [2, 'pw', 's3cret'],
+    ];
+    for (const [i, id, text] of cases) {
+      const input = native('void-input', i);
+      expect(input).toBeInstanceOf(HTMLInputElement);
+      input.value = text; // typed, not yet committed by blur/change
+      const e = press(input);
+      expect(e.defaultPrevented).toBe(false);
+      const detail = submits.at(-1)!;
+      expect(detail.surfaceId).toBe('sub');
+      expect(detail.sourceComponentId).toBe(id);
+      expect(detail.value).toBe(text);
+      expect(Number.isNaN(Date.parse(detail.timestamp))).toBe(false);
+      expect(JSON.stringify(detail.dataModel)).toContain(`"${id}":"${text}"`);
+    }
+    expect(submits).toHaveLength(3);
+  });
+
+  it('does not fire for longText', async () => {
+    const { submits, native } = await setup();
+    const textarea = native('void-textarea', 0);
+    expect(textarea).toBeInstanceOf(HTMLTextAreaElement);
+    textarea.value = 'line';
+    press(textarea);
+    expect(submits).toHaveLength(0);
+  });
+
+  it('ignores IME composition, modifier keys, other keys and prevented keydowns', async () => {
+    const { submits, native } = await setup();
+    const input = native('void-input', 0);
+    press(input, { isComposing: true });
+    press(input, { keyCode: 229 });
+    press(input, { shiftKey: true });
+    press(input, { ctrlKey: true });
+    press(input, { metaKey: true });
+    press(input, { altKey: true });
+    press(input, { key: 'a' });
+    const stop = (e: Event) => e.preventDefault();
+    input.addEventListener('keydown', stop);
+    press(input);
+    input.removeEventListener('keydown', stop);
+    expect(submits).toHaveLength(0);
+    press(input);
+    expect(submits).toHaveLength(1);
+  });
+
+  it('cancelling void-a2ui-submit prevents the keydown default', async () => {
+    const { surface, submits, native } = await setup();
+    surface.addEventListener('void-a2ui-submit', (e) => e.preventDefault());
+    const e = press(native('void-input', 0));
+    expect(submits).toHaveLength(1);
+    expect(e.defaultPrevented).toBe(true);
+  });
+
+  for (const version of ['1.0', 'v0.9'] as const) {
+    it(`works under strict=true with a ${version} basic catalog payload`, async () => {
+      const { errors, submits, native } = await setup(version, true);
+      expect(errors).toEqual([]);
+      const input = native('void-input', 0);
+      input.value = 'strict';
+      press(input);
+      expect(submits).toHaveLength(1);
+      expect(submits[0].value).toBe('strict');
+      expect(submits[0].sourceComponentId).toBe('q');
+      expect(JSON.stringify(submits[0].dataModel)).toContain('"q":"strict"');
+    });
+  }
 });
 
 describe('@voidable/a2ui styles.css', () => {

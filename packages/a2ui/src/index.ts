@@ -13,4 +13,5 @@ export {
   type A2uiRendererMap,
   type VoidA2uiActionDetail,
   type VoidA2uiErrorDetail,
+  type VoidA2uiSubmitDetail,
 } from './types.js';

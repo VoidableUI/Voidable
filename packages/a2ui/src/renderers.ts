@@ -439,6 +439,15 @@ const renderTextField: A2uiComponentRenderer = (node, ctx) => {
     );
   }
 
+  const onKeydown = (e: KeyboardEvent) => {
+    if (e.key !== 'Enter' || e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
+    if (e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+    const next = e.target instanceof HTMLInputElement ? e.target.value : value;
+    // Sync the binding first so detail.value and detail.dataModel hold the live text.
+    writeBinding(props.value, next);
+    if (!ctx.emitSubmit(node.componentId, next)) e.preventDefault();
+  };
+
   const inputType = variant === 'number' ? 'number' : variant === 'obscured' ? 'password' : 'text';
   return keyed(
     `${node.componentId}:tf:${inputType}`,
@@ -449,6 +458,7 @@ const renderTextField: A2uiComponentRenderer = (node, ctx) => {
         ${syncUnfocused('value', value)}
         @void-input=${onValueEvent}
         @void-change=${onValueEvent}
+        @keydown=${onKeydown}
       ></void-input>
     </void-field>`,
   );

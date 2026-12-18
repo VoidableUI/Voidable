@@ -100,3 +100,48 @@ test('the A2UI rules sit in the theme components layer', async ({ page }) => {
   });
   expect(layers).toEqual(['components.void.components']);
 });
+
+// void-a2ui-submit: unmodified Enter in a single-line TextField submits the live text, with the
+// binding already written into the data model; Enter in longText and Shift+Enter do not.
+type Submit = { surfaceId: string; sourceComponentId: string; value: string; timestamp: string; dataModel?: Record<string, unknown> };
+const submits = (page: Page) => page.evaluate(() => (window as any).__submits as Submit[]);
+
+test('Enter in a single-line TextField fires void-a2ui-submit with the live value', async ({ page }) => {
+  await open(page, 'theme-first', 'dark', 'ltr', 1280);
+  const input = page.getByRole('textbox', { name: 'Query' });
+  await input.click();
+  await input.pressSequentially('find me');
+  await input.press('Enter');
+  await expect.poll(() => submits(page)).toHaveLength(1);
+  const [detail] = await submits(page);
+  expect(detail.surfaceId).toBe('form');
+  expect(detail.sourceComponentId).toBe('query');
+  expect(detail.value).toBe('find me');
+  expect(Number.isNaN(Date.parse(detail.timestamp))).toBe(false);
+  expect(JSON.stringify(detail.dataModel)).toContain('"query":"find me"');
+  await expect(input).toBeFocused();
+});
+
+test('Shift+Enter in a single-line TextField does not submit', async ({ page }) => {
+  await open(page, 'theme-first', 'dark', 'ltr', 1280);
+  const input = page.getByRole('textbox', { name: 'Query' });
+  await input.click();
+  await input.pressSequentially('abc');
+  await input.press('Shift+Enter');
+  await settle(page);
+  expect(await submits(page)).toHaveLength(0);
+  await input.press('Enter');
+  await expect.poll(() => submits(page)).toHaveLength(1);
+});
+
+test('Enter in a longText TextField inserts a newline and does not submit', async ({ page }) => {
+  await open(page, 'theme-first', 'dark', 'ltr', 1280);
+  const notes = page.getByRole('textbox', { name: 'Notes' });
+  await notes.click();
+  await notes.pressSequentially('one');
+  await notes.press('Enter');
+  await notes.pressSequentially('two');
+  await expect(notes).toHaveValue('one\ntwo');
+  await settle(page);
+  expect(await submits(page)).toHaveLength(0);
+});

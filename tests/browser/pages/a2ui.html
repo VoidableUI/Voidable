@@ -26,6 +26,7 @@
   <void-a2ui-surface id="choice"></void-a2ui-surface>
   <void-a2ui-surface id="options"></void-a2ui-surface>
   <void-a2ui-surface id="token"></void-a2ui-surface>
+  <void-a2ui-surface id="form"></void-a2ui-surface>
 </main>
 <script>
   const LONG = 'Keep the current plan for now and review it again at the end of the quarter, once the usage figures for every team are in and the budget is settled.';
@@ -63,7 +64,20 @@
       { id: 'col', component: 'Column', children: ['t'] },
       ...button('t', TOKEN),
     ]),
+    // Text fields for void-a2ui-submit: single-line and multi-line, bound to the data model.
+    form: [
+      { version: '1.0', createSurface: { surfaceId: 'form', catalogId, sendDataModel: true } },
+      { version: '1.0', updateDataModel: { surfaceId: 'form', path: '/', value: { query: '', notes: '' } } },
+      { version: '1.0', updateComponents: { surfaceId: 'form', components: [
+        { id: 'root', component: 'Column', children: ['query', 'notes'] },
+        { id: 'query', component: 'TextField', label: 'Query', value: { '@path': '/query' } },
+        { id: 'notes', component: 'TextField', label: 'Notes', variant: 'longText', value: { '@path': '/notes' } },
+      ] } },
+    ],
   };
+  // Every void-a2ui-submit detail, in order, for the spec to read.
+  window.__submits = [];
+  addEventListener('void-a2ui-submit', (e) => window.__submits.push(e.detail));
   addEventListener('DOMContentLoaded', () => {
     for (const [id, payload] of Object.entries(payloads)) document.getElementById(id).payload = payload;
   });
