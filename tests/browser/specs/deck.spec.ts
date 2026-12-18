@@ -167,6 +167,32 @@ test('focuses [autofocus] in the item that comes in, without scrolling', async (
   expect(await page.evaluate(() => window.scrollY)).toBe(before);
 });
 
+test('focus inside the item that leaves moves to the item that comes in when it has no [autofocus]', async ({ page }) => {
+  await page.evaluate(() => {
+    document.querySelector('main')!.innerHTML = `<div style="block-size: 150vh"></div>
+<void-deck id="deck" value="a" style="max-inline-size: 24rem;">
+  <void-deck-item name="a"><h2>A</h2><button id="to-c" type="button">Skip ahead</button></void-deck-item>
+  <void-deck-item name="c"><h2>C</h2><p>Third</p></void-deck-item>
+</void-deck>`;
+    document.getElementById('to-c')!.addEventListener('click', () => {
+      (document.getElementById('deck') as HTMLElement & { value: string }).value = 'c';
+    });
+  });
+  await settle(page);
+  await page.locator('#to-c').scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => window.scrollY);
+  await page.locator('#to-c').click();
+  const item = page.locator('#deck > void-deck-item[name="c"]');
+  await expect(item).toBeFocused();
+  await expect(item).toHaveAttribute('tabindex', '-1');
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
+  expect(await page.evaluate(() => window.scrollY)).toBe(before);
+  // A pointer press moved the deck on: the item takes focus without drawing a ring.
+  expect(await item.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('none');
+  await settled(page);
+  await expectOnly(page, 'c');
+});
+
 test.describe('the guided flow page', () => {
   test.beforeEach(async ({ page }) => load(page, '/deck'));
 

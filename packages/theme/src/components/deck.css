@@ -25,6 +25,18 @@ void-deck > void-deck-item[hidden] {
   display: none;
 }
 
+/* The deck focuses an item itself when focus was inside the item that left and
+   the new one has no [autofocus]: no ring after a pointer press, the usual
+   ring from the keyboard. */
+void-deck > void-deck-item:focus:not(:focus-visible) {
+  outline: none;
+}
+
+void-deck > void-deck-item:focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: var(--void-focus-ring-offset);
+}
+
 void-deck > void-deck-item:dir(rtl) {
   --_void-deck-sign: -1;
 }

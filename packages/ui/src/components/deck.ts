@@ -330,6 +330,8 @@ export class VoidDeckItem extends VoidElement {
   /** @internal Takes the focus that was in the item that left, so it does not fall to the page. */
   _focusSelf(): void {
     if (!this.hasAttribute('tabindex')) this.setHostAttribute('tabindex', '-1');
+    // Lay the item out first: WebKit scrolls to an element focused while its layout is pending, preventScroll or not.
+    void this.offsetHeight;
     this.focus({ preventScroll: true });
   }
 }
