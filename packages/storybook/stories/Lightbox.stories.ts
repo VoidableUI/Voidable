@@ -71,3 +71,19 @@ export const WideContent: Story = {
     </void-lightbox>
   `,
 };
+
+/** A video alone in the content (or a player around one) is fitted whole into the stage, without a scrollbar. */
+export const Video: Story = {
+  render: () => html`
+    <void-actions>
+      <void-lightbox label="Storm from orbit">
+        <void-lightbox-trigger><void-button>Video</void-button></void-lightbox-trigger>
+        <void-lightbox-content><video controls preload="none" width="640" height="360" poster="media/storm.jpg"></video></void-lightbox-content>
+      </void-lightbox>
+      <void-lightbox label="The Aleutians">
+        <void-lightbox-trigger><void-button>Video in a player</void-button></void-lightbox-trigger>
+        <void-lightbox-content><void-player><video controls preload="none" width="640" height="427" poster="media/aleutians.jpg"></video></void-player></void-lightbox-content>
+      </void-lightbox>
+    </void-actions>
+  `,
+};

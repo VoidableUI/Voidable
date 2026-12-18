@@ -3,17 +3,19 @@ import { property, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
 import { VoidElement } from './base.js';
 import { actionFor, keysConverter, type KeyOverrides } from './keys.js';
+import { lightboxKeys } from './keymaps/lightbox.js';
 import { localeOf, msg } from './messages.js';
 import { OverflowWatcher } from './overflow.js';
 import { OverlayController, type OverlayCloseReason, type OverlayOpenReason } from './overlay.js';
 import { ProjectionController } from './projection.js';
 
 /**
- * The lightbox shared by `<void-image>` and `<void-lightbox>`: one viewer over the page for every element of a
+ * The lightbox shared by `<void-image>`, `<void-player>` and `<void-lightbox>`: one viewer over the page for every element of a
  * `lightbox-group`, whichever kind it is, in document order.
  *
  * The viewer is a modal `<dialog>` rendered inside the element it was opened from. While it shows another element of
- * the gallery, that element lends it its parts (header, caption, and the content of a `<void-lightbox>`): they are
+ * the gallery, that element lends it its parts (header, caption, the content of a `<void-lightbox>` and the `<video>`
+ * of a `<void-player>`): they are
  * moved into the viewer and back again, with `Element.moveBefore` where the browser has it, so an iframe, a video or a
  * canvas in them keeps its state. Nothing else of the author's is ever moved.
  */
@@ -30,7 +32,13 @@ const ALL_PARTS: readonly LightboxPart[] = ['header', 'caption', 'content'];
 /** Elements that use the arrow keys themselves. */
 const TAKES_ARROWS = 'input, textarea, select, audio, video';
 /** Every element that opens in a lightbox. */
-const ITEMS = 'void-image, void-lightbox';
+const ITEMS = 'void-image, void-lightbox, void-player';
+
+/** A text attribute that is left off while empty: `[lightbox-group]` in a stylesheet means one is set. */
+const OPTIONAL_TEXT = {
+  fromAttribute: (value: string | null): string => value ?? '',
+  toAttribute: (value: string): string | null => value || null,
+};
 
 /** Why an element of a gallery came on show: the lightbox opened on it, or the user browsed to it. */
 export type LightboxShowReason = OverlayOpenReason | 'browse';
@@ -38,7 +46,7 @@ export type LightboxShowReason = OverlayOpenReason | 'browse';
 export type LightboxHideReason = OverlayCloseReason | 'browse';
 
 /**
- * @internal Base class of the elements that open in a lightbox. Not registered: `<void-image>` and
+ * @internal Base class of the elements that open in a lightbox. Not registered: `<void-image>`, `<void-player>` and
  * `<void-lightbox>` extend it.
  */
 export abstract class LightboxElement extends VoidElement {
@@ -48,10 +56,10 @@ export abstract class LightboxElement extends VoidElement {
   /** Key bindings for this element's actions, as JSON (`{"next":["ArrowRight","l"]}`); `[]` switches an action off. See the keyboard guide. */
   @property({ attribute: 'keys', converter: keysConverter }) keys: KeyOverrides | null = null;
   /**
-   * Name shared by the elements that open as one gallery, in document order: `<void-image>` and `<void-lightbox>`
-   * elements with the same name are browsed together in one lightbox.
+   * Name shared by the elements that open as one gallery, in document order: `<void-image>`, `<void-player>` and
+   * `<void-lightbox>` elements with the same name are browsed together in one lightbox.
    */
-  @property({ type: String, reflect: true, attribute: 'lightbox-group' }) lightboxGroup = '';
+  @property({ reflect: true, attribute: 'lightbox-group', converter: OPTIONAL_TEXT }) lightboxGroup = '';
   /** Whether the lightbox is open. Set or remove it to open and close the lightbox from code. */
   @property({ type: Boolean, reflect: true }) open = false;
   /**
@@ -81,7 +89,7 @@ export abstract class LightboxElement extends VoidElement {
     regions: this._partNames.map((name) => ({
       name,
       target: () => this._viewer?._slot(name),
-      accepts: (node: Node) => (node as Element).localName === `${this.localName}-${name}`,
+      accepts: (node: Node) => node.nodeType === Node.ELEMENT_NODE && this._isPart(name, node as Element),
       keepsPlace: true,
       scrolls: name !== 'content',
     })),
@@ -128,6 +136,14 @@ export abstract class LightboxElement extends VoidElement {
   protected _download(): { href: string; saved: boolean } | null {
     return this.downloadSrc ? { href: this.downloadSrc, saved: true } : null;
   }
+  /** @internal The name of the Download link while this element is on show. */
+  protected _downloadLabel(): string {
+    return msg(this, this._isPicture() ? 'image.download' : 'lightbox.download');
+  }
+  /** @internal Whether a child of this element is the author's part `name` (by default `<tag>-<name>`). */
+  protected _isPart(name: LightboxPart, el: Element): boolean {
+    return el.localName === `${this.localName}-${name}`;
+  }
   /** @internal Whether this is a picture: a gallery of nothing but pictures says "image" in its button names. */
   protected _isPicture(): boolean {
     return false;
@@ -148,7 +164,7 @@ export abstract class LightboxElement extends VoidElement {
   /** @internal Whether the author wrote this part, on the page or in the lightbox now. */
   protected _part(name: LightboxPart): Element | null {
     if (!this._partNames.includes(name)) return null;
-    return this.querySelector(`:scope > ${this.localName}-${name}`) ?? (this._projection.nodes(name).find((n) => n.nodeType === Node.ELEMENT_NODE) as Element | undefined) ?? null;
+    return Array.from(this.children).find((el) => this._isPart(name, el)) ?? (this._projection.nodes(name).find((n) => n.nodeType === Node.ELEMENT_NODE) as Element | undefined) ?? null;
   }
 
   private _has(name: LightboxPart): boolean {
@@ -341,7 +357,8 @@ export abstract class LightboxElement extends VoidElement {
     if (target.closest('dialog') !== this._dialog) return;
     // The content is the application's: a zoomed document or a wide table scrolls with the arrows.
     if (this._slot('content')?.contains(target)) return;
-    const action = actionFor(this, e);
+    // Only the lightbox's own actions: a player's seeking keys are its media element's.
+    const action = actionFor(this, e, lightboxKeys);
     if (action !== 'next' && action !== 'previous') return;
     if (this._gallery().length < 2) return;
     e.preventDefault();
@@ -405,7 +422,7 @@ export abstract class LightboxElement extends VoidElement {
               download
               target=${download.saved ? nothing : '_blank'}
               rel=${download.saved ? nothing : 'noopener'}
-              aria-label=${msg(this, shown._isPicture() ? 'image.download' : 'lightbox.download')}
+              aria-label=${shown._downloadLabel()}
               @click=${this._onDownload}
             ></a>`
           : nothing}

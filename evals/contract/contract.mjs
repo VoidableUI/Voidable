@@ -157,8 +157,8 @@ export const CONTRACT = {
   },
   'void-player': {
     role: null,
-    name: 'none: the native <audio> or <video> inside is the control; name it with aria-label',
-    state: ['none of its own: position, playing and volume are the native element\'s', 'void-expire (does not bubble): detail.reason is error or expires, detail.src the link', 'a new src on the native element keeps the position and goes on playing if it was playing'],
+    name: 'none: the native <audio> or <video> inside is the control; name it with aria-label. With lightbox or lightbox-group a <video> gets a button at its top end named "Expand video: <label>" ("Expand video" without one)',
+    state: ['none of its own: position, playing and volume are the native element\'s', 'void-expire (does not bubble): detail.reason is error or expires, detail.src the link', 'a new src on the native element keeps the position and goes on playing if it was playing', 'open (reflected) while its lightbox is open: a modal native <dialog> inside the host, role="dialog" named "Video viewer", with the <video> moved into it and back on closing; "Close", "Download video", and in a group "Previous" and "Next"', 'void-show and void-hide (do not bubble) as in void-image; the video pauses on void-hide', 'the void-player-header and void-player-caption parts are hidden on the page and ordinary content of the open lightbox'],
   },
   'void-gauge': { role: 'figure', name: 'aria-label attribute, which is also the caption of its data table', state: ['value (reflected)', 'show-table (reflected)', 'data and zones: JSON attributes or the properties; the properties are not reflected'] },
   'void-hamburger': {

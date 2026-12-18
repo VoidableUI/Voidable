@@ -129,9 +129,14 @@
   "void-player": {
     "group": "data-display",
     "events": {
-      "void-expire": "Fires when the link of the media element needs replacing: `detail.reason` is `error` (it did not load) or `expires` (30 seconds before `expires`), `detail.src` the link it is about. At most once per `src`. Set a fresh `src` on the media element; it goes on from the same position. It does not bubble."
+      "void-expire": "Fires when the link of the media element needs replacing: `detail.reason` is `error` (it did not load) or `expires` (30 seconds before `expires`), `detail.src` the link it is about. At most once per `src`. Set a fresh `src` on the media element; it goes on from the same position. It does not bubble.",
+      "void-open": "Fires when the lightbox opens (a video with `lightbox` or `lightbox-group`). `detail.reason` is `trigger`, `keyboard` or `api`.",
+      "void-close": "Fires before the lightbox closes, and is cancelable when the user caused it. `detail.reason` is `escape`, `close-button`, `outside` (a press beside the video), `parent` or `api`.",
+      "void-show": "Fires when a lightbox shows this video: it opened on it (`detail.reason` of its `void-open`), or the user browsed to it in a gallery (`browse`). Whichever element the lightbox was opened from. It does not bubble.",
+      "void-hide": "Fires when a lightbox stops showing this video, which pauses: the user browsed away (`browse`) or the lightbox closed (`detail.reason` of its `void-close`). It does not bubble.",
+      "void-download": "Fires when the lightbox's Download link is pressed while it shows this video, before the browser follows the link; `detail.href` is the link. Cancelable: cancel it to fetch a fresh signed link and start the download yourself. It does not bubble."
     },
-    "children": "One native `<audio controls>` or `<video controls>`, with its `src` (or `<source>`s) and `<track>`s."
+    "children": "One native `<audio controls>` or `<video controls>`, with its `src` (or `<source>`s) and `<track>`s. With `lightbox` or `lightbox-group`, after the `<video>` at most one `<void-player-header>` and one `<void-player-caption>`, which only the lightbox shows."
   },
   "void-input": {
     "group": "forms",

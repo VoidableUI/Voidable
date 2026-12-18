@@ -59,6 +59,7 @@ export const PAGES = [
   { id: 'ov-image-alone', title: 'Overlay: image lightbox, one image', group: 'overlays', files: ['lightbox'], nav: false, setup: open('ov-image-alone') },
   { id: 'ov-image-long', title: 'Overlay: image lightbox, one image with a long caption', group: 'overlays', files: ['lightbox'], nav: false, setup: open('ov-image-long') },
   { id: 'ov-lightbox', title: 'Overlay: lightbox of a document, in a gallery with images', group: 'overlays', files: ['lightbox'], nav: false, setup: open('ov-lightbox') },
+  { id: 'ov-player', title: 'Overlay: lightbox of a video', group: 'overlays', files: ['lightbox'], nav: false, setup: open('ov-player') },
   { id: 'ov-popover', title: 'Overlay: popover', group: 'overlays', files: ['overlays'], nav: false, setup: async (page) => click(page, '#ov-popover-trigger') },
   { id: 'ov-menu', title: 'Overlay: dropdown menu', group: 'overlays', files: ['overlays'], nav: false, setup: async (page) => click(page, '#ov-menu-trigger') },
   {

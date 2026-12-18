@@ -60,6 +60,11 @@ void-image:not(:defined) > :is(void-image-header, void-image-caption) {
   display: none;
 }
 
+/* What only the lightbox of a video shows. */
+void-player:not(:defined) > :is(void-player-header, void-player-caption) {
+  display: none;
+}
+
 /* What only the lightbox of <void-lightbox> shows. */
 void-lightbox:not(:defined) > :is(void-lightbox-header, void-lightbox-caption, void-lightbox-content) {
   display: none;

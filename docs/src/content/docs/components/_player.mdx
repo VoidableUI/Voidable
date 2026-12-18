@@ -30,9 +30,59 @@ export const video = `
 
 Name the media element with `aria-label`, and give a video its `width` and `height` so that the browser reserves the space. Captions are the browser's too: write a `<track kind="captions">` inside the `<video>`.
 
+## Showing a video large
+
+With `lightbox`, a `<video>` written directly inside the player gets a button at its top end that shows it large over the page, in the lightbox of [`<void-image>`](/components/image/). A press on the video itself still plays it where it is. The video element is moved into the lightbox and back (with `Element.moveBefore` where the browser has it), so it goes on from the same place; it pauses when the lightbox closes or browses away from it. On the page a video with a lightbox is at most `--void-player-height` tall (24rem by default), 16:9 and 9:16 alike; set it on the player, not a width on the `<video>`, which would follow the video into the lightbox. An `<audio>` never opens a lightbox.
+
+`<void-player-header>` and `<void-player-caption>` hold what the lightbox shows above and below the video; on the page they are never shown. `label` names the video: the expand button and the lightbox announce it.
+
+export const lightbox = `
+<void-player lightbox label="Storm from orbit">
+  <video controls preload="none" width="640" height="360" poster="/media/storm.jpg"></video>
+  <void-player-header>Ada Lovelace, 10:42</void-player-header>
+  <void-player-caption>A storm seen from orbit.</void-player-caption>
+</void-player>`;
+
+export const lightboxJsx = `
+import { Player, PlayerCaption, PlayerHeader } from '@voidable/ui-react';
+
+<Player lightbox label={file.name} onVoidExpire={refresh}>
+  <video controls preload="metadata" src={file.url} width={file.width} height={file.height} />
+  <PlayerHeader>{message.sender}</PlayerHeader>
+  <PlayerCaption>{message.text}</PlayerCaption>
+</Player>`;
+
+export const lightboxHeex = `
+<.player id={@file.id} lightbox label={@file.name} events>
+  <video controls preload="metadata" src={@file.url} width={@file.width} height={@file.height}></video>
+  <:header>{@message.sender}</:header>
+  <:caption>{@message.text}</:caption>
+</.player>`;
+
+<Example html={lightbox} jsx={lightboxJsx} heex={lightboxHeex} />
+
+Players with the same `lightbox-group` open as one gallery, together with any `<void-image>` and [`<void-lightbox>`](/components/lightbox/) of that group, in document order. While the focus is on the video, Left Arrow and Right Arrow seek; on the lightbox's buttons they move through the gallery. Opening and closing work as on an image: set or remove `open` from code, listen for `void-open`, `void-close`, `void-show` and `void-hide`. The Download link is `download-src`, or the video's own `src` in a new tab; `void-download` lets you cancel it and download the file yourself.
+
+export const gallery = `
+<void-actions>
+  <void-image lightbox-group="message-9">
+    <img src="/media/city.jpg" width="1600" height="1064" alt="The city at night" style="width: 10rem">
+  </void-image>
+  <void-player lightbox-group="message-9" label="Storm from orbit" style="--void-player-height: 9rem">
+    <video controls preload="none" width="640" height="360" poster="/media/storm.jpg"></video>
+  </void-player>
+  <void-player lightbox-group="message-9" label="The Aleutians" style="--void-player-height: 9rem">
+    <video controls preload="none" width="640" height="427" poster="/media/aleutians.jpg"></video>
+  </void-player>
+</void-actions>`;
+
+<Example html={gallery} />
+
+While another element's lightbox shows it, the player still keeps its place on a new link, reports `void-expire` and seeks with the arrows.
+
 ## Seeking with the keyboard
 
-With the focus on the media element (or anything else in the player but a text field), Left Arrow and Right Arrow seek back and forward by `seek-step` seconds, 5 by default, and stop at the start and the end. Every browser has its own step for these keys; the player replaces it so that they move the same distance everywhere.
+With the focus on the media element (or anything else in the player but a text field or the buttons of its lightbox), Left Arrow and Right Arrow seek back and forward by `seek-step` seconds, 5 by default, and stop at the start and the end. Every browser has its own step for these keys; the player replaces it so that they move the same distance everywhere.
 
 ```html
 <void-player seek-step="10">

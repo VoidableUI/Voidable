@@ -1,5 +1,5 @@
 /* The lightbox: one viewer over the page for every element of a gallery,
-   <void-image> and <void-lightbox> alike, and the parts of <void-lightbox>,
+   <void-image>, <void-player> and <void-lightbox> alike, and the parts of <void-lightbox>,
    which shows content the application supplies (a document, a PDF view)
    the way <void-image> shows a picture. */
 /* @tokens void-lightbox
@@ -23,13 +23,13 @@ void-lightbox-content {
   display: none;
 }
 
-.void-lightbox-viewer-caption > :is(void-image-caption, void-lightbox-caption):first-child {
+.void-lightbox-viewer-caption > :is(void-image-caption, void-player-caption, void-lightbox-caption):first-child {
   display: block; /* one of each at most */
 }
 
 /* The header is a row as tall as the buttons at least: an avatar beside one
    line or two (name above time) stands centred on them. */
-.void-lightbox-viewer-header > :is(void-image-header, void-lightbox-header):first-child {
+.void-lightbox-viewer-header > :is(void-image-header, void-player-header, void-lightbox-header):first-child {
   display: flex;
   align-items: center;
   gap: var(--void-space-2);
@@ -37,7 +37,8 @@ void-lightbox-content {
   overflow-wrap: break-word; /* breaks a word only when it fits no line, so the items keep their words */
 }
 
-void-lightbox-header > void-avatar {
+void-lightbox-header > void-avatar,
+void-player-header > void-avatar {
   flex: none;
 }
 
@@ -75,6 +76,44 @@ void-lightbox-header > void-avatar {
   block-size: 100%;
 }
 
+/* A video alone in the content (a <video>, or a <void-player> around one)
+   takes the room it has, as an iframe does, and is fitted inside it whole,
+   16:9 or 9:16, on no fill of its own: no scrollbar, nothing cut off. */
+.void-lightbox-viewer-stage:has(> .void-lightbox-viewer-content > void-lightbox-content > :only-child:is(video, void-player)) {
+  flex: 1 1 auto;
+}
+
+.void-lightbox-viewer-content > void-lightbox-content:first-child:has(> :only-child:is(video, void-player)) {
+  display: grid;
+  place-items: center;
+  block-size: 100%;
+  overflow: hidden;
+  container-type: size;
+  background: transparent;
+  box-shadow: none;
+}
+
+void-lightbox-content > video:only-child {
+  display: block;
+  inline-size: auto;
+  block-size: auto;
+  max-inline-size: 100cqi;
+  max-block-size: 100cqb;
+  min-block-size: 0;
+  object-fit: contain;
+}
+
+void-lightbox-content > void-player:only-child {
+  max-inline-size: 100cqi;
+}
+
+void-lightbox-content > void-player:only-child > video {
+  inline-size: auto;
+  max-inline-size: calc(100cqi - 2 * var(--void-container-border-width));
+  max-block-size: calc(100cqb - 2 * var(--void-container-border-width));
+  object-fit: contain;
+}
+
 void-lightbox-content > :only-child:is(iframe, embed, object, canvas) {
   display: block;
   box-sizing: border-box;
@@ -86,6 +125,22 @@ void-lightbox-content > :only-child:is(iframe, embed, object, canvas) {
 .void-lightbox-viewer-content > void-lightbox-content:first-child:focus-visible {
   outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
   outline-offset: calc(var(--void-focus-ring-width) * -1);
+}
+
+/* The video of a <void-player>, lent to the lightbox: the whole video,
+   16:9 or 9:16, never larger than it is, clear of the header, the caption
+   and the buttons beside it. */
+.void-lightbox-viewer-content > video {
+  display: block;
+  place-self: center;
+  inline-size: auto;
+  block-size: auto;
+  max-inline-size: 100%;
+  max-block-size: 100%;
+  min-block-size: 0;
+  object-fit: contain;
+  border-radius: var(--void-player-radius, var(--void-container-radius));
+  box-shadow: var(--void-float-shadow);
 }
 
 /* ── Lightbox ──
@@ -123,12 +178,12 @@ void-lightbox-content > :only-child:is(iframe, embed, object, canvas) {
   grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
 }
 
-:is(void-image, void-lightbox)[open] > .void-lightbox-viewer[open] {
+:is(void-image, void-lightbox, void-player)[open] > .void-lightbox-viewer[open] {
   opacity: 1;
 }
 
 @starting-style {
-  :is(void-image, void-lightbox)[open] > .void-lightbox-viewer[open] {
+  :is(void-image, void-lightbox, void-player)[open] > .void-lightbox-viewer[open] {
     opacity: 0;
   }
 }

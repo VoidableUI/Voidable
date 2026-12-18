@@ -1,11 +1,21 @@
+import { html, nothing } from 'lit';
 import { property } from 'lit/decorators.js';
-import { VoidElement } from '../base.js';
 import { ExpiryController, type ExpireReason } from '../expiry.js';
-import { actionFor, keysConverter, type KeyOverrides } from '../keys.js';
+import { actionFor } from '../keys.js';
 import { playerKeys } from '../keymaps/player.js';
+import { LightboxElement, type LightboxPart } from '../lightbox.js';
+import { msg } from '../messages.js';
+import { useProjection } from '../projection.js';
+
+// The shared base lends the parts to the viewer with a ProjectionController of its own.
+useProjection();
+
+/** Where media and text of the lightbox are not the player's own. */
+const NOT_OWN = '.void-lightbox-viewer, void-player-header, void-player-caption';
 
 /**
- * Frame around a native `<audio controls>` or `<video controls>` that keeps the place when its link is replaced.
+ * Frame around a native `<audio controls>` or `<video controls>` that keeps the place when its link is replaced, and
+ * that can show a video large in a lightbox.
  *
  * Write the media element inside, with its own `src`, `controls`, `preload` and, for a video, `width`, `height`,
  * `poster` and `<track>`s. The controls are the browser's. When `src` changes, the new link goes on from the same
@@ -15,28 +25,55 @@ import { playerKeys } from '../keymaps/player.js';
  * Left Arrow and Right Arrow seek back and forward by `seek-step` seconds (5 by default) in every browser, in place of
  * each browser's own step, while the focus is on the media element or anything else inside the player but a text field.
  *
+ * With `lightbox` (or a `lightbox-group`), a `<video>` written directly inside gets a button at its top end that shows
+ * it large over the page; a press on the video itself still plays it where it is. The video is moved into the lightbox
+ * and back with `Element.moveBefore` where the browser has it, so it goes on playing from the same place. Players
+ * with the same `lightbox-group` open as one gallery, with any `<void-image>` and `<void-lightbox>` of that group; a
+ * video pauses when the lightbox browses away from it or closes. While the focus is on the video the arrows seek;
+ * on the buttons of the lightbox they browse. An `<audio>` never opens a lightbox.
+ *
+ * `<void-player-header>` and `<void-player-caption>` hold what the lightbox shows above and below the video. On the
+ * page they are never shown.
+ *
  * @fires {CustomEvent<{ reason: 'error' | 'expires'; src: string }>} void-expire - The link needs replacing: it failed to load (`error`; a browser does not say whether it had expired) or is about to expire (`expires`, 30 seconds before the time in `expires`). Set a fresh `src` on the media element. At most once per `src`. Does not bubble.
+ * @fires {CustomEvent<{ reason: 'trigger' | 'keyboard' | 'api' }>} void-open - The lightbox opened. Does not bubble.
+ * @fires {CustomEvent<{ reason: 'escape' | 'outside' | 'close-button' | 'parent' | 'api' }>} void-close - The lightbox is closing. Cancelable when the user caused it (`escape`, `close-button`, or `outside`, a press beside the video). Does not bubble.
+ * @fires {CustomEvent<{ reason: 'trigger' | 'keyboard' | 'api' | 'browse' }>} void-show - A lightbox shows this video now: it opened on it (the reason of its `void-open`), or the user browsed to it in a gallery (`browse`). Fires on the player shown, whichever element the lightbox was opened from. Does not bubble.
+ * @fires {CustomEvent<{ reason: 'escape' | 'outside' | 'close-button' | 'parent' | 'api' | 'browse' }>} void-hide - The lightbox no longer shows this video (it is paused): the user browsed to another element (`browse`), or the lightbox closed (the reason of its `void-close`). Does not bubble.
+ * @fires {CustomEvent<{ href: string }>} void-download - The Download link of the lightbox was pressed while it shows this video, before the browser follows it. `detail.href` is the link. Cancelable: cancel it to keep the browser from following the link and start the download yourself. Fires on the player shown, whichever element the lightbox was opened from. Does not bubble.
  */
-export class VoidPlayer extends VoidElement {
+export class VoidPlayer extends LightboxElement {
+  /** @internal */
+  static override lightboxParts: readonly LightboxPart[] = ['header', 'caption', 'content'];
+
   /** When the link in the media element's `src` stops working, as an ISO 8601 date-time with a zone (`2026-12-14T10:00:00Z`). */
   @property({ type: String, reflect: true }) expires = '';
 
   /** Seconds that Left Arrow and Right Arrow seek back and forward. Zero, a negative number or anything that is not a number turns the keys off (the browser's own seeking applies). */
   @property({ type: Number, attribute: 'seek-step' }) seekStep = 5;
 
-  /** Rebind or unbind key actions: JSON mapping an action to a key, a list of keys, or null. */
-  @property({ attribute: 'keys', converter: keysConverter }) keys: KeyOverrides | null = null;
+  /** Show the video large over the page from a button at its top end. Not for `<audio>`. */
+  @property({ type: Boolean, reflect: true }) lightbox = false;
+
+  /** Name of the video: the expand button and the lightbox announce it. Without it, the `aria-label` or `title` of the `<video>`. */
+  @property({ type: String, reflect: true }) label = '';
+
   /** @internal The actions of this element and their default keys. */
   static readonly keyMap = playerKeys;
 
   private _media: HTMLMediaElement | null = null;
+  /** The media element the listeners and the observer are on. */
+  private _bound: HTMLMediaElement | null = null;
   // Where the listener is. Kept from the media events: once `src` changes, the element itself is back at 0 and paused.
   private _time = 0;
   private _playing = false;
   private _rate = 1;
   /** The new link has not reported its length yet: until then the element's own position means nothing. */
   private _restoring = false;
+  /** New media elements written inside. */
   private _observer: MutationObserver | null = null;
+  /** Changed links and sizes of the media element, wherever it is (it may be lent to another element's lightbox). */
+  private _mediaObserver: MutationObserver | null = null;
 
   protected readonly _expiry = new ExpiryController(this, {
     src: () => this._src,
@@ -51,28 +88,83 @@ export class VoidPlayer extends VoidElement {
     return media?.getAttribute('src') || media?.querySelector('source')?.getAttribute('src') || '';
   }
 
-  // Media events do not bubble; they are seen on the way down.
-  private static readonly _events = ['timeupdate', 'seeking', 'play', 'pause', 'ratechange', 'emptied', 'loadedmetadata', 'error'] as const;
+  private get _opens(): boolean {
+    return this.lightbox || !!this.lightboxGroup;
+  }
+
+  /** A `<video>` written directly inside (or lent to a lightbox now): the one kind of media a lightbox shows. */
+  private get _video(): HTMLVideoElement | null {
+    const media = this._media;
+    if (!(media instanceof HTMLVideoElement)) return null;
+    return media.parentElement === this || this._projection.nodes('content').includes(media) ? media : null;
+  }
+
+  // ── What the lightbox needs ──
+
+  protected override _isPart(name: LightboxPart, el: Element): boolean {
+    return name === 'content' ? el.localName === 'video' : super._isPart(name, el);
+  }
+
+  protected override _trigger(): HTMLElement | null {
+    return this.querySelector<HTMLElement>(':scope > .void-player-open');
+  }
+
+  protected override _showable(): boolean {
+    return !!this._video;
+  }
+
+  protected override _name(): string {
+    const media = this._media;
+    return this.label.trim() || media?.getAttribute('aria-label')?.trim() || media?.getAttribute('title')?.trim() || '';
+  }
+
+  protected override _viewerName(): string {
+    return msg(this, 'player.viewer');
+  }
+
+  /** A link to `src` gets a new tab, as the browser may play it instead of saving it. `download-src` is always saved. */
+  protected override _download(): { href: string; saved: boolean } | null {
+    const href = this.downloadSrc || this._src || this._media?.currentSrc || '';
+    return href ? { href, saved: !!this.downloadSrc } : null;
+  }
+
+  protected override _downloadLabel(): string {
+    return msg(this, 'player.download');
+  }
+
+  /** Off the show (browsed away from, or the lightbox closed): nothing goes on playing where it cannot be seen. */
+  protected override _onShown(shown: boolean): void {
+    if (!shown) this._media?.pause();
+  }
+
+  // ── The author's media element ──
 
   override connectedCallback(): void {
     super.connectedCallback();
-    for (const type of VoidPlayer._events) this.addEventListener(type, this._onMedia, true);
-    this.addEventListener('keydown', this._onKeyDown, true);
-    this._observer ??= new MutationObserver(this._onMutations);
-    this._observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+    this.addEventListener('keydown', this._onHostKeyDown, true);
+    this._observer ??= new MutationObserver(() => this._adopt());
+    this._observer.observe(this, { childList: true, subtree: true });
     this._adopt();
+    this._bind();
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    for (const type of VoidPlayer._events) this.removeEventListener(type, this._onMedia, true);
-    this.removeEventListener('keydown', this._onKeyDown, true);
+    this.removeEventListener('keydown', this._onHostKeyDown, true);
     this._observer?.disconnect();
+    this._unbind();
+  }
+
+  private _findMedia(): HTMLMediaElement | null {
+    const current = this._media;
+    // Lent to a lightbox, or on show in this one: still this player's.
+    if (current && this._projection.nodes('content').includes(current)) return current;
+    return Array.from(this.querySelectorAll<HTMLMediaElement>('audio, video')).find((el) => !el.closest(NOT_OWN)) ?? null;
   }
 
   /** Takes up the media element written inside, which may be playing (or have failed) already. */
   private _adopt(): void {
-    const media = this.querySelector<HTMLMediaElement>('audio, video');
+    const media = this._findMedia();
     if (media === this._media) return;
     this._media = media;
     this._restoring = false;
@@ -82,6 +174,43 @@ export class VoidPlayer extends VoidElement {
     if (media?.error) this._expiry.failed();
     else if (media && !media.hasAttribute('src')) this._checkSources(media);
     this._expiry.schedule();
+    if (this.isConnected) this._bind();
+    this._ratio();
+    this.requestUpdate();
+  }
+
+  // Media events do not bubble, and the element may be in another element's lightbox: they are heard on it.
+  private static readonly _events = ['timeupdate', 'seeking', 'play', 'pause', 'ratechange', 'emptied', 'loadedmetadata', 'error'] as const;
+
+  /** Listens to the media element itself, wherever it is. */
+  private _bind(): void {
+    const media = this._media;
+    if (media === this._bound) return;
+    this._unbind();
+    if (!media) return;
+    this._bound = media;
+    // Capture: an error of a <source> is seen on the way down, and a key before the native controls.
+    for (const type of VoidPlayer._events) media.addEventListener(type, this._onMedia, true);
+    media.addEventListener('keydown', this._onMediaKeyDown, true);
+    this._mediaObserver ??= new MutationObserver(this._onMediaMutations);
+    this._mediaObserver.observe(media, { subtree: true, attributes: true, attributeFilter: ['src', 'width', 'height'] });
+  }
+
+  private _unbind(): void {
+    const media = this._bound;
+    this._bound = null;
+    this._mediaObserver?.disconnect();
+    if (!media) return;
+    for (const type of VoidPlayer._events) media.removeEventListener(type, this._onMedia, true);
+    media.removeEventListener('keydown', this._onMediaKeyDown, true);
+  }
+
+  /** The proportions of a video, for the room it takes on the page while the lightbox has it. */
+  private _ratio(): void {
+    const video = this._media instanceof HTMLVideoElement ? this._media : null;
+    const width = Number(video?.getAttribute('width')) || video?.videoWidth || 0;
+    const height = Number(video?.getAttribute('height')) || video?.videoHeight || 0;
+    this.setHostStyle('--_void-player-ratio', width && height ? String(width / height) : null);
   }
 
   /**
@@ -96,14 +225,14 @@ export class VoidPlayer extends VoidElement {
     }, 1000);
   }
 
-  private _onMutations = (records: MutationRecord[]): void => {
-    this._adopt();
+  private _onMediaMutations = (records: MutationRecord[]): void => {
     const media = this._media;
     if (!media) return;
-    const changed = records.filter((r) => r.type === 'attributes').map((r) => r.target as Element);
-    if (changed.includes(media)) {
+    const sources = records.filter((r) => r.attributeName === 'src').map((r) => r.target as Element);
+    if (records.some((r) => r.target === media && r.attributeName !== 'src')) this._ratio();
+    if (sources.includes(media)) {
       this._begin();
-    } else if (!media.hasAttribute('src') && changed.some((el) => el.localName === 'source' && el.parentElement === media)) {
+    } else if (!media.hasAttribute('src') && sources.some((el) => el.localName === 'source' && el.parentElement === media)) {
       // A browser does not look at a changed <source> until it is told to load again.
       this._begin();
       media.load();
@@ -140,6 +269,7 @@ export class VoidPlayer extends VoidElement {
         this._begin();
         break;
       case 'loadedmetadata':
+        this._ratio();
         this._resume();
         break;
       case 'play':
@@ -156,16 +286,30 @@ export class VoidPlayer extends VoidElement {
     }
   };
 
+  /** A key on the media element, wherever it is (on the page, or in a lightbox). */
+  private _onMediaKeyDown = (e: KeyboardEvent): void => {
+    if (e.target === this._media) this._seek(e);
+  };
+
+  /**
+   * A key on anything else inside the player. The buttons of a lightbox are not the player's: there the arrows browse,
+   * and a media element shown there has a listener of its own.
+   */
+  private _onHostKeyDown = (e: KeyboardEvent): void => {
+    const target = e.target as HTMLElement | null;
+    if (!target || target === this._media || target.closest('.void-lightbox-viewer')) return;
+    if (target.isContentEditable || /^(input|textarea|select)$/i.test(target.localName)) return;
+    this._seek(e);
+  };
+
   /**
    * Seen on the way down, before the native controls: they would seek by their own step (it differs per browser), so the
    * key is cancelled. Propagation goes on: listeners further down and on the way up still see the key.
    */
-  private _onKeyDown = (e: KeyboardEvent): void => {
+  private _seek(e: KeyboardEvent): void {
     const media = this._media;
     if (!media) return;
-    const target = e.target as HTMLElement | null;
-    if (target && target !== media && (target.isContentEditable || /^(input|textarea|select)$/i.test(target.localName))) return;
-    const action = actionFor(this, e, playerKeys);
+    const action = actionFor(this, e, { seekBack: playerKeys.seekBack, seekForward: playerKeys.seekForward });
     if (action !== 'seekBack' && action !== 'seekForward') return;
     const step = Number(this.seekStep);
     if (!Number.isFinite(step) || step <= 0) return;
@@ -176,7 +320,7 @@ export class VoidPlayer extends VoidElement {
     if (Number.isFinite(media.duration)) to = Math.min(to, media.duration);
     this._time = to;
     if (!this._restoring) media.currentTime = to;
-  };
+  }
 
   private _resume(): void {
     const media = this._media;
@@ -185,6 +329,25 @@ export class VoidPlayer extends VoidElement {
     if (media.playbackRate !== this._rate) media.playbackRate = this._rate;
     if (this._time > 0) media.currentTime = Number.isFinite(media.duration) ? Math.min(this._time, media.duration) : this._time;
     if (this._playing) this._play();
+  }
+
+  /** About to lend the video to a lightbox: the frame keeps the room it takes now, so the page behind does not move. */
+  protected override willUpdate(changed: Map<string, unknown>): void {
+    super.willUpdate(changed);
+    const video = this._video;
+    if (!video || video.parentElement !== this || !this._onShow) return;
+    const { width, height } = this.getBoundingClientRect();
+    this.setHostStyle('--_void-player-lent-inline', width ? `${width}px` : null);
+    this.setHostStyle('--_void-player-lent-block', height ? `${height}px` : null);
+  }
+
+  render() {
+    return html`
+      ${this._opens && this._video
+        ? html`<button type="button" class="void-player-open" data-void-surface="media" aria-haspopup="dialog" aria-label=${msg(this, 'player.open', { label: this._name() })} @click=${this._press}></button>`
+        : nothing}
+      ${this._renderViewer()}
+    `;
   }
 }
 
