@@ -1532,4 +1532,26 @@ defmodule VoidableUI.Components.InteractiveFormTest do
       refute html =~ "disabled"
     end
   end
+
+  describe "deck" do
+    test "renders void-deck and void-deck-item with their attributes and no event bridge" do
+      assigns = %{}
+
+      html =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.deck value="name">
+          <VoidableUI.Components.deck_item name="name" active>Name</VoidableUI.Components.deck_item>
+          <VoidableUI.Components.deck_item name="plan">Plan</VoidableUI.Components.deck_item>
+        </VoidableUI.Components.deck>
+        """)
+
+      assert html =~ "<void-deck"
+      assert html =~ ~s(value="name")
+      refute html =~ "data-void-events"
+      refute html =~ "phx-hook"
+      assert html =~ ~r/void-deck-item name="name" active/
+      assert html =~ ~r/void-deck-item name="plan">/
+      refute html =~ "direction="
+    end
+  end
 end

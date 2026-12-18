@@ -2023,6 +2023,52 @@ defmodule VoidableUI.Components do
   end
 
   # ---------------------------------------------------------------------------
+  # Deck (static)
+  # ---------------------------------------------------------------------------
+
+  @doc """
+  Renders a `<void-deck>`: a stage that shows one `<.deck_item>` at a time and
+  glides between them (the steps of a guided flow).
+
+  `value` is the `name` of the item shown; change it in an assign and the deck
+  moves straight to that item, forward or backward from the document order
+  (`direction` `forward` or `backward` overrides it). Items not shown stay in the
+  page, hidden and inert, so their form fields keep what was typed. The server
+  owns `value`, so the deck sends no event back.
+  """
+  attr :value, :string, default: nil
+  attr :direction, :string, default: nil
+  attr :rest, :global
+  slot :inner_block, required: true
+
+  def deck(assigns) do
+    ~H"""
+    <void-deck value={@value} direction={@direction} {@rest}>
+      {render_slot(@inner_block)}
+    </void-deck>
+    """
+  end
+
+  @doc """
+  Renders a `<void-deck-item>`, one item of a `<.deck>`.
+
+  `name` is what the deck's `value` names. Pass `active` on the item the deck
+  shows, so the page shows it before the script loads.
+  """
+  attr :name, :string, required: true
+  attr :active, :boolean, default: false
+  attr :rest, :global
+  slot :inner_block, required: true
+
+  def deck_item(assigns) do
+    ~H"""
+    <void-deck-item name={@name} active={@active} {@rest}>
+      {render_slot(@inner_block)}
+    </void-deck-item>
+    """
+  end
+
+  # ---------------------------------------------------------------------------
   # Stat (static)
   # ---------------------------------------------------------------------------
 

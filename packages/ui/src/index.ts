@@ -72,6 +72,8 @@ export { VoidSegmentedControl, VoidSegmentedControlItem } from './components/seg
 export { VoidSplitter } from './components/splitter.js';
 export { VoidTree, VoidTreeItem } from './components/tree.js';
 export type { TreeSelectDetail, TreeToggleDetail, TreeToggleReason } from './components/tree.js';
+export { VoidDeck, VoidDeckItem } from './components/deck.js';
+export type { DeckDirection } from './components/deck.js';
 export { VoidStat } from './components/stat.js';
 
 export { VoidCalendar, VoidDatePicker } from './components/calendar.js';

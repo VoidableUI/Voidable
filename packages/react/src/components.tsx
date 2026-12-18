@@ -71,6 +71,8 @@ import type {
   VoidSplitter,
   VoidTree,
   VoidTreeItem,
+  VoidDeck,
+  VoidDeckItem,
   VoidStat,
   VoidIndicator,
   VoidMenu,
@@ -1027,6 +1029,18 @@ export const TreeItem = wrapWc<VoidTreeItem, {
   Open: { value: string; item: VoidTreeItem; reason: 'trigger' | 'keyboard' | 'find' };
   Close: { value: string; item: VoidTreeItem; reason: 'trigger' | 'keyboard' | 'find' };
 }>>('void-tree-item', 'TreeItem');
+
+export const Deck = wrapWc<VoidDeck, {
+  /** The `name` of the item shown. */
+  value?: string;
+  /** `auto` (default) infers the way from the document order of the items. */
+  direction?: 'auto' | 'forward' | 'backward';
+}>('void-deck', 'Deck');
+
+export const DeckItem = wrapWc<VoidDeckItem, {
+  name?: string;
+  active?: boolean;
+}>('void-deck-item', 'DeckItem');
 
 export const Stat = wrapWc<VoidStat, {
   label?: string;

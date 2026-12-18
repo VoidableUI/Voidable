@@ -519,6 +519,7 @@
   --void-duration-fast:   calc(120ms * var(--void-anim-scale));
   --void-duration-normal: calc(200ms * var(--void-anim-scale));
   --void-duration-slow:   calc(300ms * var(--void-anim-scale));
+  --void-duration-stage:  calc(360ms * var(--void-anim-scale));
 
   /* ── Structural roles ──
      What a kind of component is drawn with. Each is a semantic token by

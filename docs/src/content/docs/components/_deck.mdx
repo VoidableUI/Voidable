@@ -1,0 +1,96 @@
+---
+title: Deck
+description: A stage that shows one item at a time and glides between them, forward or backward, for guided flows, onboarding and wizards. Live examples.
+---
+
+import Example from '../../../components/Example.astro';
+
+`<void-deck>` shows one of its `<void-deck-item>`s at a time. Its `value` is the `name` of the item shown; change it and the deck moves straight to that item with a short glide and crossfade. The way it moves follows the document order: to a later item is `forward`, to an earlier one `backward`. It is declarative: the deck has no Next button and binds no keys, your flow decides what comes next.
+
+Items that are not shown stay in the page, `hidden`, `inert` and `aria-hidden="true"`, so what a user typed in an earlier step is still there when they go back. The item that leaves is `inert` from the first frame of the transition.
+
+## A guided flow
+
+Each step sets the deck's `value`. A step whose choice is a single click can move on at once: the next item's `[autofocus]` control receives the focus (without scrolling), so a keyboard user lands on the next question.
+
+export const flow = `
+<void-deck value="name" id="signup" style="max-inline-size: 28rem;">
+  <void-deck-item name="name">
+    <void-stack>
+      <h3>What should we call you?</h3>
+      <void-field label="Name"><void-input autofocus></void-input></void-field>
+      <void-actions><void-button variant="filled" data-deck-go="plan">Next</void-button></void-actions>
+    </void-stack>
+  </void-deck-item>
+  <void-deck-item name="plan">
+    <void-stack>
+      <h3>Pick a plan</h3>
+      <void-actions>
+        <void-button data-deck-go="done" autofocus>Hobby</void-button>
+        <void-button data-deck-go="done">Team</void-button>
+      </void-actions>
+      <void-actions><void-button variant="ghost" data-deck-go="name">Back</void-button></void-actions>
+    </void-stack>
+  </void-deck-item>
+  <void-deck-item name="done">
+    <void-stack>
+      <h3>All set</h3>
+      <p>Your workspace is ready.</p>
+      <void-actions><void-button variant="ghost" data-deck-go="name" autofocus>Start over</void-button></void-actions>
+    </void-stack>
+  </void-deck-item>
+</void-deck>`;
+
+export const flowJsx = `
+import { Deck, DeckItem, Button } from '@voidable/ui-react';
+
+const [step, setStep] = useState('name');
+
+<Deck value={step}>
+  <DeckItem name="name">... <Button onClick={() => setStep('plan')}>Next</Button></DeckItem>
+  <DeckItem name="plan">... <Button onClick={() => setStep('name')}>Back</Button></DeckItem>
+</Deck>`;
+
+export const flowHeex = `
+<.deck value={@step}>
+  <.deck_item name="name" active={@step == "name"}>...</.deck_item>
+  <.deck_item name="plan" active={@step == "plan"}>...</.deck_item>
+</.deck>`;
+
+export const flowLive = flow + `
+<script>
+  document.addEventListener('click', (e) => {
+    const go = e.target.closest('[data-deck-go]');
+    const deck = go && go.closest('void-deck');
+    if (deck) deck.value = go.dataset.deckGo;
+  });
+</script>`;
+
+<Example html={flow} live={flowLive} jsx={flowJsx} heex={flowHeex} />
+
+The same script drives it in plain HTML:
+
+```js
+document.addEventListener('click', (e) => {
+  const go = e.target.closest('[data-deck-go]');
+  if (go) go.closest('void-deck').value = go.dataset.deckGo;
+});
+```
+
+## Direction
+
+With `direction="auto"` (the default) the deck compares the positions of the two items. A branch or a recovery step can read the other way: set `direction="forward"` or `direction="backward"` before changing `value`, and set it back to `auto` afterwards. Going from the first item to the fourth glides once, straight to the fourth; the items between are never shown. In right-to-left text the glide is mirrored.
+
+The deck fires no `void-change`: the application owns `value` and already knows when it changed it, from the control that asked for the move (a Next button, a stepper). Setting `value` is never echoed back as an event, so a controlled framework binding cannot loop.
+
+## Server rendering
+
+Write `active` on the item the deck shows (or leave it out to show the first): before the script loads the theme shows only that item, so the page does not jump on upgrade. After a server morph the deck keeps the item the client shows unless the server changed `value`.
+
+## Motion
+
+The item that comes in glides `--void-deck-distance` from the inline end (going forward) over `--void-duration-stage` on `--void-ease-emphasized`, fading in; the item that leaves glides the other way, faster. Under `prefers-reduced-motion`, with `data-anim-speed="off"` or without a theme there is no motion: the deck cuts from one item to the next. Changing `value` during a transition ends it at once and starts the new one, so the latest value always wins.
+
+## Styling
+
+`--void-deck-distance` (default `clamp(2.5rem, 8vw, 5rem)`) sets how far the items glide; `0` keeps the crossfade alone. The items share one grid cell, so the deck is as tall as its tallest item during a transition and as tall as the shown item at rest.

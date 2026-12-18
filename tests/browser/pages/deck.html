@@ -1,0 +1,33 @@
+<void-deck id="flow" value="name" style="max-inline-size: 28rem;">
+  <void-deck-item name="name">
+    <h2>What should we call you?</h2>
+    <void-field label="Name"><void-input id="name-input" autofocus></void-input></void-field>
+    <void-button id="next" variant="filled">Next</void-button>
+  </void-deck-item>
+  <void-deck-item name="size">
+    <h2>How big is your team?</h2>
+    <void-button id="just-me" autofocus>Just me</void-button>
+    <void-button id="team">2 to 10</void-button>
+    <void-button id="back-to-name" variant="ghost">Back</void-button>
+  </void-deck-item>
+  <void-deck-item name="plan">
+    <h2>Pick a plan</h2>
+    <void-radio-group id="plan-radios" aria-label="Plan" value="hobby">
+      <void-radio value="hobby">Hobby</void-radio>
+      <void-radio value="team">Team</void-radio>
+    </void-radio-group>
+    <input id="plan-note" aria-label="Note" autofocus>
+  </void-deck-item>
+  <void-deck-item name="done">
+    <h2>All set</h2>
+    <p>Your workspace is ready.</p>
+  </void-deck-item>
+</void-deck>
+<script>
+  // The flow: each button moves the deck on.
+  const go = { next: 'size', 'just-me': 'plan', team: 'plan', 'back-to-name': 'name' };
+  document.addEventListener('click', (e) => {
+    const target = e.target.closest('void-button[id]');
+    if (target && go[target.id]) document.getElementById('flow').value = go[target.id];
+  });
+</script>

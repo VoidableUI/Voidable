@@ -97,6 +97,14 @@ void-error-fallback:not(:defined):empty:not([heading])::after {
   content: 'Something went wrong';
 }
 
+/* ── Deck ──────────────────────────────────────────────────────────────────
+   One item shows: the one the server marked `active`, or the first. Items are
+   already stacked in one grid cell (deck.css). */
+void-deck:not(:defined):has(> void-deck-item[active]) > void-deck-item:not([active]),
+void-deck:not(:defined):not(:has(> void-deck-item[active])) > void-deck-item:not(:first-of-type) {
+  display: none;
+}
+
 /* ── Carousel ──────────────────────────────────────────────────────────────
    The content part is a clipped row and the items are 100% wide (carousel.css),
    the arrows are absolutely placed and the indicators part reserves the height

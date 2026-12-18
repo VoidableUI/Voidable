@@ -51,6 +51,8 @@ export {
   Splitter,
   Tree,
   TreeItem,
+  Deck,
+  DeckItem,
   Select,
   Sidebar,
   Skeleton,

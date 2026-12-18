@@ -413,6 +413,14 @@
     },
     "children": "A `void-tree-item-label`, an optional `void-tree-item-meta`, and for a branch a `void-tree-group` holding nested `void-tree-item`s."
   },
+  "void-deck": {
+    "group": "layout",
+    "children": "`void-deck-item`s, each with a `name`; the deck's `value` names the one shown."
+  },
+  "void-deck-item": {
+    "group": "layout",
+    "children": "Any content: one step, beat or screen of the flow."
+  },
   "void-stat": {
     "group": "data-display"
   },
