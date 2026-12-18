@@ -1,11 +1,37 @@
 ---
 title: Emoji Picker
-description: An inline emoji picker with quick reactions, search, category tabs, and 2D keyboard navigation. Live examples.
+description: An inline emoji picker over the complete Unicode emoji catalog, with quick reactions, search, category tabs, skin tones and 2D keyboard navigation. Live examples.
 ---
 
 import Example from '../../../components/Example.astro';
 
 `<void-emoji-picker>` is an inline picker panel that composes inside `<void-popover close-on-select>` (or sits directly in a page). Selecting an emoji fires `void-select` with `{ value, item, label }`.
+
+## The catalog
+
+The built-in catalog is every fully-qualified emoji of the current Unicode Emoji release, unfiltered, in Unicode order, with the CLDR English names and search keywords. It loads lazily (`@voidable/ui/emoji-data`) the first time a picker connects; `await picker.ready` waits for it. The tabs are the nine Unicode groups (Smileys, People, Animals & nature, Food & drink, Travel & places, Activities, Objects, Symbols, Flags) plus All. The picker opens on Smileys, and a search always covers the whole catalog, whichever tab is open.
+
+The same module exports the data for your own use:
+
+```js
+import { EMOJI_CATALOG, EMOJI_CATEGORIES, EMOJI_VERSION, applySkinTone } from '@voidable/ui/emoji-data';
+
+const wave = EMOJI_CATALOG.find((e) => e.emoji === '👋');
+applySkinTone(wave, 'medium-dark'); // '👋🏾'
+```
+
+`emojis` replaces the catalog with your own list (`{ emoji, label, category, keywords? }`, any `category` string); a custom list opens on All and shows only the tabs it has entries for.
+
+## Skin tones
+
+Above the tabs, a radio group offers the default (yellow) tone and the five Fitzpatrick tones. The chosen tone is applied to every emoji that takes one (people, hands, and the multi-person sequences that have a same-tone form) and to `detail.value` of `void-select`; other emojis are unchanged. Picking a tone reflects it to `skin-tone` and fires `void-skin-tone-change` with `{ value }`, so an application can save the choice and restore it:
+
+export const toneExample = `
+<void-emoji-picker skin-tone="medium"></void-emoji-picker>`;
+
+<Example html={toneExample} />
+
+`hide-skin-tone` removes the choice; the `skin-tone` attribute still applies.
 
 ## Inside a popover
 

@@ -269,8 +269,8 @@ export const CONTRACT = {
   },
   'void-emoji-picker': {
     role: 'region',
-    name: 'aria-label from the author, else emojiPicker.label message ("Emoji picker"); holds a role="grid" of emoji buttons',
-    state: ['hide-search (reflected)', 'columns (reflected)', 'size (reflected)'],
+    name: 'aria-label from the author, else emojiPicker.label message ("Emoji picker"); holds a role="grid" of emoji buttons and a role="radiogroup" "Skin tone" of six role="radio" options',
+    state: ['hide-search (reflected)', 'hide-skin-tone (reflected)', 'skin-tone (reflected; default, light, medium-light, medium, medium-dark, dark)', 'columns (reflected)', 'size (reflected)'],
   },
   'void-toggle-group': { role: 'group', name: 'aria-label from the author', state: ['value (reflected, comma list when multiple; without one, taken from toggles written with pressed)'] },
   'void-toolbar': { role: 'toolbar', name: 'label attribute (written as aria-label), or aria-label / aria-labelledby from the author', state: ['aria-orientation (from orientation)', 'one button, toggle or link has tabindex="0" (roving), the others tabindex="-1"', 'text fields and selects keep their own tab stop'] },

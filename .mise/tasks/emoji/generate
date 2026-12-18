@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="Regenerate packages/ui/src/emoji-catalog.data.ts from the latest Unicode emoji-test.txt and CLDR English annotations (downloads them; pass --emoji-test, --cldr-en and --cldr-en-derived to use local files)"
+set -euo pipefail
+
+node packages/ui/scripts/generate-emoji-data.mjs "$@"

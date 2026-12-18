@@ -181,10 +181,21 @@ export interface MessageParameters {
   'emojiPicker.categories': undefined;
   'emojiPicker.cat.all': undefined;
   'emojiPicker.cat.smileys': undefined;
-  'emojiPicker.cat.gestures': undefined;
-  'emojiPicker.cat.symbols': undefined;
+  'emojiPicker.cat.people': undefined;
+  'emojiPicker.cat.animals': undefined;
+  'emojiPicker.cat.food': undefined;
+  'emojiPicker.cat.travel': undefined;
+  'emojiPicker.cat.activities': undefined;
   'emojiPicker.cat.objects': undefined;
-  'emojiPicker.cat.nature': undefined;
+  'emojiPicker.cat.symbols': undefined;
+  'emojiPicker.cat.flags': undefined;
+  'emojiPicker.skinTone': undefined;
+  'emojiPicker.tone.default': undefined;
+  'emojiPicker.tone.light': undefined;
+  'emojiPicker.tone.medium-light': undefined;
+  'emojiPicker.tone.medium': undefined;
+  'emojiPicker.tone.medium-dark': undefined;
+  'emojiPicker.tone.dark': undefined;
   /** Default accessible name of a splitter separator handle. */
   'splitter.handle': undefined;
 }
@@ -331,10 +342,21 @@ const english: { [K in MessageKey]: Message<K> } = {
   'emojiPicker.categories': 'Categories',
   'emojiPicker.cat.all': 'All',
   'emojiPicker.cat.smileys': 'Smileys',
-  'emojiPicker.cat.gestures': 'Gestures',
-  'emojiPicker.cat.symbols': 'Symbols',
+  'emojiPicker.cat.people': 'People',
+  'emojiPicker.cat.animals': 'Animals & nature',
+  'emojiPicker.cat.food': 'Food & drink',
+  'emojiPicker.cat.travel': 'Travel & places',
+  'emojiPicker.cat.activities': 'Activities',
   'emojiPicker.cat.objects': 'Objects',
-  'emojiPicker.cat.nature': 'Nature',
+  'emojiPicker.cat.symbols': 'Symbols',
+  'emojiPicker.cat.flags': 'Flags',
+  'emojiPicker.skinTone': 'Skin tone',
+  'emojiPicker.tone.default': 'Default skin tone',
+  'emojiPicker.tone.light': 'Light skin tone',
+  'emojiPicker.tone.medium-light': 'Medium-light skin tone',
+  'emojiPicker.tone.medium': 'Medium skin tone',
+  'emojiPicker.tone.medium-dark': 'Medium-dark skin tone',
+  'emojiPicker.tone.dark': 'Dark skin tone',
   'splitter.handle': 'Resize panels',
 };
 

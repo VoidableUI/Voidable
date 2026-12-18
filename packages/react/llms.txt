@@ -22,7 +22,7 @@ import { Button, Dialog, DialogTitle, Input, useTheme } from '@voidable/ui-react
 - Props are the element's attributes; booleans, arrays and objects are set as properties (`disabled={false}` is really false). `className` maps to `class`; `aria-*` and `data-*` pass through.
 - Events: `void-change` becomes `onVoidChange`, `void-click` `onVoidClick`, and so on; `event.detail` is typed per component. Overlays take a controlled `open` and fire `onVoidOpen` / `onVoidClose` with `{ reason }` (`OverlayOpenReason`, `OverlayCloseReason`); set state false in `onVoidClose`, or `preventDefault()` to keep it open.
 - `useTheme()` returns `'dark' | 'light'`, the scheme the page is in.
-- Types: `VoidEvents`, `OverlayOpenReason`, `OverlayCloseReason`, `BarChartData`, `LineChartData`, `DonutChartData`, `GaugeData`, `GaugeZone`, `EmojiCategory`, `EmojiEntry`. Charts take `data`.
+- Types: `VoidEvents`, `OverlayOpenReason`, `OverlayCloseReason`, `BarChartData`, `LineChartData`, `DonutChartData`, `GaugeData`, `GaugeZone`, `EmojiCategory`, `EmojiEntry`, `EmojiSkinTone`. Charts take `data`.
 
 ## Full reference
 

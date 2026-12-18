@@ -158,7 +158,8 @@
      an icon, so it takes the same bar, inside the focus ring, and no fill behind
      the label. */
   void-reaction[pressed],
-  void-toggle[pressed] {
+  void-toggle[pressed],
+  .void-emoji-picker-tone[aria-checked="true"] {
     border-block-end: var(--void-space-1) solid Highlight;
     padding-block-start: calc(var(--void-space-1) - var(--void-control-border-width));
   }

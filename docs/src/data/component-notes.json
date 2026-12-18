@@ -569,7 +569,8 @@
   "void-emoji-picker": {
     "group": "forms",
     "events": {
-      "void-select": "Fires when an emoji is chosen from the quick strip or grid (`bubbles`, `composed`): `detail.value`, `detail.item`, `detail.label`."
+      "void-select": "Fires when an emoji is chosen from the quick strip or grid (`bubbles`, `composed`): `detail.value` (in the chosen skin tone when the emoji takes one), `detail.item`, `detail.label`.",
+      "void-skin-tone-change": "Fires when the user picks another skin tone (`bubbles`, `composed`): `detail.value` is the new `skin-tone`, already applied. Save it to restore the preference with `skin-tone`."
     },
     "children": "None. Compose inside `<void-popover close-on-select>` for an anchored popup."
   },

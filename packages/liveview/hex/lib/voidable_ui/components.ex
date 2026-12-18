@@ -3030,6 +3030,8 @@ defmodule VoidableUI.Components do
   attr :id, :string, default: nil
   attr :quick, :any, default: nil
   attr :hide_search, :boolean, default: false
+  attr :hide_skin_tone, :boolean, default: false
+  attr :skin_tone, :string, default: nil, doc: "default, light, medium-light, medium, medium-dark or dark"
   attr :columns, :integer, default: nil
   attr :placeholder, :string, default: nil
   attr :size, :string, default: nil
@@ -3042,11 +3044,13 @@ defmodule VoidableUI.Components do
       id={@id || (@events && auto_id("void-emoji-picker", @rest))}
       quick={is_list(@quick) && Jason.encode!(@quick) || @quick}
       hide-search={@hide_search}
+      hide-skin-tone={@hide_skin_tone}
+      skin-tone={@skin_tone}
       columns={@columns}
       placeholder={@placeholder}
       size={@size}
       phx-hook={void_hook(@events)}
-      data-void-events={void_events(@events, "void-select")}
+      data-void-events={void_events(@events, "void-select,void-skin-tone-change")}
       {@rest}
     />
     """
