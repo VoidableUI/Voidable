@@ -167,7 +167,7 @@ export class VoidPlayer extends LightboxElement {
     const current = this._media;
     // Lent to a lightbox, or on show in this one: still this player's.
     if (current && this._projection.nodes('content').includes(current)) return current;
-    return Array.from(this.querySelectorAll<HTMLMediaElement>('audio, video')).find((el) => !el.closest(NOT_OWN)) ?? null;
+    return Array.from(this.querySelectorAll<HTMLMediaElement>('audio, video')).find((el) => !this._withinOwn(el, NOT_OWN)) ?? null;
   }
 
   /** Takes up the media element written inside, which may be playing (or have failed) already. */
@@ -369,12 +369,12 @@ export class VoidPlayer extends LightboxElement {
   };
 
   /**
-   * A key on anything else inside the player. The buttons of a lightbox are not the player's: there the arrows browse,
+   * A key on anything else inside the player. The buttons of its own lightbox are not the player's: there the arrows browse,
    * and a media element shown there has a listener of its own.
    */
   private _onHostKeyDown = (e: KeyboardEvent): void => {
     const target = e.target as HTMLElement | null;
-    if (!target || target === this._media || target.closest('.void-lightbox-viewer')) return;
+    if (!target || target === this._media || this._withinOwn(target, '.void-lightbox-viewer')) return;
     if (target.isContentEditable || /^(input|textarea|select)$/i.test(target.localName)) return;
     this._seek(e);
   };

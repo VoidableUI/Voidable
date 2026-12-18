@@ -44,5 +44,22 @@
       <void-lightbox-content><void-player><video id="wrap-player-video" controls muted preload="none" width="360" height="640" poster="/files/image.png?w=360&h=640" src="/files/clip.webm?sig=1&wrapplayer"></video></void-player></void-lightbox-content>
     </void-lightbox>
   </div>
+  <div id="outer" style="display: flex; gap: 1rem; flex-wrap: wrap">
+    <void-lightbox id="outer-a" lightbox-group="outer" label="Clip with notes">
+      <void-lightbox-trigger><button type="button" id="outer-a-open">Clip with notes</button></void-lightbox-trigger>
+      <void-lightbox-content>
+        <void-player id="nested" label="Nested clip">
+          <video id="nested-video" controls muted preload="auto" width="320" height="180" src="/files/clip.webm?sig=1&nested"></video>
+          <span id="nested-note" tabindex="0">Notes on the clip</span>
+        </void-player>
+      </void-lightbox-content>
+    </void-lightbox>
+    <void-lightbox id="outer-b" lightbox-group="outer" label="Screenshot">
+      <void-lightbox-trigger><button type="button" id="outer-b-open">Screenshot</button></void-lightbox-trigger>
+      <void-lightbox-content>
+        <void-image id="nested-image" lightbox><img id="nested-img" src="/files/image.png?w=1200&h=800" width="1200" height="800" alt="Nested settings page" style="width: 8rem"></void-image>
+      </void-lightbox-content>
+    </void-lightbox>
+  </div>
   <p id="after">After the players.</p>
 </void-page>

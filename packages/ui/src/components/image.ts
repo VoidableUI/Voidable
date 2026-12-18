@@ -90,7 +90,7 @@ export class VoidImage extends LightboxElement {
   // ── The author's image ──
 
   private _findImage(): HTMLImageElement | null {
-    return Array.from(this.querySelectorAll('img')).find((img) => !img.closest('.void-lightbox-viewer, void-image-header, void-image-caption')) ?? null;
+    return Array.from(this.querySelectorAll('img')).find((img) => !this._withinOwn(img, '.void-lightbox-viewer, void-image-header, void-image-caption')) ?? null;
   }
 
   private get _src(): string {
