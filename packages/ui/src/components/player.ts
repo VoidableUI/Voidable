@@ -78,6 +78,12 @@ export class VoidPlayer extends LightboxElement {
   private _keyboardFocus = false;
   /** The document whose Tab keys are watched. */
   private _boundDoc: Document | null = null;
+  /** The frame that waits for a press on the native controls to end before the focus is moved. */
+  private _releaseFrame = 0;
+  /** The task that moves the focus back once the press is over. */
+  private _reclaimTimer: ReturnType<typeof setTimeout> | 0 = 0;
+  /** The task that ends a Tab key's focus move. */
+  private _tabTimer: ReturnType<typeof setTimeout> | 0 = 0;
   /** New media elements written inside. */
   private _observer: MutationObserver | null = null;
   /** Changed links and sizes of the media element, wherever it is (it may be lent to another element's lightbox). */
@@ -223,6 +229,9 @@ export class VoidPlayer extends LightboxElement {
     media.removeEventListener('focusout', this._onMediaFocusOut);
     this._boundDoc?.removeEventListener('keydown', this._onDocumentKeyDown, true);
     this._boundDoc = null;
+    this._cancelReclaim();
+    clearTimeout(this._tabTimer);
+    this._tabTimer = 0;
     this._tabbing = false;
     this._keyboardFocus = false;
   }
@@ -233,6 +242,11 @@ export class VoidPlayer extends LightboxElement {
   // every key there to itself: not even a listener on the window hears it, so the arrows would no longer seek. A press
   // there is not seen either; what is seen is the focus arriving (`focusin`) and what the control changed (`play`,
   // `seeked`, ...). Tab and Shift+Tab are seen on the element they leave, in the same task as the focus moves.
+  //
+  // The focus is never moved while a press is still going on: the focus arrives on `mousedown`, before the control has
+  // had its `mouseup` and `click`, and taking it away then can cost the control the click or the drag. A press is
+  // known by `:active` on the media element, the one sign every engine gives (Chromium reports no pointer events from
+  // its controls, or a `pointerdown` without its `pointerup`); the focus moves in the task after the press has ended.
 
   /** The focus is on one of the native controls, not on the media element itself. */
   private static _inControls(media: HTMLMediaElement): boolean {
@@ -252,11 +266,44 @@ export class VoidPlayer extends LightboxElement {
     media.focus({ preventScroll: true });
   }
 
+  /** A press is still going on on the media element or its controls. */
+  private static _pressHeld(media: HTMLMediaElement): boolean {
+    return media.matches(':active');
+  }
+
+  /** Moves the focus back once no press is going on any more, in a later task than the press's `click`. */
+  private _scheduleReclaim(): void {
+    const media = this._media;
+    if (!media || this._releaseFrame || this._reclaimTimer) return;
+    if (VoidPlayer._pressHeld(media)) {
+      this._releaseFrame = requestAnimationFrame(() => {
+        this._releaseFrame = 0;
+        this._scheduleReclaim();
+      });
+      return;
+    }
+    this._reclaimTimer = setTimeout(() => {
+      this._reclaimTimer = 0;
+      const media = this._media;
+      if (media && VoidPlayer._pressHeld(media)) this._scheduleReclaim();
+      else this._reclaim();
+    });
+  }
+
+  private _cancelReclaim(): void {
+    cancelAnimationFrame(this._releaseFrame);
+    clearTimeout(this._reclaimTimer);
+    this._releaseFrame = 0;
+    this._reclaimTimer = 0;
+  }
+
   private _onDocumentKeyDown = (e: KeyboardEvent): void => {
     if (e.key !== 'Tab') return;
     this._tabbing = true;
     // The focus has moved by the next task: if it is on the native controls now, the keyboard put it there.
-    setTimeout(() => {
+    clearTimeout(this._tabTimer);
+    this._tabTimer = setTimeout(() => {
+      this._tabTimer = 0;
       this._tabbing = false;
       const media = this._media;
       if (media && VoidPlayer._inControls(media)) this._keyboardFocus = true;
@@ -266,7 +313,7 @@ export class VoidPlayer extends LightboxElement {
   private _onMediaFocusIn = (): void => {
     if (this._tabbing) return;
     this._keyboardFocus = false;
-    this._reclaim();
+    this._scheduleReclaim();
   };
 
   private _onMediaFocusOut = (e: FocusEvent): void => {
@@ -276,7 +323,7 @@ export class VoidPlayer extends LightboxElement {
 
   /** A control was used: the second press of one (pause after play) moves the focus inside without a `focusin`. */
   private _onControl = (e: Event): void => {
-    if (e.target === this._media) this._reclaim();
+    if (e.target === this._media) this._scheduleReclaim();
   };
 
   /** The proportions of a video, for the room it takes on the page while the lightbox has it. */

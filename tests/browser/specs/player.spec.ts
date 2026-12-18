@@ -282,6 +282,10 @@ test('the arrows in a text field inside the player are the field\'s', async ({ p
   }
 });
 
+/** Puts the media element at `t` without touching the focus. */
+const place = (page: Page, id: string, t: number) =>
+  media(page, id, `return new Promise((done) => { m.addEventListener("seeked", () => requestAnimationFrame(() => done()), { once: true }); m.currentTime = ${t}; })`);
+
 // A press on the native controls. Chromium leaves the focus on the control pressed, inside the media element's own
 // controls, and keeps every key there to itself: the player moves the focus back onto the media element. The other
 // engines leave the focus on the media element, and draw their controls differently, so these run in Chromium.
@@ -300,9 +304,6 @@ test.describe('after a press on the native controls', () => {
       const m = document.querySelector(`#${id} audio, #${id} video`)!;
       return m.matches(':focus') ? 'media' : m.matches(':focus-within') ? 'controls' : 'outside';
     }, id);
-  /** Puts the media element at `t` without touching the focus. */
-  const place = (page: Page, id: string, t: number) =>
-    media(page, id, `return new Promise((done) => { m.addEventListener("seeked", () => requestAnimationFrame(() => done()), { once: true }); m.currentTime = ${t}; })`);
   const arrows = async (page: Page, id: string) => {
     await media(page, id, 'm.pause()');
     await place(page, id, 4);
@@ -322,7 +323,7 @@ test.describe('after a press on the native controls', () => {
 
       await page.mouse.click(c.play.x, c.play.y);
       await expect.poll(async () => (await state(page, id)).paused).toBe(false);
-      expect(await focus(page, id)).toBe('media');
+      await expect.poll(() => focus(page, id)).toBe('media');
       // The second press moves the focus within the element: no focusin, only the pause.
       await page.mouse.click(c.play.x, c.play.y);
       await expect.poll(async () => (await state(page, id)).paused).toBe(true);
@@ -368,6 +369,22 @@ test.describe('after a press on the native controls', () => {
       await arrows(page, id);
     });
   }
+
+  test('the focus stays on the control while it is held, and goes back to the element after the release', async ({ page }) => {
+    await ready(page, 'audio');
+    await media(page, 'audio', 'm.muted = true');
+    const c = await controls(page, 'audio');
+    await page.mouse.move(c.play.x, c.play.y);
+    await page.mouse.down();
+    await expect.poll(() => focus(page, 'audio')).toBe('controls');
+    // Several frames and tasks while it is held: the focus is not taken from the control.
+    await settle(page);
+    await settle(page);
+    expect(await focus(page, 'audio')).toBe('controls');
+    await page.mouse.up();
+    await expect.poll(async () => (await state(page, 'audio')).paused).toBe(false);
+    await expect.poll(() => focus(page, 'audio')).toBe('media');
+  });
 
   test('Tab and Shift+Tab onto the native controls leave the focus there', async ({ page }) => {
     await ready(page, 'video');
@@ -430,3 +447,43 @@ test.describe('after a press on the native controls', () => {
     }
   });
 });
+
+// Every engine: a press on the native play button, quick or held, starts and stops the media, and the arrows seek
+// afterwards. The focus moves back to the media element only once the press is over, so the control keeps its click.
+/** Where each engine draws the play button of the media element, before it plays (`first`) and while it plays. */
+const playButton = async (page: Page, locator: ReturnType<Page['locator']>, browserName: string, kind: 'audio' | 'video') => {
+  const b = (await locator.boundingBox())!;
+  if (kind === 'audio') {
+    const at = { x: b.x + (browserName === 'webkit' ? 56 : 25), y: b.y + b.height / 2 };
+    return { first: at, second: at };
+  }
+  if (browserName === 'webkit') return { first: { x: b.x + b.width / 2, y: b.y + b.height / 2 }, second: { x: b.x + 30, y: b.y + b.height - 22 } };
+  const at = { x: b.x + 25, y: b.y + b.height - (browserName === 'firefox' ? 20 : 45) };
+  return { first: at, second: at };
+};
+
+for (const id of ['audio', 'video'] as const) {
+  for (const delay of [0, 50]) {
+    test(`${id}: the native play button plays and pauses on a ${delay ? 'held' : 'quick'} press, and the arrows seek afterwards`, async ({ page, browserName }) => {
+      await ready(page, id);
+      await media(page, id, 'm.muted = true');
+      const button = await playButton(page, page.locator(`#${id} ${id}`), browserName, id);
+      await page.mouse.click(button.first.x, button.first.y, { delay });
+      await expect.poll(async () => (await state(page, id)).paused).toBe(false);
+      // WebKit draws the controls bar of a video once it plays; the pointer resting on it keeps it shown.
+      await page.mouse.move(button.second.x, button.second.y);
+      await page.mouse.click(button.second.x, button.second.y, { delay });
+      await expect.poll(async () => (await state(page, id)).paused).toBe(true);
+      await expect
+        .poll(() => page.evaluate((id) => document.querySelector(`#${id} ${id}`)!.matches(':focus'), id))
+        .toBe(true);
+      await place(page, id, 4);
+      await page.keyboard.press('ArrowRight');
+      await settled(page, id);
+      expect(await time(page, id)).toBeCloseTo(9, 1);
+      await page.keyboard.press('ArrowLeft');
+      await settled(page, id);
+      expect(await time(page, id)).toBeCloseTo(4, 1);
+    });
+  }
+}
