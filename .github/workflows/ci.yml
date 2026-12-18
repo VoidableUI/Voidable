@@ -82,16 +82,33 @@ jobs:
 
   # Real-browser suite (tests/browser): Chromium, Firefox and WebKit against
   # the built packages. Kept out of `mise run ci`, which needs no browsers.
-  # Sharded per engine via VOID_BROWSERS (`chromium` also runs `perf`) to keep
-  # wall time ~8-10 min instead of 21-26 min on a single runner.
+  # Split per engine via VOID_BROWSERS (`chromium` also runs `perf`), and
+  # WebKit, the slowest engine, further into two Playwright shards
+  # (`--shard=1/2`, `--shard=2/2`), so no job comes near its timeout.
   browser-engine:
-    name: browser (${{ matrix.browser }})
+    name: browser (${{ matrix.label }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
+        include:
+          - browser: chromium
+            label: chromium
+            shard: ""
+            artifact_suffix: ""
+          - browser: firefox
+            label: firefox
+            shard: ""
+            artifact_suffix: ""
+          - browser: webkit
+            label: webkit 1/2
+            shard: "1/2"
+            artifact_suffix: "-1-of-2"
+          - browser: webkit
+            label: webkit 2/2
+            shard: "2/2"
+            artifact_suffix: "-2-of-2"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -114,23 +131,29 @@ jobs:
           MISE_TASK_RUN_AUTO_INSTALL: "false"
 
       - name: Run the browser suite
-        run: mise run test:browser
+        run: |
+          if [[ -n "$SHARD" ]]; then
+            mise run test:browser -- --shard="$SHARD"
+          else
+            mise run test:browser
+          fi
         env:
           VOID_BROWSERS: ${{ matrix.browser }}
+          SHARD: ${{ matrix.shard }}
           MISE_TASK_RUN_AUTO_INSTALL: "false"
 
       - name: Upload traces and screenshots
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: browser-test-results-${{ matrix.browser }}
+          name: browser-test-results-${{ matrix.browser }}${{ matrix.artifact_suffix }}
           path: |
             tests/browser/test-results/
             tests/browser/playwright-report/
           retention-days: 14
 
   # Preserves the single `browser` status check required by master branch protection
-  # while running the three browser engines in parallel.
+  # while running the browser engines (and the WebKit shards) in parallel.
   browser:
     needs: [browser-engine]
     if: always()
