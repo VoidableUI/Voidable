@@ -91,7 +91,14 @@ export const reference = {
   // 77.3 -> 83.3 kB on the combined 0.12.0 tree (messages, key actions with the maps of every element, the table's
   // sorting, filtering and selection and its messages; the testing entry and the locales are separate), measured on
   // the build host on the integrated tree.
-  rootEntryGzipKB: 83.3,
+  // 83.3 -> 144.7 kB with the complete Unicode Emoji 18.0 catalog (1,923 emojis with CLDR names and keywords) in
+  // `@voidable/ui/emoji-data`. The picker loads it with a dynamic import, which this measurement (esbuild without
+  // `splitting`) inlines, so it counts here although an application's bundler splits it out: the packed catalog
+  // is 33.2 kB gzipped against 4.2 kB for the 221-emoji subset before, on a root entry that measured about
+  // 115 kB on master. Measured with scripts/release/bundle-size.mjs; the single-component figure (button) did not move.
+  // 144.7 -> 145.7 kB on the tree with void-toolbar and void-compose-input-toolbar (the toolbar's roving focus and
+  // its key map), re-measured with scripts/release/bundle-size.mjs after rebasing; the button figure did not move.
+  rootEntryGzipKB: 145.7,
   /** Gzipped size of `import '@voidable/ui/components/button'` (one component, Lit included), minified. */
   // 10.1 -> 10.6 kB on the combined tree: the button reads its key map and the shared resolver (key actions).
   singleComponentGzipKB: 10.6,

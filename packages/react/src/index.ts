@@ -107,6 +107,7 @@ export type {
   GaugeZone,
   EmojiCategory,
   EmojiEntry,
+  EmojiSkinTone,
 } from './components.js';
 
 export { useTheme } from './use-theme.js';

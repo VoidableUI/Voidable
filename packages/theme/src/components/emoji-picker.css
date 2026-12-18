@@ -55,6 +55,7 @@ void-emoji-picker[size="lg"] {
 
 .void-emoji-picker-quick-btn:focus-visible,
 .void-emoji-picker-cell:focus-visible,
+.void-emoji-picker-tone:focus-visible,
 .void-emoji-picker-tab:focus-visible,
 .void-emoji-picker-search:focus-visible {
   outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
@@ -77,6 +78,43 @@ void-emoji-picker[size="lg"] {
 
 .void-emoji-picker-search::placeholder {
   color: var(--void-color-text-muted);
+}
+
+/* The skin-tone choice: six swatches (a raised hand in each tone), one checked. */
+.void-emoji-picker-tones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--void-space-1);
+}
+
+.void-emoji-picker-tone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--void-control-height-sm);
+  height: var(--void-control-height-sm);
+  padding: 0;
+  border: var(--void-control-border-width) solid transparent;
+  border-radius: var(--void-control-radius);
+  background: transparent;
+  color: inherit;
+  font-size: var(--void-text-base);
+  line-height: var(--void-leading-none);
+  cursor: pointer;
+  user-select: none;
+  transition: background var(--void-duration-fast) var(--void-ease-in-out),
+              border-color var(--void-duration-fast) var(--void-ease-in-out);
+}
+
+.void-emoji-picker-tone:hover {
+  background: var(--void-color-bg-hover);
+}
+
+/* The checked swatch is ringed at 3:1, as a selected item is marked. */
+.void-emoji-picker-tone[aria-checked="true"] {
+  background: var(--void-item-surface-selected);
+  color: var(--void-item-ink-selected);
+  border-color: var(--void-item-border-selected);
 }
 
 .void-emoji-picker-tabs {
@@ -141,11 +179,13 @@ void-emoji-picker[size="lg"] {
 
 @media (any-pointer: coarse) {
   .void-emoji-picker-quick-btn,
-  .void-emoji-picker-cell {
+  .void-emoji-picker-cell,
+  .void-emoji-picker-tone {
     position: relative;
   }
   .void-emoji-picker-quick-btn::after,
-  .void-emoji-picker-cell::after {
+  .void-emoji-picker-cell::after,
+  .void-emoji-picker-tone::after {
     content: ""; position: absolute; inset: 50% auto auto 50%; translate: -50% -50%;
     min-inline-size: var(--void-hit-target);
     min-block-size: var(--void-hit-target);
