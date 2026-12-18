@@ -188,6 +188,27 @@ void-drawer[open]::part(surface)::backdrop {
   }
 }
 
+/* Shown again while open (the element was moved in the document, which takes
+   it out of the top layer): the controller marks the surface, or the host of a
+   shadow surface, with data-void-reshow for one frame, and nothing replays the
+   entry transition. Opening and closing keep theirs. */
+:is(
+  void-popover-content,
+  void-dropdown-menu-content,
+  void-hover-card-content,
+  void-tooltip-content,
+  void-combobox-content,
+  void-multiselect-content,
+  void-compose-input-suggestions,
+  .void-date-picker-dropdown,
+  .void-lightbox-viewer
+)[data-void-reshow],
+.void-lightbox-viewer[data-void-reshow]::backdrop,
+:is(void-dialog, void-drawer)[data-void-reshow]::part(surface),
+:is(void-dialog, void-drawer)[data-void-reshow]::part(surface)::backdrop {
+  transition: none;
+}
+
 /* Reduced motion: durations already scale to zero (primitives); also
    drop movement so nothing slides or scales in. */
 @media (prefers-reduced-motion: reduce) {

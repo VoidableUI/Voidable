@@ -177,6 +177,9 @@ const plainStyle = (el: HTMLElement, property: string, value: string | null): vo
 };
 
 /** Whether the surface is currently shown the way the controller shows it. */
+/** Marks a surface shown again while open, for one frame: the theme drops its entry transition. */
+const RESHOW_ATTR = 'data-void-reshow';
+
 function isShown(surface: HTMLElement, modal: boolean): boolean {
   if (modal) {
     const dialog = surface as HTMLDialogElement;
@@ -538,6 +541,10 @@ export class OverlayController implements ReactiveController {
   private _locked = false;
   private _checkFrame = 0;
   private _reshowing = false;
+  /** Frame that ends the no-transition mark of a reshow (see `_markReshow`). */
+  private _reshowFrame = 0;
+  /** Element carrying the mark (the surface, or the host when the surface is in its shadow root). */
+  private _reshowMarked: HTMLElement | null = null;
   /** Focus was inside the surface at some point while open. */
   private _hadFocus = false;
   private readonly _attr: (el: Element, name: string, value: string | null) => void;
@@ -739,7 +746,7 @@ export class OverlayController implements ReactiveController {
     }
   }
 
-  private _show(surface: HTMLElement): void {
+  private _show(surface: HTMLElement, reshow = false): void {
     if (this._modal) {
       const dialog = surface as HTMLDialogElement;
       // Open but no longer modal (it was taken out of the document and put back):
@@ -765,7 +772,7 @@ export class OverlayController implements ReactiveController {
       try {
         if (!matchesSafe(surface, ':popover-open')) {
           surface.showPopover();
-          this._watchFade(surface);
+          if (!reshow) this._watchFade(surface);
           // Shown again after a morph took it out of the document: the item
           // that had focus inside can take it back now.
           projectionApi.current?.restoreParkedFocus(surface.ownerDocument);
@@ -828,7 +835,9 @@ export class OverlayController implements ReactiveController {
     const keep = focused && this.inSurface(focused) ? focused : null;
     const api = projectionApi.current;
     const parked = this._modal && !keep && !!api?.isFocusParked(this.host);
-    this._show(surface);
+    this._markReshow(surface);
+    this._show(surface, true);
+    this._settleReshow(surface);
     if (keep && doc.activeElement !== keep && keep.isConnected) keep.focus({ preventScroll: true });
     // showModal() focused the first control; a morph holds the focus of the one the user was in.
     const first = parked ? (doc.activeElement as HTMLElement | null) : null;
@@ -838,9 +847,52 @@ export class OverlayController implements ReactiveController {
     }
   }
 
+  /**
+   * Marks a surface that is being shown again while open with `data-void-reshow`, so that the theme
+   * gives it (and its ::backdrop) no transition: `showModal()` and `showPopover()` start the entry
+   * transition from its `@starting-style`, and an overlay that was open all along would flash and fade
+   * in again. The mark is on the surface, or on the host when the surface is in its shadow root
+   * (dialog, drawer: the theme reaches it through `::part(surface)`). It stays for one rendered frame.
+   */
+  private _markReshow(surface: HTMLElement): void {
+    this._unmarkReshow();
+    const target = surface.getRootNode() === this.host.shadowRoot ? (this.host as HTMLElement) : surface;
+    this._reshowMarked = target;
+    if (target === surface) this._attr(surface, RESHOW_ATTR, '');
+    else target.setAttribute(RESHOW_ATTR, '');
+  }
+
+  /** Resolves the shown style with the mark on, then takes the mark off after a rendered frame. */
+  private _settleReshow(surface: HTMLElement): void {
+    const view = this.host.ownerDocument.defaultView;
+    if (!view || !this._reshowMarked) return;
+    // Style the surface now: the open state is then its before-change style, so nothing transitions
+    // when the mark goes.
+    void view.getComputedStyle(surface).opacity;
+    if (this._modal) void view.getComputedStyle(surface, '::backdrop').opacity;
+    this._reshowFrame = view.requestAnimationFrame(() => {
+      this._reshowFrame = view.requestAnimationFrame(() => {
+        this._reshowFrame = 0;
+        this._unmarkReshow();
+      });
+    });
+  }
+
+  private _unmarkReshow(): void {
+    if (this._reshowFrame) this.host.ownerDocument.defaultView?.cancelAnimationFrame(this._reshowFrame);
+    this._reshowFrame = 0;
+    const target = this._reshowMarked;
+    if (!target) return;
+    this._reshowMarked = null;
+    if (target === this.host) target.removeAttribute(RESHOW_ATTR);
+    else this._attr(target, RESHOW_ATTR, null);
+  }
+
   private _deactivate(restoreFocus: boolean): void {
     const surface = this._surface;
     const doc = this.host.ownerDocument;
+    // A close right after a reshow keeps its exit transition.
+    this._unmarkReshow();
     const focused = doc.activeElement as HTMLElement | null;
     // Overlays opened inside this one go first (a select inside a popover inside a dialog).
     for (const nested of this._registry.nestedIn(this).reverse()) nested._closeForParent();
