@@ -155,6 +155,15 @@ export abstract class LightboxElement extends VoidElement {
     return this.querySelector<HTMLDialogElement>(':scope > .void-lightbox-viewer');
   }
 
+  /**
+   * @internal Whether `el` lies in an element matching `selector` that belongs to this element (its own viewer, header or
+   * caption). A match above this element (the viewer of an outer `<void-lightbox>` it is shown in) does not count.
+   */
+  protected _withinOwn(el: Element, selector: string): boolean {
+    const match = el.closest(selector);
+    return !!match && match !== this && this.contains(match);
+  }
+
   /** During a morph the dialog is parked outside this element: the slots are then those of the last render. */
   private _slot(name: LightboxPart): HTMLElement | null {
     const dialog = this._dialog;

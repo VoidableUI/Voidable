@@ -293,6 +293,104 @@ test.describe('void-player with a lightbox', () => {
     await settle(page);
     expect(await parentOf(page, 'v1-video')).toBe('v1');
   });
+
+  test('in its own lightbox a player keeps its own video, not one lent to it by the gallery', async ({ page }) => {
+    const own = () =>
+      page.evaluate(() => ['v1', 'v2'].map((id) => (document.getElementById(id) as any)._media?.id ?? null));
+    await ready(page, 'v2-video');
+    await page.evaluate(() => ((document.getElementById('v1') as any).open = true));
+    await opened(page, 'v1');
+    const close = page.getByRole('button', { name: 'Close' });
+    await close.focus();
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+    await settle(page);
+    await expect(page.locator('#v1 .void-lightbox-viewer-count')).toHaveText('5 / 5');
+    expect(await parentOf(page, 'v2-video')).toBe('void-lightbox-viewer-content');
+    expect(await own()).toEqual(['v1-video', 'v2-video']);
+    // Lent to v1's viewer, v2's video seeks once, by v2's step.
+    await page.locator('#v2-video').focus();
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(async () => (await video(page, 'v2-video')).time).toBeCloseTo(5, 1);
+    await expect(page.locator('#v1 .void-lightbox-viewer-count')).toHaveText('5 / 5');
+  });
+});
+
+test.describe('void-player and void-image in the content of an outer void-lightbox', () => {
+  test.beforeEach(async ({ page }) => {
+    await load(page, '/player-lightbox');
+  });
+  const count = (page: Page) => page.locator('#outer-a > .void-lightbox-viewer .void-lightbox-viewer-count');
+  const at = (page: Page, t: number) =>
+    media(page, 'nested-video', `m.pause(); return new Promise((done) => { if (Math.abs(m.currentTime - ${t}) < 0.01) return done(); m.addEventListener("seeked", () => requestAnimationFrame(() => done()), { once: true }); m.currentTime = ${t}; })`);
+  const seeks = async (page: Page) => {
+    await at(page, 4);
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(async () => (await video(page, 'nested-video')).time).toBeCloseTo(9, 1);
+    await page.keyboard.press('ArrowLeft');
+    await expect.poll(async () => (await video(page, 'nested-video')).time).toBeCloseTo(4, 1);
+    await expect(count(page)).toHaveText('1 / 2');
+  };
+  async function openOuter(page: Page): Promise<void> {
+    await ready(page, 'nested-video');
+    await page.evaluate(() => ((document.getElementById('outer-a') as any).open = true));
+    await opened(page, 'outer-a');
+    await expect(viewer(page, 'outer-a').locator('.void-lightbox-viewer-content #nested-video')).toBeVisible();
+  }
+
+  test('the player keeps its video: the arrows seek on the video and on the player, and leave the gallery alone', async ({ page }) => {
+    await openOuter(page);
+    await page.locator('#nested-video').focus();
+    await seeks(page);
+    await page.locator('#nested-note').focus();
+    await seeks(page);
+  });
+
+  test('on the buttons of the outer lightbox the arrows browse its gallery and do not seek', async ({ page }) => {
+    await openOuter(page);
+    await at(page, 4);
+    await page.getByRole('button', { name: 'Close' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await settle(page);
+    await expect(count(page)).toHaveText('2 / 2');
+    expect((await video(page, 'nested-video')).time).toBeCloseTo(4, 1);
+    await viewer(page, 'outer-a').locator('.void-lightbox-viewer-previous').focus();
+    await page.keyboard.press('ArrowLeft');
+    await settle(page);
+    await expect(count(page)).toHaveText('1 / 2');
+    expect((await video(page, 'nested-video')).time).toBeCloseTo(4, 1);
+    // Back on show, the video is still the player's.
+    await page.locator('#nested-video').focus();
+    await seeks(page);
+  });
+
+  test('after a press on the native controls the arrows still seek the nested video', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Only Chromium keeps the focus inside its native controls; their layout is per engine');
+    await openOuter(page);
+    const b = (await page.locator('#nested-video').boundingBox())!;
+    const play = { x: b.x + 25, y: b.y + b.height - 45 };
+    await page.mouse.click(play.x, play.y);
+    await expect.poll(async () => (await video(page, 'nested-video')).paused).toBe(false);
+    await page.mouse.click(play.x, play.y);
+    await expect.poll(async () => (await video(page, 'nested-video')).paused).toBe(true);
+    await seeks(page);
+  });
+
+  test('a void-image keeps its image while the outer lightbox shows it', async ({ page }) => {
+    const adopted = () =>
+      page.evaluate(() => {
+        const el = document.getElementById('nested-image')!;
+        return {
+          img: (el as any)._img?.id ?? null,
+          ratio: el.style.getPropertyValue('--_void-image-ratio'),
+          button: !!el.querySelector(':scope > .void-image-open'),
+        };
+      });
+    await expect.poll(adopted).toEqual({ img: 'nested-img', ratio: '1.5', button: true });
+    await page.evaluate(() => ((document.getElementById('outer-b') as any).open = true));
+    await opened(page, 'outer-b');
+    await expect(viewer(page, 'outer-b').locator('.void-lightbox-viewer-content #nested-img')).toBeVisible();
+    await expect.poll(adopted).toEqual({ img: 'nested-img', ratio: '1.5', button: true });
+  });
 });
 
 /** The video's box lies inside the stage and the window, clear of the bar and the gallery buttons. */
