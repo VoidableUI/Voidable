@@ -563,23 +563,23 @@ describe('Tree', () => {
 });
 
 describe('Deck', () => {
-  it('shows the item its value names and delivers void-change', async () => {
-    let seen: { value: string; previous: string; direction: string } | undefined;
+  it('shows the item its value names and fires no void-change when the value changes', async () => {
+    let seen = 0;
     const ui = (value: string) => (
-      <Deck value={value} onVoidChange={(e) => { seen = e.detail; }}>
+      <Deck value={value}>
         <DeckItem name="one">One</DeckItem>
         <DeckItem name="two">Two</DeckItem>
       </Deck>
     );
     const c = await render(ui('one'));
+    c.addEventListener('void-change', () => { seen++; });
     const items = Array.from(c.querySelectorAll('void-deck-item')) as HTMLElement[];
     const settle = () => act(async () => { for (let n = 0; n < 4; n++) await new Promise((r) => setTimeout(r, 0)); });
     await settle();
     expect(items.map((i) => i.hidden)).toEqual([false, true]);
-    expect(seen).toBeUndefined();
     await rerender(ui('two'));
     await settle();
     expect(items.map((i) => i.hidden)).toEqual([true, false]);
-    expect(seen).toEqual({ value: 'two', previous: 'one', direction: 'forward' });
+    expect(seen).toBe(0);
   });
 });

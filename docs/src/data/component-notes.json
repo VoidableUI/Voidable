@@ -415,9 +415,6 @@
   },
   "void-deck": {
     "group": "layout",
-    "events": {
-      "void-change": "Fires when the item shown changed (not on first render; `bubbles`, `composed`): `detail.value`, `detail.previous` and `detail.direction` (`forward` or `backward`)."
-    },
     "children": "`void-deck-item`s, each with a `name`; the deck's `value` names the one shown."
   },
   "void-deck-item": {

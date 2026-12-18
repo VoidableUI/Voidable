@@ -6,15 +6,6 @@ const ITEM = 'void-deck-item';
 /** Which way a deck moved: toward a later item (`forward`) or an earlier one (`backward`). */
 export type DeckDirection = 'forward' | 'backward';
 
-/** The detail of `void-change` on a `<void-deck>`. */
-export interface DeckChangeDetail {
-  /** The `name` of the item now shown. */
-  value: string;
-  /** The `name` of the item shown before. */
-  previous: string;
-  direction: DeckDirection;
-}
-
 /** What can take the focus inside an element marked `autofocus`. */
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
@@ -56,8 +47,8 @@ function animationOf(el: Element): { names: string[]; time: number } {
  * with `data-anim-speed="off"` or with no theme the deck cuts from one item to the next at once. Changing `value`
  * again during a transition ends it and starts the new one: the latest value wins.
  *
- * @fires {CustomEvent<{ value: string; previous: string; direction: 'forward' | 'backward' }>} void-change - The item
- *   shown changed (not on first render). Bubbles.
+ * The application owns `value` (nothing inside the deck changes it), so the deck fires no `void-change`: the controls
+ * that move it (a Next button, a stepper) are where the application learns what the user asked for.
  */
 export class VoidDeck extends VoidElement {
   /**
@@ -128,7 +119,7 @@ export class VoidDeck extends VoidElement {
 
   /**
    * Brings the items in line with `value`. With `animate`, a change of the item shown after the first sync is a
-   * transition (and fires `void-change`); otherwise it is an instant cut.
+   * transition; otherwise it is an instant cut.
    */
   private _sync(animate: boolean): void {
     const items = this.items();
@@ -158,13 +149,6 @@ export class VoidDeck extends VoidElement {
 
     const direction = this._direction(items, previous, target);
     this._transition(items, previous, target, direction);
-    this.dispatchEvent(
-      new CustomEvent<DeckChangeDetail>('void-change', {
-        bubbles: true,
-        composed: true,
-        detail: { value: this.value, previous: previous.name, direction },
-      }),
-    );
   }
 
   private _direction(items: VoidDeckItem[], from: VoidDeckItem, to: VoidDeckItem): DeckDirection {

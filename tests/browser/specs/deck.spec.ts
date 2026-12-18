@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
 // <void-deck> and <void-deck-item>: one item shown at a time, directional transitions between them, in real engines.
-// Visibility and inertness of the items, void-change, non-linear jumps, the direction override, a value changed in
+// Visibility and inertness of the items, no void-change for a value the application sets, non-linear jumps, the direction override, a value changed in
 // the middle of a transition, autofocus without scrolling, keys left alone, right to left, and the instant cut under
 // reduced motion and data-anim-speed="off".
 import { test, expect, load, settle, type Page } from '../helpers/test';
@@ -68,7 +68,7 @@ test('shows one item; the others are hidden, inert and out of the accessibility 
   await expect(page.getByRole('heading', { name: 'A' })).toBeVisible();
 });
 
-test('moves forward and backward with void-change, and keeps what was typed', async ({ page }) => {
+test('moves forward and backward without void-change, and keeps what was typed', async ({ page }) => {
   await mount(page);
   await page.evaluate(() => {
     (window as any).__changes = [];
@@ -82,10 +82,11 @@ test('moves forward and backward with void-change, and keeps what was typed', as
   await settled(page);
   await expectOnly(page, 'a');
   await expect(page.locator('#a-input')).toHaveValue('Ada');
-  expect(await page.evaluate(() => (window as any).__changes)).toEqual([
-    { value: 'b', previous: 'a', direction: 'forward' },
-    { value: 'a', previous: 'b', direction: 'backward' },
-  ]);
+  // The application owns value: setting it (property or attribute) is never echoed back as void-change.
+  await page.evaluate(() => document.getElementById('deck')!.setAttribute('value', 'c'));
+  await settled(page);
+  await expectOnly(page, 'c');
+  expect(await page.evaluate(() => (window as any).__changes)).toEqual([]);
 });
 
 test('jumps straight to the target without showing the items between', async ({ page }) => {

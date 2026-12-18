@@ -46,7 +46,7 @@ import { Deck, DeckItem, Button } from '@voidable/ui-react';
 
 const [step, setStep] = useState('name');
 
-<Deck value={step} onVoidChange={(e) => console.log(e.detail.direction)}>
+<Deck value={step}>
   <DeckItem name="name">... <Button onClick={() => setStep('plan')}>Next</Button></DeckItem>
   <DeckItem name="plan">... <Button onClick={() => setStep('name')}>Back</Button></DeckItem>
 </Deck>`;
@@ -81,7 +81,7 @@ document.addEventListener('click', (e) => {
 
 With `direction="auto"` (the default) the deck compares the positions of the two items. A branch or a recovery step can read the other way: set `direction="forward"` or `direction="backward"` before changing `value`, and set it back to `auto` afterwards. Going from the first item to the fourth glides once, straight to the fourth; the items between are never shown. In right-to-left text the glide is mirrored.
 
-`void-change` fires on the deck (it bubbles) each time the item shown changes, not on first render, with `detail.value`, `detail.previous` and `detail.direction`.
+The deck fires no `void-change`: the application owns `value` and already knows when it changed it, from the control that asked for the move (a Next button, a stepper). Setting `value` is never echoed back as an event, so a controlled framework binding cannot loop.
 
 ## Server rendering
 

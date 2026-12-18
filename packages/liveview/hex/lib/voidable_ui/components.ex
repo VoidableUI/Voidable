@@ -2023,7 +2023,7 @@ defmodule VoidableUI.Components do
   end
 
   # ---------------------------------------------------------------------------
-  # Deck (interactive — void-change)
+  # Deck (static)
   # ---------------------------------------------------------------------------
 
   @doc """
@@ -2033,25 +2033,17 @@ defmodule VoidableUI.Components do
   `value` is the `name` of the item shown; change it in an assign and the deck
   moves straight to that item, forward or backward from the document order
   (`direction` `forward` or `backward` overrides it). Items not shown stay in the
-  page, hidden and inert, so their form fields keep what was typed.
+  page, hidden and inert, so their form fields keep what was typed. The server
+  owns `value`, so the deck sends no event back.
   """
-  attr :id, :string, default: nil
   attr :value, :string, default: nil
   attr :direction, :string, default: nil
-  attr :events, :any, default: nil, doc: @events_doc
   attr :rest, :global
   slot :inner_block, required: true
 
   def deck(assigns) do
     ~H"""
-    <void-deck
-      id={@id || auto_id("void-deck", @rest)}
-      value={@value}
-      direction={@direction}
-      phx-hook={void_hook(@events)}
-      data-void-events={void_events(@events, "void-change")}
-      {@rest}
-    >
+    <void-deck value={@value} direction={@direction} {@rest}>
       {render_slot(@inner_block)}
     </void-deck>
     """

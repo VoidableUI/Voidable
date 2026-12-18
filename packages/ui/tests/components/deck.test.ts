@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, afterEach } from 'vitest';
-import { VoidDeck, VoidDeckItem, type DeckChangeDetail } from '../../src/components/deck.js';
+import { VoidDeck, VoidDeckItem } from '../../src/components/deck.js';
 
 const MARKUP = `
 <void-deck>
@@ -27,6 +27,17 @@ async function mount(markup = MARKUP): Promise<VoidDeck> {
 
 const item = (deck: VoidDeck, name: string): VoidDeckItem => deck.querySelector(`:scope > void-deck-item[name="${name}"]`) as VoidDeckItem;
 const shown = (deck: VoidDeck): string[] => deck.items().filter(i => !i.hidden).map(i => i.name);
+
+/** Records `<name>:<motion>` each time an item of the deck starts entering. */
+function enterMotions(deck: VoidDeck): string[] {
+  const seen: string[] = [];
+  for (const i of deck.items()) {
+    new MutationObserver(records => {
+      for (const r of records) if (r.attributeName === 'motion' && r.oldValue?.startsWith('enter-')) seen.push(`${i.name}:${r.oldValue}`);
+    }).observe(i, { attributes: true, attributeOldValue: true, attributeFilter: ['motion'] });
+  }
+  return seen;
+}
 
 function expectShown(deck: VoidDeck, name: string): void {
   expect(shown(deck)).toEqual([name]);
@@ -81,20 +92,34 @@ describe('void-deck', () => {
     expect(events).toHaveLength(0);
   });
 
-  it('moves forward and backward, firing void-change with value, previous and direction', async () => {
+  it('moves forward and backward, inferring the direction from the document order', async () => {
     const deck = await mount();
-    const seen: DeckChangeDetail[] = [];
-    document.body.addEventListener('void-change', e => seen.push((e as CustomEvent<DeckChangeDetail>).detail));
+    const seen = enterMotions(deck);
     deck.value = 'three';
     await flush(deck);
     expectShown(deck, 'three');
     deck.value = 'two';
     await flush(deck);
     expectShown(deck, 'two');
-    expect(seen).toEqual([
-      { value: 'three', previous: 'one', direction: 'forward' },
-      { value: 'two', previous: 'three', direction: 'backward' },
-    ]);
+    expect(seen).toEqual(['three:enter-forward', 'two:enter-backward']);
+  });
+
+  it('fires no void-change for a property set or an attribute write (the application owns value)', async () => {
+    const deck = await mount();
+    const events: Event[] = [];
+    const record = (e: Event): void => void events.push(e);
+    document.addEventListener('void-change', record);
+    try {
+      deck.value = 'three';
+      await flush(deck);
+      expectShown(deck, 'three');
+      deck.setAttribute('value', 'two');
+      await flush(deck);
+      expectShown(deck, 'two');
+      expect(events).toHaveLength(0);
+    } finally {
+      document.removeEventListener('void-change', record);
+    }
   });
 
   it('jumps without touching the items between', async () => {
@@ -111,15 +136,14 @@ describe('void-deck', () => {
 
   it('lets direction override the inferred one', async () => {
     const deck = await mount();
-    const seen: string[] = [];
-    deck.addEventListener('void-change', e => seen.push((e as CustomEvent<DeckChangeDetail>).detail.direction));
+    const seen = enterMotions(deck);
     deck.direction = 'backward';
     deck.value = 'three';
     await flush(deck);
     deck.direction = 'forward';
     deck.value = 'one';
     await flush(deck);
-    expect(seen).toEqual(['backward', 'forward']);
+    expect(seen).toEqual(['three:enter-backward', 'one:enter-forward']);
   });
 
   it('keeps what was typed in an item that left', async () => {

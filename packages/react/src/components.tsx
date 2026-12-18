@@ -1035,7 +1035,7 @@ export const Deck = wrapWc<VoidDeck, {
   value?: string;
   /** `auto` (default) infers the way from the document order of the items. */
   direction?: 'auto' | 'forward' | 'backward';
-} & VoidEvents<{ Change: { value: string; previous: string; direction: 'forward' | 'backward' } }>>('void-deck', 'Deck');
+}>('void-deck', 'Deck');
 
 export const DeckItem = wrapWc<VoidDeckItem, {
   name?: string;
