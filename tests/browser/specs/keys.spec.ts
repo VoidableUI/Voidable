@@ -58,7 +58,8 @@ const setup: Record<string, { target?: string; action?: string; prepare?: string
   'void-drawer': { action: 'close', prepare: 'el.open = true', watch: 'open' },
   'void-image': { action: 'close', prepare: 'el.open = true', watch: 'open' },
   'void-lightbox': { action: 'close', prepare: 'el.open = true', watch: 'open' },
-  'void-popover': { action: 'close', prepare: 'el.open = true' },
+  // Like the modals, an open popover cancels an unbound Escape (so the browser's CloseWatcher does not close it): watch `open`.
+  'void-popover': { action: 'close', prepare: 'el.open = true', watch: 'open' },
   'void-tooltip': { action: 'close', prepare: 'el.open = true' },
   'void-hover-card': { action: 'close', prepare: 'el.open = true' },
   'void-menu-item': { target: 'void-menu-item' },

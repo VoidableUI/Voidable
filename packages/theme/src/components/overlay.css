@@ -181,6 +181,12 @@ void-drawer[open]::part(surface)::backdrop {
   opacity: 1;
 }
 
+/* A drawer being swiped away fades its backdrop with the distance travelled. */
+void-drawer[data-void-swiping]::part(surface)::backdrop {
+  transition: none;
+  opacity: calc(1 - var(--_void-drawer-swipe-progress, 0));
+}
+
 @starting-style {
   void-dialog[open]::part(surface)::backdrop,
   void-drawer[open]::part(surface)::backdrop {

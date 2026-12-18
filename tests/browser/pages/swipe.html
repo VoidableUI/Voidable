@@ -1,0 +1,42 @@
+<main style="padding: 2rem">
+  <h1>Swipe to dismiss and the overlay stack</h1>
+  <button id="before">before</button>
+
+  <void-drawer id="d-right" side="right"><void-drawer-title>Right</void-drawer-title><void-drawer-body><p id="d-right-text">Swipe me to the right.</p></void-drawer-body></void-drawer>
+  <void-drawer id="d-left" side="left"><void-drawer-title>Left</void-drawer-title><void-drawer-body><p>Swipe me to the left.</p></void-drawer-body></void-drawer>
+  <void-drawer id="d-start" side="start"><void-drawer-title>Start</void-drawer-title><void-drawer-body><p>Start.</p></void-drawer-body></void-drawer>
+  <void-drawer id="d-end" side="end"><void-drawer-title>End</void-drawer-title><void-drawer-body><p>End.</p></void-drawer-body></void-drawer>
+  <div dir="rtl">
+    <void-drawer id="d-start-rtl" side="start"><void-drawer-title>Start RTL</void-drawer-title><void-drawer-body><p>Start, right to left.</p></void-drawer-body></void-drawer>
+    <void-drawer id="d-end-rtl" side="end"><void-drawer-title>End RTL</void-drawer-title><void-drawer-body><p>End, right to left.</p></void-drawer-body></void-drawer>
+  </div>
+  <void-drawer id="d-top" side="top"><void-drawer-title>Top</void-drawer-title><void-drawer-body><p>Top.</p></void-drawer-body></void-drawer>
+  <void-drawer id="d-bottom" side="bottom"><void-drawer-title>Bottom</void-drawer-title><void-drawer-body id="d-bottom-body"><div id="d-bottom-content" style="height: 1200px">A long sheet that scrolls.</div></void-drawer-body></void-drawer>
+  <void-drawer id="d-controls" side="right">
+    <void-drawer-title>Controls</void-drawer-title>
+    <void-drawer-body>
+      <input id="range" type="range" aria-label="Range" min="0" max="100" value="50" style="width: 100%">
+      <void-slider id="slider" aria-label="Volume" value="50"></void-slider>
+      <div id="no-swipe" data-void-no-swipe style="height: 60px">A carousel</div>
+    </void-drawer-body>
+  </void-drawer>
+  <void-drawer id="d-forced" side="right" hide-close><void-drawer-title>Forced</void-drawer-title><void-drawer-body><p>Choose.</p></void-drawer-body><void-drawer-actions><void-button id="d-forced-ok" onclick="document.getElementById('d-forced').open = false">OK</void-button></void-drawer-actions></void-drawer>
+
+  <div id="plain" style="position: fixed; left: 0; bottom: 0; width: 300px; height: 200px; background: Canvas; border: 1px solid">A plain sheet</div>
+
+  <void-dialog id="dlg">
+    <void-dialog-title>Dialog</void-dialog-title>
+    <void-dialog-body>
+      <void-popover id="pop-in"><void-popover-trigger><button id="pop-in-t">Popover in dialog</button></void-popover-trigger><void-popover-content><p>Inside the dialog <button id="pop-in-btn">in</button></p></void-popover-content></void-popover>
+      <void-tooltip id="tip-in" delay="0"><void-tooltip-trigger><button id="tip-in-t">Tip</button></void-tooltip-trigger><void-tooltip-content>A tooltip</void-tooltip-content></void-tooltip>
+    </void-dialog-body>
+  </void-dialog>
+  <void-dialog id="dlg-forced" hide-close><void-dialog-title>Forced dialog</void-dialog-title><void-dialog-body><p>No exit</p></void-dialog-body></void-dialog>
+
+  <void-popover id="pop"><void-popover-trigger><button id="pop-t">Popover</button></void-popover-trigger><void-popover-content>
+    <p>Outer <button id="pop-btn">in</button></p>
+    <void-dropdown-menu id="menu-in"><void-dropdown-menu-trigger><button id="menu-in-t">Menu</button></void-dropdown-menu-trigger><void-dropdown-menu-content><void-dropdown-menu-item>One</void-dropdown-menu-item><void-dropdown-menu-item>Two</void-dropdown-menu-item></void-dropdown-menu-content></void-dropdown-menu>
+  </void-popover-content></void-popover>
+  <void-popover id="pop-keys" keys='{"close":[]}'><void-popover-trigger><button id="pop-keys-t">Popover, Escape off</button></void-popover-trigger><void-popover-content><p>Stays</p></void-popover-content></void-popover>
+  <void-tooltip id="tip" delay="0"><void-tooltip-trigger><button id="tip-t">Tip</button></void-tooltip-trigger><void-tooltip-content>A tooltip</void-tooltip-content></void-tooltip>
+</main>

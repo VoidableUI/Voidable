@@ -59,6 +59,7 @@ Each overlay fires `void-open` when it opens and `void-close` when it closes. Bo
 | `blur` | Focus moved out of a non-modal overlay (Tab) |
 | `trigger` | A second click on the trigger |
 | `close-button` | The close button of a dialog or drawer, or the control in a close part (toast, banner) |
+| `swipe` | A touch swipe of a drawer toward its edge |
 | `select` | An item or a date was chosen |
 | `hover` | The pointer left a tooltip or hover card |
 | `form` | A `<form method="dialog">` inside the dialog was submitted |
@@ -85,6 +86,39 @@ Open overlays form a stack. Escape and outside presses always go to the **topmos
 - Opening a modal closes the non-modal overlays that it is not inside (reason `parent`). An open dropdown does not float above a dialog that was opened from somewhere else.
 - The page scroll lock is counted, not toggled. It is set on `<html>` when the first modal opens and removed when the last one closes, with `scrollbar-gutter: stable` so that the layout does not shift.
 - The shared listeners for keys, presses and focus are attached to the document only while an overlay is open.
+
+## Touch: swipe and Back
+
+**Swipe a drawer away.** On a touch screen a drawer follows a finger dragged toward its edge (`side`; `start` and `end` follow the reading direction) and closes when it is let go past about a third of its size or flicked. The close is a `void-close` with reason `swipe`, cancelable like any other user close: a cancelled one snaps the drawer back. `hide-close` turns the gesture off. Content that scrolls the same way scrolls first (a bottom sheet's body closes from its top only), and a drag that starts on a slider, an `<input type="range">` or anything inside an element with `data-void-no-swipe` belongs to that control. A mouse drag never closes a drawer, and with `prefers-reduced-motion: reduce` the drawer closes without sliding with the finger. The theme moves the surface (`void-drawer[data-void-swiping]`); the component writes no style.
+
+The same gesture is exported for a panel you write yourself, such as a sidebar that is an off-canvas panel on small screens:
+
+```js
+import { attachSwipeDismiss } from '@voidable/ui';
+
+const detach = attachSwipeDismiss(sidebar, {
+  side: 'start',                                   // or a function, read at the start of each gesture
+  enabled: () => matchMedia('(max-width: 48rem)').matches && sidebar.classList.contains('open'),
+  onDismiss: () => sidebar.classList.remove('open'),
+});
+```
+
+It moves the element with its inline `translate` while dragging (`translate: false` leaves that to you, with `onProgress(progress, offsetPx)`), and takes `threshold` (fraction of the size, default `0.35`) and `velocity` (px/ms, default `0.45`). Call the returned function to remove it.
+
+**Back closes the top overlay.** A dialog, a drawer and a lightbox are native modal `<dialog>`s, so the Back gesture of Android (and of an installed web app) closes them. Popovers, menus and pickers get the same through the browser's `CloseWatcher` where it has one (Chromium): Back closes the topmost of them, as Escape would (reason `escape`, cancelable, refused by `hide-close`). Unbinding Escape with `keys='{"close":[]}'` keeps the browser from closing the overlay on Escape as well. Tooltips and hover cards take no part.
+
+**A host app's own Back button.** An app inside a webview, or a shell with its own back button, asks the overlay stack before navigating:
+
+```js
+import { openOverlayCount, dismissTopOverlay, onOverlayStackChange } from '@voidable/ui';
+
+backButton.addEventListener('click', () => {
+  if (!dismissTopOverlay()) history.back();   // true: an overlay took the request
+});
+const stop = onOverlayStackChange((count) => shell.setBackInterceptor(count > 0));
+```
+
+`openOverlayCount()` counts open dialogs, drawers, lightboxes, popovers, menus and pickers (not tooltips or hover cards). `dismissTopOverlay()` asks the topmost to close as Escape does and returns `true` whenever one was open, also when it stayed open (`hide-close`, a cancelled `void-close`), so the Back press is consumed rather than navigating away. The stack lives on the document, so every copy of the library in the page (Module Federation) reports the same one. Each function takes an optional `Document`.
 
 ## Focus
 
@@ -122,4 +156,4 @@ The shared rules live in `@voidable/theme` (`components/overlay.css`). Overlays 
 | `transition-behavior: allow-discrete` | 117 | partial | 17.4 | No exit transition |
 | `overlay` transition property | 117 | no | no | Exit transition may end early |
 
-The built-in positioner is also used when the CSS placement would overflow the viewport, which happens when every fallback position is too tight. Voidable does not rely on `closedby`, `popover="hint"`, `interestfor`, `CloseWatcher` or `moveBefore`. Escape, outside presses and focus handling are implemented once, the same in every engine, which also makes every close cancelable and gives it a reason.
+The built-in positioner is also used when the CSS placement would overflow the viewport, which happens when every fallback position is too tight. Voidable does not rely on `closedby`, `popover="hint"`, `interestfor` or `moveBefore`, and uses `CloseWatcher` only where the browser has it, for Back on non-modal overlays (see [Touch](#touch-swipe-and-back)). Escape, outside presses and focus handling are implemented once, the same in every engine, which also makes every close cancelable and gives it a reason.

@@ -90,6 +90,14 @@ void-drawer[open]::part(surface) {
   translate: 0 0;
 }
 
+/* A touch swipe toward the edge in progress: the surface follows the finger
+   (offsets written by the component), with no transition until it is let go,
+   when it either snaps back or slides out from where it is. */
+void-drawer[data-void-swiping]::part(surface) {
+  transition: none;
+  translate: var(--_void-drawer-swipe-x, 0px) var(--_void-drawer-swipe-y, 0px);
+}
+
 @starting-style {
   void-drawer[side="left"][open]::part(surface) { translate: -100% 0; }
   void-drawer[side="right"][open]::part(surface) { translate: 100% 0; }

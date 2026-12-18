@@ -140,3 +140,25 @@ export const NotClosable: Story = {
     </void-drawer>
   `,
 };
+
+export const SwipeToDismiss: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'On a touch screen, drag the sheet down to close it (`void-close` with reason `swipe`). The body scrolls first; the sheet closes only when the body is at its top. The slider keeps its own drag, and so does anything inside `data-void-no-swipe`. Use the device toolbar of the browser to try it with a mouse.',
+      },
+    },
+  },
+  render: () => html`
+    <void-button @click=${openNext}>Open sheet</void-button>
+    <void-drawer side="bottom">
+      <void-drawer-title>Filters</void-drawer-title>
+      <void-drawer-description>Swipe down to close.</void-drawer-description>
+      <void-drawer-body>
+        <void-slider aria-label="Price" value="40"></void-slider>
+        ${Array.from({ length: 12 }, (_, i) => html`<p>Filter option ${i + 1}</p>`)}
+      </void-drawer-body>
+    </void-drawer>
+  `,
+};
