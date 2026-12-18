@@ -165,6 +165,9 @@ export class VoidToggleGroup extends InternalsFormControl(VoidElement) {
   };
 
   private _handleKeydown = (e: KeyboardEvent): void => {
+    // Inside a toolbar the toggles are among the toolbar's controls: its arrow keys move across them and on to
+    // the controls beside the group, so the group leaves the keys alone.
+    if (this.closest('void-toolbar')) return;
     const toggles = this._toggles().filter(t => !t.disabled);
     if (!toggles.length) return;
 

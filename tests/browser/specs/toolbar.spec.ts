@@ -70,6 +70,52 @@ test('arrow keys, Home and End move between the enabled controls and wrap; Tab r
   expect(await focusedId(page)).toBe('link-a');
 });
 
+test('a toggle group inside is part of the one tab stop; arrows cross it into the buttons beside it', async ({ page }) => {
+  await mount(page, `
+<button id="before">Before</button>
+<void-toolbar id="tb" label="Text">
+  <void-toggle-group id="align" value="left" aria-label="Alignment">
+    <void-toggle id="left" value="left" aria-label="Left">L</void-toggle>
+    <void-toggle id="center" value="center" aria-label="Center">C</void-toggle>
+    <void-toggle id="right" value="right" aria-label="Right">R</void-toggle>
+  </void-toggle-group>
+  <void-divider orientation="vertical"></void-divider>
+  <void-button id="clear" variant="ghost">Clear</void-button>
+  <void-button id="undo" variant="ghost">Undo</void-button>
+</void-toolbar>
+<button id="after">After</button>`);
+  await page.locator('#before').focus();
+  await page.keyboard.press('Tab');
+  expect(await focusedId(page)).toBe('left');
+  await page.keyboard.press('Tab');
+  expect(await focusedId(page)).toBe('after');
+  await page.locator('#left').focus();
+  const seen: string[] = [];
+  for (let i = 0; i < 5; i++) {
+    await page.keyboard.press('ArrowRight');
+    seen.push(await focusedId(page));
+  }
+  expect(seen).toEqual(['center', 'right', 'clear', 'undo', 'left']);
+  const back: string[] = [];
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press('ArrowLeft');
+    back.push(await focusedId(page));
+  }
+  expect(back).toEqual(['undo', 'clear', 'right']);
+  // Tab leaves from the active control and Shift+Tab comes back to it.
+  await page.keyboard.press('Tab');
+  expect(await focusedId(page)).toBe('after');
+  await page.keyboard.press('Shift+Tab');
+  expect(await focusedId(page)).toBe('right');
+  // Selection still works: Space presses the focused toggle and the group's value follows.
+  await page.keyboard.press('Space');
+  await settle(page);
+  await expect(page.locator('#align')).toHaveAttribute('value', 'right');
+  await page.locator('#center').click();
+  await settle(page);
+  await expect(page.locator('#align')).toHaveAttribute('value', 'center');
+});
+
 test('mirrors the arrow keys in right-to-left', async ({ page }) => {
   await mount(page, `<div dir="rtl">${FORMAT}</div>`);
   await page.locator('#bold').focus();

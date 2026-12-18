@@ -4,6 +4,8 @@ import { VoidElement } from '../../src/base.js';
 import { VoidToolbar } from '../../src/components/toolbar.js';
 import '../../src/components/button.js';
 import '../../src/components/toggle.js';
+import '../../src/components/toggle-group.js';
+import type { VoidToggleGroup } from '../../src/components/toggle-group.js';
 import { configureKeys } from '../../src/keys.js';
 
 const tick = () => new Promise<void>((r) => setTimeout(r, 0));
@@ -104,6 +106,50 @@ describe('VoidToolbar', () => {
     press(c, 'Home');
     expect(document.activeElement).toBe(a);
     expect(press(a, 'ArrowDown').defaultPrevented).toBe(false);
+  });
+
+  it('moves across a toggle group and on to the controls beside it, one tab stop in all', async () => {
+    const el = await mount(`<void-toolbar>
+      <void-toggle-group value="left">
+        <void-toggle value="left">L</void-toggle><void-toggle value="center">C</void-toggle><void-toggle value="right">R</void-toggle>
+      </void-toggle-group>
+      <void-button>Clear</void-button>
+    </void-toolbar>`);
+    const group = el.querySelector('void-toggle-group') as VoidToggleGroup;
+    await group.updateComplete;
+    const [left, center, right, clear] = el._items;
+    expect(el._items.length).toBe(4);
+    expect(tabindexes(el)).toEqual(['0', '-1', '-1', '-1']);
+    left.focus();
+    press(left, 'ArrowRight');
+    expect(document.activeElement).toBe(center);
+    press(center, 'ArrowRight');
+    expect(document.activeElement).toBe(right);
+    expect(press(right, 'ArrowRight').defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(clear);
+    expect(tabindexes(el)).toEqual(['-1', '-1', '-1', '0']);
+    press(clear, 'ArrowRight');
+    expect(document.activeElement).toBe(left);
+    press(left, 'ArrowLeft');
+    expect(document.activeElement).toBe(clear);
+    press(clear, 'ArrowLeft');
+    expect(document.activeElement).toBe(right);
+    // The group still selects.
+    (center as HTMLElement).click();
+    await group.updateComplete;
+    expect(group.value).toBe('center');
+  });
+
+  it('leaves a toggle group outside a toolbar its own arrow keys', async () => {
+    document.body.innerHTML = '<void-toggle-group><void-toggle value="a">A</void-toggle><void-toggle value="b">B</void-toggle></void-toggle-group>';
+    const group = document.querySelector('void-toggle-group') as VoidToggleGroup;
+    await group.updateComplete;
+    const [a, b] = Array.from(group.querySelectorAll('void-toggle')) as HTMLElement[];
+    a.focus();
+    expect(press(a, 'ArrowRight').defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(b);
+    press(b, 'ArrowRight');
+    expect(document.activeElement).toBe(a);
   });
 
   it('moves with ArrowDown and ArrowUp when vertical', async () => {
