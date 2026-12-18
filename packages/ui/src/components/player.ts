@@ -1,7 +1,7 @@
 import { html, nothing } from 'lit';
 import { property } from 'lit/decorators.js';
 import { ExpiryController, type ExpireReason } from '../expiry.js';
-import { actionFor } from '../keys.js';
+import { actionFor, isBound } from '../keys.js';
 import { playerKeys } from '../keymaps/player.js';
 import { LightboxElement, type LightboxPart } from '../lightbox.js';
 import { msg } from '../messages.js';
@@ -24,6 +24,8 @@ const NOT_OWN = '.void-lightbox-viewer, void-player-header, void-player-caption'
  *
  * Left Arrow and Right Arrow seek back and forward by `seek-step` seconds (5 by default) in every browser, in place of
  * each browser's own step, while the focus is on the media element or anything else inside the player but a text field.
+ * A press on the native controls (play, the timeline, mute) leaves the focus on the media element, so the arrows go on
+ * seeking afterwards; the focus Tab or Shift+Tab moves onto one of those controls stays there.
  *
  * With `lightbox` (or a `lightbox-group`), a `<video>` written directly inside gets a button at its top end that shows
  * it large over the page; a press on the video itself still plays it where it is. The video is moved into the lightbox
@@ -70,6 +72,12 @@ export class VoidPlayer extends LightboxElement {
   private _rate = 1;
   /** The new link has not reported its length yet: until then the element's own position means nothing. */
   private _restoring = false;
+  /** A Tab key is being handled: a focus move in the same task is the keyboard's. */
+  private _tabbing = false;
+  /** The keyboard put the focus on the native controls: it stays there. */
+  private _keyboardFocus = false;
+  /** The document whose Tab keys are watched. */
+  private _boundDoc: Document | null = null;
   /** New media elements written inside. */
   private _observer: MutationObserver | null = null;
   /** Changed links and sizes of the media element, wherever it is (it may be lent to another element's lightbox). */
@@ -181,6 +189,8 @@ export class VoidPlayer extends LightboxElement {
 
   // Media events do not bubble, and the element may be in another element's lightbox: they are heard on it.
   private static readonly _events = ['timeupdate', 'seeking', 'play', 'pause', 'ratechange', 'emptied', 'loadedmetadata', 'error'] as const;
+  // What a press on the native controls changes: after one, the focus goes back to the media element.
+  private static readonly _controlEvents = ['play', 'pause', 'seeked', 'volumechange', 'ratechange'] as const;
 
   /** Listens to the media element itself, wherever it is. */
   private _bind(): void {
@@ -192,6 +202,11 @@ export class VoidPlayer extends LightboxElement {
     // Capture: an error of a <source> is seen on the way down, and a key before the native controls.
     for (const type of VoidPlayer._events) media.addEventListener(type, this._onMedia, true);
     media.addEventListener('keydown', this._onMediaKeyDown, true);
+    for (const type of VoidPlayer._controlEvents) media.addEventListener(type, this._onControl);
+    media.addEventListener('focusin', this._onMediaFocusIn);
+    media.addEventListener('focusout', this._onMediaFocusOut);
+    this._boundDoc = media.ownerDocument;
+    this._boundDoc.addEventListener('keydown', this._onDocumentKeyDown, true);
     this._mediaObserver ??= new MutationObserver(this._onMediaMutations);
     this._mediaObserver.observe(media, { subtree: true, attributes: true, attributeFilter: ['src', 'width', 'height'] });
   }
@@ -203,7 +218,66 @@ export class VoidPlayer extends LightboxElement {
     if (!media) return;
     for (const type of VoidPlayer._events) media.removeEventListener(type, this._onMedia, true);
     media.removeEventListener('keydown', this._onMediaKeyDown, true);
+    for (const type of VoidPlayer._controlEvents) media.removeEventListener(type, this._onControl);
+    media.removeEventListener('focusin', this._onMediaFocusIn);
+    media.removeEventListener('focusout', this._onMediaFocusOut);
+    this._boundDoc?.removeEventListener('keydown', this._onDocumentKeyDown, true);
+    this._boundDoc = null;
+    this._tabbing = false;
+    this._keyboardFocus = false;
   }
+
+  // ── Focus on the native controls ──
+  //
+  // Chromium keeps the focus on the control pressed, inside the media element's own (closed) controls, and keeps
+  // every key there to itself: not even a listener on the window hears it, so the arrows would no longer seek. A press
+  // there is not seen either; what is seen is the focus arriving (`focusin`) and what the control changed (`play`,
+  // `seeked`, ...). Tab and Shift+Tab are seen on the element they leave, in the same task as the focus moves.
+
+  /** The focus is on one of the native controls, not on the media element itself. */
+  private static _inControls(media: HTMLMediaElement): boolean {
+    return media.matches(':focus-within') && !media.matches(':focus');
+  }
+
+  /** Whether the arrows seek at all: with `seek-step="0"` or both actions unbound, the browser's own keys apply. */
+  private _seeks(): boolean {
+    const step = Number(this.seekStep);
+    return Number.isFinite(step) && step > 0 && isBound(this, ['seekBack', 'seekForward'], playerKeys);
+  }
+
+  /** Moves the focus from a native control the pointer pressed back to the media element. */
+  private _reclaim(): void {
+    const media = this._media;
+    if (!media || this._tabbing || this._keyboardFocus || !VoidPlayer._inControls(media) || !this._seeks()) return;
+    media.focus({ preventScroll: true });
+  }
+
+  private _onDocumentKeyDown = (e: KeyboardEvent): void => {
+    if (e.key !== 'Tab') return;
+    this._tabbing = true;
+    // The focus has moved by the next task: if it is on the native controls now, the keyboard put it there.
+    setTimeout(() => {
+      this._tabbing = false;
+      const media = this._media;
+      if (media && VoidPlayer._inControls(media)) this._keyboardFocus = true;
+    });
+  };
+
+  private _onMediaFocusIn = (): void => {
+    if (this._tabbing) return;
+    this._keyboardFocus = false;
+    this._reclaim();
+  };
+
+  private _onMediaFocusOut = (e: FocusEvent): void => {
+    const media = this._media;
+    if (!media || !(e.relatedTarget instanceof Node) || !media.contains(e.relatedTarget)) this._keyboardFocus = false;
+  };
+
+  /** A control was used: the second press of one (pause after play) moves the focus inside without a `focusin`. */
+  private _onControl = (e: Event): void => {
+    if (e.target === this._media) this._reclaim();
+  };
 
   /** The proportions of a video, for the room it takes on the page while the lightbox has it. */
   private _ratio(): void {
@@ -288,7 +362,10 @@ export class VoidPlayer extends LightboxElement {
 
   /** A key on the media element, wherever it is (on the page, or in a lightbox). */
   private _onMediaKeyDown = (e: KeyboardEvent): void => {
-    if (e.target === this._media) this._seek(e);
+    if (e.target !== this._media) return;
+    // A key that reaches the element is pressed on the element itself, not on its controls.
+    if (e.key !== 'Tab' && e.key !== 'Shift') this._keyboardFocus = false;
+    this._seek(e);
   };
 
   /**

@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { actionFor, configureKeys, type KeyMap } from '../src/keys.js';
+import { actionFor, configureKeys, isBound, type KeyMap } from '../src/keys.js';
 import { keyMaps } from '../src/keymaps/index.js';
 import '../src/index.js';
 
@@ -311,5 +311,25 @@ describe('the key maps', () => {
     for (const [tag, map] of Object.entries(keyMaps)) {
       for (const action of Object.keys(map)) expect(vocabulary.has(action), `${tag}: "${action}" is not in the vocabulary`).toBe(true);
     }
+  });
+});
+
+describe('isBound', () => {
+  it('is true while any of the actions has a key, after every level of override', () => {
+    const el = make();
+    expect(isBound(el, ['next'])).toBe(true);
+    expect(isBound(el, ['selectAll'])).toBe(false);
+    expect(isBound(el, ['missing'])).toBe(false);
+    el.keys = { next: null };
+    expect(isBound(el, ['next'])).toBe(false);
+    expect(isBound(el, ['next', 'first'])).toBe(true);
+    el.keys = null;
+    configureKeys('x-keyed', { next: [], first: 'f' });
+    expect(isBound(el, ['next'])).toBe(false);
+    expect(isBound(el, ['first'])).toBe(true);
+    configureKeys('*', { selectAll: ['Control+a'] });
+    expect(isBound(el, ['selectAll'])).toBe(true);
+    (el as any).keys = '{"first":null}';
+    expect(isBound(el, ['first'])).toBe(false);
   });
 });

@@ -76,6 +76,35 @@ function score(spec: string, e: KeyboardEvent, el: Element): number {
   return e.shiftKey === shift && key === e.key ? 1 + n : 0;
 }
 
+/** The override levels for `el`, most specific first. */
+function levelsOf(el: HTMLElement): (KeyOverrides | null | undefined)[] {
+  // A framework that writes the property rather than the attribute may hand over the JSON text (React 19 does).
+  const raw = (el as Keyed).keys as unknown;
+  const own = typeof raw === 'string' ? keysConverter.fromAttribute(raw) : (raw as KeyOverrides | null);
+  const registry = (globalThis as { [REGISTRY]?: Registry })[REGISTRY];
+  return [own, registry?.[el.localName], registry?.['*']];
+}
+
+/** The keys bound to `action` after the overrides. */
+function bindingsOf(map: KeyMap, action: string, levels: (KeyOverrides | null | undefined)[]): readonly string[] {
+  let bound: string | readonly string[] | null | undefined = map[action];
+  for (const level of levels) {
+    if (level && action in level) {
+      bound = level[action];
+      break;
+    }
+  }
+  return typeof bound === 'string' ? [bound] : bound ?? [];
+}
+
+/** True when at least one of `actions` has a key bound on `el` (none of them turned off). */
+export function isBound(el: HTMLElement, actions: readonly string[], map?: KeyMap): boolean {
+  map ??= (el.constructor as { keyMap?: KeyMap }).keyMap;
+  if (!map) return false;
+  const levels = levelsOf(el);
+  return actions.some((action) => action in map && bindingsOf(map, action, levels).length > 0);
+}
+
 /**
  * The action of `map` (default: the `keyMap` of `el`'s class) that `e` is, or `undefined`. An event that is
  * already `defaultPrevented`, or that is part of an IME composition, is no action: this is how a capture-phase
@@ -84,22 +113,11 @@ function score(spec: string, e: KeyboardEvent, el: Element): number {
 export function actionFor(el: HTMLElement, e: KeyboardEvent, map?: KeyMap): string | undefined {
   map ??= (el.constructor as { keyMap?: KeyMap }).keyMap;
   if (!map || e.defaultPrevented || e.isComposing) return undefined;
-  // A framework that writes the property rather than the attribute may hand over the JSON text (React 19 does).
-  const raw = (el as Keyed).keys as unknown;
-  const own = typeof raw === 'string' ? keysConverter.fromAttribute(raw) : (raw as KeyOverrides | null);
-  const registry = (globalThis as { [REGISTRY]?: Registry })[REGISTRY];
-  const levels = [own, registry?.[el.localName], registry?.['*']];
+  const levels = levelsOf(el);
   let best: string | undefined;
   let top = 0;
   for (const action in map) {
-    let bound: string | readonly string[] | null | undefined = map[action];
-    for (const level of levels) {
-      if (level && action in level) {
-        bound = level[action];
-        break;
-      }
-    }
-    for (const spec of typeof bound === 'string' ? [bound] : bound ?? []) {
+    for (const spec of bindingsOf(map, action, levels)) {
       const s = score(spec, e, el);
       if (s > top) {
         top = s;
