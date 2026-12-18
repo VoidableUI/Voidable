@@ -2,6 +2,7 @@ void-progress {
   --_void-tone: var(--void-color-accent);
 
   display: block;
+  position: relative;
   width: 100%;
 }
 
@@ -19,6 +20,22 @@ void-progress {
   background: var(--_void-tone);
   border-radius: var(--void-radius-full);
   transition: width var(--void-duration-normal) var(--void-ease-in-out);
+}
+
+/* Target or pace mark: a tick on the host (not in the track, which clips),
+   centred on its position in both directions, with a halo of the page colour
+   so it reads over the empty track and over a fill of the same colour. */
+.void-progress-target {
+  position: absolute;
+  inset-block: -2px;
+  inset-inline-start: var(--_void-progress-target, 0%);
+  width: 2px;
+  transform: translateX(calc(var(--_void-dir, 1) * -50%));
+  background: var(--void-color-text);
+  border-radius: var(--void-radius-full);
+  box-shadow: 0 0 0 1px var(--void-color-bg);
+  pointer-events: none;
+  transition: inset-inline-start var(--void-duration-normal) var(--void-ease-in-out);
 }
 
 void-progress[color="error"]   { --_void-tone: var(--void-color-error); }

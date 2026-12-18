@@ -342,9 +342,12 @@ defmodule VoidableUI.Components do
   # Progress (static)
   # ---------------------------------------------------------------------------
 
-  @doc "Renders a `<void-progress>` bar."
+  @doc """
+  Renders a `<void-progress>` bar. `target` draws a target or pace mark on the same `0..max` scale as `value`.
+  """
   attr :value, :integer, default: nil
   attr :max, :integer, default: nil
+  attr :target, :any, default: nil
   attr :color, :string, default: nil
   attr :size, :string, default: nil
   attr :indeterminate, :boolean, default: false
@@ -358,6 +361,7 @@ defmodule VoidableUI.Components do
       color={@color}
       size={@size}
       indeterminate={@indeterminate}
+      target={@target}
       {@rest}
     />
     """

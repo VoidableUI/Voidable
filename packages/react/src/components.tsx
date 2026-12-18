@@ -453,6 +453,7 @@ export const Progress = wrapWc<VoidProgress, {
   color?: 'default' | 'error' | 'warning' | 'caution' | 'success' | 'info' | 'notice' | 'highlight';
   size?: 'sm' | 'md' | 'lg';
   indeterminate?: boolean;
+  target?: number;
 }>('void-progress', 'Progress');
 
 export const Panel = wrapWc<VoidPanel, {

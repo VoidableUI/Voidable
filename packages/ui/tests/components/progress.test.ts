@@ -129,4 +129,109 @@ describe('VoidProgress', () => {
       expect(fill.style.getPropertyValue('--void-progress-fill')).toBe('50%');
     });
   });
+  describe('target', () => {
+    let el: VoidProgress;
+    const marker = () => el.querySelector('.void-progress-target') as HTMLElement | null;
+
+    beforeEach(async () => {
+      el = document.createElement('void-progress') as VoidProgress;
+      document.body.appendChild(el);
+      await el.updateComplete;
+    });
+
+    it('defaults to undefined and renders no marker', () => {
+      expect(el.target).toBeUndefined();
+      expect(marker()).toBeNull();
+      expect(el.hasAttribute('target')).toBe(false);
+    });
+
+    it.each([
+      ['undefined', undefined],
+      ['null', null],
+      ['NaN', Number.NaN],
+      ['Infinity', Number.POSITIVE_INFINITY],
+    ])('renders no marker and no attribute for %s', async (_name, value) => {
+      el.target = 40;
+      await el.updateComplete;
+      el.target = value as unknown as number;
+      await el.updateComplete;
+      expect(marker()).toBeNull();
+      expect(el.hasAttribute('target')).toBe(false);
+    });
+
+    it.each([[''], ['  ']])('reads target="%s" as no target', async (attr) => {
+      el.setAttribute('target', attr);
+      await el.updateComplete;
+      expect(el.target).toBeUndefined();
+      expect(marker()).toBeNull();
+    });
+
+    it('removes the marker when the attribute is removed', async () => {
+      el.setAttribute('target', '40');
+      await el.updateComplete;
+      expect(marker()).not.toBeNull();
+      el.removeAttribute('target');
+      await el.updateComplete;
+      expect(el.target).toBeUndefined();
+      expect(marker()).toBeNull();
+    });
+
+    it('renders no marker while indeterminate', async () => {
+      el.target = 40;
+      el.indeterminate = true;
+      await el.updateComplete;
+      expect(marker()).toBeNull();
+      el.indeterminate = false;
+      await el.updateComplete;
+      expect(marker()).not.toBeNull();
+    });
+
+    it('renders no marker when max is not positive', async () => {
+      el.target = 40;
+      el.max = 0;
+      await el.updateComplete;
+      expect(marker()).toBeNull();
+      expect(el.querySelector('.void-progress-fill')).not.toBeNull();
+    });
+
+    it.each([
+      ['0', '0%'],
+      ['100', '100%'],
+      ['45', '45%'],
+      ['-20', '0%'],
+      ['250', '100%'],
+    ])('places target="%s" at %s', async (attr, percent) => {
+      el.setAttribute('target', attr);
+      await el.updateComplete;
+      expect(marker()!.style.getPropertyValue('--_void-progress-target')).toBe(percent);
+    });
+
+    it('scales to a custom max', async () => {
+      el.setAttribute('max', '200');
+      el.setAttribute('target', '50');
+      await el.updateComplete;
+      expect(marker()!.style.getPropertyValue('--_void-progress-target')).toBe('25%');
+    });
+
+    it('is aria-hidden, a sibling of the track and leaves the ARIA values alone', async () => {
+      el.value = 62;
+      el.target = 45;
+      await el.updateComplete;
+      const m = marker()!;
+      expect(m.getAttribute('aria-hidden')).toBe('true');
+      expect(m.parentElement).toBe(el);
+      expect(m.previousElementSibling?.classList.contains('void-progress-track')).toBe(true);
+      expect(el.getAttribute('aria-valuenow')).toBe('62');
+      expect(el.getAttribute('aria-valuemax')).toBe('100');
+    });
+
+    it('reflects finite numbers, including 0', async () => {
+      el.target = 0;
+      await el.updateComplete;
+      expect(el.getAttribute('target')).toBe('0');
+      el.target = 37.5;
+      await el.updateComplete;
+      expect(el.getAttribute('target')).toBe('37.5');
+    });
+  });
 });

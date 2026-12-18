@@ -68,3 +68,24 @@ export const Indeterminate: Story = {
     </div>
   `,
 };
+
+/** A target or pace mark on the same `0..max` scale as `value`: under, at and over the target, the tones, the sizes, the ends of the scale, and no target. Say what the mark means in `aria-valuetext`. */
+export const WithTarget: Story = {
+  render: () => html`
+    <div style="display: flex; flex-direction: column; gap: 1rem; width: 320px;">
+      <void-progress aria-label="Under target" aria-valuetext="30% done, target 60%" value="30" target="60"></void-progress>
+      <void-progress aria-label="At target" aria-valuetext="60% done, target 60%" value="60" target="60"></void-progress>
+      <void-progress aria-label="Over target" aria-valuetext="85% done, target 60%" value="85" target="60"></void-progress>
+      <void-progress aria-label="Budget used" aria-valuetext="40% used, 50% elapsed" value="40" target="50" color="success"></void-progress>
+      <void-progress aria-label="Quota used" aria-valuetext="55% used, 70% elapsed" value="55" target="70" color="info"></void-progress>
+      <void-progress aria-label="Storage used" aria-valuetext="62% used, 45% elapsed" value="62" target="45" color="warning"></void-progress>
+      <void-progress aria-label="Error budget used" aria-valuetext="92% used, 60% elapsed" value="92" target="60" color="error"></void-progress>
+      <void-progress aria-label="Small" value="40" target="70" size="sm"></void-progress>
+      <void-progress aria-label="Medium" value="40" target="70" size="md"></void-progress>
+      <void-progress aria-label="Large" value="40" target="70" size="lg"></void-progress>
+      <void-progress aria-label="Target at zero" value="20" target="0"></void-progress>
+      <void-progress aria-label="Target at max" value="50" target="100"></void-progress>
+      <void-progress aria-label="No target" value="50"></void-progress>
+    </div>
+  `,
+};

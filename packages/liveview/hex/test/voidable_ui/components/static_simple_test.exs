@@ -432,6 +432,20 @@ defmodule VoidableUI.Components.StaticSimpleTest do
       refute html =~ "color="
       refute html =~ "size="
       refute html =~ "indeterminate"
+      refute html =~ "target="
+    end
+
+    test "renders target, including zero" do
+      assigns = %{}
+
+      html =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.progress value={62} target={45} />
+        <VoidableUI.Components.progress value={10} target={0} />
+        """)
+
+      assert html =~ ~s(target="45")
+      assert html =~ ~s(target="0")
     end
 
     test "renders indeterminate boolean attribute when true" do
