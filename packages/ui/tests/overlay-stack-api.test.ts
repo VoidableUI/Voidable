@@ -177,6 +177,26 @@ describe('CloseWatcher on non-modal overlays', () => {
     expect(FakeWatcher.live.length).toBe(1);
   });
 
+  it('a refused Back without user activation fires void-close once and a once-only veto holds', async () => {
+    document.body.innerHTML = popover('p');
+    const p = document.getElementById('p') as VoidPopover;
+    let closes = 0;
+    p.addEventListener('void-close', () => closes++);
+    p.addEventListener('void-close', e => e.preventDefault(), { once: true });
+    p.open = true;
+    await flush(p);
+    back(false);
+    await flush(p);
+    expect(closes).toBe(1);
+    expect(p.open).toBe(true);
+    expect(FakeWatcher.live.length).toBe(1);
+    // The veto was for one request: the next Back closes.
+    back(false);
+    await flush(p);
+    expect(closes).toBe(2);
+    expect(p.open).toBe(false);
+  });
+
   it('a programmatic close destroys the watcher; modals and tooltips make none', async () => {
     document.body.innerHTML = `${popover('p')}<void-drawer id="d"><void-drawer-title>D</void-drawer-title></void-drawer><void-tooltip id="t"><void-tooltip-trigger><button>i</button></void-tooltip-trigger><void-tooltip-content>tip</void-tooltip-content></void-tooltip>`;
     const p = document.getElementById('p') as VoidPopover;
@@ -273,6 +293,22 @@ describe('attachSwipeDismiss', () => {
     touch(el, 'touchmove', [[70, 50]], 116);
     touch(el, 'touchmove', [[90, 50]], 132);
     touch(el, 'touchend', [[90, 50]], 600);
+    expect(dismissed).toBe(1);
+  });
+
+  it('a fast flick of a single move dismisses; a single move after a pause does not', () => {
+    const el = sheet();
+    let dismissed = 0;
+    attachSwipeDismiss(el, { side: 'right', onDismiss: () => dismissed++ });
+    // One frame at 60 Hz between touch-down and the only move.
+    touch(el, 'touchstart', [[50, 50]], 0);
+    touch(el, 'touchmove', [[80, 50]], 16);
+    touch(el, 'touchend', [[80, 50]], 20);
+    expect(dismissed).toBe(1);
+    // The finger rested longer than the velocity window before its one move: no flick.
+    touch(el, 'touchstart', [[50, 50]], 1000);
+    touch(el, 'touchmove', [[80, 50]], 1200);
+    touch(el, 'touchend', [[80, 50]], 1204);
     expect(dismissed).toBe(1);
   });
 

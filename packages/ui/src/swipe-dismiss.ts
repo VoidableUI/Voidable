@@ -43,6 +43,9 @@ const DEADZONE = 10;
 const MIN_FLICK = 24;
 /** Samples older than this (ms) are left out of the release velocity. */
 const VELOCITY_WINDOW = 100;
+
+/** The event's time (a time of 0 is a time; only a missing one falls back to the clock). */
+const stamp = (e: Event): number => (Number.isFinite(e.timeStamp) ? e.timeStamp : performance.now());
 /** Where a touch never starts a swipe: controls that are dragged themselves. */
 const NO_SWIPE = 'input[type="range"], void-slider, [data-void-no-swipe]';
 const SCROLLS = /^(auto|scroll|overlay)$/;
@@ -98,6 +101,7 @@ export function attachSwipeDismiss(element: HTMLElement, options: SwipeDismissOp
   let path: EventTarget[] = [];
   let startX = 0;
   let startY = 0;
+  let startTime = 0;
   let axis: Axis = { axis: 'x', sign: 1 };
   let extent = 0;
   let offset = 0;
@@ -168,6 +172,7 @@ export function attachSwipeDismiss(element: HTMLElement, options: SwipeDismissOp
     }
     startX = t.clientX;
     startY = t.clientY;
+    startTime = stamp(e);
     state = 'pending';
   };
 
@@ -195,6 +200,9 @@ export function attachSwipeDismiss(element: HTMLElement, options: SwipeDismissOp
       const rect = element.getBoundingClientRect();
       extent = axis.axis === 'x' ? rect.width : rect.height;
       state = 'dragging';
+      // The touch-down is the first sample: a fast flick can be one move between start and end, and a sample older
+      // than the velocity window is dropped at the end anyway.
+      samples = [{ t: startTime, d: 0 }];
       if (moveElement && !reducedMotion()) {
         const style = element.style;
         saved = {
@@ -209,7 +217,7 @@ export function attachSwipeDismiss(element: HTMLElement, options: SwipeDismissOp
     }
     if (e.cancelable) e.preventDefault();
     offset = Math.max(0, along(t));
-    const now = e.timeStamp || performance.now();
+    const now = stamp(e);
     samples.push({ t: now, d: offset });
     while (samples.length > 2 && now - samples[0].t > VELOCITY_WINDOW) samples.shift();
     const signed = offset * axis.sign;
@@ -224,7 +232,7 @@ export function attachSwipeDismiss(element: HTMLElement, options: SwipeDismissOp
       return;
     }
     // A finger that stopped before lifting is not a flick: only the last moments count.
-    const now = e.timeStamp || performance.now();
+    const now = stamp(e);
     const recent = samples.filter(s => now - s.t <= VELOCITY_WINDOW);
     const first = recent[0];
     const last = recent[recent.length - 1];

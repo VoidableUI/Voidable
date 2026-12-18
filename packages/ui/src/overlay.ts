@@ -1102,10 +1102,16 @@ export class OverlayController implements ReactiveController {
     let handled = false;
     const isTop = (): boolean => this._registry.top(notTransient) === this;
     watcher.addEventListener('cancel', e => {
-      if (!isTop() || !this.requestClose('escape')) {
+      if (!isTop()) {
         e.preventDefault();
-        // Kept alive (when the event could be cancelled): a later request is a new one.
         handled = false;
+        return;
+      }
+      if (!this.requestClose('escape')) {
+        e.preventDefault();
+        // Kept alive (the event could be cancelled): a later request is a new one. Not cancellable (no user
+        // activation): the `close` that follows must not make the refused request a second time.
+        handled = !e.defaultPrevented;
         return;
       }
       handled = true;
