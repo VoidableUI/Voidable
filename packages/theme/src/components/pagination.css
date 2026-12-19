@@ -1,5 +1,5 @@
 /* @tokens void-pagination
-   --void-pagination-size       Height and least width of a page button. Applies at every size step; for a proportional change set the --void-control-* steps instead.
+   --void-pagination-size       Height and least width of a page button (a button grows past it to fit a long number). Applies at every size step; for a proportional change set the --void-control-* steps instead.
    --void-pagination-font-size  Size of the page numbers. Applies at every size step; for a proportional change set the --void-control-* steps instead. */
 
 void-pagination {
@@ -11,10 +11,10 @@ void-pagination {
   --_void-tone-hover: color-mix(in srgb, var(--_void-tone) 8%, transparent);
 }
 
-/* The row never forces its container wider than it is: the buttons give up
-   width first (down to the smallest step, which is still a 24px target), and
-   only then does the row wrap. Nine large buttons used to be 428px of fixed
-   width, wider than a phone. */
+/* The row never forces its container wider than it is: it wraps. A page
+   button is square (the control height) for one or two digits and grows with
+   its number beyond that (page 49383 is wider than page 7), so a long number
+   never spills over the ellipsis or the next button. */
 void-pagination {
   display: block;
   min-width: 0;
@@ -37,10 +37,15 @@ void-pagination > :is(nav, [role="group"]),
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 1 var(--_void-pagination-size);
-  min-width: min(var(--_void-pagination-size), var(--void-control-height-sm));
-  height: var(--_void-pagination-size);
-  padding: 0 var(--void-space-1);
+  flex: 0 0 auto;
+  min-inline-size: var(--_void-pagination-size);
+  block-size: var(--_void-pagination-size);
+  padding-block: 0;
+  /* The small control padding, but never more than two digits leave free
+     (1ch is a digit), so pages 1 to 99 stay square in every theme and size;
+     a longer number widens the button by its extra digits. */
+  padding-inline: max(0px, min(var(--void-control-padding-sm), calc((var(--_void-pagination-size) - 2ch - 2 * var(--void-control-border-width)) / 2)));
+  white-space: nowrap;
   font-family: var(--void-font-sans);
   font-size: var(--_void-pagination-font-size);
   font-variant-numeric: tabular-nums;
@@ -114,8 +119,8 @@ void-pagination > :is(nav, [role="group"]),
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 1 var(--_void-pagination-size);
-  min-width: min(var(--_void-pagination-size), var(--void-control-height-sm));
+  flex: 0 0 auto;
+  min-inline-size: var(--_void-pagination-size);
   color: var(--void-color-text-muted);
   font-size: var(--_void-pagination-font-size);
   user-select: none;
