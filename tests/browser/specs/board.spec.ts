@@ -27,7 +27,7 @@ const column = (name: string, cards: number, start = 0, badge = false) => `
 
 const BOARD = (attrs = '') => `
   <void-page>
-    <void-board aria-label="Release board" ${attrs}>
+    <void-board role="group" aria-label="Release board" ${attrs}>
       ${column('Todo', 6, 0)}
       ${column('Doing', 2, 10, true)}
       ${column('Empty', 0)}
@@ -40,6 +40,8 @@ const BOARD = (attrs = '') => `
   </void-page>`;
 
 async function mount(page: Page, html: string, skin = 'none'): Promise<void> {
+  // The blank page loads the theme only; without its stylesheet the attribute does nothing.
+  if (skin !== 'none') await page.addStyleTag({ url: `/build/${skin}.css` });
   await page.evaluate(([markup, s]) => {
     if (s !== 'none') document.documentElement.setAttribute('data-void-skin', s);
     document.querySelector('main')!.innerHTML = markup;
@@ -47,11 +49,13 @@ async function mount(page: Page, html: string, skin = 'none'): Promise<void> {
   await settle(page);
 }
 
+/** Each lane as it is drawn: its head across, its own box down (the box is wider, with room for the cards' shadows). */
 const lanes = (page: Page) =>
   page.locator('void-board-column').evaluateAll((els) =>
     els.map((el) => {
       const r = el.getBoundingClientRect();
-      return { x: r.x, y: r.y, w: r.width, h: r.height };
+      const head = el.querySelector('void-board-column-head')!.getBoundingClientRect();
+      return { x: head.x, y: r.y, w: head.width, h: r.height };
     }),
   );
 
@@ -63,6 +67,14 @@ for (const skin of ['none', 'loft', 'slab']) {
 
     const rects = await lanes(page);
     expect(rects).toHaveLength(5);
+    // At rest the board is not scrolled, and its first lane starts where the page's content does.
+    const rest = await page.locator('void-board').evaluate((el) => {
+      const ring = parseFloat(getComputedStyle(el).paddingInlineStart);
+      return { scrollLeft: el.scrollLeft, ring, edge: el.getBoundingClientRect().x + ring };
+    });
+    expect(rest.scrollLeft).toBe(0);
+    expect(rest.ring).toBeGreaterThan(0);
+    expect(Math.abs(rects[0].x - rest.edge)).toBeLessThan(0.5);
     // One row: every lane starts at the same top, each to the right of the last.
     for (let i = 1; i < rects.length; i++) {
       expect(Math.abs(rects[i].y - rects[0].y)).toBeLessThan(1);
@@ -73,6 +85,15 @@ for (const skin of ['none', 'loft', 'slab']) {
       expect(Math.abs(r.w - 18 * 16)).toBeLessThan(1);
       expect(Math.abs(r.h - rects[0].h)).toBeLessThan(1);
     }
+
+    // Neither the lane nor the board cuts off a card's shadow or focus ring: there is room beside and below.
+    const room = await page.locator('void-board-column[data-lane="Todo"]').evaluate((el) => {
+      const lane = el.getBoundingClientRect();
+      const box = el.parentElement!.getBoundingClientRect();
+      const card = el.querySelector('void-card:last-of-type')!.getBoundingClientRect();
+      return Math.min(card.left - lane.left, lane.right - card.right, lane.bottom - card.bottom, card.left - box.left, box.bottom - card.bottom);
+    });
+    expect(room).toBeGreaterThanOrEqual(4);
 
     const board = page.locator('void-board');
     const m = await board.evaluate((el) => ({
@@ -135,10 +156,28 @@ test('a bounded void-board scrolls each column under a head that stays in view',
   expect(bg).not.toBe('rgba(0, 0, 0, 0)');
 });
 
+test('cards do not show above or beside the head of a padded, filled column while it scrolls', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await load(page, '/blank');
+  await mount(page, BOARD('style="--void-board-height: 20rem; --void-board-column-surface: var(--void-color-bg-secondary); --void-board-column-padding: 16px"'));
+  const todo = page.locator('void-board-column[data-lane="Todo"]');
+  const strip = async () => {
+    const lane = (await todo.boundingBox())!;
+    const head = (await todo.locator('void-board-column-head').boundingBox())!;
+    // From the lane's top edge to just above the rule under the head, the full width of the lane.
+    return page.screenshot({ clip: { x: lane.x, y: lane.y, width: lane.width, height: head.y + head.height - lane.y - 2 } });
+  };
+  const atRest = await strip();
+  await todo.evaluate((el) => el.scrollBy({ top: 60, behavior: 'instant' }));
+  await expect.poll(() => todo.evaluate((el) => el.scrollTop)).toBe(60);
+  await settle(page);
+  expect((await strip()).equals(atRest), 'the head looks the same with cards scrolled under it').toBe(true);
+});
+
 test('an empty void-board-column shows a dashed area; a column with void-empty does not', async ({ page }) => {
   await load(page, '/blank');
   await mount(page, `
-    <void-board aria-label="Board">
+    <void-board role="group" aria-label="Board">
       ${column('Empty', 0)}
       <void-board-column data-lane="Explained">
         <void-board-column-head><h2>Explained</h2></void-board-column-head>

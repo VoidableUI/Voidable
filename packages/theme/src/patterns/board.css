@@ -9,14 +9,14 @@
    --void-board-column-border        Edge colour of a column.
    --void-board-column-border-width  Edge thickness of a column; 0 by default. Set it (the colour may be transparent) whenever the column has a fill: forced colours removes the fill, and the edge is what remains.
    --void-board-column-radius        Corner radius of a column.
-   --void-board-column-padding       Padding inside a column. 0 by default; give it one together with a fill. */
+   --void-board-column-padding       Padding inside a column, one length with a unit. 0 by default; give it one together with a fill. */
 
 /* @tokens void-board-column-head
    --void-board-column-head-rule     The line under a column's head.
    --void-board-column-head-padding  Space between the head's text and that line. */
 
 /* ── void-board: columns side by side that scroll sideways ──
-     <void-board aria-label="Release board">
+     <void-board role="group" aria-label="Release board">
        <void-board-column>
          <void-board-column-head>
            <h2>In review</h2>
@@ -49,11 +49,13 @@ void-board {
   overflow-y: hidden;
   overscroll-behavior-inline: contain;
   scroll-snap-type: inline proximity;
-  scroll-padding-inline: 0;
-  /* Room for a column's focus ring and a card's shadow, which the
-     scroll box would otherwise clip. */
-  padding: var(--void-focus-ring-width);
-  margin: calc(var(--void-focus-ring-width) * -1);
+  /* Room for a card's shadow and focus ring, which the scroll box would
+     otherwise clip. Snapping keeps it: without the scroll padding the board
+     would rest scrolled by that much, its lanes off the page's edge. */
+  --_void-board-room: var(--void-space-2);
+  padding: var(--_void-board-room);
+  margin: calc(var(--_void-board-room) * -1);
+  scroll-padding-inline: var(--_void-board-room);
 }
 
 void-board:focus-visible {
@@ -64,15 +66,24 @@ void-board:focus-visible {
 void-board-column {
   --_void-board-column-gap: var(--void-board-column-gap, var(--void-gap-inside));
   --_void-board-column-surface: var(--void-board-column-surface, transparent);
+  --_void-board-column-padding: var(--void-board-column-padding, 0px);
+  /* A column scrolls, so it clips too: whatever of the room its own padding
+     does not give is added, and taken back by the margin. */
+  --_void-board-column-room: max(0px, var(--_void-board-room, 0px) - var(--_void-board-column-padding));
 
   display: flex;
   flex-direction: column;
-  flex: 0 0 var(--_void-board-column-width);
+  flex: 0 0 calc(var(--_void-board-column-width) + var(--_void-board-column-room) * 2);
   gap: var(--_void-board-column-gap);
   box-sizing: border-box;
   min-width: 0;
   min-block-size: 0;
-  padding: var(--void-board-column-padding, 0);
+  padding: var(--_void-board-column-padding);
+  padding-inline: calc(var(--_void-board-column-padding) + var(--_void-board-column-room));
+  padding-block-end: calc(var(--_void-board-column-padding) + var(--_void-board-column-room));
+  margin-inline: calc(var(--_void-board-column-room) * -1);
+  margin-block-end: calc(var(--_void-board-column-room) * -1);
+  scroll-margin-inline: calc(var(--_void-board-column-room) * -1);
   border: var(--void-board-column-border-width, 0) solid var(--void-board-column-border, transparent);
   border-radius: var(--void-board-column-radius, 0);
   background: var(--_void-board-column-surface);
@@ -115,6 +126,16 @@ void-board-column-head {
   padding-block-end: var(--void-board-column-head-padding, var(--void-space-2));
   border-block-end: var(--void-board-column-head-rule, var(--void-rule-head));
   background: linear-gradient(var(--_void-board-column-surface), var(--_void-board-column-surface)), var(--void-color-bg);
+}
+
+/* The head's fill over the column's padding and room above and beside it,
+   where the cards passing under it would show. */
+void-board-column-head::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--_void-board-column-padding) * -1) calc((var(--_void-board-column-padding) + var(--_void-board-column-room)) * -1) 0;
+  z-index: -1;
+  background: inherit;
 }
 
 void-board-column-head > :is(h2, h3, h4) {

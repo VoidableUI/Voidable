@@ -11,7 +11,7 @@ import Example from '../../../components/Example.astro';
 It is CSS only: the theme styles the three tags and nothing registers them. Moving a card between lanes (drag and drop, a menu, a server round trip) is your application's job; the board only lays the lanes out.
 
 export const board = `
-<void-board aria-label="Release board">
+<void-board role="group" aria-label="Release board">
   <void-board-column>
     <void-board-column-head>
       <h2>To do</h2>
@@ -70,7 +70,7 @@ export const board = `
 </void-board>`;
 
 export const boardErb = `
-<void-board aria-label="Release board">
+<void-board role="group" aria-label="Release board">
   <% @lanes.each do |lane| %>
     <void-board-column>
       <void-board-column-head>
@@ -90,7 +90,7 @@ export const boardErb = `
 </void-board>`;
 
 export const boardJsx = `
-<void-board aria-label="Release board">
+<void-board role="group" aria-label="Release board">
   {lanes.map((lane) => (
     <void-board-column key={lane.id}>
       <void-board-column-head>
@@ -118,7 +118,7 @@ export const boardJsx = `
 - **Gaps** come from the rhythm tokens: `--void-gap-stack` between columns and `--void-gap-inside` between cards, so `--void-rhythm` and `--void-density` move them.
 
 ```html
-<void-board aria-label="Release board" style="--void-board-height: 36rem; --void-board-column-width: 20rem">
+<void-board role="group" aria-label="Release board" style="--void-board-height: 36rem; --void-board-column-width: 20rem">
   …
 </void-board>
 ```
@@ -142,7 +142,7 @@ A column with nothing but its head shows a dashed area under it, the full height
 
 ## Accessibility
 
-- **Name the board** with `aria-label` (or `aria-labelledby` pointing at a visible heading). Each lane is found by its heading, so a screen-reader user can move lane by lane with the heading keys.
+- **Name the board** with `role="group"` and `aria-label` (or `aria-labelledby` pointing at a visible heading); without the role, browsers and screen readers may ignore the name. Each lane is found by its heading, so a screen-reader user can move lane by lane with the heading keys.
 - **Keyboard scrolling.** When the cards are links or buttons (a card [as a link](/patterns/card-grid/)), Tab moves through them and the browser scrolls each one into view. When no card holds a control, add `tabindex="0"` to the board so a keyboard user can focus it and scroll with the arrow keys; the board then draws the focus ring. Do not add `tabindex` when the cards are focusable.
 - **Moving cards.** Drag and drop alone excludes keyboard users. Give each card a way to move it without a pointer, such as a `<void-dropdown-menu>` with "Move to In review" items, and announce the move.
 - **Forced colours** removes a column's fill; a skin that boxes the columns sets `--void-board-column-border-width`, and that edge stays, in the system colour.

@@ -134,7 +134,7 @@
     },
     {
       "tag": "void-board",
-      "description": "Kanban board: void-board-column children side by side, one per lane, scrolling sideways when they do not fit (never wrapping like void-card-grid). Columns are 18rem wide (--void-board-column-width), at most 85% of the board, and as tall as the tallest; with --void-board-height set each column scrolls its own cards under a head that stays in view. Give it an aria-label. CSS only.",
+      "description": "Kanban board: void-board-column children side by side, one per lane, scrolling sideways when they do not fit (never wrapping like void-card-grid). Columns are 18rem wide (--void-board-column-width), at most 85% of the board, and as tall as the tallest; with --void-board-height set each column scrolls its own cards under a head that stays in view. Give it role=\"group\" and an aria-label. CSS only.",
       "hints": {
         "columns": "a board has one column per void-board-column child; set their width with --void-board-column-width",
         "orientation": "a board always scrolls sideways; for cards that wrap into rows use void-card-grid"

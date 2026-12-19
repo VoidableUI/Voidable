@@ -330,13 +330,13 @@ const boardLanes = html`
 
 export const Board: Story = {
   render: () => html`<void-page width="full">
-      <void-board aria-label="Release board">${boardLanes}</void-board>
+      <void-board role="group" aria-label="Release board">${boardLanes}</void-board>
     </void-page>`,
 };
 
 export const BoardFixedHeight: Story = {
   render: () => html`<void-page width="full">
-      <void-board aria-label="Release board" style="--void-board-height: 16rem">${boardLanes}</void-board>
+      <void-board role="group" aria-label="Release board" style="--void-board-height: 16rem">${boardLanes}</void-board>
     </void-page>`,
 };
 
