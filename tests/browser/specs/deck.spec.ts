@@ -157,28 +157,34 @@ test('many changes in a row settle on the last one', async ({ page }) => {
   await expectOnly(page, 'c');
 });
 
+// Page above and below the deck: the items differ in height, so with the deck at the end of the document the browser
+// would clamp scrollY when the shorter one comes in, which says nothing about preventScroll.
+const SPACER = '<div style="block-size: 150vh"></div>';
+
 test('focuses [autofocus] in the item that comes in, without scrolling', async ({ page }) => {
-  await page.evaluate((markup) => {
-    document.querySelector('main')!.innerHTML = `<div style="block-size: 150vh"></div>${markup}`;
-  }, DECK);
+  await page.evaluate(([markup, spacer]) => {
+    document.querySelector('main')!.innerHTML = `${spacer}${markup}${spacer}`;
+  }, [DECK, SPACER] as const);
   await settle(page);
   const before = await page.evaluate(() => window.scrollY);
   await go(page, 'b');
   await expect(page.locator('#b-input')).toBeFocused();
   expect(await page.evaluate(() => window.scrollY)).toBe(before);
+  await settled(page);
+  expect(await page.evaluate(() => window.scrollY)).toBe(before);
 });
 
 test('focus inside the item that leaves moves to the item that comes in when it has no [autofocus]', async ({ page }) => {
-  await page.evaluate(() => {
-    document.querySelector('main')!.innerHTML = `<div style="block-size: 150vh"></div>
+  await page.evaluate((spacer) => {
+    document.querySelector('main')!.innerHTML = `${spacer}
 <void-deck id="deck" value="a" style="max-inline-size: 24rem;">
   <void-deck-item name="a"><h2>A</h2><button id="to-c" type="button">Skip ahead</button></void-deck-item>
   <void-deck-item name="c"><h2>C</h2><p>Third</p></void-deck-item>
-</void-deck>`;
+</void-deck>${spacer}`;
     document.getElementById('to-c')!.addEventListener('click', () => {
       (document.getElementById('deck') as HTMLElement & { value: string }).value = 'c';
     });
-  });
+  }, SPACER);
   await settle(page);
   await page.locator('#to-c').scrollIntoViewIfNeeded();
   const before = await page.evaluate(() => window.scrollY);
@@ -191,6 +197,7 @@ test('focus inside the item that leaves moves to the item that comes in when it 
   // A pointer press moved the deck on: the item takes focus without drawing a ring.
   expect(await item.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('none');
   await settled(page);
+  expect(await page.evaluate(() => window.scrollY)).toBe(before);
   await expectOnly(page, 'c');
 });
 
