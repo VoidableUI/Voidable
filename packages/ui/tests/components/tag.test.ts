@@ -87,5 +87,16 @@ describe('VoidTag', () => {
       btn.click();
       expect(document.body.contains(el)).toBe(false);
     });
+
+    it('fires a cancelable void-remove; preventDefault() keeps the tag connected', async () => {
+      await el.updateComplete;
+      let event: Event | undefined;
+      el.addEventListener('void-remove', (e) => { event = e; e.preventDefault(); }, { once: true });
+      (el.querySelector('.void-tag-close') as HTMLButtonElement).click();
+      expect(event?.cancelable).toBe(true);
+      expect(event?.bubbles).toBe(true);
+      expect(el.isConnected).toBe(true);
+      expect(el.querySelector('.void-tag-close')).not.toBeNull();
+    });
   });
 });

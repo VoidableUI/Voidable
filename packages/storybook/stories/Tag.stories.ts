@@ -11,7 +11,7 @@ const meta: Meta = {
   parameters: {
     docs: {
       description: {
-        component: 'Compact label for categories, status chips, and applied filter indicators. Use the removable variant in filter bars and multiselect chips where users need to dismiss individual tags.',
+        component: 'Compact label for categories, status chips, and applied filter indicators. Use the removable variant in filter bars and multiselect chips where users need to dismiss individual tags. The remove button fires a bubbling, cancelable `void-remove`: call `preventDefault()` to keep the tag and remove it from your own list state.',
       },
     },
   },
