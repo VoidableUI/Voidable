@@ -5,7 +5,8 @@
  * Touch only: a mouse drag keeps selecting text. A drag that starts toward the dismiss edge and stays mostly along
  * its axis takes the gesture; anything else (a vertical scroll in a side drawer, a pinch, a drag inside a slider or a
  * scroller that can still move that way) is left to the browser. On release the surface is dismissed when it travelled
- * far enough (`threshold`) or was flicked fast enough (`velocity`); otherwise it snaps back.
+ * far enough (`threshold`) or was flicked fast enough (`velocity`); otherwise it snaps back. A finger that was coming
+ * back when it lifted did not flick, however fast it went out.
  *
  * No module state: every attached element keeps its gesture in its own closure.
  */
@@ -33,7 +34,10 @@ export interface SwipeDismissOptions {
   onProgress?: (progress: number | null, offsetPx: number) => void;
   /** Fraction of the element's extent along the axis a drag must cover to dismiss (default `0.35`). */
   threshold?: number;
-  /** Flick speed toward the dismiss edge, in px/ms, that dismisses whatever the distance (default `0.45`). */
+  /**
+   * Flick speed toward the dismiss edge, in px/ms, that dismisses whatever the distance (default `0.45`). The finger
+   * must still be heading for the edge when it lifts.
+   */
   velocity?: number;
 }
 
@@ -43,9 +47,25 @@ const DEADZONE = 10;
 const MIN_FLICK = 24;
 /** Samples older than this (ms) are left out of the release velocity. */
 const VELOCITY_WINDOW = 100;
+/** Movement in px too small to give a direction: a fingertip rolls back a pixel or two as it lifts from a flick. */
+const JITTER = 3;
 
 /** The event's time (a time of 0 is a time; only a missing one falls back to the clock). */
 const stamp = (e: Event): number => (Number.isFinite(e.timeStamp) ? e.timeStamp : performance.now());
+
+/**
+ * Whether the finger was last heading for the dismiss edge: the latest earlier sample that differs from the last one
+ * by more than jitter decides, so a slow return in small steps counts as a return.
+ */
+function headingOut(samples: ReadonlyArray<{ d: number }>): boolean {
+  const last = samples[samples.length - 1];
+  for (let i = samples.length - 2; i >= 0; i--) {
+    const moved = last.d - samples[i].d;
+    if (Math.abs(moved) > JITTER) return moved > 0;
+  }
+  return false;
+}
+
 /** Where a touch never starts a swipe: controls that are dragged themselves. */
 const NO_SWIPE = 'input[type="range"], void-slider, [data-void-no-swipe]';
 const SCROLLS = /^(auto|scroll|overlay)$/;
@@ -238,7 +258,7 @@ export function attachSwipeDismiss(element: HTMLElement, options: SwipeDismissOp
     const last = recent[recent.length - 1];
     const dt = recent.length > 1 ? last.t - first.t : 0;
     const speed = dt > 0 ? (last.d - first.d) / dt : 0;
-    const dismiss = offset >= extent * threshold || (speed >= velocity && offset >= MIN_FLICK);
+    const dismiss = offset >= extent * threshold || (speed >= velocity && offset >= MIN_FLICK && headingOut(recent));
     reset();
     if (dismiss) options.onDismiss();
   };
