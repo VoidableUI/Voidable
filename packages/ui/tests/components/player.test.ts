@@ -232,7 +232,11 @@ const tick = () => new Promise((r) => setTimeout(r));
 
 describe('VoidPlayer media-session', () => {
   let stub: ReturnType<typeof stubSession>;
-  afterEach(() => stub.restore());
+  afterEach(() => {
+    // Players leave the session while their stub is still the page's.
+    document.body.innerHTML = '';
+    stub.restore();
+  });
 
   async function players(html: string): Promise<HTMLMediaElement[]> {
     stub = stubSession();
@@ -262,6 +266,17 @@ describe('VoidPlayer media-session', () => {
     expect(stub.ms.playbackState).toBe('playing');
     expect(stub.ms.metadata?.title).toBe('Song');
     expect(typeof stub.ms.handlers.pause).toBe('function');
+  });
+
+  it('a new label updates the metadata while it plays', async () => {
+    const [a] = await players('<void-player media-session label="Song"><audio controls src="/a.ogg"></audio></void-player>');
+    await a.play();
+    await tick();
+    expect(stub.ms.metadata?.title).toBe('Song');
+    const el = document.querySelector('void-player') as VoidPlayer;
+    el.label = 'Next song';
+    await el.updateComplete;
+    expect(stub.ms.metadata?.title).toBe('Next song');
   });
 
   it('external pause makes it resumable, a second pause keeps that, external play resumes it', async () => {

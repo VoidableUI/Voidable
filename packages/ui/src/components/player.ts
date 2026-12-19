@@ -221,6 +221,8 @@ export class VoidPlayer extends LightboxElement {
     super.updated(changed);
     if (changed.has('fullscreen')) this._syncFullscreen();
     if (changed.has('mediaSession')) this._syncSession();
+    // A new label is the title the system's media controls show.
+    else if (changed.has('label') && this._participant) mediaSessionCoordinator().sync();
   }
 
   private _findMedia(): HTMLMediaElement | null {
