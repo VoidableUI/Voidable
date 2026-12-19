@@ -628,7 +628,9 @@ actions all call:
 ```
 
 The index template renders `<void-pagination>` at the bottom of the
-table when `@pagy.pages > 1`. `voidable-layout.js` listens for
+table when `@pagy.pages > 1`, with `total-items="<%= @pagy.count %>"`
+and `page-size="<%= @pagy.limit %>"`, so it shows the range of the
+current page ("26–50 of 340") and derives the number of pages. `voidable-layout.js` listens for
 `void-change` events on `<void-pagination>` and translates clicks to
 `?page=N` URL changes via `Turbo.visit`.
 

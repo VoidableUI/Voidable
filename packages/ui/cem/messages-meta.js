@@ -115,6 +115,7 @@ export const messageMeta = {
   'pagination.label': { tags: ['void-pagination'], purpose: 'Name of the pagination landmark.', override: null },
   'pagination.previous': { tags: ['void-pagination'], purpose: 'Name of the previous-page button.', override: null },
   'pagination.next': { tags: ['void-pagination'], purpose: 'Name of the next-page button.', override: null },
+  'pagination.range': { tags: ['void-pagination'], purpose: 'Caption with the range of the current page ("26–50 of 340"), with `total-items` and `page-size`.', override: null },
   'pinInput.label': { tags: ['void-pin-input'], purpose: 'Name of the group of cells.', override: name },
   'pinInput.digit': { tags: ['void-pin-input'], purpose: 'Name of one cell: its place among the others (`index`, `count`).', override: null },
   'sidebar.label': { tags: ['void-sidebar'], purpose: 'Name of the sidebar navigation landmark.', override: name },

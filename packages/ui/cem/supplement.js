@@ -102,6 +102,17 @@ export const attributeHints = {
   'void-deck-item': {
     value: 'write name="..." (the deck\'s value names the item shown)',
   },
+  'void-pagination': {
+    'per-page': 'write page-size="..." (with total-items it shows the range "26–50 of 340")',
+    'items-per-page': 'write page-size="..." (with total-items it shows the range "26–50 of 340")',
+    limit: 'write page-size="..." (with total-items it shows the range "26–50 of 340")',
+    count: 'write total-items="..." for the number of items, or total="..." for the number of pages',
+    'total-count': 'write total-items="..." (with page-size it shows the range "26–50 of 340")',
+    items: 'write total-items="..." for the number of items, or total="..." for the number of pages',
+    pages: 'write total="..." (the number of pages)',
+    page: 'write value="..." (the current page, 1-based)',
+    current: 'write value="..." (the current page, 1-based)',
+  },
   'void-input': {
     label: 'wrap the control in <void-field label="...">',
     list: 'for suggestions the user may also type past, use <void-combobox allow-custom> with <void-option>s',

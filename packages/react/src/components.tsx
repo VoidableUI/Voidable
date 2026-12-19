@@ -775,7 +775,12 @@ export const Table = wrapWc<VoidTable, {
 }>>('void-table', 'Table');
 
 export const Pagination = wrapWc<VoidPagination, {
+  /** Number of pages. Defaults to the pages `totalItems` and `pageSize` make, else 1; an explicit value wins. */
   total?: number;
+  /** Items across all pages. With `pageSize`, writes the range caption ("26–50 of 340"). */
+  totalItems?: number;
+  /** Items on one page. With `totalItems`, writes the range caption and gives the number of pages. */
+  pageSize?: number;
   value?: number;
   siblings?: number;
   size?: 'sm' | 'md' | 'lg';

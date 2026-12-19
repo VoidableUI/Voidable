@@ -41,6 +41,23 @@ export const Sizes: Story = {
   `,
 };
 
+export const RangeCaption: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story: 'With `total-items` and `page-size` the pagination writes the range of the current page ("26–50 of 340") before the buttons and derives the number of pages. The numbers follow the element\'s `lang`; the words are the `pagination.range` message.',
+      },
+    },
+  },
+  render: () => html`
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+      <void-pagination total-items="340" page-size="25" value="2"></void-pagination>
+      <void-pagination total-items="340" page-size="25" value="14" size="sm"></void-pagination>
+      <void-pagination total-items="0" page-size="25"></void-pagination>
+    </div>
+  `,
+};
+
 export const FewPages: Story = {
   render: () => html`
     <void-pagination total="5" value="3"></void-pagination>

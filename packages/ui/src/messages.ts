@@ -145,6 +145,12 @@ export interface MessageParameters {
   'pagination.label': undefined;
   'pagination.previous': undefined;
   'pagination.next': undefined;
+  /**
+   * The caption of a pagination with `total-items` and `page-size`: the items on the current page out of all of
+   * them. The numbers come written in the element's locale; `start` equals `end` on a page of one item, and all
+   * three are 0 when there are no items.
+   */
+  'pagination.range': { start: string; end: string; total: string };
   'pinInput.label': undefined;
   /** The name of one cell of a PIN input. */
   'pinInput.digit': { index: number; count: number };
@@ -320,6 +326,7 @@ const english: { [K in MessageKey]: Message<K> } = {
   'pagination.label': 'Pagination',
   'pagination.previous': 'Previous page',
   'pagination.next': 'Next page',
+  'pagination.range': ({ start, end, total }) => (start === end ? `${start} of ${total}` : `${start}–${end} of ${total}`),
   'pinInput.label': 'PIN input',
   'pinInput.digit': ({ index, count }) => `Digit ${index} of ${count}`,
   'sidebar.label': 'Sidebar navigation',

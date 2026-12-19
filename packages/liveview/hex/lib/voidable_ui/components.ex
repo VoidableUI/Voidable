@@ -1228,9 +1228,16 @@ defmodule VoidableUI.Components do
   # Pagination (interactive — void-change)
   # ---------------------------------------------------------------------------
 
-  @doc "Renders a `<void-pagination>` page navigator."
+  @doc """
+  Renders a `<void-pagination>` page navigator.
+
+  With `total_items` and `page_size` it writes the range of the current page as a caption
+  ("26–50 of 340") and derives the number of pages; an explicit `total` wins.
+  """
   attr :id, :string, default: nil
   attr :total, :integer, default: nil
+  attr :total_items, :integer, default: nil, doc: "items across all pages; with `page_size`, writes the range caption"
+  attr :page_size, :integer, default: nil, doc: "items on one page; with `total_items`, writes the range caption"
   attr :value, :integer, default: nil
   attr :siblings, :integer, default: nil
   attr :size, :string, default: nil
@@ -1243,6 +1250,8 @@ defmodule VoidableUI.Components do
     <void-pagination
       id={@id || auto_id("void-pagination", @rest)}
       total={@total}
+      total-items={@total_items}
+      page-size={@page_size}
       value={@value}
       siblings={@siblings}
       size={@size}

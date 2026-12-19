@@ -1,7 +1,7 @@
-import { html, nothing, type TemplateResult } from 'lit';
+import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
-import { msg } from '../messages.js';
+import { localeOf, msg } from '../messages.js';
 import { useProjection } from '../projection.js';
 
 useProjection();
@@ -13,8 +13,29 @@ useProjection();
  * `<nav>`) when the page keeps one navigation region: it is then a named group of the same buttons.
  */
 export class VoidPagination extends VoidElement {
-  /** Number of pages. Defaults to 1. */
-  @property({ type: Number }) total = 1;
+  /**
+   * Number of pages. Defaults to the pages `total-items` and `page-size` make when both are set, else to 1. An
+   * explicit `total` wins over them; `@voidable/ui/dev` reports one that disagrees with them.
+   * @default 1
+   */
+  @property({ type: Number })
+  get total(): number {
+    return this._total ?? this._derivedTotal ?? 1;
+  }
+  set total(v: number | null | undefined) {
+    const old = this.total;
+    this._total = typeof v === 'number' && Number.isFinite(v) ? v : null;
+    this.requestUpdate('total', old);
+  }
+  private _total: number | null = null;
+
+  /**
+   * Number of items across all pages. With `page-size`, the caption shows the range of the current page
+   * ("26–50 of 340") and the number of pages follows from the two unless `total` is set.
+   */
+  @property({ type: Number, attribute: 'total-items' }) totalItems?: number;
+  /** Items on one page. With `total-items`, writes the range caption and gives the number of pages. */
+  @property({ type: Number, attribute: 'page-size' }) pageSize?: number;
   /**
    * Current page, 1-based. Choosing a page fires a cancelable `void-change` and then updates `value`;
    * cancel the event to keep the page unchanged.
@@ -39,6 +60,58 @@ export class VoidPagination extends VoidElement {
    */
   @property({ type: String, reflect: true }) landmark: 'navigation' | 'none' = 'navigation';
 
+  /** Whether `total-items` and `page-size` are usable numbers (no caption otherwise). */
+  private get _hasRange(): boolean {
+    const { totalItems, pageSize } = this;
+    return typeof totalItems === 'number' && Number.isFinite(totalItems) && totalItems >= 0
+      && typeof pageSize === 'number' && Number.isFinite(pageSize) && pageSize > 0;
+  }
+
+  /** The pages `total-items` and `page-size` make (at least one), or null without them. */
+  private get _derivedTotal(): number | null {
+    return this._hasRange ? Math.max(1, Math.ceil(this.totalItems! / this.pageSize!)) : null;
+  }
+
+  private _warnedTotal = false;
+
+  protected override willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
+    const derived = this._derivedTotal;
+    if (this._total !== null && derived !== null && this._total !== derived) {
+      if (!this._warnedTotal) {
+        this._warnedTotal = true;
+        this.reportDev(
+          'attribute-conflict',
+          'total',
+          `total="${this._total}" disagrees with total-items="${this.totalItems}" and page-size="${this.pageSize}", which make ${derived} pages; total wins. Remove total and let the two give it.`,
+        );
+      }
+    } else {
+      this._warnedTotal = false;
+    }
+  }
+
+  /** The caption "26–50 of 340" for the current page, or nothing without `total-items` and `page-size`. */
+  private _range() {
+    if (!this._hasRange) return nothing;
+    const items = Math.floor(this.totalItems!);
+    const size = Math.floor(this.pageSize!) || 1;
+    const end = Math.min(Math.max(1, this.value) * size, items);
+    const start = Math.min((Math.max(1, this.value) - 1) * size + 1, end);
+    let format: (n: number) => string;
+    try {
+      const nf = new Intl.NumberFormat(localeOf(this));
+      format = (n) => nf.format(n);
+    } catch {
+      format = String;
+    }
+    return html`<span class="void-pagination-range">${msg(this, 'pagination.range', {
+      start: format(start),
+      end: format(end),
+      total: format(items),
+    })}</span>`;
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
     this.requestUpdate(); // the new parent decides whether this is a landmark
@@ -48,9 +121,14 @@ export class VoidPagination extends VoidElement {
     return this.landmark !== 'none' && !this.parentElement?.closest('nav, [role="navigation"]');
   }
 
-  /** The buttons in a `nav`, or in a labelled `group` when this is not a landmark. */
-  private _wrap(inner: TemplateResult) {
+  /**
+   * The buttons in a `nav`, or in a labelled `group` when this is not a landmark. With a range caption the
+   * buttons are grouped after it, so on a narrow row the caption and the buttons wrap as two lines.
+   */
+  private _wrap(buttons: TemplateResult) {
     const label = msg(this, 'pagination.label');
+    const range = this._range();
+    const inner = range === nothing ? buttons : html`${range}<span class="void-pagination-pages">${buttons}</span>`;
     return this._isLandmark
       ? html`<nav role="navigation" aria-label=${label}>${inner}</nav>`
       : html`<div role="group" aria-label=${label}>${inner}</div>`;

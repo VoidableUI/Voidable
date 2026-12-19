@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { VoidElement } from '../../src/base.js';
 import { VoidPagination } from '../../src/components/pagination.js';
 
@@ -467,6 +467,86 @@ describe('VoidPagination', () => {
       container.append(el);
       await el.updateComplete;
       expect(el.querySelector('nav')).not.toBeNull();
+    });
+  });
+  describe('range caption (total-items, page-size)', () => {
+    const DEV_KEY = Symbol.for('voidable.dev');
+    const range = (el: Element) => el.querySelector('.void-pagination-range')?.textContent?.trim() ?? null;
+    const mount = async (html: string) => {
+      container.innerHTML = html;
+      const el = container.querySelector('void-pagination') as VoidPagination;
+      await el.updateComplete;
+      return el;
+    };
+    afterEach(() => {
+      delete (globalThis as Record<symbol, unknown>)[DEV_KEY];
+      container.removeAttribute('lang');
+    });
+
+    it('writes no caption without both attributes', async () => {
+      expect(range(await mount('<void-pagination total="5"></void-pagination>'))).toBeNull();
+      expect(range(await mount('<void-pagination total-items="340"></void-pagination>'))).toBeNull();
+      expect(range(await mount('<void-pagination page-size="25"></void-pagination>'))).toBeNull();
+      expect(range(await mount('<void-pagination total-items="340" page-size="0"></void-pagination>'))).toBeNull();
+    });
+
+    it('writes the range of the current page and derives the number of pages', async () => {
+      const el = await mount('<void-pagination total-items="340" page-size="25" value="2"></void-pagination>');
+      expect(range(el)).toBe('26–50 of 340');
+      expect(el.total).toBe(14);
+      const pages = [...el.querySelectorAll('.void-pagination-btn:not([aria-label])')].map((b) => b.textContent?.trim());
+      expect(pages.at(-1)).toBe('14');
+    });
+
+    it('clamps the last page and follows value', async () => {
+      const el = await mount('<void-pagination total-items="340" page-size="25" value="14"></void-pagination>');
+      expect(range(el)).toBe('326–340 of 340');
+      el.value = 1;
+      await el.updateComplete;
+      expect(range(el)).toBe('1–25 of 340');
+    });
+
+    it('writes one number for a page of one item, and 0 of 0 for no items', async () => {
+      expect(range(await mount('<void-pagination total-items="26" page-size="25" value="2"></void-pagination>'))).toBe('26 of 26');
+      const empty = await mount('<void-pagination total-items="0" page-size="25"></void-pagination>');
+      expect(range(empty)).toBe('0 of 0');
+      expect(empty.total).toBe(1);
+    });
+
+    it('keeps the caption inside the navigation, in link mode too, and is not a live region', async () => {
+      for (const extra of ['', ' param="page"']) {
+        const el = await mount(`<void-pagination total-items="100" page-size="10" value="3"${extra}></void-pagination>`);
+        const caption = el.querySelector('nav > .void-pagination-range');
+        expect(caption?.textContent?.trim()).toBe('21–30 of 100');
+        expect(caption?.hasAttribute('aria-live')).toBe(false);
+        expect(caption?.closest('[aria-live]')).toBeNull();
+      }
+    });
+
+    it('formats numbers in the element language and translates the words', async () => {
+      await import('../../src/messages/fr.js');
+      container.setAttribute('lang', 'fr');
+      const el = await mount('<void-pagination total-items="12000" page-size="1000" value="2"></void-pagination>');
+      const want = `${new Intl.NumberFormat('fr').format(1001)}–${new Intl.NumberFormat('fr').format(2000)} sur ${new Intl.NumberFormat('fr').format(12000)}`;
+      expect(range(el)).toBe(want);
+    });
+
+    it('lets an explicit total win and reports the disagreement', async () => {
+      const report = vi.fn();
+      (globalThis as Record<symbol, unknown>)[DEV_KEY] = { report };
+      const el = await mount('<void-pagination total="20" total-items="340" page-size="25"></void-pagination>');
+      expect(el.total).toBe(20);
+      expect(report).toHaveBeenCalledWith(expect.objectContaining({ kind: 'attribute-conflict', tag: 'void-pagination', subject: 'total' }));
+      report.mockClear();
+      await mount('<void-pagination total="14" total-items="340" page-size="25"></void-pagination>');
+      expect(report).not.toHaveBeenCalled();
+    });
+
+    it('falls back to the derived total when total is removed', async () => {
+      const el = await mount('<void-pagination total="3" total-items="340" page-size="25"></void-pagination>');
+      el.removeAttribute('total');
+      await el.updateComplete;
+      expect(el.total).toBe(14);
     });
   });
 });
