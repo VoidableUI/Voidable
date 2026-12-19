@@ -163,7 +163,16 @@ func (s *state) scanRegion(r region) []domain.Tag {
 			i = end - 1
 			continue
 		}
+		if script(r.lang) {
+			if end := skipScriptComment(src, i); end > i {
+				i = end - 1
+				continue
+			}
+		}
 		if src[i] != '<' {
+			continue
+		}
+		if r.lang == domain.LangJSX && typeArguments(src, i) {
 			continue
 		}
 		if bytes.HasPrefix(src[i+1:], []byte("/void-")) {
@@ -174,6 +183,9 @@ func (s *state) scanRegion(r region) []domain.Tag {
 				tags[f.tag].Content = s.analyzeContent(src, f.start, i, r.lang)
 				tags[f.tag].Closed = true
 				tags[f.tag].Dynamic = dynamicContent(src[f.start:i])
+				if setsContent(tags[f.tag], r.lang) {
+					tags[f.tag].Content.Dynamic, tags[f.tag].Dynamic = true, true
+				}
 			}
 			continue
 		}
@@ -244,8 +256,13 @@ func (s *state) scanRegion(r region) []domain.Tag {
 		t.ParentIndex = -1
 		// `<void-x>` in backticks is a mention in prose or a doc string,
 		// not markup: check the name but do not track nesting.
+		// So is one that opens a string literal in JSX (`"<void-tree> needs a label"`):
+		// JSX writes markup as elements, and an element never follows a quote
+		// directly. (Lit sources keep checking it: a string there is often markup
+		// for innerHTML.)
 		if i > 0 && src[i-1] == '`' && next < len(src) && src[next] == '`' && len(t.Attrs) == 0 ||
-			r.lang == domain.LangMarkdown && inInlineCode(src, i) {
+			r.lang == domain.LangMarkdown && inInlineCode(src, i) ||
+			r.lang == domain.LangJSX && i > 0 && (src[i-1] == '"' || src[i-1] == '\'') {
 			t.Mention = true
 			tags = append(tags, t)
 			i = next - 1
@@ -283,6 +300,9 @@ func (s *state) scanRegion(r region) []domain.Tag {
 		}
 		if t.SelfClosing {
 			t.Content = domain.Content{Known: true}
+			if setsContent(t, r.lang) {
+				t.Content.Dynamic, t.Dynamic = true, true
+			}
 		} else {
 			stack = append(stack, frame{name: name, kind: kindVoid, tag: len(tags), start: next, attrs: t.Attrs})
 		}
@@ -298,6 +318,89 @@ func (s *state) scanRegion(r region) []domain.Tag {
 		}
 	}
 	return tags
+}
+
+// script reports whether a dialect's source is JavaScript or TypeScript with
+// markup inside it (JSX, or Lit tagged templates), so its comments and type
+// arguments are not markup.
+func script(lang domain.Lang) bool { return lang == domain.LangJSX || lang == domain.LangLit }
+
+// skipScriptComment returns the offset after a JavaScript comment starting at
+// i (`/* ... */`, or `// ...` to the end of the line), or i when there is none.
+// A `//` counts only where a comment can start, so the `//` of a URL in text
+// (`https://`) or in a string (`'//'`) is not one.
+func skipScriptComment(src []byte, i int) int {
+	if src[i] != '/' || i+1 >= len(src) {
+		return i
+	}
+	switch src[i+1] {
+	case '*':
+		if e := bytes.Index(src[i+2:], []byte("*/")); e >= 0 {
+			return i + 2 + e + 2
+		}
+		return len(src)
+	case '/':
+		if i > 0 && !isSpace(src[i-1]) && !bytes.ContainsRune([]byte(";{}),"), rune(src[i-1])) {
+			return i
+		}
+		if e := bytes.IndexByte(src[i:], '\n'); e >= 0 {
+			return i + e
+		}
+		return len(src)
+	}
+	return i
+}
+
+// typeArguments reports whether the `<` at src[i] opens TypeScript type
+// parameters or arguments rather than a JSX element: it follows an identifier
+// (`useRef<HTMLElement>(`, `Array<Entry>`, `function sortBy<T>(`, `n<MAX`), or
+// the name in it is followed by `,` or `extends` (`<T,>(x: T) => x`,
+// `<T extends object>(`), which an element's name never is.
+func typeArguments(src []byte, i int) bool {
+	// Only an uppercase name can be taken for a component; a lowercase one
+	// (`useState<boolean>`) or an end tag glued to text (`Email</label>`) is
+	// left to the rest of the scan.
+	if i+1 >= len(src) || src[i+1] < 'A' || src[i+1] > 'Z' {
+		return false
+	}
+	if i > 0 && isIdent(src[i-1]) {
+		j := i
+		for j > 0 && isIdent(src[j-1]) {
+			j--
+		}
+		return string(src[j:i]) != "return"
+	}
+	j := i + 1
+	for j < len(src) && isIdent(src[j]) {
+		j++
+	}
+	if j < len(src) && src[j] == ',' {
+		return true
+	}
+	return bytes.HasPrefix(src[j:], []byte(" extends "))
+}
+
+func isIdent(c byte) bool {
+	return isLower(c) || isDigit(c) || (c >= 'A' && c <= 'Z') || c == '_' || c == '$'
+}
+
+// contentProps are the JSX props that set an element's content from script
+// (React's dangerouslySetInnerHTML, Solid's innerHTML and textContent): what the
+// element holds is not known from the source.
+var contentProps = map[string]bool{
+	"dangerouslySetInnerHTML": true, "innerHTML": true, "textContent": true, "innerText": true, "children": true,
+}
+
+func setsContent(t domain.Tag, lang domain.Lang) bool {
+	if lang != domain.LangJSX {
+		return false
+	}
+	for _, a := range t.Attrs {
+		if contentProps[a.Name] {
+			return true
+		}
+	}
+	return false
 }
 
 // dynamicMarkers start template expressions or directives that can produce

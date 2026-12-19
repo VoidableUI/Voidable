@@ -245,3 +245,63 @@ func TestContentRecordsPartTags(t *testing.T) {
 		t.Errorf("a leaf records tags: %v", tags[3].Content.Tags)
 	}
 }
+
+// TestScriptContext: in JSX and Lit sources, markup in a JavaScript comment
+// or a string literal is not an element, and TypeScript type arguments are
+// not component tags, so none of them opens a frame that later tags would sit
+// in.
+func TestScriptContext(t *testing.T) {
+	tests := []struct {
+		name string
+		lang domain.Lang
+		src  string
+		want string
+	}{
+		{"doc comment", domain.LangJSX, "/**\n * The <void-tree> lists files.\n */\nconst A = () => <void-splitter-item><void-tree aria-label=\"F\"></void-tree></void-splitter-item>;",
+			`void-splitter-item{}@4:17 | void-tree[void-splitter-item]{aria-label:attr=F}@4:37`},
+		{"line comment", domain.LangJSX, "// TODO <void-card> here\nconst A = () => <void-card><void-card-body>x</void-card-body></void-card>;",
+			`void-card{}@2:17 | void-card-body[void-card]{}@2:28`},
+		{"jsx comment", domain.LangJSX, "<void-card>{/* <void-tree> */}<void-card-body /></void-card>",
+			`void-card{}@1:1 | void-card-body[void-card]/{}@1:31`},
+		{"url in text is not a comment", domain.LangJSX, "<p>https://x.dev <void-badge>new</void-badge></p>",
+			`void-badge{}@1:18`},
+		{"lit comment", domain.LangLit, "// <void-tree>\nhtml`<void-card><void-card-body></void-card-body></void-card>`",
+			`void-card{}@2:6 | void-card-body[void-card]{}@2:17`},
+		{"generics", domain.LangJSX, "const r = useRef<HTMLElement>(null);\nconst f = <T,>(x: T) => x;\nconst g = <K extends Key>(k: K) => k;\nconst b = n<MAX;\n<void-card><void-card-body /></void-card>",
+			`void-card{}@5:1 | void-card-body[void-card]/{}@5:12`},
+		{"return glued to an element", domain.LangJSX, "function A() { return<Field><void-input /></Field>; }",
+			`void-input/{}@1:29`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tags, _ := Scanner{}.Scan(context.Background(), []byte(tt.src), tt.lang)
+			var real []domain.Tag
+			for _, tag := range tags {
+				if !tag.Mention {
+					real = append(real, tag)
+				}
+			}
+			if got := summary(real); got != tt.want {
+				t.Errorf("got  %s\nwant %s", got, tt.want)
+			}
+		})
+	}
+	tags, _ := Scanner{}.Scan(context.Background(), []byte(`const hint = "<void-tree> needs a label";`+"\n<void-card></void-card>"), domain.LangJSX)
+	if len(tags) != 2 || !tags[0].Mention || tags[1].Parent != "" {
+		t.Errorf("string literal: %+v", tags)
+	}
+	tags, _ = Scanner{}.Scan(context.Background(), []byte(`function A() { return<Field><void-input /></Field>; }`), domain.LangJSX)
+	if len(tags) != 1 || !tags[0].InComponent {
+		t.Errorf("component after return: %+v", tags)
+	}
+}
+
+// TestJSXContentProps: an element whose content is set by a prop
+// (dangerouslySetInnerHTML, innerHTML, textContent) has content the scan cannot see.
+func TestJSXContentProps(t *testing.T) {
+	src := `<void-button dangerouslySetInnerHTML={{ __html: html }} /><void-card innerHTML={html}></void-card><void-button />`
+	tags, _ := Scanner{}.Scan(context.Background(), []byte(src), domain.LangJSX)
+	if len(tags) != 3 || !tags[0].Content.Dynamic || !tags[1].Content.Dynamic || tags[2].Content.Dynamic {
+		t.Errorf("content props: %+v", tags)
+	}
+}
