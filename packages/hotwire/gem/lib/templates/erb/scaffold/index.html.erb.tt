@@ -51,7 +51,7 @@
 
   <%% if defined?(Pagy) && @pagy && @pagy.pages > 1 %>
     <div class="pagination-wrapper">
-      <void-pagination total="<%%= @pagy.pages %>" value="<%%= @pagy.page %>"></void-pagination>
+      <void-pagination total-items="<%%= @pagy.count %>" page-size="<%%= @pagy.limit %>" value="<%%= @pagy.page %>"></void-pagination>
     </div>
   <%% end %>
 </div>

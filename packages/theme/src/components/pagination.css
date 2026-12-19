@@ -20,7 +20,8 @@ void-pagination {
   min-width: 0;
 }
 
-void-pagination > :is(nav, [role="group"]) {
+void-pagination > :is(nav, [role="group"]),
+.void-pagination-pages {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -76,6 +77,37 @@ void-pagination > :is(nav, [role="group"]) {
 
 .void-pagination-btn[aria-current="page"]:disabled {
   opacity: 1;
+}
+
+/* The range of the current page ("26–50 of 340"), written with total-items and
+   page-size. It comes first; the page buttons, grouped in .void-pagination-pages,
+   take the rest of the row and sit at its end, so in a table footer the count is
+   at the start and the buttons at the end. When the row is too narrow the group
+   wraps below the caption as one line. */
+.void-pagination-pages {
+  flex: 1 1 auto;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+/* Inside the group a button's size is its width rather than its flex basis
+   (the same box): browsers size a wrapping flex row from its items' widths, so
+   the group knows its real length and moves below the caption whole instead of
+   wrapping beside it. */
+.void-pagination-pages > :is(.void-pagination-btn, .void-pagination-ellipsis) {
+  flex-basis: auto;
+  inline-size: var(--_void-pagination-size);
+}
+
+.void-pagination-range {
+  padding-inline-end: var(--void-gap-inside);
+  font-family: var(--void-type-caption-family);
+  font-size: var(--void-type-caption-size);
+  line-height: var(--void-type-caption-leading);
+  font-weight: var(--void-type-caption-weight);
+  color: var(--void-type-caption-color);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .void-pagination-ellipsis {

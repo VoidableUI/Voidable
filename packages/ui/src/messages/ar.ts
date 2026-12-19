@@ -114,6 +114,7 @@ registerMessages('ar', {
   'pagination.label': 'ترقيم الصفحات',
   'pagination.previous': 'الصفحة السابقة',
   'pagination.next': 'الصفحة التالية',
+  'pagination.range': ({ start, end, total }) => (start === end ? `${start} من ${total}` : `${start}–${end} من ${total}`),
   'pinInput.label': 'رمز PIN',
   'pinInput.digit': ({ index, count }) => `الرقم ${index} من ${count}`,
   'sidebar.label': 'التنقل الجانبي',

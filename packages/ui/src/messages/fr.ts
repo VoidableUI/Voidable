@@ -97,6 +97,7 @@ registerMessages('fr', {
   'pagination.label': 'Pagination',
   'pagination.previous': 'Page précédente',
   'pagination.next': 'Page suivante',
+  'pagination.range': ({ start, end, total }) => (start === end ? `${start} sur ${total}` : `${start}–${end} sur ${total}`),
   'pinInput.label': 'Code PIN',
   'pinInput.digit': ({ index, count }) => `Chiffre ${index} sur ${count}`,
   'sidebar.label': 'Navigation latérale',

@@ -1,0 +1,31 @@
+---
+title: Pagination
+---
+
+import Example from '../../../components/Example.astro';
+
+## Range caption
+
+Give `total-items` (how many items there are across all pages) and `page-size` (how many one page shows), and the pagination writes the range of the current page before the buttons: "26–50 of 340". The last page is clamped to the total ("326–340 of 340"), a page of one item shows one number ("26 of 26"), and no items shows "0 of 0". The caption sits at the start of the row and the buttons at the end; on a narrow row it wraps above them.
+
+The two attributes also give the number of pages (`Math.ceil(total-items / page-size)`, at least 1), so `total` can be left out. An explicit `total` wins over them; `@voidable/ui/dev` warns when it disagrees with them.
+
+The numbers are written in the element's language (its closest `lang`) with `Intl.NumberFormat`, and the words come from the `pagination.range` message, so `registerMessages` translates them. The caption is plain text inside the navigation, not a live region: the page change itself is what the application announces (the new rows of a table, a heading of the results).
+
+export const range = `
+<void-pagination total-items="340" page-size="25" value="2"></void-pagination>`;
+
+export const rangeJsx = `
+<Pagination totalItems={340} pageSize={25} value={page} onVoidChange={(e) => setPage(e.detail.value)} />`;
+
+export const rangeErb = `
+<%# Pagy: count is the number of records, limit the page size %>
+<void-pagination total-items="<%= @pagy.count %>" page-size="<%= @pagy.limit %>" value="<%= @pagy.page %>"></void-pagination>`;
+
+export const rangeHeex = `
+<.pagination total_items={@total} page_size={@per_page} value={@page} events />`;
+
+export const rangeBlade = `
+<void-pagination total-items="{{ $users->total() }}" page-size="{{ $users->perPage() }}" value="{{ $users->currentPage() }}"></void-pagination>`;
+
+<Example html={range} jsx={rangeJsx} erb={rangeErb} heex={rangeHeex} blade={rangeBlade} />
