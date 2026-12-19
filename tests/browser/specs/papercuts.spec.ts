@@ -127,6 +127,31 @@ test.describe('void-tag roles', () => {
   });
 });
 
+test.describe('void-tag removal', () => {
+  test('the remove button removes the tag by default', async ({ page }) => {
+    await mount(page, `<void-tag id="t" removable>Open</void-tag>`);
+    await page.evaluate(() => {
+      (window as any).__removes = 0;
+      document.addEventListener('void-remove', () => { (window as any).__removes++; });
+    });
+    await page.locator('#t .void-tag-close').click();
+    await expect(page.locator('#t')).toHaveCount(0);
+    expect(await page.evaluate(() => (window as any).__removes)).toBe(1);
+  });
+
+  test('preventDefault() on void-remove keeps the tag in the page', async ({ page }) => {
+    await mount(page, `<void-tag id="t" removable>Open</void-tag>`);
+    await page.evaluate(() => {
+      (window as any).__removes = 0;
+      document.addEventListener('void-remove', (e) => { (window as any).__removes++; e.preventDefault(); });
+    });
+    await page.locator('#t .void-tag-close').click();
+    expect(await page.evaluate(() => (window as any).__removes)).toBe(1);
+    await expect(page.locator('#t')).toHaveCount(1);
+    await expect(page.locator('#t .void-tag-close')).toBeVisible();
+  });
+});
+
 test.describe('date-picker field', () => {
   test('a click on the text keeps focus in the field and opens the calendar; ArrowDown moves into it', async ({ page }) => {
     await mount(page, `<div style="width:120px"><void-date-picker id="dp" aria-label="Date"></void-date-picker></div>`);

@@ -9,11 +9,15 @@ import { msg } from '../messages.js';
  *
  * Inside a `<void-list>` or an element with `role="list"` a tag is a list item (`role="listitem"`);
  * anywhere else it has no role.
+ *
+ * @fires {CustomEvent} void-remove - The remove button of a `removable` tag was pressed. Bubbles. Cancelable:
+ *   `preventDefault()` keeps the tag in the page so the application (or a framework's list state) removes it;
+ *   otherwise the tag removes itself afterwards.
  */
 export class VoidTag extends VoidElement {
   /** Status colour: `default`, `error`, `warning`, `caution`, `success`, `info`, `notice` or `highlight`. */
   @property({ type: String, reflect: true }) color: 'default' | 'error' | 'warning' | 'caution' | 'success' | 'info' | 'notice' | 'highlight' = 'default';
-  /** Show a remove button. Clicking it fires `void-remove` and removes the tag from the page. */
+  /** Show a remove button. Clicking it fires `void-remove` and then removes the tag from the page, unless that event is cancelled. */
   @property({ type: Boolean, reflect: true }) removable = false;
   /** Size step: `sm`, `md` (default) or `lg`. */
   @property({ type: String, reflect: true }) size: 'sm' | 'md' | 'lg' = 'md';
@@ -39,7 +43,8 @@ export class VoidTag extends VoidElement {
   }
 
   private _remove(): void {
-    this.dispatchEvent(new CustomEvent('void-remove', { bubbles: true, composed: true }));
+    const go = this.dispatchEvent(new CustomEvent('void-remove', { bubbles: true, composed: true, cancelable: true }));
+    if (!go) return;
     this.remove();
   }
 }

@@ -443,7 +443,7 @@
   "void-tag": {
     "group": "data-display",
     "events": {
-      "void-remove": "Fires when the user presses the remove button of a `removable` tag, just before the tag removes itself from the page."
+      "void-remove": "Fires when the user presses the remove button of a `removable` tag, just before the tag removes itself from the page. It bubbles and is cancelable: `preventDefault()` keeps the tag, so a framework that renders the list from state removes it instead."
     },
     "children": "Short text."
   },
