@@ -30,6 +30,7 @@ import {
   AttachmentTray,
   FileChip,
   Image,
+  Player,
   ImageCaption,
   ImageHeader,
   Lightbox,
@@ -493,6 +494,21 @@ describe('Lightbox', () => {
     link.dispatchEvent(click);
     expect(click.defaultPrevented).toBe(true);
     expect(asked).toEqual(['/r.pdf']);
+  });
+});
+
+describe('Player', () => {
+  it('passes fullscreen, media-session and the lightbox props to <void-player>', async () => {
+    const c = await render(
+      <Player fullscreen="lightbox" mediaSession lightbox lightboxGroup="g" label="Clip" downloadSrc="/a.webm?save">
+        <video controls src="/a.webm"></video>
+      </Player>,
+    );
+    const el = c.querySelector('void-player') as HTMLElement & { fullscreen: string; mediaSession: boolean; lightboxGroup: string; downloadSrc: string };
+    expect([el.fullscreen, el.mediaSession, el.lightboxGroup, el.downloadSrc]).toEqual(['lightbox', true, 'g', '/a.webm?save']);
+    expect(el.getAttribute('fullscreen')).toBe('lightbox');
+    expect(el.hasAttribute('media-session')).toBe(true);
+    expect(el.getAttribute('label')).toBe('Clip');
   });
 });
 

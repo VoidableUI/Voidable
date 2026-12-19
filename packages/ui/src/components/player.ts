@@ -4,6 +4,7 @@ import { ExpiryController, type ExpireReason } from '../expiry.js';
 import { actionFor, isBound } from '../keys.js';
 import { playerKeys } from '../keymaps/player.js';
 import { LightboxElement, type LightboxPart } from '../lightbox.js';
+import { mediaSessionCoordinator, type MediaSessionParticipant } from '../media-session.js';
 import { msg } from '../messages.js';
 import { useProjection } from '../projection.js';
 
@@ -12,6 +13,15 @@ useProjection();
 
 /** Where media and text of the lightbox are not the player's own. */
 const NOT_OWN = '.void-lightbox-viewer, void-player-header, void-player-caption';
+
+/** A touch device without hover: its browser's own full screen is kept. */
+const COARSE = '(hover: none) and (pointer: coarse)';
+
+/** Keys pressed alone or held for a chord (push-to-talk, a hotkey): they do not take back a pause of the Media Session. */
+const MODIFIERS = new Set(['Alt', 'AltGraph', 'Control', 'Shift', 'Meta', 'OS', 'Super', 'Hyper', 'Fn']);
+
+/** Full-screen changes, heard on the video and its document; `webkitbeginfullscreen` only on the video (older WebKit). */
+const FULLSCREEN_EVENTS = ['fullscreenchange', 'webkitfullscreenchange'] as const;
 
 /**
  * Frame around a native `<audio controls>` or `<video controls>` that keeps the place when its link is replaced, and
@@ -37,6 +47,21 @@ const NOT_OWN = '.void-lightbox-viewer, void-player-header, void-player-caption'
  * `<void-player-header>` and `<void-player-caption>` hold what the lightbox shows above and below the video. On the
  * page they are never shown.
  *
+ * With `fullscreen="lightbox"`, the browser's full screen of a `<video>` becomes the lightbox, on devices with hover (a
+ * desktop browser, a desktop WebView): `nofullscreen` is added to the video's `controlslist` (the other tokens the
+ * author wrote stay), and where an engine ignores it (older WebKit, WebKitGTK, a double-click) the full screen it enters
+ * is left at once and the lightbox opens instead, as from its button (`void-open` with reason `trigger`, the gallery of
+ * a `lightbox-group`). On a touch device without hover (`(hover: none) and (pointer: coarse)`) the native full screen is
+ * kept. An `<audio>` is unaffected.
+ *
+ * With `media-session`, the player takes part in the page's Media Session (the media keys of a keyboard or headset, the
+ * operating system's media controls): while it plays, the session's play, pause and stop act on it, and its `label`
+ * (or the `aria-label` or `title` of the media element) is the title shown. The session is claimed only while a
+ * participating player plays or waits to go on after the session paused it, and handed back as soon as none does, so
+ * several players, or several copies of the library in one page, share it without fighting over it. A pause from the
+ * session is taken back by the session's play; anything the user does on the player (a press, a key other than a
+ * modifier alone, seeking, playing it, a change of speed) ends that wait. Off by default.
+ *
  * @fires {CustomEvent<{ reason: 'error' | 'expires'; src: string }>} void-expire - The link needs replacing: it failed to load (`error`; a browser does not say whether it had expired) or is about to expire (`expires`, 30 seconds before the time in `expires`). Set a fresh `src` on the media element. At most once per `src`. Does not bubble.
  * @fires {CustomEvent<{ reason: 'trigger' | 'keyboard' | 'api' }>} void-open - The lightbox opened. Does not bubble.
  * @fires {CustomEvent<{ reason: 'escape' | 'outside' | 'close-button' | 'parent' | 'api' }>} void-close - The lightbox is closing. Cancelable when the user caused it (`escape`, `close-button`, or `outside`, a press beside the video). Does not bubble.
@@ -59,6 +84,12 @@ export class VoidPlayer extends LightboxElement {
 
   /** Name of the video: the expand button and the lightbox announce it. Without it, the `aria-label` or `title` of the `<video>`. */
   @property({ type: String, reflect: true }) label = '';
+
+  /** What the browser's full screen of a `<video>` does: `native` (the browser's own), or `lightbox` (the lightbox opens instead, on devices with hover; touch devices keep the native one). */
+  @property({ type: String, reflect: true }) fullscreen: 'native' | 'lightbox' = 'native';
+
+  /** Take part in the page's Media Session (media keys, the operating system's media controls) while playing. */
+  @property({ type: Boolean, reflect: true, attribute: 'media-session' }) mediaSession = false;
 
   /** @internal The actions of this element and their default keys. */
   static readonly keyMap = playerKeys;
@@ -88,6 +119,17 @@ export class VoidPlayer extends LightboxElement {
   private _observer: MutationObserver | null = null;
   /** Changed links and sizes of the media element, wherever it is (it may be lent to another element's lightbox). */
   private _mediaObserver: MutationObserver | null = null;
+  /** The video whose full screen is redirected to the lightbox, and its document. */
+  private _fsVideo: HTMLVideoElement | null = null;
+  private _fsDoc: Document | null = null;
+  /** `nofullscreen` in the video's `controlslist` was written by this player (not by the author). */
+  private _addedNoFullscreen = false;
+  /** The touch-device query, listened to while a full screen is redirected. */
+  private _coarse: MediaQueryList | null = null;
+  /** A redirect to the lightbox is being made. */
+  private _redirecting = false;
+  /** This player in the Media Session, while it takes part. */
+  private _participant: MediaSessionParticipant | null = null;
 
   protected readonly _expiry = new ExpiryController(this, {
     src: () => this._src,
@@ -156,17 +198,31 @@ export class VoidPlayer extends LightboxElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.addEventListener('keydown', this._onHostKeyDown, true);
+    this.addEventListener('keydown', this._onSessionKey, true);
+    this.addEventListener('pointerdown', this._onSessionPress, true);
     this._observer ??= new MutationObserver(() => this._adopt());
     this._observer.observe(this, { childList: true, subtree: true });
     this._adopt();
     this._bind();
+    this._syncSession();
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.removeEventListener('keydown', this._onHostKeyDown, true);
+    this.removeEventListener('keydown', this._onSessionKey, true);
+    this.removeEventListener('pointerdown', this._onSessionPress, true);
     this._observer?.disconnect();
     this._unbind();
+    this._syncSession();
+  }
+
+  protected override updated(changed: Map<string, unknown>): void {
+    super.updated(changed);
+    if (changed.has('fullscreen')) this._syncFullscreen();
+    if (changed.has('mediaSession')) this._syncSession();
+    // A new label is the title the system's media controls show.
+    else if (changed.has('label') && this._participant) mediaSessionCoordinator().sync();
   }
 
   private _findMedia(): HTMLMediaElement | null {
@@ -181,6 +237,7 @@ export class VoidPlayer extends LightboxElement {
     const media = this._findMedia();
     if (media === this._media) return;
     this._media = media;
+    if (this._participant) this._participant.resumable = false;
     this._restoring = false;
     this._time = media?.currentTime ?? 0;
     this._playing = !!media && !media.paused;
@@ -190,11 +247,12 @@ export class VoidPlayer extends LightboxElement {
     this._expiry.schedule();
     if (this.isConnected) this._bind();
     this._ratio();
+    if (this._participant) mediaSessionCoordinator().sync();
     this.requestUpdate();
   }
 
   // Media events do not bubble, and the element may be in another element's lightbox: they are heard on it.
-  private static readonly _events = ['timeupdate', 'seeking', 'play', 'pause', 'ratechange', 'emptied', 'loadedmetadata', 'error'] as const;
+  private static readonly _events = ['timeupdate', 'seeking', 'play', 'pause', 'ratechange', 'emptied', 'loadedmetadata', 'error', 'ended'] as const;
   // What a press on the native controls changes: after one, the focus goes back to the media element.
   private static readonly _controlEvents = ['play', 'pause', 'seeked', 'volumechange', 'ratechange'] as const;
 
@@ -215,6 +273,7 @@ export class VoidPlayer extends LightboxElement {
     this._boundDoc.addEventListener('keydown', this._onDocumentKeyDown, true);
     this._mediaObserver ??= new MutationObserver(this._onMediaMutations);
     this._mediaObserver.observe(media, { subtree: true, attributes: true, attributeFilter: ['src', 'width', 'height'] });
+    this._syncFullscreen();
   }
 
   private _unbind(): void {
@@ -234,7 +293,144 @@ export class VoidPlayer extends LightboxElement {
     this._tabTimer = 0;
     this._tabbing = false;
     this._keyboardFocus = false;
+    this._syncFullscreen();
   }
+
+  // ── Full screen as the lightbox ──
+
+  /** Whether the browser's full screen of the video is to become the lightbox now. */
+  private _redirects(): boolean {
+    if (this.fullscreen !== 'lightbox' || !this._bound || this._bound !== this._video) return false;
+    try {
+      return !this.ownerDocument.defaultView?.matchMedia?.(COARSE).matches;
+    } catch {
+      return true;
+    }
+  }
+
+  /** Puts the listeners and `nofullscreen` on the video while the full screen is redirected, and takes them off after. */
+  private _syncFullscreen(): void {
+    const video = this.fullscreen === 'lightbox' && this._bound instanceof HTMLVideoElement && this.isConnected ? this._bound : null;
+    if (video !== this._fsVideo) {
+      const last = this._fsVideo;
+      if (last) {
+        this._noFullscreen(last, false);
+        for (const type of [...FULLSCREEN_EVENTS, 'webkitbeginfullscreen']) last.removeEventListener(type, this._onFullscreen);
+        for (const type of FULLSCREEN_EVENTS) this._fsDoc?.removeEventListener(type, this._onFullscreen);
+        this._coarse?.removeEventListener?.('change', this._onCoarse);
+        this._coarse = null;
+        this._fsDoc = null;
+      }
+      this._fsVideo = video;
+      if (video) {
+        for (const type of [...FULLSCREEN_EVENTS, 'webkitbeginfullscreen']) video.addEventListener(type, this._onFullscreen);
+        this._fsDoc = video.ownerDocument;
+        for (const type of FULLSCREEN_EVENTS) this._fsDoc.addEventListener(type, this._onFullscreen);
+        try {
+          this._coarse = this.ownerDocument.defaultView?.matchMedia?.(COARSE) ?? null;
+        } catch {
+          this._coarse = null;
+        }
+        this._coarse?.addEventListener?.('change', this._onCoarse);
+      }
+    }
+    if (video) this._noFullscreen(video, this._redirects());
+  }
+
+  /** Adds or removes `nofullscreen` in `controlslist`, never touching a token the author wrote. */
+  private _noFullscreen(video: HTMLVideoElement, on: boolean): void {
+    const tokens = (video.getAttribute('controlslist') ?? '').split(/\s+/).filter(Boolean);
+    const has = tokens.some((t) => t.toLowerCase() === 'nofullscreen');
+    if (on && !has) {
+      video.setAttribute('controlslist', [...tokens, 'nofullscreen'].join(' '));
+      this._addedNoFullscreen = true;
+    } else if (!on && this._addedNoFullscreen) {
+      this._addedNoFullscreen = false;
+      const rest = tokens.filter((t) => t.toLowerCase() !== 'nofullscreen');
+      if (rest.length) video.setAttribute('controlslist', rest.join(' '));
+      else video.removeAttribute('controlslist');
+    }
+  }
+
+  private _onCoarse = (): void => {
+    this._syncFullscreen();
+  };
+
+  /** The video entered the browser's full screen (an engine that ignores `nofullscreen`): left at once, and the lightbox opens. */
+  private _onFullscreen = (e: Event): void => {
+    const video = this._fsVideo;
+    if (!video || !this._redirects()) return;
+    const doc = video.ownerDocument as Document & { webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => void };
+    const element = doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
+    const entering =
+      e.type === 'webkitbeginfullscreen' ||
+      (!!element && (element === video || element.contains(video))) ||
+      Boolean((video as HTMLVideoElement & { webkitDisplayingFullscreen?: boolean }).webkitDisplayingFullscreen);
+    if (!entering) return;
+    if (doc.fullscreenElement) doc.exitFullscreen?.()?.catch(() => {});
+    try {
+      doc.webkitExitFullscreen?.();
+    } catch {
+      // Not in this engine.
+    }
+    try {
+      (video as HTMLVideoElement & { webkitExitFullscreen?: () => void }).webkitExitFullscreen?.();
+    } catch {
+      // Not in this engine.
+    }
+    if (this.open || this._redirecting) return;
+    this._redirecting = true;
+    try {
+      this._overlay.requestOpen('trigger');
+    } finally {
+      queueMicrotask(() => (this._redirecting = false));
+    }
+  };
+
+  // ── The Media Session ──
+
+  /** Joins or leaves the page's Media Session as `media-session` and the connection say. */
+  private _syncSession(): void {
+    const on = this.mediaSession && this.isConnected;
+    if (on && !this._participant) {
+      this._participant = {
+        sessionMedia: () => this._media,
+        sessionTitle: () => this._name(),
+        resumable: false,
+      };
+      mediaSessionCoordinator().join(this._participant);
+    } else if (!on && this._participant) {
+      const participant = this._participant;
+      this._participant = null;
+      mediaSessionCoordinator().leave(participant);
+    }
+  }
+
+  /** What the media element did, for the session: anything the user does there ends a wait for the session's play. */
+  private _sessionEvent(type: string): void {
+    const participant = this._participant;
+    if (!participant) return;
+    const coordinator = mediaSessionCoordinator();
+    if (coordinator.busy) return;
+    const waited = participant.resumable;
+    if (type === 'play' || type === 'seeking' || type === 'ended' || type === 'ratechange' || type === 'emptied') participant.resumable = false;
+    if (waited !== participant.resumable || type === 'play' || type === 'pause' || type === 'ended') coordinator.sync();
+  }
+
+  private _endWait(): void {
+    const participant = this._participant;
+    if (!participant?.resumable) return;
+    participant.resumable = false;
+    mediaSessionCoordinator().sync();
+  }
+
+  private _onSessionKey = (e: KeyboardEvent): void => {
+    if (!MODIFIERS.has(e.key)) this._endWait();
+  };
+
+  private _onSessionPress = (): void => {
+    this._endWait();
+  };
 
   // ── Focus on the native controls ──
   //
@@ -385,7 +581,10 @@ export class VoidPlayer extends LightboxElement {
       return;
     }
     if (e.target !== media) return;
+    this._sessionEvent(e.type);
     switch (e.type) {
+      case 'ended':
+        break;
       case 'emptied':
         this._begin();
         break;

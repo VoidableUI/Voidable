@@ -177,7 +177,6 @@ export const attributeHints = {
     group: 'write lightbox-group="name", the same on each player, image or <void-lightbox> of the gallery',
     gallery: 'write lightbox-group="name", the same on each player, image or <void-lightbox> of the gallery',
     expand: 'write lightbox: a button at the top end of the <video> shows it large',
-    fullscreen: 'write lightbox for the large view in the page\'s lightbox; the native controls have their own full-screen button',
     theater: 'write lightbox: a button at the top end of the <video> shows it large',
     caption: 'write <void-player-caption>...</void-player-caption> after the <video>: the lightbox shows it below the video',
     header: 'write <void-player-header>...</void-player-header> after the <video>: the lightbox shows it above the video',

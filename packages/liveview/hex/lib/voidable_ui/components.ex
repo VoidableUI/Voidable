@@ -1638,9 +1638,15 @@ defmodule VoidableUI.Components do
         <:header>{@message.sender}</:header>
         <:caption>{@message.text}</:caption>
       </.player>
+
+  `fullscreen="lightbox"` makes the browser's full screen of the video open the lightbox instead, on devices with
+  hover (touch devices keep the native one). `media_session` lets the media keys and the operating system's media
+  controls act on the player while it plays, and hands the page's Media Session back when nothing plays.
   """
   attr :id, :string, default: nil
   attr :expires, :string, default: nil
+  attr :fullscreen, :string, default: nil, values: [nil, "native", "lightbox"], doc: "`lightbox`: the browser's full screen of the video opens the lightbox (on devices with hover)"
+  attr :media_session, :boolean, default: false, doc: "take part in the page's Media Session while playing"
   attr :seek_step, :any, default: nil, doc: "seconds that Left Arrow and Right Arrow seek (5 by default)"
   attr :lightbox, :boolean, default: false
   attr :lightbox_group, :string, default: nil
@@ -1662,6 +1668,8 @@ defmodule VoidableUI.Components do
       lightbox-group={@lightbox_group}
       label={@label}
       download-src={@download_src}
+      fullscreen={@fullscreen}
+      media-session={@media_session}
       phx-hook={void_hook(@events)}
       data-void-events={void_events(@events, "void-expire")}
       {@rest}

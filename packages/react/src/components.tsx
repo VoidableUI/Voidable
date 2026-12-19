@@ -910,7 +910,19 @@ export const Player = wrapWc<VoidPlayer, {
   /** Seconds that Left Arrow and Right Arrow seek (5 by default); `0` leaves the arrows to the browser. */
   seekStep?: number;
   keys?: KeyOverrides | null;
-} & VoidEvents<{ Expire: { reason: 'error' | 'expires'; src: string } }>>('void-player', 'Player');
+  /** Adds a button that opens the video in a lightbox. */
+  lightbox?: boolean;
+  /** Players, images and lightboxes with the same group open as one gallery. */
+  lightboxGroup?: string;
+  open?: boolean;
+  label?: string;
+  /** Address of the lightbox's Download link, when it is not the `src` of the recording. */
+  downloadSrc?: string;
+  /** `lightbox` sends the video's fullscreen to the lightbox on devices with hover and a fine pointer. */
+  fullscreen?: 'native' | 'lightbox';
+  /** Takes the system's media controls (`navigator.mediaSession`) while this player plays. */
+  mediaSession?: boolean;
+} & VoidEvents<OverlayEvents & ShowEvents & DownloadEvents & { Expire: { reason: 'error' | 'expires'; src: string } }>>('void-player', 'Player');
 
 export const NavBar = wrapWc<VoidNavBar, {
   sticky?: boolean;

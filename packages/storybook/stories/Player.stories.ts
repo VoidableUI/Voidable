@@ -10,7 +10,7 @@ const meta: Meta = {
   parameters: {
     docs: {
       description: {
-        component: 'A frame around a native `<audio controls>` or `<video controls>`. A new `src` goes on from the same position, and `void-expire` asks for one when a signed link needs replacing. Left Arrow and Right Arrow seek by `seek-step` seconds (5 by default) in every browser. With `lightbox` (or `lightbox-group`) a video gets a button at its top end that shows it large in the lightbox of `<void-image>`, alone or in a gallery with images and `<void-lightbox>` elements.',
+        component: 'A frame around a native `<audio controls>` or `<video controls>`. A new `src` goes on from the same position, and `void-expire` asks for one when a signed link needs replacing. Left Arrow and Right Arrow seek by `seek-step` seconds (5 by default) in every browser. With `lightbox` (or `lightbox-group`) a video gets a button at its top end that shows it large in the lightbox of `<void-image>`, alone or in a gallery with images and `<void-lightbox>` elements. `fullscreen=\"lightbox\"` makes the browser\'s full screen of a video open the lightbox on devices with hover, and `media-session` lets the media keys and the operating system\'s media controls act on a playing player.',
       },
     },
   },
@@ -63,5 +63,26 @@ export const Gallery: Story = {
         <video controls preload="none" width="640" height="427" poster="media/aleutians.jpg"></video>
       </void-player>
     </void-actions>
+  `,
+};
+
+/** On a device with hover the browser's full screen opens the lightbox; `nodownload` stays in `controlslist`. */
+export const FullscreenLightbox: Story = {
+  name: 'Full screen as the lightbox',
+  render: () => html`
+    <void-player fullscreen="lightbox" lightbox label="Storm from orbit">
+      <video controls controlslist="nodownload" preload="none" width="640" height="360" poster="media/storm.jpg"></video>
+    </void-player>
+  `,
+};
+
+/** While one plays, the media keys and the operating system's controls act on it and show its label. */
+export const MediaSession: Story = {
+  name: 'Media Session',
+  render: () => html`
+    <void-stack>
+      <void-player media-session label="Interview, part 1"><audio controls preload="none"></audio></void-player>
+      <void-player media-session label="Interview, part 2"><audio controls preload="none"></audio></void-player>
+    </void-stack>
   `,
 };

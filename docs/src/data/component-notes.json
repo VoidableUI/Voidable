@@ -130,7 +130,7 @@
     "group": "data-display",
     "events": {
       "void-expire": "Fires when the link of the media element needs replacing: `detail.reason` is `error` (it did not load) or `expires` (30 seconds before `expires`), `detail.src` the link it is about. At most once per `src`. Set a fresh `src` on the media element; it goes on from the same position. It does not bubble.",
-      "void-open": "Fires when the lightbox opens (a video with `lightbox` or `lightbox-group`). `detail.reason` is `trigger`, `keyboard` or `api`.",
+      "void-open": "Fires when the lightbox opens (a video with `lightbox` or `lightbox-group`, or the browser's full screen with `fullscreen=\"lightbox\"`). `detail.reason` is `trigger` (also for a redirected full screen), `keyboard` or `api`.",
       "void-close": "Fires before the lightbox closes, and is cancelable when the user caused it. `detail.reason` is `escape`, `close-button`, `outside` (a press beside the video), `parent` or `api`.",
       "void-show": "Fires when a lightbox shows this video: it opened on it (`detail.reason` of its `void-open`), or the user browsed to it in a gallery (`browse`). Whichever element the lightbox was opened from. It does not bubble.",
       "void-hide": "Fires when a lightbox stops showing this video, which pauses: the user browsed away (`browse`) or the lightbox closed (`detail.reason` of its `void-close`). It does not bubble.",
