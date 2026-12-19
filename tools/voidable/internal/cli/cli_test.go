@@ -57,6 +57,12 @@ func TestCheckFixtures(t *testing.T) {
 			`App.tsx:5:42: [unknown-event] <void-button> does not dispatch void-change; it dispatches void-click`,
 			`App.tsx:7:7: [missing-name] <void-input> has no accessible name`,
 		}, []string{"collapsedWidth", "collapsed-width", "className", "self-closing", "placeholder"}},
+		{"Explorer.tsx", []string{
+			`Explorer.tsx:14:11: [invalid-parent] <void-tree-item> is not valid inside <void-splitter-item>; it belongs in <void-tree>, <void-tree-group>`,
+			`Explorer.tsx:15:11: [missing-name] <void-tree> has no accessible name`,
+			`Explorer.tsx:21:24: [invalid-value] variant="primary" is not valid on <void-button>; allowed: outline|filled|ghost`,
+			`Explorer.tsx:21:73: [unknown-attribute] unknown attribute innerHtml on <void-button>`,
+		}, []string{"innerHTML", "ref", "onClick", "click", "invalid-parent] <void-splitter-item"}},
 		{"index.astro", []string{
 			`index.astro:5:21: [legacy-markup] <void-tab-panel> no longer exists; write the tabs as <void-tabs-list>`,
 			`index.astro:7:13: [invalid-value] color="primary" is not valid on <void-badge>`,
@@ -163,6 +169,23 @@ func TestCheckFixtures(t *testing.T) {
 			}
 			if got := strings.Count(out, "\n"); got != len(tt.want) {
 				t.Errorf("%d findings, want %d:\n%s", got, len(tt.want), out)
+			}
+		})
+	}
+}
+
+// TestCheckGoodFixtures: realistic sources in testdata/good (comments that
+// mention elements, TypeScript generics, arrow functions, ternaries,
+// fragments, DOM properties written as JSX props) have no findings.
+func TestCheckGoodFixtures(t *testing.T) {
+	files, err := filepath.Glob(filepath.Join("testdata", "good", "*"))
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no good fixtures: %v", err)
+	}
+	for _, f := range files {
+		t.Run(filepath.Base(f), func(t *testing.T) {
+			if out, err := run(t, "check", f); err != nil || out != "" {
+				t.Errorf("err = %v, out:\n%s", err, out)
 			}
 		})
 	}

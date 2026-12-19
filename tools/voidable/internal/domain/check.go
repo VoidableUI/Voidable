@@ -274,7 +274,7 @@ func (c *Checker) checkAttr(el *Element, t Tag, a AttrToken, f findingFn) []Find
 	if !t.Lang.CaseSensitive() {
 		name = strings.ToLower(name)
 	}
-	if isGlobalAttr(name) {
+	if isGlobalAttr(name) || t.Lang.CaseSensitive() && jsxProps[name] {
 		return nil
 	}
 	attr, ok := el.Attribute(name)
@@ -465,7 +465,13 @@ var globalAttrs = map[string]bool{
 	// JSX spellings and React-only props.
 	"className": true, "htmlFor": true, "tabIndex": true, "key": true, "ref": true,
 	"children": true, "dangerouslySetInnerHTML": true, "suppressHydrationWarning": true,
-	"contentEditable": true, "accessKey": true, "autoFocus": true,
+	"contentEditable": true, "accessKey": true, "autoFocus": true, "suppressContentEditableWarning": true,
+}
+
+// jsxProps are the props JSX frameworks (React, Preact, Solid) set as DOM
+// properties or handle themselves, never as attributes of the element.
+var jsxProps = map[string]bool{
+	"innerHTML": true, "textContent": true, "innerText": true, "classList": true,
 }
 
 func isGlobalAttr(name string) bool {
@@ -479,7 +485,7 @@ func isGlobalAttr(name string) bool {
 
 func isGlobalProperty(name string) bool {
 	switch name {
-	case "id", "className", "hidden", "title", "textContent", "innerHTML", "style", "tabIndex", "slot":
+	case "id", "className", "hidden", "title", "textContent", "innerHTML", "innerText", "style", "tabIndex", "slot":
 		return true
 	}
 	return false
