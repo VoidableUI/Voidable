@@ -411,6 +411,14 @@ void-row-text :is(a[href], button) {
   cursor: pointer;
 }
 
+/* Outside a void-row and a void-table cell nothing else is sure to be
+   positioned, so the row text holds its own stretched control: the link can
+   never escape to the nearest positioned ancestor and cover the page above
+   it. In a table cell, the cell is the containing block (components/table.css). */
+:where(void-row-text:not(void-row > *, void-table :is(td, th) > *)) {
+  position: relative;
+}
+
 void-row-text :is(a[href], button)::after {
   content: "";
   position: absolute;

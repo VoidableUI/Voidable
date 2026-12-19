@@ -288,6 +288,16 @@ void-table[sticky-column] thead th:first-child {
   z-index: 3;
 }
 
+/* A cell whose void-row-text holds a link or button (a title cell) is the
+   containing block of its stretched control, so the whole cell is the hit
+   area and nothing outside it is covered. Zero specificity: a sticky cell
+   keeps position: sticky, which is a containing block too, and a stacked row
+   keeps its own placement. The row's hover fill (hoverable) is the feedback;
+   the cell adds none. */
+:where(void-table :is(td, th):has(> void-row-text :is(a[href], button))) {
+  position: relative;
+}
+
 /* Striped and hovered rows tint the sticky cell too. */
 void-table[sticky-column][striped] tbody tr:nth-child(even of :where(:not([hidden]))) > :first-child,
 void-table[sticky-column][hoverable] tbody tr:hover > :first-child {
