@@ -80,6 +80,34 @@ export const gallery = `
 
 While another element's lightbox shows it, the player still keeps its place on a new link, reports `void-expire` and seeks with the arrows.
 
+## Full screen as the lightbox
+
+In an application inside a desktop WebView (or any page where the browser's full screen of one video is not wanted), `fullscreen="lightbox"` turns the browser's full screen of a `<video>` into the lightbox. The player adds `nofullscreen` to the video's `controlslist`, beside any token you wrote (`nodownload` stays), and takes back only what it added. Where an engine ignores `nofullscreen` (older WebKit and WebKitGTK, or a double-click on the video), the full screen it enters is left at once and the lightbox opens instead, as from its button: `void-open` and `void-show` with reason `trigger`, and the gallery of its `lightbox-group`. It works with or without `lightbox`.
+
+On a touch device without hover (`(hover: none) and (pointer: coarse)`) the browser's own full screen is kept, and the player follows a change of input while the page is open. The default, `fullscreen="native"`, changes nothing; an `<audio>` is unaffected.
+
+```html
+<void-player fullscreen="lightbox" lightbox label="Storm from orbit">
+  <video controls controlslist="nodownload" width="1280" height="720" src="/files/storm.mp4"></video>
+</void-player>
+```
+
+## Media keys and the Media Session
+
+With `media-session`, the player takes part in the page's [Media Session](https://developer.mozilla.org/en-US/docs/Web/API/Media_Session_API): the play and pause keys of a keyboard or headset and the operating system's media controls act on it while it plays, and they show its `label` (or the `aria-label` or `title` of the media element) as the title. It is off by default, for audio and video alike.
+
+The session is claimed only while a player with `media-session` plays, or waits to go on after the session paused it, and is handed back as soon as none does: the handlers are removed, the title cleared and `playbackState` set to `none`, so the media keys go back to whatever else wants them. Several players, and several copies of the library in one page (Module Federation), share one session.
+
+- **Pause** from the session pauses the players that play; they wait for the session's **play**, which resumes them, and a second pause keeps them waiting.
+- **Stop** pauses them and ends the wait.
+- Anything the user does on the player ends the wait: a press, a key (a modifier alone, such as a push-to-talk key, does not), seeking, playing it, a change of speed, a new link. So does pausing it, the end of the recording, removing `media-session` or taking the player out of the page.
+
+```html
+<void-player media-session label="Episode 12">
+  <audio controls preload="metadata" src="/files/episode-12.mp3"></audio>
+</void-player>
+```
+
 ## Seeking with the keyboard
 
 With the focus on the media element (or anything else in the player but a text field or the buttons of its lightbox), Left Arrow and Right Arrow seek back and forward by `seek-step` seconds, 5 by default, and stop at the start and the end. Every browser has its own step for these keys; the player replaces it so that they move the same distance everywhere. A press on the browser's own controls (play, the timeline, mute) puts the focus back on the media element, so the arrows go on seeking after it; when Tab or Shift+Tab moves the focus onto one of those controls it stays there, and with `seek-step="0"` or both seek actions unbound the player leaves the focus where the browser put it.

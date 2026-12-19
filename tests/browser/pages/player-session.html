@@ -1,0 +1,28 @@
+<void-page>
+  <p>Full screen as the lightbox, and the Media Session.</p>
+  <p>
+    <void-player id="fs" fullscreen="lightbox" label="Walkthrough">
+      <video id="fs-video" controls muted preload="auto" controlslist="nodownload" width="320" height="180" src="/files/clip.webm?sig=1&fs"></video>
+    </void-player>
+  </p>
+  <p>
+    <void-player id="fs-own" fullscreen="lightbox" lightbox label="Own token">
+      <video id="fs-own-video" controls muted preload="auto" controlslist="nofullscreen" width="320" height="180" src="/files/clip.webm?sig=1&fsown"></video>
+    </void-player>
+  </p>
+  <p>
+    <void-player id="a" media-session label="First recording">
+      <audio id="a-audio" controls muted preload="auto" src="/files/tone.wav?sig=1&a"></audio>
+    </void-player>
+  </p>
+  <p>
+    <void-player id="b" media-session label="Second recording">
+      <video id="b-video" controls muted preload="auto" width="320" height="180" src="/files/clip.webm?sig=1&b"></video>
+    </void-player>
+  </p>
+  <p>
+    <void-player id="plain">
+      <audio id="plain-audio" controls muted preload="auto" src="/files/tone.wav?sig=1&plain"></audio>
+    </void-player>
+  </p>
+</void-page>
