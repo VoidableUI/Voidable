@@ -72,6 +72,9 @@ void-tabs-list {
   scrollbar-width: none;
   overscroll-behavior-x: contain;
   scroll-snap-type: inline proximity;
+  /* As wide as the fade, so a tab that snaps, takes focus or is scrolled to
+     by <void-tabs> (which reads this) stops clear of it. */
+  scroll-padding-inline: var(--void-space-10);
   -webkit-mask-image: linear-gradient(to right, transparent, black var(--_void-tabs-fade-start), black calc(100% - var(--_void-tabs-fade-end)), transparent);
   mask-image: linear-gradient(to right, transparent, black var(--_void-tabs-fade-start), black calc(100% - var(--_void-tabs-fade-end)), transparent);
 }
