@@ -1,0 +1,363 @@
+[
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Account Balance",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Advanced Form Validator",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Calendar Day",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Chat Message",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "ChildList Template Expansion",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Coffee Order",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Complex Layout",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Contact Card",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Countdown Timer",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Credit Card",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Email Compose",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Event Detail",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Financial Data Grid",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Flight Status",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Formatted Text",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Incremental",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Incremental Dashboard",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Interactive Button",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Live Invitation Builder",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Login Form with Validation",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Markdown Text Support",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Modal Sample",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Movie Card",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Music Player",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Notification Permission",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Podcast Episode",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Product Card",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Purchase Complete",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Recipe Card",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Restaurant Card",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Row Layout",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Shipping Status",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Simple Login Form",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Simple Text",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Software Purchase",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Sports Player",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Stats Card",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Step Counter",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Task Card",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Track List",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "User Profile",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Weather Current",
+    "status": "passed"
+  },
+  {
+    "suite": "catalogs/basic/v1/examples",
+    "case": "Workout Summary",
+    "status": "passed"
+  },
+  {
+    "suite": "core/accessibility.yaml",
+    "case": "test_accessibility_attributes_plumbing",
+    "status": "passed"
+  },
+  {
+    "suite": "core/accessibility.yaml",
+    "case": "test_accessibility_dynamic_label_and_hidden_binding",
+    "status": "passed"
+  },
+  {
+    "suite": "core/accessibility.yaml",
+    "case": "test_accessibility_hidden_subtree",
+    "status": "passed"
+  },
+  {
+    "suite": "core/accessibility.yaml",
+    "case": "test_accessibility_implicit_label_inference",
+    "status": "passed"
+  },
+  {
+    "suite": "core/accessibility.yaml",
+    "case": "test_accessibility_interactive_roles_and_states",
+    "status": "passed"
+  },
+  {
+    "suite": "core/accessibility.yaml",
+    "case": "test_accessibility_live_region_assertive",
+    "status": "passed"
+  },
+  {
+    "suite": "core/accessibility.yaml",
+    "case": "test_accessibility_v1_0_legacy_bare_accessibility_dual_read",
+    "status": "passed"
+  },
+  {
+    "suite": "core/adapter_conformance.yaml",
+    "case": "accessibility_attributes_and_implicit_label_override",
+    "status": "passed"
+  },
+  {
+    "suite": "core/adapter_conformance.yaml",
+    "case": "action_execution_event_vs_local_function_call",
+    "status": "passed"
+  },
+  {
+    "suite": "core/adapter_conformance.yaml",
+    "case": "agent_function_action_failure_reports_expression_error",
+    "status": "passed"
+  },
+  {
+    "suite": "core/adapter_conformance.yaml",
+    "case": "delete_surface_unmounts_view",
+    "status": "passed"
+  },
+  {
+    "suite": "core/adapter_conformance.yaml",
+    "case": "divider_and_slider_datetime_render",
+    "status": "passed"
+  },
+  {
+    "suite": "core/adapter_conformance.yaml",
+    "case": "dynamic_repeater_list_insert_delete_reorder_and_index",
+    "status": "passed"
+  },
+  {
+    "suite": "core/adapter_conformance.yaml",
+    "case": "fallback_states_unknown_type_and_cyclic_diagnostics",
+    "status": "failing",
+    "reason": "A message with a cyclic reference is refused whole (RECURSION_LIMIT_EXCEEDED), so no cyclic placeholder is drawn and no CYCLIC_REFERENCE is reported. The surface keeps the ingest checks of @a2ui/web_core in its default mode (they also bound the depth and the paths of an untrusted payload) and those checks cannot let a cycle through; running the case without them would be the way to pass it, and would drop that bound."
+  },
+  {
+    "suite": "core/adapter_conformance.yaml",
+    "case": "media_components_bind_url_and_name",
+    "status": "passed"
+  },
+  {
+    "suite": "core/adapter_conformance.yaml",
+    "case": "modal_open_shows_content",
+    "status": "passed"
+  },
+  {
+    "suite": "core/adapter_conformance.yaml",
+    "case": "multi_catalog_mixed_surface_rendering",
+    "status": "passed"
+  },
+  {
+    "suite": "core/adapter_conformance.yaml",
+    "case": "progressive_arrival_placeholder_upgrade_in_place",
+    "status": "passed"
+  },
+  {
+    "suite": "core/adapter_conformance.yaml",
+    "case": "removed_components_release_subscriptions",
+    "status": "passed"
+  },
+  {
+    "suite": "core/adapter_conformance.yaml",
+    "case": "single_message_v10_surface_render",
+    "status": "passed"
+  },
+  {
+    "suite": "core/adapter_conformance.yaml",
+    "case": "tabs_switch_content",
+    "status": "passed"
+  },
+  {
+    "suite": "core/adapter_conformance.yaml",
+    "case": "teardown_unmount_releases_subscriptions",
+    "status": "passed"
+  },
+  {
+    "suite": "core/adapter_conformance.yaml",
+    "case": "tree_hierarchy_declared_order",
+    "status": "passed"
+  },
+  {
+    "suite": "core/adapter_conformance.yaml",
+    "case": "two_way_binding_control_write_updates_dependents",
+    "status": "passed"
+  },
+  {
+    "suite": "core/adapter_conformance.yaml",
+    "case": "two_way_binding_inputs_checkbox_choice_slider_datetime",
+    "status": "passed"
+  },
+  {
+    "suite": "core/adapter_conformance.yaml",
+    "case": "type_change_under_same_id_resets_view_state",
+    "status": "passed"
+  },
+  {
+    "suite": "core/adapter_conformance.yaml",
+    "case": "user_activation_gated_function_gesture_vs_programmatic",
+    "status": "passed"
+  },
+  {
+    "suite": "core/adapter_conformance.yaml",
+    "case": "v10_theme_dropped_in_permissive_mode_renders_like_none",
+    "status": "passed"
+  },
+  {
+    "suite": "core/adapter_conformance.yaml",
+    "case": "validation_results_error_disables_warning_allows",
+    "status": "passed"
+  }
+]

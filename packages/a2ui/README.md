@@ -79,6 +79,10 @@ surface.addEventListener('void-a2ui-message', (event) => {
 - **`DateTimeInput`** takes any ISO 8601 value and shows it in the reader's time zone. A date with a time is written back with the reader's UTC offset (`2026-12-20T18:30:00+01:00`), unless the value it replaces had no zone.
 - **`@checks`** with the severity `warning` or `info` show their message under the control without marking it invalid.
 
+### Conformance
+
+The official A2UI conformance cases for renderers (`adapter_conformance.yaml`, `accessibility.yaml`) and the examples of the basic catalog run against the surface in `tests/conformance/`, from a pinned copy of the suite. The support table, with every skipped or failing case and its reason, is on [voidable.dev/guides/a2ui-conformance](https://voidable.dev/guides/a2ui-conformance/); it makes no claim of full compliance.
+
 ### Security Model
 
 - Only `http:` and `https:` URLs are rendered for media (`Image`, `Video`, `AudioPlayer`); `javascript:`, `data:`, `blob:`, `file:`, and relative URLs are blocked with `BLOCKED_URL`.
