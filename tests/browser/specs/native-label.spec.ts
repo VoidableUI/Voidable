@@ -153,6 +153,39 @@ test('a press on the label checks a checkbox, a radio and a switch once, and not
   await expect(page.locator('#a')).toHaveAttribute('checked', '');
 });
 
+test('a label around a checkbox, a radio or a switch: a press on the text, on the control or of Space toggles it once', async ({ page }) => {
+  await put(page, `
+    <label><span id="ta">Box</span> <void-checkbox id="a"></void-checkbox></label>
+    <label><span id="tb">Radio</span> <void-radio id="b"></void-radio></label>
+    <label><span id="tc">Switch</span> <void-switch id="c"></void-switch></label>
+    <label><void-checkbox id="d">Own text</void-checkbox></label>`);
+  await page.evaluate(() => {
+    (window as any).__changes = [];
+    document.addEventListener('void-change', (e) => (window as any).__changes.push((e.target as Element).id));
+  });
+  const changes = () => page.evaluate(() => (window as any).__changes.splice(0));
+  // With the mouse: locator.click() waits for the label's native control, which is the inert input in the host.
+  const press = async (selector: string) => {
+    const box = (await page.locator(selector).boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await settle(page);
+  };
+  for (const [id, role, name] of [['a', 'checkbox', 'Box'], ['b', 'radio', 'Radio'], ['c', 'switch', 'Switch']] as const) {
+    await expect(page.getByRole(role, { name, exact: true })).toHaveAttribute('id', id);
+    await press(`#t${id}`);
+    expect(await changes(), `${role}: the text`).toEqual([id]);
+    if (role === 'radio') continue; // a checked radio stays checked
+    await press(`#${id}`);
+    expect(await changes(), `${role}: the control`).toEqual([id]);
+    await page.locator(`#${id}`).focus();
+    await page.keyboard.press('Space');
+    await settle(page);
+    expect(await changes(), `${role}: Space`).toEqual([id]);
+  }
+  await press('#d');
+  expect(await changes(), 'a checkbox with its own text').toEqual(['d']);
+});
+
 for (const engine of ['turbo', 'morphdom', 'alpine'] as const) {
   test(`${engine}: the name is kept over a server morph, and follows the label the server sends`, async ({ page }) => {
     const markup = (text: string, n: number) => `<p>${n}</p>

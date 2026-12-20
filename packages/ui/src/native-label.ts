@@ -121,20 +121,28 @@ class LabelRegistry {
 
   /** What the browser does for a label of a native control: focus it, and press a checkbox or a radio. */
   #onClick = (e: Event): void => {
-    const target = e.target;
-    if (e.defaultPrevented || !(target instanceof Element)) return;
-    const label = target.closest('label');
+    if (e.defaultPrevented) return;
+    // The path, not the tree: a control that redrew on this click may have dropped the target (a tick) already.
+    const all = e.composedPath();
+    const path = all.slice(all.indexOf(e.target!)).filter((n): n is Element => n instanceof Element);
+    const at = path.findIndex((n) => n.localName === 'label');
     // A link or a button inside the label does its own thing.
-    const inner = target.closest('a[href], button, input, select, textarea');
-    if (!label || (inner && label.contains(inner))) return;
+    if (at < 0 || path.slice(0, at).some((n) => n.matches('a[href], button, input, select, textarea'))) return;
+    const label = path[at] as HTMLLabelElement;
     const id = label.getAttribute('for');
+    const control = label.control;
     for (const host of this.#hosts.keys()) {
+      // The press was on the control: the label would press the hidden input inside it too, and undo it.
+      if (control && control !== host && !targetOf(host) && path.slice(0, at).includes(host) && host.contains(control)) {
+        e.preventDefault();
+        return;
+      }
       if (id === null ? wrappingLabel(host) !== label : host.id !== id) continue;
-      if (host.contains(target)) return;
+      if (path.includes(host)) return;
       const selector = targetOf(host);
       if (selector) {
         host.querySelector<HTMLElement>(selector)?.focus();
-      } else if (!label.control && /^(checkbox|radio)$/.test(host.getAttribute('role') ?? '') && host.getAttribute('aria-disabled') !== 'true') {
+      } else if (!control && /^(checkbox|radio)$/.test(host.getAttribute('role') ?? '') && host.getAttribute('aria-disabled') !== 'true') {
         host.focus();
         host.click();
       }
