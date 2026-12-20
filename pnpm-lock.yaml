@@ -172,6 +172,12 @@ importers:
       '@voidable/ui':
         specifier: workspace:*
         version: link:../ui
+      ajv:
+        specifier: ^8.18.0
+        version: 8.18.0
+      ajv-formats:
+        specifier: ^3.0.1
+        version: 3.0.1(ajv@8.18.0)
       happy-dom:
         specifier: ^20.9.0
         version: 20.9.0
