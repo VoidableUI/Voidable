@@ -86,6 +86,7 @@ A screen is assembled from named patterns. They are CSS-only elements (styled by
 | A titled part of the page | `void-section` with `void-section-head` (`<h2>`, optional `<p>`, optional aside) |
 | Two columns that collapse on a phone | `void-split` (`ratio="2:1"`, `"1:2"`, `"aside"`) |
 | Cards in as many columns as fit | `void-card-grid` around `void-card`s |
+| Lanes of cards side by side (kanban), scrolling sideways | `void-board` around `void-board-column`s, each a `void-board-column-head` (heading, count, actions) then `void-card`s |
 | A whole card that is a link or a button | ONE `<a href>` or `<button>` inside `void-card-title` (never wrap the card in `<a>`/`<button>`, never a second control in it) |
 | A vertical stack with a standard gap | `void-stack` (`gap` is `tight`, `inside`, `stack`, `group` or `section`) |
 | A number with a unit, caption, change or progress | `void-figure`, in a `void-figures` row; `void-delta` for the change |

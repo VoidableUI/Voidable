@@ -244,6 +244,102 @@ export const CardGrid: Story = {
     `),
 };
 
+// A kanban board: lanes side by side that scroll sideways instead of
+// wrapping. The empty lane shows a dashed area; the last one says why it is
+// empty. BoardFixedHeight bounds the board, so each lane scrolls its cards
+// under a head that stays in view.
+const boardLanes = html`
+        <void-board-column>
+          <void-board-column-head>
+            <h2>To do</h2>
+            <span data-void-type="caption">4</span>
+            <void-actions><void-button size="sm" variant="ghost">Add</void-button></void-actions>
+          </void-board-column-head>
+          <void-card>
+            <void-card-header>
+              <void-card-title><a href="#issue-41">Rotate the ground keys</a></void-card-title>
+              <void-card-description>Due Friday.</void-card-description>
+            </void-card-header>
+            <void-card-body>Ground network</void-card-body>
+          </void-card>
+          <void-card>
+            <void-card-header>
+              <void-card-title><a href="#issue-42">Retire the backup link</a></void-card-title>
+            </void-card-header>
+            <void-card-body>Kiruna 3</void-card-body>
+          </void-card>
+          <void-card>
+            <void-card-header>
+              <void-card-title><a href="#issue-44">Write the handover notes</a></void-card-title>
+            </void-card-header>
+            <void-card-body>Two sections left.</void-card-body>
+          </void-card>
+          <void-card>
+            <void-card-header>
+              <void-card-title><a href="#issue-45">Renew the Svalbard licence</a></void-card-title>
+            </void-card-header>
+            <void-card-body>Expires in March.</void-card-body>
+          </void-card>
+        </void-board-column>
+        <void-board-column>
+          <void-board-column-head>
+            <h2>In progress</h2>
+            <void-badge color="info" variant="outline">1</void-badge>
+          </void-board-column-head>
+          <void-card>
+            <void-card-header>
+              <void-card-title><a href="#issue-40">Calibrate the Kiruna antenna</a></void-card-title>
+            </void-card-header>
+            <void-card-body>Waiting for the next pass.</void-card-body>
+          </void-card>
+        </void-board-column>
+        <void-board-column>
+          <void-board-column-head>
+            <h2>In review</h2>
+            <span data-void-type="caption">0</span>
+          </void-board-column-head>
+        </void-board-column>
+        <void-board-column>
+          <void-board-column-head>
+            <h2>Done</h2>
+            <span data-void-type="caption">2</span>
+          </void-board-column-head>
+          <void-card>
+            <void-card-header>
+              <void-card-title><a href="#issue-38">Move to the standby node</a></void-card-title>
+            </void-card-header>
+            <void-card-body>Finished on Monday.</void-card-body>
+          </void-card>
+          <void-card>
+            <void-card-header>
+              <void-card-title><a href="#issue-37">Drain the old queue</a></void-card-title>
+            </void-card-header>
+            <void-card-body>Finished on Tuesday.</void-card-body>
+          </void-card>
+        </void-board-column>
+        <void-board-column>
+          <void-board-column-head>
+            <h2>Blocked</h2>
+            <span data-void-type="caption">0</span>
+          </void-board-column-head>
+          <void-empty size="sm" bordered>
+            <p>Nothing is blocked.</p>
+          </void-empty>
+        </void-board-column>
+`;
+
+export const Board: Story = {
+  render: () => html`<void-page width="full">
+      <void-board role="group" aria-label="Release board">${boardLanes}</void-board>
+    </void-page>`,
+};
+
+export const BoardFixedHeight: Story = {
+  render: () => html`<void-page width="full">
+      <void-board role="group" aria-label="Release board" style="--void-board-height: 16rem">${boardLanes}</void-board>
+    </void-page>`,
+};
+
 // Rows that are one link or one button: the control sits in the row text and
 // is stretched over the whole row. The badge is decoration.
 export const LinkRows: Story = {

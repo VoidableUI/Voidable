@@ -123,6 +123,7 @@ export default defineConfig({
             { label: 'Page head', slug: 'patterns/page-head' },
             { label: 'Section', slug: 'patterns/section' },
             { label: 'Cards and rows as links', slug: 'patterns/card-grid' },
+            { label: 'Board', slug: 'patterns/board' },
             { label: 'Labels', slug: 'patterns/labels' },
             { label: 'Figure', slug: 'patterns/figure' },
             { label: 'Description list', slug: 'patterns/description-list' },

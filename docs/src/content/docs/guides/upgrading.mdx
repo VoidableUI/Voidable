@@ -273,6 +273,10 @@ Nothing breaks. Two new components and one CSS-only pattern are added:
 
 - **`<void-splitter>` resizable panes.** New light-DOM window splitter with `<void-splitter-item>` (`size`, `min`, `max`, `collapsible`, `collapsed`, `collapsed-size`) and `<void-splitter-separator>` parts (`orientation`, `disabled`, `step`, `sizes` getter/setter, `reset()`). Fires `void-input` continuously while dragging and `void-change` on commit (`{ sizes, index }`), supports RTL, keyboard resize (`Arrow*`, `Shift+Arrow*`, `Home`, `End`, `Enter` toggle/reset), double-click reset, and nested splitters. React adds `Splitter`, `SplitterItem`, `SplitterSeparator`; HEEx adds `<.splitter>`.
 
+## Board
+
+Nothing breaks. [`<void-board>`](/patterns/board/) is a new CSS-only pattern for kanban boards: `<void-board-column>` lanes side by side, each with a `<void-board-column-head>` (a heading, a count, actions) and its cards, scrolling sideways instead of wrapping like `<void-card-grid>`. Columns are `--void-board-column-width` wide (18rem, at most 85% of the board) and snap to the start edge; with `--void-board-height` each column scrolls its cards under a head that stays in view. An empty column shows a dashed area. The development warnings and `voidable check` know the three tags.
+
 ## Names of the number input's buttons
 
 - **`void-number-input`.** Its two buttons are named after the field: "Increase Seats" and "Decrease Seats", or "Increase" and "Decrease" when the field has no name. They were "Increment" and "Decrement" on every field. A test that finds a button by its old name needs the new one, and one that finds the field by a partial label (`getByLabel('Seats')`) now matches the buttons as well: use `getByRole('spinbutton', { name: 'Seats' })`.

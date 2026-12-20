@@ -1,0 +1,181 @@
+/* @tokens void-board
+   --void-board-gap     Space between the columns.
+   --void-board-height  Setting: tallest the board grows; beyond it each column scrolls on its own and its head stays in view. Default none (the board is as tall as its tallest column). */
+
+/* @tokens void-board-column
+   --void-board-column-width         Setting: width of every column. Default 18rem; never wider than 85% of the board, so on a phone the next column shows at the edge.
+   --void-board-column-gap           Space between the cards of a column, and between its head and the first card.
+   --void-board-column-surface       Fill of a column. Unset, a column draws nothing and its cards sit on the page.
+   --void-board-column-border        Edge colour of a column.
+   --void-board-column-border-width  Edge thickness of a column; 0 by default. Set it (the colour may be transparent) whenever the column has a fill: forced colours removes the fill, and the edge is what remains.
+   --void-board-column-radius        Corner radius of a column.
+   --void-board-column-padding       Padding inside a column, one length with a unit. 0 by default; give it one together with a fill. */
+
+/* @tokens void-board-column-head
+   --void-board-column-head-rule     The line under a column's head.
+   --void-board-column-head-padding  Space between the head's text and that line. */
+
+/* ── void-board: columns side by side that scroll sideways ──
+     <void-board role="group" aria-label="Release board">
+       <void-board-column>
+         <void-board-column-head>
+           <h2>In review</h2>
+           <span data-void-type="caption">3</span>     a count, and
+           <void-actions>…</void-actions>              optional actions
+         </void-board-column-head>
+         <void-card>…</void-card>
+         <void-card>…</void-card>
+       </void-board-column>
+       …
+     </void-board>
+   Unlike void-card-grid, which wraps cards into as many columns as fit,
+   a board keeps one column per lane and scrolls along the inline axis when
+   they do not fit; a column never wraps under another. Columns are
+   --void-board-column-width wide (18rem), at most 85% of the board, and
+   snap to the start edge after a scroll. The columns of a board are as
+   tall as the tallest, so an empty one is a full-height target. With
+   --void-board-height set (or the board in a box of fixed height), each
+   column scrolls its own cards under a head that stays in view. */
+void-board {
+  --_void-board-column-width: min(var(--void-board-column-width, 18rem), 85%);
+
+  display: flex;
+  align-items: stretch;
+  gap: var(--void-board-gap, var(--void-gap-stack));
+  box-sizing: border-box;
+  min-width: 0;
+  max-block-size: var(--void-board-height, none);
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: inline proximity;
+  /* Room for a card's shadow and focus ring, which the scroll box would
+     otherwise clip. Snapping keeps it: without the scroll padding the board
+     would rest scrolled by that much, its lanes off the page's edge. */
+  --_void-board-room: var(--void-space-2);
+  padding: var(--_void-board-room);
+  margin: calc(var(--_void-board-room) * -1);
+  scroll-padding-inline: var(--_void-board-room);
+}
+
+void-board:focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: calc(var(--void-focus-ring-width) * -1);
+}
+
+void-board-column {
+  --_void-board-column-gap: var(--void-board-column-gap, var(--void-gap-inside));
+  --_void-board-column-surface: var(--void-board-column-surface, transparent);
+  --_void-board-column-padding: var(--void-board-column-padding, 0px);
+  /* A column scrolls, so it clips too: whatever of the room its own padding
+     does not give is added, and taken back by the margin. */
+  --_void-board-column-room: max(0px, var(--_void-board-room, 0px) - var(--_void-board-column-padding));
+
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 calc(var(--_void-board-column-width) + var(--_void-board-column-room) * 2);
+  gap: var(--_void-board-column-gap);
+  box-sizing: border-box;
+  min-width: 0;
+  min-block-size: 0;
+  padding: var(--_void-board-column-padding);
+  padding-inline: calc(var(--_void-board-column-padding) + var(--_void-board-column-room));
+  padding-block-end: calc(var(--_void-board-column-padding) + var(--_void-board-column-room));
+  margin-inline: calc(var(--_void-board-column-room) * -1);
+  margin-block-end: calc(var(--_void-board-column-room) * -1);
+  scroll-margin-inline: calc(var(--_void-board-column-room) * -1);
+  border: var(--void-board-column-border-width, 0) solid var(--void-board-column-border, transparent);
+  border-radius: var(--void-board-column-radius, 0);
+  background: var(--_void-board-column-surface);
+  overflow-y: auto;
+  overscroll-behavior-block: contain;
+  scroll-snap-align: start;
+  /* What a table inside paints its sticky cells with. */
+  --_void-under: var(--void-board-column-surface);
+}
+
+/* Cards keep their own height: a column scrolls, it never squeezes them. */
+void-board-column > * {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+/* Forced colours removes a column's fill; where a skin has made it a box,
+   its edge is what remains. */
+@media (forced-colors: active) {
+  void-board-column {
+    border-color: CanvasText;
+  }
+}
+
+/* ── void-board-column-head: the lane's name, a count, actions ──
+   Stays at the top while the column scrolls its cards, painted with the
+   column's fill over the page so the cards pass under it. */
+void-board-column-head {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--void-gap-tight);
+  min-width: 0;
+  /* One height for every head, whatever it holds (a caption, a badge, a
+     small button), so the rules under the heads of a board line up. */
+  box-sizing: content-box;
+  min-block-size: var(--void-control-height-sm);
+  padding-block-end: var(--void-board-column-head-padding, var(--void-space-2));
+  border-block-end: var(--void-board-column-head-rule, var(--void-rule-head));
+  background: linear-gradient(var(--_void-board-column-surface), var(--_void-board-column-surface)), var(--void-color-bg);
+}
+
+/* The head's fill over the column's padding and room above and beside it,
+   where the cards passing under it would show. */
+void-board-column-head::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--_void-board-column-padding) * -1) calc((var(--_void-board-column-padding) + var(--_void-board-column-room)) * -1) 0;
+  z-index: -1;
+  background: inherit;
+}
+
+void-board-column-head > :is(h2, h3, h4) {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--void-type-label-family);
+  font-size: var(--void-type-label-size);
+  line-height: var(--void-type-label-leading);
+  font-weight: var(--void-type-label-weight);
+  letter-spacing: var(--void-type-label-tracking);
+  text-transform: var(--void-type-label-case);
+  color: var(--void-type-label-color);
+}
+
+void-board-column-head > p {
+  margin: 0;
+}
+
+/* Actions (or a lone button or menu) go to the far end; a count stays
+   beside the name. */
+void-board-column-head > :is(void-actions, void-button, void-dropdown-menu) {
+  margin-inline-start: auto;
+}
+
+void-board-column-head > :is(void-actions, void-button, void-dropdown-menu) ~ :is(void-actions, void-button, void-dropdown-menu) {
+  margin-inline-start: 0;
+}
+
+
+/* An empty column: nothing but its head. It still fills the board's
+   height (a place to drop a card) and shows a dashed area under the
+   head. A column that says why it is empty holds a void-empty instead. */
+void-board-column:not(:has(> :not(void-board-column-head)))::after {
+  content: "";
+  flex: 1 0 calc(var(--void-control-height) * 2);
+  border: 1px dashed var(--void-color-border-strong);
+  border-radius: var(--void-container-radius);
+}
+
+void-board-column > void-empty {
+  flex: 1 0 auto;
+}

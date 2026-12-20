@@ -133,6 +133,31 @@
       "attributes": []
     },
     {
+      "tag": "void-board",
+      "description": "Kanban board: void-board-column children side by side, one per lane, scrolling sideways when they do not fit (never wrapping like void-card-grid). Columns are 18rem wide (--void-board-column-width), at most 85% of the board, and as tall as the tallest; with --void-board-height set each column scrolls its own cards under a head that stays in view. Give it role=\"group\" and an aria-label. CSS only.",
+      "hints": {
+        "columns": "a board has one column per void-board-column child; set their width with --void-board-column-width",
+        "orientation": "a board always scrolls sideways; for cards that wrap into rows use void-card-grid"
+      },
+      "attributes": []
+    },
+    {
+      "tag": "void-board-column",
+      "description": "One lane of a void-board: a void-board-column-head, then the lane's cards (void-card) in order. With nothing but its head it shows a dashed empty area; put a void-empty size=\"sm\" in it to say why it is empty.",
+      "parents": [
+        "void-board"
+      ],
+      "attributes": []
+    },
+    {
+      "tag": "void-board-column-head",
+      "description": "Head of a void-board-column: a heading (<h2>, h3 or h4) with the lane's name, an optional count (a data-void-type=\"caption\" span or a void-badge) beside it, and optional void-actions at the far end. Stays in view while the column scrolls.",
+      "parents": [
+        "void-board-column"
+      ],
+      "attributes": []
+    },
+    {
       "tag": "void-stack",
       "description": "Vertical stack with a named gap from the layout rhythm.",
       "attributes": [

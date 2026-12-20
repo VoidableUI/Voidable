@@ -1,0 +1,168 @@
+---
+title: Board
+description: void-board lays cards out in lanes side by side (a kanban board) that scroll sideways instead of wrapping. Markup, scrolling, empty lanes, accessibility and tokens.
+---
+
+import Tokens from '../../../components/api/Tokens.astro';
+import Example from '../../../components/Example.astro';
+
+`<void-board>` is a kanban board: one `<void-board-column>` per lane, side by side, each with a `<void-board-column-head>` and the lane's cards. When the columns do not fit, the board scrolls sideways; a column never wraps under another. For cards that should wrap into as many columns as fit, use [`<void-card-grid>`](/patterns/card-grid/) instead.
+
+It is CSS only: the theme styles the three tags and nothing registers them. Moving a card between lanes (drag and drop, a menu, a server round trip) is your application's job; the board only lays the lanes out.
+
+export const board = `
+<void-board role="group" aria-label="Release board">
+  <void-board-column>
+    <void-board-column-head>
+      <h2>To do</h2>
+      <span data-void-type="caption">3</span>
+      <void-actions><void-button size="sm" variant="ghost">Add</void-button></void-actions>
+    </void-board-column-head>
+    <void-card>
+      <void-card-header>
+        <void-card-title><a href="/issues/41">Rotate the ground keys</a></void-card-title>
+      </void-card-header>
+      <void-card-body>Due Friday.</void-card-body>
+    </void-card>
+    <void-card>
+      <void-card-header>
+        <void-card-title><a href="/issues/42">Retire the backup link</a></void-card-title>
+      </void-card-header>
+      <void-card-body>Kiruna 3</void-card-body>
+    </void-card>
+    <void-card>
+      <void-card-header>
+        <void-card-title><a href="/issues/44">Write the handover notes</a></void-card-title>
+      </void-card-header>
+      <void-card-body>Two sections left.</void-card-body>
+    </void-card>
+  </void-board-column>
+  <void-board-column>
+    <void-board-column-head>
+      <h2>In progress</h2>
+      <span data-void-type="caption">1</span>
+    </void-board-column-head>
+    <void-card>
+      <void-card-header>
+        <void-card-title><a href="/issues/40">Calibrate the Kiruna antenna</a></void-card-title>
+      </void-card-header>
+      <void-card-body>Waiting for the next pass.</void-card-body>
+    </void-card>
+  </void-board-column>
+  <void-board-column>
+    <void-board-column-head>
+      <h2>In review</h2>
+      <span data-void-type="caption">0</span>
+    </void-board-column-head>
+  </void-board-column>
+  <void-board-column>
+    <void-board-column-head>
+      <h2>Done</h2>
+      <span data-void-type="caption">1</span>
+    </void-board-column-head>
+    <void-card>
+      <void-card-header>
+        <void-card-title><a href="/issues/38">Move to the standby node</a></void-card-title>
+      </void-card-header>
+      <void-card-body>Finished on Monday.</void-card-body>
+    </void-card>
+  </void-board-column>
+</void-board>`;
+
+export const boardErb = `
+<void-board role="group" aria-label="Release board">
+  <% @lanes.each do |lane| %>
+    <void-board-column>
+      <void-board-column-head>
+        <h2><%= lane.name %></h2>
+        <span data-void-type="caption"><%= lane.issues.size %></span>
+      </void-board-column-head>
+      <% lane.issues.each do |issue| %>
+        <void-card>
+          <void-card-header>
+            <void-card-title><%= link_to issue.title, issue_path(issue) %></void-card-title>
+          </void-card-header>
+          <void-card-body><%= issue.summary %></void-card-body>
+        </void-card>
+      <% end %>
+    </void-board-column>
+  <% end %>
+</void-board>`;
+
+export const boardJsx = `
+<void-board role="group" aria-label="Release board">
+  {lanes.map((lane) => (
+    <void-board-column key={lane.id}>
+      <void-board-column-head>
+        <h2>{lane.name}</h2>
+        <span data-void-type="caption">{lane.issues.length}</span>
+      </void-board-column-head>
+      {lane.issues.map((issue) => (
+        <void-card key={issue.id}>
+          <void-card-header>
+            <void-card-title><a href={\`/issues/\${issue.id}\`}>{issue.title}</a></void-card-title>
+          </void-card-header>
+          <void-card-body>{issue.summary}</void-card-body>
+        </void-card>
+      ))}
+    </void-board-column>
+  ))}
+</void-board>`;
+
+<Example html={board} erb={boardErb} jsx={boardJsx} />
+
+## Layout
+
+- **Columns** are `--void-board-column-width` wide (`18rem` by default) and never wider than 85% of the board, so on a phone one column fills most of the screen and the edge of the next one shows that there is more. After a scroll the board snaps a column to its start edge (proximity snapping: a small scroll is left where it is).
+- **Height.** The columns of a board are as tall as the tallest, so a short or empty lane is still a full-height place to drop a card. Without a height the board grows with its tallest column and the page scrolls. Set `--void-board-height` (or put the board in a box of fixed height, such as a flex child of a full-height layout) and each column scrolls its own cards while its head stays in view.
+- **Gaps** come from the rhythm tokens: `--void-gap-stack` between columns and `--void-gap-inside` between cards, so `--void-rhythm` and `--void-density` move them.
+
+```html
+<void-board role="group" aria-label="Release board" style="--void-board-height: 36rem; --void-board-column-width: 20rem">
+  …
+</void-board>
+```
+
+## The column head
+
+`<void-board-column-head>` holds a real heading (`<h2>`, or `<h3>`/`<h4>` under a page section) with the lane's name, drawn as a small label. Beside it goes a count, a `<span data-void-type="caption">` or a `<void-badge>`; `<void-actions>` (or a lone `<void-button>` or `<void-dropdown-menu>`) goes to the far end. Actions take no height of their own, so every head of a board is one line tall and the rules under them line up.
+
+## Empty lanes
+
+A column with nothing but its head shows a dashed area under it, the full height of the board. When the lane should say why it is empty, or what to do, put a small empty state in it:
+
+```html
+<void-board-column>
+  <void-board-column-head><h2>Blocked</h2><span data-void-type="caption">0</span></void-board-column-head>
+  <void-empty size="sm" bordered>
+    <p>Nothing is blocked.</p>
+  </void-empty>
+</void-board-column>
+```
+
+## Accessibility
+
+- **Name the board** with `role="group"` and `aria-label` (or `aria-labelledby` pointing at a visible heading); without the role, browsers and screen readers may ignore the name. Each lane is found by its heading, so a screen-reader user can move lane by lane with the heading keys.
+- **Keyboard scrolling.** When the cards are links or buttons (a card [as a link](/patterns/card-grid/)), Tab moves through them and the browser scrolls each one into view. When no card holds a control, add `tabindex="0"` to the board so a keyboard user can focus it and scroll with the arrow keys; the board then draws the focus ring. Do not add `tabindex` when the cards are focusable.
+- **Moving cards.** Drag and drop alone excludes keyboard users. Give each card a way to move it without a pointer, such as a `<void-dropdown-menu>` with "Move to In review" items, and announce the move.
+- **Forced colours** removes a column's fill; a skin that boxes the columns sets `--void-board-column-border-width`, and that edge stays, in the system colour.
+
+## Tokens
+
+<Tokens component="board" />
+
+<Tokens component="board-column" />
+
+<Tokens component="board-column-head" />
+
+A skin or an application can turn the lanes into boxes with tokens alone:
+
+```css
+:root {
+  --void-board-column-surface: var(--void-container-surface);
+  --void-board-column-border: transparent;
+  --void-board-column-border-width: 1px;
+  --void-board-column-radius: var(--void-container-radius);
+  --void-board-column-padding: var(--void-gap-inside);
+}
+```
