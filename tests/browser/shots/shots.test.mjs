@@ -2,7 +2,7 @@
 //
 // The verdict of the visual job: which differing image is unstable and which is changed, and what the run says.
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { createServer } from 'node:http';
 import { connect } from 'node:net';
@@ -11,7 +11,9 @@ import { after, test } from 'node:test';
 import sharp from 'sharp';
 import { annotations, judge, nameImages } from './ci.mjs';
 import { sameImage } from './diff.mjs';
-import { closeServer } from './lib.mjs';
+import { parseArgs, plan } from './capture.mjs';
+import { TOOLING_ROOT, closeServer } from './lib.mjs';
+import { PARTS, inShard, parsePart } from './parts.mjs';
 import { Phases, command } from './phases.mjs';
 import { MAX_RETAKEN, ROUNDS, classify, recheck } from './retake.mjs';
 
@@ -111,6 +113,28 @@ test('a server closes while a connection that never carried a request is open', 
   t.after(() => socket.destroy());
   await accepted;
   await closeServer(server);
+});
+
+test('every image belongs to exactly one of the parts CI photographs', () => {
+  const ids = Array.from({ length: 600 }, (_, i) => `components-thing-${i}--default`);
+  const shards = PARTS.map((p) => parsePart(p).stories).filter(Boolean);
+  for (const id of ids) assert.equal(shards.filter((s) => inShard(id, s)).length, 1, id);
+  for (const s of shards) assert.ok(ids.filter((id) => inShard(id, s)).length > 250, 'the shards are about as large');
+  assert.equal(inShard('any', null), true);
+
+  const looks = [{ id: 'void', kind: 'theme', name: 'void' }];
+  const jobs = (...args) => plan(parseArgs(['--out', scratch, ...args]), looks).length;
+  assert.ok(jobs() > 0);
+  assert.deepEqual(PARTS.map((p) => jobs('--part', p)), PARTS.map((p) => (p === 'pages' ? jobs() : 0)));
+  for (const bad of ['stories', 'stories-0-of-2', 'stories-3-of-2', 'page']) assert.throws(() => parseArgs(['--out', scratch, '--part', bad]), /unknown part/);
+});
+
+test('ci.yml runs every part, and the visual job gives their verdict', () => {
+  const ci = readFileSync(join(TOOLING_ROOT, '.github/workflows/ci.yml'), 'utf8');
+  const job = (name) => ci.split(new RegExp(`^  ${name}:\\n`, 'm'))[1].split(/^  \S/m)[0];
+  assert.deepEqual([...job('visual-part').matchAll(/^ {10}- (\S+)$/gm)].map((m) => m[1]), PARTS);
+  assert.match(job('visual'), /needs: \[visual-part\]/);
+  assert.match(job('visual'), /always\(\) && github\.event_name == 'pull_request'/);
 });
 
 const quiet = (options) => new Phases({ log: () => {}, ...options });

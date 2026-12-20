@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: MIT
 //
-// The pull request path of visual regression (the `visual` job of ci.yml).
+// The pull request path of visual regression (the `visual-part` jobs of ci.yml).
 //
-//   BASE_SHA=<the commit the pull request is against> node shots/ci.mjs [--out DIR] [capture filters]
+//   BASE_SHA=<the commit the pull request is against> node shots/ci.mjs [--part NAME] [--out DIR] [capture filters]
 //
-// Filters (those of capture.mjs, such as --story) narrow a local run; the job passes none.
+// The job passes --part: the images are divided over parallel jobs (parts.mjs), and each job compares the
+// base and the head of its own. The `visual` job passes when all of them do.
+// Other filters (those of capture.mjs, such as --story) narrow a local run; the job passes none.
 //
 // There are no stored baselines. The job photographs the base commit and the
 // head (this checkout) on the same machine, with the same browser, and
@@ -31,6 +33,7 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { compare } from './compare.mjs';
 import { TOOLING_ROOT } from './lib.mjs';
+import { parsePart } from './parts.mjs';
 import { Phases } from './phases.mjs';
 
 /** Paths where a change is expected to move pixels. */
@@ -81,7 +84,7 @@ export function annotation(level, title, lines) {
 }
 
 /** The annotations a comparison leaves on the run. */
-export function annotations(summary, verdict) {
+export function annotations(summary, verdict, artifact = 'visual-review') {
   const out = [];
   if (summary.unstable) {
     out.push(annotation('warning', 'Unstable images', [`${summary.unstable} image(s) draw differently from run to run. The base and the head can draw the same image, so they do not count as changed:`, ...nameImages(summary.unstable_images)]));
@@ -89,7 +92,7 @@ export function annotations(summary, verdict) {
   if (verdict === 'unexpected') {
     out.push(
       annotation('error', 'Unexpected visual change', [
-        `${summary.changed} image(s) differ, ${summary.removed} removed. See the visual-review artifact; add a Visual-Change trailer if intended.`,
+        `${summary.changed} image(s) differ, ${summary.removed} removed. See the ${artifact} artifact; add a Visual-Change trailer if intended.`,
         ...(summary.changed ? ['Changed:', ...nameImages(summary.changed_images)] : []),
         ...(summary.removed ? ['Removed:', ...nameImages(summary.removed_images)] : []),
       ]),
@@ -104,23 +107,30 @@ async function main(phases) {
   const filters = process.argv.slice(2);
   const at = filters.indexOf('--out');
   const out = at < 0 ? join(TOOLING_ROOT, 'tmp/shots/compare') : resolve(filters.splice(at, 2)[1]);
+  const part = filters.includes('--part') ? filters[filters.indexOf('--part') + 1] : null;
+  const artifact = part ? `visual-review-${part}` : 'visual-review';
   const files = git('diff', '--name-only', base, 'HEAD').split('\n').filter(Boolean);
   const messages = git('log', '--format=%B', `${base}..HEAD`);
   const d = decide(files, messages);
   console.log(`${files.length} changed file(s); ${d.full ? 'full matrix' : 'smoke subset'}; a visual difference is ${d.expected || d.acknowledged ? `expected (${d.reason})` : 'not expected'}.`);
 
+  if (part && !parsePart(part).pages && !d.full) {
+    console.log(`The smoke subset has no stories: nothing to photograph in ${part}.`);
+    return false;
+  }
+
   const summary = await compare([base, '--out', out, ...(d.full ? ['--stories'] : ['--smoke']), ...filters], { phases });
   const verdict = judge(summary, d);
   const lines = [
-    '### Visual review',
+    `### Visual review${part ? ` (${part})` : ''}`,
     '',
     `${d.full ? 'Full matrix' : 'Smoke subset'}: ${summary.total} images, ${summary.changed} changed, ${summary.unstable} unstable, ${summary.added} new, ${summary.removed} removed. Base ${summary.base.sha}, head ${summary.head.sha}, photographed on this runner.`,
     '',
-    verdict === 'identical' ? summary.unstable ? 'No image changed. The unstable ones draw differently from run to run, and the base and the head can draw the same image.' : 'No pixel differs in the images both have.' : verdict === 'expected' ? `Differences are expected: ${d.reason}. Open the gallery in the \`visual-review\` artifact of this run (unzip it, open \`index.html\`) and look at the changed images before approving.` : 'This pull request changes the look of the reference pages but touches nothing that is meant to (packages/theme, packages/ui/src, the reference pages). If the change is intended, add a `Visual-Change: <why>` trailer to a commit message; otherwise find what moved the pixels. The gallery is in the `visual-review` artifact.',
+    verdict === 'identical' ? summary.unstable ? 'No image changed. The unstable ones draw differently from run to run, and the base and the head can draw the same image.' : 'No pixel differs in the images both have.' : verdict === 'expected' ? `Differences are expected: ${d.reason}. Open the gallery in the \`${artifact}\` artifact of this run (unzip it, open \`index.html\`) and look at the changed images before approving.` : `This pull request changes the look of the reference pages but touches nothing that is meant to (packages/theme, packages/ui/src, the reference pages). If the change is intended, add a \`Visual-Change: <why>\` trailer to a commit message; otherwise find what moved the pixels. The gallery is in the \`${artifact}\` artifact.`,
   ];
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${lines.join('\n')}\n\n${summaryTable(out)}\n`);
   console.log(`\n${lines.join('\n')}`);
-  for (const a of annotations(summary, verdict)) console.log(a);
+  for (const a of annotations(summary, verdict, artifact)) console.log(a);
   return verdict === 'unexpected';
 }
 

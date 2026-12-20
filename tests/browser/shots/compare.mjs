@@ -9,7 +9,7 @@
 // does not need to contain any of the screenshot code. When <head-ref> is
 // omitted the head is the current working tree (it must be built already; the
 // mise task does that). The filters are the ones `mise run shots` takes
-// (--page, --theme, --skin, --scheme, --width, --smoke, --jobs).
+// (--page, --theme, --skin, --scheme, --width, --smoke, --part, --jobs).
 //
 // Images that differ are photographed again, several times on each side, while both
 // builds still exist: one whose base and head can look the same is unstable, not

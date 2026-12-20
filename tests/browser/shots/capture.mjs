@@ -16,6 +16,7 @@
 //   --stories    also photograph the Storybook stories (see stories.mjs), at one look
 //   --story A,B  only the stories whose id starts with one of these (implies --stories, and no reference
 //                pages unless --page names some)
+//   --part NAME  only one part of the images: pages, or stories-<n>-of-<count> (see parts.mjs)
 //
 // Output: DIR/<page>/<look>.<scheme>.<width>.png and DIR/manifest.json.
 //
@@ -29,11 +30,12 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { SCHEMES, TOOLING_ROOT, WIDTHS, pageDocument, serveReference } from './lib.mjs';
 import { safeName } from './names.mjs';
+import { parsePart } from './parts.mjs';
 import { Phases } from './phases.mjs';
 import { PAGES, SMOKE_LOOKS } from './pages.mjs';
 
 export function parseArgs(argv) {
-  const opts = { out: null, root: TOOLING_ROOT, page: [], theme: [], skin: [], look: [], story: [], scheme: [], width: [], jobs: 4, smoke: false, stories: false, webp: false, gallery: null };
+  const opts = { out: null, root: TOOLING_ROOT, page: [], theme: [], skin: [], look: [], story: [], scheme: [], width: [], jobs: 4, smoke: false, stories: false, webp: false, gallery: null, part: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--smoke' || a === '--stories' || a === '--webp') opts[a.slice(2)] = true;
@@ -47,6 +49,7 @@ export function parseArgs(argv) {
   }
   if (!opts.out) throw new Error('--out DIR is required');
   if (opts.story.length) opts.stories = true;
+  if (opts.part) parsePart(opts.part);
   opts.out = resolve(opts.out);
   opts.root = resolve(opts.root);
   if (opts.gallery) opts.gallery = resolve(opts.gallery);
@@ -57,6 +60,7 @@ const csv = (list) => (list.length ? new Set(list) : null);
 
 /** The jobs a set of options asks for, from what the checkout ships. */
 export function plan(opts, looks) {
+  if (opts.part && !parsePart(opts.part).pages) return [];
   const pages = csv(opts.page) ?? (opts.story.length ? new Set() : null);
   const themes = csv(opts.theme);
   const skins = csv(opts.skin);
@@ -177,10 +181,11 @@ export async function capture(opts, { phases = new Phases(), side = '' } = {}) {
   if (jobs.length) await phases.run(named('reference pages'), LIMITS.pages, workers, { images: () => jobs.length });
   let storyPages = [];
   let broken = [];
-  if (opts.stories) {
+  const shard = opts.part ? parsePart(opts.part).stories : null;
+  if (opts.stories && (shard || !opts.part)) {
     const { buildStorybook, photographStories } = await import('./stories.mjs');
     await phases.run(named('build Storybook'), LIMITS.storybook, (signal) => buildStorybook(opts.root, signal));
-    const work = (signal) => photographStories(browser, opts.root, opts.out, { phases, signal, jobs: opts.jobs, prefixes: opts.story, schemes: csv(opts.scheme), widths: csv(opts.width.map(String)) });
+    const work = (signal) => photographStories(browser, opts.root, opts.out, { phases, signal, jobs: opts.jobs, prefixes: opts.story, shard, schemes: csv(opts.scheme), widths: csv(opts.width.map(String)) });
     const r = await phases.run(named('stories'), LIMITS.stories, work, { images: (done) => done.shots.length });
     shots.push(...r.shots);
     failures.push(...r.failures);

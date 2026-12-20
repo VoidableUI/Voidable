@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: MIT
+//
+// The parts the images of a full run are divided into, so that CI can photograph them in parallel jobs.
+//
+//   pages             the reference pages
+//   stories-1-of-2    the stories whose id falls in the first of two shards
+//
+// A part holds the base and the head of its images: one machine photographs both. A story's shard comes
+// from its id alone, not from its place in the list, so a story the change adds or removes moves no other
+// story to another part, and the base and the head agree on where each one belongs.
+import { createHash } from 'node:crypto';
+
+/** The parts CI runs, one job each (the matrix of `visual-part` in ci.yml). Together they hold every image. */
+export const PARTS = ['pages', 'stories-1-of-2', 'stories-2-of-2'];
+
+/** 'pages' -> { pages: true, stories: null }; 'stories-1-of-2' -> { pages: false, stories: { index: 1, count: 2 } }. */
+export function parsePart(name) {
+  if (name === 'pages') return { pages: true, stories: null };
+  const [, index, count] = (/^stories-(\d+)-of-(\d+)$/.exec(name) ?? []).map(Number);
+  if (!(index >= 1 && index <= count)) throw new Error(`unknown part "${name}": pages, or stories-<n>-of-<count>`);
+  return { pages: false, stories: { index, count } };
+}
+
+/** Whether the story `id` belongs to the shard. No shard holds every story. */
+export function inShard(id, shard) {
+  if (!shard) return true;
+  return (createHash('sha256').update(id).digest().readUInt32BE(0) % shard.count) + 1 === shard.index;
+}
