@@ -1,0 +1,57 @@
+---
+// The support table of the A2UI guide, generated from packages/a2ui/tests/conformance/results.json. A test in
+// @voidable/a2ui fails when that file is not what the run finds, so nothing here is typed by hand.
+import results from '../../../../packages/a2ui/tests/conformance/results.json';
+
+interface Result {
+  suite: string;
+  case: string;
+  status: 'passed' | 'skipped' | 'failing';
+  reason?: string;
+}
+const all = results as Result[];
+const suites = [...new Set(all.map((r) => r.suite))];
+const count = (rows: Result[], status: Result['status']) => rows.filter((r) => r.status === status).length;
+const open = all.filter((r) => r.status !== 'passed');
+---
+
+<div class="vd-api-table">
+  <table>
+    <thead>
+      <tr><th>Suite</th><th>Cases</th><th>Passed</th><th>Skipped</th><th>Failing</th></tr>
+    </thead>
+    <tbody>
+      {suites.map((suite) => {
+        const rows = all.filter((r) => r.suite === suite);
+        return (
+          <tr>
+            <td><code>{suite}</code></td>
+            <td>{rows.length}</td>
+            <td>{count(rows, 'passed')}</td>
+            <td>{count(rows, 'skipped')}</td>
+            <td>{count(rows, 'failing')}</td>
+          </tr>
+        );
+      })}
+      <tr>
+        <td><strong>Total</strong></td>
+        <td>{all.length}</td>
+        <td>{count(all, 'passed')}</td>
+        <td>{count(all, 'skipped')}</td>
+        <td>{count(all, 'failing')}</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+{open.length === 0 ? (
+  <p>No case is skipped or failing.</p>
+) : (
+  <ul>
+    {open.map((r) => (
+      <li>
+        <code style="overflow-wrap: anywhere">{r.case}</code> ({r.status}): {r.reason}
+      </li>
+    ))}
+  </ul>
+)}

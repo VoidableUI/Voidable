@@ -69,7 +69,7 @@ surface.addEventListener('void-a2ui-message', (event) => {
 - **`void-a2ui-action`** (`CustomEvent<VoidA2uiActionDetail>`): Bubbling, composed event emitted when a user invokes an A2UI action (`{ name, surfaceId, sourceComponentId, timestamp, context, catalogId?, dataModel?, userMessage?, metadata? }`); `void-a2ui-message` carries the same action in the spec's envelope.
 - **`void-a2ui-submit`** (`CustomEvent<VoidA2uiSubmitDetail>`): Bubbling, composed, cancelable event emitted when the user presses unmodified `Enter` in a single-line `TextField` (`shortText`, `number`, `obscured`; never `longText`, never during IME composition or with Shift, Ctrl, Meta or Alt held) (`{ surfaceId, sourceComponentId, value, timestamp, dataModel? }`). The field's binding is written before dispatch, so `value` and `dataModel` hold the live text. Calling `preventDefault()` on it cancels the `keydown`. It adds nothing to the A2UI catalog, so `strict` payloads stay valid.
 - **`void-a2ui-open-url`** (`CustomEvent<VoidA2uiOpenUrlDetail>`): Bubbling, composed, cancelable event emitted when the user activates the catalog's `openUrl` (`{ url, surfaceId }`; only http, https, mailto and tel get this far). Without a listener the address opens in a new tab. Call `preventDefault()` to show the address first, or to refuse it. With a `processor` of your own, pass `openUrl` to `createVoidA2uiProcessor` instead.
-- **`void-a2ui-error`** (`CustomEvent<VoidA2uiErrorDetail>`): Bubbling, composed event emitted on validation, security, or rendering rejections (`{ code, message, surfaceId?, componentId?, details? }`).
+- **`void-a2ui-error`** (`CustomEvent<VoidA2uiErrorDetail>`): Bubbling, composed event emitted on validation, security, or rendering rejections (`{ code, message, surfaceId?, componentId?, functionCallId?, details? }`; `functionCallId` is set when the error is the answer to a failed agent function call, and the `error` envelope then names the call, not the surface).
 
 ### What the components become
 
@@ -78,6 +78,10 @@ surface.addEventListener('void-a2ui-message', (event) => {
 - **`ChoicePicker`**: radio buttons or checkboxes, toggles for `displayStyle: "chips"`, a combobox or multiselect when `filterable`.
 - **`DateTimeInput`** takes any ISO 8601 value and shows it in the reader's time zone. A date with a time is written back with the reader's UTC offset (`2026-12-20T18:30:00+01:00`), unless the value it replaces had no zone.
 - **`@checks`** with the severity `warning` or `info` show their message under the control without marking it invalid.
+
+### Conformance
+
+The official A2UI conformance cases for renderers (`adapter_conformance.yaml`, `accessibility.yaml`) and the examples of the basic catalog run against the surface in `tests/conformance/`, from a pinned copy of the suite. The support table, with every skipped or failing case and its reason, is on [voidable.dev/guides/a2ui-conformance](https://voidable.dev/guides/a2ui-conformance/); it makes no claim of full compliance.
 
 ### Security Model
 

@@ -97,6 +97,7 @@ export default defineConfig({
             { label: 'Composition and parts', slug: 'guides/composition' },
             { label: 'Events', slug: 'guides/events' },
             { label: 'Mermaid diagrams', slug: 'guides/mermaid' },
+            { label: 'A2UI conformance', slug: 'guides/a2ui-conformance' },
             { label: 'API conventions', slug: 'guides/conventions' },
             { label: 'Upgrading to 0.8', slug: 'guides/upgrading' },
             { label: 'Road to 1.0', slug: 'guides/road-to-1-0' },

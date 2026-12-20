@@ -1,0 +1,24 @@
+---
+title: A2UI conformance
+description: What the official A2UI conformance suite says about @voidable/a2ui, case by case, with the cases that are skipped or failing and why. Generated from the results of the suite; no claim of full compliance.
+---
+
+import A2uiConformance from '../../../components/api/A2uiConformance.astro';
+
+`@voidable/a2ui` renders A2UI v1.0 (and v0.9) surfaces with Voidable elements. This page says what the project's own test run found when it ran the [official A2UI conformance suite](https://github.com/a2ui-project/a2ui/tree/main/conformance) and the examples of the basic catalog against `<void-a2ui-surface>`. **It is not a claim that the renderer is fully compliant with A2UI.** The suite is large, most of its cases test the message processor in `@a2ui/web_core`, which the renderer uses as it is, and a passing case shows only what that case asserts.
+
+## What runs
+
+- `core/adapter_conformance.yaml`: the framework-adapter cases (view tree, progressive arrival, repeaters, two-way binding, actions, errors, outbound messages, teardown, media, tabs, modals). A harness in `packages/a2ui/tests/conformance/` turns each case into messages sent to a surface, the events its controls send when they are used, and assertions on what the surface drew and sent. The assertions are the case's own.
+- `core/accessibility.yaml`: names, descriptions, live regions, hidden subtrees and roles, and the checks of axe-core rules the cases name (written out in the harness; axe-core itself is not run).
+- `catalogs/basic/v1/examples`: every example of the basic catalog, in strict mode, once as one payload and once a message at a time. It passes when the surface reports no error, leaves no placeholder and draws text. Login examples run with `allow-password-fields`, which the renderer refuses by default.
+
+All of it runs in a simulated browser (happy-dom), without layout, real typing or real pointers. Separate tests cover a smaller set of A2UI behaviour in Chromium, Firefox and WebKit.
+
+The cases are copied into the repository at a pinned commit, with the licence (Apache-2.0), as test data; the run never fetches them. They are not part of the published package. A case is never edited to make it pass: a case the renderer cannot pass is listed below with its reason.
+
+## Results
+
+<A2uiConformance />
+
+This table is generated from `packages/a2ui/tests/conformance/results.json`, which the test run writes with `UPDATE_CONFORMANCE=1` and compares against on every run, so a change that moves a result fails until the file is updated. `mise run test` runs it.

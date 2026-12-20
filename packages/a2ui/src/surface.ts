@@ -468,6 +468,7 @@ export class VoidA2uiSurface extends LitElement {
         code: err.code,
         message: err.message,
         surfaceId: err.surfaceId ?? surface.id,
+        ...(err.functionCallId ? { functionCallId: err.functionCallId } : {}),
         details: err.details,
       });
     });
@@ -617,7 +618,7 @@ export class VoidA2uiSurface extends LitElement {
 
   /** `sent`: the processor has put this error on `void-a2ui-message` itself. */
   private _emitError(detail: VoidA2uiErrorDetail, sent = false): void {
-    const key = JSON.stringify([detail.code, detail.message, detail.surfaceId, detail.componentId]);
+    const key = JSON.stringify([detail.code, detail.message, detail.surfaceId, detail.componentId, detail.functionCallId]);
     if (this._reported.has(key)) return;
     if (this._reported.size === 0) setTimeout(() => this._reported.clear());
     this._reported.add(key);
@@ -629,11 +630,16 @@ export class VoidA2uiSurface extends LitElement {
       }),
     );
     // With an app's own processor, the app owns the outbound messages.
-    if (sent || this.processor || !detail.surfaceId || VALIDATION_CODES.has(detail.code)) return;
+    if (sent || this.processor || !(detail.surfaceId || detail.functionCallId) || VALIDATION_CODES.has(detail.code)) return;
     this._emitMessage({
       version: '1.0',
       // The specification asks for a sentence or two, so without the list of schema issues after it.
-      error: { code: detail.code, message: detail.message.split(/:?\s*\[?\n/)[0], surfaceId: detail.surfaceId },
+      error: {
+        code: detail.code,
+        message: detail.message.split(/:?\s*\[?\n/)[0],
+        // The protocol names the surface or the function call, not both.
+        ...(detail.functionCallId ? { functionCallId: detail.functionCallId } : { surfaceId: detail.surfaceId }),
+      },
     } as unknown as OutboundMessage);
   }
 
