@@ -76,7 +76,7 @@ A control with no `name` submits nothing, as a native one does.
 
 ## Labelling
 
-Put a control in `<void-field label="…">`, or give it a visible `<label>` it can point to. Without a visible label, write `aria-label` or `aria-labelledby` on the component as you would on a native control: on components that render their own control (`void-select`, `void-input`, `void-combobox`, `void-date-picker`, ...) it moves onto that control, which is the element a screen reader and `getByLabel` find. Set it again to rename, or to an empty string to remove the name.
+Put a control in `<void-field label="…">`, or give it a native `<label>`: one whose `for` is the `id` of the component, or one around it, names the control as it names a native one, and pressing it focuses the control (a checkbox, a radio or a switch is toggled). The name follows the label when its text changes. Without a visible label, write `aria-label` or `aria-labelledby` on the component as you would on a native control: on components that render their own control (`void-select`, `void-input`, `void-combobox`, `void-date-picker`, ...) it moves onto that control, which is the element a screen reader and `getByLabel` find. Set it again to rename, or to an empty string to take the name back.
 
 To show your own message, set `error` on the surrounding field. While it is set, the control inside is marked `aria-invalid` and described by the message, and removing the attribute clears both.
 
@@ -85,6 +85,13 @@ To show your own message, set `error` on the surrounding field. While it is set,
   <void-input type="email" name="email"></void-input>
 </void-field>
 ```
+
+```html
+<label for="seats">Seats</label>
+<void-number-input id="seats" name="seats"></void-number-input>
+```
+
+The label names the spinbutton "Seats" and its buttons "Increase Seats" and "Decrease Seats". An `aria-label` or `aria-labelledby` you write on the component wins over a `<label>`, as in plain HTML, and so does the label of a `<void-field>` around it. For a group (`void-radio-group`, `void-checkbox-group`, `void-segmented-control`, `void-toggle-group`) point at it with `for`; a `<label>` around a group does not name it.
 
 ## Controls outside the form
 

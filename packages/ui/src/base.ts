@@ -61,6 +61,14 @@ interface MorphMeta {
   edits: readonly string[];
 }
 
+/** What names the control inside a host (see VoidElement.labelTarget). */
+interface HostLabel {
+  'aria-label': string | null;
+  'aria-labelledby': string | null;
+  native: string | null;
+  written: Map<Element, { 'aria-label': string | null; 'aria-labelledby': string | null; default: string | null }>;
+}
+
 const MORPH_META = Symbol('voidMorphMeta');
 type MetaClass = typeof VoidElement & { [MORPH_META]?: MorphMeta };
 
@@ -197,17 +205,52 @@ export class VoidElement extends LitElement {
     return (this as typeof VoidElement).labelTarget ? [...names, 'aria-label', 'aria-labelledby'] : names;
   }
 
-  /** The host's moved `aria-label` / `aria-labelledby`, and what was last written onto the inner control. */
-  #hostLabel: { 'aria-label': string | null; 'aria-labelledby': string | null; written: Map<Element, Record<string, string | null>> } | null = null;
+  /**
+   * The host's moved `aria-label` / `aria-labelledby`, the text of its native labels, and what was last written
+   * onto the inner control (`default`: the control's own `aria-label` that was there before).
+   */
+  #hostLabel: HostLabel | null = null;
 
-  #takeHostLabel(name: 'aria-label' | 'aria-labelledby', value: string): void {
+  #labelState(): HostLabel {
     if (!this.#hostLabel) {
-      this.#hostLabel = { 'aria-label': null, 'aria-labelledby': null, written: new Map() };
+      this.#hostLabel = { 'aria-label': null, 'aria-labelledby': null, native: null, written: new Map() };
       this.addController({ hostUpdated: () => this.#applyHostLabel() });
     }
-    this.#hostLabel[name] = value || null;
+    return this.#hostLabel;
+  }
+
+  #takeHostLabel(name: 'aria-label' | 'aria-labelledby', value: string): void {
+    this.#labelState()[name] = value || null;
     this.removeAttribute(name);
     this.#applyHostLabel();
+  }
+
+  /** What `setNativeLabel` wrote on the host itself, and the name it replaced. */
+  #nativeName: { text: string; default: string | null } | null = null;
+
+  /**
+   * The text of the native `<label>`s of this host (see native-label.ts), or null without one: the name of the
+   * control inside ({@link VoidElement.labelTarget}), or of the host when it has the role itself. As for a
+   * native control, an `aria-label` or `aria-labelledby` the author wrote wins.
+   * @internal
+   */
+  setNativeLabel(text: string | null): void {
+    if ((this.constructor as typeof VoidElement).labelTarget) {
+      this.#labelState().native = text;
+      this.#applyHostLabel();
+      return;
+    }
+    const current = this.getAttribute('aria-label');
+    if (!this.hasAttribute('role') || (current !== null && current !== this.#ownAttrs?.get('aria-label'))) return;
+    const mine = this.#nativeName;
+    const before = mine && mine.text === current ? mine.default : current;
+    if (text !== null) {
+      this.#nativeName = { text, default: before };
+      this.setHostAttribute('aria-label', text);
+    } else if (mine) {
+      this.#nativeName = null;
+      this.setHostAttribute('aria-label', before);
+    }
   }
 
   #applyHostLabel(): void {
@@ -218,22 +261,26 @@ export class VoidElement extends LitElement {
     for (const [el, written] of state.written) {
       if (targets.includes(el)) continue;
       state.written.delete(el);
-      for (const [name, value] of Object.entries(written)) if (value !== null && el.getAttribute(name) === value) el.removeAttribute(name);
+      for (const name of ['aria-label', 'aria-labelledby'] as const) {
+        if (written[name] !== null && el.getAttribute(name) === written[name]) el.removeAttribute(name);
+      }
     }
     for (const el of targets) {
       let written = state.written.get(el);
-      if (!written) state.written.set(el, (written = { 'aria-label': null, 'aria-labelledby': null }));
+      if (!written) state.written.set(el, (written = { 'aria-label': null, 'aria-labelledby': null, default: null }));
       for (const name of ['aria-label', 'aria-labelledby'] as const) {
-        const want = state[name];
+        const want = name === 'aria-label' ? state[name] ?? state.native : state[name];
         const current = el.getAttribute(name);
         // Someone else (void-field) labelled the control itself: theirs stays.
         if (name === 'aria-labelledby' && current !== null && current !== written[name]) continue;
         if (want === null) {
           if (written[name] !== null && current === written[name] && current !== null) {
-            el.removeAttribute(name);
+            if (name === 'aria-label' && written.default !== null) el.setAttribute(name, written.default);
+            else el.removeAttribute(name);
           }
           written[name] = null;
         } else {
+          if (name === 'aria-label' && current !== written[name]) written.default = current;
           if (current !== want) el.setAttribute(name, want);
           written[name] = want;
         }

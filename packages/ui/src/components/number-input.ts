@@ -5,28 +5,15 @@ import { VoidElement } from '../base.js';
 import { isFocusParked } from '../projection.js';
 import { InternalsFormControl, type FormSubmission } from '../form-control.js';
 import { localeOf, msg } from '../messages.js';
+import { spokenText } from '../native-label.js';
 import { actionFor } from '../keyboard.js';
 import { keysConverter, type KeyOverrides } from '../keys.js';
 import { numberInputKeys } from '../keymaps/fields.js';
 
-/** The text of `node` as a name reads it: an `aria-label` or `alt` for its element, nothing hidden, nothing of `skip`. */
-function spokenText(node: Node, skip: Element): string {
-  if (node === skip) return '';
-  if (node.nodeType === Node.TEXT_NODE) return node.nodeValue ?? '';
-  if (!(node instanceof Element)) return '';
-  const own = node.getAttribute('aria-label')?.trim() || node.getAttribute('alt');
-  if (own) return own;
-  let text = '';
-  for (const child of node.childNodes) {
-    if (!(child instanceof Element && child.getAttribute('aria-hidden') === 'true')) text += spokenText(child, skip);
-  }
-  return text;
-}
-
 /**
  * Precise numeric entry for quantity selectors, price fields, and settings with increment/decrement controls.
  * The host has no role: the native text input is the spinbutton (it carries the value, bounds and the accessible
- * name, which `<void-field>` supplies), and the stepper buttons are its own buttons,
+ * name, which `<void-field>` or a `<label>` supplies), and the stepper buttons are its own buttons,
  * named by what they do to it ("Increase Seats").
  */
 export class VoidNumberInput extends InternalsFormControl(VoidElement) {
