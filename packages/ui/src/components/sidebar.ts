@@ -319,7 +319,8 @@ export class VoidSidebar extends VoidElement {
     const sep = this._target(e);
     if (!sep) return;
     e.preventDefault(); // no text selection, no native drag
-    sep.focus?.({ preventScroll: true });
+    // A press, not the keyboard: without focusVisible a script's focus() shows the focus ring.
+    sep.focus?.({ preventScroll: true, focusVisible: false });
     const { min, max } = this._bounds();
     // Towards the inline end widens a start sidebar; the direction flips for an end sidebar and in RTL.
     const flip = (this.side === 'end') !== isRtl(this);

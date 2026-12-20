@@ -51,6 +51,39 @@ test('drags separator horizontally and emits void-input then void-change', async
   expect(events.at(-1)[0]).toBe('change');
 });
 
+test('a mouse drag focuses the separator without the focus ring and selects no text; Tab shows the ring', async ({ page }) => {
+  await mount(page, `
+    <button id="first">First</button>
+    <button id="second">Second</button>
+    <void-splitter style="width: 400px; height: 180px;">
+      <void-splitter-item size="40">Pane A</void-splitter-item>
+      <void-splitter-separator></void-splitter-separator>
+      <void-splitter-item>Pane B</void-splitter-item>
+    </void-splitter>
+  `);
+  const sep = page.locator('void-splitter-separator');
+  const ring = () => sep.evaluate((el) => el.matches(':focus-visible'));
+  for (const before of ['nothing focused', 'keyboard focus']) {
+    if (before === 'keyboard focus') {
+      await page.locator('#first').focus();
+      await page.keyboard.press('Tab');
+    }
+    const box = (await sep.boundingBox())!;
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 60, y, { steps: 5 });
+    await page.mouse.up();
+    await expect(sep).toBeFocused();
+    expect(await ring(), before).toBe(false);
+    expect(await page.evaluate(() => String(getSelection()))).toBe('');
+  }
+  await page.locator('#second').focus();
+  await page.keyboard.press('Tab');
+  await expect(sep).toBeFocused();
+  expect(await ring(), 'Tab').toBe(true);
+});
+
 test('supports keyboard resize, collapse toggle, double-click reset, and nested vertical split', async ({ page }) => {
   await mount(page, `
     <void-splitter id="outer" style="width: 480px; height: 260px;">
