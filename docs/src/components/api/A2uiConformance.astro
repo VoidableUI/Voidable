@@ -47,20 +47,11 @@ const open = all.filter((r) => r.status !== 'passed');
 {open.length === 0 ? (
   <p>No case is skipped or failing.</p>
 ) : (
-  <div class="vd-api-table">
-    <table>
-      <thead>
-        <tr><th>Case</th><th>Status</th><th>Reason</th></tr>
-      </thead>
-      <tbody>
-        {open.map((r) => (
-          <tr>
-            <td><code>{r.case}</code></td>
-            <td>{r.status}</td>
-            <td>{r.reason}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
+  <ul>
+    {open.map((r) => (
+      <li>
+        <code style="overflow-wrap: anywhere">{r.case}</code> ({r.status}): {r.reason}
+      </li>
+    ))}
+  </ul>
 )}
