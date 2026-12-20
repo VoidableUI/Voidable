@@ -41,6 +41,13 @@ export interface VoidA2uiSubmitDetail {
   dataModel?: Record<string, unknown>;
 }
 
+export interface VoidA2uiOpenUrlDetail {
+  /** Absolute http, https, mailto or tel address the basic catalog's `openUrl` was called with. */
+  url: string;
+  /** Surface ID where the user activated it. */
+  surfaceId: string;
+}
+
 export interface VoidA2uiErrorDetail {
   /** Machine-readable error code (`INVALID_PAYLOAD`, `BLOCKED_URL`, `INVALID_SVG_PATH`, `MAX_DEPTH_EXCEEDED`, `MAX_NODES_EXCEEDED`, `PASSWORD_FIELD_DISABLED`, `UNSAFE_MARKDOWN_RESULT`, or `@a2ui/web_core` code). */
   code: string;
@@ -57,6 +64,8 @@ export interface VoidA2uiErrorDetail {
 export interface A2uiRenderContext {
   readonly surfaceId: string;
   readonly renderNode: (node: ComponentNode | undefined, depth?: number) => unknown;
+  /** A document-unique id for an element of this component. */
+  readonly elementId: (node: ComponentNode) => string;
   readonly isModalOpen: (nodeId: string) => boolean;
   readonly setModalOpen: (nodeId: string, open: boolean) => void;
   readonly reportError: (detail: VoidA2uiErrorDetail) => void;
@@ -68,7 +77,8 @@ export interface A2uiRenderContext {
   readonly maxNodes: number;
   readonly maxSvgPathLength: number;
   readonly icons?: Record<string, A2uiIconSpec>;
-  readonly markdownRenderer?: A2uiMarkdownRenderer;
+  /** The app's renderer; `null` shows the text as it is, `undefined` uses the built-in Markdown. */
+  readonly markdownRenderer?: A2uiMarkdownRenderer | null;
 }
 
 export type A2uiComponentRenderer = (

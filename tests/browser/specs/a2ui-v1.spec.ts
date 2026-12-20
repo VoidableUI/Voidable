@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: MIT
+//
+// `@voidable/a2ui`: what A2UI 1.0 asks of a renderer, in a real browser: names and descriptions as the accessibility
+// tree has them, Markdown, dates with a zone, warnings, choices as radio buttons and chips, openUrl, and the layout.
+import { createRequire } from 'node:module';
+import { test, expect, settle, type Page } from '../helpers/test';
+
+const require = createRequire(import.meta.url);
+
+async function open(page: Page, scheme = 'dark', width = 1280): Promise<void> {
+  await page.setViewportSize({ width, height: 1000 });
+  await page.goto(`/a2ui-v1?theme=${scheme}`);
+  await expect(page.locator('void-a2ui-surface void-toggle')).toHaveCount(7);
+  await page.waitForFunction(() => typeof (window as any).__settle === 'function', undefined, { polling: 50 });
+  await settle(page);
+}
+
+const model = (page: Page) =>
+  page.evaluate(() => (document.getElementById('card') as any).getDataModel().surfaces.card as Record<string, any>);
+
+test('names, describes and hides components as the agent says', async ({ page }) => {
+  await open(page);
+  await expect(page.getByRole('button', { name: 'Send order', exact: true })).toBeVisible();
+  const mail = page.getByRole('textbox', { name: 'Billing email', exact: true });
+  await expect(mail).toHaveValue('ada@example.test');
+  await expect(mail).toHaveAttribute('aria-description', 'A work address');
+  // The visible label still leads to the field.
+  await page.getByText('Email', { exact: true }).click();
+  await expect(mail).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Hidden' })).toHaveCount(0);
+  await expect(page.locator('.void-a2ui-caption')).toHaveAttribute('aria-live', 'polite');
+  expect(await page.evaluate(() => (window as any).__errors)).toEqual([]);
+});
+
+test('shows Markdown, a date in the reader\'s zone and a warning', async ({ page }) => {
+  await open(page);
+  await expect(page.getByRole('heading', { name: 'Order shirts', level: 2 })).toBeVisible();
+  await expect(page.locator('.void-a2ui-markdown li')).toHaveText(['Printed on demand', 'Sent within two days']);
+  await expect(page.locator('.void-a2ui-markdown strong')).toHaveText('size');
+
+  const when = page.locator('input[type="datetime-local"]');
+  const shown = await when.inputValue();
+  expect(await page.evaluate((v) => new Date(v).toISOString(), shown)).toBe('2026-12-20T10:00:00.000Z');
+  await when.fill('2026-12-24T18:30');
+  await expect.poll(async () => (await model(page)).when).toMatch(/^2026-12-24T18:30:00[+-]\d{2}:\d{2}$/);
+  // Before `min`.
+  await when.fill('2026-11-01T08:00');
+  expect(await when.evaluate((el: HTMLInputElement) => el.validity.rangeUnderflow)).toBe(true);
+
+  await expect(page.locator('.void-field-helper')).toHaveText('Not a work address');
+  await expect(page.getByRole('textbox', { name: 'Billing email' })).not.toHaveAttribute('aria-invalid', 'true');
+});
+
+test('a single choice is a radio group, chips are toggles', async ({ page }) => {
+  await open(page);
+  const size = page.getByRole('radiogroup', { name: 'Size' });
+  await expect(size.getByRole('radio', { name: 'Medium' })).toBeChecked();
+  await size.getByRole('radio', { name: 'Medium' }).focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(size.getByRole('radio', { name: 'Large' })).toBeChecked();
+  await expect(size.getByRole('radio', { name: 'Medium' })).not.toBeChecked();
+  expect((await model(page)).size).toEqual(['l']);
+
+  const colours = page.getByRole('group', { name: 'Colours' });
+  await colours.getByRole('button', { name: 'Sand' }).click();
+  await colours.getByRole('button', { name: 'Black' }).click();
+  await expect(colours.getByRole('button', { name: 'Sand' })).toHaveAttribute('aria-pressed', 'true');
+  expect([...(await model(page)).colours].sort()).toEqual(['Navy', 'Sand']);
+});
+
+test('openUrl asks the page first', async ({ page, context }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Terms' }).click();
+  await expect.poll(() => page.evaluate(() => (window as any).__urls)).toEqual(['https://example.test/terms']);
+  expect(context.pages()).toHaveLength(1);
+});
+
+for (const scheme of ['dark', 'light']) {
+  for (const width of [1280, 375]) {
+    test(`is accessible and stays in its card (${scheme}, ${width}px)`, async ({ page }, info) => {
+      await open(page, scheme, width);
+      await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
+      const violations = await page.evaluate(async () =>
+        (await (window as any).axe.run('void-a2ui-surface')).violations.map((v: any) => `${v.id}: ${v.nodes.map((n: any) => n.target).join(' ')}`),
+      );
+      expect(violations).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+      await info.attach('card', { body: await page.locator('#card').screenshot({ path: info.outputPath('card.png') }), contentType: 'image/png' });
+    });
+  }
+}

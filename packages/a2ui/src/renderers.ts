@@ -1,7 +1,6 @@
 import {
   isComponentNode,
   isWritable,
-  peekValue,
   ResolvedBinding,
   type ComponentNode,
   type NodeAction,
@@ -10,46 +9,22 @@ import {
 import { html, nothing } from 'lit';
 import { Directive, directive, PartType, type ElementPart } from 'lit/directive.js';
 import { keyed } from 'lit/directives/keyed.js';
+import { a11y, readAccessibility, type A2uiAccessibility } from './accessibility.js';
+import { fromNativeValue, toNativeValue, type DateTimeKind } from './datetime.js';
 import { renderA2uiIcon } from './icons.js';
+import { markdownBlocks, renderInline, renderMarkdownBlocks } from './markdown.js';
 import { isSafeMarkdownResult, sanitizeMediaUrl } from './security.js';
 import type { A2uiComponentRenderer, A2uiRenderContext, A2uiRendererMap } from './types.js';
+import {
+  readProps,
+  unwrapBoolean,
+  unwrapNumber,
+  unwrapString,
+  unwrapStringArray,
+  unwrapValue,
+} from './values.js';
 
-export function readProps(node: ComponentNode): NodeProps {
-  return peekValue(node.props) ?? {};
-}
-
-export function unwrapValue<T = unknown>(val: unknown): T | undefined {
-  return val instanceof ResolvedBinding ? (val.value as T) : (val as T | undefined);
-}
-
-export function unwrapString(val: unknown, fallback = ''): string {
-  const v = unwrapValue(val);
-  if (typeof v === 'string') return v;
-  if (typeof v === 'number' || typeof v === 'boolean') return String(v);
-  return fallback;
-}
-
-export function unwrapBoolean(val: unknown, fallback = false): boolean {
-  const v = unwrapValue(val);
-  if (typeof v === 'boolean') return v;
-  return fallback;
-}
-
-export function unwrapNumber(val: unknown): number | undefined {
-  const v = unwrapValue(val);
-  if (typeof v === 'number' && Number.isFinite(v)) return v;
-  if (typeof v === 'string' && v.trim() !== '') {
-    const parsed = Number(v);
-    if (Number.isFinite(parsed)) return parsed;
-  }
-  return undefined;
-}
-
-export function unwrapStringArray(val: unknown): string[] {
-  const v = unwrapValue(val);
-  if (!Array.isArray(v)) return [];
-  return v.filter((item): item is string => typeof item === 'string');
-}
+export { readProps, unwrapBoolean, unwrapNumber, unwrapString, unwrapStringArray, unwrapValue };
 
 function writeBinding(raw: unknown, nextValue: unknown): void {
   if (raw instanceof ResolvedBinding && isWritable(raw)) {
@@ -65,6 +40,54 @@ function firstValidationError(props: NodeProps): string {
     }
   }
   return '';
+}
+
+/** The message of a failed check that is only a warning or a hint: it does not make the field invalid. */
+function validationHint(props: NodeProps): string {
+  const results = unwrapValue(props.validationResults);
+  if (!Array.isArray(results)) return '';
+  for (const result of results as { severity?: string; message?: string }[]) {
+    if ((result.severity === 'warning' || result.severity === 'info') && result.message) return result.message;
+  }
+  return '';
+}
+
+class SyncValueDirective extends Directive {
+  update(part: ElementPart, [value]: [string]) {
+    const el = part.element as HTMLElement & { value?: unknown };
+    if (el.value !== value) el.value = value;
+    return nothing;
+  }
+  render(_value: string) {
+    return nothing;
+  }
+}
+
+/** Sets `value` also while the control has focus: for a control that is picked from, not typed in. */
+const syncValue = directive(SyncValueDirective);
+
+/**
+ * A control in its field. An explicit accessible name replaces the visible label for assistive technology, so the
+ * label is then a native one beside the field, which a control with its own `aria-label` is not named by.
+ */
+function renderField(
+  node: ComponentNode,
+  ctx: A2uiRenderContext,
+  control: (id: string | typeof nothing, access: A2uiAccessibility) => unknown,
+): unknown {
+  const props = readProps(node);
+  const access = readAccessibility(node);
+  const label = unwrapString(props.label);
+  const error = firstValidationError(props);
+  const hint = validationHint(props);
+  if (!access.label || !label) {
+    return html`<void-field label=${label} error=${error} helper=${hint}>${control(nothing, access)}</void-field>`;
+  }
+  const id = ctx.elementId(node);
+  return html`<div class="void-a2ui-field">
+    <label class="void-field-label" for=${id}>${label}</label>
+    <void-field error=${error} helper=${hint}>${control(id, access)}</void-field>
+  </div>`;
 }
 
 class SyncUnfocusedDirective extends Directive {
@@ -158,12 +181,16 @@ function renderMediaUrlOrError(
   return safe;
 }
 
+const HEADING_VARIANTS = new Set(['h1', 'h2', 'h3', 'h4', 'h5']);
+
 const renderText: A2uiComponentRenderer = (node, ctx) => {
   const props = readProps(node);
   const text = unwrapString(props.text);
   const variant = unwrapString(props.variant, 'body');
+  const access = a11y(readAccessibility(node));
 
   let content: unknown = text;
+  let blocks: unknown;
   if (ctx.markdownRenderer) {
     const rendered = ctx.markdownRenderer(text, node);
     if (isSafeMarkdownResult(rendered)) {
@@ -176,23 +203,31 @@ const renderText: A2uiComponentRenderer = (node, ctx) => {
         componentId: node.componentId,
       });
     }
+  } else if (ctx.markdownRenderer === undefined) {
+    const parsed = markdownBlocks(text);
+    if (HEADING_VARIANTS.has(variant)) content = renderInline(text.trim());
+    else if (parsed.length === 1 && parsed[0].type === 'paragraph') content = renderInline(parsed[0].text);
+    else if (parsed.length > 0) blocks = renderMarkdownBlocks(parsed);
   }
 
+  if (blocks !== undefined) {
+    return html`<div class="void-a2ui-markdown ${variant === 'caption' ? 'void-a2ui-caption' : ''}" ${access}>${blocks}</div>`;
+  }
   switch (variant) {
     case 'h1':
-      return html`<h1 class="void-a2ui-text">${content}</h1>`;
+      return html`<h1 class="void-a2ui-text" ${access}>${content}</h1>`;
     case 'h2':
-      return html`<h2 class="void-a2ui-text">${content}</h2>`;
+      return html`<h2 class="void-a2ui-text" ${access}>${content}</h2>`;
     case 'h3':
-      return html`<h3 class="void-a2ui-text">${content}</h3>`;
+      return html`<h3 class="void-a2ui-text" ${access}>${content}</h3>`;
     case 'h4':
-      return html`<h4 class="void-a2ui-text">${content}</h4>`;
+      return html`<h4 class="void-a2ui-text" ${access}>${content}</h4>`;
     case 'h5':
-      return html`<h5 class="void-a2ui-text">${content}</h5>`;
+      return html`<h5 class="void-a2ui-text" ${access}>${content}</h5>`;
     case 'caption':
-      return html`<span class="void-a2ui-caption">${content}</span>`;
+      return html`<span class="void-a2ui-caption" ${access}>${content}</span>`;
     default:
-      return html`<p class="void-a2ui-text">${content}</p>`;
+      return html`<p class="void-a2ui-text" ${access}>${content}</p>`;
   }
 };
 
@@ -201,7 +236,10 @@ const renderImage: A2uiComponentRenderer = (node, ctx) => {
   const safeUrl = renderMediaUrlOrError(props.url, ctx, node.componentId);
   if (!safeUrl) return nothing;
 
-  const alt = unwrapString(props.description);
+  const access = readAccessibility(node);
+  const alt = access.label || unwrapString(props.description);
+  // The name is the `alt`; the rest goes on the element.
+  const rest = a11y({ ...access, label: '' });
   const variant = unwrapString(props.variant, 'mediumFeature');
   const fit = unwrapString(props.fit, 'fill');
 
@@ -210,6 +248,7 @@ const renderImage: A2uiComponentRenderer = (node, ctx) => {
       src=${safeUrl}
       alt=${alt}
       ${applyAvatarReferrer('no-referrer')}
+      ${rest}
     ></void-avatar>`;
   }
 
@@ -221,6 +260,7 @@ const renderImage: A2uiComponentRenderer = (node, ctx) => {
     loading="lazy"
     data-a2ui-fit=${fit}
     data-a2ui-variant=${variant}
+    ${rest}
   />`;
 };
 
@@ -228,7 +268,10 @@ const renderIcon: A2uiComponentRenderer = (node, ctx) => {
   const props = readProps(node);
   const svg = renderA2uiIcon(props.name, ctx, node.componentId);
   if (svg === nothing) return nothing;
-  return html`<span class="void-a2ui-icon" aria-hidden="true">${svg}</span>`;
+  const access = readAccessibility(node);
+  // Decoration unless the agent names it.
+  if (!access.label || access.hidden) return html`<span class="void-a2ui-icon" aria-hidden="true">${svg}</span>`;
+  return html`<span class="void-a2ui-icon" role="img" ${a11y(access)}>${svg}</span>`;
 };
 
 const renderVideo: A2uiComponentRenderer = (node, ctx) => {
@@ -246,6 +289,7 @@ const renderVideo: A2uiComponentRenderer = (node, ctx) => {
     referrerpolicy="no-referrer"
     src=${safeUrl}
     poster=${safePoster ?? nothing}
+    ${a11y(readAccessibility(node))}
   ></video>`;
 };
 
@@ -254,10 +298,17 @@ const renderAudioPlayer: A2uiComponentRenderer = (node, ctx) => {
   const safeUrl = renderMediaUrlOrError(props.url, ctx, node.componentId);
   if (!safeUrl) return nothing;
   const description = unwrapString(props.description);
+  const access = readAccessibility(node);
 
   return html`<figure class="void-a2ui-audio">
     ${description ? html`<figcaption>${description}</figcaption>` : nothing}
-    <audio controls preload="metadata" referrerpolicy="no-referrer" src=${safeUrl}></audio>
+    <audio
+      controls
+      preload="metadata"
+      referrerpolicy="no-referrer"
+      src=${safeUrl}
+      ${a11y({ ...access, label: access.label || description })}
+    ></audio>
   </figure>`;
 };
 
@@ -269,7 +320,7 @@ const renderRowOrColumn =
     const justify = unwrapString(props.justify, 'start');
     const align = unwrapString(props.align, 'stretch');
 
-    return html`<div class=${cls} data-justify=${justify} data-align=${align}>
+    return html`<div class=${cls} data-justify=${justify} data-align=${align} ${a11y(readAccessibility(node))}>
       ${children.map((child) =>
         keyed(
           child.id,
@@ -292,6 +343,7 @@ const renderList: A2uiComponentRenderer = (node, ctx, depth) => {
     class="void-a2ui-list"
     data-direction=${direction}
     data-align=${align}
+    ${a11y(readAccessibility(node))}
   >
     ${children.map((child) =>
       keyed(
@@ -307,7 +359,7 @@ const renderList: A2uiComponentRenderer = (node, ctx, depth) => {
 const renderCard: A2uiComponentRenderer = (node, ctx, depth) => {
   const props = readProps(node);
   const child = asSingleChild(props.child);
-  return html`<void-card>
+  return html`<void-card ${a11y(readAccessibility(node))}>
     <void-card-body>${ctx.renderNode(child, depth + 1)}</void-card-body>
   </void-card>`;
 };
@@ -315,7 +367,7 @@ const renderCard: A2uiComponentRenderer = (node, ctx, depth) => {
 const renderDivider: A2uiComponentRenderer = (node) => {
   const props = readProps(node);
   const orientation = unwrapString(props.axis, 'horizontal') === 'vertical' ? 'vertical' : 'horizontal';
-  return html`<void-divider orientation=${orientation}></void-divider>`;
+  return html`<void-divider orientation=${orientation} ${a11y(readAccessibility(node))}></void-divider>`;
 };
 
 const renderTabs: A2uiComponentRenderer = (node, ctx, depth) => {
@@ -337,8 +389,10 @@ const renderTabs: A2uiComponentRenderer = (node, ctx, depth) => {
   const initialValue = items[0]?.value ?? '';
   if (items.length === 0) return nothing;
 
-  return html`<void-tabs value=${initialValue}>
-    <void-tabs-list>
+  // The name and description belong to the list of tabs, the rest to the whole.
+  const { label, description, live, hidden } = readAccessibility(node);
+  return html`<void-tabs value=${initialValue} ${a11y({ label: '', description: '', live, hidden })}>
+    <void-tabs-list ${a11y({ label, description, live: '', hidden: false })}>
       ${items.map((item) =>
         keyed(
           `trigger:${item.value}`,
@@ -361,7 +415,8 @@ const renderModal: A2uiComponentRenderer = (node, ctx, depth) => {
   const props = readProps(node);
   const trigger = asSingleChild(props.trigger);
   const content = asSingleChild(props.content);
-  const title = unwrapString(props.title) || ctx.msg('modal.defaultTitle');
+  const access = readAccessibility(node);
+  const title = unwrapString(props.title) || access.label || ctx.msg('modal.defaultTitle');
   const open = ctx.isModalOpen(node.id);
 
   const openModal = (e: Event) => {
@@ -372,11 +427,16 @@ const renderModal: A2uiComponentRenderer = (node, ctx, depth) => {
     ctx.setModalOpen(node.id, false);
   };
 
-  return html`<div class="void-a2ui-modal">
+  // The label names the dialog (its title), not the trigger, which has a name of its own.
+  return html`<div class="void-a2ui-modal" ${a11y({ ...access, label: '', description: '' })}>
     <span class="void-a2ui-modal-trigger" @void-click=${openModal} @click=${openModal}>
       ${ctx.renderNode(trigger, depth + 1)}
     </span>
-    <void-dialog ?open=${open} @void-close=${closeModal}>
+    <void-dialog
+      ?open=${open}
+      @void-close=${closeModal}
+      ${a11y({ label: '', description: access.description, live: '', hidden: false })}
+    >
       <void-dialog-title>${title}</void-dialog-title>
       <void-dialog-body>${ctx.renderNode(content, depth + 1)}</void-dialog-body>
     </void-dialog>
@@ -397,7 +457,12 @@ const renderButton: A2uiComponentRenderer = (node, ctx, depth) => {
     void actionFn();
   };
 
-  return html`<void-button variant=${variant} ?disabled=${disabled} @void-click=${onVoidClick}>
+  return html`<void-button
+    variant=${variant}
+    ?disabled=${disabled}
+    @void-click=${onVoidClick}
+    ${a11y(readAccessibility(node))}
+  >
     ${ctx.renderNode(child, depth + 1)}
   </void-button>`;
 };
@@ -405,10 +470,8 @@ const renderButton: A2uiComponentRenderer = (node, ctx, depth) => {
 const renderTextField: A2uiComponentRenderer = (node, ctx) => {
   const props = readProps(node);
   const variant = unwrapString(props.variant, 'shortText');
-  const label = unwrapString(props.label);
   const placeholder = unwrapString(props.placeholder);
   const value = unwrapString(props.value);
-  const error = firstValidationError(props);
 
   if (variant === 'obscured' && !ctx.allowPasswordFields) {
     ctx.reportError({
@@ -428,14 +491,18 @@ const renderTextField: A2uiComponentRenderer = (node, ctx) => {
   if (variant === 'longText') {
     return keyed(
       `${node.componentId}:tf:longText`,
-      html`<void-field label=${label} error=${error}>
-        <void-textarea
+      renderField(
+        node,
+        ctx,
+        (id, access) => html`<void-textarea
+          id=${id}
           placeholder=${placeholder}
           ${syncUnfocused('value', value)}
+          ${a11y(access)}
           @void-input=${onValueEvent}
           @void-change=${onValueEvent}
-        ></void-textarea>
-      </void-field>`,
+        ></void-textarea>`,
+      ),
     );
   }
 
@@ -451,24 +518,36 @@ const renderTextField: A2uiComponentRenderer = (node, ctx) => {
   const inputType = variant === 'number' ? 'number' : variant === 'obscured' ? 'password' : 'text';
   return keyed(
     `${node.componentId}:tf:${inputType}`,
-    html`<void-field label=${label} error=${error}>
-      <void-input
+    renderField(
+      node,
+      ctx,
+      (id, access) => html`<void-input
+        id=${id}
         type=${inputType}
         placeholder=${placeholder}
         ${syncUnfocused('value', value)}
+        ${a11y(access)}
         @void-input=${onValueEvent}
         @void-change=${onValueEvent}
         @keydown=${onKeydown}
-      ></void-input>
-    </void-field>`,
+      ></void-input>`,
+    ),
   );
 };
+
+/** The message of a failed check, for a control that is not in a `void-field`. */
+function renderMessages(props: NodeProps): unknown {
+  const error = firstValidationError(props);
+  if (error) return html`<span class="void-a2ui-error" role="alert">${error}</span>`;
+  const hint = validationHint(props);
+  return hint ? html`<span class="void-a2ui-hint" role="status">${hint}</span>` : nothing;
+}
 
 const renderCheckBox: A2uiComponentRenderer = (node) => {
   const props = readProps(node);
   const label = unwrapString(props.label);
   const checked = unwrapBoolean(props.value, false);
-  const error = firstValidationError(props);
+  const messages = renderMessages(props);
 
   const onChange = (e: CustomEvent<{ checked?: boolean }>) => {
     const next = Boolean(e.detail?.checked);
@@ -478,10 +557,10 @@ const renderCheckBox: A2uiComponentRenderer = (node) => {
   return keyed(
     `${node.componentId}:cb`,
     html`<div class="void-a2ui-checkbox">
-      <void-checkbox ?checked=${checked} @void-change=${onChange}>
+      <void-checkbox ?checked=${checked} @void-change=${onChange} ${a11y(readAccessibility(node))}>
         <span class="void-a2ui-label">${label}</span>
       </void-checkbox>
-      ${error ? html`<span class="void-a2ui-error" role="alert">${error}</span>` : nothing}
+      ${messages}
     </div>`,
   );
 };
@@ -507,58 +586,94 @@ function readOptions(raw: unknown): NormalizedOption[] {
   return out;
 }
 
-const renderChoicePicker: A2uiComponentRenderer = (node) => {
+const renderChoicePicker: A2uiComponentRenderer = (node, ctx) => {
   const props = readProps(node);
   const label = unwrapString(props.label);
-  const variant = unwrapString(props.variant, 'mutuallyExclusive');
-  const displayStyle = unwrapString(props.displayStyle, 'checkbox');
-  const filterable = Boolean(props.filterable);
+  const multiple = unwrapString(props.variant, 'mutuallyExclusive') === 'multipleSelection';
+  const chips = unwrapString(props.displayStyle, 'checkbox') === 'chips';
+  const filterable = unwrapBoolean(props.filterable);
   const selected = unwrapStringArray(props.value);
   const options = readOptions(props.options);
-  const error = firstValidationError(props);
+  const first = selected[0] ?? '';
 
-  const multiple = variant === 'multipleSelection';
-  const mode = multiple
-    ? filterable || displayStyle === 'chips'
-      ? 'multiselect'
-      : 'checkbox-group'
-    : filterable
-      ? 'combobox'
-      : 'select';
+  const write = (value: unknown) => {
+    if (Array.isArray(value)) writeBinding(props.value, value);
+    else writeBinding(props.value, typeof value === 'string' && value ? [value] : []);
+  };
+  const onChange = (e: CustomEvent<{ value?: string | string[] }>) => write(e.detail?.value);
 
-  if (mode === 'multiselect') {
-    const onChange = (e: CustomEvent<{ value?: string[] }>) => {
-      writeBinding(props.value, Array.isArray(e.detail?.value) ? e.detail.value : []);
-    };
+  if (filterable) {
     return keyed(
-      `${node.componentId}:cp:multiselect`,
-      html`<void-field label=${label} error=${error}>
-        <void-multiselect @void-change=${onChange}>
-          <void-multiselect-content>
-            ${options.map((opt) =>
-              keyed(
-                opt.value,
-                html`<void-option value=${opt.value} ?selected=${selected.includes(opt.value)}>
-                  ${opt.label}
-                </void-option>`,
-              ),
-            )}
-          </void-multiselect-content>
-        </void-multiselect>
-      </void-field>`,
+      `${node.componentId}:cp:${multiple ? 'multiselect' : 'combobox'}`,
+      renderField(node, ctx, (id, access) =>
+        multiple
+          ? html`<void-multiselect id=${id} @void-change=${onChange} ${a11y(access)}>
+              <void-multiselect-content>
+                ${options.map((opt) =>
+                  keyed(
+                    opt.value,
+                    html`<void-option value=${opt.value} ?selected=${selected.includes(opt.value)}>
+                      ${opt.label}
+                    </void-option>`,
+                  ),
+                )}
+              </void-multiselect-content>
+            </void-multiselect>`
+          : html`<void-combobox id=${id} ${syncUnfocused('value', first)} @void-change=${onChange} ${a11y(access)}>
+              <void-combobox-content>
+                ${options.map((opt) =>
+                  keyed(opt.value, html`<void-option value=${opt.value}>${opt.label}</void-option>`),
+                )}
+              </void-combobox-content>
+            </void-combobox>`,
+      ),
     );
   }
 
-  if (mode === 'checkbox-group') {
-    const onChange = (e: CustomEvent<{ value?: string[] }>) => {
-      writeBinding(props.value, Array.isArray(e.detail?.value) ? e.detail.value : []);
+  // A group is named by its own label, so an explicit name leaves the visible one as text beside it.
+  const access = readAccessibility(node);
+  const groupLabel = access.label ? '' : label;
+  const besideLabel =
+    label && (access.label || chips)
+      ? html`<span class="void-field-label" aria-hidden="true">${label}</span>`
+      : nothing;
+
+  if (chips) {
+    // The group's value is a comma-separated list, so the toggles carry positions: an option's value may hold a comma.
+    const pressed = options.flatMap((opt, i) => (selected.includes(opt.value) ? [String(i)] : []));
+    const onChips = (e: CustomEvent<{ value?: string | string[] }>) => {
+      const raw = e.detail?.value ?? [];
+      const picked = (Array.isArray(raw) ? raw : raw.split(',')).filter(Boolean).map((i) => options[Number(i)]?.value);
+      write(picked.filter((v): v is string => v !== undefined));
     };
+    return keyed(
+      `${node.componentId}:cp:chips:${multiple}`,
+      html`<div class="void-a2ui-choice-group">
+        ${besideLabel}
+        <void-toggle-group
+          class="void-a2ui-chips"
+          size="sm"
+          ?multiple=${multiple}
+          ${syncValue(pressed.join(','))}
+          ${a11y({ ...access, label: access.label || label })}
+          @void-change=${onChips}
+        >
+          ${options.map((opt, i) => keyed(i, html`<void-toggle value=${String(i)}>${opt.label}</void-toggle>`))}
+        </void-toggle-group>
+        ${renderMessages(props)}
+      </div>`,
+    );
+  }
+
+  if (multiple) {
     return keyed(
       `${node.componentId}:cp:checkbox-group`,
       html`<div class="void-a2ui-choice-group">
+        ${besideLabel}
         <void-checkbox-group
-          label=${label}
+          label=${groupLabel}
           ${syncUnfocused('value', selected)}
+          ${a11y(access)}
           @void-change=${onChange}
         >
           ${options.map((opt) =>
@@ -570,58 +685,30 @@ const renderChoicePicker: A2uiComponentRenderer = (node) => {
             ),
           )}
         </void-checkbox-group>
-        ${error ? html`<span class="void-a2ui-error" role="alert">${error}</span>` : nothing}
+        ${renderMessages(props)}
       </div>`,
     );
   }
 
-  const first = selected[0] ?? '';
-
-  if (mode === 'combobox') {
-    const onChange = (e: CustomEvent<{ value?: string }>) => {
-      const next = e.detail?.value;
-      writeBinding(props.value, next ? [next] : []);
-    };
-    return keyed(
-      `${node.componentId}:cp:combobox`,
-      html`<void-field label=${label} error=${error}>
-        <void-combobox ${syncUnfocused('value', first)} @void-change=${onChange}>
-          <void-combobox-content>
-            ${options.map((opt) =>
-              keyed(opt.value, html`<void-option value=${opt.value}>${opt.label}</void-option>`),
-            )}
-          </void-combobox-content>
-        </void-combobox>
-      </void-field>`,
-    );
-  }
-
-  const onSelectChange = (e: CustomEvent<{ value?: string }>) => {
-    const next = e.detail?.value;
-    writeBinding(props.value, next ? [next] : []);
-  };
   return keyed(
-    `${node.componentId}:cp:select`,
-    html`<void-field label=${label} error=${error}>
-      <void-select ${syncUnfocused('value', first)} @void-change=${onSelectChange}>
-        <select>
-          ${options.map((opt) =>
-            keyed(
-              opt.value,
-              html`<option value=${opt.value} ?selected=${opt.value === first}>
-                ${opt.label}
-              </option>`,
-            ),
-          )}
-        </select>
-      </void-select>
-    </void-field>`,
+    `${node.componentId}:cp:radio-group`,
+    html`<div class="void-a2ui-choice-group">
+      ${besideLabel}
+      <void-radio-group label=${groupLabel} ${syncValue(first)} ${a11y(access)} @void-change=${onChange}>
+        ${options.map((opt) =>
+          keyed(
+            opt.value,
+            html`<void-radio value=${opt.value}><span class="void-a2ui-label">${opt.label}</span></void-radio>`,
+          ),
+        )}
+      </void-radio-group>
+      ${renderMessages(props)}
+    </div>`,
   );
 };
 
-const renderSlider: A2uiComponentRenderer = (node) => {
+const renderSlider: A2uiComponentRenderer = (node, ctx) => {
   const props = readProps(node);
-  const label = unwrapString(props.label);
   const min = typeof props.min === 'number' ? props.min : 0;
   const max = typeof props.max === 'number' ? props.max : 100;
   const step =
@@ -629,7 +716,6 @@ const renderSlider: A2uiComponentRenderer = (node) => {
       ? (max - min) / props.steps
       : 1;
   const value = unwrapNumber(props.value) ?? min;
-  const error = firstValidationError(props);
 
   const onSliderEvent = (e: CustomEvent<{ value?: number }>) => {
     if (typeof e.detail?.value === 'number') {
@@ -639,60 +725,61 @@ const renderSlider: A2uiComponentRenderer = (node) => {
 
   return keyed(
     `${node.componentId}:slider`,
-    html`<void-field label=${label} error=${error}>
-      <void-slider
+    renderField(
+      node,
+      ctx,
+      (id, access) => html`<void-slider
+        id=${id}
         min=${min}
         max=${max}
         step=${step}
         show-value
         ${syncUnfocused('value', value)}
+        ${a11y(access)}
         @void-input=${onSliderEvent}
         @void-change=${onSliderEvent}
-      ></void-slider>
-    </void-field>`,
+      ></void-slider>`,
+    ),
   );
 };
 
-const renderDateTimeInput: A2uiComponentRenderer = (node) => {
+const renderDateTimeInput: A2uiComponentRenderer = (node, ctx) => {
   const props = readProps(node);
-  const label = unwrapString(props.label);
-  const enableDate = Boolean(props.enableDate);
-  const enableTime = Boolean(props.enableTime);
-  const value = unwrapString(props.value);
-  const min = unwrapString(props.min);
-  const max = unwrapString(props.max);
-  const error = firstValidationError(props);
+  const enableDate = unwrapBoolean(props.enableDate);
+  const enableTime = unwrapBoolean(props.enableTime);
+  const iso = unwrapString(props.value);
+  const kind: DateTimeKind = enableDate === enableTime ? 'datetime-local' : enableDate ? 'date' : 'time';
+  const value = toNativeValue(iso, kind);
+  const min = toNativeValue(unwrapString(props.min), kind);
+  const max = toNativeValue(unwrapString(props.max), kind);
 
   const onChange = (e: CustomEvent<{ value?: string }>) => {
     const next = e.detail?.value ?? (e.target as HTMLInputElement | null)?.value ?? '';
-    writeBinding(props.value, next);
+    // The same moment stays as the agent wrote it.
+    if (next !== value) writeBinding(props.value, fromNativeValue(next, kind, iso));
   };
 
-  if (enableDate && !enableTime) {
-    return keyed(
-      `${node.componentId}:dt:date`,
-      html`<void-field label=${label} error=${error}>
-        <void-date-picker
-          min=${min}
-          max=${max}
-          ${syncUnfocused('value', value)}
-          @void-change=${onChange}
-        ></void-date-picker>
-      </void-field>`,
-    );
-  }
-
-  const inputType = !enableDate && enableTime ? 'time' : 'datetime-local';
   return keyed(
-    `${node.componentId}:dt:${inputType}`,
-    html`<void-field label=${label} error=${error}>
-      <void-input
-        type=${inputType}
-        ${syncUnfocused('value', value)}
-        @void-input=${onChange}
-        @void-change=${onChange}
-      ></void-input>
-    </void-field>`,
+    `${node.componentId}:dt:${kind}`,
+    renderField(node, ctx, (id, access) =>
+      kind === 'date'
+        ? html`<void-date-picker
+            id=${id}
+            min=${min}
+            max=${max}
+            ${syncUnfocused('value', value)}
+            ${a11y(access)}
+            @void-change=${onChange}
+          ></void-date-picker>`
+        : html`<void-input
+            id=${id}
+            type=${kind}
+            ${syncUnfocused('value', value)}
+            ${a11y(access, { min, max })}
+            @void-input=${onChange}
+            @void-change=${onChange}
+          ></void-input>`,
+    ),
   );
 };
 

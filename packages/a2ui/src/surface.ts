@@ -1,4 +1,5 @@
 import {
+  createFunctionImplementation,
   effect,
   getValue,
   isComponentNode,
@@ -19,11 +20,13 @@ import {
   type Subscription,
   type SurfaceModel,
 } from '@a2ui/web_core';
-import { basicCatalog as v09BasicCatalog } from '@a2ui/web_core/v0_9';
-import { basicCatalog as v10BasicCatalog } from '@a2ui/web_core/catalogs/basic/v1';
+import { A2uiExpressionError } from '@a2ui/web_core/errors';
+import { basicCatalog as v09BasicCatalog, OpenUrlApi as OpenUrlApiV09 } from '@a2ui/web_core/v0_9';
+import { basicCatalog as v10BasicCatalog, OpenUrlApi as OpenUrlApiV10 } from '@a2ui/web_core/v1_0';
 import { LitElement, nothing } from 'lit';
 import { a2uiMsg, type A2uiMessageKey } from './messages.js';
-import { defaultRenderers, readProps, unwrapValue } from './renderers.js';
+import { defaultRenderers } from './renderers.js';
+import { readProps, unwrapValue } from './values.js';
 import {
   DEFAULT_MAX_DEPTH,
   DEFAULT_MAX_NODES,
@@ -36,6 +39,7 @@ import type {
   A2uiRendererMap,
   VoidA2uiActionDetail,
   VoidA2uiErrorDetail,
+  VoidA2uiOpenUrlDetail,
   VoidA2uiSubmitDetail,
 } from './types.js';
 
@@ -43,6 +47,47 @@ export interface CreateProcessorOptions
   extends Omit<MessageProcessorOptions, 'validationConfig'> {
   strict?: boolean;
   catalogs?: Catalog<ComponentApi, FunctionImplementation>[];
+  /** Opens the address of the basic catalog's `openUrl` (http, https, mailto or tel). Default: a new tab. */
+  openUrl?: (url: string) => void;
+}
+
+/**
+ * `strict` checks every message against the schemas and the catalog. A surface may still arrive in parts, as the
+ * protocol allows: a component may name a child that is yet to come (a placeholder stands for it), or come before its
+ * parent.
+ */
+const PROGRESSIVE_STRICT_VALIDATION = {
+  ...STRICT_VALIDATION,
+  allowDanglingReferences: true,
+  allowMissingRoot: true,
+  allowOrphanComponents: true,
+};
+
+const OPENABLE = new Set(['https:', 'http:', 'mailto:', 'tel:']);
+
+function openInNewTab(url: string): void {
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+/** The basic catalog with `openUrl` handed to `open`. */
+function withOpenUrl(
+  catalog: typeof v10BasicCatalog | typeof v09BasicCatalog,
+  api: typeof OpenUrlApiV10 | typeof OpenUrlApiV09,
+  open: (url: string) => void,
+): Catalog<ComponentApi> {
+  const source = catalog as unknown as Catalog<ComponentApi, FunctionImplementation>;
+  const openUrl = createFunctionImplementation(api as typeof OpenUrlApiV10, (args) => {
+    let url: URL;
+    try {
+      url = new URL(String((args as { url?: unknown }).url ?? ''));
+    } catch (err) {
+      throw new A2uiExpressionError('Invalid URL', 'openUrl', err);
+    }
+    if (!OPENABLE.has(url.protocol)) throw new A2uiExpressionError(`Unsupported URL scheme: ${url.protocol}`, 'openUrl');
+    open(url.href);
+  });
+  const functions = [...source.functions.values()].map((fn) => (fn.name === 'openUrl' ? openUrl : fn));
+  return source.copyWith({ functions }) as unknown as Catalog<ComponentApi>;
 }
 
 /**
@@ -51,18 +96,28 @@ export interface CreateProcessorOptions
 export function createVoidA2uiProcessor(
   options: CreateProcessorOptions = {},
 ): MessageProcessor<ComponentApi> {
-  const { strict = false, catalogs, version = 'v1.0', ...rest } = options;
+  const { strict = false, catalogs, version = 'v1.0', openUrl = openInNewTab, ...rest } = options;
   const effectiveCatalogs = (catalogs ?? [
-    v10BasicCatalog,
-    v09BasicCatalog,
+    withOpenUrl(v10BasicCatalog, OpenUrlApiV10, openUrl),
+    withOpenUrl(v09BasicCatalog, OpenUrlApiV09, openUrl),
   ]) as unknown as Catalog<ComponentApi>[];
 
   return new MessageProcessor<ComponentApi>(effectiveCatalogs, undefined, {
     version,
-    validationConfig: strict ? STRICT_VALIDATION : RELAXED_VALIDATION,
+    validationConfig: strict ? PROGRESSIVE_STRICT_VALIDATION : RELAXED_VALIDATION,
     reportErrorsOnly: !strict,
     ...rest,
   });
+}
+
+/** A function refused its arguments, which it does when a binding has no value. */
+function isMissingValue(err: A2uiErrorPayload): boolean {
+  return err.code === 'EXPRESSION_ERROR' && err.message.startsWith('Validation failed for function');
+}
+
+function hasData(surface: SurfaceModel<ComponentApi, FunctionImplementation>): boolean {
+  const data = surface.dataModel.get<unknown>('/');
+  return typeof data === 'object' && data !== null && Object.keys(data).length > 0;
 }
 
 function collectReachableNodes(
@@ -108,6 +163,7 @@ function collectReachableNodes(
  *
  * @fires {CustomEvent<VoidA2uiActionDetail>} void-a2ui-action - A user interacted with an A2UI action component.
  * @fires {CustomEvent<VoidA2uiSubmitDetail>} void-a2ui-submit - The user pressed Enter in a single-line `TextField` (cancelable; cancelling prevents the keydown's default).
+ * @fires {CustomEvent<VoidA2uiOpenUrlDetail>} void-a2ui-open-url - The user activated something that opens an address (cancelable; cancelling keeps it from opening).
  * @fires {CustomEvent<VoidA2uiErrorDetail>} void-a2ui-error - Validation, security, or rendering error on the surface.
  */
 export class VoidA2uiSurface extends LitElement {
@@ -136,7 +192,7 @@ export class VoidA2uiSurface extends LitElement {
   declare catalogs: Catalog<ComponentApi, FunctionImplementation>[] | undefined;
   declare renderers: A2uiRendererMap | undefined;
   declare icons: Record<string, A2uiIconSpec> | undefined;
-  declare markdownRenderer: A2uiMarkdownRenderer | undefined;
+  declare markdownRenderer: A2uiMarkdownRenderer | null | undefined;
   declare strict: boolean;
   declare allowPasswordFields: boolean;
   declare maxDepth: number;
@@ -144,6 +200,8 @@ export class VoidA2uiSurface extends LitElement {
   declare maxSvgPathLength: number;
 
   private _ownedProcessor: MessageProcessor<ComponentApi> | null = null;
+  /** The settings the owned processor was made with. */
+  private _ownedWith: Pick<VoidA2uiSurface, 'strict' | 'catalogs'> = { strict: false, catalogs: undefined };
   private _activeProcessor: MessageProcessor<ComponentApi> | null = null;
   private _boundSurface: SurfaceModel<ComponentApi, FunctionImplementation> | null = null;
   private _resolver: NodeResolver<ComponentApi, FunctionImplementation> | null = null;
@@ -153,6 +211,16 @@ export class VoidA2uiSurface extends LitElement {
   private readonly _modalOpen = new Map<string, boolean>();
   private _pendingPayload: unknown = undefined;
   private _hasPendingPayload = false;
+  /** Messages are being applied: a new surface is bound once they all are, so nothing is evaluated on half the data. */
+  private _applying = false;
+  /** Bindings are being evaluated, as opposed to a user acting on the surface. */
+  private _binding = false;
+  /** Function calls failed for want of a value while the surface had no data at all: it is yet to come. */
+  private _awaitingData = false;
+  private _dataSub: Subscription | null = null;
+  /** What was reported in this task, so that one failure is one event. */
+  private readonly _reported = new Set<string>();
+  private readonly _uid = `void-a2ui-${Math.random().toString(36).slice(2, 10)}`;
 
   constructor() {
     super();
@@ -217,8 +285,11 @@ export class VoidA2uiSurface extends LitElement {
 
   protected override willUpdate(changed: Map<string, unknown>): void {
     super.willUpdate(changed);
+    // Only when the settings really changed: the first update also lists them, and messages may be in already.
     const rebuildOwned =
-      !this.processor && (changed.has('strict') || changed.has('catalogs'));
+      !this.processor &&
+      this._ownedProcessor !== null &&
+      (this._ownedWith.strict !== this.strict || this._ownedWith.catalogs !== this.catalogs);
 
     if (changed.has('processor') || rebuildOwned) {
       if (rebuildOwned) {
@@ -250,19 +321,23 @@ export class VoidA2uiSurface extends LitElement {
       return;
     }
     const processor = this._ensureProcessor(notifyUpdate);
+    this._applying = true;
     try {
       processor.processMessages(
         messages as Parameters<MessageProcessor['processMessages']>[0],
       );
-      this._syncTargetSurface(notifyUpdate);
-      if (notifyUpdate) this.requestUpdate();
     } catch (err) {
+      // Only an app's own processor throws; the surface's own one reports through its error handler.
       this._emitError({
         code: 'INVALID_PAYLOAD',
         message: err instanceof Error ? err.message : a2uiMsg(this, 'error.invalidPayload'),
         surfaceId: this.surfaceId || undefined,
       });
+    } finally {
+      this._applying = false;
     }
+    this._syncTargetSurface(notifyUpdate);
+    if (notifyUpdate) this.requestUpdate();
   }
 
   /** Read the current client-to-agent data model snapshot from the processor. */
@@ -288,14 +363,14 @@ export class VoidA2uiSurface extends LitElement {
 
       this._subs.push(
         target.onSurfaceCreated((surface) => {
-          if (!this.surfaceId || surface.id === this.surfaceId) {
+          if (!this._applying && (!this.surfaceId || surface.id === this.surfaceId)) {
             this._bindSurface(surface, true);
           }
         }),
         target.onSurfaceDeleted((id) => {
           if (this._boundSurface?.id === id) {
             this._teardownSurface();
-            this._syncTargetSurface(true);
+            if (!this._applying) this._syncTargetSurface(true);
             this.requestUpdate();
           }
         }),
@@ -311,9 +386,12 @@ export class VoidA2uiSurface extends LitElement {
 
   private _getOrCreateOwnedProcessor(): MessageProcessor<ComponentApi> {
     if (!this._ownedProcessor) {
+      this._ownedWith = { strict: this.strict, catalogs: this.catalogs };
       this._ownedProcessor = createVoidA2uiProcessor({
         strict: this.strict,
         catalogs: this.catalogs,
+        reportErrorsOnly: true,
+        openUrl: (url) => this._openUrl(url),
         errorHandler: (rendererErr) => {
           const anyErr = rendererErr as { error?: { code?: string; message?: string; surfaceId?: string } };
           this._emitError({
@@ -366,6 +444,10 @@ export class VoidA2uiSurface extends LitElement {
     this._teardownSurface();
     this._boundSurface = surface;
     this._surfaceErrorSub = surface.onError.subscribe((err: A2uiErrorPayload) => {
+      if ((this._binding || this._applying) && isMissingValue(err) && !hasData(surface)) {
+        this._awaitingData = true;
+        return;
+      }
       this._emitError({
         code: err.code,
         message: err.message,
@@ -374,6 +456,24 @@ export class VoidA2uiSurface extends LitElement {
       });
     });
 
+    this._resolve(surface);
+    // With data there, everything is evaluated again, so that a call that still fails is reported.
+    this._dataSub = surface.dataModel.subscribe('/', () => {
+      if (!this._awaitingData || !hasData(surface)) return;
+      this._awaitingData = false;
+      queueMicrotask(() => {
+        if (this._boundSurface !== surface) return;
+        this._resolve(surface);
+        this.requestUpdate();
+      });
+    });
+    if (notifyUpdate) this.requestUpdate();
+  }
+
+  private _resolve(surface: SurfaceModel<ComponentApi, FunctionImplementation>): void {
+    this._disposeEffect?.();
+    this._resolver?.dispose();
+    this._binding = true;
     const resolver = new NodeResolver<ComponentApi, FunctionImplementation>(
       surface,
       surface.defaultCatalog,
@@ -392,7 +492,7 @@ export class VoidA2uiSurface extends LitElement {
         this.requestUpdate();
       }
     });
-    if (notifyUpdate) this.requestUpdate();
+    this._binding = false;
   }
 
   private _teardownSurface(): void {
@@ -408,6 +508,9 @@ export class VoidA2uiSurface extends LitElement {
       this._surfaceErrorSub.unsubscribe();
       this._surfaceErrorSub = null;
     }
+    this._dataSub?.unsubscribe();
+    this._dataSub = null;
+    this._awaitingData = false;
     this._boundSurface = null;
     this._modalOpen.clear();
   }
@@ -453,7 +556,23 @@ export class VoidA2uiSurface extends LitElement {
     );
   }
 
+  private _openUrl(url: string): void {
+    const proceed = this.dispatchEvent(
+      new CustomEvent<VoidA2uiOpenUrlDetail>('void-a2ui-open-url', {
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+        detail: { url, surfaceId: this._boundSurface?.id ?? this.surfaceId ?? '' },
+      }),
+    );
+    if (proceed) openInNewTab(url);
+  }
+
   private _emitError(detail: VoidA2uiErrorDetail): void {
+    const key = JSON.stringify([detail.code, detail.message, detail.surfaceId, detail.componentId]);
+    if (this._reported.has(key)) return;
+    if (this._reported.size === 0) setTimeout(() => this._reported.clear());
+    this._reported.add(key);
     this.dispatchEvent(
       new CustomEvent<VoidA2uiErrorDetail>('void-a2ui-error', {
         bubbles: true,
@@ -486,6 +605,7 @@ export class VoidA2uiSurface extends LitElement {
 
     const ctx: A2uiRenderContext = {
       surfaceId,
+      elementId: (node) => `${this._uid}-${encodeURIComponent(node.id)}`,
       isModalOpen: (nodeId) => this._modalOpen.get(nodeId) ?? false,
       setModalOpen: (nodeId, open) => {
         if ((this._modalOpen.get(nodeId) ?? false) !== open) {
@@ -553,7 +673,8 @@ export class VoidA2uiSurface extends LitElement {
 
 function defaultSkeleton() {
   const el = document.createElement('void-skeleton');
-  el.setAttribute('variant', 'rectangular');
+  el.setAttribute('shape', 'rectangular');
+  el.setAttribute('aria-hidden', 'true');
   return el;
 }
 

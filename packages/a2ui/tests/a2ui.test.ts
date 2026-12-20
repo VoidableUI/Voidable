@@ -391,11 +391,9 @@ describe('<void-a2ui-surface> v1.0 catalog & Voidable mapping', () => {
     expect(group.closest('void-field')).toBeNull();
     expect(group.getAttribute('label')).toBe('Multi Group');
 
-    // Multiselect has content + void-option
-    expect(surface.querySelectorAll('void-multiselect void-multiselect-content void-option').length).toBe(2);
-
-    // Select takes native <select>
-    expect(surface.querySelector('void-select select')).not.toBeNull();
+    // Chips are toggles, a single choice radio buttons
+    expect(surface.querySelectorAll('void-toggle-group[multiple] void-toggle').length).toBe(2);
+    expect(surface.querySelectorAll('void-radio-group void-radio').length).toBe(2);
 
     // Slider inside void-field & writes back
     const slider = surface.querySelector('void-field void-slider')!;
