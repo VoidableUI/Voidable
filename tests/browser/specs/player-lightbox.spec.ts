@@ -69,6 +69,29 @@ test.describe('void-player with a lightbox', () => {
     expect(box.x + box.width - (b.x + b.width)).toBeLessThan(16);
   });
 
+  for (const from of ['v1', 'img']) {
+    test(`a focused button the application removes from the caption leaves the keys working, opened from ${from === 'v1' ? 'the player itself' : 'an image of its gallery'}`, async ({ page }) => {
+      await page.evaluate(() => {
+        const like = Object.assign(document.createElement('button'), { type: 'button', id: 'v1-like', textContent: 'Like' });
+        document.getElementById('v1-caption')!.append(like);
+      });
+      await page.evaluate((id) => ((document.getElementById(id) as any).open = true), from);
+      await opened(page, from);
+      if (from === 'img') await page.keyboard.press('ArrowRight');
+      const count = page.locator(`#${from} .void-lightbox-viewer-count`);
+      await expect(count).toHaveText('2 / 5');
+      await page.locator('#v1-like').focus();
+      await expect(page.locator('#v1-like')).toBeFocused();
+      await page.evaluate(() => document.getElementById('v1-like')!.remove());
+      await expect(page.getByRole('button', { name: 'Close' })).toBeFocused();
+      expect(await open(page, from)).toBe(true);
+      await page.keyboard.press('ArrowLeft');
+      await expect(count).toHaveText('1 / 5');
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toBeHidden();
+    });
+  }
+
   test('the button opens it with the video in the stage, header and caption round it; Escape puts it back', async ({ page }) => {
     await ready(page, 'solo-video');
     const before = (await page.locator('#solo').boundingBox())!;

@@ -119,7 +119,6 @@ export class VoidImage extends LightboxElement {
   }
 
   private _onMutations = (records: MutationRecord[]): void => {
-    this._keepFocus();
     const img = this._findImage();
     if (img !== this._img) return this._adopt();
     if (!img) return;
