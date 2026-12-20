@@ -16,6 +16,7 @@ import {
   type ComponentNode,
   type FunctionImplementation,
   type MessageProcessorOptions,
+  type OutboundMessageListener,
   type RendererCapabilities,
   type Subscription,
   type SurfaceModel,
@@ -39,9 +40,12 @@ import type {
   A2uiRendererMap,
   VoidA2uiActionDetail,
   VoidA2uiErrorDetail,
+  VoidA2uiMessageDetail,
   VoidA2uiOpenUrlDetail,
   VoidA2uiSubmitDetail,
 } from './types.js';
+
+type OutboundMessage = Parameters<OutboundMessageListener>[0];
 
 export interface CreateProcessorOptions
   extends Omit<MessageProcessorOptions, 'validationConfig'> {
@@ -62,6 +66,9 @@ const PROGRESSIVE_STRICT_VALIDATION = {
   allowMissingRoot: true,
   allowOrphanComponents: true,
 };
+
+/** Codes whose envelope needs the path of the field, which only the processor knows: it sends them. */
+const VALIDATION_CODES = new Set(['VALIDATION_FAILED', 'UNALLOWED_PARENT', 'UNALLOWED_CHILD']);
 
 const OPENABLE = new Set(['https:', 'http:', 'mailto:', 'tel:']);
 
@@ -161,6 +168,7 @@ function collectReachableNodes(
  * @attr {number} max-nodes - Maximum rendered nodes per surface pass (default: 1000).
  * @attr {number} max-svg-path-length - Maximum `svgPath` length for `Icon` (default: 2048).
  *
+ * @fires {CustomEvent<VoidA2uiMessageDetail>} void-a2ui-message - Every renderer-to-agent message as the A2UI v1.0 envelope (`action`, `callAgentFunction`, `rendererFunctionResponse`, `error`); forward `detail.message` to the agent. Cancelable: cancelling a `callAgentFunction` claims it (otherwise it fails at once).
  * @fires {CustomEvent<VoidA2uiActionDetail>} void-a2ui-action - A user interacted with an A2UI action component.
  * @fires {CustomEvent<VoidA2uiSubmitDetail>} void-a2ui-submit - The user pressed Enter in a single-line `TextField` (cancelable; cancelling prevents the keydown's default).
  * @fires {CustomEvent<VoidA2uiOpenUrlDetail>} void-a2ui-open-url - The user activated something that opens an address (cancelable; cancelling keeps it from opening).
@@ -348,9 +356,15 @@ export class VoidA2uiSurface extends LitElement {
   /** Compute advertised renderer capabilities including registered catalogs. */
   getCapabilities(options?: CapabilitiesOptions): RendererCapabilities {
     const processor = this._ensureProcessor();
-    return processor.getRendererCapabilities(
+    const caps = processor.getRendererCapabilities(
       options ?? { versions: ['v1.0', 'v0.9'] },
-    );
+    ) as Record<string, unknown>;
+    // The specification keys version 1.0 as "1.0" (`renderer_capabilities.json`); web_core writes "v1.0".
+    if ('v1.0' in caps && !('1.0' in caps)) {
+      const { 'v1.0': v10, ...others } = caps;
+      return { '1.0': v10, ...others } as unknown as RendererCapabilities;
+    }
+    return caps as unknown as RendererCapabilities;
   }
 
   private _ensureProcessor(notifyUpdate = true): MessageProcessor<ComponentApi> {
@@ -391,6 +405,8 @@ export class VoidA2uiSurface extends LitElement {
         strict: this.strict,
         catalogs: this.catalogs,
         reportErrorsOnly: true,
+        unifiedOutbound: true,
+        outboundListener: (message) => this._emitMessage(message),
         openUrl: (url) => this._openUrl(url),
         errorHandler: (rendererErr) => {
           const anyErr = rendererErr as { error?: { code?: string; message?: string; surfaceId?: string } };
@@ -398,7 +414,7 @@ export class VoidA2uiSurface extends LitElement {
             code: anyErr.error?.code ?? 'PROCESSING_ERROR',
             message: anyErr.error?.message ?? a2uiMsg(this, 'error.invalidPayload'),
             surfaceId: anyErr.error?.surfaceId ?? (this.surfaceId || undefined),
-          });
+          }, true);
         },
       });
     }
@@ -523,6 +539,10 @@ export class VoidA2uiSurface extends LitElement {
       timestamp: action.timestamp,
       context: action.context,
       ...(action.catalogId ? { catalogId: action.catalogId } : {}),
+      ...(typeof (action as { userMessage?: unknown }).userMessage === 'string'
+        ? { userMessage: (action as { userMessage: string }).userMessage }
+        : {}),
+      ...((action as { metadata?: object }).metadata ? { metadata: (action as { metadata: Record<string, unknown> }).metadata } : {}),
       ...(this._activeProcessor
         ? { dataModel: this._activeProcessor.getRendererDataModel() }
         : {}),
@@ -534,6 +554,33 @@ export class VoidA2uiSurface extends LitElement {
         detail,
       }),
     );
+  }
+
+  /**
+   * Every renderer-to-agent message of the owned processor, as the A2UI envelope (`renderer_to_agent.json`). A
+   * `callAgentFunction` the app does not claim (by cancelling the event) is refused at once, not left to time out.
+   */
+  private _emitMessage(message: OutboundMessage): void {
+    const model = this._activeProcessor?.getRendererDataModel();
+    const hasModel = model && Object.keys((model as { surfaces?: object }).surfaces ?? {}).length > 0;
+    const isError = 'error' in message;
+    const detail: VoidA2uiMessageDetail = {
+      message: message as unknown as Record<string, unknown>,
+      ...(hasModel && !isError ? { dataModel: model } : {}),
+    };
+    const unclaimed = this.dispatchEvent(
+      new CustomEvent<VoidA2uiMessageDetail>('void-a2ui-message', {
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+        detail,
+      }),
+    );
+    if ('callAgentFunction' in message && unclaimed) {
+      throw new Error(
+        'No listener claimed this callAgentFunction: call preventDefault() on void-a2ui-message and answer with processPayload([{ version: "1.0", agentFunctionResponse: ... }])',
+      );
+    }
   }
 
   private _emitSubmit(sourceComponentId: string, value: string): boolean {
@@ -568,7 +615,8 @@ export class VoidA2uiSurface extends LitElement {
     if (proceed) openInNewTab(url);
   }
 
-  private _emitError(detail: VoidA2uiErrorDetail): void {
+  /** `sent`: the processor has put this error on `void-a2ui-message` itself. */
+  private _emitError(detail: VoidA2uiErrorDetail, sent = false): void {
     const key = JSON.stringify([detail.code, detail.message, detail.surfaceId, detail.componentId]);
     if (this._reported.has(key)) return;
     if (this._reported.size === 0) setTimeout(() => this._reported.clear());
@@ -580,6 +628,13 @@ export class VoidA2uiSurface extends LitElement {
         detail,
       }),
     );
+    // With an app's own processor, the app owns the outbound messages.
+    if (sent || this.processor || !detail.surfaceId || VALIDATION_CODES.has(detail.code)) return;
+    this._emitMessage({
+      version: '1.0',
+      // The specification asks for a sentence or two, so without the list of schema issues after it.
+      error: { code: detail.code, message: detail.message.split(/:?\s*\[?\n/)[0], surfaceId: detail.surfaceId },
+    } as unknown as OutboundMessage);
   }
 
   protected override render(): unknown {

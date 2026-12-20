@@ -26,6 +26,17 @@ export interface VoidA2uiActionDetail {
   catalogId?: string;
   /** Current surface data model snapshot formatted for the active protocol version. */
   dataModel?: Record<string, unknown>;
+  /** The action's `userMessage` after resolving bindings. */
+  userMessage?: string;
+  /** Renderer-side metadata of the action. */
+  metadata?: Record<string, unknown>;
+}
+
+export interface VoidA2uiMessageDetail {
+  /** The renderer-to-agent envelope, valid against `renderer_to_agent.json`: `{ version: '1.0', action | callAgentFunction | rendererFunctionResponse | error }`. Forward it as it is. */
+  message: Record<string, unknown>;
+  /** The data model of every surface that set `sendDataModel` (`renderer_data_model.json`); send it beside the message. Absent when none did, and on `error`. */
+  dataModel?: Record<string, unknown>;
 }
 
 export interface VoidA2uiSubmitDetail {

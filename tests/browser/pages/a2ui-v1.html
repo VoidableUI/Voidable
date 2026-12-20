@@ -44,6 +44,8 @@
     when: '2026-12-20T10:00:00Z', size: ['m'], colours: ['Black', 'Navy'], extras: ['note'], status: 'Ready' };
   window.__errors = [];
   window.__urls = [];
+  window.__sent = [];
+  addEventListener('void-a2ui-message', (e) => window.__sent.push(e.detail));
   addEventListener('void-a2ui-error', (e) => window.__errors.push(e.detail));
   addEventListener('void-a2ui-open-url', (e) => { e.preventDefault(); window.__urls.push(e.detail.url); });
   addEventListener('DOMContentLoaded', () => {

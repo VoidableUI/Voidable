@@ -42,9 +42,10 @@ surface.payload = [
   },
 ];
 
-surface.addEventListener('void-a2ui-action', (event) => {
-  // Forward event.detail to your backend API (always authenticate/authorize server-side).
-  console.log(event.detail);
+surface.addEventListener('void-a2ui-message', (event) => {
+  // event.detail.message is the A2UI v1.0 renderer-to-agent envelope: forward it as it is
+  // (always authenticate/authorize server-side). event.detail.dataModel goes beside it.
+  send(event.detail.message, event.detail.dataModel);
 });
 ```
 
@@ -61,7 +62,11 @@ surface.addEventListener('void-a2ui-action', (event) => {
 
 ### Events
 
-- **`void-a2ui-action`** (`CustomEvent<VoidA2uiActionDetail>`): Bubbling, composed event emitted when a user invokes an A2UI action (`{ name, surfaceId, sourceComponentId, timestamp, context, catalogId?, dataModel? }`).
+- **`void-a2ui-message`** (`CustomEvent<VoidA2uiMessageDetail>`): Bubbling, composed, cancelable. Every renderer-to-agent message, in the exact A2UI v1.0 envelope (`{ version: '1.0', action | callAgentFunction | rendererFunctionResponse | error }`, valid against `renderer_to_agent.json`; the tests check it). `detail.message` is what the app forwards; `detail.dataModel` holds the data model of every surface with `sendDataModel` (absent otherwise, and on `error`). Wired by default on the surface's own processor.
+  - **Function calls.** A `callAgentFunction` waits for the agent's answer, so the app must claim it with `event.preventDefault()`, forward it, and feed the reply back with `surface.processPayload([{ version: '1.0', agentFunctionResponse: { functionCallId, value } }])`. An unclaimed call fails at once (`void-a2ui-error`), never after the 30 s timeout. The function must be declared in a catalog as an `AgentFunction` (`catalogs` property). A `callRendererFunction` from the agent is answered by the surface itself with a `rendererFunctionResponse` on this event.
+  - **Data model edits are local.** A2UI has no message per edit or keystroke: the data model reaches the agent with the next action (as `dataModel`), or on `void-a2ui-submit`.
+  - **Several surfaces.** One element renders one surface. For several surfaces in one payload, share a processor (`createVoidA2uiProcessor({ outboundListener, unifiedOutbound: true })`, set as `processor` on each element, each with its own `surface-id`); the app then owns the outbound listener and `void-a2ui-message` is not dispatched.
+- **`void-a2ui-action`** (`CustomEvent<VoidA2uiActionDetail>`): Bubbling, composed event emitted when a user invokes an A2UI action (`{ name, surfaceId, sourceComponentId, timestamp, context, catalogId?, dataModel?, userMessage?, metadata? }`); `void-a2ui-message` carries the same action in the spec's envelope.
 - **`void-a2ui-submit`** (`CustomEvent<VoidA2uiSubmitDetail>`): Bubbling, composed, cancelable event emitted when the user presses unmodified `Enter` in a single-line `TextField` (`shortText`, `number`, `obscured`; never `longText`, never during IME composition or with Shift, Ctrl, Meta or Alt held) (`{ surfaceId, sourceComponentId, value, timestamp, dataModel? }`). The field's binding is written before dispatch, so `value` and `dataModel` hold the live text. Calling `preventDefault()` on it cancels the `keydown`. It adds nothing to the A2UI catalog, so `strict` payloads stay valid.
 - **`void-a2ui-open-url`** (`CustomEvent<VoidA2uiOpenUrlDetail>`): Bubbling, composed, cancelable event emitted when the user activates the catalog's `openUrl` (`{ url, surfaceId }`; only http, https, mailto and tel get this far). Without a listener the address opens in a new tab. Call `preventDefault()` to show the address first, or to refuse it. With a `processor` of your own, pass `openUrl` to `createVoidA2uiProcessor` instead.
 - **`void-a2ui-error`** (`CustomEvent<VoidA2uiErrorDetail>`): Bubbling, composed event emitted on validation, security, or rendering rejections (`{ code, message, surfaceId?, componentId?, details? }`).
@@ -79,4 +84,4 @@ surface.addEventListener('void-a2ui-action', (event) => {
 - Only `http:` and `https:` URLs are rendered for media (`Image`, `Video`, `AudioPlayer`); `javascript:`, `data:`, `blob:`, `file:`, and relative URLs are blocked with `BLOCKED_URL`.
 - Media elements enforce `referrerpolicy="no-referrer"` and never enable `autoplay`.
 - Text never becomes HTML: the built-in Markdown makes elements from a fixed set and no links; custom `markdownRenderer` callbacks must return DOM nodes or Lit `TemplateResult`s (raw strings are rejected).
-- **Important:** `void-a2ui-action` and `void-a2ui-submit` are standard DOM events that can be forged or modified by client-side scripts or browser devtools. Treat incoming action payloads as untrusted user input and enforce authentication and authorization on your server.
+- **Important:** `void-a2ui-message`, `void-a2ui-action` and `void-a2ui-submit` are standard DOM events that can be forged or modified by client-side scripts or browser devtools. Treat incoming action payloads as untrusted user input and enforce authentication and authorization on your server.

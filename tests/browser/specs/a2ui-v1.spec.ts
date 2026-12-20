@@ -68,6 +68,17 @@ test('a single choice is a radio group, chips are toggles', async ({ page }) => 
   expect([...(await model(page)).colours].sort()).toEqual(['Navy', 'Sand']);
 });
 
+test('an action leaves as the A2UI envelope, with the data as edited', async ({ page }) => {
+  await open(page);
+  await page.getByRole('textbox', { name: 'Billing email' }).fill('grace@example.test');
+  expect(await page.evaluate(() => (window as any).__sent)).toEqual([]);
+  await page.getByRole('button', { name: 'Send order' }).click();
+  await expect.poll(() => page.evaluate(() => (window as any).__sent.length)).toBe(1);
+  const [{ message, dataModel }] = await page.evaluate(() => (window as any).__sent);
+  expect(message).toMatchObject({ version: '1.0', action: { name: 'send', surfaceId: 'card', sourceComponentId: 'send' } });
+  expect(dataModel.surfaces.card.mail).toBe('grace@example.test');
+});
+
 test('openUrl asks the page first', async ({ page, context }) => {
   await open(page);
   await page.getByRole('button', { name: 'Terms' }).click();
