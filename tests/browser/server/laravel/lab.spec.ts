@@ -154,7 +154,9 @@ test.describe('server updates while the user is mid-interaction', () => {
     await expect(page.locator('#i-skills')).toContainText('JS');
   });
 
-  test('nodes are kept: no component is replaced by an update', async ({ page }) => {
+  test('nodes are kept: no component is replaced by an update', async ({ page, allowErrors }) => {
+    // The click that stops polling cancels a poll in flight (see above).
+    allowErrors.push('signal is aborted');
     const ids = ['i-name', 'i-country', 'i-plan', 'i-vol', 'i-fw', 'i-skills', 'dd', 'tabs', 'dlg'];
     await mark(page, ids);
     await page.click('#bump');
@@ -373,7 +375,9 @@ for (const moveBefore of [true, false]) {
 
 test.describe('an image lightbox with a header and a caption', () => {
   for (const moveBefore of [true, false]) {
-    test(`updates every 100 ms keep it open, with the parts of the image shown, and wire:click in them works${moveBefore ? '' : ' (no moveBefore)'}`, async ({ page }) => {
+    test(`updates every 100 ms keep it open, with the parts of the image shown, and wire:click in them works${moveBefore ? '' : ' (no moveBefore)'}`, async ({ page, allowErrors }) => {
+      // The click on #im2-bump, or the one that stops polling, cancels a poll in flight; when its body is being read, Livewire leaves the rejection unhandled.
+      allowErrors.push('signal is aborted');
       if (!moveBefore) await withoutMoveBefore(page);
       await open(page);
       await page.click('#poll-on');
@@ -383,6 +387,9 @@ test.describe('an image lightbox with a header and a caption', () => {
       await expect(page.locator('#im2-bump')).toHaveText('Version 2');
       await expect(page.getByRole('dialog')).toBeVisible();
       await lightbox.close();
+      // No poll is left in flight when the test ends.
+      await page.click('#poll-off');
+      await expect(page.locator('[wire\\:poll\\.100ms]')).toHaveCount(0);
     });
   }
 });
