@@ -41,11 +41,17 @@ void-pagination > :is(nav, [role="group"]),
   min-inline-size: var(--_void-pagination-size);
   block-size: var(--_void-pagination-size);
   padding-block: 0;
-  /* Just enough to keep neighbouring numbers apart, so that three digits still
-     fit the square and a pager of a few hundred pages stays on one line on a
-     phone. Never more than two digits leave free (1ch is a digit): pages 1 to
-     99 are square in every theme and size. */
-  padding-inline: max(0px, min(var(--void-space-1), calc((var(--_void-pagination-size) - 2ch - 2 * var(--void-control-border-width)) / 2)));
+  /* Just enough to keep neighbouring numbers apart (1ch is a digit). It gives
+     way to three digits, so that they fit the square whatever the typeface
+     and a pager of a few hundred pages stays on one line on a phone; half of
+     it gives way only to two, so pages 1 to 99 are square in every theme and
+     size. */
+  --_void-pagination-room: calc(var(--_void-pagination-size) - 2 * var(--void-control-border-width));
+  padding-inline: max(
+    0px,
+    min(var(--void-space-1) / 2, (var(--_void-pagination-room) - 2ch) / 2),
+    min(var(--void-space-1), (var(--_void-pagination-room) - 3ch) / 2)
+  );
   white-space: nowrap;
   font-family: var(--void-font-sans);
   font-size: var(--_void-pagination-font-size);

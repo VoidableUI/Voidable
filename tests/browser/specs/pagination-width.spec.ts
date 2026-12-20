@@ -52,12 +52,17 @@ for (const width of [1440, 390]) {
     test('a pager of a few hundred pages stays on one line', async ({ page }) => {
       await load(page, '/blank');
       await page.evaluate(() => {
-        document.getElementById('root')!.innerHTML = '<void-pagination total="250" value="125"></void-pagination>';
+        // The second has larger numbers: digits are wider in some typefaces, and the page's face depends on the machine.
+        document.getElementById('root')!.innerHTML =
+          '<void-pagination total="250" value="125"></void-pagination>' +
+          '<void-pagination total="250" value="125" style="--void-pagination-font-size: 16px"></void-pagination>';
       });
       await settle(page);
-      const tops = await page.locator('.void-pagination-btn').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
-      expect(tops.length).toBeGreaterThan(5);
-      expect(new Set(tops).size).toBe(1);
+      for (const pager of await page.locator('void-pagination').all()) {
+        const tops = await pager.locator('.void-pagination-btn').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
+        expect(tops.length).toBeGreaterThan(5);
+        expect(new Set(tops).size).toBe(1);
+      }
     });
 
     // Console is the tightest case: a monospace face at density 0.8.
