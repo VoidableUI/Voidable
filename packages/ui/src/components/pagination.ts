@@ -194,6 +194,7 @@ export class VoidPagination extends VoidElement {
           }
           return html`<a
             class="void-pagination-btn"
+            ?data-long=${p > 999}
             href=${this._href(p)}
             aria-current=${p === this.value ? 'page' : nothing}
             @click=${(e: MouseEvent) => this._onLinkClick(e, p)}
@@ -273,6 +274,7 @@ export class VoidPagination extends VoidElement {
             <button
               type="button"
               class="void-pagination-btn"
+              ?data-long=${p > 999}
               ?disabled=${p === this.value}
               aria-current=${p === this.value ? 'page' : nothing}
               @click=${() => this._go(p as number)}

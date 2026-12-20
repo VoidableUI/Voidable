@@ -1,5 +1,5 @@
 /* @tokens void-pagination
-   --void-pagination-size       Height and least width of a page button. Applies at every size step; for a proportional change set the --void-control-* steps instead.
+   --void-pagination-size       Height and least width of a page button (a button grows past it to fit a long number). Applies at every size step; for a proportional change set the --void-control-* steps instead.
    --void-pagination-font-size  Size of the page numbers. Applies at every size step; for a proportional change set the --void-control-* steps instead. */
 
 void-pagination {
@@ -11,10 +11,10 @@ void-pagination {
   --_void-tone-hover: color-mix(in srgb, var(--_void-tone) 8%, transparent);
 }
 
-/* The row never forces its container wider than it is: the buttons give up
-   width first (down to the smallest step, which is still a 24px target), and
-   only then does the row wrap. Nine large buttons used to be 428px of fixed
-   width, wider than a phone. */
+/* The row never forces its container wider than it is: it wraps. A page
+   button is square (the control height) for one or two digits and grows with
+   its number beyond that (page 49383 is wider than page 7), so a long number
+   never spills over the ellipsis or the next button. */
 void-pagination {
   display: block;
   min-width: 0;
@@ -37,10 +37,11 @@ void-pagination > :is(nav, [role="group"]),
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 1 var(--_void-pagination-size);
-  min-width: min(var(--_void-pagination-size), var(--void-control-height-sm));
-  height: var(--_void-pagination-size);
-  padding: 0 var(--void-space-1);
+  flex: 0 0 auto;
+  min-inline-size: var(--_void-pagination-size);
+  block-size: var(--_void-pagination-size);
+  padding: 0;
+  white-space: nowrap;
   font-family: var(--void-font-sans);
   font-size: var(--_void-pagination-font-size);
   font-variant-numeric: tabular-nums;
@@ -51,6 +52,15 @@ void-pagination > :is(nav, [role="group"]),
   transition: background var(--void-duration-fast) var(--void-ease-in-out),
               color var(--void-duration-fast) var(--void-ease-in-out),
               border-color var(--void-duration-fast) var(--void-ease-in-out);
+}
+
+/* A number of four digits or more (the component marks it) is wider than the
+   square; the padding keeps it apart from its neighbours. Shorter numbers have
+   the whole square, so a pager of a few hundred pages stays on one line on a
+   phone in any typeface. Not a calc() on ch: that is the width of the
+   proportional zero, and these digits are tabular. */
+.void-pagination-btn[data-long] {
+  padding-inline: var(--void-space-1);
 }
 
 .void-pagination-btn:hover:not(:disabled):not([aria-disabled="true"]) {
@@ -90,15 +100,6 @@ void-pagination > :is(nav, [role="group"]),
   min-width: 0;
 }
 
-/* Inside the group a button's size is its width rather than its flex basis
-   (the same box): browsers size a wrapping flex row from its items' widths, so
-   the group knows its real length and moves below the caption whole instead of
-   wrapping beside it. */
-.void-pagination-pages > :is(.void-pagination-btn, .void-pagination-ellipsis) {
-  flex-basis: auto;
-  inline-size: var(--_void-pagination-size);
-}
-
 .void-pagination-range {
   padding-inline-end: var(--void-gap-inside);
   font-family: var(--void-type-caption-family);
@@ -114,8 +115,8 @@ void-pagination > :is(nav, [role="group"]),
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 1 var(--_void-pagination-size);
-  min-width: min(var(--_void-pagination-size), var(--void-control-height-sm));
+  flex: 0 0 auto;
+  min-inline-size: var(--_void-pagination-size);
   color: var(--void-color-text-muted);
   font-size: var(--_void-pagination-font-size);
   user-select: none;
