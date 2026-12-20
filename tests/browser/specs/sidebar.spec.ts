@@ -225,6 +225,31 @@ test.describe('resizing', () => {
     expect((await page.locator('#case main').boundingBox())!.x).toBeCloseTo(300, 0);
   });
 
+  test('a mouse drag focuses the separator without the focus ring and selects no text; Tab shows the ring', async ({ page }) => {
+    await mount(page, `<button id="first">First</button>${shell()}`);
+    const sep = page.locator('void-sidebar-separator');
+    const ring = () => sep.evaluate((el) => el.matches(':focus-visible'));
+    const selected = () => page.evaluate(() => String(getSelection()));
+    await drag(page, 60);
+    await expect(sep).toBeFocused();
+    expect(await ring(), 'nothing focused before').toBe(false);
+    expect(await selected()).toBe('');
+    // After keyboard focus elsewhere too.
+    await page.locator('#first').focus();
+    await page.keyboard.press('Tab');
+    await drag(page, -20);
+    await expect(sep).toBeFocused();
+    expect(await ring(), 'keyboard focus before').toBe(false);
+    expect(await selected()).toBe('');
+    // The keys work from there, and Tab focus shows the ring.
+    await page.keyboard.press('ArrowRight');
+    await expect(sep).toHaveAttribute('aria-valuenow', '290');
+    await page.locator('void-nav-links a').last().focus();
+    await page.keyboard.press('Tab');
+    await expect(sep).toBeFocused();
+    expect(await ring(), 'Tab').toBe(true);
+  });
+
   test('a drag stops at max-width and min-width', async ({ page }) => {
     await mount(page, shell());
     await drag(page, 600);

@@ -370,7 +370,8 @@ export class VoidSplitter extends VoidElement {
     if (!pair) return;
 
     e.preventDefault();
-    sep.focus?.({ preventScroll: true });
+    // A press, not the keyboard: without focusVisible a script's focus() shows the focus ring.
+    sep.focus?.({ preventScroll: true, focusVisible: false });
 
     const horizontal = this.orientation !== 'vertical';
     const rect = this.getBoundingClientRect();
