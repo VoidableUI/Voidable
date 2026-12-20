@@ -209,6 +209,8 @@ export interface MessageParameters {
   'emojiPicker.tone.dark': undefined;
   /** Default accessible name of a splitter separator handle. */
   'splitter.handle': undefined;
+  /** Default accessible name of the separator that resizes a sidebar. */
+  'sidebar.resize': undefined;
 }
 
 export type MessageKey = keyof MessageParameters;
@@ -373,6 +375,7 @@ const english: { [K in MessageKey]: Message<K> } = {
   'emojiPicker.tone.medium-dark': 'Medium-dark skin tone',
   'emojiPicker.tone.dark': 'Dark skin tone',
   'splitter.handle': 'Resize panels',
+  'sidebar.resize': 'Resize sidebar',
 };
 
 /** The language `lang` gives up for an element with none: the locale of the English messages and of formatting. */

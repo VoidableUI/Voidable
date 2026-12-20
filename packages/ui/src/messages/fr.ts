@@ -144,4 +144,5 @@ registerMessages('fr', {
   'emojiPicker.tone.medium-dark': 'Peau mate',
   'emojiPicker.tone.dark': 'Peau foncée',
   'splitter.handle': 'Redimensionner les panneaux',
+  'sidebar.resize': 'Redimensionner la barre latérale',
 });

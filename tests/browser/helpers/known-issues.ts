@@ -19,6 +19,8 @@ export const KNOWN_ISSUES = {
     'Reader behaviour, not a component defect: VoiceOver says "Profile settings web dialog with 6 items" on entry and does not speak the dialog description ("Change how your name appears."), which it exposes as help text rather than reading it. The dialog is correct in the accessibility tree and NVDA speaks name and description once ("Profile settings, dialog, Change how your name appears."). An aria-description mirror was tried and made no difference, so it was removed. The scenario stays an expected failure as a record of the difference.',
   'untracked:voiceover-multiselect-selection':
     'Not confirmed as a component defect: after Enter chooses an option in a multiselect, VoiceOver says only "You are currently on a selectable (null), inside of a list box." and nothing about the selection; NVDA says "selected". Hiding the placeholder and chips (aria-hidden) did not change it. A plain-HTML reference with the same trigger children is silent on the first Enter as well, and speaks on the next one, so VoiceOver reports a choice late or not at all there too.',
+  'untracked:voiceover-separator-value':
+    'Not confirmed as a component defect: on the separator of a resizable sidebar VoiceOver says "vertical splitter Resize sidebar" and not its width. The separator has role, name, aria-valuenow, aria-valuemin and aria-valuemax, and NVDA reads the value ("240, Resize sidebar, separator").',
 } as const;
 
 export type KnownIssue = keyof typeof KNOWN_ISSUES;

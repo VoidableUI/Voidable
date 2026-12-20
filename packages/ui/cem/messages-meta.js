@@ -162,6 +162,7 @@ export const messageMeta = {
   'emojiPicker.tone.medium-dark': { tags: ['void-emoji-picker'], purpose: 'Name of the medium-dark skin tone option of the skin-tone choice.', override: null },
   'emojiPicker.tone.dark': { tags: ['void-emoji-picker'], purpose: 'Name of the dark skin tone option of the skin-tone choice.', override: null },
   'splitter.handle': { tags: ['void-splitter'], purpose: 'Accessible name of a splitter separator handle.', override: { attribute: 'aria-label', on: 'void-splitter-separator' } },
+  'sidebar.resize': { tags: ['void-sidebar'], purpose: 'Accessible name of the separator that resizes a sidebar.', override: { attribute: 'aria-label', on: 'void-sidebar-separator' } },
 };
 
 /** Values the English functions are shown with in the docs and the reference. */

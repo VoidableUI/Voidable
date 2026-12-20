@@ -55,6 +55,12 @@ void-compose-input:not(:defined) > void-compose-input-suggestions {
   display: none;
 }
 
+/* The separator of a sidebar is only a control once the sidebar is resizable and expanded. */
+void-sidebar:not(:defined):not([resizable]) > void-sidebar-separator,
+void-sidebar:not(:defined)[collapsed] > void-sidebar-separator {
+  display: none;
+}
+
 /* What only the lightbox of an image shows. */
 void-image:not(:defined) > :is(void-image-header, void-image-caption) {
   display: none;

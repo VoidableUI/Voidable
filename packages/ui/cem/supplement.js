@@ -1048,6 +1048,19 @@ export const parts = {
       },
     ],
   },
+  'void-sidebar': {
+    children: 'any',
+    skeleton:
+      '<void-sidebar resizable min-width="180px" max-width="480px"><void-nav-links><a href="/">Home</a></void-nav-links><void-sidebar-separator></void-sidebar-separator></void-sidebar>',
+    parts: [
+      {
+        tag: 'void-sidebar-separator',
+        max: 1,
+        description:
+          'The handle that resizes a `resizable` sidebar, a direct child (anywhere among the navigation; it is drawn along the inner edge). Empty: the component makes it a `role="separator"` tab stop with the width in pixels as its value, and names it unless it has an `aria-label`. Hidden and inert without `resizable` and while `collapsed`.',
+      },
+    ],
+  },
 };
 
 /**

@@ -229,8 +229,9 @@ What every component does today, and what it becomes. **Parts** components are c
 | player | Native `<audio>` or `<video>` written inside | Frames the native element in place | Parts (no parts) |
 | code | Parts around a native `<pre><code>` | `-title`, `-copy`, the `<pre><code>` (text, or `void-code-line`s) | Parts |
 | diff | Parts | `-title`, `-actions`, `-body`, `-empty`, `-expand`, `void-diff-hunk` > `-header`, `void-diff-line`, `void-diff-row` > `void-diff-cell`, `-thread` | Parts |
+| sidebar | Any content, with one optional part | The navigation, and one `void-sidebar-separator` (a direct child) when `resizable` | Parts |
 | dropzone | Any content, with one part | `void-dropzone-trigger`, anywhere inside, around the button that opens the file picker | Parts |
-| action-input, attachment-tray, avatar, badge, bar-chart, button, calendar, date-picker, color-picker, divider, donut-chart, editable, file-chip, file-upload, gauge, hamburger, indicator, input, line-chart, list, list-item, number-input, pagination, pin-input, progress, segmented-control, segmented-control-item, sidebar, skeleton, slider, spinner, stat, status-dot, stepper, switch, table, tags-input, textarea, toast-container, toggle, toggle-group | Text content, attributes, or content generated from data | Unchanged | No parts |
+| action-input, attachment-tray, avatar, badge, bar-chart, button, calendar, date-picker, color-picker, divider, donut-chart, editable, file-chip, file-upload, gauge, hamburger, indicator, input, line-chart, list, list-item, number-input, pagination, pin-input, progress, segmented-control, segmented-control-item, skeleton, slider, spinner, stat, status-dot, stepper, switch, table, tags-input, textarea, toast-container, toggle, toggle-group | Text content, attributes, or content generated from data | Unchanged | No parts |
 
 ## What to avoid
 

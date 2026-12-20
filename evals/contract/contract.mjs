@@ -221,8 +221,8 @@ export const CONTRACT = {
   'void-select': { role: 'inner', name: 'void-field label or aria-label / aria-labelledby on the host (moved onto it), on the native select written inside it', state: ['value (reflected)', 'native select value and :checked option'] },
   'void-sidebar': {
     role: 'navigation',
-    name: 'fixed "Sidebar navigation" unless aria-label is set',
-    state: ['collapsed (reflected)'],
+    name: 'fixed "Sidebar navigation" unless aria-label is set; with resizable, its void-sidebar-separator part is a role="separator" named by aria-label (defaulting to sidebar.resize "Resize sidebar") that controls the sidebar via aria-controls',
+    state: ['collapsed (reflected)', 'resizable, min-width, max-width (reflected)', 'aria-orientation="vertical", aria-valuemin, aria-valuemax, aria-valuenow (pixels) on the separator; tabindex="0" while resizable and expanded, aria-disabled="true" while collapsed', 'dragging on the host during a pointer drag'],
     gaps: ['no responsive behaviour and no aria-expanded/aria-controls link to a toggle: collapsing is a width change only'],
   },
   'void-skeleton': { role: 'presentation', name: 'none (aria-hidden)', state: [], gaps: ['the loading region gets no aria-busy; nothing announces loading'] },

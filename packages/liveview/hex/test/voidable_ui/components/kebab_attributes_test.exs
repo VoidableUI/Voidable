@@ -45,6 +45,20 @@ defmodule VoidableUI.Components.KebabAttributesTest do
     assert html =~ ~s(collapsed-width="52px")
   end
 
+  test "resizable sidebar renders min-width and max-width" do
+    assigns = %{}
+
+    html =
+      rendered_to_string(
+        ~H"<VoidableUI.Components.sidebar resizable min_width='180px' max_width='480px'>x<void-sidebar-separator></void-sidebar-separator></VoidableUI.Components.sidebar>"
+      )
+
+    assert html =~ ~s(resizable)
+    assert html =~ ~s(min-width="180px")
+    assert html =~ ~s(max-width="480px")
+    assert html =~ "<void-sidebar-separator>"
+  end
+
   test "no component source renders a camelCase attribute" do
     source = File.read!(Path.expand("../../../lib/voidable_ui/components.ex", __DIR__))
     offenders = Regex.scan(~r/^\s+([a-z]+[A-Z][A-Za-z]*)=\{/m, source) |> Enum.map(&Enum.at(&1, 1))

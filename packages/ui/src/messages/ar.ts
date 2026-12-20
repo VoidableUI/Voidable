@@ -193,4 +193,5 @@ registerMessages('ar', {
   'emojiPicker.tone.medium-dark': 'بشرة داكنة متوسطة',
   'emojiPicker.tone.dark': 'بشرة داكنة',
   'splitter.handle': 'تغيير حجم الألواح',
+  'sidebar.resize': 'تغيير حجم الشريط الجانبي',
 });

@@ -81,7 +81,7 @@ How to find every Voidable element and read its state the way a user, an agent d
 | `void-segmented-control` | radiogroup | aria-label from the author | value (reflected) | — |
 | `void-segmented-control-item` | radio | text content | aria-checked | — |
 | `void-select` | inner | void-field label or aria-label / aria-labelledby on the host (moved onto it), on the native select written inside it | value (reflected)<br>native select value and :checked option | — |
-| `void-sidebar` | navigation | fixed "Sidebar navigation" unless aria-label is set | collapsed (reflected) | no responsive behaviour and no aria-expanded/aria-controls link to a toggle: collapsing is a width change only |
+| `void-sidebar` | navigation | fixed "Sidebar navigation" unless aria-label is set; with resizable, its void-sidebar-separator part is a role="separator" named by aria-label (defaulting to sidebar.resize "Resize sidebar") that controls the sidebar via aria-controls | collapsed (reflected)<br>resizable, min-width, max-width (reflected)<br>aria-orientation="vertical", aria-valuemin, aria-valuemax, aria-valuenow (pixels) on the separator; tabindex="0" while resizable and expanded, aria-disabled="true" while collapsed<br>dragging on the host during a pointer drag | no responsive behaviour and no aria-expanded/aria-controls link to a toggle: collapsing is a width change only |
 | `void-skeleton` | presentation | none (aria-hidden) | — | the loading region gets no aria-busy; nothing announces loading |
 | `void-slider` | inner | void-field label or aria-label / aria-labelledby on the host (moved onto it), on the inner range input | aria-valuenow on the inner range input<br>value (reflected) | — |
 | `void-spinner` | status | label attribute (default "Loading") | — | — |

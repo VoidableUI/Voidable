@@ -358,6 +358,21 @@ export const scenarios: Scenario[] = [
     ],
   },
   {
+    id: 'sidebar-resize',
+    title: 'The separator of a resizable sidebar announces its width, and the new width when it changes',
+    page: '/sr-sidebar',
+    readerIssues: { VoiceOver: { key: 'untracked:voiceover-separator-value', detail: 'VoiceOver said "vertical splitter Resize sidebar" and never the width.' } },
+    steps: [
+      { reach: { role: 'navigation', name: 'Sections' }, by: 'landmark' },
+      { reach: { role: 'separator', name: 'Resize sidebar', value: '240' }, by: { VoiceOver: 'control', NVDA: 'focusable' } },
+      // NVDA stays in browse mode on a separator, where ArrowRight reads the next character ("4" of "240") and
+      // never reaches the page. Focus mode passes keys on.
+      { mode: 'focus' },
+      { press: 'ArrowRight' },
+      { hear: { role: 'separator', name: 'Resize sidebar', value: '250', spoken: [/\b250\b/] } },
+    ],
+  },
+  {
     id: 'pagination',
     title: 'Pagination is a navigation landmark and the current page is announced as current',
     page: '/sr-navigation',

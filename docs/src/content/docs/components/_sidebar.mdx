@@ -1,0 +1,60 @@
+---
+title: Sidebar
+description: Collapsible side navigation for app shells, with an optional drag-resizable width. Live examples.
+---
+
+import Example from '../../../components/Example.astro';
+
+## Resizing
+
+Add `resizable` and one empty `<void-sidebar-separator>` as a direct child. The separator lies along the inner edge (it follows `side` and the reading direction) and is drawn only on hover, focus and while dragging. Drag it, or focus it with Tab and use the arrow keys: 10 pixels a press, 50 with Shift, Home and End for the bounds. A double-click or Enter puts the authored width back.
+
+When the sidebar scrolls, the separator stays along the whole visible edge, beside a classic scrollbar, and adds nothing to the scroll height. It takes part in the sidebar's flex column without using any room, so push content to the far end with `<void-spacer>` or an auto margin rather than `justify-content: space-between`, which would count it as an item.
+
+`min-width` and `max-width` are CSS lengths (`180px`, `12rem`). Without `min-width` the sidebar can shrink to its collapsed width; without `max-width` it can grow to half its container. The width the user leaves it at is in pixels, so it holds when the window is resized. Resizing is off while the sidebar is `collapsed`, and in the shell's narrow layout, where the sidebar becomes a bar.
+
+export const resizable = `
+<div style="display: flex; height: 16rem; border: 1px solid var(--void-color-border);">
+  <void-sidebar resizable width="240px" min-width="180px" max-width="420px" aria-label="Example navigation">
+    <void-nav-links>
+      <a href="#overview" aria-current="page">Overview</a>
+      <a href="#reports">Reports</a>
+      <a href="#settings">Settings</a>
+    </void-nav-links>
+    <void-sidebar-separator></void-sidebar-separator>
+  </void-sidebar>
+</div>`;
+
+export const resizableJsx = `
+import { Sidebar, SidebarSeparator } from '@voidable/ui-react';
+
+const [width, setWidth] = useState(() => localStorage.getItem('nav-width') ?? '240px');
+
+<Sidebar resizable width={width} minWidth="180px" maxWidth="420px"
+  onVoidResize={(e) => { setWidth(e.detail.width); localStorage.setItem('nav-width', e.detail.width); }}>
+  <void-nav-links>…</void-nav-links>
+  <SidebarSeparator />
+</Sidebar>`;
+
+<Example html={resizable} jsx={resizableJsx} />
+
+### Keeping the width
+
+The library stores nothing. `void-resize` fires once when the user finishes (at the end of a drag, after a key press, on reset) with `detail.width` in pixels (`"312px"`); it does not bubble, so listen on the sidebar. Save the value and hand it back before the first paint, as `width` or as `--void-sidebar-width`, so the page opens at the saved width with no jump: upgrading the element never changes the width it was rendered at. A double-click or Enter restores the width you passed, so after that it returns to the saved width, not to your original default.
+
+```html
+<void-sidebar id="nav" resizable min-width="180px" max-width="480px">
+  …
+  <void-sidebar-separator></void-sidebar-separator>
+</void-sidebar>
+<script>
+  const nav = document.getElementById('nav');
+  const saved = localStorage.getItem('nav-width');
+  if (saved) nav.setAttribute('width', saved);
+  nav.addEventListener('void-resize', (e) => localStorage.setItem('nav-width', e.detail.width));
+</script>
+```
+
+Setting `width` again (the server rendering a new value, the application restoring one) replaces the dragged width; a morph that renders the same `width` keeps it. On the server stacks, listen with `data-action="void-resize->nav#save"` (Stimulus), `x-on:void-resize="$wire.saveWidth($event.detail.width)"` (Alpine and Livewire) or `events={["void-resize"]}` on the `live_voidable` sidebar (LiveView).
+
+The separator is a `role="separator"` with `aria-valuenow`, `aria-valuemin` and `aria-valuemax` in pixels and `aria-controls` pointing at the sidebar. It is named "Resize sidebar" unless it has an `aria-label` of its own. The keys are actions you can rebind or switch off with `keys` (see the keyboard table below).

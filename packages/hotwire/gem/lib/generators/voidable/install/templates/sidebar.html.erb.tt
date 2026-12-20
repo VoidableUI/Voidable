@@ -24,6 +24,9 @@
 
   <body>
     <div class="app-shell">
+      <%%# To let users drag the width: add resizable min-width="180px" max-width="480px" here, put an empty
+          <void-sidebar-separator></void-sidebar-separator> inside, and offset the main column by the sidebar's
+          width rather than by --void-app-sidebar-width. void-resize reports the new width once per resize. %>
       <void-sidebar width="var(--void-app-sidebar-width)">
         <div class="sidebar-header">
           <div class="sidebar-brand-initial"><%= app_name.first.upcase %></div>

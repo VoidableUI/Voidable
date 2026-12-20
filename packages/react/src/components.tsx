@@ -345,7 +345,7 @@ export const KEYED_TAGS = [
   'void-diff',
   'void-drawer', 'void-dropdown-menu', 'void-dropdown-menu-item', 'void-editable', 'void-emoji-picker', 'void-file-upload', 'void-hamburger',
   'void-hover-card', 'void-image', 'void-lightbox', 'void-menu', 'void-menu-item', 'void-multiselect', 'void-nav-menu', 'void-number-input',
-  'void-pin-input', 'void-player', 'void-popover', 'void-radio', 'void-reaction', 'void-segmented-control', 'void-segmented-control-item', 'void-splitter', 'void-switch',
+  'void-pin-input', 'void-player', 'void-popover', 'void-radio', 'void-reaction', 'void-segmented-control', 'void-segmented-control-item', 'void-sidebar', 'void-splitter', 'void-switch',
   'void-table', 'void-tabs', 'void-tags-input', 'void-toggle', 'void-toggle-group', 'void-toolbar', 'void-tooltip', 'void-tree',
 ] as const;
 for (const t of KEYED_TAGS) JSON_PROPS[t] = [...(JSON_PROPS[t] ?? []), 'keys'];
@@ -967,12 +967,28 @@ export const ComposeInput = wrapWc<VoidComposeInput, {
   SelectionChange: { selectionStart: number; selectionEnd: number };
 } & OverlayEvents>>('void-compose-input', 'ComposeInput');
 
+/**
+ * ```tsx
+ * <Sidebar resizable width={savedWidth ?? '240px'} minWidth="180px" maxWidth="480px"
+ *   onVoidResize={(e) => save(e.detail.width)}>
+ *   <void-nav-links>…</void-nav-links>
+ *   <SidebarSeparator />
+ * </Sidebar>
+ * ```
+ */
 export const Sidebar = wrapWc<VoidSidebar, {
   side?: 'start' | 'end';
   collapsed?: boolean;
   width?: string;
   collapsedWidth?: string;
-} & VoidEvents<{ Collapse: { reason: 'api' }; Expand: { reason: 'api' } }>>('void-sidebar', 'Sidebar');
+  /** Let the user drag the `SidebarSeparator` child (or use its arrow keys) to change the width. */
+  resizable?: boolean;
+  /** Narrowest width the user can resize to, as a CSS length. */
+  minWidth?: string;
+  /** Widest width the user can resize to, as a CSS length. */
+  maxWidth?: string;
+  keys?: KeyOverrides | null;
+} & VoidEvents<{ Collapse: { reason: 'api' }; Expand: { reason: 'api' }; Resize: { width: string } }>>('void-sidebar', 'Sidebar');
 
 /**
  * ```tsx
