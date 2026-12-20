@@ -355,9 +355,10 @@
     "group": "navigation",
     "events": {
       "void-collapse": "Fires when `toggle()` collapses the sidebar. Does not bubble.",
-      "void-expand": "Fires when `toggle()` expands the sidebar. Does not bubble."
+      "void-expand": "Fires when `toggle()` expands the sidebar. Does not bubble.",
+      "void-resize": "Fires once when the user finishes resizing a `resizable` sidebar (end of a drag, a key press on the separator, reset). `detail.width` is the new width in pixels, such as `\"312px\"`. Does not bubble."
     },
-    "children": "The navigation content: links, `void-nav-links` or any markup."
+    "children": "The navigation content: links, `void-nav-links` or any markup. A `resizable` sidebar also takes one empty `void-sidebar-separator` as a direct child: the handle the user drags along the inner edge."
   },
   "void-stepper": {
     "group": "navigation"

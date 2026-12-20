@@ -1,6 +1,6 @@
 /* @tokens void-sidebar
    --void-sidebar-surface  Fill of the sidebar.
-   --void-sidebar-rule     The line on its inner edge (under it when the shell turns it into a bar on a narrow screen). */
+   --void-sidebar-rule     The line on its inner edge (under it when the shell turns it into a bar on a narrow screen); the separator of a resizable sidebar lies along it. */
 
 void-sidebar {
   display: flex;
@@ -16,6 +16,19 @@ void-sidebar {
   flex-shrink: 0;
 }
 
+/* The separator is placed against the inner edge, so the sidebar is its containing block (the shell's sticky
+   sidebar already is one), and it is stacked over the navigation only, not over the page. */
+void-sidebar[resizable] {
+  position: relative;
+  isolation: isolate;
+}
+
+/* While the pointer drags the separator the width follows it, with no animation and no text selection. */
+void-sidebar[dragging] {
+  transition: none;
+  user-select: none;
+}
+
 /* "start" and "end" name which side of the content the sidebar sits on in
    the reading direction: the rule follows the inner edge, so it flips with dir. */
 void-sidebar[side="end"] {
@@ -26,4 +39,104 @@ void-sidebar[side="end"] {
 void-sidebar[collapsed] {
   width: var(--_void-sidebar-width, var(--void-sidebar-collapsed-width));
   white-space: nowrap;
+}
+
+/* ── Resizing: <void-sidebar-separator> ──
+   A strip along the inner edge, inside the sidebar (its overflow clips anything outside). At rest the sidebar's
+   own rule is the line; on hover, focus and while dragging the strip draws a control boundary beside it. Hidden
+   unless the sidebar is resizable and expanded. */
+void-sidebar-separator {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: var(--void-space-2);
+  cursor: col-resize;
+  touch-action: none;
+  z-index: 1;
+}
+
+void-sidebar[side="end"] > void-sidebar-separator {
+  inset-inline-end: auto;
+  inset-inline-start: 0;
+}
+
+/* The sidebar may scroll (in the shell it does), and an absolutely placed strip would scroll away with the
+   content. So once the component has measured the sidebar the strip is sticky: first in the column and as tall as
+   the visible part. Its block margins take it out of the padding and give back its own height and the gap after
+   it, so it adds nothing to the scroll height and the navigation stays where it was. Across the padding it is
+   moved with translate, because Chromium counts a negative inline margin there as overflow. A classic scrollbar
+   lies outside the column, so the strip ends beside it. */
+void-sidebar:defined[resizable] > void-sidebar-separator {
+  --_void-strip-start: var(--_void-sidebar-padding-top, 0px);
+  --_void-strip-edge: var(--_void-sidebar-padding-edge, 0px);
+  position: sticky;
+  order: -1;
+  flex: none;
+  align-self: flex-end;
+  inset: var(--_void-sidebar-stick, auto) auto auto;
+  block-size: var(--_void-sidebar-view, 0px);
+  margin-block: calc(-1 * var(--_void-strip-start)) calc(var(--_void-strip-start) - var(--_void-sidebar-view, 0px) - var(--_void-sidebar-gap, 0px));
+  translate: var(--_void-strip-edge);
+}
+
+void-sidebar:defined[resizable] > void-sidebar-separator:dir(rtl) {
+  translate: calc(-1 * var(--_void-strip-edge));
+}
+
+void-sidebar:defined[resizable][side="end"] > void-sidebar-separator {
+  align-self: flex-start;
+  translate: calc(-1 * var(--_void-strip-edge));
+}
+
+void-sidebar:defined[resizable][side="end"] > void-sidebar-separator:dir(rtl) {
+  translate: var(--_void-strip-edge);
+}
+
+void-sidebar:not([resizable]) > void-sidebar-separator,
+void-sidebar[collapsed] > void-sidebar-separator {
+  display: none;
+}
+
+void-sidebar-separator::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: var(--void-control-border-width);
+  background: transparent;
+  transition: background var(--void-duration-fast) var(--void-ease-in-out);
+}
+
+void-sidebar[side="end"] > void-sidebar-separator::before {
+  inset-inline-end: auto;
+  inset-inline-start: 0;
+}
+
+void-sidebar-separator:hover::before,
+void-sidebar-separator:focus-visible::before,
+void-sidebar[dragging] > void-sidebar-separator::before {
+  background: var(--void-color-border-control);
+}
+
+/* Inset, because the sidebar clips what lies outside it. */
+void-sidebar-separator:focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: calc(-1 * var(--void-focus-ring-width));
+}
+
+/* A finger needs the full hit target. It cannot reach past the edge (the sidebar clips it, and beyond is the
+   page), so the area grows inwards from the edge. */
+@media (any-pointer: coarse) {
+  void-sidebar-separator::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    min-inline-size: var(--void-hit-target);
+  }
+
+  void-sidebar[side="end"] > void-sidebar-separator::after {
+    inset-inline-end: auto;
+    inset-inline-start: 0;
+  }
 }

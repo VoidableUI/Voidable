@@ -37,6 +37,7 @@ export const ROLE_WORDS: Record<string, RegExp> = {
   textbox: /\b(edit|text field|text|input|entry)\b/,
   spinbutton: /\b(spin ?button|stepper|edit|text field|text|number)\b/,
   slider: /\bslider\b/,
+  separator: /\b(separator|splitter)\b/,
   tab: /\btab\b/,
   tablist: /\b(tab list|tab group|tab bar|tablist|group)\b/,
   dialog: /\bdialog\b/,

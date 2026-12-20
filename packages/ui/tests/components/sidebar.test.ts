@@ -185,4 +185,327 @@ describe('VoidSidebar', () => {
       expect(count).toBe(0);
     });
   });
+
+  describe('resizing', () => {
+    const SEP = 'void-sidebar-separator';
+
+    async function settle(): Promise<void> {
+      for (let i = 0; i < 3; i++) {
+        await new Promise(r => setTimeout(r, 0));
+        await Promise.all(Array.from(document.querySelectorAll(TAG)).map(e => (e as VoidSidebar).updateComplete));
+      }
+    }
+
+    async function mountHtml(html: string): Promise<VoidSidebar> {
+      const wrap = document.createElement('div');
+      wrap.innerHTML = html.trim();
+      document.body.appendChild(wrap);
+      await settle();
+      return wrap.querySelector(TAG) as VoidSidebar;
+    }
+
+    const resizable = (attrs = '', inner = `<a href="/">Home</a><${SEP}></${SEP}>`) =>
+      mountHtml(`<void-sidebar resizable width="240px" min-width="180px" max-width="480px" ${attrs}>${inner}</void-sidebar>`);
+
+    const sepOf = (el: Element) => el.querySelector(SEP) as HTMLElement;
+
+    function record(el: VoidSidebar): Array<{ width: string; bubbles: boolean }> {
+      const out: Array<{ width: string; bubbles: boolean }> = [];
+      el.addEventListener('void-resize', e => out.push({ ...(e as CustomEvent).detail, bubbles: e.bubbles }));
+      return out;
+    }
+
+    function key(target: Element, k: string, init: KeyboardEventInit = {}): KeyboardEvent {
+      const e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...init });
+      target.dispatchEvent(e);
+      return e;
+    }
+
+    function pointer(target: Element, type: string, clientX: number, pointerId = 1): void {
+      target.dispatchEvent(new PointerEvent(type, { clientX, pointerId, pointerType: 'mouse', button: 0, bubbles: true, cancelable: true }));
+    }
+
+    it('reflects resizable, min-width and max-width', async () => {
+      const el = await mount({ resizable: true, minWidth: '180px', maxWidth: '30rem' });
+      expect(el.hasAttribute('resizable')).toBe(true);
+      expect(el.getAttribute('min-width')).toBe('180px');
+      expect(el.getAttribute('max-width')).toBe('30rem');
+    });
+
+    it('makes the separator a named, focusable vertical separator with its value in pixels', async () => {
+      const el = await resizable();
+      const sep = sepOf(el);
+      expect(sep.getAttribute('role')).toBe('separator');
+      expect(sep.getAttribute('aria-orientation')).toBe('vertical');
+      expect(sep.getAttribute('tabindex')).toBe('0');
+      expect(sep.getAttribute('aria-label')).toBe('Resize sidebar');
+      expect(sep.getAttribute('aria-valuenow')).toBe('240');
+      expect(sep.getAttribute('aria-valuemin')).toBe('180');
+      expect(sep.getAttribute('aria-valuemax')).toBe('480');
+      expect(el.id).not.toBe('');
+      expect(sep.getAttribute('aria-controls')).toBe(el.id);
+      expect(sep.hasAttribute('aria-disabled')).toBe(false);
+    });
+
+    it('keeps an author id on the sidebar and an author name on the separator', async () => {
+      const el = await resizable('id="nav"', `<${SEP} aria-label="Width of the navigation"></${SEP}>`);
+      expect(el.id).toBe('nav');
+      expect(sepOf(el).getAttribute('aria-controls')).toBe('nav');
+      expect(sepOf(el).getAttribute('aria-label')).toBe('Width of the navigation');
+    });
+
+    it('leaves the separator inert without resizable, and takes its wiring off when resizable goes', async () => {
+      const plain = await mountHtml(`<void-sidebar width="240px"><${SEP}></${SEP}></void-sidebar>`);
+      for (const name of ['role', 'tabindex', 'aria-valuenow', 'aria-label']) expect(sepOf(plain).hasAttribute(name)).toBe(false);
+      const el = await resizable();
+      el.resizable = false;
+      await settle();
+      for (const name of ['role', 'tabindex', 'aria-valuenow', 'aria-controls', 'aria-label']) expect(sepOf(el).hasAttribute(name)).toBe(false);
+      const events = record(el);
+      key(sepOf(el), 'ArrowRight');
+      expect(events).toEqual([]);
+      expect(widthVar(el)).toBe('240px');
+    });
+
+    it('turns resizing off while collapsed', async () => {
+      const el = await resizable();
+      el.collapsed = true;
+      await settle();
+      const sep = sepOf(el);
+      expect(sep.hasAttribute('tabindex')).toBe(false);
+      expect(sep.getAttribute('aria-disabled')).toBe('true');
+      const events = record(el);
+      key(sep, 'ArrowRight');
+      pointer(sep, 'pointerdown', 100);
+      pointer(sep, 'pointermove', 200);
+      pointer(sep, 'pointerup', 200);
+      expect(events).toEqual([]);
+      el.collapsed = false;
+      await settle();
+      expect(sep.getAttribute('tabindex')).toBe('0');
+      expect(widthVar(el)).toBe('240px');
+    });
+
+    it('does not change the width on upgrade', async () => {
+      const el = await resizable();
+      expect(widthVar(el)).toBe('240px');
+    });
+
+    describe('keys', () => {
+      it('arrows step by 10px, Shift + arrows by 50px, one void-resize per press', async () => {
+        const el = await resizable();
+        const events = record(el);
+        key(sepOf(el), 'ArrowRight');
+        expect(widthVar(el)).toBe('250px');
+        key(sepOf(el), 'ArrowRight', { shiftKey: true });
+        expect(widthVar(el)).toBe('300px');
+        key(sepOf(el), 'ArrowLeft');
+        expect(widthVar(el)).toBe('290px');
+        key(sepOf(el), 'ArrowLeft', { shiftKey: true });
+        expect(widthVar(el)).toBe('240px');
+        expect(events).toEqual([
+          { width: '250px', bubbles: false },
+          { width: '300px', bubbles: false },
+          { width: '290px', bubbles: false },
+          { width: '240px', bubbles: false },
+        ]);
+        expect(sepOf(el).getAttribute('aria-valuenow')).toBe('240');
+      });
+
+      it('Home and End go to min-width and max-width, and the width is clamped', async () => {
+        const el = await resizable();
+        const events = record(el);
+        key(sepOf(el), 'End');
+        expect(widthVar(el)).toBe('480px');
+        key(sepOf(el), 'ArrowRight');
+        expect(widthVar(el)).toBe('480px');
+        key(sepOf(el), 'Home');
+        expect(widthVar(el)).toBe('180px');
+        key(sepOf(el), 'ArrowLeft', { shiftKey: true });
+        expect(widthVar(el)).toBe('180px');
+        expect(events.map(e => e.width)).toEqual(['480px', '180px']);
+        expect(sepOf(el).getAttribute('aria-valuenow')).toBe('180');
+      });
+
+      it('resolves rem lengths for the bounds', async () => {
+        const el = await mountHtml(`<void-sidebar resizable width="240px" min-width="10rem" max-width="20rem"><${SEP}></${SEP}></void-sidebar>`);
+        const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+        expect(sepOf(el).getAttribute('aria-valuemin')).toBe(String(Math.round(10 * root)));
+        expect(sepOf(el).getAttribute('aria-valuemax')).toBe(String(Math.round(20 * root)));
+      });
+
+      it('swaps the arrows for side="end", so the separator follows the arrow', async () => {
+        const el = await resizable('side="end"');
+        key(sepOf(el), 'ArrowLeft');
+        expect(widthVar(el)).toBe('250px');
+        key(sepOf(el), 'ArrowRight', { shiftKey: true });
+        expect(widthVar(el)).toBe('200px');
+      });
+
+      it('Enter restores the authored width', async () => {
+        const el = await resizable();
+        key(sepOf(el), 'End');
+        const events = record(el);
+        key(sepOf(el), 'Enter');
+        expect(widthVar(el)).toBe('240px');
+        expect(events.map(e => e.width)).toEqual(['240px']);
+        key(sepOf(el), 'Enter');
+        expect(events).toHaveLength(1);
+      });
+
+      it('does nothing for an event already defaultPrevented, and follows the keys attribute', async () => {
+        const el = await resizable(`keys='{"increment":["+"],"reset":[]}'`);
+        sepOf(el).addEventListener('keydown', e => { if (e.key === 'Home') e.preventDefault(); });
+        key(sepOf(el), 'Home');
+        expect(widthVar(el)).toBe('240px');
+        key(sepOf(el), 'ArrowRight');
+        expect(widthVar(el)).toBe('240px');
+        key(sepOf(el), '+');
+        expect(widthVar(el)).toBe('250px');
+        key(sepOf(el), 'Enter');
+        expect(widthVar(el)).toBe('250px');
+      });
+
+      it('ignores keys from elsewhere in the sidebar', async () => {
+        const el = await resizable();
+        key(el.querySelector('a')!, 'End');
+        expect(widthVar(el)).toBe('240px');
+      });
+
+      it('binds no modifier chord by default', () => {
+        for (const bindings of Object.values(VoidSidebar.keyMap)) {
+          for (const b of bindings) expect(b).not.toMatch(/(Control|Ctrl|Alt|Meta)\+/);
+        }
+      });
+    });
+
+    describe('pointer', () => {
+      it('follows the pointer and fires void-resize once, at the end of the drag', async () => {
+        const el = await resizable();
+        const events = record(el);
+        const sep = sepOf(el);
+        pointer(sep, 'pointerdown', 240);
+        expect(el.hasAttribute('dragging')).toBe(true);
+        pointer(sep, 'pointermove', 260);
+        expect(widthVar(el)).toBe('260px');
+        pointer(sep, 'pointermove', 300);
+        expect(widthVar(el)).toBe('300px');
+        expect(events).toEqual([]);
+        pointer(sep, 'pointerup', 300);
+        expect(el.hasAttribute('dragging')).toBe(false);
+        expect(events).toEqual([{ width: '300px', bubbles: false }]);
+        expect(sep.getAttribute('aria-valuenow')).toBe('300');
+      });
+
+      it('clamps to min-width and max-width while dragging', async () => {
+        const el = await resizable();
+        const events = record(el);
+        const sep = sepOf(el);
+        pointer(sep, 'pointerdown', 240);
+        pointer(sep, 'pointermove', 1000);
+        expect(widthVar(el)).toBe('480px');
+        pointer(sep, 'pointermove', -1000);
+        expect(widthVar(el)).toBe('180px');
+        pointer(sep, 'pointerup', -1000);
+        expect(events.map(e => e.width)).toEqual(['180px']);
+      });
+
+      it('flips the direction for side="end"', async () => {
+        const el = await resizable('side="end"');
+        const sep = sepOf(el);
+        pointer(sep, 'pointerdown', 500);
+        pointer(sep, 'pointermove', 450);
+        pointer(sep, 'pointerup', 450);
+        expect(widthVar(el)).toBe('290px');
+      });
+
+      it('fires nothing for a press without movement, or for another pointer', async () => {
+        const el = await resizable();
+        const events = record(el);
+        const sep = sepOf(el);
+        pointer(sep, 'pointerdown', 240);
+        pointer(sep, 'pointermove', 300, 2);
+        pointer(sep, 'pointerup', 300, 2);
+        expect(widthVar(el)).toBe('240px');
+        pointer(sep, 'pointerup', 240);
+        expect(events).toEqual([]);
+      });
+
+      it('a double-click restores the authored width', async () => {
+        const el = await resizable();
+        const sep = sepOf(el);
+        pointer(sep, 'pointerdown', 240);
+        pointer(sep, 'pointermove', 340);
+        pointer(sep, 'pointerup', 340);
+        const events = record(el);
+        sep.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+        expect(widthVar(el)).toBe('240px');
+        expect(events.map(e => e.width)).toEqual(['240px']);
+      });
+
+      it('collapsing during a drag ends it without an event', async () => {
+        const el = await resizable();
+        const events = record(el);
+        const sep = sepOf(el);
+        pointer(sep, 'pointerdown', 240);
+        pointer(sep, 'pointermove', 300);
+        el.collapsed = true;
+        await settle();
+        pointer(sep, 'pointerup', 300);
+        expect(el.hasAttribute('dragging')).toBe(false);
+        expect(events).toEqual([]);
+      });
+    });
+
+    it('a new width attribute replaces the dragged width', async () => {
+      const el = await resizable();
+      key(sepOf(el), 'End');
+      el.width = '300px';
+      await settle();
+      expect(widthVar(el)).toBe('300px');
+      expect(sepOf(el).getAttribute('aria-valuenow')).toBe('300');
+    });
+
+    it('wires a separator added late, and takes its wiring off when it is removed', async () => {
+      const el = await resizable('', '<a href="/">Home</a>');
+      const sep = document.createElement(SEP);
+      el.append(sep);
+      await settle();
+      expect(sep.getAttribute('role')).toBe('separator');
+      expect(sep.getAttribute('tabindex')).toBe('0');
+      sep.remove();
+      await settle();
+      expect(sep.hasAttribute('role')).toBe(false);
+      expect(sep.hasAttribute('tabindex')).toBe(false);
+    });
+
+    it('hands the theme the visible box while there is a separator to place, and takes it back after', async () => {
+      const el = await resizable();
+      const measured = ['--_void-sidebar-view', '--_void-sidebar-padding-top', '--_void-sidebar-padding-edge', '--_void-sidebar-gap'];
+      for (const name of measured) expect(el.style.getPropertyValue(name)).toMatch(/px$/);
+      el.resizable = false;
+      await settle();
+      for (const name of measured) expect(el.style.getPropertyValue(name)).toBe('');
+      expect(widthVar(el)).toBe('240px');
+    });
+
+    it('only the direct-child separator is wired', async () => {
+      const el = await resizable('', `<div><${SEP}></${SEP}></div>`);
+      expect(sepOf(el).hasAttribute('role')).toBe(false);
+    });
+
+    it('keeps the dragged width and the separator wiring through a server morph', async () => {
+      const el = await resizable('id="nav"');
+      key(sepOf(el), 'End');
+      const tpl = document.createElement('template');
+      tpl.innerHTML = `<void-sidebar id="nav" resizable width="240px" min-width="180px" max-width="480px"><a href="/">Home</a><${SEP}></${SEP}></void-sidebar>`;
+      const incoming = tpl.content.firstElementChild as HTMLElement;
+      el.voidBeforeMorph(incoming);
+      expect(incoming.style.getPropertyValue('--_void-sidebar-width')).toBe('480px');
+      const inSep = incoming.querySelector(SEP)!;
+      expect(inSep.getAttribute('role')).toBe('separator');
+      expect(inSep.getAttribute('aria-valuenow')).toBe('480');
+      expect(inSep.getAttribute('tabindex')).toBe('0');
+    });
+  });
 });

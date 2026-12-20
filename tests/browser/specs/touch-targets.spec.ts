@@ -127,6 +127,8 @@ const GROWN: Array<[string, string, Side[]]> = [
   ['carousel next', '#car-next', ['bottom', 'top']],
   ['table sort', '#tbl th[data-sort] > button', ['bottom']],
   ['table row checkbox', '#row-cb', ['bottom', 'top']],
+  // The sidebar clips what lies past its edge, so the separator's area grows inwards only.
+  ['sidebar separator', '#sb-sep', ['left']],
 ];
 
 /** Controls whose own box reaches the minimum (a pseudo-element could not grow them: their neighbours touch). */
@@ -444,6 +446,7 @@ base.describe('fine pointer', () => {
         ['#hb', '#hb', '::after'], ['#tag', '#tag .void-tag-close', '::after'], ['#alert', '#alert-close > button', '::after'],
         ['#bc', '#bc-home', '::after'], ['#pg', '#pg .void-pagination-btn', '::after'], ['#tab', '#tab-one', '::after'],
         ['#car', '#car-prev', '::after'], ['#cal', '#cal .void-calendar-nav', '::after'], ['#tbl', '#tbl th[data-sort] > button', '::before'],
+        ['#sb', '#sb-sep', '::after'],
       ];
       return probes.map(([id, sel, which]) => [id, getComputedStyle(document.querySelector(sel)!, which).content, getComputedStyle(document.querySelector(sel)!).position]);
     });

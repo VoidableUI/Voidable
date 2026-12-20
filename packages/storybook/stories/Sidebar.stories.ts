@@ -41,6 +41,44 @@ export const Default: Story = {
   `,
 };
 
+export const Resizable: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story: 'With `resizable`, the empty `void-sidebar-separator` along the inner edge resizes the sidebar between `min-width` and `max-width`: drag it, or focus it and use the arrow keys (Shift for bigger steps, Home and End for the bounds). Double-click or Enter restores `width`. `void-resize` fires once per resize with `detail.width` in pixels; save it and pass it back as `width`. Resizing is off while `collapsed`.',
+      },
+    },
+  },
+  args: {
+    resizable: true,
+    collapsed: false,
+    side: 'start',
+    width: '240px',
+    minWidth: '180px',
+    maxWidth: '480px',
+  },
+  render: (args) => html`
+    <div style="display:flex;justify-content:${args.side === 'end' ? 'flex-end' : 'flex-start'};height:320px">
+      <void-sidebar
+        ?resizable=${args.resizable}
+        ?collapsed=${args.collapsed}
+        side=${args.side}
+        width=${args.width}
+        min-width=${args.minWidth}
+        max-width=${args.maxWidth}
+        @void-resize=${(e: CustomEvent<{ width: string }>) => console.log('void-resize', e.detail.width)}
+      >
+        <void-nav-links>
+          <a href="#overview" aria-current="page">Overview</a>
+          <a href="#reports">Reports</a>
+          <a href="#settings">Settings</a>
+        </void-nav-links>
+        <void-sidebar-separator></void-sidebar-separator>
+      </void-sidebar>
+    </div>
+  `,
+};
+
 export const Collapsed: Story = {
   render: () => html`
     <void-sidebar collapsed style="height:300px">

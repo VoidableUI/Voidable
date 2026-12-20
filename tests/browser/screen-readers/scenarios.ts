@@ -358,6 +358,17 @@ export const scenarios: Scenario[] = [
     ],
   },
   {
+    id: 'sidebar-resize',
+    title: 'The separator of a resizable sidebar announces its width, and the new width when it changes',
+    page: '/sr-sidebar',
+    steps: [
+      { reach: { role: 'navigation', name: 'Sections' }, by: 'landmark' },
+      { reach: { role: 'separator', name: 'Resize sidebar', value: '240' }, by: { VoiceOver: 'control', NVDA: 'focusable' } },
+      { press: 'ArrowRight' },
+      { hear: { role: 'separator', name: 'Resize sidebar', value: '250', spoken: [/\b250\b/] } },
+    ],
+  },
+  {
     id: 'pagination',
     title: 'Pagination is a navigation landmark and the current page is announced as current',
     page: '/sr-navigation',

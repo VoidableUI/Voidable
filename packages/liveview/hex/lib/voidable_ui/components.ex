@@ -1779,13 +1779,23 @@ defmodule VoidableUI.Components do
   end
 
   # ---------------------------------------------------------------------------
-  # Sidebar (interactive — void-collapse, void-expand)
+  # Sidebar (interactive — void-collapse, void-expand, void-resize)
   # ---------------------------------------------------------------------------
 
-  @doc "Renders a `<void-sidebar>` navigation sidebar."
+  @doc """
+  Renders a `<void-sidebar>` navigation sidebar.
+
+  With `resizable`, put one empty `<void-sidebar-separator>` in the inner block: the user drags it (or uses its
+  arrow keys) between `min_width` and `max_width`, and `void-resize` reports the new width once per resize as
+  `%{"width" => "312px"}` (opt in with `events`). The dragged width survives re-renders; pass the saved one back
+  as `width` to keep it across visits.
+  """
   attr :id, :string, default: nil
   attr :width, :string, default: nil
   attr :collapsed_width, :string, default: nil
+  attr :resizable, :boolean, default: false
+  attr :min_width, :string, default: nil
+  attr :max_width, :string, default: nil
   attr :events, :any, default: nil, doc: @events_doc
   attr :rest, :global
   slot :inner_block, required: true
@@ -1796,8 +1806,11 @@ defmodule VoidableUI.Components do
       id={@id || auto_id("void-sidebar", @rest)}
       width={@width}
       collapsed-width={@collapsed_width}
+      resizable={@resizable}
+      min-width={@min_width}
+      max-width={@max_width}
       phx-hook={void_hook(@events)}
-      data-void-events={void_events(@events, "void-collapse,void-expand")}
+      data-void-events={void_events(@events, "void-collapse,void-expand,void-resize")}
       {@rest}
     >
       {render_slot(@inner_block)}

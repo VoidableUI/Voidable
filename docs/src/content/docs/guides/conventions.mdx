@@ -55,6 +55,8 @@ Each rule below says why it is the rule. When you add a component, follow them; 
 
 **A state that is not open has its own pair.** The sidebar's `collapsed` is a narrow rail that stays on screen, not a closed panel, so it is not `open`: `toggle()` fires `void-collapse` or `void-expand` (they do not bubble either). Being on show in a lightbox is such a state too: a gallery's one viewer belongs to the element it was opened from, which alone fires `void-open` and `void-close`, while every element of the gallery (`void-image`, `void-lightbox`) fires `void-show` and `void-hide` as the lightbox starts and stops showing it. Their `detail.reason` is `browse` when the user moved to it or away from it, and otherwise the reason of the lightbox's `void-open` or `void-close`. *Why*: a `void-close` on browsing would read as the lightbox closing to every handler that keeps `open` in state.
 
+**A size the user changes fires `void-resize` once, when it is done.** A resizable sidebar fires `void-resize` with `{ width }`, the new width in pixels as a CSS length (`"312px"`), at the end of a drag, after a key press on its separator and on reset; it never fires while the pointer moves, and does not bubble. It is not `void-change`, because the width is not a form value and the sidebar has no `value`. *Why*: an application that saves the width writes it once per resize, and the string goes back into `width` or `--void-sidebar-width` as it is.
+
 **`void-select` is `{ value, item }`** on every menu-like component (menu, dropdown menu): `value` is the chosen item's `value` attribute and `item` the element.
 
 **`void-submit` carries `{ value }` and is cancelable.** It fires when a composer sends (`void-compose-input`), before the control clears its draft or submits a surrounding form, so `el.value` is still the submitted text inside handlers. Calling `preventDefault()` keeps the draft (and cancels any enclosing form submission) for async or server-cleared workflows; otherwise the draft clears and, inside a `<form>`, the form submits with the draft present in `FormData`.
@@ -154,13 +156,14 @@ The vocabulary:
 | `leave` | Leave an open panel with Tab |
 | `next`, `previous`, `first`, `last` | Move between items |
 | `previousColumn`, `nextColumn`, `previousRow`, `nextRow`, `startOfRow`, `endOfRow` | Move across a 2D grid (cell by cell, row by row, or to the row's ends) |
-| `nextPage`, `previousPage` | Move a page of items |
+| `nextPage`, `previousPage` | Move a page of items; step a size by a large amount |
 | `typeahead` | Jump to the item that starts with the typed characters |
-| `increment`, `decrement` | Step a number |
+| `increment`, `decrement` | Step a number or a size |
 | `previousDay`, `nextDay`, `previousWeek`, `nextWeek`, `startOfWeek`, `endOfWeek`, `previousMonth`, `nextMonth`, `previousYear`, `nextYear` | Move the calendar's focused date |
 | `deleteBackward`, `deleteForward` | Clear the box before or after the cursor |
 | `add`, `removeLast` | Add a tag; remove the last one |
 | `selectAll` | Select every row shown (a shortcut: no default key) |
 | `seekBack`, `seekForward` | Move a media element's position back or forward |
+| `reset` | Put an authored value back (a resized sidebar's width) |
 
 *Why*: one action name on every component lets `configureKeys('*', { close: [] })` mean the same everywhere, and lets the manifest, the reference and the checker list the keys from the code that reads them.

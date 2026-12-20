@@ -392,6 +392,19 @@ export const keysMeta = {
       ['Enter, Space (on the expand button)', 'Opens the lightbox, with the focus on its close button.'],
     ],
   },
+  'void-sidebar': {
+    intro: 'Pattern: [window splitter](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/). With `resizable`, the `<void-sidebar-separator>` is a `role="separator"` tab stop whose value is the sidebar\'s width in pixels, between `min-width` and `max-width`; the keys act while it has focus and do nothing while the sidebar is `collapsed`. The arrows move the separator the way they point: on a sidebar with `side="end"` the defaults of `decrement` and `increment` (and of the page actions) swap, and in right-to-left pages they mirror. Each press that changes the width fires one `void-resize`.',
+    actions: {
+      decrement: 'Narrows the sidebar by 10 pixels.',
+      increment: 'Widens the sidebar by 10 pixels.',
+      previousPage: 'Narrows the sidebar by 50 pixels.',
+      nextPage: 'Widens the sidebar by 50 pixels.',
+      first: 'Narrows the sidebar to `min-width`.',
+      last: 'Widens the sidebar to `max-width`.',
+      reset: 'Restores the authored width (`width`, or `--void-sidebar-width`), as a double-click on the separator does.',
+    },
+    essential: ['decrement', 'increment', 'first', 'last'],
+  },
   'void-splitter': {
     intro: 'Pattern: [window splitter](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/). Each `<void-splitter-separator>` is a `role="separator"` tab stop between adjacent `<void-splitter-item>` panes; arrow keys use Up/Down when `orientation="vertical"`.',
     actions: {

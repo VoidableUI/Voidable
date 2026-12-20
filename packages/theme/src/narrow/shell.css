@@ -146,6 +146,11 @@
     overflow: visible;
   }
 
+  /* A bar has no inner edge to drag: a resizable sidebar keeps its width for when the screen is wide again. */
+  :where(:root[data-void-narrow="sm"]) void-shell[nav="side"] > void-sidebar > void-sidebar-separator {
+    display: none;
+  }
+
   :where(:root[data-void-narrow="sm"]) void-shell[nav="side"] > void-sidebar void-nav-links {
     flex-direction: row;
     align-items: center;
@@ -272,6 +277,11 @@
     overflow: visible;
   }
 
+  /* A bar has no inner edge to drag: a resizable sidebar keeps its width for when the screen is wide again. */
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-shell[nav="side"] > void-sidebar > void-sidebar-separator {
+    display: none;
+  }
+
   :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-shell[nav="side"] > void-sidebar void-nav-links {
     flex-direction: row;
     align-items: center;
@@ -396,6 +406,11 @@
     border-inline: 0;
     border-bottom: var(--void-sidebar-rule, var(--void-rule));
     overflow: visible;
+  }
+
+  /* A bar has no inner edge to drag: a resizable sidebar keeps its width for when the screen is wide again. */
+  :where(:root[data-void-narrow="lg"]) void-shell[nav="side"] > void-sidebar > void-sidebar-separator {
+    display: none;
   }
 
   :where(:root[data-void-narrow="lg"]) void-shell[nav="side"] > void-sidebar void-nav-links {
