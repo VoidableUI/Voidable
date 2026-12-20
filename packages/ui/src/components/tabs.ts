@@ -21,7 +21,9 @@ const CONTENT = 'void-tabs-content';
  * Keyboard: ArrowRight and ArrowLeft move focus to the next and previous tab (wrapping, skipping disabled tabs),
  * Home and End to the first and last, Enter or Space select the focused tab; with `activation="auto"` moving focus
  * selects the tab. The selected trigger and the visible content carry `active` (for the theme and for server
- * markup that must look right before the script loads).
+ * markup that must look right before the script loads). A row with more tabs than fit scrolls sideways, and the
+ * selected tab is scrolled into view when the tabs first show and whenever the selection changes; only the row
+ * scrolls, never the page.
  *
  * @fires {CustomEvent<{ value: string }>} void-change - The user selected a tab.
  */
@@ -65,6 +67,18 @@ export class VoidTabs extends VoidElement {
   /** The value last seen on a trigger, to tell a removed selection from a value whose tab has not arrived yet. */
   private _matchedValue: string | null = null;
 
+  /** Reports the row once it has been laid out with a size; it watches only while a reveal is pending. */
+  private _rowObserver: ResizeObserver | null = null;
+  /** The row a selected tab has been revealed in: in another one the first reveal jumps. */
+  private _revealedRow: HTMLElement | null = null;
+  /** The selection already revealed (or pending), so a re-render never pulls back a row the user scrolled. */
+  private _revealedValue: string | null = null;
+  /** Where the smooth scroll under way is heading; null once the row has stopped, there or where the user took it. */
+  private _scrollGoal: number | null = null;
+  private _onScrollEnd = (): void => {
+    this._scrollGoal = null;
+  };
+
   connectedCallback(): void {
     super.connectedCallback();
     this.addEventListener('click', this._onClick);
@@ -75,6 +89,9 @@ export class VoidTabs extends VoidElement {
     super.disconnectedCallback();
     this.removeEventListener('click', this._onClick);
     this.removeEventListener('keydown', this._onKeydown);
+    // A row taken out of the document loses its scroll position, so reconnecting starts over.
+    this._rowObserver?.disconnect();
+    this._revealedRow = this._revealedValue = this._scrollGoal = null;
   }
 
   protected override updated(changed: Map<string, unknown>): void {
@@ -151,12 +168,76 @@ export class VoidTabs extends VoidElement {
       this._parts.set(c, 'tabindex', active ? '0' : null);
       this._parts.set(c, 'aria-labelledby', triggerIds.get(value) ?? null);
     }
+    if (!list || !triggerIds.has(this.value)) this._revealedValue = null;
+    else if (list !== this._revealedRow || this.value !== this._revealedValue) this._requestReveal(list);
+  }
+
+  /**
+   * Reveals the selected tab after the next layout. A ResizeObserver reports there, before the paint, so measuring
+   * forces no layout; a row with no size (a closed panel, a hidden ancestor) is reported when it gets one.
+   */
+  private _requestReveal(list: HTMLElement): void {
+    this._revealedValue = this.value;
+    if (typeof ResizeObserver === 'undefined') return;
+    this._rowObserver ??= new ResizeObserver(() => this._reveal());
+    this._rowObserver.disconnect();
+    this._rowObserver.observe(list);
+  }
+
+  /**
+   * Scrolls the row, and nothing else (`scrollIntoView` would scroll the page too), when the selected tab is not
+   * fully in view. The tab goes to the start of the row, inside the row's `scroll-padding` (the theme's, as wide as
+   * its fade): that is the tab's own snap position, so scroll snapping leaves it there.
+   */
+  private _reveal(): void {
+    const list = this._parts.one(LIST);
+    if (!list?.clientWidth) return;
+    this._rowObserver!.disconnect();
+    const first = list !== this._revealedRow;
+    this._revealedRow = list;
+    const max = list.scrollWidth - list.clientWidth;
+    const tab = max > 1 && this._triggers().find(t => this._valueOf(t) === this.value);
+    if (!tab) return;
+
+    const style = getComputedStyle(list);
+    const rtl = style.direction === 'rtl';
+    const pad = parseFloat(style.scrollPaddingInlineStart) || 0;
+    const row = list.getBoundingClientRect();
+    const box = tab.getBoundingClientRect();
+    // An ancestor may be scaled (a dialog opening): rects are scaled with it, scroll offsets are not.
+    const scale = row.width / list.offsetWidth || 1;
+    const position = Math.abs(list.scrollLeft);
+    const border = rtl ? list.offsetWidth - list.clientWidth - list.clientLeft : list.clientLeft;
+    const start = (rtl ? row.right - box.right : box.left - row.left) / scale - border + position;
+    const end = start + box.width / scale;
+    // At either end of the row nothing lies beyond the edge, so nothing fades there.
+    const inView = (at: number): boolean =>
+      start >= at + (at > 1 ? pad : 0) - 1 && end <= at + list.clientWidth - (at < max - 1 ? pad : 0) + 1;
+    // A smooth scroll still under way could carry a tab that is in view now out of it.
+    if (inView(position) && inView(this._scrollGoal ?? position)) return;
+
+    const target = Math.min(max, Math.max(0, start - pad));
+    // Nobody sees a row that is off the screen move, and Firefox holds a smooth scroll there until the row is shown.
+    // Without `scrollend` nothing says when a smooth scroll is over, so the row jumps.
+    const still =
+      first ||
+      !('onscrollend' in list) ||
+      row.bottom < 0 ||
+      row.top > innerHeight ||
+      parseFloat(style.getPropertyValue('--void-anim-scale')) === 0 ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // A scroll to where the row already is never ends, because it never starts.
+    this._scrollGoal = still || Math.abs(target - position) < 1 ? null : target;
+    if (this._scrollGoal !== null) list.addEventListener('scrollend', this._onScrollEnd, { once: true });
+    list.scrollTo({ left: rtl ? -target : target, behavior: still ? 'instant' : 'smooth' });
   }
 
   private _select(trigger: HTMLElement): void {
     if (this._disabled(trigger)) return;
     const value = this._valueOf(trigger);
     this.value = value;
+    // The user pressed this tab: reveal it even when it was selected already.
+    this._revealedValue = null;
     this._wire();
     this.dispatchEvent(new CustomEvent('void-change', { bubbles: true, composed: true, detail: { value } }));
   }
