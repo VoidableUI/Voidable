@@ -176,14 +176,27 @@ jobs:
   # nothing meant to move pixels (see tests/browser/shots/ci.mjs and "Visual
   # review" in CONTRIBUTING.md).
   #
-  # Release gating: this job is skipped on every run that is not a pull request.
+  # Release gating: these jobs are skipped on every run that is not a pull request.
   # release.yml calls this workflow from a push to master, where github.event_name
-  # is `push`, so the job does not run there and a release neither waits for it
-  # nor can be failed by it. Only a pull request can fail it.
-  visual:
+  # is `push`, so they do not run there and a release neither waits for them
+  # nor can be failed by them. Only a pull request can fail them.
+  #
+  # Runners differ in speed by a factor of two, and one job for every image did
+  # not always fit its limit on a slow one. So the images are divided into parts
+  # (tests/browser/shots/parts.mjs), one job each; the base and the head of an
+  # image are always photographed by the same job. `visual`, below, is the verdict.
+  visual-part:
+    name: visual (${{ matrix.part }})
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        part:
+          - pages
+          - stories-1-of-2
+          - stories-2-of-2
     steps:
       # The whole history: the base commit is built in a worktree of its own.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -209,8 +222,9 @@ jobs:
           MISE_TASK_RUN_AUTO_INSTALL: "false"
 
       - name: Photograph the base and the head, and compare
-        run: mise run shots:ci
+        run: mise run shots:ci -- --part "$PART"
         env:
+          PART: ${{ matrix.part }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           MISE_TASK_RUN_AUTO_INSTALL: "false"
           MISE_NOT_FOUND_AUTO_INSTALL: "false"
@@ -219,13 +233,26 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: visual-review
+          name: visual-review-${{ matrix.part }}
           path: |
             tmp/shots/compare/gallery/
             tmp/shots/compare/summary.md
             tmp/shots/compare/summary.json
           if-no-files-found: ignore
           retention-days: 14
+
+  visual:
+    needs: [visual-part]
+    if: always() && github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify every part of the visual review passed
+        run: |
+          if [[ "${{ needs.visual-part.result }}" != "success" ]]; then
+            echo "visual-part result: ${{ needs.visual-part.result }}" >&2
+            exit 1
+          fi
 
   # Server-backed suites (tests/browser/server): real apps started by
   # Playwright on the built packages, one job per framework so each installs

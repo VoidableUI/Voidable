@@ -15,6 +15,7 @@ import { extname, join, normalize } from 'node:path';
 import { HEIGHTS, SCHEMES, TOOLING_ROOT, WIDTHS, closeServer } from './lib.mjs';
 import { MAX_TAKES, newContext, takeShot } from './browser.mjs';
 import { safeName } from './names.mjs';
+import { inShard } from './parts.mjs';
 import { command } from './phases.mjs';
 
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.map': 'application/json' };
@@ -53,18 +54,19 @@ const fontFor = (url) => {
 
 /**
  * The shots of every story: [{ id, title, scheme, width, file }], written under outDir/stories/.
+ * `shard` ({ index, count }) takes one shard of the stories (parts.mjs).
  * `broken` lists the ones not photographed because the story throws.
  * A retake names its images in `only` (a set of "<story id>.<scheme>.<width>") and photographs them `rounds`
  * times, each round under outDir/<round>/.
  */
-export async function photographStories(browser, root, outDir, { look = 'void', jobs = 4, schemes = null, widths = null, prefixes = [], only = null, rounds = 0, phases = null, signal = null } = {}) {
+export async function photographStories(browser, root, outDir, { look = 'void', jobs = 4, schemes = null, widths = null, prefixes = [], shard = null, only = null, rounds = 0, phases = null, signal = null } = {}) {
   const sb = await serveStorybook(root);
   const harness = readFileSync(join(TOOLING_ROOT, 'tests/browser/src/harness.js'), 'utf8');
   const { DETERMINISM_CSS } = await import('./lib.mjs');
   const shots = [];
   const failures = [];
   const broken = [];
-  const all = sb.stories.filter((s) => !prefixes.length || prefixes.some((p) => s.id.startsWith(p))).flatMap((s) => SCHEMES.filter((x) => !schemes || schemes.has(x)).flatMap((scheme) => WIDTHS.filter((w) => !widths || widths.has(String(w))).map((width) => ({ s, scheme, width }))));
+  const all = sb.stories.filter((s) => inShard(s.id, shard) && (!prefixes.length || prefixes.some((p) => s.id.startsWith(p)))).flatMap((s) => SCHEMES.filter((x) => !schemes || schemes.has(x)).flatMap((scheme) => WIDTHS.filter((w) => !widths || widths.has(String(w))).map((width) => ({ s, scheme, width }))));
   const wanted = only ? all.filter(({ s, scheme, width }) => only.has(`${s.id}.${scheme}.${width}`)) : all;
   const queue = rounds ? Array.from({ length: rounds }, (_, i) => wanted.map((w) => ({ ...w, round: i + 1 }))).flat() : wanted;
   let next = 0;
