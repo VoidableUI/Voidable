@@ -1,6 +1,7 @@
 import { html, nothing, type PropertyValues } from 'lit';
 import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
+import { NativeLabelController } from '../native-label.js';
 import { PartsController } from '../parts.js';
 import { useProjection } from '../projection.js';
 
@@ -59,6 +60,18 @@ export class VoidSelect extends VoidElement {
     tags: ['select', 'option', 'optgroup'],
     onChange: () => this._wire(),
   });
+
+  /** A `<label>` that points at this element names the select inside it. */
+  protected readonly _label = new NativeLabelController(this);
+  private _labelText: string | null = null;
+
+  /** @internal The select is the author's: an `aria-label` written on it stays. */
+  override setNativeLabel(text: string | null): void {
+    const own = this.select?.getAttribute('aria-label') ?? null;
+    if (text !== null && own !== null && own !== this._labelText) return;
+    this._labelText = text;
+    super.setNativeLabel(text);
+  }
 
   /** The native select this component enhances. */
   get select(): HTMLSelectElement | null {

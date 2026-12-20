@@ -2,6 +2,7 @@ import { msg } from './messages.js';
 import { property, state } from 'lit/decorators.js';
 import type { ReactiveElement } from 'lit';
 import type { VoidElement } from './base.js';
+import { NativeLabelController } from './native-label.js';
 
 /*
  * Form participation for Void UI controls.
@@ -242,6 +243,7 @@ function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
           this.#syncDisabledAria();
         },
       });
+      new NativeLabelController(this);
       this.addEventListener('invalid', this.#onInvalid);
       this.addEventListener('focus', this.#onHostFocus);
     }
