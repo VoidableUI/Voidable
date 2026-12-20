@@ -41,10 +41,11 @@ void-pagination > :is(nav, [role="group"]),
   min-inline-size: var(--_void-pagination-size);
   block-size: var(--_void-pagination-size);
   padding-block: 0;
-  /* The small control padding, but never more than two digits leave free
-     (1ch is a digit), so pages 1 to 99 stay square in every theme and size;
-     a longer number widens the button by its extra digits. */
-  padding-inline: max(0px, min(var(--void-control-padding-sm), calc((var(--_void-pagination-size) - 2ch - 2 * var(--void-control-border-width)) / 2)));
+  /* Just enough to keep neighbouring numbers apart, so that three digits still
+     fit the square and a pager of a few hundred pages stays on one line on a
+     phone. Never more than two digits leave free (1ch is a digit): pages 1 to
+     99 are square in every theme and size. */
+  padding-inline: max(0px, min(var(--void-space-1), calc((var(--_void-pagination-size) - 2ch - 2 * var(--void-control-border-width)) / 2)));
   white-space: nowrap;
   font-family: var(--void-font-sans);
   font-size: var(--_void-pagination-font-size);
@@ -93,15 +94,6 @@ void-pagination > :is(nav, [role="group"]),
   flex: 1 1 auto;
   justify-content: flex-end;
   min-width: 0;
-}
-
-/* Inside the group a button's size is its width rather than its flex basis
-   (the same box): browsers size a wrapping flex row from its items' widths, so
-   the group knows its real length and moves below the caption whole instead of
-   wrapping beside it. */
-.void-pagination-pages > :is(.void-pagination-btn, .void-pagination-ellipsis) {
-  flex-basis: auto;
-  inline-size: var(--_void-pagination-size);
 }
 
 .void-pagination-range {

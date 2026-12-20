@@ -17,6 +17,7 @@ for (const width of [1440, 390]) {
             `<void-pagination data-case="${size}-end" size="${size}" total="99999" value="99999"></void-pagination>`,
             `<void-pagination data-case="${size}-mid" size="${size}" total="99999" value="49383"></void-pagination>`,
             `<void-pagination data-case="${size}-links" size="${size}" total="99999" value="12345" href-template="#p{page}"></void-pagination>`,
+            `<void-pagination data-case="${size}-range" size="${size}" total-items="2499951" page-size="25" value="49383"></void-pagination>`,
           ])
           .join('');
       });
@@ -46,6 +47,17 @@ for (const width of [1440, 390]) {
       });
       expect(problems).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    });
+
+    test('a pager of a few hundred pages stays on one line', async ({ page }) => {
+      await load(page, '/blank');
+      await page.evaluate(() => {
+        document.getElementById('root')!.innerHTML = '<void-pagination total="250" value="125"></void-pagination>';
+      });
+      await settle(page);
+      const tops = await page.locator('.void-pagination-btn').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
+      expect(tops.length).toBeGreaterThan(5);
+      expect(new Set(tops).size).toBe(1);
     });
 
     // Console is the tightest case: a monospace face at density 0.8.
