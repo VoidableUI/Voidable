@@ -119,3 +119,26 @@ export const LabelledByAriaLabel: Story = {
     </void-select>
   `,
 };
+
+export const LongLabel: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story: 'A chosen label longer than the control stays on one line and ends in an ellipsis, at every size. In the open list a long option wraps where the browser lets the theme draw the list.',
+      },
+    },
+  },
+  render: () => html`
+    <div style="display: grid; gap: 12px; max-width: 170px;">
+      ${(['sm', 'md', 'lg'] as const).map(size => html`
+        <void-select size=${size} aria-label=${`Merge method, ${size}`}>
+          <select>
+            <option>Create a merge commit with every change</option>
+            <option>Squash and merge</option>
+            <option>Rebase and merge</option>
+          </select>
+        </void-select>
+      `)}
+    </div>
+  `,
+};

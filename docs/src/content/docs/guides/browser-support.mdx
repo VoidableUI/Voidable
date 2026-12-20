@@ -42,6 +42,7 @@ Each row names a feature, where Voidable uses it, and the first version of each 
 | `transition-behavior: allow-discrete` | `overlay.css`: exit transitions | 117 | partial (see Overlays) | 17.4 | no exit transition |
 | Scroll-driven animations (`animation-timeline: scroll()`) | tabs edge fade, app shell: inside `@supports (animation-timeline: scroll())` | 115 | to confirm | to confirm | the edge fade does not appear |
 | `appearance: base-select`, `::picker(select)` | `components/select.css`, inside `@supports (appearance: base-select)` | 135 | no | the source comment says 27 (to confirm) | the native select list keeps the browser's look |
+| `overflow-clip-margin: content-box` | `components/select.css`, with `appearance: base-select`: the one-line clamp of a long label | to confirm | to confirm | no | the label's ellipsis comes from `text-overflow` |
 | `backdrop-filter` | `tokens.css`, `media/surface.css`, `patterns/shell.css`; a `@supports not` rule gives a solid fallback | 76 | 103 | 9 with a prefix (to confirm unprefixed) | a solid surface instead of glass |
 | `svh`, `dvh` units | dialog, drawer, `media/media.css`, app shell | 108 | 101 | 15.4 | the declaration is dropped |
 | `scrollbar-width` | segmented control, scroll area, tabs, table, app shell | 121 | 64 | 18.2 | the scrollbar is not hidden or thinned |
@@ -67,7 +68,7 @@ The theme also uses relative features not listed because they are older than eve
 The aim is that a missing feature costs polish, not function:
 
 - **Overlays.** Without anchor positioning, a built-in positioner places and flips the panel. Without the Popover API, the panel opens and closes through the `hidden` attribute and fixed positioning, but is not in the top layer, so a stacking context can hide it. Without `@starting-style` or `allow-discrete`, an overlay appears or disappears without a transition. Escape, outside presses and focus handling are scripted, so they do not depend on the browser.
-- **Selects.** Without `appearance: base-select` the list is the browser's own. It works the same way and looks like the system.
+- **Selects.** Without `appearance: base-select` the list is the browser's own. It works the same way and looks like the system. A chosen label longer than the control ends in an ellipsis either way.
 - **Tabs and app shell.** Without scroll-driven animations the edge fade is missing.
 - **Surfaces.** Without `backdrop-filter`, glass surfaces are solid.
 - **Forms.** Without `attachInternals`, controls that submit through `ElementInternals` still work as controls and reset on the form's `reset` event, but submit nothing with a native form: the [forms guide](/guides/forms/) says how to read the value.
