@@ -384,6 +384,38 @@ test.describe('void-lightbox', () => {
     await expect(page.locator('#doc-open')).toBeFocused();
     expect(await focusedId(page)).toBe('doc-open');
   });
+
+  for (const from of ['doc', 'a']) {
+    test(`a focused button the application removes from the caption leaves the keys working, opened from ${from === 'doc' ? 'the element itself' : 'another of its gallery'}`, async ({ page }) => {
+      await page.evaluate((id) => ((document.getElementById(id) as any).open = true), from);
+      await opened(page, from);
+      if (from === 'a') await page.keyboard.press('ArrowRight');
+      const count = page.locator(`#${from} .void-lightbox-viewer-count`);
+      await expect(count).toHaveText('2 / 4');
+      await page.locator('#doc-like').focus();
+      await expect(page.locator('#doc-like')).toBeFocused();
+      await page.evaluate(() => document.getElementById('doc-like')!.remove());
+      await expect(page.getByRole('button', { name: 'Close' })).toBeFocused();
+      await expect(viewer(page, from)).toBeVisible();
+      await page.keyboard.press('ArrowRight');
+      await expect(count).toHaveText('3 / 4');
+      await page.keyboard.press('ArrowLeft');
+      await expect(count).toHaveText('2 / 4');
+      await page.keyboard.press('Escape');
+      await expect(dialog(page)).toBeHidden();
+    });
+  }
+
+  test('a focused field the application removes from the content gives the focus to Close; removing anything else leaves it alone', async ({ page }) => {
+    await page.locator('#wide-open').click();
+    await opened(page, 'wide');
+    await page.locator('#wide-input').focus();
+    await page.evaluate(() => document.getElementById('wide-scroll')!.remove());
+    await settle(page);
+    await expect(page.locator('#wide-input')).toBeFocused();
+    await page.evaluate(() => document.getElementById('wide-input')!.remove());
+    await expect(page.getByRole('button', { name: 'Close' })).toBeFocused();
+  });
 });
 
 for (const engine of ['turbo', 'morphdom', 'alpine'] as const) {

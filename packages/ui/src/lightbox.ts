@@ -104,6 +104,8 @@ export abstract class LightboxElement extends VoidElement {
   private _scrollTops: number[] = [];
   /** What last had the focus in the lightbox. */
   private _focused: Element | null = null;
+  /** Watches the lightbox while it is open, whichever element of the gallery lent it its parts: the application may remove what has the focus. */
+  private _removals: MutationObserver | null = null;
   /** Where the pointer went down in the lightbox. */
   private _pressed: EventTarget | null = null;
 
@@ -199,6 +201,7 @@ export abstract class LightboxElement extends VoidElement {
     this.removeEventListener('click', this._onStageClick);
     this.removeEventListener('void-open', this._onOwnOpen);
     this.removeEventListener('void-close', this._onOwnClose);
+    this._removals?.disconnect();
     // A move connects again in the same task. Taken out for good, it hands back what it borrowed, or gets back its own.
     queueMicrotask(() => {
       if (this.isConnected) return;
@@ -280,11 +283,18 @@ export abstract class LightboxElement extends VoidElement {
   }
 
   /** The application removed what had the focus in a part: the keys of the lightbox keep working. */
-  protected _keepFocus(): void {
+  private _keepFocus(): void {
     if (!this.open || !this._focused || this._focused.isConnected) return;
     this._focused = null;
     const active = (this.getRootNode() as Document | ShadowRoot).activeElement;
     if (!active || active === this.ownerDocument.body) this._focusClose();
+  }
+
+  /** Nothing is watched while the lightbox is closed. */
+  private _watchRemovals(): void {
+    if (!this.open || !this.isConnected) return this._removals?.disconnect();
+    this._removals ??= new MutationObserver(() => this._keepFocus());
+    this._removals.observe(this, { childList: true, subtree: true });
   }
 
   protected override willUpdate(changed: Map<string, unknown>): void {
@@ -319,6 +329,7 @@ export abstract class LightboxElement extends VoidElement {
       const slot = this._shown ? slots[i] : undefined;
       watcher.watch(slot ?? null, slot?.firstElementChild ?? null);
     });
+    this._watchRemovals();
     this._keepFocus();
   }
 
