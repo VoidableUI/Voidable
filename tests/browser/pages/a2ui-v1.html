@@ -1,0 +1,55 @@
+<!doctype html>
+<!-- @voidable/a2ui: what A2UI 1.0 asks of a renderer, in one card. Query: ?theme=dark|light -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>a2ui v1</title>
+<script src="/build/harness.js"></script>
+<script>document.documentElement.setAttribute('data-theme', new URLSearchParams(location.search).get('theme') || 'dark');</script>
+<link rel="stylesheet" href="/build/theme.css">
+<link rel="stylesheet" href="/build/a2ui.css">
+<script defer src="/build/ui.js"></script>
+<script defer src="/build/a2ui.js"></script>
+</head>
+<body>
+<main style="padding: 1rem; max-width: 40rem">
+  <h1>A2UI 1.0</h1>
+  <void-a2ui-surface id="card" strict></void-a2ui-surface>
+</main>
+<script>
+  const path = (p) => ({ '@path': p });
+  const sizes = [{ label: 'Small', value: 's' }, { label: 'Medium', value: 'm' }, { label: 'Large', value: 'l' }];
+  const components = [
+    { id: 'root', component: 'Card', child: 'col' },
+    { id: 'col', component: 'Column', children: ['text', 'mail', 'when', 'size', 'chips', 'extras', 'status', 'actions'] },
+    { id: 'text', component: 'Text', text: '## Order shirts\n\nPick a **size** and a *delivery time*.\n\n- Printed on `demand`\n- Sent within two days' },
+    { id: 'mail', component: 'TextField', label: 'Email', value: path('/mail'), '@accessibility': { label: 'Billing email', description: 'A work address' },
+      '@checks': [{ condition: path('/mailCheck') }] },
+    { id: 'when', component: 'DateTimeInput', label: 'Delivery', enableDate: true, enableTime: true, value: path('/when'), min: '2026-12-01T00:00:00Z' },
+    { id: 'size', component: 'ChoicePicker', label: 'Size', options: sizes, value: path('/size') },
+    { id: 'chips', component: 'ChoicePicker', label: 'Colours', displayStyle: 'chips', variant: 'multipleSelection', value: path('/colours'),
+      options: ['Black', 'White', 'Grey', 'Navy', 'Forest green', 'Burgundy', 'Sand'].map((label) => ({ label, value: label })) },
+    { id: 'extras', component: 'ChoicePicker', label: 'Extras', variant: 'multipleSelection', value: path('/extras'), options: [{ label: 'Gift wrap', value: 'wrap' }, { label: 'Note', value: 'note' }] },
+    { id: 'status', component: 'Text', variant: 'caption', text: path('/status'), '@accessibility': { live: 'polite' } },
+    { id: 'actions', component: 'Row', children: ['send', 'terms', 'gone'] },
+    { id: 'send', component: 'Button', variant: 'primary', child: 'sendText', action: { event: { name: 'send' } }, '@accessibility': { label: 'Send order', description: 'Charges your card' } },
+    { id: 'sendText', component: 'Text', text: 'Send' },
+    { id: 'terms', component: 'Button', child: 'termsText', action: { functionCall: { '@call': 'openUrl', args: { url: 'https://example.test/terms' } } } },
+    { id: 'termsText', component: 'Text', text: 'Terms' },
+    { id: 'gone', component: 'Button', child: 'goneText', action: { event: { name: 'gone' } }, '@accessibility': { hidden: true } },
+    { id: 'goneText', component: 'Text', text: 'Hidden' },
+  ];
+  const dataModel = { mail: 'ada@example.test', mailCheck: { valid: false, severity: 'warning', message: 'Not a work address' },
+    when: '2026-12-20T10:00:00Z', size: ['m'], colours: ['Black', 'Navy'], extras: ['note'], status: 'Ready' };
+  window.__errors = [];
+  window.__urls = [];
+  addEventListener('void-a2ui-error', (e) => window.__errors.push(e.detail));
+  addEventListener('void-a2ui-open-url', (e) => { e.preventDefault(); window.__urls.push(e.detail.url); });
+  addEventListener('DOMContentLoaded', () => {
+    document.getElementById('card').processPayload([{ version: '1.0', createSurface: {
+      surfaceId: 'card', catalogId: 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json', sendDataModel: true, components, dataModel } }]);
+  });
+</script>
+</body>
+</html>
