@@ -47,6 +47,13 @@ void-select select {
               background var(--void-duration-fast) var(--void-ease-in-out);
 }
 
+/* A label longer than the control ends in an ellipsis. A list box
+   (multiple, or size above 1) keeps its own layout. */
+void-select select:where(:not([multiple], [size]:not([size="1"]))) {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 void-select select:hover {
   border-color: var(--void-field-border);
   background: var(--void-color-bg-hover);
@@ -88,6 +95,15 @@ void-select select option {
     align-items: center;
   }
 
+  /* An author's own button is in the page's markup, so its label takes the
+     ellipsis itself. */
+  void-select selectedcontent {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   void-select select::picker-icon {
     display: none;
   }
@@ -119,6 +135,13 @@ void-select select option {
     outline: none;
   }
 
+  /* In the open list a long option or group heading wraps between words and
+     is read whole. */
+  void-select select:where(:not([multiple], [size]:not([size="1"]))) :is(option, optgroup) {
+    white-space: normal;
+    word-break: normal;
+  }
+
   /* The pointer and the keyboard highlight the same way: the hover fill,
      not the system's blue. */
   void-select select option:is(:hover, :focus-visible) {
@@ -145,6 +168,24 @@ void-select select option {
   void-select select option:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+  }
+}
+
+/* Chromium keeps the label in a block of its own inside the select, out of
+   reach of text-overflow (which is not inherited). A line clamp does reach
+   it: the label breaks anywhere, the first line gets the ellipsis, and the
+   content box, exactly one line high, clips the rest. Safari draws the
+   ellipsis without this and has no overflow-clip-margin: content-box. */
+@supports (appearance: base-select) and (overflow-clip-margin: content-box) {
+  void-select select:where(:not([multiple], [size]:not([size="1"]), :has(> button))) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    padding-block: calc((var(--_void-field-height) - 2 * var(--void-control-border-width) - 1lh) / 2);
+    overflow: clip;
+    overflow-clip-margin: content-box;
+    white-space: normal;
+    word-break: break-all;
   }
 }
 
