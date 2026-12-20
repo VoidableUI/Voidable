@@ -158,7 +158,8 @@ test('a label around a checkbox, a radio or a switch: a press on the text, on th
     <label><span id="ta">Box</span> <void-checkbox id="a"></void-checkbox></label>
     <label><span id="tb">Radio</span> <void-radio id="b"></void-radio></label>
     <label><span id="tc">Switch</span> <void-switch id="c"></void-switch></label>
-    <label><void-checkbox id="d">Own text</void-checkbox></label>`);
+    <label><void-checkbox id="d">Own text</void-checkbox></label>
+    <label><void-switch id="e">Own text</void-switch></label>`);
   await page.evaluate(() => {
     (window as any).__changes = [];
     document.addEventListener('void-change', (e) => (window as any).__changes.push((e.target as Element).id));
@@ -184,6 +185,8 @@ test('a label around a checkbox, a radio or a switch: a press on the text, on th
   }
   await press('#d');
   expect(await changes(), 'a checkbox with its own text').toEqual(['d']);
+  await press('#e');
+  expect(await changes(), 'a switch with its own text').toEqual(['e']);
 });
 
 for (const engine of ['turbo', 'morphdom', 'alpine'] as const) {

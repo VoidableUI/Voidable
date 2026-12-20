@@ -132,8 +132,9 @@ class LabelRegistry {
     const id = label.getAttribute('for');
     const control = label.control;
     for (const host of this.#hosts.keys()) {
-      // The press was on the control: the label would press the hidden input inside it too, and undo it.
-      if (control && control !== host && !targetOf(host) && path.slice(0, at).includes(host) && host.contains(control)) {
+      // The press was on the control: the label would press it again (the hidden input inside it or, in Firefox,
+      // the host itself when that is the form control, as a switch is), and undo it.
+      if (control && !targetOf(host) && path.slice(0, at).includes(host) && host.contains(control)) {
         e.preventDefault();
         return;
       }
