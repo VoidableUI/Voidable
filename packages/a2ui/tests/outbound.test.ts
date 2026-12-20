@@ -1,6 +1,5 @@
 import '@voidable/ui';
-import { readFileSync } from 'node:fs';
-import { realpathSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import _Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -107,6 +106,33 @@ describe('void-a2ui-message', () => {
     const res = details.find((d) => 'rendererFunctionResponse' in d.message);
     expect(res, 'a rendererFunctionResponse envelope').toBeTruthy();
     expect(validate(res!.message), JSON.stringify(validate.errors)).toBe(true);
+  });
+});
+
+describe('error envelopes', () => {
+  it('reports each failure once, as a valid envelope', async () => {
+    const at = (path: string) => ({ '@call': 'formatDate', args: { value: { '@path': path }, format: 'yyyy' } });
+    const cases: [string, object][] = [
+      ['EXPRESSION_ERROR', { id: 'root', component: 'Text', text: at('/missing') }],
+      ['BLOCKED_URL', { id: 'root', component: 'Image', url: 'javascript:alert(1)' }],
+      ['VALIDATION_FAILED', { id: 'root', component: 'Nope' }],
+    ];
+    for (const [code, component] of cases) {
+      const { el, details } = await show([{ id: 'root', component: 'Text', text: 'x' }], { a: 1 });
+      el.strict = true;
+      await el.updateComplete;
+      el.processPayload([
+        { version: '1.0', createSurface: { surfaceId: 's', catalogId: VOID_A2UI_CATALOG_IDS.v1_0, dataModel: { a: 1 }, components: [{ id: 'root', component: 'Text', text: 'x' }] } },
+        { version: '1.0', updateComponents: { surfaceId: 's', components: [component] } },
+      ]);
+      await wait();
+      const sent = details.map((d) => d.message);
+      expect(sent.map((m) => (m.error as { code: string }).code), code).toEqual([code]);
+      expect(validate(sent[0]), JSON.stringify(validate.errors)).toBe(true);
+      expect((sent[0]!.error as { message: string }).message).not.toContain('\n');
+      expect(details[0]!.dataModel).toBeUndefined();
+      el.remove();
+    }
   });
 });
 

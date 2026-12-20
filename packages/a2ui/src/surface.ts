@@ -67,6 +67,9 @@ const PROGRESSIVE_STRICT_VALIDATION = {
   allowOrphanComponents: true,
 };
 
+/** Codes whose envelope needs the path of the field, which only the processor knows: it sends them. */
+const VALIDATION_CODES = new Set(['VALIDATION_FAILED', 'UNALLOWED_PARENT', 'UNALLOWED_CHILD']);
+
 const OPENABLE = new Set(['https:', 'http:', 'mailto:', 'tel:']);
 
 function openInNewTab(url: string): void {
@@ -411,7 +414,7 @@ export class VoidA2uiSurface extends LitElement {
             code: anyErr.error?.code ?? 'PROCESSING_ERROR',
             message: anyErr.error?.message ?? a2uiMsg(this, 'error.invalidPayload'),
             surfaceId: anyErr.error?.surfaceId ?? (this.surfaceId || undefined),
-          });
+          }, true);
         },
       });
     }
@@ -612,7 +615,8 @@ export class VoidA2uiSurface extends LitElement {
     if (proceed) openInNewTab(url);
   }
 
-  private _emitError(detail: VoidA2uiErrorDetail): void {
+  /** `sent`: the processor has put this error on `void-a2ui-message` itself. */
+  private _emitError(detail: VoidA2uiErrorDetail, sent = false): void {
     const key = JSON.stringify([detail.code, detail.message, detail.surfaceId, detail.componentId]);
     if (this._reported.has(key)) return;
     if (this._reported.size === 0) setTimeout(() => this._reported.clear());
@@ -624,6 +628,13 @@ export class VoidA2uiSurface extends LitElement {
         detail,
       }),
     );
+    // With an app's own processor, the app owns the outbound messages.
+    if (sent || this.processor || !detail.surfaceId || VALIDATION_CODES.has(detail.code)) return;
+    this._emitMessage({
+      version: '1.0',
+      // The specification asks for a sentence or two, so without the list of schema issues after it.
+      error: { code: detail.code, message: detail.message.split(/:?\s*\[?\n/)[0], surfaceId: detail.surfaceId },
+    } as unknown as OutboundMessage);
   }
 
   protected override render(): unknown {
