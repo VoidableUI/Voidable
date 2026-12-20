@@ -143,7 +143,9 @@ test.describe('accordion exclusivity with animation', () => {
     await load(page, '/disclosure-animation');
     await page.locator('#ac-1 void-accordion-trigger').click();
     await expect(page.locator('#ac-1')).toHaveAttribute('open', '');
-    await page.locator('#ac-2 void-accordion-trigger').click();
+    // While the first item still opens. By key: its content moves this trigger down, and a click aimed at a moving
+    // trigger can land beside it (seen in WebKit on a busy machine), which toggles nothing.
+    await page.locator('#ac-2 void-accordion-trigger').press('Enter');
     await expect(page.locator('#ac-1')).not.toHaveAttribute('open');
     await expect(page.locator('#ac-2')).toHaveAttribute('open', '');
     await expect.poll(() => page.evaluate(() => document.getElementById('ac-1-content')!.getBoundingClientRect().height)).toBeLessThanOrEqual(1);

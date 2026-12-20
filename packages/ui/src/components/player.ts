@@ -188,9 +188,13 @@ export class VoidPlayer extends LightboxElement {
     return msg(this, 'player.download');
   }
 
-  /** Off the show (browsed away from, or the lightbox closed): nothing goes on playing where it cannot be seen. */
-  protected override _onShown(shown: boolean): void {
-    if (!shown) this._media?.pause();
+  /**
+   * Off the show (browsed away from, or the lightbox closed): nothing goes on playing where it cannot be seen. Paused
+   * before the video is moved back: WebKit has no `Element.moveBefore`, and a video moved while it plays starts again
+   * a moment after the move, also when it was paused in between.
+   */
+  protected override _onLeave(): void {
+    this._media?.pause();
   }
 
   // ── The author's media element ──

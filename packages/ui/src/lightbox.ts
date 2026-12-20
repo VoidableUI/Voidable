@@ -150,6 +150,8 @@ export abstract class LightboxElement extends VoidElement {
   protected _isPicture(): boolean {
     return false;
   }
+  /** @internal This element is about to leave the show: its parts are still in the lightbox. */
+  protected _onLeave?(): void;
   /** @internal This element came on show in a lightbox, or left it. */
   protected _onShown?(shown: boolean): void;
 
@@ -261,6 +263,7 @@ export abstract class LightboxElement extends VoidElement {
     if (last && active && ALL_PARTS.some((name) => this._slot(name)?.contains(active))) this._focusClose();
     this._shown = next;
     if (next) this._lastShown = next;
+    last?._onLeave?.();
     this._scrollTops = [];
     for (const slot of this._slots) {
       slot.scrollTop = 0;

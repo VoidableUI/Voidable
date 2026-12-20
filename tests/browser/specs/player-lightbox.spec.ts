@@ -23,6 +23,21 @@ const ready = (page: Page, id: string) => expect.poll(async () => (await video(p
 const events = (page: Page) => page.evaluate(() => (window as any).__events.splice(0) as string[]);
 const open = (page: Page, id: string) => page.evaluate((id) => (document.getElementById(id) as any).open as boolean, id);
 
+/**
+ * Records where the video is each time it is paused from code. It has to be in the lightbox still: WebKit starts a video
+ * again a moment after it was moved while playing, also when it was paused right after the move.
+ */
+const recordPauses = (page: Page, id: string) =>
+  page.evaluate((id) => {
+    const m = document.getElementById(id) as HTMLVideoElement;
+    const log: string[] = ((window as any).__pauses = []);
+    m.pause = () => {
+      log.push(m.parentElement!.id || m.parentElement!.className);
+      HTMLMediaElement.prototype.pause.call(m);
+    };
+  }, id);
+const pauses = (page: Page) => page.evaluate(() => (window as any).__pauses as string[]);
+
 async function opened(page: Page, id: string): Promise<void> {
   await expectPerceivable(viewer(page, id));
   await expectAnimationsDone(viewer(page, id));
@@ -130,8 +145,10 @@ test.describe('void-player with a lightbox', () => {
     // It was not loaded again: the place is kept (and with Element.moveBefore, it never stopped).
     expect(moved.time).toBeGreaterThan(2);
     if (browserName === 'chromium') expect(moved.paused).toBe(false);
+    await recordPauses(page, 'solo-video');
     await page.evaluate(() => ((document.getElementById('solo') as any).open = false));
     await expect.poll(async () => (await video(page, 'solo-video')).paused).toBe(true);
+    expect(await pauses(page)).toEqual(['void-lightbox-viewer-content']);
     await settle(page);
     expect(await parentOf(page, 'solo-video')).toBe('solo');
     expect((await video(page, 'solo-video')).time).toBeGreaterThan(2);
@@ -144,6 +161,7 @@ test.describe('void-player with a lightbox', () => {
     await page.locator('#v1 > .void-player-open').click();
     await opened(page, 'v1');
     await expect(page.locator('#v1 .void-lightbox-viewer-count')).toHaveText('2 / 5');
+    await recordPauses(page, 'v1-video');
     await expect(viewer(page, 'v1').locator('#v1-header')).toBeVisible();
     await expect(viewer(page, 'v1').locator('#v1-caption')).toBeVisible();
     // The arrows on the lightbox's buttons browse.
@@ -151,6 +169,7 @@ test.describe('void-player with a lightbox', () => {
     await settle(page);
     await expect(page.locator('#v1 .void-lightbox-viewer-count')).toHaveText('3 / 5');
     expect((await video(page, 'v1-video')).paused).toBe(true);
+    expect(await pauses(page)).toEqual(['void-lightbox-viewer-content']);
     expect(await parentOf(page, 'v1-video')).toBe('v1');
     expect(await parentOf(page, 'tall-video')).toBe('void-lightbox-viewer-content');
     await expect(page.locator('#v1 .void-lightbox-viewer-title')).toHaveText('Portrait clip');
