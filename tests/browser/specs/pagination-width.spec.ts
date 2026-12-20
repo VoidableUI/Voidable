@@ -61,7 +61,7 @@ for (const width of [1440, 390]) {
       for (const pager of await page.locator('void-pagination').all()) {
         const tops = await pager.locator('.void-pagination-btn').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
         expect(tops.length).toBeGreaterThan(5);
-        expect(new Set(tops).size).toBe(1);
+        expect(new Set(tops).size, (await pager.getAttribute('style')) ?? 'default size').toBe(1);
       }
     });
 
