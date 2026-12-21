@@ -48,6 +48,7 @@ export const PAGES = [
     setup: open('confirm-dialog'),
   },
   { id: 'settings', title: 'Settings: side list, rows with controls', group: 'screens', files: ['settings'], nav: 'settings' },
+  { id: 'chat', title: 'Chat: tinted sidebar, channel bar with quiet actions, composer', group: 'screens', files: ['chat'], nav: false },
   { id: 'empty', title: 'Empty states', group: 'screens', files: ['empty'], nav: null },
   { id: 'live', title: 'Imagery: bar over a photograph, glass panel', group: 'screens', files: ['live'], nav: 'live', overlay: true },
   { id: 'sheet', title: 'Component sheet: variants, sizes, eight colours', group: 'sheet', files: ['sheet'], nav: false, smoke: true },

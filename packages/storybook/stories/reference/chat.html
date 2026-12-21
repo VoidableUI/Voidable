@@ -1,0 +1,81 @@
+<void-shell nav="side">
+  <void-sidebar aria-label="Conversations">
+    <void-brand><a href="#chat">Relay</a></void-brand>
+    <void-input data-void-hide="narrow" type="search" size="sm" placeholder="Find a conversation" aria-label="Find a conversation"></void-input>
+    <void-stack gap="tight" data-void-hide="narrow">
+      <span data-void-type="label">Channels</span>
+      <void-list role="list" aria-label="Channels">
+        <void-list-item interactive selected># ground-ops</void-list-item>
+        <void-list-item interactive># passes <void-badge size="sm" color="error" variant="filled">3</void-badge></void-list-item>
+        <void-list-item interactive># maintenance</void-list-item>
+        <void-list-item interactive># weather <void-badge size="sm" color="info">12</void-badge></void-list-item>
+        <void-list-item interactive># announcements</void-list-item>
+      </void-list>
+    </void-stack>
+    <void-stack gap="tight" data-void-hide="narrow">
+      <span data-void-type="label">Direct messages</span>
+      <void-list role="list" aria-label="Direct messages">
+        <void-list-item interactive><void-status-dot status="online"></void-status-dot> Ilse Maren</void-list-item>
+        <void-list-item interactive><void-status-dot status="away"></void-status-dot> Tomas Okafor</void-list-item>
+        <void-list-item interactive><void-status-dot status="offline"></void-status-dot> Runa Kvist</void-list-item>
+      </void-list>
+    </void-stack>
+    <void-spacer></void-spacer>
+    <void-button variant="ghost" size="sm">New channel</void-button>
+  </void-sidebar>
+  <main>
+    <void-nav-bar aria-label="Channel">
+      <strong># ground-ops</strong>
+      <span data-void-type="caption" data-void-hide="narrow">Shift handover and anything that needs a second pair of eyes</span>
+      <void-spacer></void-spacer>
+      <void-select size="sm" aria-label="Channel notifications" data-void-hide="narrow">
+        <select>
+          <option>All messages</option>
+          <option>Mentions only</option>
+          <option>Muted</option>
+        </select>
+      </void-select>
+      <void-button variant="ghost" size="sm">Rename</void-button>
+      <void-button variant="ghost" size="sm">Archive</void-button>
+      <void-button size="sm">Invite</void-button>
+    </void-nav-bar>
+    <void-page>
+      <void-rows>
+        <void-row>
+          <void-row-text>
+            <span>Ilse Maren <span data-void-type="caption">09:12</span></span>
+            <span>Tromsø 2 is back on its primary link. I moved the three passes we held this morning back to it.</span>
+          </void-row-text>
+          <void-actions>
+            <void-button variant="ghost" size="sm">Reply</void-button>
+          </void-actions>
+        </void-row>
+        <void-row>
+          <void-row-text>
+            <span>Tomas Okafor <span data-void-type="caption">09:15</span></span>
+            <span>Thanks. Punta Arenas still shows a pointing offset on X band, so I have left MRD-0420 where it is.</span>
+          </void-row-text>
+          <void-actions>
+            <void-button variant="ghost" size="sm">Reply</void-button>
+          </void-actions>
+        </void-row>
+        <void-row>
+          <void-row-text>
+            <span>Runa Kvist <span data-void-type="caption">09:21</span></span>
+            <span>Maintenance window for Svalbard 1 is confirmed for Thursday, 02:00 to 04:30 UTC.</span>
+          </void-row-text>
+          <void-actions>
+            <void-button variant="ghost" size="sm">Reply</void-button>
+          </void-actions>
+        </void-row>
+      </void-rows>
+      <void-compose-input placeholder="Message #ground-ops" aria-label="Message #ground-ops">
+        <void-compose-input-description>Enter to send, Shift+Enter for a new line.</void-compose-input-description>
+        <void-compose-input-actions>
+          <void-button variant="ghost" size="sm">Attach</void-button>
+          <void-button variant="filled" size="sm" type="submit">Send</void-button>
+        </void-compose-input-actions>
+      </void-compose-input>
+    </void-page>
+  </main>
+</void-shell>

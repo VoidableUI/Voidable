@@ -135,7 +135,7 @@ The knobs are also data: `packages/theme/build/knobs.js` holds each knob's range
 ### Layer 3 — Derived Tokens (`@voidable/theme/tokens`)
 
 Computed from the knobs in plain CSS (`oklch()`, `color-mix()`, `calc()`; no build step, no relative colour syntax, no `light-dark()`):
-- **Surfaces**: `bg`, `surface`, `bg-secondary`, `bg-elevated`, `bg-hover`, `bg-active`, `bg-overlay`
+- **Surfaces**: `bg`, `surface`, `bg-secondary`, `bg-aside` (the sidebar's tint), `bg-elevated`, `bg-hover`, `bg-active`, `bg-overlay`
 - **Text**: `text`, `text-secondary`, `text-muted`, `text-disabled`, `text-on-accent`
 - **Borders**: `border` (divider), `border-strong`, `border-control` (3:1 control boundary), `border-focus`
 - **Accent**, and **status colours**: error, warning, caution, success, info, notice, highlight (each with a subtle variant); every component's `color` attribute takes the same eight values (default plus these)
@@ -148,8 +148,8 @@ Computed from the knobs in plain CSS (`oklch()`, `color-mix()`, `calc()`; no bui
 How the derivation works, and the rules that keep it working:
 - The colour scheme is a number, `--void-scheme-dark` (1 or 0), set by `data-theme` or the system preference. Formulas blend between their dark and light results with it, so light mode is never a second hand-written block.
 - Every grey is one neutral foreground (`--void-fg`) at an alpha step. Do not add hand-picked grey values.
-- Derived tokens are declared on `:where(:root, [data-theme], [data-void-theme], [data-shape], [data-void-surface], void-media, void-glass)`. A custom property computed from another is resolved where it is declared, so a knob set on a subtree only takes effect if that element carries `data-void-theme`.
-- A surface (on-media, glass) is a set of overrides of the *inputs* to those formulas (the scheme number, the alpha steps, `--void-color-bg`), declared on `void-media`, `void-glass` and `[data-void-surface]`. Components need no surface-specific CSS; never add one.
+- Derived tokens are declared on `:where(:root, [data-theme], [data-void-theme], [data-shape], [data-void-surface], void-media, void-glass, void-sidebar)`. A custom property computed from another is resolved where it is declared, so a knob set on a subtree only takes effect if that element carries `data-void-theme`.
+- A surface (on-media, glass) is a set of overrides of the *inputs* to those formulas (the scheme number, the alpha steps, `--void-color-bg`), declared on `void-media`, `void-glass` and `[data-void-surface]`. Components need no surface-specific CSS; never add one. The sidebar is the one component that is a scope: `void-sidebar` sets `--void-color-bg` to its tinted fill (`--void-sidebar-surface`, by default `--void-color-bg-aside`) and raises `--void-status-shift` and `--void-accent-shift`, in `components/sidebar.css`, so everything in it derives from the tint; `lint:contrast` reads those inputs from that rule and checks every configuration a second time inside the sidebar.
 - Never put a `var()` in `primitives.css` or `knobs.css`, and never put a raw value in a theme file.
 - **Colour scheme**: `data-theme="dark"` or `"light"` on an element or an ancestor is the explicit choice, and `"system"` follows the operating system. Without one, the scheme a theme or skin prefers (`--void-preferred-scheme`, Loft and Slab prefer light) applies, and without that the operating system (`prefers-color-scheme`; dark where the browser cannot say). Dark is a true black `#000000` page, light a true white one.
 
@@ -207,7 +207,7 @@ Consumers toggle shape globally (`<html data-shape="sharp">`) or locally on any 
 
 ### Reference Screens
 
-`packages/storybook/stories/reference/` holds five realistic screens (application overview, data table with toolbar, form, settings, and a page that opens on a photograph with navigation and a glass panel over it) built only from components, patterns and type roles, shown in Storybook under Reference/Screens. No screen has CSS of its own. Besides these five it holds `empty`, `form-dialog`, `sheet` (every component), `states` and `overlays`, all photographed by `mise run shots` (see Visual Review). Judge any theme change by looking at them at 1440x900 and 390x844, in dark and light, under the Void, Dune and Console themes and the Loft skin.
+`packages/storybook/stories/reference/` holds six realistic screens (application overview, data table with toolbar, form, settings, a page that opens on a photograph with navigation and a glass panel over it, and a chat application with a sidebar of conversations, a channel bar and a composer) built only from components, patterns and type roles, shown in Storybook under Reference/Screens. No screen has CSS of its own. Besides these six it holds `empty`, `form-dialog`, `sheet` (every component), `states` and `overlays`, all photographed by `mise run shots` (see Visual Review). Judge any theme change by looking at them at 1440x900 and 390x844, in dark and light, under the Void, Dune and Console themes and the Loft skin.
 
 Photographs for stories and docs live in `docs/public/media/` (Storybook serves the same directory at `media/`). Only freely licensed images, never hot-linked, each listed in `docs/public/media/CREDITS.txt`.
 
@@ -438,7 +438,7 @@ Component CSS in `@voidable/theme` lives in `src/components/` with one file per 
 
 Every enumerated attribute uses one scale: `size` is `sm | md | lg` (default `md`), `color` is `default | error | warning | caution | success | info | notice | highlight`. Do not add steps or values to one component.
 
-`void-button` has three variants of one size: `outline` (default), `filled` and `ghost` (nothing drawn at rest, a faint fill on hover; for row actions, toolbars and the quiet action beside a primary one).
+`void-button` has three variants of one size: `outline` (default), `filled` and `ghost` (a faint fill and no border, deeper on hover; it is a box like the others, so nothing moves it onto a column's edge; for row actions, toolbars and the quiet action beside a primary one).
 
 ## Release & Versioning
 

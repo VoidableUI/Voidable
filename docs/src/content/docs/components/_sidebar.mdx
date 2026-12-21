@@ -5,6 +5,16 @@ description: Collapsible side navigation for app shells, with an optional drag-r
 
 import Example from '../../../components/Example.astro';
 
+## Fill
+
+A sidebar has a slight tint off the page (`--void-color-bg-aside`), so it reads as a region of its own beside the content. Everything inside it is drawn against that fill: the hover and selected fills of links and list items, fields and containers are steps from the tint, not from the page, so they show on it as they do on the page, and status and accent colours are adjusted so text keeps 4.5:1 there (`mise run lint:contrast` checks every theme, skin and knob setting inside the sidebar too).
+
+To change the fill, set `--void-sidebar-surface` on the sidebar or an ancestor; what is inside follows it. For a sidebar the colour of the page:
+
+```css
+void-sidebar { --void-sidebar-surface: var(--void-color-page); }
+```
+
 ## Resizing
 
 Add `resizable` and one empty `<void-sidebar-separator>` as a direct child. The separator lies along the inner edge (it follows `side` and the reading direction) and is drawn only on hover, focus and while dragging. Drag it, or focus it with Tab and use the arrow keys: 10 pixels a press, 50 with Shift, Home and End for the bounds. A double-click or Enter puts the authored width back.

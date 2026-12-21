@@ -97,12 +97,16 @@ void-button[variant="filled"]:active {
   opacity: 0.8;
 }
 
-/* Ghost variant — nothing drawn at rest: for row actions, toolbars
-   and the quiet button beside a primary one. */
+/* Ghost variant — the quiet button: a faint fill and no border, for row
+   actions, toolbars and the quiet button beside a primary one. The fill
+   is what says it is a button; it deepens on hover and when pressed.
+   It is a box like the other variants, so where it ends a line its box,
+   not its label, sits on the edge of the column. */
 void-button[variant="ghost"] {
-  --_void-tone-hover: color-mix(in srgb, var(--_void-tone) 8%, transparent);
-  --_void-tone-active: color-mix(in srgb, var(--_void-tone) 13%, transparent);
-  background: transparent;
+  --_void-tone-subtle: color-mix(in srgb, var(--_void-tone) 6%, transparent);
+  --_void-tone-hover: color-mix(in srgb, var(--_void-tone) 10%, transparent);
+  --_void-tone-active: color-mix(in srgb, var(--_void-tone) 14%, transparent);
+  background: var(--_void-tone-subtle);
   border-color: transparent;
   box-shadow: none;
 }
@@ -113,26 +117,6 @@ void-button[variant="ghost"]:hover {
 
 void-button[variant="ghost"]:active {
   background: var(--_void-tone-active);
-}
-
-/* A ghost button that ends a line sits with its label, not its padding, on
-   the edge: it draws nothing at rest, so the label is what lines up with the
-   values above and below it. One rule for every place a line ends at the
-   edge of its column: a row, a section head, a page head, a card header, the
-   actions cell of a table, and end-aligned actions anywhere (a pager, the
-   buttons of a form), directly or as the last button of the void-actions
-   that ends the line. The button moves out by its own padding and border,
-   whatever its size; its hover fill extends past the edge by that much.
-   Not an icon-only button: the width of its icon is not known here, and its
-   square is the shape that lines up. Zero specificity beyond the button's
-   own, so `margin-inline-end: 0` on a ghost button turns it off. */
-void-button[variant="ghost"]:last-child:where(
-  :is(void-row, void-section-head, void-page-head, void-card-header, void-actions[justify="end"]) > *,
-  :is(void-row, void-section-head, void-page-head, void-card-header) > void-actions:last-child > *,
-  void-table td[data-stack="actions"]:last-child > *,
-  void-table:not([inset]) td:last-child > void-actions > *
-):where(:not([aria-label]:has(> :is(svg, i):only-child))) {
-  margin-inline-end: calc((var(--_void-button-padding) + var(--void-control-border-width)) * -1);
 }
 
 /* Color variants — one override cascades to all derived states */
@@ -155,11 +139,12 @@ void-button[color]:not([color="default"]) {
   --_void-tone-active: color-mix(in srgb, var(--_void-tone) calc(var(--void-tone-tint) * 2), var(--void-color-control-fill));
 }
 
-/* A coloured ghost button carries its colour in the label, and its
-   hover fill is the same tint the tone uses everywhere else, so the
-   label keeps 4.5:1 on it. */
+/* A coloured ghost button carries its colour in the label. Its hover
+   fill is the same tint the tone uses everywhere else, so the label
+   keeps 4.5:1 on it, and its resting fill is half of that. */
 void-button[variant="ghost"][color]:not([color="default"]) {
   --_void-tone-text: var(--_void-tone);
+  --_void-tone-subtle: color-mix(in srgb, var(--_void-tone) calc(var(--void-tone-tint) * 0.5), transparent);
   --_void-tone-hover: color-mix(in srgb, var(--_void-tone) var(--void-tone-tint), transparent);
   --_void-tone-active: color-mix(in srgb, var(--_void-tone) calc(var(--void-tone-tint) * 1.25), transparent);
 }
@@ -246,12 +231,13 @@ void-button[variant="filled"][aria-disabled="true"]:not([disabled]) {
   opacity: 1;
 }
 
+/* The resting fill stays (it is still a button) and no longer answers the pointer. */
 void-button[variant="ghost"][aria-disabled="true"]:not([disabled]) {
-  --_void-tone-subtle: transparent;
+  --_void-tone-subtle: color-mix(in srgb, var(--_void-tone) 6%, transparent);
   --_void-tone-text: var(--void-color-text-disabled);
-  --_void-tone-hover: transparent;
-  --_void-tone-active: transparent;
-  background: transparent;
+  --_void-tone-hover: var(--_void-tone-subtle);
+  --_void-tone-active: var(--_void-tone-subtle);
+  background: var(--_void-tone-subtle);
   border-color: transparent;
 }
 

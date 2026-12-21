@@ -1,5 +1,5 @@
 /* @tokens void-sidebar
-   --void-sidebar-surface  Fill of the sidebar.
+   --void-sidebar-surface  Fill of the sidebar. By default a tint off the page (--void-color-bg-aside), so the sidebar reads as a region of its own. Everything in the sidebar derives its fills from this one.
    --void-sidebar-rule     The line on its inner edge (under it when the shell turns it into a bar on a narrow screen); the separator of a resizable sidebar lies along it. */
 
 void-sidebar {
@@ -7,7 +7,12 @@ void-sidebar {
   flex-direction: column;
   width: var(--_void-sidebar-width, var(--void-sidebar-width));
   height: 100%;
-  background: var(--void-sidebar-surface, var(--void-color-bg));
+  /* The sidebar is a token scope (tokens.css) and its fill is what things in it sit on: hover and selected
+     fills, fields and containers are steps from the tinted fill, so they show on it as they do on the page. */
+  --void-color-bg: var(--void-sidebar-surface, var(--void-color-bg-aside));
+  --void-status-shift: calc(22% * var(--void-page-level) + 14% + 6% * var(--void-scheme-dark));
+  --void-accent-shift: calc(400% * (var(--void-page-level) + 0.5) * max(0, var(--void-accent-c) - 0.15));
+  background: var(--void-color-bg);
   border-inline-end: var(--void-sidebar-rule, var(--void-rule));
   overflow: hidden;
   font-family: var(--void-font-sans);

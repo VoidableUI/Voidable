@@ -135,7 +135,7 @@
    carry a scheme, a theme, a shape or a surface (media, glass).
    :where() keeps the specificity at zero, so any override of a token
    still wins. */
-:where(:root, [data-theme], [data-void-theme], [data-shape], [data-void-surface], void-media, void-glass) {
+:where(:root, [data-theme], [data-void-theme], [data-shape], [data-void-surface], void-media, void-glass, void-sidebar) {
   /* ── Colour scheme in force ──
      The first of: explicit (data-theme), preferred (a theme or skin),
      system. --void-page-scheme-dark is the scheme of the page itself: a
@@ -187,6 +187,13 @@
   --void-color-surface:      color-mix(in srgb, oklch(var(--void-fg)) calc(8% * var(--void-chrome-level)), var(--void-color-bg));
   /* A subtle step that is always visible: stripes, code, wells. */
   --void-color-bg-secondary: color-mix(in srgb, oklch(var(--void-fg)) 4%, var(--void-color-bg));
+  /* A region beside the page: the sidebar. A clear step off the page in
+     both schemes; black needs about twice the step white does to show.
+     The sidebar is a scope of this block and takes this as its
+     --void-color-bg (components/sidebar.css), so everything in it
+     (hover and selected fills, fields, containers) is derived from the
+     tinted fill and shows on it as it does on the page. */
+  --void-color-bg-aside:     color-mix(in srgb, oklch(var(--void-fg)) calc(5% + var(--void-scheme-dark) * (4% - 7% * var(--void-page-level))), var(--void-color-page));
   /* Things that float over the page: menus, popovers, dialogs. Lifted
      in dark; on white the shadow and ring do the lifting. */
   --void-color-bg-elevated:  color-mix(in srgb, oklch(var(--void-fg)) calc(7% * var(--void-scheme-dark)), var(--void-color-page));

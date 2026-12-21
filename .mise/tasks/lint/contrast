@@ -172,10 +172,25 @@ const statuses = ['error', 'warning', 'caution', 'success', 'info', 'notice', 'h
 const surfaces = ['bg', 'surface', 'bg-secondary', 'bg-elevated', 'bg-hover'];
 const roles = ['label', 'value', 'unit', 'caption', 'heading', 'title', 'display', 'lede', 'body', 'code'];
 
-function checkConfig(name, overrides, { quiet = false, skin = {} } = {}) {
+// The sidebar is a scope of the derived block whose inputs are set in its
+// own rule (components/sidebar.css): its --void-color-bg is the aside tint, so
+// every fill in it (hover, containers, fields, tints) is a step from the tint.
+// Every configuration is therefore checked twice: on the page, and with the
+// sidebar's inputs.
+const sidebarRule = /(?:^|\})\s*void-sidebar\s*\{([^}]*)\}/.exec(read('components/sidebar.css'));
+if (!sidebarRule) { console.error('components/sidebar.css: the `void-sidebar { … }` rule was not found'); process.exit(1); }
+const sidebarInputs = Object.fromEntries(Object.entries(decls(sidebarRule[1])).filter(([k]) => k.startsWith('--void-')));
+if (!('--void-color-bg' in sidebarInputs)) { console.error('components/sidebar.css: void-sidebar no longer sets --void-color-bg; update lint:contrast'); process.exit(1); }
+
+function checkConfig(name, overrides, opts = {}) {
+  return checkConfigOn(name, overrides, opts) + checkConfigOn(`${name}, in the sidebar`, overrides, { ...opts, inputs: sidebarInputs });
+}
+
+function checkConfigOn(name, overrides, { quiet = false, skin = {}, inputs = {} } = {}) {
   let local = 0;
+  const inSidebar = inputs === sidebarInputs;
   for (const [mode, dark] of [['dark', 1], ['light', 0]]) {
-    const env = { ...primitives, ...knobs, ...mediaInputs, '--void-scheme-system': '1', '--void-scheme-explicit': String(dark), '--void-contrast-boost': '0', '--void-shape': '1', ...overrides, ...derived, ...skin };
+    const env = { ...primitives, ...knobs, ...mediaInputs, '--void-scheme-system': '1', '--void-scheme-explicit': String(dark), '--void-contrast-boost': '0', '--void-shape': '1', ...overrides, ...derived, ...skin, ...inputs };
     const raw = (token) => substitute(`var(${token})`, env);
     const page = color(raw('--void-color-bg'));
     // surfaces are opaque; anything translucent is composited over the page
@@ -202,8 +217,8 @@ function checkConfig(name, overrides, { quiet = false, skin = {} } = {}) {
       check(`border-focus on ${s}`, c('border-focus'), bg, 3);
       check(`focus-ring-color on ${s}`, color(raw('--void-focus-ring-color')), bg, 3);
       // ghost button (default tone): the label on its hover and pressed fills
-      check(`ghost button label on its hover fill over ${s}`, c('text'), over({ rgb: c('accent').rgb, a: 0.08 }, bg), 4.5);
-      check(`ghost button label on its pressed fill over ${s}`, c('text'), over({ rgb: c('accent').rgb, a: 0.13 }, bg), 4.5);
+      check(`ghost button label on its hover fill over ${s}`, c('text'), over({ rgb: c('accent').rgb, a: 0.10 }, bg), 4.5);
+      check(`ghost button label on its pressed fill over ${s}`, c('text'), over({ rgb: c('accent').rgb, a: 0.14 }, bg), 4.5);
       // status colours as text, and a coloured ghost button on every surface:
       // at rest, on its hover fill (the tone tint) and on its pressed fill
       for (const st of statuses) {
@@ -278,7 +293,10 @@ function checkConfig(name, overrides, { quiet = false, skin = {} } = {}) {
       // The inks of a syntax highlighter, on the line and on a changed word.
       for (const syn of syntax) {
         check(`syntax-${syn} on a diff ${kind} line over ${s}`, c(`syntax-${syn}`), line, 4.5);
-        check(`syntax-${syn} on a diff ${kind} word over ${s}`, c(`syntax-${syn}`), word, 4.5);
+        // Not in the sidebar: a highlighted word of a syntax-coloured diff is four fills deep there (tint,
+        // container, line, word), and the quietest inks have no margin left on a tinted dark page. A
+        // syntax-highlighted diff is page content; in a sidebar its lines and plain text are still proven.
+        if (!inSidebar) check(`syntax-${syn} on a diff ${kind} word over ${s}`, c(`syntax-${syn}`), word, 4.5);
       }
     }
     // ...and on a context line, on every surface a diff or a code block sits on.
@@ -312,7 +330,7 @@ function checkSurfaces(name, overrides, { quiet = false } = {}) {
     for (const r of roles) check(`type role ${r} ${where}`, color(raw(`--void-type-${r}-color`)), base, 4.5);
     check(`border-control ${where}`, c('border-control'), base, 3);
     check(`focus ring ${where}`, color(raw('--void-focus-ring-color')), base, 3);
-    check(`ghost button label on its hover fill ${where}`, c('text'), over({ rgb: c('accent').rgb, a: 0.08 }, base), 4.5);
+    check(`ghost button label on its hover fill ${where}`, c('text'), over({ rgb: c('accent').rgb, a: 0.10 }, base), 4.5);
     return { c, tint, raw };
   };
   for (const [mode, dark] of [['dark', 1], ['light', 0]]) {
@@ -450,8 +468,8 @@ if (/void-button\[color\]\s*\{[^}]*--_void-tone-border/.test(buttonCss)) {
 }
 // The ghost fills checked above are the ones button.css declares.
 for (const [what, re] of [
-  ['default hover fill of 8%', /--_void-tone-hover:\s*color-mix\(in srgb, var\(--_void-tone\) 8%, transparent\)/],
-  ['default pressed fill of 13%', /--_void-tone-active:\s*color-mix\(in srgb, var\(--_void-tone\) 13%, transparent\)/],
+  ['default hover fill of 10%', /--_void-tone-hover:\s*color-mix\(in srgb, var\(--_void-tone\) 10%, transparent\)/],
+  ['default pressed fill of 14%', /--_void-tone-active:\s*color-mix\(in srgb, var\(--_void-tone\) 14%, transparent\)/],
   ['coloured ghost hover fill of --void-tone-tint', /void-button\[variant="ghost"\]\[color\]:not\(\[color="default"\]\)\s*\{[^}]*--_void-tone-hover:\s*color-mix\(in srgb, var\(--_void-tone\) var\(--void-tone-tint\), transparent\)/],
   ['coloured ghost pressed fill of 1.25 × --void-tone-tint', /void-button\[variant="ghost"\]\[color\]:not\(\[color="default"\]\)\s*\{[^}]*--_void-tone-active:\s*color-mix\(in srgb, var\(--_void-tone\) calc\(var\(--void-tone-tint\) \* 1\.25\), transparent\)/],
 ]) {

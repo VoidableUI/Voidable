@@ -12,6 +12,7 @@ import form from './reference/form.html?raw';
 import settings from './reference/settings.html?raw';
 import live from './reference/live.html?raw';
 import empty from './reference/empty.html?raw';
+import chat from './reference/chat.html?raw';
 import formDialog from './reference/form-dialog.html?raw';
 import sheet from './reference/sheet.html?raw';
 import states from './reference/states.html?raw';
@@ -89,6 +90,12 @@ export const Settings: Story = {
 // Photograph: NASA, ISS040-E-080833 (public domain).
 export const LiveOverImagery: Story = {
   render: () => screen('live', live),
+};
+
+// A chat application: a tinted sidebar of conversations (the file brings its own void-shell nav="side"), a channel
+// bar with ghost actions beside bordered controls, messages with a ghost row action, and a composer.
+export const Chat: Story = {
+  render: () => html`${unsafeHTML(chat)}`,
 };
 
 // A page with nothing to show: a bordered empty state under a toolbar, and a quiet small one.
