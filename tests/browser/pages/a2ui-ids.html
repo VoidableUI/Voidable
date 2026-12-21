@@ -1,0 +1,75 @@
+<!doctype html>
+<!-- @voidable/a2ui: component IDs on drawn components and getSurfaceData(), with one card drawn in two surfaces. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>a2ui ids</title>
+<script src="/build/harness.js"></script>
+<script>document.documentElement.setAttribute('data-theme', 'dark');</script>
+<link rel="stylesheet" href="/build/theme.css">
+<link rel="stylesheet" href="/build/a2ui.css">
+<script defer src="/build/ui.js"></script>
+<script defer src="/build/a2ui.js"></script>
+</head>
+<body>
+<main style="padding: 1rem; max-width: 40rem">
+  <h1>A2UI component IDs</h1>
+  <void-a2ui-surface id="a" allow-password-fields></void-a2ui-surface>
+  <void-a2ui-surface id="b" allow-password-fields></void-a2ui-surface>
+  <void-a2ui-surface id="c"></void-a2ui-surface>
+</main>
+<script>
+  const path = (p) => ({ '@path': p });
+  const files = `${location.origin}/files`;
+  // Every component of the basic catalog, a List template, Tabs and a Modal.
+  window.__components = [
+    { id: 'root', component: 'Column', children: ['card', 'tabs', 'modal', 'list', 'row'] },
+    { id: 'card', component: 'Card', child: 'form' },
+    { id: 'form', component: 'Column', children: ['title', 'name', 'secret', 'notes', 'agree', 'size', 'qty', 'when', 'rule', 'send'] },
+    { id: 'title', component: 'Text', text: '## Order' },
+    { id: 'name', component: 'TextField', label: 'Name', value: path('/name') },
+    { id: 'secret', component: 'TextField', label: 'Code', variant: 'obscured', value: path('/secret') },
+    { id: 'notes', component: 'TextField', label: 'Notes', variant: 'longText', value: path('/notes') },
+    { id: 'agree', component: 'CheckBox', label: 'I agree', value: path('/agree') },
+    { id: 'size', component: 'ChoicePicker', label: 'Size', value: path('/size'), options: [{ label: 'Small', value: 's' }, { label: 'Large', value: 'l' }] },
+    { id: 'qty', component: 'Slider', label: 'Quantity', min: 1, max: 9, value: path('/qty') },
+    { id: 'when', component: 'DateTimeInput', label: 'Delivery', enableDate: true, value: path('/when') },
+    { id: 'rule', component: 'Divider' },
+    { id: 'send', component: 'Button', variant: 'primary', child: 'sendText', action: { event: { name: 'send', context: { name: path('/name') } } } },
+    { id: 'sendText', component: 'Text', text: 'Send' },
+    { id: 'tabs', component: 'Tabs', tabs: [{ title: 'One', child: 'tabOne' }, { title: 'Two', child: 'tabTwo' }] },
+    { id: 'tabOne', component: 'Text', text: 'First panel' },
+    { id: 'tabTwo', component: 'TextField', label: 'In a tab', value: path('/tabbed') },
+    { id: 'modal', component: 'Modal', trigger: 'open', content: 'inModal' },
+    { id: 'open', component: 'Button', child: 'openText', action: { event: { name: 'noop' } } },
+    { id: 'openText', component: 'Text', text: 'Open details' },
+    { id: 'inModal', component: 'TextField', label: 'In a modal', value: path('/modal') },
+    { id: 'list', component: 'List', children: { path: '/items', componentId: 'item' } },
+    { id: 'item', component: 'TextField', label: path('label'), value: path('qty') },
+    { id: 'row', component: 'Row', children: ['icon', 'image', 'video', 'audio'] },
+    { id: 'icon', component: 'Icon', name: 'star', '@accessibility': { label: 'Star' } },
+    { id: 'image', component: 'Image', url: `${files}/image.png?w=40&h=40`, description: 'A square' },
+    { id: 'video', component: 'Video', url: `${files}/clip.webm` },
+    { id: 'audio', component: 'AudioPlayer', url: `${files}/tone.wav`, description: 'A tone' },
+  ];
+  const dataModel = { name: 'Ada', secret: '', notes: '', agree: false, size: ['s'], qty: 2, when: '2026-12-24', tabbed: '', modal: '',
+    items: [{ label: 'Shirts', qty: '1' }, { label: 'Socks', qty: '2' }, { label: 'Hats', qty: '3' }] };
+  window.__dataModel = dataModel;
+  window.__errors = [];
+  window.__sent = [];
+  addEventListener('void-a2ui-message', (e) => window.__sent.push({ surface: e.target.id, detail: e.detail }));
+  addEventListener('void-a2ui-error', (e) => window.__errors.push(e.detail));
+  const create = (el, surfaceId, components, data, sendDataModel) => el.processPayload([{ version: '1.0', createSurface: {
+    surfaceId, catalogId: 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json', sendDataModel, components, dataModel: structuredClone(data) } }]);
+  addEventListener('DOMContentLoaded', () => {
+    // A new surface for each revision of one card: the same messages, drawn twice.
+    create(document.getElementById('a'), 'card', window.__components, dataModel, false);
+    create(document.getElementById('b'), 'card', window.__components, dataModel, false);
+    create(document.getElementById('c'), 'sent', [
+      { id: 'root', component: 'TextField', label: 'Sent field', value: path('/text') },
+    ], { text: 'hello' }, true);
+  });
+</script>
+</body>
+</html>

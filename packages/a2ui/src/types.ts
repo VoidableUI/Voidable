@@ -79,6 +79,13 @@ export interface A2uiRenderContext {
   readonly renderNode: (node: ComponentNode | undefined, depth?: number) => unknown;
   /** A document-unique id for an element of this component. */
   readonly elementId: (node: ComponentNode) => string;
+  /**
+   * An element directive that writes `data-a2ui-id` (the A2UI component ID) and `data-a2ui-path` (the data path the
+   * component is drawn at: `/` outside a template, `/items/2` for the third copy of a `List` template). Put it on the
+   * outermost element a renderer draws: `` html`<div ${ctx.componentAttrs(node)}>…</div>` ``. Both values are the same
+   * in a new surface drawn from the same card.
+   */
+  readonly componentAttrs: (node: ComponentNode) => unknown;
   readonly isModalOpen: (nodeId: string) => boolean;
   readonly setModalOpen: (nodeId: string, open: boolean) => void;
   readonly reportError: (detail: VoidA2uiErrorDetail) => void;

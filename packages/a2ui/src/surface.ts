@@ -26,7 +26,7 @@ import { basicCatalog as v09BasicCatalog, OpenUrlApi as OpenUrlApiV09 } from '@a
 import { basicCatalog as v10BasicCatalog, OpenUrlApi as OpenUrlApiV10 } from '@a2ui/web_core/v1_0';
 import { LitElement, nothing } from 'lit';
 import { a2uiMsg, type A2uiMessageKey } from './messages.js';
-import { defaultRenderers } from './renderers.js';
+import { componentAttrs, defaultRenderers } from './renderers.js';
 import { readProps, unwrapValue } from './values.js';
 import {
   DEFAULT_MAX_DEPTH,
@@ -353,6 +353,20 @@ export class VoidA2uiSurface extends LitElement {
     return this._activeProcessor?.getRendererDataModel();
   }
 
+  /**
+   * A copy of the bound surface's current data model (`/`), typed text included, whether or not the surface sets
+   * `sendDataModel`; `undefined` when no surface is bound. For the application's own use (carrying input over to a new
+   * surface, saving a draft): it may hold text from obscured fields, and it is never put on `void-a2ui-message`, which
+   * carries only what `getDataModel()` returns. Changing the copy does not change the surface.
+   */
+  getSurfaceData(): Record<string, unknown> | undefined {
+    const surface = this._boundSurface;
+    if (!surface) return undefined;
+    const data = surface.dataModel.get<unknown>('/');
+    if (data === undefined || data === null) return {};
+    return structuredClone(data) as Record<string, unknown>;
+  }
+
   /** Compute advertised renderer capabilities including registered catalogs. */
   getCapabilities(options?: CapabilitiesOptions): RendererCapabilities {
     const processor = this._ensureProcessor();
@@ -667,6 +681,7 @@ export class VoidA2uiSurface extends LitElement {
     const ctx: A2uiRenderContext = {
       surfaceId,
       elementId: (node) => `${this._uid}-${encodeURIComponent(node.id)}`,
+      componentAttrs,
       isModalOpen: (nodeId) => this._modalOpen.get(nodeId) ?? false,
       setModalOpen: (nodeId, open) => {
         if ((this._modalOpen.get(nodeId) ?? false) !== open) {
