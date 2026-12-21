@@ -52,6 +52,29 @@ function validationHint(props: NodeProps): string {
   return '';
 }
 
+class ComponentAttrsDirective extends Directive {
+  update(part: ElementPart, [id, path]: [string, string]) {
+    if (part.type !== PartType.ELEMENT) return nothing;
+    const el = part.element;
+    if (el.getAttribute('data-a2ui-id') !== id) el.setAttribute('data-a2ui-id', id);
+    if (el.getAttribute('data-a2ui-path') !== path) el.setAttribute('data-a2ui-path', path);
+    return nothing;
+  }
+  render(_id: string, _path: string) {
+    return nothing;
+  }
+}
+
+const componentAttrsDirective = directive(ComponentAttrsDirective);
+
+/**
+ * Writes `data-a2ui-id` (the component ID) and `data-a2ui-path` (the data path it is drawn at) on the element it is
+ * bound to: the outermost element of a component. Both stay the same in a new surface drawn from the same card.
+ */
+export function componentAttrs(node: ComponentNode): unknown {
+  return componentAttrsDirective(node.componentId, node.dataPath || '/');
+}
+
 class SyncValueDirective extends Directive {
   update(part: ElementPart, [value]: [string]) {
     const el = part.element as HTMLElement & { value?: unknown };
@@ -81,10 +104,10 @@ function renderField(
   const error = firstValidationError(props);
   const hint = validationHint(props);
   if (!access.label || !label) {
-    return html`<void-field label=${label} error=${error} helper=${hint}>${control(nothing, access)}</void-field>`;
+    return html`<void-field label=${label} error=${error} helper=${hint} ${componentAttrs(node)}>${control(nothing, access)}</void-field>`;
   }
   const id = ctx.elementId(node);
-  return html`<div class="void-a2ui-field">
+  return html`<div class="void-a2ui-field" ${componentAttrs(node)}>
     <label class="void-field-label" for=${id}>${label}</label>
     <void-field error=${error} helper=${hint}>${control(id, access)}</void-field>
   </div>`;
@@ -211,23 +234,23 @@ const renderText: A2uiComponentRenderer = (node, ctx) => {
   }
 
   if (blocks !== undefined) {
-    return html`<div class="void-a2ui-markdown ${variant === 'caption' ? 'void-a2ui-caption' : ''}" ${access}>${blocks}</div>`;
+    return html`<div class="void-a2ui-markdown ${variant === 'caption' ? 'void-a2ui-caption' : ''}" ${access} ${componentAttrs(node)}>${blocks}</div>`;
   }
   switch (variant) {
     case 'h1':
-      return html`<h1 class="void-a2ui-text" ${access}>${content}</h1>`;
+      return html`<h1 class="void-a2ui-text" ${access} ${componentAttrs(node)}>${content}</h1>`;
     case 'h2':
-      return html`<h2 class="void-a2ui-text" ${access}>${content}</h2>`;
+      return html`<h2 class="void-a2ui-text" ${access} ${componentAttrs(node)}>${content}</h2>`;
     case 'h3':
-      return html`<h3 class="void-a2ui-text" ${access}>${content}</h3>`;
+      return html`<h3 class="void-a2ui-text" ${access} ${componentAttrs(node)}>${content}</h3>`;
     case 'h4':
-      return html`<h4 class="void-a2ui-text" ${access}>${content}</h4>`;
+      return html`<h4 class="void-a2ui-text" ${access} ${componentAttrs(node)}>${content}</h4>`;
     case 'h5':
-      return html`<h5 class="void-a2ui-text" ${access}>${content}</h5>`;
+      return html`<h5 class="void-a2ui-text" ${access} ${componentAttrs(node)}>${content}</h5>`;
     case 'caption':
-      return html`<span class="void-a2ui-caption" ${access}>${content}</span>`;
+      return html`<span class="void-a2ui-caption" ${access} ${componentAttrs(node)}>${content}</span>`;
     default:
-      return html`<p class="void-a2ui-text" ${access}>${content}</p>`;
+      return html`<p class="void-a2ui-text" ${access} ${componentAttrs(node)}>${content}</p>`;
   }
 };
 
@@ -249,6 +272,7 @@ const renderImage: A2uiComponentRenderer = (node, ctx) => {
       alt=${alt}
       ${applyAvatarReferrer('no-referrer')}
       ${rest}
+      ${componentAttrs(node)}
     ></void-avatar>`;
   }
 
@@ -261,6 +285,7 @@ const renderImage: A2uiComponentRenderer = (node, ctx) => {
     data-a2ui-fit=${fit}
     data-a2ui-variant=${variant}
     ${rest}
+    ${componentAttrs(node)}
   />`;
 };
 
@@ -270,8 +295,8 @@ const renderIcon: A2uiComponentRenderer = (node, ctx) => {
   if (svg === nothing) return nothing;
   const access = readAccessibility(node);
   // Decoration unless the agent names it.
-  if (!access.label || access.hidden) return html`<span class="void-a2ui-icon" aria-hidden="true">${svg}</span>`;
-  return html`<span class="void-a2ui-icon" role="img" ${a11y(access)}>${svg}</span>`;
+  if (!access.label || access.hidden) return html`<span class="void-a2ui-icon" aria-hidden="true" ${componentAttrs(node)}>${svg}</span>`;
+  return html`<span class="void-a2ui-icon" role="img" ${a11y(access)} ${componentAttrs(node)}>${svg}</span>`;
 };
 
 const renderVideo: A2uiComponentRenderer = (node, ctx) => {
@@ -290,6 +315,7 @@ const renderVideo: A2uiComponentRenderer = (node, ctx) => {
     src=${safeUrl}
     poster=${safePoster ?? nothing}
     ${a11y(readAccessibility(node))}
+    ${componentAttrs(node)}
   ></video>`;
 };
 
@@ -300,7 +326,7 @@ const renderAudioPlayer: A2uiComponentRenderer = (node, ctx) => {
   const description = unwrapString(props.description);
   const access = readAccessibility(node);
 
-  return html`<figure class="void-a2ui-audio">
+  return html`<figure class="void-a2ui-audio" ${componentAttrs(node)}>
     ${description ? html`<figcaption>${description}</figcaption>` : nothing}
     <audio
       controls
@@ -320,7 +346,7 @@ const renderRowOrColumn =
     const justify = unwrapString(props.justify, 'start');
     const align = unwrapString(props.align, 'stretch');
 
-    return html`<div class=${cls} data-justify=${justify} data-align=${align} ${a11y(readAccessibility(node))}>
+    return html`<div class=${cls} data-justify=${justify} data-align=${align} ${a11y(readAccessibility(node))} ${componentAttrs(node)}>
       ${children.map((child) =>
         keyed(
           child.id,
@@ -344,6 +370,7 @@ const renderList: A2uiComponentRenderer = (node, ctx, depth) => {
     data-direction=${direction}
     data-align=${align}
     ${a11y(readAccessibility(node))}
+    ${componentAttrs(node)}
   >
     ${children.map((child) =>
       keyed(
@@ -359,7 +386,7 @@ const renderList: A2uiComponentRenderer = (node, ctx, depth) => {
 const renderCard: A2uiComponentRenderer = (node, ctx, depth) => {
   const props = readProps(node);
   const child = asSingleChild(props.child);
-  return html`<void-card ${a11y(readAccessibility(node))}>
+  return html`<void-card ${a11y(readAccessibility(node))} ${componentAttrs(node)}>
     <void-card-body>${ctx.renderNode(child, depth + 1)}</void-card-body>
   </void-card>`;
 };
@@ -367,7 +394,7 @@ const renderCard: A2uiComponentRenderer = (node, ctx, depth) => {
 const renderDivider: A2uiComponentRenderer = (node) => {
   const props = readProps(node);
   const orientation = unwrapString(props.axis, 'horizontal') === 'vertical' ? 'vertical' : 'horizontal';
-  return html`<void-divider orientation=${orientation} ${a11y(readAccessibility(node))}></void-divider>`;
+  return html`<void-divider orientation=${orientation} ${a11y(readAccessibility(node))} ${componentAttrs(node)}></void-divider>`;
 };
 
 const renderTabs: A2uiComponentRenderer = (node, ctx, depth) => {
@@ -391,7 +418,7 @@ const renderTabs: A2uiComponentRenderer = (node, ctx, depth) => {
 
   // The name and description belong to the list of tabs, the rest to the whole.
   const { label, description, live, hidden } = readAccessibility(node);
-  return html`<void-tabs value=${initialValue} ${a11y({ label: '', description: '', live, hidden })}>
+  return html`<void-tabs value=${initialValue} ${a11y({ label: '', description: '', live, hidden })} ${componentAttrs(node)}>
     <void-tabs-list ${a11y({ label, description, live: '', hidden: false })}>
       ${items.map((item) =>
         keyed(
@@ -428,7 +455,7 @@ const renderModal: A2uiComponentRenderer = (node, ctx, depth) => {
   };
 
   // The label names the dialog (its title), not the trigger, which has a name of its own.
-  return html`<div class="void-a2ui-modal" ${a11y({ ...access, label: '', description: '' })}>
+  return html`<div class="void-a2ui-modal" ${a11y({ ...access, label: '', description: '' })} ${componentAttrs(node)}>
     <span class="void-a2ui-modal-trigger" @void-click=${openModal} @click=${openModal}>
       ${ctx.renderNode(trigger, depth + 1)}
     </span>
@@ -462,6 +489,7 @@ const renderButton: A2uiComponentRenderer = (node, ctx, depth) => {
     ?disabled=${disabled}
     @void-click=${onVoidClick}
     ${a11y(readAccessibility(node))}
+    ${componentAttrs(node)}
   >
     ${ctx.renderNode(child, depth + 1)}
   </void-button>`;
@@ -480,7 +508,7 @@ const renderTextField: A2uiComponentRenderer = (node, ctx) => {
       surfaceId: ctx.surfaceId,
       componentId: node.componentId,
     });
-    return html`<p class="void-a2ui-notice" role="status">${ctx.msg('password.blocked')}</p>`;
+    return html`<p class="void-a2ui-notice" role="status" ${componentAttrs(node)}>${ctx.msg('password.blocked')}</p>`;
   }
 
   const onValueEvent = (e: CustomEvent<{ value?: string }>) => {
@@ -556,7 +584,7 @@ const renderCheckBox: A2uiComponentRenderer = (node) => {
 
   return keyed(
     `${node.componentId}:cb`,
-    html`<div class="void-a2ui-checkbox">
+    html`<div class="void-a2ui-checkbox" ${componentAttrs(node)}>
       <void-checkbox ?checked=${checked} @void-change=${onChange} ${a11y(readAccessibility(node))}>
         <span class="void-a2ui-label">${label}</span>
       </void-checkbox>
@@ -648,7 +676,7 @@ const renderChoicePicker: A2uiComponentRenderer = (node, ctx) => {
     };
     return keyed(
       `${node.componentId}:cp:chips:${multiple}`,
-      html`<div class="void-a2ui-choice-group">
+      html`<div class="void-a2ui-choice-group" ${componentAttrs(node)}>
         ${besideLabel}
         <void-toggle-group
           class="void-a2ui-chips"
@@ -668,7 +696,7 @@ const renderChoicePicker: A2uiComponentRenderer = (node, ctx) => {
   if (multiple) {
     return keyed(
       `${node.componentId}:cp:checkbox-group`,
-      html`<div class="void-a2ui-choice-group">
+      html`<div class="void-a2ui-choice-group" ${componentAttrs(node)}>
         ${besideLabel}
         <void-checkbox-group
           label=${groupLabel}
@@ -692,7 +720,7 @@ const renderChoicePicker: A2uiComponentRenderer = (node, ctx) => {
 
   return keyed(
     `${node.componentId}:cp:radio-group`,
-    html`<div class="void-a2ui-choice-group">
+    html`<div class="void-a2ui-choice-group" ${componentAttrs(node)}>
       ${besideLabel}
       <void-radio-group label=${groupLabel} ${syncValue(first)} ${a11y(access)} @void-change=${onChange}>
         ${options.map((opt) =>

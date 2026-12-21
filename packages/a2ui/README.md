@@ -71,6 +71,41 @@ surface.addEventListener('void-a2ui-message', (event) => {
 - **`void-a2ui-open-url`** (`CustomEvent<VoidA2uiOpenUrlDetail>`): Bubbling, composed, cancelable event emitted when the user activates the catalog's `openUrl` (`{ url, surfaceId }`; only http, https, mailto and tel get this far). Without a listener the address opens in a new tab. Call `preventDefault()` to show the address first, or to refuse it. With a `processor` of your own, pass `openUrl` to `createVoidA2uiProcessor` instead.
 - **`void-a2ui-error`** (`CustomEvent<VoidA2uiErrorDetail>`): Bubbling, composed event emitted on validation, security, or rendering rejections (`{ code, message, surfaceId?, componentId?, functionCallId?, details? }`; `functionCallId` is set when the error is the answer to a failed agent function call, and the `error` envelope then names the call, not the surface).
 
+### Methods
+
+- **`getDataModel()`**: what the agent may see: the data model of every surface on the processor that sets `sendDataModel` (`renderer_data_model.json`), or `undefined` when none does. This is what `void-a2ui-message` carries.
+- **`getSurfaceData()`**: a copy of the bound surface's current data (`/`), typed text included, whether or not the surface sets `sendDataModel`; `undefined` when no surface is bound. It is for the app's own use, for example to carry typed text over when a new surface replaces the card: it may hold text from obscured (password) fields, so never send it to the agent unless the surface asked for that. It is never put on `void-a2ui-message`. Changing the copy does not change the surface; write data back with `processPayload([{ version: '1.0', updateDataModel: { surfaceId, path: '/', value } }])`.
+- **`processPayload(messages)`**, **`getCapabilities(options?)`**.
+
+### Component IDs in the DOM
+
+The outermost element each built-in renderer draws for a component carries two attributes, and no wrapper element is added for them:
+
+- **`data-a2ui-id`**: the A2UI component ID (`id` in the payload).
+- **`data-a2ui-path`**: the data path the component is drawn at: `/` outside a template, `/items/2` for the third copy of a `List` template, where one component is drawn once per item.
+
+Together they name one drawn component, and both are the same in a new surface drawn from the same card, so an app that replaces the surface can find the field that had focus and focus it again (lists, tabs and modals included):
+
+```ts
+const el = document.activeElement?.closest('[data-a2ui-id]');
+const key = el && `[data-a2ui-id="${el.dataset.a2uiId}"][data-a2ui-path="${el.dataset.a2uiPath}"]`;
+const data = oldSurface.getSurfaceData();
+// ... draw the new revision in newSurface, then:
+newSurface.processPayload([{ version: '1.0', updateDataModel: { surfaceId, path: '/', value: data } }]);
+await newSurface.updateComplete;
+newSurface.querySelector(`${key} input, ${key} textarea, ${key}`)?.focus();
+```
+
+Element `id`s, where a renderer sets one, are unique per surface and change with every surface: do not rely on them. A component that a parent references twice at the same data path gets the same pair twice.
+
+**Custom renderers** (`renderers`) get the same attributes from `ctx.componentAttrs(node)`, an element directive: put it on the outermost element the renderer draws. The surface does not add them for you.
+
+```ts
+surface.renderers = {
+  Rating: (node, ctx) => html`<div class="rating" ${ctx.componentAttrs(node)}>…</div>`,
+};
+```
+
 ### What the components become
 
 - **Accessibility**: `@accessibility` (`label`, `description`, `live`, `hidden`) is applied to the element a screen reader reads, for controls the one inside the Void element. An explicit label wins over the visible one. A control that is `hidden` is also `inert`, so it cannot take focus unseen.
