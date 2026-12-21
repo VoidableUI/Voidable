@@ -186,7 +186,7 @@ Nothing breaks. `void-alert` gains a CSS-only `void-alert-actions` part for butt
 
 ### Ghost buttons at the end of a line, and section heads
 
-A labelled `ghost` button that ends a `void-row`, a `void-section-head`, a `void-page-head`, a `void-card-header`, `<void-actions justify="end">` or the last cell of a table row now has its label on the edge of the column: it moves out by its padding (16px at the default size). In the actions cell of a table the amount now follows the size of the button, and only a ghost button with a label moves. Remove any negative margin you wrote for this; `margin-inline-end: 0` on a button keeps its padding. See [Button](/components/button/#at-the-end-of-a-line).
+A labelled `ghost` button that ends a `void-row`, a `void-section-head`, a `void-page-head`, a `void-card-header`, `<void-actions justify="end">` or the last cell of a table row now has its label on the edge of the column: it moves out by its padding (16px at the default size). In the actions cell of a table the amount now follows the size of the button, and only a ghost button with a label moves. Remove any negative margin you wrote for this; `margin-inline-end: 0` on a button keeps its padding. See [Button](/components/button/#at-the-end-of-a-line). (Later undone: a ghost button now has a fill at rest and keeps its box on the edge; see the section on the sidebar tint and ghost buttons below.)
 
 A `void-section-head` is as tall with `void-actions` or a button as without: content under a head that held a button moves up by the difference (about 12px with a default button). Nothing to change.
 
@@ -331,6 +331,14 @@ The lightbox of `<void-image>` looks different: it is a dark, translucent layer 
 `<void-compose-input allow-empty>` lets a message be files alone: while it is set, an empty composer sends, and `void-submit` carries `detail.value === ''`. Set it while the application holds files ready to send. React: `allowEmpty`, HEEx: `allow_empty`.
 
 `<void-file-upload>` takes `max-files` too: with `multiple`, the files beyond it are refused with reason `count`. A locale of your own that overrides `fileUpload.rejectCount` now gets `limit` as well as `name`.
+
+## Sidebar tint and ghost buttons
+
+Two changes to the default look; no markup changes.
+
+**A sidebar is tinted.** `<void-sidebar>` has a slight tint off the page (`--void-color-bg-aside`: 5% of the foreground in light, 9% in dark, less on a dark tinted page), and everything in it is derived from that fill: hover and selected fills, fields and containers are steps from the tint, and status and accent colours are adjusted to keep 4.5:1 on it. If you set `--void-sidebar-surface`, what is inside now follows your colour too. For the old look, `void-sidebar { --void-sidebar-surface: var(--void-color-page); }`. If you drew your own tint on a wrapper around or inside the sidebar, remove it.
+
+**Breaking:** a `ghost` button has a faint fill at rest (6% of its tone, 10% on hover, 14% pressed; half of the tone's tint for a coloured one), so it reads as a button beside bordered controls. It is now a box like the other variants: a labelled ghost button that ends a row, a section head, a page head, a card header, `<void-actions justify="end">` or a table row no longer moves out by its padding to put its label on the edge. Its box sits on the edge instead. Remove any margin you wrote to line something up with the old position. In forced colours a ghost button has the border every button has. For text that acts without a box, use a link.
 
 ## Table sorting, filtering and selection (0.12)
 

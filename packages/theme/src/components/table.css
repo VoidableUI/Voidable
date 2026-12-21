@@ -123,9 +123,8 @@ void-table :is(th, td)[data-numeric] {
   text-align: end;
 }
 
-/* A column of row actions: ghost buttons, end-aligned. The label of the
-   last one (not its padding) is on the table's edge: button.css has the one
-   rule for a ghost button that ends a line. */
+/* A column of row actions: ghost buttons, end-aligned, the box of the
+   last one on the table's edge. */
 void-table :is(th, td)[data-stack="actions"] {
   text-align: end;
   white-space: nowrap;

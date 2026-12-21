@@ -104,12 +104,13 @@ for (const file of files) {
 }
 for (const s of listedSkins) if (!files.some((f) => path.basename(f, '.css') === s.id)) fail(`build/knobs.js lists the skin "${s.id}" but src/skins/${s.id}.css does not exist`);
 
-// The built skins declare their tokens on every scope and name no component.
+// The built skins declare their tokens on every scope and name no component. The scopes that are tags
+// (the two surfaces, and the sidebar, whose tinted fill is its own --void-color-bg) are the scope list, not a styled component.
 for (const file of files) {
   const built = path.join(L.DIST, file);
   if (!fs.existsSync(built)) continue;
   for (const { selector, text } of L.selectorsOf(L.read(built), built)) {
-    if (L.tagsOfSelector(selector).size && !/:where\([^)]*void-(media|glass)/.test(text)) fail(`dist/${file}: \`${text}\` names a component`);
+    if (L.tagsOfSelector(selector).size && !/:where\([^)]*void-(media|glass|sidebar)/.test(text)) fail(`dist/${file}: \`${text}\` names a component`);
     if (L.classesOfSelector(selector).size) fail(`dist/${file}: \`${text}\` names a component's internals`);
   }
 }

@@ -555,3 +555,80 @@ test.describe('resizing', () => {
     });
   });
 });
+
+// The sidebar is tinted off the page, and what is in it derives its fills from the tint: a hover or selected
+// fill is a step from the sidebar's fill, not from the page's, so it shows on the tint in both schemes.
+test.describe('fill', () => {
+  const rail = (attrs = '') => `
+    <div style="display: flex; height: 300px">
+      <void-sidebar ${attrs} aria-label="Navigation">
+        <void-nav-links orientation="vertical">
+          <a id="current" href="#a" aria-current="page">Overview</a>
+          <a id="other" href="#b">Reports</a>
+        </void-nav-links>
+        <void-list role="list" aria-label="Channels">
+          <void-list-item id="item" interactive>General</void-list-item>
+        </void-list>
+      </void-sidebar>
+      <void-nav-links orientation="vertical"><a id="page-current" href="#c" aria-current="page">On the page</a></void-nav-links>
+    </div>`;
+
+  /** The background of an element as sRGB channels 0–255, composited over nothing (the fills here are opaque). */
+  const fill = (page: Page, selector: string) =>
+    page.locator(selector).evaluate((el) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 1;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+      ctx.fillStyle = getComputedStyle(el).backgroundColor;
+      ctx.fillRect(0, 0, 1, 1);
+      return [...ctx.getImageData(0, 0, 1, 1).data];
+    });
+  const distance = (a: number[], b: number[]) => Math.max(...a.slice(0, 3).map((v, i) => Math.abs(v - b[i])));
+
+  for (const scheme of ['dark', 'light'] as const) {
+    test(`is a step off the page, and the selected and hover fills are steps off it (${scheme})`, async ({ page }) => {
+      await page.evaluate((s) => document.documentElement.setAttribute('data-theme', s), scheme);
+      await mount(page, rail());
+      const pageFill = await page.evaluate(() => {
+        const probe = document.createElement('div');
+        probe.style.background = 'var(--void-color-bg)';
+        document.body.append(probe);
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 1;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+        ctx.fillStyle = getComputedStyle(probe).backgroundColor;
+        ctx.fillRect(0, 0, 1, 1);
+        probe.remove();
+        return [...ctx.getImageData(0, 0, 1, 1).data];
+      });
+      const sidebar = await fill(page, 'void-sidebar');
+      expect(sidebar[3]).toBe(255);
+      expect(distance(sidebar, pageFill), 'sidebar against the page').toBeGreaterThanOrEqual(10);
+
+      // Selected: further from the sidebar's fill than the tint is from nothing, and not the page's selected fill.
+      const current = await fill(page, '#current');
+      expect(distance(current, sidebar), 'selected link against the sidebar').toBeGreaterThanOrEqual(12);
+      expect(distance(current, await fill(page, '#page-current')), 'selected link in the sidebar against one on the page').toBeGreaterThanOrEqual(5);
+
+      await page.locator('#item').hover();
+      await expect.poll(async () => distance(await fill(page, '#item'), sidebar), { message: 'hovered item against the sidebar' }).toBeGreaterThanOrEqual(12);
+    });
+  }
+
+  test('--void-sidebar-surface replaces the tint, and what is inside follows it', async ({ page }) => {
+    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
+    await mount(page, rail('style="--void-sidebar-surface: rgb(200, 220, 240)"'));
+    expect((await fill(page, 'void-sidebar')).slice(0, 3)).toEqual([200, 220, 240]);
+    const current = await fill(page, '#current');
+    // A step of the foreground mixed into the author's blue: still blue-tinted, and darker than it.
+    expect(current[2]).toBeGreaterThan(current[0]);
+    expect(current[0]).toBeLessThan(200);
+  });
+
+  test('a sidebar the colour of the page: --void-sidebar-surface: var(--void-color-page)', async ({ page }) => {
+    await mount(page, rail('style="--void-sidebar-surface: var(--void-color-page)"'));
+    const sidebar = await fill(page, 'void-sidebar');
+    await mount(page, `<div id="probe" style="background: var(--void-color-bg); height: 10px"></div>`);
+    expect(distance(sidebar, await fill(page, '#probe'))).toBe(0);
+  });
+});
