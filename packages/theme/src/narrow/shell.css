@@ -146,6 +146,11 @@
     overflow: visible;
   }
 
+  /* The first link's text starts at the gutter here, so the brand above it does too. */
+  :where(:root[data-void-narrow="sm"]) void-shell[nav="side"] > void-sidebar > void-brand {
+    padding-inline: 0;
+  }
+
   /* A bar has no inner edge to drag: a resizable sidebar keeps its width for when the screen is wide again. */
   :where(:root[data-void-narrow="sm"]) void-shell[nav="side"] > void-sidebar > void-sidebar-separator {
     display: none;
@@ -277,6 +282,11 @@
     overflow: visible;
   }
 
+  /* The first link's text starts at the gutter here, so the brand above it does too. */
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-shell[nav="side"] > void-sidebar > void-brand {
+    padding-inline: 0;
+  }
+
   /* A bar has no inner edge to drag: a resizable sidebar keeps its width for when the screen is wide again. */
   :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-shell[nav="side"] > void-sidebar > void-sidebar-separator {
     display: none;
@@ -406,6 +416,11 @@
     border-inline: 0;
     border-bottom: var(--void-sidebar-rule, var(--void-rule));
     overflow: visible;
+  }
+
+  /* The first link's text starts at the gutter here, so the brand above it does too. */
+  :where(:root[data-void-narrow="lg"]) void-shell[nav="side"] > void-sidebar > void-brand {
+    padding-inline: 0;
   }
 
   /* A bar has no inner edge to drag: a resizable sidebar keeps its width for when the screen is wide again. */

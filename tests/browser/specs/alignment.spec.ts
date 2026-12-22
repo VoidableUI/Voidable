@@ -94,6 +94,23 @@ test.describe('a ghost button that ends a line', () => {
     await expect.poll(alpha).toBeGreaterThan(rest);
   });
 
+  test('its resting fill is stronger in dark than in light, where a faint step shows', async ({ page }) => {
+    const rest: Record<string, number> = {};
+    for (const scheme of SCHEMES) {
+      await open(page, 'none', scheme);
+      rest[scheme] = await page.locator('void-button[variant="ghost"][data-flush]').first().evaluate((b) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 1;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+        ctx.fillStyle = getComputedStyle(b).backgroundColor;
+        ctx.fillRect(0, 0, 1, 1);
+        return ctx.getImageData(0, 0, 1, 1).data[3] / 255;
+      });
+    }
+    expect(rest.light).toBeCloseTo(0.06, 2);
+    expect(rest.dark).toBeCloseTo(0.08, 2);
+  });
+
   test('the row is no wider for it: nothing scrolls sideways', async ({ page }) => {
     await open(page);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

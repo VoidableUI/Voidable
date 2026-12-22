@@ -63,9 +63,10 @@ void-shell[nav="side"] > main {
 }
 
 /* The brand and anything else in the sidebar line up with the text of
-   the links, which sit inside their own padding. The separator of a
+   the links, which sit inside their own padding. A field draws a box, so
+   it spans the rail as a link's fill and a button do. The separator of a
    resizable sidebar is a strip along its edge, not content. */
-void-shell[nav="side"] > void-sidebar > :not(void-nav-links, void-dropdown-menu, void-sidebar-separator) {
+void-shell[nav="side"] > void-sidebar > :not(void-nav-links, void-dropdown-menu, void-sidebar-separator, void-input, void-select, void-combobox) {
   padding-inline: var(--void-control-padding);
 }
 
