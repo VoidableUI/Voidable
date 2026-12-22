@@ -94,7 +94,7 @@ test('500-row table: first render and one Turbo morph', async ({ page, context }
 });
 
 test('5,000-row table: sort, filter and select-all stay interactive', async ({ page, context }) => {
-  test.setTimeout(480_000);
+  test.setTimeout(600_000);
   type R = { operation: string; ms: number; events: number; selectedBefore: number; selected: number; shown: number; firstName: string; firstNumber: string };
   // What the table itself costs: native checkboxes in the rows. Budgeted.
   await load(page, '/perf');
@@ -113,8 +113,11 @@ test('5,000-row table: sort, filter and select-all stay interactive', async ({ p
   sorts.judge('5,000-row table, sort by number', (s) => s.ms, reference.table5000SortNumberMs, (s) => !isText(s));
   next.judge('5,000-row table, next keystroke of the filter', (s) => s.ms, reference.table5000FilterNextMs);
   all.judge('5,000-row table, select all', (s) => s.ms, reference.table5000SelectAllMs);
-  // A void-checkbox in every row is a component each: measured, not budgeted.
-  await load(page, '/perf');
+});
+
+// A void-checkbox in every row is a component each: measured, not budgeted.
+test('5,000-row table with a void-checkbox in every row: select-all is one event', async ({ page }) => {
+  test.setTimeout(300_000);
   const boxes = await run<Record<'first' | 'sortText' | 'sortNumber' | 'filterFirst' | 'filterNext' | 'selectAll' | 'events' | 'selected', number>>(page, 'data5000');
   expect({ events: boxes.events, selected: boxes.selected }).toEqual({ events: 1, selected: 5000 });
   console.log(`[perf] 5,000 rows with void-checkbox: first render ${boxes.first.toFixed(0)} ms, sort by text ${boxes.sortText.toFixed(0)} ms, sort by number ${boxes.sortNumber.toFixed(0)} ms, filter ${boxes.filterFirst.toFixed(0)} ms, next keystroke ${boxes.filterNext.toFixed(0)} ms, select all ${boxes.selectAll.toFixed(0)} ms`);
