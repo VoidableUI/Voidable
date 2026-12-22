@@ -66,7 +66,7 @@ export interface VoidA2uiErrorDetail {
   message: string;
   /** Surface ID associated with the error, when known. */
   surfaceId?: string;
-  /** Component ID associated with the error, when known. */
+  /** The component the error is about; for a failing expression, the one that holds it. Left out when not certain. */
   componentId?: string;
   /** The agent function call that failed, when the error is the answer to one (the envelope then names it, not the surface). */
   functionCallId?: string;

@@ -14,6 +14,7 @@ import {
   type Catalog,
   type ComponentApi,
   type ComponentNode,
+  type DataContext,
   type FunctionImplementation,
   type MessageProcessorOptions,
   type OutboundMessageListener,
@@ -26,6 +27,7 @@ import { basicCatalog as v09BasicCatalog, OpenUrlApi as OpenUrlApiV09 } from '@a
 import { basicCatalog as v10BasicCatalog, OpenUrlApi as OpenUrlApiV10 } from '@a2ui/web_core/v1_0';
 import { LitElement, nothing } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
+import { componentOf, takeCallContext, trackCalls } from './faults.js';
 import { a2uiMsg, type A2uiMessageKey } from './messages.js';
 import { componentAttrs, defaultRenderers } from './renderers.js';
 import { readProps, unwrapValue } from './values.js';
@@ -71,6 +73,12 @@ const PROGRESSIVE_STRICT_VALIDATION = {
 /** Codes whose envelope needs the path of the field, which only the processor knows: it sends them. */
 const VALIDATION_CODES = new Set(['VALIDATION_FAILED', 'UNALLOWED_PARENT', 'UNALLOWED_CHILD']);
 
+/**
+ * How many components with one and the same fault are named to the agent in one go. A card that repeats a mistake in
+ * every field would send as many envelopes; `void-a2ui-error` still fires for each.
+ */
+const MAX_ENVELOPES_PER_FAULT = 10;
+
 const OPENABLE = new Set(['https:', 'http:', 'mailto:', 'tel:']);
 
 function openInNewTab(url: string): void {
@@ -105,10 +113,10 @@ export function createVoidA2uiProcessor(
   options: CreateProcessorOptions = {},
 ): MessageProcessor<ComponentApi> {
   const { strict = false, catalogs, version = 'v1.0', openUrl = openInNewTab, ...rest } = options;
-  const effectiveCatalogs = (catalogs ?? [
+  const effectiveCatalogs = ((catalogs ?? [
     withOpenUrl(v10BasicCatalog, OpenUrlApiV10, openUrl),
     withOpenUrl(v09BasicCatalog, OpenUrlApiV09, openUrl),
-  ]) as unknown as Catalog<ComponentApi>[];
+  ]) as unknown as Catalog<ComponentApi>[]).map(trackCalls);
 
   return new MessageProcessor<ComponentApi>(effectiveCatalogs, undefined, {
     version,
@@ -234,6 +242,12 @@ export class VoidA2uiSurface extends LitElement {
    * own envelope after, so whether an error is the surface's alone is known only once it has had its turn.
    */
   private readonly _held = new Map<string, OutboundMessage>();
+  /** Envelopes sent in this task, by fault. */
+  private readonly _sentPerFault = new Map<string, number>();
+  /** The component of each data context in the tree, for errors that come with their context only. */
+  private readonly _contexts = new WeakMap<object, string>();
+  /** Errors of components still being built, which are not in the tree yet. */
+  private _unplaced: { detail: VoidA2uiErrorDetail; context: DataContext }[] = [];
   private readonly _uid = `void-a2ui-${Math.random().toString(36).slice(2, 10)}`;
 
   constructor() {
@@ -487,13 +501,7 @@ export class VoidA2uiSurface extends LitElement {
         this._awaitingData = true;
         return;
       }
-      this._emitError({
-        code: err.code,
-        message: err.message,
-        surfaceId: err.surfaceId ?? surface.id,
-        ...(err.functionCallId ? { functionCallId: err.functionCallId } : {}),
-        details: err.details,
-      });
+      this._reportSurfaceError(surface, err);
     });
 
     this._resolve(surface);
@@ -510,7 +518,44 @@ export class VoidA2uiSurface extends LitElement {
     if (notifyUpdate) this.requestUpdate();
   }
 
+  /** `@a2ui/web_core` does not say which component an expression belongs to: find it, or leave it out. */
+  private _reportSurfaceError(surface: SurfaceModel<ComponentApi, FunctionImplementation>, err: A2uiErrorPayload): void {
+    const detail: VoidA2uiErrorDetail = {
+      code: err.code,
+      message: err.message,
+      surfaceId: err.surfaceId ?? surface.id,
+      ...(err.functionCallId ? { functionCallId: err.functionCallId } : {}),
+      details: err.details,
+    };
+    const context = takeCallContext(surface, err);
+    const componentId = context && componentOf(this._contexts, context);
+    if (!context || componentId !== undefined) {
+      this._emitError(componentId === undefined ? detail : { ...detail, componentId });
+      return;
+    }
+    if (this._unplaced.push({ detail, context }) === 1 && !this._binding) queueMicrotask(() => this._placeErrors());
+  }
+
+  /** Report the errors of components that were being built, now that they are in the tree. */
+  private _placeErrors(): void {
+    if (this._unplaced.length === 0) return;
+    const unplaced = this._unplaced;
+    this._unplaced = [];
+    const root = this._resolver && peekValue(this._resolver.rootNode);
+    if (root) {
+      collectReachableNodes(root, (node) => {
+        if (node.context) this._contexts.set(node.context.dataContext, node.componentId);
+      }, new Set<string>());
+    }
+    for (const { detail, context } of unplaced) {
+      const componentId = componentOf(this._contexts, context);
+      this._emitError(componentId === undefined ? detail : { ...detail, componentId });
+    }
+  }
+
   private _resolve(surface: SurfaceModel<ComponentApi, FunctionImplementation>): void {
+    // While the components they are about are still in the tree.
+    this._placeErrors();
     this._disposeEffect?.();
     this._resolver?.dispose();
     this._binding = true;
@@ -533,9 +578,11 @@ export class VoidA2uiSurface extends LitElement {
       }
     });
     this._binding = false;
+    this._placeErrors();
   }
 
   private _teardownSurface(): void {
+    this._placeErrors();
     if (this._disposeEffect) {
       this._disposeEffect();
       this._disposeEffect = null;
@@ -644,7 +691,12 @@ export class VoidA2uiSurface extends LitElement {
     const key = JSON.stringify([detail.code, detail.message, detail.surfaceId, detail.componentId, detail.functionCallId]);
     if (sent) this._held.delete(key);
     if (this._reported.has(key)) return;
-    if (this._reported.size === 0) setTimeout(() => this._reported.clear());
+    if (this._reported.size === 0) {
+      setTimeout(() => {
+        this._reported.clear();
+        this._sentPerFault.clear();
+      });
+    }
     this._reported.add(key);
     this.dispatchEvent(
       new CustomEvent<VoidA2uiErrorDetail>('void-a2ui-error', {
@@ -655,6 +707,12 @@ export class VoidA2uiSurface extends LitElement {
     );
     // With an app's own processor, the app owns the outbound messages.
     if (sent || this.processor || !(detail.surfaceId || detail.functionCallId) || VALIDATION_CODES.has(detail.code)) return;
+    if (detail.componentId) {
+      const fault = JSON.stringify([detail.code, detail.message, detail.surfaceId]);
+      const count = this._sentPerFault.get(fault) ?? 0;
+      if (count >= MAX_ENVELOPES_PER_FAULT) return;
+      this._sentPerFault.set(fault, count + 1);
+    }
     const message = {
       version: '1.0',
       // The specification asks for a sentence or two, so without the list of schema issues after it.
@@ -663,6 +721,8 @@ export class VoidA2uiSurface extends LitElement {
         message: detail.message.split(/:?\s*\[?\n/)[0],
         // The protocol names the surface or the function call, not both.
         ...(detail.functionCallId ? { functionCallId: detail.functionCallId } : { surfaceId: detail.surfaceId }),
+        // The specification allows further members on an error of this kind.
+        ...(detail.componentId ? { componentId: detail.componentId } : {}),
       },
     } as unknown as OutboundMessage;
     if (this._applying) this._held.set(key, message);
