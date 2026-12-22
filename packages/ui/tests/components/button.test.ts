@@ -174,8 +174,10 @@ describe('VoidButton', () => {
       ['text', 'Reply', false],
       ['nothing', '', false],
       ['a link', '<a href="#x">Reply</a>', false],
-    ])('%s', (_name, html, expected) => {
-      expect(mount(html).hasAttribute('icon-only')).toBe(expected);
+    ])('%s', async (_name, html, expected) => {
+      const el = mount(html);
+      await settle(); // a parser may connect the host before its children
+      expect(el.hasAttribute('icon-only')).toBe(expected);
     });
 
     it('follows text added, changed in place and removed', async () => {
@@ -197,6 +199,7 @@ describe('VoidButton', () => {
 
     it('survives a morph whose server markup does not carry it', async () => {
       const el = mount(ICON);
+      await settle();
       el.removeAttribute('icon-only');
       await settle();
       expect(el.hasAttribute('icon-only')).toBe(true);
