@@ -172,12 +172,17 @@
      The page is pure black or white unless the page-tint knob softens
      it. Each step up is the foreground mixed into the page, and
      opaque, so sticky headers and floating panels cover what is
-     beneath them. */
-  --void-color-page:         oklch(
+     beneath them.
+
+     The page-tint knob gives one soft colour. In light it is the page. In
+     dark it is the sidebar, and the page is that colour mixed with black,
+     so the sidebar is lighter than the page however strong the tint is. */
+  --void-page-soft:          oklch(
     calc((1 - var(--void-scheme-dark)) * (1 - 0.03 * var(--void-page-level)) + var(--void-scheme-dark) * 0.2 * var(--void-page-level))
     calc(var(--void-neutral-c) * var(--void-page-level) * (0.6 + 0.4 * var(--void-scheme-dark)))
     var(--void-neutral-hue)
   );
+  --void-color-page:         color-mix(in srgb, oklch(0 0 0) calc(45% * var(--void-scheme-dark)), var(--void-page-soft));
   /* What things sit on. The page colour, except on a media surface or
      a glass panel, where it is a translucent shade of it and every
      surface below therefore lets the image through. */
@@ -188,12 +193,14 @@
   /* A subtle step that is always visible: stripes, code, wells. */
   --void-color-bg-secondary: color-mix(in srgb, oklch(var(--void-fg)) 4%, var(--void-color-bg));
   /* A region beside the page: the sidebar. A clear step off the page in
-     both schemes; black needs about twice the step white does to show.
+     both schemes. In dark the step is the foreground on a black page (9%,
+     about twice what white needs to show) and gives way to the soft
+     colour itself as the page tint rises.
      The sidebar is a scope of this block and takes this as its
      --void-color-bg (components/sidebar.css), so everything in it
      (hover and selected fills, fields, containers) is derived from the
      tinted fill and shows on it as it does on the page. */
-  --void-color-bg-aside:     color-mix(in srgb, oklch(var(--void-fg)) calc(5% + var(--void-scheme-dark) * (4% - 7% * var(--void-page-level))), var(--void-color-page));
+  --void-color-bg-aside:     color-mix(in srgb, oklch(var(--void-fg)) calc(5% + var(--void-scheme-dark) * (4% - 9% * var(--void-page-level))), var(--void-page-soft));
   /* Things that float over the page: menus, popovers, dialogs. Lifted
      in dark; on white the shadow and ring do the lifting. */
   --void-color-bg-elevated:  color-mix(in srgb, oklch(var(--void-fg)) calc(7% * var(--void-scheme-dark)), var(--void-color-page));
