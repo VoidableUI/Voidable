@@ -18,6 +18,9 @@ import { isInDisabledFieldset, watchDisabledAncestors } from '../form-control.js
  * keeps focus: it stays in the tab order, announces itself as disabled, and does nothing on click, Enter, Space,
  * form submission or link navigation. Its `aria-describedby` is announced when it has focus (a link button passes
  * it on to the inner control), so the page can say why the action is unavailable. Removing it restores everything.
+ *
+ * The `icon-only` host attribute is state the button writes, not an option: it is there while the only content is one
+ * icon (`<svg>` or `<i>`) and no text. The theme draws such a button square when it has an `aria-label`.
  */
 export class VoidButton extends VoidElement {
   /** Key bindings for this element's actions, as JSON (`{"activate":["Enter"]}`); `[]` switches an action off. See the keyboard guide. */
@@ -98,13 +101,16 @@ export class VoidButton extends VoidElement {
     this.addEventListener('click', this._handleClick);
     this.addEventListener('click', this._blockDisabledControl, true);
     this._syncDisabledState(this.formDisabled);
+    this._syncIconOnly();
     this._unwatch = watchDisabledAncestors(this, () => this._syncDisabledState(this.formDisabled));
     // A link or button arriving, leaving or changing after first render (a framework render, a morph).
     // The host's own `aria-disabled` and `aria-describedby` are the author's to change, and are followed.
     this._observer ??= new MutationObserver((records) => {
-      if (records.some((r) => r.type === 'childList' || r.target !== this || r.attributeName === 'aria-disabled' || r.attributeName === 'aria-describedby')) this._requestSync();
+      // Its own text too: a framework fills or empties the text node beside an icon in place.
+      if (records.some((r) => r.type === 'childList' || (r.type === 'characterData' && r.target.parentNode === this))) this._syncIconOnly();
+      if (records.some((r) => r.type === 'childList' || (r.type === 'attributes' && r.target !== this) || r.attributeName === 'aria-disabled' || r.attributeName === 'aria-describedby')) this._requestSync();
     });
-    this._observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['href', 'aria-disabled', 'aria-describedby', 'tabindex', 'disabled'] });
+    this._observer.observe(this, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['href', 'aria-disabled', 'aria-describedby', 'tabindex', 'disabled'] });
   }
 
   disconnectedCallback(): void {
@@ -134,6 +140,12 @@ export class VoidButton extends VoidElement {
       this._syncQueued = false;
       if (this.isConnected) this._syncDisabledState(this.formDisabled);
     });
+  }
+
+  /** `icon-only` while the content is one icon and no text: CSS cannot see a text node beside the icon. */
+  private _syncIconOnly(): void {
+    const icon = this.childElementCount === 1 && ['svg', 'i'].includes(this.firstElementChild!.localName);
+    this.setHostAttribute('icon-only', icon && ![...this.childNodes].some((n) => n instanceof Text && n.data.trim()));
   }
 
   /** Writes the host's button semantics, or, for a link button, none and the disabled state of its control. */

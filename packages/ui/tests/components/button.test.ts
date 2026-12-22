@@ -156,6 +156,53 @@ describe('VoidButton', () => {
     });
   });
 
+  describe('icon-only (written while the only content is one icon)', () => {
+    const ICON = '<svg viewBox="0 0 16 16"></svg>';
+    const mount = (html: string): VoidButton => {
+      document.body.innerHTML = `<void-button aria-label="Reply">${html}</void-button>`;
+      return document.body.firstElementChild as VoidButton;
+    };
+    const settle = () => new Promise((r) => setTimeout(r, 0));
+
+    it.each([
+      ['an svg', ICON, true],
+      ['an <i>', '<i></i>', true],
+      ['an svg with whitespace and a comment around it', `\n  ${ICON}<!-- x -->\n`, true],
+      ['an svg and bare text', `${ICON}Reply`, false],
+      ['bare text and an svg', `Reply ${ICON}`, false],
+      ['an svg and an element', `${ICON}<span>Reply</span>`, false],
+      ['text', 'Reply', false],
+      ['nothing', '', false],
+      ['a link', '<a href="#x">Reply</a>', false],
+    ])('%s', (_name, html, expected) => {
+      expect(mount(html).hasAttribute('icon-only')).toBe(expected);
+    });
+
+    it('follows text added, changed in place and removed', async () => {
+      const el = mount(ICON);
+      const text = document.createTextNode('Reply');
+      el.append(text);
+      await settle();
+      expect(el.hasAttribute('icon-only')).toBe(false);
+      text.data = '';
+      await settle();
+      expect(el.hasAttribute('icon-only')).toBe(true);
+      text.data = 'Reply';
+      await settle();
+      expect(el.hasAttribute('icon-only')).toBe(false);
+      text.remove();
+      await settle();
+      expect(el.hasAttribute('icon-only')).toBe(true);
+    });
+
+    it('survives a morph whose server markup does not carry it', async () => {
+      const el = mount(ICON);
+      el.removeAttribute('icon-only');
+      await settle();
+      expect(el.hasAttribute('icon-only')).toBe(true);
+    });
+  });
+
   describe('void-click event', () => {
     let el: VoidButton;
 

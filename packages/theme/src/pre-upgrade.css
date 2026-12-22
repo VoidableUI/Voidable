@@ -251,3 +251,11 @@ void-calendar:not(:defined) {
   box-sizing: border-box;
   min-height: 16.5rem; /* token-ok: one month grid of the default size */
 }
+
+/* ── Buttons ───────────────────────────────────────────────────────────────
+   The button writes `icon-only` when it upgrades. Until then a labelled button whose one element is an icon is drawn
+   square, as button.css draws it afterwards; CSS cannot tell whether there is bare text beside the icon. */
+void-button[aria-label]:not(:defined):has(> :is(svg, i):only-child) {
+  padding: 0;
+  min-width: var(--_void-button-height);
+}
