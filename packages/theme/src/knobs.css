@@ -45,7 +45,7 @@
 
   /* Page tint: how much of the neutral tint the page itself takes,
      from 0 to 1. 0 (default) is a pure black or pure white page. 1 is
-     a soft page: off-white paper in light, a lifted near-black in
+     a soft page: off-white paper in light, a tinted near-black in
      dark, both in the neutral hue. Status colours shift with it so
      their contrast holds. */
   --void-page-tint: 0;
