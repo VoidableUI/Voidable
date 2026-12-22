@@ -100,11 +100,14 @@ void-button[variant="filled"]:active {
 /* Ghost variant — the quiet button: a faint fill and no border, for row
    actions, toolbars and the quiet button beside a primary one. The fill
    is what says it is a button; it deepens on hover and when pressed.
+   Black needs a stronger step than white for the fill to show at all, so
+   in dark it rests at 8% and goes to 11% on hover. Not more: from 12% the
+   label falls below 4.5:1 on the scrim over a white image.
    It is a box like the other variants, so where it ends a line its box,
    not its label, sits on the edge of the column. */
 void-button[variant="ghost"] {
-  --_void-tone-subtle: color-mix(in srgb, var(--_void-tone) 6%, transparent);
-  --_void-tone-hover: color-mix(in srgb, var(--_void-tone) 10%, transparent);
+  --_void-tone-subtle: color-mix(in srgb, var(--_void-tone) calc(6% + 2% * var(--void-scheme-dark)), transparent);
+  --_void-tone-hover: color-mix(in srgb, var(--_void-tone) calc(10% + 1% * var(--void-scheme-dark)), transparent);
   --_void-tone-active: color-mix(in srgb, var(--_void-tone) 14%, transparent);
   background: var(--_void-tone-subtle);
   border-color: transparent;
@@ -141,10 +144,11 @@ void-button[color]:not([color="default"]) {
 
 /* A coloured ghost button carries its colour in the label. Its hover
    fill is the same tint the tone uses everywhere else, so the label
-   keeps 4.5:1 on it, and its resting fill is half of that. */
+   keeps 4.5:1 on it, and its resting fill is half of that (70% of it in
+   dark, where half would not show). */
 void-button[variant="ghost"][color]:not([color="default"]) {
   --_void-tone-text: var(--_void-tone);
-  --_void-tone-subtle: color-mix(in srgb, var(--_void-tone) calc(var(--void-tone-tint) * 0.5), transparent);
+  --_void-tone-subtle: color-mix(in srgb, var(--_void-tone) calc(var(--void-tone-tint) * (0.5 + 0.2 * var(--void-scheme-dark))), transparent);
   --_void-tone-hover: color-mix(in srgb, var(--_void-tone) var(--void-tone-tint), transparent);
   --_void-tone-active: color-mix(in srgb, var(--_void-tone) calc(var(--void-tone-tint) * 1.25), transparent);
 }
@@ -233,7 +237,7 @@ void-button[variant="filled"][aria-disabled="true"]:not([disabled]) {
 
 /* The resting fill stays (it is still a button) and no longer answers the pointer. */
 void-button[variant="ghost"][aria-disabled="true"]:not([disabled]) {
-  --_void-tone-subtle: color-mix(in srgb, var(--_void-tone) 6%, transparent);
+  --_void-tone-subtle: color-mix(in srgb, var(--_void-tone) calc(6% + 2% * var(--void-scheme-dark)), transparent);
   --_void-tone-text: var(--void-color-text-disabled);
   --_void-tone-hover: var(--_void-tone-subtle);
   --_void-tone-active: var(--_void-tone-subtle);

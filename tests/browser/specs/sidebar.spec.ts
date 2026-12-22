@@ -135,6 +135,45 @@ test.describe('project switcher above the links', () => {
   });
 });
 
+test.describe('the column of a shell sidebar', () => {
+  test('fields, links and buttons share the rail edges, and the brand starts where the links\' text does', async ({ page }) => {
+    await mount(page, `
+      <void-shell nav="side" style="min-height: 400px">
+        <void-sidebar>
+          <void-brand><a href="/" id="brand">Relay</a></void-brand>
+          <void-input data-box type="search" size="sm" aria-label="Find"></void-input>
+          <void-select data-box size="sm" aria-label="Team"><select><option>All</option></select></void-select>
+          <void-nav-links><a data-box href="/" aria-current="page"><span id="text">Overview</span></a></void-nav-links>
+          <void-button data-box variant="ghost" size="sm">New channel</void-button>
+        </void-sidebar>
+        <main></main>
+      </void-shell>`);
+    const m = await page.evaluate(() => {
+      const rect = (el: Element) => el.getBoundingClientRect();
+      const boxes = [...document.querySelectorAll('[data-box]')].map((el) => {
+        // The drawn box: a field's is around its native control, inside the host.
+        const box = rect(el.matches('void-input, void-select') ? el.querySelector('input, select')! : el);
+        return { tag: el.localName, left: box.left, right: box.right };
+      });
+      return { boxes, brand: rect(document.querySelector('#brand')!).left, text: rect(document.querySelector('#text')!).left };
+    });
+    const [first, ...rest] = m.boxes;
+    for (const box of rest) {
+      expect(Math.abs(box.left - first.left), JSON.stringify(m)).toBeLessThanOrEqual(1);
+      expect(Math.abs(box.right - first.right), JSON.stringify(m)).toBeLessThanOrEqual(1);
+    }
+    expect(Math.abs(m.brand - m.text), JSON.stringify(m)).toBeLessThanOrEqual(1);
+
+    // Narrow, the sidebar is a bar and its links a row: the brand still starts where the first link's text does.
+    await page.setViewportSize({ width: 390, height: 844 });
+    const narrow = await page.evaluate(() => ({
+      brand: document.querySelector('#brand')!.getBoundingClientRect().left,
+      text: document.querySelector('#text')!.getBoundingClientRect().left,
+    }));
+    expect(Math.abs(narrow.brand - narrow.text), JSON.stringify(narrow)).toBeLessThanOrEqual(1);
+  });
+});
+
 test.describe('block dropdown menu (#137)', () => {
   const block = `
     <div style="width: 320px">

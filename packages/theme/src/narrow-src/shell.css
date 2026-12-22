@@ -120,6 +120,11 @@
     overflow: visible;
   }
 
+  /* The first link's text starts at the gutter here, so the brand above it does too. */
+  void-shell[nav="side"] > void-sidebar > void-brand {
+    padding-inline: 0;
+  }
+
   /* A bar has no inner edge to drag: a resizable sidebar keeps its width for when the screen is wide again. */
   void-shell[nav="side"] > void-sidebar > void-sidebar-separator {
     display: none;
