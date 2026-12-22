@@ -46,7 +46,7 @@ import {
   checkRequired,
   keyOf,
 } from './rules.js';
-import { linked, removed, renamedEvents, styled, table } from './table.generated.js';
+import { addonEvents, linked, removed, renamedEvents, styled, table } from './table.generated.js';
 import type { DevWarning } from './types.js';
 
 export type { DevWarning, WarningKind } from './types.js';
@@ -265,7 +265,7 @@ function patchEvents(): void {
   }
   const original = owner.addEventListener;
   owner.addEventListener = function (this: EventTarget, type: string, ...rest: [never, never?]) {
-    if (typeof type === 'string' && type.startsWith('void-')) report(checkEvent(table, this, type, renamedEvents));
+    if (typeof type === 'string' && type.startsWith('void-')) report(checkEvent(table, this, type, renamedEvents, addonEvents));
     return (original as (...args: unknown[]) => void).call(this, type, ...rest);
   } as typeof original;
 }

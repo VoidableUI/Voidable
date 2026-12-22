@@ -195,7 +195,7 @@ export function collectElements(manifest, supplement) {
       description: a.description,
       addon: a.module,
       attributes: (a.attributes ?? []).map((x) => ({ name: x.name, type: typeText(x.type?.text ?? x.type), default: cleanDefault(x.default), description: (x.description ?? '').trim() })),
-      props: [],
+      props: (a.properties ?? []).filter((x) => !x.attribute).map((x) => ({ name: x.name, type: x.type ?? '', description: (x.description ?? '').trim() })),
       events: (a.events ?? []).map((e) => ({ name: e.name, detail: e.detail ?? '', description: (e.description ?? '').trim() })),
       slots: [],
       parents: a.parents ?? [],

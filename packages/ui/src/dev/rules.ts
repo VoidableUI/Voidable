@@ -420,8 +420,9 @@ export function checkEvent(
   target: EventTarget,
   type: string,
   renamedEvents: Readonly<Record<string, string>> = {},
+  addonEvents: readonly string[] = [],
 ): DevWarning | undefined {
-  if (!type.startsWith('void-')) return undefined;
+  if (!type.startsWith('void-') || addonEvents.includes(type)) return undefined;
   const el = target instanceof Element ? target : undefined;
   const own: DevTag | undefined = el ? table[el.localName] : undefined;
   const onWhat0 = el ? describe(el) : target === document ? 'document' : target === window ? 'window' : 'this target';

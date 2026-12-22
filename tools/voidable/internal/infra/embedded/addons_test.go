@@ -39,3 +39,29 @@ func TestAddonsNameTheirPackage(t *testing.T) {
 		t.Errorf("%s is missing from the supplement", tag)
 	}
 }
+
+// TestAddonsDeclareTheirScriptAPI checks that the properties and events of an
+// addon element reach the checker, which otherwise calls them unknown.
+func TestAddonsDeclareTheirScriptAPI(t *testing.T) {
+	sup, err := Source{}.Supplement(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range sup.Styled {
+		if e.Tag != "void-a2ui-surface" {
+			continue
+		}
+		for _, name := range []string{"payload", "renderers", "surfaceId"} {
+			if _, ok := e.Property(name); !ok {
+				t.Errorf("property %s is not declared", name)
+			}
+		}
+		for _, name := range []string{"void-a2ui-message", "void-a2ui-submit", "void-a2ui-error"} {
+			if _, ok := e.Event(name); !ok {
+				t.Errorf("event %s is not declared", name)
+			}
+		}
+		return
+	}
+	t.Error("void-a2ui-surface is missing from the supplement")
+}
