@@ -69,13 +69,26 @@ surface.addEventListener('void-a2ui-message', (event) => {
 - **`void-a2ui-action`** (`CustomEvent<VoidA2uiActionDetail>`): Bubbling, composed event emitted when a user invokes an A2UI action (`{ name, surfaceId, sourceComponentId, timestamp, context, catalogId?, dataModel?, userMessage?, metadata? }`); `void-a2ui-message` carries the same action in the spec's envelope.
 - **`void-a2ui-submit`** (`CustomEvent<VoidA2uiSubmitDetail>`): Bubbling, composed, cancelable event emitted when the user presses unmodified `Enter` in a single-line `TextField` (`shortText`, `number`, `obscured`; never `longText`, never during IME composition or with Shift, Ctrl, Meta or Alt held) (`{ surfaceId, sourceComponentId, value, timestamp, dataModel? }`). The field's binding is written before dispatch, so `value` and `dataModel` hold the live text. Calling `preventDefault()` on it cancels the `keydown`. It adds nothing to the A2UI catalog, so `strict` payloads stay valid.
 - **`void-a2ui-open-url`** (`CustomEvent<VoidA2uiOpenUrlDetail>`): Bubbling, composed, cancelable event emitted when the user activates the catalog's `openUrl` (`{ url, surfaceId }`; only http, https, mailto and tel get this far). Without a listener the address opens in a new tab. Call `preventDefault()` to show the address first, or to refuse it. With a `processor` of your own, pass `openUrl` to `createVoidA2uiProcessor` instead.
-- **`void-a2ui-error`** (`CustomEvent<VoidA2uiErrorDetail>`): Bubbling, composed event emitted on validation, security, or rendering rejections (`{ code, message, surfaceId?, componentId?, functionCallId?, details? }`; `functionCallId` is set when the error is the answer to a failed agent function call, and the `error` envelope then names the call, not the surface).
+- **`void-a2ui-error`** (`CustomEvent<VoidA2uiErrorDetail>`): Bubbling, composed event emitted on validation, security, or rendering rejections (`{ code, message, surfaceId?, componentId?, functionCallId?, details? }`; `functionCallId` is set when the error is the answer to a failed agent function call, and the `error` envelope then names the call, not the surface). One failure is one `error` envelope on `void-a2ui-message`.
 
 ### Methods
 
 - **`getDataModel()`**: what the agent may see: the data model of every surface on the processor that sets `sendDataModel` (`renderer_data_model.json`), or `undefined` when none does. This is what `void-a2ui-message` carries.
 - **`getSurfaceData()`**: a copy of the bound surface's current data (`/`), typed text included, whether or not the surface sets `sendDataModel`; `undefined` when no surface is bound. It is for the app's own use, for example to carry typed text over when a new surface replaces the card: it may hold text from obscured (password) fields, so never send it to the agent unless the surface asked for that. It is never put on `void-a2ui-message`. Changing the copy does not change the surface; write data back with `processPayload([{ version: '1.0', updateDataModel: { surfaceId, path: '/', value } }])`.
 - **`processPayload(messages)`**, **`getCapabilities(options?)`**.
+
+### Replacing a card
+
+A second `createSurface` with the ID of a surface that is still there is an error (`INTEGRITY_ERROR`, sent to the agent once), and the old card stays. To put a whole new card on the same element, delete the old surface in front of the new messages, in the same payload:
+
+```ts
+surface.payload = [
+  { version: '1.0', deleteSurface: { surfaceId: 'main' } },
+  { version: '1.0', createSurface: { surfaceId: 'main', catalogId, components, dataModel } },
+];
+```
+
+Or draw the new card in a new `<void-a2ui-surface>` and remove the old element. Either way the old data model goes with the old card, so input the user has not sent is lost, and so is the focus. To keep it, read `getSurfaceData()` first and write it back with `updateDataModel` (the next section shows this, and how to restore the focus). To change part of a card, send `updateComponents` or `updateDataModel` instead: the rest of the card and its input stay.
 
 ### Component IDs in the DOM
 

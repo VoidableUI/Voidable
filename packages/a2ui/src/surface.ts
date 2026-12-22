@@ -25,6 +25,7 @@ import { A2uiExpressionError } from '@a2ui/web_core/errors';
 import { basicCatalog as v09BasicCatalog, OpenUrlApi as OpenUrlApiV09 } from '@a2ui/web_core/v0_9';
 import { basicCatalog as v10BasicCatalog, OpenUrlApi as OpenUrlApiV10 } from '@a2ui/web_core/v1_0';
 import { LitElement, nothing } from 'lit';
+import { keyed } from 'lit/directives/keyed.js';
 import { a2uiMsg, type A2uiMessageKey } from './messages.js';
 import { componentAttrs, defaultRenderers } from './renderers.js';
 import { readProps, unwrapValue } from './values.js';
@@ -228,6 +229,11 @@ export class VoidA2uiSurface extends LitElement {
   private _dataSub: Subscription | null = null;
   /** What was reported in this task, so that one failure is one event. */
   private readonly _reported = new Set<string>();
+  /**
+   * Error envelopes held while messages are applied. The processor hands a failure to the surface first and sends its
+   * own envelope after, so whether an error is the surface's alone is known only once it has had its turn.
+   */
+  private readonly _held = new Map<string, OutboundMessage>();
   private readonly _uid = `void-a2ui-${Math.random().toString(36).slice(2, 10)}`;
 
   constructor() {
@@ -329,6 +335,8 @@ export class VoidA2uiSurface extends LitElement {
       return;
     }
     const processor = this._ensureProcessor(notifyUpdate);
+    // A listener of an error event may apply messages of its own while these are still being applied.
+    const nested = this._applying;
     this._applying = true;
     try {
       processor.processMessages(
@@ -342,7 +350,8 @@ export class VoidA2uiSurface extends LitElement {
         surfaceId: this.surfaceId || undefined,
       });
     } finally {
-      this._applying = false;
+      this._applying = nested;
+      if (!nested) this._sendHeld();
     }
     this._syncTargetSurface(notifyUpdate);
     if (notifyUpdate) this.requestUpdate();
@@ -633,6 +642,7 @@ export class VoidA2uiSurface extends LitElement {
   /** `sent`: the processor has put this error on `void-a2ui-message` itself. */
   private _emitError(detail: VoidA2uiErrorDetail, sent = false): void {
     const key = JSON.stringify([detail.code, detail.message, detail.surfaceId, detail.componentId, detail.functionCallId]);
+    if (sent) this._held.delete(key);
     if (this._reported.has(key)) return;
     if (this._reported.size === 0) setTimeout(() => this._reported.clear());
     this._reported.add(key);
@@ -645,7 +655,7 @@ export class VoidA2uiSurface extends LitElement {
     );
     // With an app's own processor, the app owns the outbound messages.
     if (sent || this.processor || !(detail.surfaceId || detail.functionCallId) || VALIDATION_CODES.has(detail.code)) return;
-    this._emitMessage({
+    const message = {
       version: '1.0',
       // The specification asks for a sentence or two, so without the list of schema issues after it.
       error: {
@@ -654,7 +664,16 @@ export class VoidA2uiSurface extends LitElement {
         // The protocol names the surface or the function call, not both.
         ...(detail.functionCallId ? { functionCallId: detail.functionCallId } : { surfaceId: detail.surfaceId }),
       },
-    } as unknown as OutboundMessage);
+    } as unknown as OutboundMessage;
+    if (this._applying) this._held.set(key, message);
+    else this._emitMessage(message);
+  }
+
+  /** Send the errors of the applied messages that the processor did not send itself. */
+  private _sendHeld(): void {
+    const messages = [...this._held.values()];
+    this._held.clear();
+    for (const message of messages) this._emitMessage(message);
   }
 
   protected override render(): unknown {
@@ -743,7 +762,9 @@ export class VoidA2uiSurface extends LitElement {
       },
     };
 
-    return ctx.renderNode(root, 0);
+    // A new surface draws new elements: a focused field keeps its text whatever the data says, so a reused one would
+    // show what was typed into the old card.
+    return keyed(this._boundSurface, ctx.renderNode(root, 0));
   }
 }
 

@@ -136,6 +136,130 @@ describe('error envelopes', () => {
   });
 });
 
+describe('one failure, one envelope', () => {
+  const create = (surfaceId = 's', text = 'x', dataModel: object = {}) => ({
+    version: '1.0',
+    createSurface: { surfaceId, catalogId: VOID_A2UI_CATALOG_IDS.v1_0, dataModel, components: [{ id: 'root', component: 'Text', text }] },
+  });
+  const failing = { '@call': 'formatDate', args: { value: { '@path': '/missing' }, format: 'yyyy' } };
+
+  /** A surface that shows a card, then takes `messages`: what it sent, and the error events. */
+  async function apply(strict: boolean, messages: object[], how: 'payload' | 'processPayload' = 'payload') {
+    const { el, details } = await show([{ id: 'root', component: 'Text', text: 'x' }], { a: 1 });
+    el.strict = strict;
+    await el.updateComplete;
+    // A change of `strict` makes a new processor, without the first card.
+    el.processPayload([{ version: '1.0', deleteSurface: { surfaceId: 's' } }, create('s', 'first', { a: 1 })]);
+    await el.updateComplete;
+    await wait();
+    details.length = 0;
+    const errors: { code: string }[] = [];
+    el.addEventListener('void-a2ui-error', (e) => errors.push((e as CustomEvent).detail));
+    if (how === 'payload') el.payload = messages;
+    else el.processPayload(messages);
+    await el.updateComplete;
+    await wait();
+    for (const d of details) expect(validate(d.message), JSON.stringify(validate.errors)).toBe(true);
+    return { el, errors, messages: details.map((d) => d.message), sent: details.map((d) => d.message.error as Record<string, unknown>) };
+  }
+
+  for (const strict of [false, true]) {
+    for (const how of ['payload', 'processPayload'] as const) {
+      it(`sends a processing error on an existing surface once (strict ${strict}, ${how})`, async () => {
+        const { el, errors, sent } = await apply(strict, [create('s', 'second')], how);
+        expect(sent).toEqual([{ code: 'INTEGRITY_ERROR', message: expect.stringContaining('already exists'), surfaceId: 's' }]);
+        expect(errors.map((e) => e.code)).toEqual(['INTEGRITY_ERROR']);
+        expect(el.textContent).toContain('first');
+      });
+    }
+
+    it(`sends a processing error on an unknown surface once (strict ${strict})`, async () => {
+      const { errors, sent } = await apply(strict, [
+        { version: '1.0', updateDataModel: { surfaceId: 'nowhere', path: '/', value: { a: 1 } } },
+      ]);
+      expect(sent).toHaveLength(1);
+      expect(sent[0]!.surfaceId).toBe('nowhere');
+      expect(errors).toHaveLength(1);
+    });
+
+    it(`sends a failed function call in a binding once (strict ${strict})`, async () => {
+      const { errors, sent } = await apply(strict, [
+        { version: '1.0', updateComponents: { surfaceId: 's', components: [{ id: 'root', component: 'Text', text: failing }] } },
+      ]);
+      expect(sent.map((e) => e.code)).toEqual(['EXPRESSION_ERROR']);
+      expect(errors).toHaveLength(1);
+    });
+
+    it(`answers a failed callRendererFunction once, in its response (strict ${strict})`, async () => {
+      const { messages } = await apply(strict, [
+        { version: '1.0', callRendererFunction: { functionCallId: 'c1', callFunction: { '@call': 'nope', catalogId: VOID_A2UI_CATALOG_IDS.v1_0, args: {} } } },
+      ]);
+      expect(messages).toEqual([
+        { version: '1.0', rendererFunctionResponse: { functionCallId: 'c1', error: expect.objectContaining({ code: 'INVALID_FUNCTION_CALL' }) } },
+      ]);
+    });
+
+    it(`sends a function call the agent failed once, naming the call (strict ${strict})`, async () => {
+      const { el, messages } = await apply(strict, [
+        { version: '1.0', updateComponents: { surfaceId: 's', components: [{ id: 'root', component: 'Text', text: LOOKUP }] } },
+      ]);
+      const calls = messages.filter((m) => 'callAgentFunction' in m);
+      expect(calls).toHaveLength(1);
+      const { functionCallId } = calls[0]!.callAgentFunction as { functionCallId: string };
+      const after: Record<string, unknown>[] = [];
+      el.addEventListener('void-a2ui-message', (e) => after.push((e as CustomEvent<VoidA2uiMessageDetail>).detail.message));
+      el.processPayload([{ version: '1.0', agentFunctionResponse: { functionCallId, error: { code: 'FAILED', message: 'No.' } } }]);
+      await wait();
+      expect(after).toHaveLength(1);
+      expect(after[0]!.error).toMatchObject({ functionCallId });
+    });
+  }
+
+  it('sends an error only the surface sees beside one of the processor, each once', async () => {
+    const { sent } = await apply(false, [
+      { version: '1.0', updateComponents: { surfaceId: 's', components: [{ id: 'root', component: 'Text', text: failing }] } },
+      create('s', 'second'),
+    ]);
+    expect(sent.map((e) => e.code).sort()).toEqual(['EXPRESSION_ERROR', 'INTEGRITY_ERROR']);
+  });
+
+  it('sends a processing error once when an error listener applies messages itself', async () => {
+    const { el, details } = await show([{ id: 'root', component: 'Text', text: 'x' }]);
+    el.addEventListener('void-a2ui-error', () => {
+      el.processPayload([{ version: '1.0', updateDataModel: { surfaceId: 's', path: '/', value: { b: 1 } } }]);
+    });
+    el.processPayload([create('s', 'second')]);
+    await wait();
+    expect(details.map((d) => (d.message.error as { code: string }).code)).toEqual(['INTEGRITY_ERROR']);
+  });
+});
+
+describe('replacing a card', () => {
+  it('draws a whole new card on the same element after deleteSurface, without the old input', async () => {
+    const card = (label: string, name: string) => ({
+      version: '1.0',
+      createSurface: {
+        surfaceId: 's',
+        catalogId: VOID_A2UI_CATALOG_IDS.v1_0,
+        dataModel: { name },
+        components: [{ id: 'root', component: 'TextField', label, value: { '@path': '/name' } }],
+      },
+    });
+    const { el, details } = await show([{ id: 'root', component: 'Text', text: 'Old card' }], { name: 'typed' });
+    const errors: unknown[] = [];
+    el.addEventListener('void-a2ui-error', (e) => errors.push((e as CustomEvent).detail));
+    el.payload = [{ version: '1.0', deleteSurface: { surfaceId: 's' } }, card('New card', 'fresh')];
+    await el.updateComplete;
+    await wait();
+    expect(el.textContent).not.toContain('Old card');
+    expect(el.querySelector('[data-a2ui-id="root"]')).toBeTruthy();
+    expect(el.innerHTML).toContain('New card');
+    expect(el.getSurfaceData()).toEqual({ name: 'fresh' });
+    expect(errors).toEqual([]);
+    expect(details).toEqual([]);
+  });
+});
+
 describe('getCapabilities', () => {
   it('keys version 1.0 as the specification names it', async () => {
     const { el } = await show([{ id: 'root', component: 'Text', text: 'x' }]);

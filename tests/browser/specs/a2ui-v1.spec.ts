@@ -79,6 +79,50 @@ test('an action leaves as the A2UI envelope, with the data as edited', async ({ 
   expect(dataModel.surfaces.card.mail).toBe('grace@example.test');
 });
 
+test('a card sent again is one error envelope, and deleteSurface in front of it replaces the card', async ({ page }) => {
+  await open(page);
+  const result = await page.evaluate(async () => {
+    const el = document.createElement('void-a2ui-surface') as any;
+    const sent: any[] = [];
+    const errors: any[] = [];
+    el.addEventListener('void-a2ui-message', (e: CustomEvent) => sent.push(e.detail.message));
+    el.addEventListener('void-a2ui-error', (e: CustomEvent) => errors.push(e.detail.code));
+    document.querySelector('main')!.append(el);
+    const card = (label: string) => ({
+      version: '1.0',
+      createSurface: {
+        surfaceId: 'main',
+        catalogId: 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json',
+        dataModel: { name: '' },
+        components: [{ id: 'root', component: 'TextField', label, value: { '@path': '/name' } }],
+      },
+    });
+    el.id = 'replaced';
+    el.payload = [card('First name')];
+    await el.updateComplete;
+    el.payload = [card('Second name')];
+    await el.updateComplete;
+    (window as any).__replace = () => {
+      el.payload = [{ version: '1.0', deleteSurface: { surfaceId: 'main' } }, card('Second name')];
+    };
+    (window as any).__replaced = { sent, errors };
+    return { sent, errors };
+  });
+  expect(result.sent.map((m) => m.error)).toEqual([
+    { code: 'INTEGRITY_ERROR', message: expect.stringContaining('already exists'), surfaceId: 'main' },
+  ]);
+  expect(result.errors).toEqual(['INTEGRITY_ERROR']);
+
+  // The field still has focus when its card is replaced: the typed text goes with the old card.
+  const surface = page.locator('#replaced');
+  await surface.getByRole('textbox', { name: 'First name' }).fill('Ada');
+  await page.evaluate(() => (window as any).__replace());
+  await expect(surface.getByRole('textbox', { name: 'Second name' })).toHaveValue('');
+  await expect(surface.getByRole('textbox')).toHaveCount(1);
+  await settle(page);
+  expect(await page.evaluate(() => (window as any).__replaced)).toEqual(result);
+});
+
 test('openUrl asks the page first', async ({ page, context }) => {
   await open(page);
   await page.getByRole('button', { name: 'Terms' }).click();
