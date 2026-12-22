@@ -161,12 +161,29 @@ function canFocus(el: Element | null | undefined): boolean {
   return isRendered(h);
 }
 
+/** Fields typed into: a browser shows their focus however they got it, so theirs is never held back. */
+const TEXT_ENTRY =
+  'textarea, select, [contenteditable]:not([contenteditable="false"]), input:not([type="button"], [type="submit"], [type="reset"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="image"])';
+
 function matchesSafe(el: Element, selector: string): boolean | null {
   try {
     return el.matches(selector);
   } catch {
     return null;
   }
+}
+
+/**
+ * Whether a press, not a key, is opening an overlay now, told without a listener on the document while nothing is
+ * open: a pressed control has focus but not `:focus-visible`. A press on something that takes no focus leaves
+ * nothing focused, while a key needs a focused control; without any recent input (opened as the page loads) it is
+ * no press.
+ */
+function openedByPress(doc: Document): boolean {
+  let active = doc.activeElement;
+  while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+  if (active && active !== doc.body) return matchesSafe(active, ':focus-visible') === false;
+  return !!doc.defaultView?.navigator.userActivation?.isActive;
 }
 
 const supportsPopover = (el: HTMLElement): boolean => typeof el.showPopover === 'function';
@@ -244,7 +261,29 @@ class OverlayRegistry {
   private readonly _listeners = new Set<(count: number) => void>();
   private _count = 0;
 
+  /** The user got here with a press (mouse, touch, pen) and not a key. Set as an overlay opens, then by input while one is open. */
+  pressed = false;
+
   constructor(private readonly _doc: Document) {}
+
+  /**
+   * Moves focus for the user. After a press it does so without `:focus-visible`. Opening and closing a `<dialog>`
+   * leaves focus on nothing for a moment, and a browser shows a ring on what code focuses next: WebKit always,
+   * Chromium and Firefox when the press was on something that takes no focus. After a key the browser decides.
+   */
+  focus(target: HTMLElement, options: FocusOptions = {}): void {
+    if (!this.pressed || matchesSafe(target, TEXT_ENTRY)) {
+      target.focus(options);
+      return;
+    }
+    const quiet = { ...options, focusVisible: false };
+    target.focus(quiet);
+    // The native dialog had focused it already, and focusing the focused element changes nothing.
+    if (target.ownerDocument.activeElement === target && matchesSafe(target, ':focus-visible')) {
+      target.blur();
+      target.focus(quiet);
+    }
+  }
 
   static of(doc: Document): OverlayRegistry {
     const d = doc as RegistryDocument;
@@ -417,6 +456,7 @@ class OverlayRegistry {
    * the browser honours that too.
    */
   private _onKeydown = (e: KeyboardEvent): void => {
+    this.pressed = false;
     if (e.defaultPrevented || e.isComposing) return;
     const top = this.top();
     if (!top) return;
@@ -434,6 +474,7 @@ class OverlayRegistry {
 
   /** A press outside the topmost (non-transient) overlay closes it, and only it. */
   private _onPointerdown = (e: PointerEvent): void => {
+    this.pressed = true;
     if (e.button !== undefined && e.button > 0) return;
     const top = this.top(c => !TRANSIENT.has(c.kind));
     if (!top || top.containsEvent(e)) return;
@@ -767,6 +808,8 @@ export class OverlayController implements ReactiveController {
     this._openerId = this._opener?.id ?? '';
     this._active = true;
     this._hadFocus = false;
+    // Before the surface is shown: `showModal()` takes the focus off the opener.
+    this._registry.pressed = this._openReason !== 'keyboard' && openedByPress(doc);
     this._registry.push(this);
     if (this._modal) {
       this._closeNonAncestors();
@@ -885,12 +928,12 @@ export class OverlayController implements ReactiveController {
     this._markReshow(surface);
     this._show(surface, true);
     this._settleReshow(surface);
-    if (keep && doc.activeElement !== keep && keep.isConnected) keep.focus({ preventScroll: true });
+    if (keep && doc.activeElement !== keep && keep.isConnected) this._registry.focus(keep, { preventScroll: true });
     // showModal() focused the first control; a morph holds the focus of the one the user was in.
     const first = parked ? (doc.activeElement as HTMLElement | null) : null;
     if (first && first !== doc.body) {
       first.blur();
-      if (!api!.restoreParkedFocus(doc)) first.focus({ preventScroll: true });
+      if (!api!.restoreParkedFocus(doc)) this._registry.focus(first, { preventScroll: true });
     }
   }
 
@@ -1009,7 +1052,7 @@ export class OverlayController implements ReactiveController {
           surface.querySelector<HTMLElement>('[autofocus]') ?? tabbables(surface)[0] ?? this._focusableSurface(surface);
       }
     }
-    if (target && target.isConnected) target.focus({ preventScroll: !this._modal });
+    if (target && target.isConnected) this._registry.focus(target, { preventScroll: !this._modal });
   }
 
   private _defaultModalFocus(surface: HTMLElement): HTMLElement {
@@ -1035,7 +1078,7 @@ export class OverlayController implements ReactiveController {
     const doc = this.host.ownerDocument;
     const target = this._focusReturnTarget();
     if (target) {
-      target.focus({ preventScroll: true });
+      this._registry.focus(target, { preventScroll: true });
     } else if (doc.activeElement && doc.activeElement !== doc.body) {
       (doc.activeElement as HTMLElement).blur?.();
     }

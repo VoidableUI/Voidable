@@ -1,0 +1,42 @@
+<!-- Overlays opened and closed by pointer, touch and keyboard: where focus goes and whether it shows a ring. -->
+<button id="before">Before</button>
+<void-button id="open-settings">Settings</void-button>
+<!-- Takes no focus when pressed, so nothing is focused when the dialog opens. -->
+<div id="open-plain">Settings, from an element that takes no focus</div>
+<void-button id="open-rename">Rename</void-button>
+<void-dropdown-menu id="menu">
+  <void-dropdown-menu-trigger><void-button id="menu-button" aria-label="Main menu">Menu</void-button></void-dropdown-menu-trigger>
+  <void-dropdown-menu-content>
+    <void-dropdown-menu-item id="menu-settings" value="settings">Settings</void-dropdown-menu-item>
+    <void-dropdown-menu-item id="menu-about" value="about">About</void-dropdown-menu-item>
+  </void-dropdown-menu-content>
+</void-dropdown-menu>
+
+<void-dialog id="settings">
+  <void-dialog-title>Settings</void-dialog-title>
+  <void-dialog-body>
+    <void-tabs id="tabs" value="general">
+      <void-tabs-list aria-label="Settings sections">
+        <void-tabs-trigger id="tab-general" value="general">General</void-tabs-trigger>
+        <void-tabs-trigger id="tab-themes" value="themes">Themes</void-tabs-trigger>
+      </void-tabs-list>
+      <void-tabs-content value="general">General panel</void-tabs-content>
+      <void-tabs-content value="themes">Themes panel</void-tabs-content>
+    </void-tabs>
+  </void-dialog-body>
+  <void-dialog-actions><void-button id="done">Done</void-button></void-dialog-actions>
+</void-dialog>
+
+<void-dialog id="rename">
+  <void-dialog-title>Rename</void-dialog-title>
+  <void-dialog-body><input id="name" aria-label="Name" /></void-dialog-body>
+</void-dialog>
+
+<script>
+  const settings = document.getElementById('settings');
+  document.getElementById('open-settings').addEventListener('click', () => { settings.open = true; });
+  document.getElementById('open-plain').addEventListener('click', () => { settings.open = true; });
+  document.getElementById('open-rename').addEventListener('click', () => { document.getElementById('rename').open = true; });
+  document.getElementById('done').addEventListener('click', () => { settings.open = false; });
+  document.getElementById('menu').addEventListener('void-select', (e) => { if (e.detail.value === 'settings') settings.open = true; });
+</script>
