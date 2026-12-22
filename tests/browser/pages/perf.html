@@ -80,9 +80,8 @@
       await clear();
       return { first, morph, intact };
     },
-    // `workload` (a method here), started `phase` into a frame and without the garbage of the one before.
+    // `workload` (a method here), started as `startAt` says.
     async at(workload, phase) {
-      window.gc?.();
       await this.startAt(phase);
       return this[workload]();
     },
@@ -103,7 +102,6 @@
       row.cells[1].textContent = round % 2 ? 'Item 2' : 'Item 4';
       row.setAttribute('data-value', 'r1');
       await window.__settle(root);
-      window.gc?.(); // the garbage of the setup is not the filter's to collect
       await this.startAt(phase);
       const ms = await timed(() => big.setAttribute('filter', 'item 4'));
       return { ms, matched: big.querySelectorAll('tbody tr:not([hidden])').length };
@@ -127,16 +125,19 @@
       await window.__settle(root);
       const selectedBefore = big.value.length;
       big.addEventListener('void-change', listen);
-      window.gc?.();
       await this.startAt(phase);
       const ms = await timed(change);
       big.removeEventListener('void-change', listen);
       const first = big.querySelector('tbody tr');
       return { operation, ms, events: events.length, selectedBefore, selected: big.value.length, shown: big.querySelectorAll('tbody tr:not([hidden])').length, firstName: first.cells[1].textContent, firstNumber: first.cells[2].textContent };
     },
-    // Waits until `phase` (0 to 1) into a frame. A measurement ends on a painted frame, so a fixed start would round
-    // every one to whole frames of 16.7 ms, a seventh of what the filter takes; spread starts average that out.
+    // Every timed run starts here, a sample and a calibration alike: after a garbage collection, `phase` (0 to 1) into a
+    // frame. Collect before both or neither: work right after a collection is slower (the calibration by about a
+    // quarter), so with one before the samples only, the code block read 1.45 times the calibration instead of 1.15.
+    // A measurement ends on a painted frame, so a fixed start would round every one to whole frames of 16.7 ms, a
+    // seventh of what the filter takes; spread starts average that out.
     async startAt(phase) {
+      window.gc?.();
       await window.__frame();
       const start = now() + phase * (1000 / 60);
       while (now() < start);
