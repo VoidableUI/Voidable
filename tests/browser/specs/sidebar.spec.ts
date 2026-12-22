@@ -622,24 +622,25 @@ test.describe('fill', () => {
       ctx.fillRect(0, 0, 1, 1);
       return [...ctx.getImageData(0, 0, 1, 1).data];
     });
+  /** The colour of the page itself, on the root's tokens. */
+  const fillOfPage = async (page: Page) => {
+    await page.evaluate(() => {
+      const probe = document.createElement('div');
+      probe.id = 'page-probe';
+      probe.style.background = 'var(--void-color-bg)';
+      document.body.append(probe);
+    });
+    const colour = await fill(page, '#page-probe');
+    await page.locator('#page-probe').evaluate((el) => el.remove());
+    return colour;
+  };
   const distance = (a: number[], b: number[]) => Math.max(...a.slice(0, 3).map((v, i) => Math.abs(v - b[i])));
 
   for (const scheme of ['dark', 'light'] as const) {
     test(`is a step off the page, and the selected and hover fills are steps off it (${scheme})`, async ({ page }) => {
       await page.evaluate((s) => document.documentElement.setAttribute('data-theme', s), scheme);
       await mount(page, rail());
-      const pageFill = await page.evaluate(() => {
-        const probe = document.createElement('div');
-        probe.style.background = 'var(--void-color-bg)';
-        document.body.append(probe);
-        const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = 1;
-        const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-        ctx.fillStyle = getComputedStyle(probe).backgroundColor;
-        ctx.fillRect(0, 0, 1, 1);
-        probe.remove();
-        return [...ctx.getImageData(0, 0, 1, 1).data];
-      });
+      const pageFill = await fillOfPage(page);
       const sidebar = await fill(page, 'void-sidebar');
       expect(sidebar[3]).toBe(255);
       expect(distance(sidebar, pageFill), 'sidebar against the page').toBeGreaterThanOrEqual(10);
@@ -653,6 +654,21 @@ test.describe('fill', () => {
       await expect.poll(async () => distance(await fill(page, '#item'), sidebar), { message: 'hovered item against the sidebar' }).toBeGreaterThanOrEqual(12);
     });
   }
+
+  test('is lighter than the page in dark, on black and at every page tint', async ({ page }) => {
+    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+    await mount(page, rail());
+    for (const tint of ['0', '0.25', '0.5', '0.75', '1']) {
+      await page.evaluate((t) => document.documentElement.style.setProperty('--void-page-tint', t), tint);
+      const pageFill = await fillOfPage(page);
+      const sidebar = await fill(page, 'void-sidebar');
+      if (tint === '0') expect(pageFill.slice(0, 3), 'an untinted page is black').toEqual([0, 0, 0]);
+      else if (tint === '1') expect(Math.max(...pageFill.slice(0, 3)), 'a tinted page is not black').toBeGreaterThan(0);
+      for (const channel of [0, 1, 2]) {
+        expect(sidebar[channel] - pageFill[channel], `channel ${channel}, page tint ${tint}`).toBeGreaterThanOrEqual(8);
+      }
+    }
+  });
 
   test('--void-sidebar-surface replaces the tint, and what is inside follows it', async ({ page }) => {
     await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
