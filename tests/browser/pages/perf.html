@@ -22,6 +22,11 @@
   const ROWS = (n, v) =>
     `<void-table><table><tbody>${Array.from({ length: n }, (_, i) => `<tr id="row-${i}"><td>Row ${i} ${i === 7 ? v : ''}</td><td><void-badge color="${i % 2 ? 'success' : 'info'}">${i % 2 ? 'Active' : 'Idle'}</void-badge></td><td><void-button size="sm">Edit</void-button><void-button size="sm" color="error">Delete</void-button></td><td><void-dropdown-menu><void-dropdown-menu-trigger><button aria-label="Actions">⋯</button></void-dropdown-menu-trigger><void-dropdown-menu-content><void-dropdown-menu-item>Rename</void-dropdown-menu-item><void-dropdown-menu-item>Archive</void-dropdown-menu-item><void-dropdown-menu-item destructive>Delete</void-dropdown-menu-item></void-dropdown-menu-content></void-dropdown-menu></td></tr>`).join('')}</tbody></table></void-table>`;
 
+  const TABLE5000 = (native) => {
+    const box = (label) => (native ? `<input type="checkbox" aria-label="${label}">` : `<void-checkbox aria-label="${label}"></void-checkbox>`);
+    const rows = Array.from({ length: 5000 }, (_, i) => `<tr data-value="r${i}"><td>${box(`Select ${i}`)}</td><td>Item ${(i * 7919) % 5000}</td><td>${(i * 31) % 977}</td></tr>`).join('');
+    return `<void-table id="big" selectable aria-label="Big"><table><thead><tr><th data-stack="select">${box("All")}</th><th data-key="name" data-sort>Name</th><th data-key="n" data-sort="number">N</th></tr></thead><tbody>${rows}</tbody></table></void-table>`;
+  };
   const timed = async (fn) => {
     const t0 = now();
     await fn();
@@ -73,13 +78,44 @@
       await clear();
       return { first, morph, intact };
     },
+    // The first filter of the 5,000-row table, for many samples on one table: `filterSetup` once, then `filterSample`
+    // for each. Before a sample the filter is cleared and a row's text and `data-value` are written again, which makes
+    // the table read every row afresh, as the first keystroke does. The text of that row matches in the even rounds
+    // only, so `matched` differs by one between rounds exactly when the table did read it again.
+    async filterSetup() {
+      root.innerHTML = TABLE5000(true);
+      await window.__settle(root);
+      document.getElementById('big').setAttribute('sort', 'n');
+      await window.__settle(root);
+    },
+    async filterSample(round, phase) {
+      const big = document.getElementById('big');
+      const row = big.querySelector('tr[data-value="r1"]');
+      big.removeAttribute('filter');
+      row.cells[1].textContent = round % 2 ? 'Item 2' : 'Item 4';
+      row.setAttribute('data-value', 'r1');
+      await window.__settle(root);
+      window.gc?.(); // the garbage of the setup is not the filter's to collect
+      await this.startAt(phase);
+      const ms = await timed(() => big.setAttribute('filter', 'item 4'));
+      return { ms, matched: big.querySelectorAll('tbody tr:not([hidden])').length };
+    },
+    // Waits until `phase` (0 to 1) into a frame. A measurement ends on a painted frame, so a fixed start would round
+    // every one to whole frames of 16.7 ms, a seventh of what the filter takes; spread starts average that out.
+    async startAt(phase) {
+      await window.__frame();
+      const start = now() + phase * (1000 / 60);
+      while (now() < start);
+    },
+    async calibrateAt(phase) {
+      await this.startAt(phase);
+      return this.calibrate();
+    },
     // A 5,000-row table that sorts, filters and selects. Each time is from the change until every component
     // has rendered and two frames have painted. The filter step after the first is a keystroke: the rows'
     // text is cached.
     async data5000(native) {
-      const box = (label) => (native ? `<input type="checkbox" aria-label="${label}">` : `<void-checkbox aria-label="${label}"></void-checkbox>`);
-      const rows = Array.from({ length: 5000 }, (_, i) => `<tr data-value="r${i}"><td>${box(`Select ${i}`)}</td><td>Item ${(i * 7919) % 5000}</td><td>${(i * 31) % 977}</td></tr>`).join('');
-      const first = await timed(() => (root.innerHTML = `<void-table id="big" selectable aria-label="Big"><table><thead><tr><th data-stack="select">${box("All")}</th><th data-key="name" data-sort>Name</th><th data-key="n" data-sort="number">N</th></tr></thead><tbody>${rows}</tbody></table></void-table>`));
+      const first = await timed(() => (root.innerHTML = TABLE5000(native)));
       const big = document.getElementById('big');
       const sortText = await timed(() => big.setAttribute('sort', 'name'));
       const sortNumber = await timed(() => big.setAttribute('sort', 'n'));

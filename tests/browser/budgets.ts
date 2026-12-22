@@ -68,7 +68,9 @@ export const reference = {
   select5000Ms: 41,
   /** A 5,000-row table with a native checkbox in each row: sort by text, by number, a filter, the next
    *  keystroke of it, and select-all (one pass, one event). Measured 442, 470, 100, 81 and 184 ms at a
-   *  calibration of 101 ms, divided by the 1.27 scale. */
+   *  calibration of 101 ms, divided by the 1.27 scale. The filter is measured by its own test, 24 samples each
+   *  between two calibrations: ten runs on a busy 7-core VM read 1.02 to 1.17 times the calibration (mean 1.11),
+   *  against the 1.0 of this reference and the 1.5 the budget allows. */
   table5000SortTextMs: 350,
   table5000SortNumberMs: 370,
   table5000FilterFirstMs: 80,

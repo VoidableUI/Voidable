@@ -23,9 +23,9 @@ async function median(runs: number, measure: () => Promise<number>): Promise<num
   return xs[Math.floor(xs.length / 2)];
 }
 
-function within(name: string, measured: number, ref: number, unit: string, scaled = true) {
-  const budget = ref * TOLERANCE * (scaled ? scale : 1);
-  const line = `${name}: ${measured.toFixed(1)} ${unit} (reference ${ref} ${unit}, budget ${budget.toFixed(1)} ${unit}${scaled && scale > 1 ? `, scaled x${scale.toFixed(2)} for this machine` : ''})`;
+function within(name: string, measured: number, ref: number, unit: string, by = scale) {
+  const budget = ref * TOLERANCE * by;
+  const line = `${name}: ${measured.toFixed(1)} ${unit} (reference ${ref} ${unit}, budget ${budget.toFixed(1)} ${unit}${by > 1 ? `, scaled x${by.toFixed(2)} for this machine` : ''})`;
   console.log(`[perf] ${line}`);
   test.info().annotations.push({ type: 'perf', description: line });
   expect(measured, line).toBeLessThanOrEqual(budget);
@@ -76,19 +76,54 @@ test('5,000-row table: sort, filter and select-all stay interactive', async ({ p
   };
   // What the table itself costs: native checkboxes in the rows. Budgeted.
   const results = await measure(true, 3);
-  const med = (k: 'sortText' | 'sortNumber' | 'filterFirst' | 'filterNext' | 'selectAll') => results.map((r) => r[k]).sort((a, b) => a - b)[1];
+  const med = (k: 'sortText' | 'sortNumber' | 'filterNext' | 'selectAll') => results.map((r) => r[k]).sort((a, b) => a - b)[1];
   // Select-all is one pass and one event; the rows are in the order the number sort gives.
   for (const r of results) expect({ events: r.events, selected: r.selected }).toEqual({ events: 1, selected: 5000 });
   expect(results[0].ordered).toBe('0');
   within('5,000-row table, sort by text', med('sortText'), reference.table5000SortTextMs, 'ms');
   within('5,000-row table, sort by number', med('sortNumber'), reference.table5000SortNumberMs, 'ms');
-  within('5,000-row table, filter', med('filterFirst'), reference.table5000FilterFirstMs, 'ms');
   within('5,000-row table, next keystroke of the filter', med('filterNext'), reference.table5000FilterNextMs, 'ms');
   within('5,000-row table, select all', med('selectAll'), reference.table5000SelectAllMs, 'ms');
   // A void-checkbox in every row is a component each: measured, not budgeted.
   const [boxes] = await measure(false, 1);
   expect({ events: boxes.events, selected: boxes.selected }).toEqual({ events: 1, selected: 5000 });
   console.log(`[perf] 5,000 rows with void-checkbox: first render ${boxes.first.toFixed(0)} ms, sort by text ${boxes.sortText.toFixed(0)} ms, sort by number ${boxes.sortNumber.toFixed(0)} ms, filter ${boxes.filterFirst.toFixed(0)} ms, next keystroke ${boxes.filterNext.toFixed(0)} ms, select all ${boxes.selectAll.toFixed(0)} ms`);
+});
+
+// The filter has its own test because three samples against one calibration, taken seconds earlier, did not
+// measure it: other guests of the host take the CPU for seconds at a time, so the calibration and the samples ran
+// on machines of different speed (the ratio of the two went from 0.6 to 2.3 on the same code). Here every sample is
+// divided by the calibrations right before and after it, and the median of those ratios is what is judged.
+test('5,000-row table: the first filter', async ({ page, context }) => {
+  test.setTimeout(180_000);
+  const rounds = 24;
+  // The calibration runs in a page of its own: next to 5,000 rows it takes half as long again, which would widen the budget.
+  const empty = await context.newPage();
+  await load(empty, '/perf');
+  await load(page, '/perf');
+  const calibrate = (phase: number) => empty.evaluate((p) => (window as any).perf.calibrateAt(p) as Promise<number>, phase);
+  const filter = (round: number, phase: number) => page.evaluate(([r, p]) => (window as any).perf.filterSample(r, p) as Promise<{ ms: number; matched: number }>, [round, phase]);
+  await run(page, 'filterSetup');
+  // Warm up both, then go around the frame in golden-ratio steps, which spread evenly over any number of rounds.
+  await calibrate(0);
+  await filter(1, 0);
+  const phase = (i: number) => (i * 0.618) % 1;
+  const calibrations = [await calibrate(phase(0))];
+  const samples: { ms: number; matched: number }[] = [];
+  for (let i = 0; i < rounds; i++) {
+    samples.push(await filter(i, phase(i)));
+    calibrations.push(await calibrate(phase(i + 1)));
+  }
+  // Every sample read the rows again (see filterSample) and none timed a cached filter.
+  expect(samples.map((s) => s.matched)).toEqual(samples.map((_, i) => (i % 2 ? 2895 : 2896)));
+  const mid = (xs: number[]) => {
+    const s = [...xs].sort((a, b) => a - b);
+    return (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2;
+  };
+  const ratio = mid(samples.map((s, i) => s.ms / ((calibrations[i] + calibrations[i + 1]) / 2)));
+  const machine = mid(calibrations);
+  console.log(`[perf] filter / calibration: ${ratio.toFixed(3)} (calibration ${machine.toFixed(1)} ms, ${rounds} rounds)`);
+  within('5,000-row table, filter', ratio * machine, reference.table5000FilterFirstMs, 'ms', Math.max(1, machine / calibrationMs));
 });
 
 test('a select with 5,000 options', async ({ page }) => {
@@ -140,6 +175,6 @@ test('gzipped bundle size: the root entry and a single component', async () => {
     });
     return gzipSync(out.outputFiles[0].contents, { level: 9 }).length / 1024;
   };
-  within('gzipped root entry', await size(`import '@voidable/ui';`), reference.rootEntryGzipKB, 'kB', false);
-  within('gzipped single component (button)', await size(`import '@voidable/ui/components/button';`), reference.singleComponentGzipKB, 'kB', false);
+  within('gzipped root entry', await size(`import '@voidable/ui';`), reference.rootEntryGzipKB, 'kB', 1);
+  within('gzipped single component (button)', await size(`import '@voidable/ui/components/button';`), reference.singleComponentGzipKB, 'kB', 1);
 });
