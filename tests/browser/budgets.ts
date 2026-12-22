@@ -4,9 +4,10 @@
 //
 // `reference` is what the workload measured on the machine the budgets were
 // set on (median of several runs), together with `calibrationMs`, a plain-DOM
-// workload measured on that same machine. The calibration runs again before
-// every workload; on a slower or busier machine (a CI runner) each timing
-// budget is scaled by how much slower that calibration is, so
+// workload measured on that same machine. The calibration runs again right
+// before and after every sample (`paired` in perf.spec.ts) and the median of
+// sample / calibration is judged; on a slower or busier machine (a CI runner)
+// each timing budget is scaled by how much slower that calibration is, so
 // the budget tracks the code, not the hardware. It is never scaled down.
 //
 // A test fails when the measurement exceeds reference * TOLERANCE (scaled).
@@ -68,8 +69,7 @@ export const reference = {
   select5000Ms: 41,
   /** A 5,000-row table with a native checkbox in each row: sort by text, by number, a filter, the next
    *  keystroke of it, and select-all (one pass, one event). Measured 442, 470, 100, 81 and 184 ms at a
-   *  calibration of 101 ms, divided by the 1.27 scale. The filter is measured by its own test, 24 samples each
-   *  between two calibrations: ten runs on a busy 7-core VM read 1.02 to 1.17 times the calibration (mean 1.11),
+   *  calibration of 101 ms, divided by the 1.27 scale. The filter is measured by its own test: ten runs on a busy 7-core VM read 1.02 to 1.17 times the calibration (mean 1.11),
    *  against the 1.0 of this reference and the 1.5 the budget allows. */
   table5000SortTextMs: 350,
   table5000SortNumberMs: 370,

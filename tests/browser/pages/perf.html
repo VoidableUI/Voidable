@@ -66,9 +66,11 @@
     async mixed1000() {
       return timed(() => (root.innerHTML = Array.from({ length: 1000 }, (_, i) => MIX(i)).join(''))).finally(clear);
     },
-    async table500() {
+    async table500(phase) {
+      await this.startAt(phase);
       const first = await timed(() => (root.innerHTML = ROWS(500, 'a')));
       VoidTurbo.start();
+      await this.startAt(phase);
       const morph = await timed(() => {
         const t = document.createElement('div');
         t.innerHTML = ROWS(500, 'b');
@@ -78,11 +80,16 @@
       await clear();
       return { first, morph, intact };
     },
-    // The first filter of the 5,000-row table, for many samples on one table: `filterSetup` once, then `filterSample`
+    // `workload` (a method here), started as `startAt` says.
+    async at(workload, phase) {
+      await this.startAt(phase);
+      return this[workload]();
+    },
+    // The first filter of the 5,000-row table, for many samples on one table: `tableSetup` once, then `filterSample`
     // for each. Before a sample the filter is cleared and a row's text and `data-value` are written again, which makes
     // the table read every row afresh, as the first keystroke does. The text of that row matches in the even rounds
     // only, so `matched` differs by one between rounds exactly when the table did read it again.
-    async filterSetup() {
+    async tableSetup() {
       root.innerHTML = TABLE5000(true);
       await window.__settle(root);
       document.getElementById('big').setAttribute('sort', 'n');
@@ -95,14 +102,42 @@
       row.cells[1].textContent = round % 2 ? 'Item 2' : 'Item 4';
       row.setAttribute('data-value', 'r1');
       await window.__settle(root);
-      window.gc?.(); // the garbage of the setup is not the filter's to collect
       await this.startAt(phase);
       const ms = await timed(() => big.setAttribute('filter', 'item 4'));
       return { ms, matched: big.querySelectorAll('tbody tr:not([hidden])').length };
     },
-    // Waits until `phase` (0 to 1) into a frame. A measurement ends on a painted frame, so a fixed start would round
-    // every one to whole frames of 16.7 ms, a seventh of what the filter takes; spread starts average that out.
+    // The other operations of that table, one per sample. Each puts the table in the state before the operation, then
+    // times it. The two sorts start from each other's order, so each reads its column again and moves the rows; `next`
+    // starts from a shorter filter, so the rows' text is cached, as at a keystroke; `selectAll` starts from no selection.
+    async tableSample(operation, phase) {
+      const big = document.getElementById('big');
+      const events = [];
+      const listen = (e) => events.push(e.detail.value.length);
+      const all = big.querySelector('thead input');
+      const { before, change } = {
+        sortText: { before: () => big.setAttribute('sort', 'n'), change: () => big.setAttribute('sort', 'name') },
+        sortNumber: { before: () => big.setAttribute('sort', 'name'), change: () => big.setAttribute('sort', 'n') },
+        next: { before: () => big.setAttribute('filter', 'item 4'), change: () => big.setAttribute('filter', 'item 49') },
+        selectAll: { before: () => (big.value = []), change: () => all.click() },
+      }[operation];
+      if (operation !== 'next') big.removeAttribute('filter');
+      before();
+      await window.__settle(root);
+      const selectedBefore = big.value.length;
+      big.addEventListener('void-change', listen);
+      await this.startAt(phase);
+      const ms = await timed(change);
+      big.removeEventListener('void-change', listen);
+      const first = big.querySelector('tbody tr');
+      return { operation, ms, events: events.length, selectedBefore, selected: big.value.length, shown: big.querySelectorAll('tbody tr:not([hidden])').length, firstName: first.cells[1].textContent, firstNumber: first.cells[2].textContent };
+    },
+    // Every timed run starts here, a sample and a calibration alike: after a garbage collection, `phase` (0 to 1) into a
+    // frame. Collect before both or neither: work right after a collection is slower (the calibration by about a
+    // quarter), so with one before the samples only, the code block read 1.45 times the calibration instead of 1.15.
+    // A measurement ends on a painted frame, so a fixed start would round every one to whole frames of 16.7 ms, a
+    // seventh of what the filter takes; spread starts average that out.
     async startAt(phase) {
+      window.gc?.();
       await window.__frame();
       const start = now() + phase * (1000 / 60);
       while (now() < start);
@@ -111,11 +146,11 @@
       await this.startAt(phase);
       return this.calibrate();
     },
-    // A 5,000-row table that sorts, filters and selects. Each time is from the change until every component
+    // A 5,000-row table with a void-checkbox in each row that sorts, filters and selects. Each time is from the change until every component
     // has rendered and two frames have painted. The filter step after the first is a keystroke: the rows'
     // text is cached.
-    async data5000(native) {
-      const first = await timed(() => (root.innerHTML = TABLE5000(native)));
+    async data5000() {
+      const first = await timed(() => (root.innerHTML = TABLE5000(false)));
       const big = document.getElementById('big');
       const sortText = await timed(() => big.setAttribute('sort', 'name'));
       const sortNumber = await timed(() => big.setAttribute('sort', 'n'));
@@ -125,7 +160,7 @@
       await window.__settle(root);
       let events = 0;
       big.addEventListener('void-change', () => events++);
-      const selectAll = await timed(() => big.querySelector(native ? 'thead input' : 'thead void-checkbox').click());
+      const selectAll = await timed(() => big.querySelector('thead void-checkbox').click());
       const result = { first, sortText, sortNumber, filterFirst, filterNext, selectAll, events, selected: big.value.length, ordered: big.querySelector('tbody tr td:nth-child(3)').textContent };
       await clear();
       return result;
