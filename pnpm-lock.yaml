@@ -363,6 +363,12 @@ importers:
 
   packages/storybook:
     dependencies:
+      '@a2ui/web_core':
+        specifier: ^0.18.0
+        version: 0.18.0
+      '@voidable/a2ui':
+        specifier: workspace:*
+        version: link:../a2ui
       '@voidable/mermaid':
         specifier: workspace:*
         version: link:../mermaid

@@ -1,4 +1,6 @@
+import { ResolvedBinding, isWritable } from '@a2ui/web_core';
 import '@voidable/ui';
+import type { VoidTextarea } from '@voidable/ui';
 import { html } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -6,9 +8,14 @@ import {
   VOID_A2UI_CATALOG_IDS,
   VoidA2uiSurface,
   createVoidA2uiProcessor,
+  defaultRenderers,
+  readProps,
   registerA2uiMessages,
   sanitizeMediaUrl,
   sanitizeSvgPath,
+  unwrapString,
+  unwrapStringArray,
+  type A2uiComponentRenderer,
   type VoidA2uiActionDetail,
   type VoidA2uiErrorDetail,
   type VoidA2uiSubmitDetail,
@@ -663,6 +670,75 @@ describe('<void-a2ui-surface> void-a2ui-submit on Enter in TextField', () => {
     textarea.value = 'line';
     press(textarea);
     expect(submits).toHaveLength(0);
+  });
+
+  it('longText grows with its text, from 3 lines up to 12', async () => {
+    const { surface, errors } = await setup('1.0', true);
+    const field = surface.querySelector('void-textarea') as VoidTextarea;
+    expect(errors).toEqual([]);
+    expect(field.autosize).toBe(true);
+    expect(field.rows).toBe(3);
+    expect(field.maxRows).toBe(12);
+    expect(field.querySelector('textarea')!.getAttribute('rows')).toBe('3');
+  });
+
+  // The two recipes in README.md, "Changing the long text field".
+  describe('longText through the renderer hook', () => {
+    async function hooked(TextField: A2uiComponentRenderer) {
+      const surface = mountSurface({ 'allow-password-fields': true });
+      const submits: VoidA2uiSubmitDetail[] = [];
+      surface.addEventListener('void-a2ui-submit', (e) => submits.push((e as CustomEvent<VoidA2uiSubmitDetail>).detail));
+      surface.renderers = { TextField };
+      surface.payload = textFieldPayload('1.0', false).messages;
+      await flush(surface);
+      return { surface, submits, textarea: surface.querySelector('void-textarea textarea') as HTMLTextAreaElement };
+    }
+    const type = (el: HTMLTextAreaElement, text: string) => {
+      el.value = text;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+
+    it('submits on Enter when the app wraps the built-in renderer', async () => {
+      const { submits, textarea, surface } = await hooked((node, ctx, depth) => {
+        const field = defaultRenderers.TextField(node, ctx, depth);
+        if (unwrapString(readProps(node).variant) !== 'longText') return field;
+        const onKeydown = (e: KeyboardEvent) => {
+          if (e.key !== 'Enter' || e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
+          if (e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+          e.preventDefault();
+          ctx.emitSubmit(node.componentId, (e.target as HTMLTextAreaElement).value);
+        };
+        return html`<div style="display: contents" @keydown=${onKeydown}>${field}</div>`;
+      });
+      type(textarea, 'send me');
+      expect(press(textarea, { shiftKey: true }).defaultPrevented).toBe(false);
+      expect(press(textarea, { isComposing: true }).defaultPrevented).toBe(false);
+      expect(submits).toHaveLength(0);
+      expect(press(textarea).defaultPrevented).toBe(true);
+      expect(submits).toHaveLength(1);
+      expect(submits[0]).toMatchObject({ sourceComponentId: 'note', value: 'send me' });
+      expect(JSON.stringify(submits[0].dataModel)).toContain('"note":"send me"');
+      // The single-line fields still submit once.
+      press(surface.querySelector('void-input input')!);
+      expect(submits).toHaveLength(2);
+    });
+
+    it('takes other row bounds when the app draws its own void-textarea', async () => {
+      const { surface, textarea } = await hooked((node, ctx, depth) => {
+        const props = readProps(node);
+        if (unwrapString(props.variant) !== 'longText') return defaultRenderers.TextField(node, ctx, depth);
+        const onInput = (e: CustomEvent<{ value: string }>) => {
+          if (props.value instanceof ResolvedBinding && isWritable(props.value)) props.value.set(e.detail.value);
+        };
+        return html`<void-field label=${unwrapString(props.label)} error=${unwrapStringArray(props.validationErrors)[0] ?? ''} ${ctx.componentAttrs(node)}>
+          <void-textarea autosize rows="1" max-rows="5" .value=${unwrapString(props.value)} @void-input=${onInput}></void-textarea>
+        </void-field>`;
+      });
+      const field = surface.querySelector('void-textarea') as VoidTextarea;
+      expect([field.autosize, field.rows, field.maxRows]).toEqual([true, 1, 5]);
+      type(textarea, 'bound');
+      expect(surface.getSurfaceData()).toMatchObject({ note: 'bound' });
+    });
   });
 
   it('ignores IME composition, modifier keys, other keys and prevented keydowns', async () => {

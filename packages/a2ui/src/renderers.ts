@@ -517,6 +517,7 @@ const renderTextField: A2uiComponentRenderer = (node, ctx) => {
   };
 
   if (variant === 'longText') {
+    // The catalog has no property for the height: grow with the text, and stop before the box fills the screen.
     return keyed(
       `${node.componentId}:tf:longText`,
       renderField(
@@ -524,6 +525,9 @@ const renderTextField: A2uiComponentRenderer = (node, ctx) => {
         ctx,
         (id, access) => html`<void-textarea
           id=${id}
+          autosize
+          rows="3"
+          max-rows="12"
           placeholder=${placeholder}
           ${syncUnfocused('value', value)}
           ${a11y(access)}

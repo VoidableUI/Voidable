@@ -55,7 +55,8 @@ await Promise.all([
     outfile: join(out, 'mermaid.css'),
   }),
   // The A2UI surface renderer and its stylesheet: specs/a2ui.spec.ts.
-  iife('a2ui', `import '@voidable/a2ui';`),
+  // window.VoidA2ui is what an app's own renderer needs (the renderer hook).
+  iife('a2ui', `import { defaultRenderers, readProps, unwrapString } from '@voidable/a2ui'; import { html } from '../../packages/a2ui/node_modules/lit/index.js'; window.VoidA2ui = { defaultRenderers, readProps, unwrapString, html };`),
   esbuild.build({
     ...common,
     entryPoints: [require.resolve('@voidable/a2ui/styles.css')],
