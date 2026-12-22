@@ -166,9 +166,9 @@ void-button[size="lg"] {
   --_void-button-font-size: var(--void-button-font-size, var(--void-control-text-lg));
 }
 
-/* Icon-only: a labelled button whose only child is an icon is square. */
-void-button[aria-label]:has(> svg:only-child),
-void-button[aria-label]:has(> i:only-child) {
+/* Icon-only: a labelled button that holds one icon and no text is square. The button writes `icon-only` itself,
+   because :only-child does not count the text beside an icon. pre-upgrade.css covers it until the script runs. */
+void-button[icon-only][aria-label] {
   padding: 0;
   min-width: var(--_void-button-height);
 }

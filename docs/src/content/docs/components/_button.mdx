@@ -76,6 +76,8 @@ A ghost button has a faint fill and no border, so several of them in a row stay 
 <void-button variant="ghost" aria-label="Refresh"><svg>…</svg></void-button>
 ```
 
+A button with an `aria-label` whose only content is one icon (`<svg>` or `<i>`) is square. Text beside the icon, in an element or not, makes it an ordinary button with the ordinary padding, also when it has an `aria-label`. The button works this out itself and says so in an `icon-only` attribute, which it writes and you do not.
+
 A ghost button is the quiet one, and still visibly a button: its fill is what tells it from a text label beside it. With a `color`, it carries the colour in its label and its fills are tints of that colour. Every label keeps 4.5:1 on every surface and on its own hover and pressed fills, in both colour schemes; `mise run lint:contrast` checks it.
 
 ### At the end of a line
