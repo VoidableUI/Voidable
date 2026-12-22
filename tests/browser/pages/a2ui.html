@@ -27,6 +27,7 @@
   <void-a2ui-surface id="options"></void-a2ui-surface>
   <void-a2ui-surface id="token"></void-a2ui-surface>
   <void-a2ui-surface id="form"></void-a2ui-surface>
+  <void-a2ui-surface id="hooked"></void-a2ui-surface>
 </main>
 <script>
   const LONG = 'Keep the current plan for now and review it again at the end of the quarter, once the usage figures for every team are in and the budget is settled.';
@@ -74,11 +75,34 @@
         { id: 'notes', component: 'TextField', label: 'Notes', variant: 'longText', value: { '@path': '/notes' } },
       ] } },
     ],
+    // A long text field the app opts into submit on Enter, through the renderer hook.
+    hooked: [
+      { version: '1.0', createSurface: { surfaceId: 'hooked', catalogId } },
+      { version: '1.0', updateDataModel: { surfaceId: 'hooked', path: '/', value: { message: '' } } },
+      { version: '1.0', updateComponents: { surfaceId: 'hooked', components: [
+        { id: 'root', component: 'Column', children: ['message'] },
+        { id: 'message', component: 'TextField', label: 'Message', variant: 'longText', value: { '@path': '/message' } },
+      ] } },
+    ],
+  };
+  // The recipe of the docs: wrap the built-in renderer and submit on an unmodified Enter.
+  const submitOnEnter = (node, ctx, depth) => {
+    const { defaultRenderers, readProps, unwrapString, html } = window.VoidA2ui;
+    const field = defaultRenderers.TextField(node, ctx, depth);
+    if (unwrapString(readProps(node).variant) !== 'longText') return field;
+    const onKeydown = (e) => {
+      if (e.key !== 'Enter' || e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
+      if (e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+      e.preventDefault();
+      ctx.emitSubmit(node.componentId, e.target.value);
+    };
+    return html`<div style="display: contents" @keydown=${onKeydown}>${field}</div>`;
   };
   // Every void-a2ui-submit detail, in order, for the spec to read.
   window.__submits = [];
   addEventListener('void-a2ui-submit', (e) => window.__submits.push(e.detail));
   addEventListener('DOMContentLoaded', () => {
+    document.getElementById('hooked').renderers = { TextField: submitOnEnter };
     for (const [id, payload] of Object.entries(payloads)) document.getElementById(id).payload = payload;
   });
 </script>

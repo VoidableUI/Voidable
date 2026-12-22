@@ -145,6 +145,8 @@ const rules = JSON.parse(readFileSync(stylesRules, "utf8"));
 // Elements of opt-in packages (`addons`) are not in the manifest either: they must not read as unknown.
 const styledEntries = [...(rules.styled ?? []), ...(rules.addons ?? [])];
 const styled = styledEntries.map((s) => s.tag).sort();
+/** Events of those opt-in elements, so that a listener for one is not reported. */
+const addonEvents = (rules.addons ?? []).flatMap((a) => (a.events ?? []).map((e) => e.name)).sort();
 /** CSS-only tags that can be one link or button as a whole (`linked` in rules.json), keyed like `k`. */
 const linked = Object.fromEntries(styledEntries.filter((s) => s.linked).map((s) => [s.tag, { p: s.linked.part, c: s.linked.controls, s: s.linked.fix }]));
 for (const tag of styled) {
@@ -166,6 +168,9 @@ export const styled: readonly string[] = ${JSON.stringify(styled)};
 
 /** CSS-only tags that can be one link or button as a whole, with the part that holds the control. */
 export const linked: Readonly<Record<string, { p: string; c: readonly string[]; s: string }>> = ${JSON.stringify(linked)};
+
+/** Events that elements of opt-in packages dispatch. */
+export const addonEvents: readonly string[] = ${JSON.stringify(addonEvents)};
 
 /** Tags that were replaced by explicit parts, with the fix. */
 export const removed: Readonly<Record<string, string>> = ${JSON.stringify(removed)};

@@ -196,6 +196,16 @@ describe('@voidable/ui/dev', () => {
     expect(styled.filter((t) => table[t])).toEqual([]);
   });
 
+  it('is quiet about a listener for an event of an opt-in package, and still reports a typo of one', () => {
+    document.body.innerHTML = '<void-a2ui-surface></void-a2ui-surface>';
+    const surface = document.querySelector('void-a2ui-surface')!;
+    surface.addEventListener('void-a2ui-submit', () => {});
+    document.addEventListener('void-a2ui-message', () => {});
+    expect(seen.filter((w) => w.kind === 'unknown-event')).toEqual([]);
+    surface.addEventListener('void-a2ui-sumbit', () => {});
+    expect(seen.filter((w) => w.kind === 'unknown-event')).toHaveLength(1);
+  });
+
   it('warns about a listener for an event nothing dispatches', () => {
     document.body.innerHTML = '<void-input></void-input>';
     document.querySelector('void-input')!.addEventListener('void-chnage', () => {});

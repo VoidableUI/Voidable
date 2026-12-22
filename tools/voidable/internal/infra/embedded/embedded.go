@@ -66,6 +66,9 @@ type styled struct {
 	Linked *domain.LinkedControl `json:"linked"`
 	// Module is the package an addon element comes from (addons only).
 	Module string `json:"module"`
+	// Properties and Events are what an addon element's JavaScript has (addons only).
+	Properties []domain.Property `json:"properties"`
+	Events     []domain.Event    `json:"events"`
 }
 
 type styledAttr struct {
@@ -113,6 +116,7 @@ func (Source) Supplement(_ context.Context) (*domain.Supplement, error) {
 		}
 		e := a.element()
 		e.CSSOnly, e.Addon, e.Module = false, true, a.Module
+		e.Properties, e.Events = a.Properties, a.Events
 		sup.Styled = append(sup.Styled, e)
 	}
 	entries, err := fs.ReadDir(supplementFS, "data/supplement/snippets")

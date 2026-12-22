@@ -7,6 +7,8 @@
     "build": "storybook build -o ../../storybook-static"
   },
   "dependencies": {
+    "@a2ui/web_core": "^0.18.0",
+    "@voidable/a2ui": "workspace:*",
     "@voidable/mermaid": "workspace:*",
     "@voidable/theme": "workspace:*",
     "@voidable/ui": "workspace:*",

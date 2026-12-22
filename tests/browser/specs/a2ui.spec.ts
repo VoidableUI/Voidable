@@ -145,3 +145,39 @@ test('Enter in a longText TextField inserts a newline and does not submit', asyn
   await settle(page);
   expect(await submits(page)).toHaveLength(0);
 });
+
+test('a longText TextField grows with its text up to 12 lines, then scrolls', async ({ page }) => {
+  await open(page, 'theme-first', 'dark', 'ltr', 1280);
+  const notes = page.getByRole('textbox', { name: 'Notes' });
+  const lines = () => notes.evaluate((el) => {
+    const s = getComputedStyle(el);
+    const px = (v: string) => parseFloat(v) || 0;
+    return Math.round((el.getBoundingClientRect().height - px(s.paddingTop) - px(s.paddingBottom) - px(s.borderTopWidth) - px(s.borderBottomWidth)) / px(s.lineHeight));
+  });
+  const scrolls = () => notes.evaluate((el) => el.scrollHeight > el.clientHeight + 1);
+  const text = (n: number) => Array.from({ length: n }, (_, i) => `line ${i + 1}`).join('\n');
+  expect(await lines()).toBe(3);
+  await notes.fill(text(7));
+  await expect.poll(lines).toBe(7);
+  expect(await scrolls()).toBe(false);
+  await notes.fill(text(30));
+  await expect.poll(lines).toBe(12);
+  expect(await scrolls()).toBe(true);
+  await notes.fill('');
+  await expect.poll(lines).toBe(3);
+});
+
+test('an app opts a longText TextField into submit on Enter through the renderer hook', async ({ page }) => {
+  await open(page, 'theme-first', 'dark', 'ltr', 1280);
+  const message = page.getByRole('textbox', { name: 'Message' });
+  await message.click();
+  await message.pressSequentially('one');
+  await message.press('Shift+Enter');
+  await message.pressSequentially('two');
+  await settle(page);
+  expect(await submits(page)).toHaveLength(0);
+  await message.press('Enter');
+  await expect.poll(() => submits(page)).toHaveLength(1);
+  expect((await submits(page))[0]).toMatchObject({ surfaceId: 'hooked', sourceComponentId: 'message', value: 'one\ntwo' });
+  await expect(message).toHaveValue('one\ntwo');
+});

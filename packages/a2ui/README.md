@@ -121,10 +121,63 @@ surface.renderers = {
 };
 ```
 
+### Changing the long text field
+
+A2UI's `TextField` has no property for the number of lines or for submitting with Enter, so an agent cannot ask for either, and the renderer adds no properties of its own to the catalog. By default a `longText` field grows with its text from 3 to 12 lines and then scrolls, and Enter starts a new line. An app that wants something else says so in its own renderer.
+
+**Submit on Enter.** Wrap the built-in renderer: the label, the checks and the accessibility stay. `ctx.emitSubmit` fires `void-a2ui-submit`, as Enter in a single-line field does. Shift+Enter still starts a new line, and Enter that ends an IME composition is left alone.
+
+```ts
+import { html } from 'lit';
+import { defaultRenderers, readProps, unwrapString } from '@voidable/a2ui';
+
+surface.renderers = {
+  TextField: (node, ctx, depth) => {
+    const field = defaultRenderers.TextField(node, ctx, depth);
+    if (unwrapString(readProps(node).variant) !== 'longText') return field;
+    const onKeydown = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
+      if (e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+      e.preventDefault(); // no line break
+      ctx.emitSubmit(node.componentId, (e.target as HTMLTextAreaElement).value);
+    };
+    return html`<div style="display: contents" @keydown=${onKeydown}>${field}</div>`;
+  },
+};
+```
+
+To do it for one field only, test `node.componentId` as well. Say in the label or the placeholder that Enter sends.
+
+**Other row bounds.** Draw your own `<void-textarea>` and write the text back to the binding. This replaces the built-in field, so whatever you need of it (here the label and the message of a failed check) is yours to draw; `@accessibility` is in `readAccessibility(node)`.
+
+```ts
+import { ResolvedBinding, isWritable } from '@a2ui/web_core';
+import { html } from 'lit';
+import { defaultRenderers, readProps, unwrapString, unwrapStringArray } from '@voidable/a2ui';
+
+surface.renderers = {
+  TextField: (node, ctx, depth) => {
+    const props = readProps(node);
+    if (unwrapString(props.variant) !== 'longText') return defaultRenderers.TextField(node, ctx, depth);
+    const onInput = (e: CustomEvent<{ value: string }>) => {
+      if (props.value instanceof ResolvedBinding && isWritable(props.value)) props.value.set(e.detail.value);
+    };
+    return html`<void-field
+      label=${unwrapString(props.label)}
+      error=${unwrapStringArray(props.validationErrors)[0] ?? ''}
+      ${ctx.componentAttrs(node)}
+    >
+      <void-textarea autosize rows="1" max-rows="5" .value=${unwrapString(props.value)} @void-input=${onInput}></void-textarea>
+    </void-field>`;
+  },
+};
+```
+
 ### What the components become
 
 - **Accessibility**: `@accessibility` (`label`, `description`, `live`, `hidden`) is applied to the element a screen reader reads, for controls the one inside the Void element. An explicit label wins over the visible one. A control that is `hidden` is also `inert`, so it cannot take focus unseen.
 - **`Text`** renders simple Markdown: paragraphs, headings, lists, code, bold and italic. HTML stays text, a link shows its text and an image its alternative text, as the A2UI conformance suite asks.
+- **`TextField`** with `variant: "longText"` is a `void-textarea` that grows with its text from 3 to 12 lines, then scrolls ([changing it](#changing-the-long-text-field)).
 - **`ChoicePicker`**: radio buttons or checkboxes, toggles for `displayStyle: "chips"`, a combobox or multiselect when `filterable`.
 - **`DateTimeInput`** takes any ISO 8601 value and shows it in the reader's time zone. A date with a time is written back with the reader's UTC offset (`2026-12-20T18:30:00+01:00`), unless the value it replaces had no zone.
 - **`@checks`** with the severity `warning` or `info` show their message under the control without marking it invalid.
