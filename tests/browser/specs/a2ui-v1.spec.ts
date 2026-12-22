@@ -123,6 +123,63 @@ test('a card sent again is one error envelope, and deleteSurface in front of it 
   expect(await page.evaluate(() => (window as any).__replaced)).toEqual(result);
 });
 
+test('an expression that fails names its component, also after typing', async ({ page }) => {
+  await open(page);
+  await page.evaluate(async () => {
+    const el = document.createElement('void-a2ui-surface') as any;
+    const errors: any[] = [];
+    const sent: any[] = [];
+    el.addEventListener('void-a2ui-error', (e: CustomEvent) => errors.push(e.detail.componentId));
+    el.addEventListener('void-a2ui-message', (e: CustomEvent) => sent.push(e.detail.message.error));
+    document.querySelector('main')!.append(el);
+    const field = (id: string, label: string) => ({
+      id, component: 'TextField', label, value: { '@path': `/${id}` },
+      checks: [{ condition: { '@call': 'regex', args: { value: { '@path': `/${id}` }, pattern: '(' } }, message: 'Not valid' }],
+    });
+    const date = (path: string) => ({ '@call': 'formatDate', args: { value: { '@path': path }, format: 'yyyy' } });
+    el.id = 'faulty';
+    el.payload = [{
+      version: '1.0',
+      createSurface: {
+        surfaceId: 'faulty',
+        catalogId: 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json',
+        dataModel: { first: 'a', second: 'b', items: [{ day: '2026-12-20' }, { day: null }, { day: null }] },
+        components: [
+          { id: 'root', component: 'Column', children: ['first', 'second', 'prop', 'list'] },
+          field('first', 'First'),
+          field('second', 'Second'),
+          { id: 'prop', component: 'Text', text: { '@call': 'formatString', args: { value: '${nope(value: 1)}' } } },
+          { id: 'list', component: 'List', children: { path: '/items', componentId: 'row' } },
+          { id: 'row', component: 'Text', text: date('day') },
+        ],
+      },
+    }];
+    await el.updateComplete;
+    (window as any).__faulty = { errors, sent };
+  });
+  await settle(page);
+  const take = () =>
+    page.evaluate(() => {
+      const { errors, sent } = (window as any).__faulty;
+      return { errors: errors.splice(0), sent: sent.splice(0) };
+    });
+  const first = await take();
+  expect([...first.errors].sort()).toEqual(['first', 'prop', 'row', 'second']);
+  expect(first.sent.map((e: any) => e.componentId)).toEqual(first.errors);
+
+  const surface = page.locator('#faulty');
+  for (const [name, id] of [['Second', 'second'], ['First', 'first']]) {
+    await surface.getByRole('textbox', { name }).focus();
+    await page.keyboard.press('End');
+    await page.keyboard.press('x');
+    await settle(page);
+    await expect.poll(() => page.evaluate(() => (window as any).__faulty.errors.length)).toBe(1);
+    const typed = await take();
+    expect(typed.errors).toEqual([id]);
+    expect(typed.sent).toEqual([expect.objectContaining({ code: 'EXPRESSION_ERROR', surfaceId: 'faulty', componentId: id })]);
+  }
+});
+
 test('openUrl asks the page first', async ({ page, context }) => {
   await open(page);
   await page.getByRole('button', { name: 'Terms' }).click();
