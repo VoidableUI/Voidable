@@ -36,7 +36,9 @@ export class VoidAvatar extends VoidElement {
       return html`<img src="${this.src}" alt="${this.alt}" @error="${this._onImgError}" />`;
     }
     if (this.initials) {
-      return html`<span class="void-avatar-initials">${this.initials}</span>`;
+      // The name is the host's aria-label: text inside role="img" must not reach the accessibility tree
+      // (WebKitGTK crashes when a screen reader is told of a selection over non-Latin-1 text in an image).
+      return html`<span class="void-avatar-initials" aria-hidden="true">${this.initials}</span>`;
     }
     return html``;
   }
