@@ -25,7 +25,7 @@ Void UI (`@voidable/ui` {{.Version}}, {{.Count}} elements) is a set of `<void-*>
 
    A page that uses only some of the elements can import `@voidable/ui/autoloader` instead (with an import map and no bundler: `@voidable/ui/autoloader.js`): it loads each element's module the first time its tag appears, including tags added later. The full import registers every element up front and is simpler when most are used.
 
-   With no `data-theme` the page follows the operating system (a theme or skin that prefers a scheme, such as Loft's light, wins over it); set `data-theme="dark"` or `"light"` on an ancestor to choose a scheme, `"system"` to follow the operating system, and `data-shape="sharp"` for square corners. Colors and spacing come from `--void-*` custom properties; never hard-code colors. To change the look, see "Retheming" below: set the knobs, never individual tokens.
+   With no `data-theme` the page follows the operating system (a theme or skin that prefers a scheme, such as Loft's light, wins over it); set `data-theme="dark"` or `"light"` on an ancestor to choose a scheme, `"system"` to follow the operating system, and `data-shape="sharp"` for square corners. Colors and spacing come from `--void-*` custom properties; never hard-code colors. To give an application its own look, read "Theming" below before you write any CSS.
 
 2. **Look a component up before you use it.** Run `voidable ref <tag>` (or call the `voidable_ref` MCP tool), or read `references/components/<tag>.md`. It lists every attribute with its type, allowed values and default, the events with their `detail` shape, the slots, and an example. `references/elements.md` is the index of all elements with a one-line purpose. If an element or attribute is not listed, it does not exist: do not invent it.
 
@@ -36,6 +36,55 @@ Void UI (`@voidable/ui` {{.Version}}, {{.Count}} elements) is a set of `<void-*>
 5. **Booleans are present or absent.** `<void-button disabled>` is disabled; `disabled="false"` is still disabled because the attribute is present. To turn a boolean off, leave the attribute out (in JSX write `disabled={false}`). No boolean defaults to true: something drawn by default is turned off with a `hide-*` attribute, such as `hide-close` on `<void-dialog>` or `hide-border` on `<void-nav-bar>`.
 
 6. **Turn on the development warnings and read the console.** `voidable check` only sees source files; `@voidable/ui/dev` runs in the page and also catches markup a server or framework produces at runtime. Import it in development builds only (`import '@voidable/ui/dev';`, or with an import map and no bundler `import '@voidable/ui/dev.js'`; the Rails, LiveView and Laravel packages enable it in development for you). It logs one `[voidable]` `console.warn` per problem, each naming the element, what is wrong, the valid alternatives and a "did you mean": an unknown attribute, a value outside the allowed set, `disabled="false"`, a child in the wrong parent or a required child that is missing, a `void-*` tag that is not defined, a listener for an event nothing dispatches. After you load the page, read the browser console (or the output of your headless browser) and fix every `[voidable]` line; none is noise. In a test suite, `configure({ throw: true })` from `@voidable/ui/dev` turns them into thrown errors. Never import it in production.
+
+## Theming: decide what has to change, then pick the tier
+
+Work out what should look different before you write CSS. In this order:
+
+1. **Colour, type, density or corner radius: set knobs**, on `:root`. Every other token follows, in dark and light. See "Retheming" below.
+2. **Structure: write a skin.** Boxes or open groups, hairlines or heavy rules, flat or lifted, how the current item is marked. No knob can say these. A skin is one `[data-void-skin="name"]` rule that assigns tokens and nothing else: role tokens first (each restyles every component of a kind), then component tokens for the exceptions. No component selectors, no knobs. It combines with the knobs of step 1.
+3. **One instance: use its `variant`** (or `color`, `size`), as in `<void-card variant="elevated">`. Only when no variant says it, set a component token in that element's `style`.
+
+If the application should look like itself and not like the default, you almost always need both 1 and 2. Describe the design in three or four sentences first ("groups are open, under a heavy rule; nothing casts a shadow; the current item is marked by a thick bar"); each sentence becomes one or two role tokens:
+
+```css
+/* mine.css: import it after '@voidable/theme', and write <html data-void-skin="mine"> */
+[data-void-skin="mine"] {
+  /* The skin's own working value: --_void-<skin>-* */
+  --_void-mine-heavy: 2px solid var(--void-color-text);
+
+  /* Groups are open: no fill, no visible edge, no corners. The transparent
+     border stays, because forced colours draw it. */
+  --void-container-surface: var(--void-color-bg);
+  --void-container-border: transparent;
+  --void-container-radius: 0px;
+
+  /* Lines carry the structure: heavy under a heading and around a group. */
+  --void-rule-head: var(--_void-mine-heavy);
+  --void-rule-edge: var(--_void-mine-heavy);
+
+  /* What lies over the page is outlined in ink, not lifted. */
+  --void-float-border: var(--void-color-text);
+  --void-float-shadow: none;
+
+  /* The current item is marked by a bar, not a fill. */
+  --void-item-surface-selected: var(--void-color-bg);
+  --void-item-border-width-selected: 4px;
+
+  /* One exception, as a component token: badges are square too. */
+  --void-badge-radius: 0px;
+}
+```
+
+Look token names up; do not guess them, because a name that does not exist does nothing. `voidable ref theming` (`voidable_ref` with the tag `theming`) lists the knobs, roles, themes and skins, and `voidable ref <tag>` lists the component tokens of one element.
+
+Check the result: `voidable check` covers your markup but does not read stylesheets, so pass the skin to `expandSkin` ("To build a skin", below), which throws unless it is one rule of token assignments. Then look at a real page in dark and light.
+
+Do not:
+
+- **Change only `--void-accent-hue`.** It does nothing while `--void-accent-chroma` is 0, and with chroma it is still the default look in another colour.
+- **Copy a shipped theme or skin and swap the colours.** Start from the sentences that describe this application, not from another file's values.
+- **Write component selectors or `!important` in application CSS** (`void-card { border: 0 }`, `void-button > button { … }`). Set the role or component token. If no token says it, tell the user which one is missing.
 
 ## Pages: use the patterns, do not write layout CSS
 
@@ -131,7 +180,7 @@ In a table, mark number columns `data-numeric` on the `<th>` and `<td>`, and put
 
 ## Retheming: set the knobs, and hand the user a link
 
-The whole look is derived from fourteen custom properties, the **knobs**. To change the look (a brand colour, rounder corners, a denser or airier layout, another typeface), set knobs and nothing else. Do not override individual `--void-color-*` or spacing tokens, do not write CSS that selects a component's markup (to make one component differ, set its component token: see the next section), and do not write a second block for light mode: both colour schemes follow from the same knobs, and no knob value can take text below 4.5:1.
+The whole look is derived from fourteen custom properties, the **knobs**. To change values (a brand colour, rounder corners, a denser or airier layout, another typeface), set knobs and nothing else; to change structure, write a skin ("Theming", above). Do not override individual `--void-color-*` or spacing tokens, do not write CSS that selects a component's markup (to make one component differ, set its component token: see the next section), and do not write a second block for light mode: both colour schemes follow from the same knobs, and no knob value can take text below 4.5:1.
 
 ```css
 /* acme.css: a complete theme. Import it after '@voidable/theme'. */
@@ -213,21 +262,9 @@ The theme has three tiers. Work at the highest one that does the job:
 
 A component token is absolute: `--void-button-height` applies at every `size`. To move all size steps, set `--void-control-height-sm`, `--void-control-height` and `--void-control-height-lg`, or the density knob. A semantic or role token set on a subtree must also be set on nested scopes: write `:root, [data-theme], [data-void-theme] { … }`.
 
-**To build a skin** (a structurally different look), write one rule of token assignments and nothing else, and apply it with `data-void-skin`:
+**To build a skin** (a structurally different look), write one rule of token assignments, as in the example under "Theming" above, and apply it with `data-void-skin`.
 
-```css
-/* mine.css */
-[data-void-skin="mine"] {
-  --_void-mine-ink: var(--void-color-text);            /* a skin's own values: --_void-<skin>-* */
-  --void-rule-edge: 2px solid var(--_void-mine-ink);   /* roles first */
-  --void-container-border: var(--_void-mine-ink);
-  --void-container-shadow: 4px 4px 0 var(--_void-mine-ink);
-  --void-tooltip-surface: var(--_void-mine-ink);       /* then the components that are exceptions */
-  --void-tooltip-ink: var(--void-color-bg);
-}
-```
-
-Rules for a skin: no second rule and no selector naming a component (if the design needs one, a token is missing: tell the user instead of working around it); do not set knobs in it; give every `…-surface` you assign an `…-ink` that reads on it; keep a border wherever a box needs a boundary in forced colours. For it to hold inside nested `data-theme` and `data-void-theme` regions and on glass, expand it once with `import { expandSkin } from '@voidable/theme/skin'` (`expandSkin(css, 'mine')` returns the CSS to ship). The shipped `@voidable/theme/src/skins/slab.css` is the worked example.
+Rules for a skin: no second rule and no selector naming a component (if the design needs one, a token is missing: tell the user instead of working around it); do not set knobs in it; give every `…-surface` you assign an `…-ink` that reads on it; keep a border wherever a box needs a boundary in forced colours. For it to hold inside nested `data-theme` and `data-void-theme` regions and on glass, expand it once with `import { expandSkin } from '@voidable/theme/skin'` (`expandSkin(css, 'mine')` returns the CSS to ship). A longer example is the shipped `@voidable/theme/src/skins/slab.css`: read it for the method, not for its values.
 
 ## Composition
 

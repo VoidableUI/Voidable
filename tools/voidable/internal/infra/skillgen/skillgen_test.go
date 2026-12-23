@@ -152,6 +152,8 @@ func TestSkillTeachesRetheming(t *testing.T) {
 		"--void-<component>-<part?>-<property>-<state?>", "@voidable/theme/component-tokens.json",
 		"--void-container-surface", "--void-rule-edge", "--void-item-surface-selected",
 		"[data-void-skin=\"mine\"]", "@voidable/theme/skin", "**To restyle one component**", "**To build a skin**",
+		// The decision between the tiers, and what not to do.
+		"## Theming: decide what has to change", "`voidable ref theming`", "**Change only `--void-accent-hue`.**",
 	} {
 		if !strings.Contains(md, want) {
 			t.Errorf("SKILL.md lacks %q", want)

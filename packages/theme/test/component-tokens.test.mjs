@@ -13,6 +13,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { readComponentTokens } from '../build/component-tokens.js';
 import { parseTokenName, readSkin, scopes, skinCss } from '../build/skins.js';
+import { load } from '../scripts/export-tokens.mjs';
 import * as L from '../scripts/lib.mjs';
 
 const DIST = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist');
@@ -64,6 +65,21 @@ test('a skin source is one rule of token assignments; anything else is refused',
   assert.doesNotMatch(onSurface, /--void-color-surface/, 'a derived colour is left to the surface');
   assert.match(onSurface, /--void-card-shadow: none;/, 'structure is kept on a surface');
   assert.match(onSurface, /--_void-x-a: 1;/);
+});
+
+test('the example skin of the voidable skill and the theming guide is one valid skin that names only real tokens', () => {
+  const example = (path) => {
+    const m = /\[data-void-skin="mine"\] \{\n[^{}]*\n\}/.exec(readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8'));
+    assert.ok(m, `${path} has no example skin`);
+    return m[0];
+  };
+  const css = example('tools/voidable/internal/infra/skillgen/templates/SKILL.md.tmpl');
+  assert.equal(example('docs/src/content/docs/getting-started/theming.mdx'), css, 'the two copies differ');
+  const { source, componentTokens } = load();
+  const known = new Set([...Object.keys(source.derived), ...componentTokens.map((t) => t.name)]);
+  for (const [name] of readSkin(css, 'mine').declarations) {
+    if (!name.startsWith('--_void-')) assert.ok(known.has(name), `${name} is not a semantic, role or component token`);
+  }
 });
 
 test('one declaration of a component token wins on an element, a subtree and :root, without !important', { skip }, async () => {
