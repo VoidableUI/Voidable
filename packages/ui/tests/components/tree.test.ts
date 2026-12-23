@@ -256,4 +256,65 @@ describe('void-tree', () => {
     expect(incoming.getAttribute('aria-expanded')).toBe('true');
     await flush(tree);
   });
+
+  describe('with a description', () => {
+    const TWO = `
+<void-tree aria-label="Team">
+  <void-tree-item value="ada" open>
+    <void-tree-item-label>Ada</void-tree-item-label>
+    <void-tree-item-description>Design lead</void-tree-item-description>
+    <void-tree-group><void-tree-item value="ines"><void-tree-item-label>Inês</void-tree-item-label></void-tree-item></void-tree-group>
+  </void-tree-item>
+  <void-tree-item value="zoe"><void-tree-item-label>Zoe</void-tree-item-label><void-tree-item-description id="own">Engineer</void-tree-item-description></void-tree-item>
+</void-tree>`;
+
+    it('describes the item, leaves its name to the label, and moves no node', async () => {
+      document.body.innerHTML = TWO;
+      const part = document.querySelector('void-tree-item-description')!;
+      const next = part.nextElementSibling;
+      await flush(document.querySelector('void-tree') as VoidTree);
+      expect(document.querySelector('void-tree-item-description')).toBe(part);
+      expect(part.nextElementSibling).toBe(next);
+      expect(part.id).not.toBe('');
+      expect(item('ada').getAttribute('aria-describedby')).toBe(part.id);
+      expect(item('ada').getAttribute('aria-labelledby')).toBe(item('ada').querySelector('void-tree-item-label')!.id);
+      expect(item('ada').label).toBe('Ada');
+      // An author's id is kept, and an item without a description (nested in one that has it) gets nothing.
+      expect(item('zoe').getAttribute('aria-describedby')).toBe('own');
+      expect(item('ines').hasAttribute('aria-describedby')).toBe(false);
+    });
+
+    it('is wired when added late and unwired when removed, keeping the author\'s own describedby', async () => {
+      const tree = await mount();
+      const readme = item('readme');
+      readme.setAttribute('aria-describedby', 'hint');
+      readme.insertAdjacentHTML('beforeend', '<void-tree-item-description id="late">Read first</void-tree-item-description>');
+      await flush(tree);
+      expect(readme.getAttribute('aria-describedby')).toBe('hint late');
+      readme.querySelector('void-tree-item-description')!.remove();
+      await flush(tree);
+      expect(readme.getAttribute('aria-describedby')).toBe('hint');
+    });
+
+    it('selects the item when clicked, and type-ahead does not read it', async () => {
+      const tree = await mount(TWO);
+      item('zoe').querySelector('void-tree-item-description')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await flush(tree);
+      expect(tree.value).toBe('zoe');
+      item('ada').focus();
+      key(item('ada'), 'e'); // "Engineer" is a description
+      expect(document.activeElement).toBe(item('ada'));
+    });
+
+    it('carries the generated id and the reference onto server markup in a morph', async () => {
+      const tree = await mount(TWO);
+      const ada = item('ada');
+      const id = ada.querySelector('void-tree-item-description')!.id;
+      const incoming = new DOMParser().parseFromString(TWO, 'text/html').querySelector('void-tree-item[value="ada"]')!;
+      ada.voidBeforeMorph(incoming);
+      expect(incoming.getAttribute('aria-describedby')).toBe(id);
+      expect(incoming.querySelector('void-tree-item-description')!.id).toBe(id);
+      await flush(tree);
+    });
+  });
 });

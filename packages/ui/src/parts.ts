@@ -437,8 +437,9 @@ export class PartsController implements ReactiveController, MorphParticipant {
     if (!this._attrs.size && !this._styles.size) return;
     const elements = new Set([...this._attrs.keys(), ...this._styles.keys()]);
     for (const el of elements) {
-      if (!this.owns(el)) continue;
-      const target = this._counterpart(el, incoming);
+      // The host too: a reference from it to a part (aria-describedby) stays through the morph.
+      if (el !== this.host && !this.owns(el)) continue;
+      const target = el === this.host ? incoming : this._counterpart(el, incoming);
       if (!target) continue;
       const attrs = this._attrs.get(el);
       if (attrs) {

@@ -135,6 +135,7 @@ const GROWN: Array<[string, string, Side[]]> = [
 const BOXES: Array<[string, string]> = [
   ['accordion trigger', '#acc-t'],
   ['tree row', '#tree-leaf > void-tree-item-label'],
+  ['tree row with a description', '#tree-two'],
   ['menu item', '#mi-1'],
   ['large button', '#b-lg'],
   ['segmented tab', '#tab-segmented-two'],
