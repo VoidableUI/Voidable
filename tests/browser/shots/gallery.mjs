@@ -85,7 +85,7 @@ async function writeGallery({ opts, items, manifest, baseManifest }) {
   const allPages = [...manifest.pages, ...(manifest.storyPages ?? [])];
   const pageIx = new Map(allPages.map((p, i) => [p.id, i]));
   const lookIx = new Map(manifest.looks.map((l, i) => [l.id, i]));
-  const rank = { changed: 0, removed: 1, added: 2, unstable: 3, same: 4 };
+  const rank = { changed: 0, removed: 1, added: 2, slight: 3, unstable: 4, same: 5 };
   publish.sort((a, b) =>
     base
       ? rank[a.status] - rank[b.status] || (b.ratio ?? 0) - (a.ratio ?? 0) || pageIx.get(a.page) - pageIx.get(b.page)
@@ -103,7 +103,7 @@ async function writeGallery({ opts, items, manifest, baseManifest }) {
     widths: manifest.widths,
     fallbackMarkup: manifest.fallbackMarkup ?? [],
     generated: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC',
-    summary: { stories: publish.filter((i) => i.page.startsWith('story:')).length, storiesChanged: publish.filter((i) => i.page.startsWith('story:') && i.status === 'changed').length, total: publish.length, changed: count('changed'), unstable: count('unstable'), added: count('added'), removed: count('removed'), same: count('same') },
+    summary: { stories: publish.filter((i) => i.page.startsWith('story:')).length, storiesChanged: publish.filter((i) => i.page.startsWith('story:') && i.status === 'changed').length, total: publish.length, changed: count('changed'), slight: count('slight'), unstable: count('unstable'), added: count('added'), removed: count('removed'), same: count('same') },
     baseSeconds: baseManifest?.seconds,
     items: publish,
   };
@@ -124,7 +124,7 @@ async function writeGallery({ opts, items, manifest, baseManifest }) {
   // JSON in a script: it opens from a folder, where fetch() is not allowed.
   const json = JSON.stringify(data).replace(/</g, '\\u003c');
   writeFileSync(join(out, 'index.html'), readFileSync(join(TEMPLATE, 'index.html'), 'utf8').replace('<!--DATA-->', `<script type="application/json" id="gallery-data">${json}</script>`).replace('<!--TITLE-->', data.title));
-  console.log(`gallery: ${data.summary.total} images${base ? `, ${data.summary.changed} changed, ${data.summary.unstable} unstable, ${data.summary.added} added, ${data.summary.removed} removed` : ''} -> ${join(out, 'index.html')}`);
+  console.log(`gallery: ${data.summary.total} images${base ? `, ${data.summary.changed} changed, ${data.summary.slight} changed slightly, ${data.summary.unstable} unstable, ${data.summary.added} added, ${data.summary.removed} removed` : ''} -> ${join(out, 'index.html')}`);
   return data;
 }
 

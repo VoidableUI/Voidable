@@ -13,3 +13,16 @@ export const safeName = (id) => id.replace(/:/g, '-').replace(/["<>|*?\u0000-\u0
 export function unsafePaths(dir) {
   return readdirSync(dir, { recursive: true }).filter((p) => /[":<>|*?\u0000-\u001f]/.test(String(p)));
 }
+
+/** The most images an annotation names; the rest are counted. */
+export const NAMED = 20;
+
+/** The images as one line each: where, and how much of the image differs. */
+export function nameImages(images, limit = NAMED) {
+  const lines = images.slice(0, limit).map((i) => {
+    const size = i.pixels ? `: ${i.pixels} px (${(i.ratio * 100).toFixed(3)}%)${i.bbox ? ` in ${i.bbox.w}x${i.bbox.h} at ${i.bbox.x},${i.bbox.y}` : ''}${i.delta ? `, by at most ${i.delta} of 255` : ''}` : '';
+    return `${i.page} / ${i.look} / ${i.scheme} / ${i.width}px${size}`;
+  });
+  if (images.length > limit) lines.push(`and ${images.length - limit} more`);
+  return lines;
+}

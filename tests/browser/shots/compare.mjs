@@ -25,7 +25,7 @@ import { capture, recapture, parseArgs as parseCapture } from './capture.mjs';
 import { sameImage } from './diff.mjs';
 import { buildGallery } from './gallery.mjs';
 import { TOOLING_ROOT } from './lib.mjs';
-import { unsafePaths } from './names.mjs';
+import { nameImages, unsafePaths } from './names.mjs';
 import { Phases, command } from './phases.mjs';
 import { ROUNDS, recheck } from './retake.mjs';
 
@@ -116,22 +116,25 @@ export async function compare(argv, { phases = new Phases() } = {}) {
     });
     const unsafe = unsafePaths(own.out);
     if (unsafe.length) throw new Error(`paths that artifact upload or Windows rejects: ${unsafe.slice(0, 5).join(', ')}`);
-    const named = (status) => data.items.filter((i) => i.status === status).map(({ page, look, scheme, width, changed: pixels, ratio, bbox }) => ({ page, look, scheme, width, ...(pixels ? { pixels, ratio: Number(ratio.toFixed(5)), bbox } : {}) }));
+    const named = (status) => data.items.filter((i) => i.status === status).map(({ page, look, scheme, width, changed: beyond, slight, delta, ratio, bbox }) => ({ page, look, scheme, width, ...(beyond || slight ? { pixels: beyond || slight, ratio: Number(ratio.toFixed(5)), bbox, ...(slight ? { delta } : {}) } : {}) }));
     const changed = named('changed');
+    const slight = named('slight');
     const unstable = named('unstable');
     const summary = {
       base: { ref: baseRef, sha: baseSha },
       head: { ref: headRef ?? 'working tree', sha: headSha },
       ...data.summary,
       changed_images: changed,
+      slight_images: slight,
       unstable_images: unstable,
       removed_images: named('removed'),
     };
     writeFileSync(join(own.out, 'summary.json'), `${JSON.stringify(summary, null, 1)}\n`);
     const md = [
-      `${data.summary.changed} of ${data.summary.total} images changed (${data.summary.unstable} unstable, ${data.summary.added} new, ${data.summary.removed} removed, ${data.summary.same} identical): \`${baseRef}\` (${baseSha}) to \`${headRef ?? 'working tree'}\` (${headSha}).`,
+      `${data.summary.changed} of ${data.summary.total} images changed (${data.summary.slight} changed slightly, ${data.summary.unstable} unstable, ${data.summary.added} new, ${data.summary.removed} removed, ${data.summary.same} identical): \`${baseRef}\` (${baseSha}) to \`${headRef ?? 'working tree'}\` (${headSha}).`,
       '',
       ...(changed.length ? ['| Image | Changed area |', '| --- | --- |', ...changed.slice(0, 15).map((i) => `| ${i.page} / ${i.look} / ${i.scheme} / ${i.width}px | ${(i.ratio * 100).toFixed(2)}% |`), ...(changed.length > 15 ? [`| and ${changed.length - 15} more | |`] : [])] : []),
+      ...(slight.length ? ['', `Changed slightly (pixels differ, none beyond the tolerance; look at them in the gallery): ${nameImages(slight).join('; ')}.`] : []),
       ...(unstable.length ? ['', `Unstable, not changed (the base and the head can draw the same image): ${unstable.map((i) => `${i.page} / ${i.look} / ${i.scheme} / ${i.width}px`).join(', ')}.`] : []),
     ].join('\n');
     writeFileSync(join(own.out, 'summary.md'), `${md}\n`);

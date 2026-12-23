@@ -21,9 +21,14 @@ set -euo pipefail
 # fails. Listed entries that are no longer gaps print a warning asking for
 # the line to be deleted (a parallel change may have closed the gap).
 
+node --test "scripts/lint/*.test.mjs"
+
 node --input-type=module - <<'EOF'
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const { stripComments } = await import(pathToFileURL(resolve('scripts/lint/strip-comments.mjs')));
 
 const MANIFEST = 'packages/ui/dist/custom-elements.json';
 const ALLOWLIST = '.mise/manifest-drift-allowlist.txt';
@@ -50,9 +55,7 @@ function files(dir, test) {
 }
 const read = (list) => list.map((f) => readFileSync(f, 'utf8')).join('\n');
 
-// Block comments and whole-line // comments (not `//` inside URLs on code lines).
-// A `/*` straight after a word is a MIME type in a string ('image/*'), not a comment.
-const stripJsComments = (s) => s.replace(/(?<!\w)\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+const readCode = (list) => list.map((f) => stripComments(readFileSync(f, 'utf8'), f)).join('\n');
 // Only what HEEx templates render: the bodies of ~H""" ... """ sigils.
 const heexTemplates = (s) => [...s.matchAll(/~H"""([\s\S]*?)"""/g)].map((m) => m[1].replace(/<%!--[\s\S]*?--%>/g, '')).join('\n');
 
@@ -65,8 +68,8 @@ const matchers = {
 };
 
 const surfaces = {
-  story: stripJsComments(read(files('packages/storybook/stories', (n) => /\.stories\.[jt]sx?$/.test(n)))),
-  react: stripJsComments(read(files('packages/react/src', (n) => /\.[jt]sx?$/.test(n)))),
+  story: readCode(files('packages/storybook/stories', (n) => /\.stories\.[jt]sx?$/.test(n))),
+  react: readCode(files('packages/react/src', (n) => /\.[jt]sx?$/.test(n))),
   hex: heexTemplates(read(files('packages/liveview/hex/lib', (n) => /\.ex$/.test(n)))),
 };
 

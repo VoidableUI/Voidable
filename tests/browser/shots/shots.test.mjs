@@ -2,17 +2,18 @@
 //
 // The verdict of the visual job: which differing image is unstable and which is changed, and what the run says.
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { createServer } from 'node:http';
 import { connect } from 'node:net';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import sharp from 'sharp';
-import { annotations, judge, nameImages } from './ci.mjs';
-import { sameImage } from './diff.mjs';
+import { annotations, judge, unchangedText } from './ci.mjs';
+import { compareDirs, sameImage } from './diff.mjs';
 import { parseArgs, plan } from './capture.mjs';
 import { TOOLING_ROOT, closeServer } from './lib.mjs';
+import { nameImages } from './names.mjs';
 import { PARTS, inShard, parsePart } from './parts.mjs';
 import { Phases, command } from './phases.mjs';
 import { MAX_RETAKEN, ROUNDS, classify, recheck } from './retake.mjs';
@@ -34,11 +35,11 @@ const scratch = mkdtempSync(join(tmpdir(), 'void-shots-test-'));
 after(() => rmSync(scratch, { recursive: true, force: true }));
 
 /** A 40x20 image with a box in it, `border` px of it drawn in another colour. */
-async function draw(file, { border = 0 } = {}) {
+async function draw(file, { border = 0, box = 200, compressionLevel = 6 } = {}) {
   mkdirSync(join(file, '..'), { recursive: true });
   const data = Buffer.alloc(40 * 20 * 3, 255);
-  for (let y = 5; y < 15; y++) for (let x = 5; x < 35; x++) data.fill(y < 5 + border ? 0 : 200, (y * 40 + x) * 3, (y * 40 + x) * 3 + 3);
-  await sharp(data, { raw: { width: 40, height: 20, channels: 3 } }).png().toFile(file);
+  for (let y = 5; y < 15; y++) for (let x = 5; x < 35; x++) data.fill(y < 5 + border ? 0 : box, (y * 40 + x) * 3, (y * 40 + x) * 3 + 3);
+  await sharp(data, { raw: { width: 40, height: 20, channels: 3 } }).png({ compressionLevel }).toFile(file);
 }
 
 const image = (page) => ({ page, look: 'void', scheme: 'dark', width: 390, base: `${page}.png`, head: `${page}.png`, status: 'changed' });
@@ -76,8 +77,36 @@ test('recheck leaves more differing images than it can photograph again as chang
   assert.ok(items.every((i) => i.status === 'changed'));
 });
 
-const summary = (over) => ({ changed: 0, removed: 0, unstable: 0, added: 0, changed_images: [], unstable_images: [], removed_images: [], ...over });
+const summary = (over) => ({ changed: 0, slight: 0, removed: 0, unstable: 0, added: 0, changed_images: [], slight_images: [], unstable_images: [], removed_images: [], ...over });
 const named = (page) => ({ page, look: 'void', scheme: 'dark', width: 390, pixels: 12, ratio: 0.00042, bbox: { x: 1, y: 2, w: 3, h: 4 } });
+
+test('a colour shift below the tolerance is a slight change, not an identical image', async () => {
+  const dir = (side) => join(scratch, 'slight', side);
+  const pages = { shifted: [{}, { box: 197 }], restyled: [{}, { box: 90 }], recoded: [{}, { compressionLevel: 0 }], still: [{}, {}] };
+  for (const [ix, side] of ['base', 'head'].entries()) {
+    for (const [page, looks] of Object.entries(pages)) await draw(join(dir(side), `${page}.png`), looks[ix]);
+    const shots = Object.keys(pages).map((page) => ({ page, look: 'void', scheme: 'dark', width: 390, file: `${page}.png` }));
+    writeFileSync(join(dir(side), 'manifest.json'), JSON.stringify({ shots }));
+  }
+  const { items } = await compareDirs(dir('base'), dir('head'), dir('out'));
+  const by = Object.fromEntries(items.map((i) => [i.page, i]));
+  assert.deepEqual(Object.keys(pages).map((p) => by[p].status), ['slight', 'changed', 'same', 'same']);
+  const { changed, slight, delta, bbox, diff } = by.shifted;
+  assert.deepEqual({ changed, slight, delta, bbox }, { changed: 0, slight: 300, delta: 3, bbox: { x: 5, y: 5, w: 30, h: 10 } });
+  assert.ok(existsSync(join(dir('out'), diff)), 'the difference is drawn');
+  // Not a difference to photograph again: that is for the images that would fail the job.
+  await recheck([by.shifted], { dirs: {}, same: sameImage, photograph: () => assert.fail('photographed') });
+});
+
+test('slightly changed images pass with a warning that names them', () => {
+  const s = summary({ slight: 1, slight_images: [{ ...named('form'), delta: 3 }] });
+  assert.equal(judge(s, none), 'identical');
+  const out = annotations(s, 'identical');
+  assert.equal(out.length, 1);
+  assert.match(out[0], /^::warning title=Slightly changed images::1 image\(s\).*%0Aform \/ void \/ dark \/ 390px: 12 px .*, by at most 3 of 255$/);
+  assert.match(unchangedText(s), /changed slightly/);
+  assert.equal(unchangedText(summary()), 'No pixel differs in the images both have.');
+});
 
 test('unstable images pass with a warning that names them', () => {
   const s = summary({ unstable: 1, unstable_images: [named('story:donut')] });

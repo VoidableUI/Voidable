@@ -15,9 +15,9 @@ const groupTitle = { screens: 'Screens', sheet: 'Component sheet and states', ov
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const percent = (r) => (r >= 0.1 ? `${(r * 100).toFixed(0)}%` : r >= 0.001 ? `${(r * 100).toFixed(1)}%` : '<0.1%');
 const label = (it) => `${pageTitle.get(it.page)?.split(':')[0] ?? it.page} · ${lookName.get(it.look)} · ${it.scheme} · ${it.width}px`;
-const STATUS = { changed: ['warning', 'changed'], added: ['info', 'new'], removed: ['error', 'removed'], unstable: ['default', 'unstable'], same: ['default', 'unchanged'] };
+const STATUS = { changed: ['warning', 'changed'], added: ['info', 'new'], removed: ['error', 'removed'], slight: ['info', 'changed slightly'], unstable: ['default', 'unstable'], same: ['default', 'unchanged'] };
 /** Both sides exist and differ, so there is a difference to show. */
-const differs = (it) => it.status === 'changed' || it.status === 'unstable';
+const differs = (it) => ['changed', 'slight', 'unstable'].includes(it.status);
 
 // ── The page's own colour scheme: follows the system, the button overrides it. ──
 const root = document.documentElement;
@@ -49,6 +49,7 @@ const fig = (name, value, caption) => `<void-figure><span data-void-type="label"
 $('summary').innerHTML = compare
   ? fig('Changed', refCount('changed'), `of ${refItems.length} reference images`) +
     fig('Unchanged', refCount('same'), 'identical in both') +
+    (refCount('slight') ? fig('Changed slightly', refCount('slight'), 'below the tolerance') : '') +
     (refCount('unstable') ? fig('Unstable', refCount('unstable'), 'draw differently from run to run') : '') +
     fig('New', refCount('added'), `only in ${data.headLabel}`) +
     fig('Removed', refCount('removed'), `only in ${data.baseLabel}`) +
