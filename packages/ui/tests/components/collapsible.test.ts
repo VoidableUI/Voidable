@@ -82,6 +82,27 @@ describe('VoidCollapsible', () => {
       expect(own.querySelector('void-collapsible-content')!.id).toMatch(/^void-collapsible-content-/);
     });
 
+    it('a click or an activation key in the actions does not toggle, and the part is never defined', async () => {
+      const own = create();
+      const actions = document.createElement('void-collapsible-actions');
+      actions.innerHTML = '<button type="button">Edit</button>';
+      own.querySelector('void-collapsible-trigger')!.after(actions);
+      document.body.appendChild(own);
+      await own.updateComplete;
+      expect(customElements.get('void-collapsible-actions')).toBeUndefined();
+      const button = actions.querySelector('button')!;
+      button.click();
+      for (const key of ['Enter', ' ']) {
+        const e = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+        button.dispatchEvent(e);
+        expect(e.defaultPrevented).toBe(false);
+      }
+      expect(own.open).toBe(false);
+      (own.querySelector('void-collapsible-trigger') as HTMLElement).click();
+      expect(own.open).toBe(true);
+      expect(Array.from(own.children).map(c => c.localName)).toEqual(['void-collapsible-trigger', 'void-collapsible-actions', 'void-collapsible-content']);
+    });
+
     it('wires a content part that arrives late', async () => {
       const late = document.createElement(TAG) as VoidCollapsible;
       const trigger = document.createElement('void-collapsible-trigger');

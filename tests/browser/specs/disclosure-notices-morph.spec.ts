@@ -10,7 +10,7 @@ const ENGINES = ['turbo', 'morphdom', 'alpine'] as const;
 
 function serverMarkup(v: number, o: { heading?: string; toast?: boolean; extraTitle?: boolean } = {}): string {
   return `
-    <void-collapsible id="mc"><void-collapsible-trigger>Details ${v}</void-collapsible-trigger><void-collapsible-content><p id="mcp">Body ${v}</p></void-collapsible-content></void-collapsible>
+    <void-collapsible id="mc"><void-collapsible-trigger>Details ${v}</void-collapsible-trigger><void-collapsible-actions><button type="button" id="mca">Edit ${v}</button></void-collapsible-actions><void-collapsible-content><p id="mcp">Body ${v}</p></void-collapsible-content></void-collapsible>
     <void-panel id="mp"><void-panel-header><void-panel-title>Panel ${v}</void-panel-title></void-panel-header><void-panel-body>Panel body ${v}</void-panel-body></void-panel>
     <void-banner id="mb"><void-banner-description>Banner ${v}</void-banner-description><void-banner-close><button type="button" id="mb-x" aria-label="Dismiss">&times;</button></void-banner-close></void-banner>
     <void-alert id="ma"><void-alert-description>Alert ${v}</void-alert-description><void-alert-close><button type="button" id="ma-x" aria-label="Dismiss">&times;</button></void-alert-close></void-alert>
@@ -65,6 +65,10 @@ for (const engine of ENGINES) {
       await expect(page.locator('#root #me2 void-error-fallback-description')).toHaveText('More');
       await expect(page.locator('#root').getByRole('region', { name: 'Panel 2' })).toBeVisible();
       await expect(page.locator('#root #mc void-collapsible-trigger')).toHaveText('Details 2');
+      // The actions morph with it, and still do not toggle.
+      await page.locator('#root #mca').click();
+      await expect(page.locator('#root #mca')).toHaveText('Edit 2');
+      await expect(page.locator('#root #mc')).toHaveAttribute('open', '');
     });
 
     test('an alert keeps its nodes through a morph and still dismisses once, with one void-close', async ({ page }) => {

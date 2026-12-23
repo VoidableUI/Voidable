@@ -592,6 +592,12 @@ export const parts = {
     },
     parts: [
       { tag: 'void-collapsible-trigger', required: true, max: 1, description: 'Heading text of the panel; becomes the button that opens and closes it.' },
+      {
+        tag: 'void-collapsible-actions',
+        max: 1,
+        description:
+          'Buttons, a menu or a switch at the end of the trigger\'s row. Write it after the trigger, never inside it (the trigger is a button); pressing anything in it does not open or close the panel. Buttons in it are small.',
+      },
       { tag: 'void-collapsible-content', required: true, max: 1, description: 'Content shown while the panel is open.' },
     ],
   },

@@ -9,8 +9,10 @@ import { activateKeys } from '../keymaps/activation.js';
 /**
  * Simple expand/collapse panel for FAQ sections, spoiler text, and progressive disclosure of secondary content.
  *
- * Written as two parts: a `<void-collapsible-trigger>` (the heading text that toggles it) followed by a
- * `<void-collapsible-content>`. Both are written by the author and never moved. The trigger becomes the button
+ * Written as parts: a `<void-collapsible-trigger>` (the heading text that toggles it) followed by a
+ * `<void-collapsible-content>`, with an optional `<void-collapsible-actions>` between them for buttons, a menu or a
+ * switch at the end of the trigger's row; only the trigger toggles, never a control in the actions. All are written by
+ * the author and never moved. The trigger becomes the button
  * (`role="button"`, a tab stop, Enter and Space, `aria-expanded`, `aria-controls`); the content is the region it
  * names. Closed content is hidden by the theme from the host's `open` attribute, before the script loads as well, and
  * opens and closes with a height animation (a grid row, no measuring; off under `prefers-reduced-motion` and when
@@ -34,7 +36,7 @@ export class VoidCollapsible extends VoidElement {
   @property({ type: Boolean, reflect: true }) disabled = false;
 
   protected readonly _parts = new PartsController(this, {
-    tags: ['void-collapsible-trigger', 'void-collapsible-content'],
+    tags: ['void-collapsible-trigger', 'void-collapsible-actions', 'void-collapsible-content'],
     onChange: () => this._wire(),
   });
 

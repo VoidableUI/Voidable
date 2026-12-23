@@ -1,0 +1,41 @@
+<!-- Collapsibles with controls beside the trigger. Spec: collapsible-actions.spec.ts. -->
+<main style="padding: 1rem; max-width: 40rem; display: grid; gap: 1rem">
+  <void-collapsible id="c">
+    <void-collapsible-trigger id="c-t">Deploy hooks</void-collapsible-trigger>
+    <void-collapsible-actions id="c-a">
+      <void-button id="c-edit">Edit</void-button>
+      <button type="button" id="c-native">Copy</button>
+      <void-switch id="c-switch" aria-label="Enabled"></void-switch>
+      <void-dropdown-menu id="c-menu" align="end">
+        <void-dropdown-menu-trigger><void-button id="c-more" variant="ghost">More</void-button></void-dropdown-menu-trigger>
+        <void-dropdown-menu-content><void-dropdown-menu-item id="c-rename" value="rename">Rename</void-dropdown-menu-item></void-dropdown-menu-content>
+      </void-dropdown-menu>
+    </void-collapsible-actions>
+    <void-collapsible-content id="c-c"><p>Two hooks run after each deploy.</p></void-collapsible-content>
+  </void-collapsible>
+
+  <void-collapsible id="long" open>
+    <void-collapsible-trigger>A long heading that has to wrap onto several lines when the screen is as narrow as a phone</void-collapsible-trigger>
+    <void-collapsible-actions><void-button>Edit</void-button><void-button>Remove</void-button></void-collapsible-actions>
+    <void-collapsible-content><p>Content under both columns.</p></void-collapsible-content>
+  </void-collapsible>
+
+  <void-collapsible id="word" open>
+    <void-collapsible-trigger>packages/theme/src/components/collapsible-with-a-very-long-path.css</void-collapsible-trigger>
+    <void-collapsible-actions><void-button>Edit</void-button><void-button>Remove</void-button></void-collapsible-actions>
+    <void-collapsible-content><p>A path has no spaces to break at.</p></void-collapsible-content>
+  </void-collapsible>
+
+  <void-collapsible id="dis" disabled>
+    <void-collapsible-trigger>Cannot be toggled</void-collapsible-trigger>
+    <void-collapsible-actions><void-button id="dis-edit">Edit</void-button></void-collapsible-actions>
+    <void-collapsible-content><p>Never shown.</p></void-collapsible-content>
+  </void-collapsible>
+
+  <void-collapsible id="plain" open>
+    <void-collapsible-trigger>No actions</void-collapsible-trigger>
+    <void-collapsible-content><p>The trigger fills the row.</p></void-collapsible-content>
+  </void-collapsible>
+
+  <div id="after"></div>
+</main>

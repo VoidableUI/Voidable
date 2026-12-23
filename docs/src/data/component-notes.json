@@ -529,7 +529,7 @@
       "void-open": "Fires after the section opens: `detail.reason` is `trigger` (a click), `keyboard` (Enter or Space) or `find` (find-in-page found text inside). Does not bubble.",
       "void-close": "Fires before the section closes, with `detail.reason` `trigger` or `keyboard`. Cancelable: `preventDefault()` keeps it open. Does not bubble."
     },
-    "children": "Two parts: `void-collapsible-trigger`, the heading text that opens and closes it, and `void-collapsible-content`, the body. The body opens and closes with a height animation (none under reduced motion or `--void-anim-scale: 0`)."
+    "children": "Explicit parts, in this order: `void-collapsible-trigger`, the heading text that opens and closes it, `void-collapsible-actions` (optional buttons, a menu or a switch at the end of the trigger's row, small by default; they never open or close it) and `void-collapsible-content`, the body. The body opens and closes with a height animation (none under reduced motion or `--void-anim-scale: 0`)."
   },
   "void-divider": {
     "group": "layout"
