@@ -5,7 +5,7 @@
 // behind when the list around the control scrolls, stretches that outer scroller, and drags it
 // along when the browser scrolls to the input (reporting a missing required value). The page is
 // an unpositioned scrolling list inside a dialog that scrolls as well.
-import { test, expect, expectedFailure, load, settle, openAndSettle, focusedId, type Page } from '../helpers/test';
+import { test, expect, load, settle, openAndSettle, focusedId, type Page } from '../helpers/test';
 
 const KINDS = ['check', 'radio', 'switch'] as const;
 
@@ -102,7 +102,6 @@ for (const kind of KINDS) {
 
 for (const kind of ['check', 'radio'] as const) {
   test(`${kind}: reporting a missing required value scrolls the list, not the dialog`, async ({ page }) => {
-    expectedFailure('untracked:webkit-required-choice-focus', 'the control is not focused when its missing value is reported', { browsers: ['webkit'] });
     await open(page);
     await page.locator(`#${kind}-20`).evaluate((el) => {
       // A name of its own: radios that share one are all invalid, and the first of them would be reported.

@@ -125,11 +125,13 @@ export class VoidCheckbox extends NativeFormControl(VoidElement) {
    * The native input is `inert`, so assistive technology and axe see one widget (the host)
    * rather than a focusable input nested in it. An inert input cannot be focused, which
    * would silently block submission of a required control, so it is made focusable for the
-   * moment the browser reports validity.
+   * moment the browser reports validity. WebKit decides whether the input can be focused
+   * from the style it last computed, so reading layout here is what makes it notice.
    */
   private _onNativeInvalid = (e: Event): void => {
     const input = e.target as HTMLInputElement;
     input.inert = false;
+    input.getBoundingClientRect();
     setTimeout(() => { input.inert = true; });
   };
 

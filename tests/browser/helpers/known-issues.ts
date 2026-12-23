@@ -21,8 +21,6 @@ export const KNOWN_ISSUES = {
     'Not confirmed as a component defect: after Enter chooses an option in a multiselect, VoiceOver says only "You are currently on a selectable (null), inside of a list box." and nothing about the selection; NVDA says "selected". Hiding the placeholder and chips (aria-hidden) did not change it. A plain-HTML reference with the same trigger children is silent on the first Enter as well, and speaks on the next one, so VoiceOver reports a choice late or not at all there too.',
   'untracked:voiceover-separator-value':
     'Not confirmed as a component defect: on the separator of a resizable sidebar VoiceOver says "vertical splitter Resize sidebar" and not its width. The separator has role, name, aria-valuenow, aria-valuemin and aria-valuemax, and NVDA reads the value ("240, Resize sidebar, separator").',
-  'untracked:webkit-required-choice-focus':
-    'In WebKit, reporting validity on a required <void-checkbox> or <void-radio> does not focus it, on any page: the `invalid` handler takes `inert` off the native input, but WebKit checks whether the input can be focused before it recalculates style. Reading layout right after `inert = false` makes it work. Found by hidden-input-scroll.spec.ts.',
 } as const;
 
 export type KnownIssue = keyof typeof KNOWN_ISSUES;
