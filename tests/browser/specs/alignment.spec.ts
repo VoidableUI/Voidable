@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
 // Edges and tones of the page patterns, as rendered: a ghost button that ends
-// a line has its box on the column's edge, a section head is as tall with an
+// a line has its label on the column's edge, a section head is as tall with an
 // action as without, an eyebrow does not move the title, a tone on a row
 // reaches the code text inside it, and the description list and state options.
 import { test, expect, load, settle, type Page } from '../helpers/test';
@@ -46,69 +46,26 @@ async function labelOffsets(page: Page, attr: 'data-flush' | 'data-inset'): Prom
 const height = (page: Page, id: string) =>
   page.evaluate((id) => document.querySelector(`#${id} > void-section-head`)!.getBoundingClientRect().height, id);
 
-test.describe('a ghost button that ends a line', () => {
-  // A ghost button has a fill at rest, so it is a box like the other variants: where it ends a line its box,
-  // not its label, is on the column's edge (the label used to be, when a ghost button drew nothing at rest).
+test.describe('a ghost button that ends a line (#132)', () => {
   for (const skin of SKINS) {
-    test(`its box sits on the column's edge and its label inside it (skin: ${skin})`, async ({ page }) => {
+    test(`its label sits on the column's edge (skin: ${skin})`, async ({ page }) => {
       await open(page, skin);
       const offsets = await labelOffsets(page, 'data-flush');
       expect(Object.keys(offsets).length).toBeGreaterThanOrEqual(10);
       for (const [name, offset] of Object.entries(offsets)) {
-        expect(offset, `${name}: label is ${offset}px from the edge`).toBeGreaterThan(4);
+        expect(Math.abs(offset), `${name}: label is ${offset}px from the edge`).toBeLessThanOrEqual(0.5);
       }
-      const margins = await page.evaluate(() =>
-        [...document.querySelectorAll<HTMLElement>('[data-flush], [data-inset]')].map((b) => getComputedStyle(b).marginInlineEnd),
-      );
-      for (const margin of margins) expect(margin).toBe('0px');
     });
   }
 
-  test('it has a fill at rest, a stronger one on hover, and no border', async ({ page }) => {
+  test('a button that draws a box, a ghost button that is not last and one that is not at an end keep their padding', async ({ page }) => {
     await open(page);
-    const button = page.locator('void-button[variant="ghost"][data-flush]').first();
-    // Painted on a canvas, so any notation the browser serialises the mixed colour in reads the same.
-    const alpha = () =>
-      button.evaluate((b) => {
-        const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = 1;
-        const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-        ctx.fillStyle = getComputedStyle(b).backgroundColor;
-        ctx.fillRect(0, 0, 1, 1);
-        return ctx.getImageData(0, 0, 1, 1).data[3] / 255;
-      });
-    const rest = await alpha();
-    expect(rest).toBeGreaterThan(0.03);
-    expect(
-      await button.evaluate((b) => {
-        const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = 1;
-        const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-        ctx.fillStyle = getComputedStyle(b).borderTopColor;
-        ctx.fillRect(0, 0, 1, 1);
-        return ctx.getImageData(0, 0, 1, 1).data[3];
-      }),
-      'border alpha',
-    ).toBe(0);
-    await button.hover();
-    await expect.poll(alpha).toBeGreaterThan(rest);
-  });
-
-  test('its resting fill is stronger in dark than in light, where a faint step shows', async ({ page }) => {
-    const rest: Record<string, number> = {};
-    for (const scheme of SCHEMES) {
-      await open(page, 'none', scheme);
-      rest[scheme] = await page.locator('void-button[variant="ghost"][data-flush]').first().evaluate((b) => {
-        const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = 1;
-        const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-        ctx.fillStyle = getComputedStyle(b).backgroundColor;
-        ctx.fillRect(0, 0, 1, 1);
-        return ctx.getImageData(0, 0, 1, 1).data[3] / 255;
-      });
-    }
-    expect(rest.light).toBeCloseTo(0.06, 2);
-    expect(rest.dark).toBeCloseTo(0.08, 2);
+    const offsets = await labelOffsets(page, 'data-inset');
+    expect(offsets['row, outline button']).toBeGreaterThan(8);
+    const margins = await page.evaluate(() =>
+      Object.fromEntries([...document.querySelectorAll<HTMLElement>('[data-inset]')].map((b) => [b.dataset.inset, getComputedStyle(b).marginInlineEnd])),
+    );
+    for (const [name, margin] of Object.entries(margins)) expect(margin, name).toBe('0px');
   });
 
   test('the row is no wider for it: nothing scrolls sideways', async ({ page }) => {
