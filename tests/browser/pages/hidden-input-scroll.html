@@ -1,0 +1,22 @@
+<!-- A list that scrolls inside a dialog that scrolls too. The list is deliberately not positioned. -->
+<main style="padding: 2rem">
+  <void-button id="open" onclick="document.getElementById('dlg').open = true">Open</void-button>
+  <void-dialog id="dlg">
+    <void-dialog-title>Choose</void-dialog-title>
+    <void-dialog-body>
+      <form id="form">
+        <div id="list" style="height: 12rem; overflow-y: auto"></div>
+        <div id="filler" style="height: 60rem">More below the list</div>
+      </form>
+    </void-dialog-body>
+  </void-dialog>
+  <script>
+    // Thirty rows of each control: the list is several times its own height.
+    const row = (inner) => `<div style="padding-block: 0.5rem">${inner}</div>`;
+    const rows = (make) => Array.from({ length: 30 }, (_, i) => row(make(i + 1))).join('');
+    document.getElementById('list').innerHTML =
+      rows((i) => `<void-checkbox id="check-${i}" name="check" value="${i}">Check ${i}</void-checkbox>`) +
+      rows((i) => `<void-radio id="radio-${i}" name="radio" value="${i}">Radio ${i}</void-radio>`) +
+      rows((i) => `<void-switch id="switch-${i}" name="switch" value="${i}">Switch ${i}</void-switch>`);
+  </script>
+</main>

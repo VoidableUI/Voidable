@@ -455,7 +455,9 @@ base.describe('fine pointer', () => {
     // Nor does the control take a containing block for one: its position is what it was before this change.
     const positions = Object.fromEntries(pseudo.map(([id, , position]) => [id, position]));
     expect(positions['#b-md']).not.toBe('relative');
-    expect(positions['#cb']).not.toBe('relative');
+    expect(positions['#hb']).not.toBe('relative');
+    // A checkbox always is one, for its hidden native input (hidden-input-scroll.spec.ts).
+    expect(positions['#cb']).toBe('relative');
   });
 
   base('the sizes of the controls are the same as before', async ({ page }) => {
