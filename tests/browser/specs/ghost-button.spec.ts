@@ -1,0 +1,154 @@
+// SPDX-License-Identifier: MIT
+//
+// Ghost draws nothing at rest: owner decision, #sharkfin#2935. No fill, no
+// border, no shadow, in any theme, skin, scheme, colour, size or place, and
+// nothing left behind after a tap. If a test here fails, the change is wrong,
+// not the test. The fill belongs to hover and press.
+//
+// The themes and skins come from the theme package's generated export list, so
+// a new one is covered without touching this file. The same rule is checked on
+// the built CSS, without a browser, by packages/theme/test/ghost-rest.test.mjs.
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { test, expect, load, settle, type Locator, type Page } from '../helpers/test';
+
+const DIST = join(dirname(fileURLToPath(import.meta.url)), '../../../packages/theme/dist');
+const { themes, skins } = JSON.parse(readFileSync(join(DIST, 'exports.json'), 'utf8')) as { themes: string[]; skins: string[] };
+const LOOKS = [
+  { name: 'no theme attribute', attr: null, value: '', css: null },
+  ...themes.map((t) => ({ name: `theme ${t}`, attr: 'data-void-theme', value: t, css: `themes/${t}.css` })),
+  ...skins.map((s) => ({ name: `skin ${s}`, attr: 'data-void-skin', value: s, css: `skins/${s}.css` })),
+];
+const SCHEMES = ['dark', 'light'] as const;
+const COLORS = ['', 'default', 'error', 'warning', 'caution', 'success', 'info', 'notice', 'highlight'];
+const SIZES = ['sm', 'md', 'lg'];
+const ICON = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 8h12"/></svg>';
+
+/** Every colour and size with text, as an icon and as a popover trigger, then the states and a link button. */
+const buttons = () => {
+  const out: string[] = [];
+  for (const color of COLORS) {
+    for (const size of SIZES) {
+      const attrs = `variant="ghost" size="${size}"${color ? ` color="${color}"` : ''}`;
+      out.push(`<void-button ${attrs}>Reply</void-button>`);
+      out.push(`<void-button ${attrs} aria-label="Reply">${ICON}</void-button>`);
+      out.push(`<void-popover><void-popover-trigger><void-button ${attrs}>More</void-button></void-popover-trigger><void-popover-content>Details</void-popover-content></void-popover>`);
+    }
+  }
+  out.push('<void-button variant="ghost" disabled>Reply</void-button>', '<void-button variant="ghost" aria-disabled="true">Reply</void-button>');
+  out.push('<void-button variant="ghost"><a href="#a">Reply</a></void-button>', '<void-button variant="ghost"><button type="button">Reply</button></void-button>');
+  return out.join('');
+};
+const probe = '<void-button data-hover variant="ghost">Hover</void-button><void-button data-hover variant="ghost" color="error">Hover</void-button>';
+const wrap = (html: string) => `<div style="display: flex; flex-wrap: wrap; gap: 8px">${html}</div>`;
+
+const PLACES: Record<string, string> = {
+  page: wrap(probe + buttons()),
+  sidebar: `<div style="display: flex"><void-sidebar aria-label="Navigation">${wrap(probe + buttons())}</void-sidebar></div>`,
+  media: `<void-media><void-media-content>${wrap(probe + buttons())}</void-media-content></void-media>`,
+  glass: `<void-media><void-media-content><void-glass>${wrap(probe + buttons())}</void-glass></void-media-content></void-media>`,
+  toolbar: `<void-toolbar label="Actions" style="flex-wrap: wrap"><void-button>Outline</void-button>${probe}${buttons()}<void-button>Outline</void-button></void-toolbar>`,
+  row: `<void-rows><void-row><void-row-text><span>Ilse Maren</span></void-row-text><void-actions style="flex-wrap: wrap"><void-button>Outline</void-button>${probe}${buttons()}</void-actions></void-row></void-rows>`,
+};
+
+async function open(page: Page, look: (typeof LOOKS)[number], scheme: string): Promise<void> {
+  await load(page, `/blank?theme=${scheme}`);
+  if (look.css) await page.addStyleTag({ content: readFileSync(join(DIST, look.css), 'utf8') });
+  await page.evaluate(
+    ({ look, places }) => {
+      const root = document.documentElement;
+      // Off, so that a colour is read at its end and not on the way to it.
+      root.setAttribute('data-anim-speed', 'off');
+      if (look.attr) root.setAttribute(look.attr, look.value);
+      document.getElementById('root')!.innerHTML = Object.entries(places)
+        .map(([name, html]) => `<section data-place="${name}">${html}</section>`)
+        .join('');
+    },
+    { look, places: PLACES },
+  );
+  await settle(page);
+}
+
+/** What each ghost button draws, itself, in its pseudo-elements and in the control inside it; empty when it draws nothing. */
+const drawn = (page: Page, selector = 'void-button[variant="ghost"]') =>
+  page.evaluate((selector) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    // Painted, so any notation a browser serialises a mixed colour in reads the same.
+    const alpha = (colour: string) => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = '#000';
+      ctx.fillStyle = colour;
+      ctx.fillRect(0, 0, 1, 1);
+      return ctx.getImageData(0, 0, 1, 1).data[3];
+    };
+    const out = new Set<string>();
+    let count = 0;
+    for (const button of document.querySelectorAll<HTMLElement>(selector)) {
+      count++;
+      const place = button.closest<HTMLElement>('[data-place]')?.dataset.place;
+      const say = (what: string) => out.add(`${place}: ${(button.cloneNode() as Element).outerHTML.replace('</void-button>', '')} ${what}`);
+      const parts: [string, CSSStyleDeclaration][] = [['', getComputedStyle(button)]];
+      for (const pseudo of ['::before', '::after']) {
+        const cs = getComputedStyle(button, pseudo);
+        if (cs.content !== 'none' && cs.content !== 'normal') parts.push([pseudo, cs]);
+      }
+      for (const inner of button.querySelectorAll(':scope > :is(a, button)')) parts.push([inner.localName, getComputedStyle(inner)]);
+      for (const [part, cs] of parts) {
+        if (alpha(cs.backgroundColor)) say(`${part} background-color ${cs.backgroundColor}`);
+        if (cs.backgroundImage !== 'none') say(`${part} background-image ${cs.backgroundImage}`);
+        for (const side of ['Top', 'Right', 'Bottom', 'Left'] as const) {
+          if (parseFloat(cs[`border${side}Width`]) > 0 && cs[`border${side}Style`] !== 'none' && alpha(cs[`border${side}Color`])) say(`${part} border ${cs[`border${side}Color`]}`);
+        }
+        if (cs.boxShadow !== 'none') say(`${part} box-shadow ${cs.boxShadow}`);
+      }
+    }
+    return { count, drawn: [...out] };
+  }, selector);
+
+const filled = async (button: Locator) => {
+  const id = `probe-${Math.random().toString(36).slice(2)}`;
+  await button.evaluate((b, id) => b.setAttribute('data-probe', id), id);
+  const { drawn: d } = await drawn(button.page(), `[data-probe="${id}"]`);
+  return d.some((s) => s.includes('background-color'));
+};
+
+for (const look of LOOKS) {
+  for (const scheme of SCHEMES) {
+    test(`a ghost button draws nothing at rest and a fill on hover (${look.name}, ${scheme})`, async ({ page }) => {
+      await open(page, look, scheme);
+      await page.mouse.move(0, 0);
+      const rest = await drawn(page);
+      expect(rest.count).toBeGreaterThan(Object.keys(PLACES).length * COLORS.length * SIZES.length * 3);
+      expect(rest.drawn).toEqual([]);
+
+      for (const place of Object.keys(PLACES)) {
+        for (const button of await page.locator(`[data-place="${place}"] [data-hover]`).all()) {
+          await button.hover();
+          await expect.poll(() => filled(button), { message: `${place}: a fill on hover` }).toBe(true);
+          await page.mouse.move(0, 0);
+          await expect.poll(() => filled(button), { message: `${place}: none once the pointer has left` }).toBe(false);
+        }
+      }
+    });
+  }
+}
+
+test('nothing stays on a ghost button after a tap', async ({ browser, baseURL, browserName }) => {
+  // The engines keep :hover on a tapped element until the next tap; the fill must not stay with it.
+  // Firefox has no isMobile emulation; hasTouch is enough there for (hover: none).
+  const context = await browser.newContext({ baseURL, hasTouch: true, viewport: { width: 1000, height: 800 }, ...(browserName === 'firefox' ? {} : { isMobile: true }) });
+  const page = await context.newPage();
+  for (const look of LOOKS.filter((l) => !l.attr || l.attr === 'data-void-skin')) {
+    await open(page, look, 'dark');
+    for (const place of Object.keys(PLACES)) {
+      const button = page.locator(`[data-place="${place}"] [data-hover]`).first();
+      await button.tap();
+      // Polled: Chromium ends the press a moment after the finger has left. A hover fill would never go.
+      await expect.poll(async () => (await drawn(page)).drawn, { message: `${look.name}, ${place}` }).toEqual([]);
+    }
+  }
+  await context.close();
+});

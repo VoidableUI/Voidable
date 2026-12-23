@@ -35,7 +35,7 @@ export const Filled: Story = {
   args: { variant: 'filled' },
 };
 
-/** A faint fill and no border; the fill deepens on hover. For row actions, toolbars and the quiet button beside a primary one. */
+/** Nothing drawn at rest; a faint fill on hover. For row actions, toolbars and the quiet button beside a primary one. */
 export const Ghost: Story = {
   args: { variant: 'ghost' },
 };

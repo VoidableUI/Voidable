@@ -440,7 +440,7 @@ Component CSS in `@voidable/theme` lives in `src/components/` with one file per 
 
 Every enumerated attribute uses one scale: `size` is `sm | md | lg` (default `md`), `color` is `default | error | warning | caution | success | info | notice | highlight`. Do not add steps or values to one component.
 
-`void-button` has three variants of one size: `outline` (default), `filled` and `ghost` (a faint fill and no border, deeper on hover; it is a box like the others, so nothing moves it onto a column's edge; for row actions, toolbars and the quiet action beside a primary one).
+`void-button` has three variants of one size: `outline` (default), `filled` and `ghost` (nothing drawn at rest, in any theme, skin, colour or place: no fill, border or shadow; a faint fill on hover; where it ends a line its label, not its padding, sits on the column's edge; for row actions, toolbars and the quiet action beside a primary one). That a ghost button draws nothing at rest is an owner decision: `packages/theme/test/ghost-rest.test.mjs` and `tests/browser/specs/ghost-button.spec.ts` fail on any resting fill, border or shadow; do not change them to let one in.
 
 ## Release & Versioning
 

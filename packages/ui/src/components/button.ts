@@ -41,8 +41,8 @@ export class VoidButton extends VoidElement {
 
   /**
    * Visual weight. `outline` (default) is a bordered button, `filled` is the
-   * primary action, and `ghost` is the quiet one, a faint fill and no border:
-   * use it for row actions, toolbars and the quiet button beside a primary one.
+   * primary action, and `ghost` draws no border or fill until hovered: use it
+   * for row actions, toolbars and the quiet button beside a primary one.
    */
   @property({ type: String, reflect: true }) variant: 'outline' | 'filled' | 'ghost' = 'outline';
   /**
