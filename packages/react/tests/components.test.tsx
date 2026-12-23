@@ -41,6 +41,7 @@ import {
   Splitter,
   Tree,
   TreeItem,
+  TreeItemDescription,
   TreeItemLabel,
   TreeGroup,
   Deck,
@@ -564,7 +565,7 @@ describe('Tree', () => {
         <TreeItem value="src" open>
           <TreeItemLabel>src</TreeItemLabel>
           <TreeGroup>
-            <TreeItem value="src/a.ts"><TreeItemLabel>a.ts</TreeItemLabel></TreeItem>
+            <TreeItem value="src/a.ts"><TreeItemLabel>a.ts</TreeItemLabel><TreeItemDescription>Edited today</TreeItemDescription></TreeItem>
           </TreeGroup>
         </TreeItem>
       </Tree>,
@@ -572,6 +573,7 @@ describe('Tree', () => {
     const leaf = c.querySelector('void-tree-item[value="src/a.ts"]') as HTMLElement;
     expect(c.querySelector('void-tree')!.getAttribute('role')).toBe('tree');
     expect(leaf.getAttribute('role')).toBe('treeitem');
+    expect(leaf.getAttribute('aria-describedby')).toBe(leaf.querySelector('void-tree-item-description')!.id);
     await act(async () => {
       leaf.querySelector('void-tree-item-label')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });

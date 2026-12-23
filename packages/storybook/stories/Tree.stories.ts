@@ -12,7 +12,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'WAI-ARIA tree view for file trees, directory explorers and nested outlines. Each `<void-tree-item>` holds a `<void-tree-item-label>`, an optional `<void-tree-item-meta>` and, for a branch, a `<void-tree-group>` of nested items. Arrow keys move and open, Home and End jump, typing a letter finds an item, Enter or Space select.',
+          'WAI-ARIA tree view for file trees, directory explorers and nested outlines. Each `<void-tree-item>` holds a `<void-tree-item-label>`, an optional `<void-tree-item-description>` (a second line), an optional `<void-tree-item-meta>` and, for a branch, a `<void-tree-group>` of nested items. Arrow keys move and open, Home and End jump, typing a letter finds an item, Enter or Space select.',
       },
     },
   },
@@ -71,6 +71,32 @@ export const ChangedFiles: Story = {
             <void-tree-item-meta>+8 −4</void-tree-item-meta>
           </void-tree-item>
         </void-tree-group>
+      </void-tree-item>
+    </void-tree>
+  `,
+};
+
+export const TwoLines: Story = {
+  render: () => html`
+    <void-tree aria-label="Team" value="ada" style="max-inline-size: 18rem;">
+      <void-tree-item value="design" open>
+        <void-tree-item-label>Design</void-tree-item-label>
+        <void-tree-item-description>Brand, product and research</void-tree-item-description>
+        <void-tree-item-meta>2</void-tree-item-meta>
+        <void-tree-group>
+          <void-tree-item value="ada">
+            <void-tree-item-label>Ada Okafor</void-tree-item-label>
+            <void-tree-item-description>Design lead</void-tree-item-description>
+          </void-tree-item>
+          <void-tree-item value="ines">
+            <void-tree-item-label>Inês Carvalho</void-tree-item-label>
+            <void-tree-item-description>Researcher, on leave until the end of the month</void-tree-item-description>
+            <void-tree-item-meta><void-badge color="warning">away</void-badge></void-tree-item-meta>
+          </void-tree-item>
+        </void-tree-group>
+      </void-tree-item>
+      <void-tree-item value="support">
+        <void-tree-item-label>Support</void-tree-item-label>
       </void-tree-item>
     </void-tree>
   `,

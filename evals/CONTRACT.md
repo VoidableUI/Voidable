@@ -102,7 +102,7 @@ How to find every Voidable element and read its state the way a user, an agent d
 | `void-toolbar` | toolbar | label attribute (written as aria-label), or aria-label / aria-labelledby from the author | aria-orientation (from orientation)<br>one button, toggle or link has tabindex="0" (roving), the others tabindex="-1"<br>text fields and selects keep their own tab stop | — |
 | `void-tooltip` | inner | its void-tooltip-content part (role="tooltip"), linked to the trigger control by aria-describedby | open (reflected) | — |
 | `void-tree` | tree | aria-label / aria-labelledby from the author | value (reflected)<br>selection (reflected)<br>aria-selected and selected on the void-tree-item children (selection="single")<br>one void-tree-item has tabindex="0" (roving) | — |
-| `void-tree-item` | treeitem | its void-tree-item-label part (aria-labelledby) | open (reflected) and aria-expanded on a branch (a void-tree-group part, or expandable)<br>selected (reflected)<br>disabled (reflected) and aria-disabled<br>the void-tree-group part is role="group" | — |
+| `void-tree-item` | treeitem | its void-tree-item-label part (aria-labelledby) | open (reflected) and aria-expanded on a branch (a void-tree-group part, or expandable)<br>selected (reflected)<br>disabled (reflected) and aria-disabled<br>a void-tree-item-description part describes it (aria-describedby)<br>the void-tree-group part is role="group" | — |
 
 ## Value reflection
 

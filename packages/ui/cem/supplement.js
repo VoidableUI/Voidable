@@ -801,6 +801,7 @@ export const parts = {
       '<void-tree-item value="src" open><void-tree-item-label>src</void-tree-item-label><void-tree-item-meta>3</void-tree-item-meta><void-tree-group><void-tree-item value="src/app.ts"><void-tree-item-label>app.ts</void-tree-item-label></void-tree-item></void-tree-group></void-tree-item>',
     parts: [
       { tag: 'void-tree-item-label', required: true, max: 1, children: 'any', description: 'The text of the item (a file or folder name), with an optional leading icon. Names the item; truncated with an ellipsis when it does not fit.' },
+      { tag: 'void-tree-item-description', max: 1, children: 'any', description: 'A second line under the label (a role, a path, a status): the row grows to hold both, and each is cut off with an ellipsis. Describes the item for assistive technology; type-ahead and the name use the label alone.' },
       { tag: 'void-tree-item-meta', max: 1, children: 'any', description: 'Trailing information at the inline end of the row (a badge, a count, +12/-3); stays visible when the label is truncated.' },
       { tag: 'void-tree-group', max: 1, children: 'any', description: 'The nested `<void-tree-item>`s of a branch (role="group"); shown while the item is `open`.' },
     ],

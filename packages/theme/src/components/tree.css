@@ -1,5 +1,5 @@
 /* @tokens void-tree
-   --void-tree-item-height            Height of a row (the label and meta of one item).
+   --void-tree-item-height            Height of a row (the label and meta of one item); the least height of a row with a description.
    --void-tree-indent                 Setting: how far each level of nesting is indented.
    --void-tree-rule                   The guide line down the inline start of a nested group; none removes it.
    --void-tree-item-surface-selected  Fill of the selected row.
@@ -77,7 +77,7 @@ void-tree-item::after {
   transition: background var(--void-duration-fast) var(--void-ease-in-out);
 }
 
-/* The label and the meta fill the height of the row, so a click anywhere on
+/* The label, the description and the meta fill the height of the row, so a click anywhere on
    the row but the chevron lands on one of them. */
 void-tree-item-label {
   grid-row: 1;
@@ -95,6 +95,54 @@ void-tree-item-label {
 void-tree-item-label > :is(void-icon, svg, img) {
   vertical-align: middle;
   margin-inline-end: var(--void-space-1);
+}
+
+/* A second line: the item's own row is then two grid rows, label and
+   description, each at least half the height of a one-line row and otherwise as
+   tall as its line of text. The chevron, the fill and the meta span both, and
+   the group moves to the third. */
+void-tree-item:has(> void-tree-item-description) {
+  grid-template-rows: auto auto auto;
+}
+
+void-tree-item:has(> void-tree-item-description)::before,
+void-tree-item:has(> void-tree-item-description) > void-tree-item-meta {
+  grid-row: 1 / 3;
+}
+
+/* An absolutely positioned grid child is laid out against its grid area. */
+void-tree-item:has(> void-tree-item-description)::after {
+  grid-row: 1 / 3;
+  inset-block-end: 0;
+  block-size: auto;
+}
+
+void-tree-item:has(> void-tree-item-description) > void-tree-group {
+  grid-row: 3;
+}
+
+void-tree-item:has(> void-tree-item-description) > void-tree-item-label {
+  line-height: var(--void-type-label-leading);
+  padding-block-start: max(var(--void-space-1), var(--_void-tree-row) / 2 - 1lh);
+}
+
+void-tree-item-description {
+  grid-row: 2;
+  grid-column: 2;
+  display: block;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  min-block-size: calc(var(--_void-tree-row) / 2);
+  padding-inline: var(--void-space-1);
+  padding-block-end: var(--void-space-1);
+  font-family: var(--void-type-caption-family);
+  font-size: var(--void-type-caption-size);
+  font-weight: var(--void-type-caption-weight);
+  line-height: var(--void-type-caption-leading);
+  color: var(--void-type-caption-color);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 void-tree-item-meta {
@@ -154,7 +202,7 @@ void-tree-item[selected]::after {
 
 /* The whole row takes the selected ink, so text and chevron stay legible on a
    surface that inverts the page (Slab). A badge in the meta keeps its own. */
-void-tree-item[selected] > :is(void-tree-item-label, void-tree-item-meta) {
+void-tree-item[selected] > :is(void-tree-item-label, void-tree-item-description, void-tree-item-meta) {
   color: var(--void-tree-item-ink-selected, var(--void-item-ink-selected));
 }
 
@@ -167,7 +215,7 @@ void-tree-item:focus-visible::after {
   outline-offset: calc(-1 * var(--void-focus-ring-width));
 }
 
-void-tree-item[disabled] > :is(void-tree-item-label, void-tree-item-meta) {
+void-tree-item[disabled] > :is(void-tree-item-label, void-tree-item-description, void-tree-item-meta) {
   color: var(--void-color-text-disabled);
 }
 

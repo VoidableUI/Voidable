@@ -417,7 +417,7 @@
       "void-open": "Fires when the branch opens (`detail.reason`: `trigger`, `keyboard` or `find`), with `detail.value` and `detail.item`. Load the children of an `expandable` item here. Does not bubble.",
       "void-close": "Fires when the user closes the branch; cancelable. Does not bubble."
     },
-    "children": "A `void-tree-item-label`, an optional `void-tree-item-meta`, and for a branch a `void-tree-group` holding nested `void-tree-item`s."
+    "children": "A `void-tree-item-label`, an optional `void-tree-item-description` (a second line), an optional `void-tree-item-meta`, and for a branch a `void-tree-group` holding nested `void-tree-item`s."
   },
   "void-deck": {
     "group": "layout",
