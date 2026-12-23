@@ -87,6 +87,17 @@ test.describe('keyboard', () => {
     });
   }
 
+  test('a body becomes a tab stop when its text outgrows it, and stops being one', async ({ page }) => {
+    await open(page, 'short');
+    const text = body(page, 'short').locator('p');
+    for (let i = 0; i < 2; i++) {
+      await text.evaluate((el) => (el.style.height = '2400px'));
+      await expect(body(page, 'short')).toHaveAttribute('tabindex', '0');
+      await text.evaluate((el) => (el.style.height = ''));
+      await expect(body(page, 'short')).not.toHaveAttribute('tabindex');
+    }
+  });
+
   test('a body with fields is not a tab stop, and a focused field is scrolled clear of the actions', async ({ page }) => {
     await open(page, 'form');
     await expect(body(page, 'form')).not.toHaveAttribute('tabindex');
