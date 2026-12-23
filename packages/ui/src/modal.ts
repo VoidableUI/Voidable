@@ -1,6 +1,7 @@
 import { property } from 'lit/decorators.js';
 import { VoidElement } from './base.js';
-import { OverlayController } from './overlay.js';
+import { OverflowWatcher } from './overflow.js';
+import { OverlayController, tabbables } from './overlay.js';
 import { attachChrome, PartsController } from './parts.js';
 import { msg } from './messages.js';
 import { keysConverter, type KeyOverrides } from './keys.js';
@@ -47,6 +48,9 @@ export class VoidModal extends VoidElement {
     closable: () => !this.hideClose,
   });
 
+  /** Whether the body has anything to scroll to, watched only while open. */
+  private readonly _overflow = new OverflowWatcher(() => this._parts.sync(), 'y');
+
   private _chrome(): ShadowRoot {
     return attachChrome(
       this,
@@ -66,6 +70,7 @@ export class VoidModal extends VoidElement {
 
   override disconnectedCallback(): void {
     this._chrome().querySelector('button')!.removeEventListener('click', this._close);
+    this._overflow.watch(null, null);
     super.disconnectedCallback();
   }
 
@@ -82,6 +87,21 @@ export class VoidModal extends VoidElement {
       // the outer tree and would outrank the [hidden] rule and any inline style.
       close.setAttribute('part', this.hideClose ? '' : 'close');
     }
+  }
+
+  protected override updated(changed: Map<string, unknown>): void {
+    super.updated(changed);
+    if (!changed.has('open')) return;
+    const wasTabStop = this._overflow.overflowing;
+    this._watchBody();
+    // Closed: off the tab stop now, so the next opening starts with the same focus as this one.
+    if (wasTabStop && !this.open) this._parts.sync();
+  }
+
+  private _watchBody(): HTMLElement | null {
+    const body = this.open && this.isConnected ? this._parts.one(`${this.localName}-body`) : null;
+    this._overflow.watch(body, body?.firstElementChild ?? null);
+    return body;
   }
 
   static override get observedAttributes(): string[] {
@@ -122,6 +142,11 @@ export class VoidModal extends VoidElement {
     if (title || !label) dialog.removeAttribute('aria-label');
     else dialog.setAttribute('aria-label', label);
     if (title && !('ariaLabelledByElements' in reflect)) dialog.setAttribute('aria-label', title.textContent?.trim() ?? '');
+    // The body scrolls between the title and the actions. A long text with nothing to focus in it is a tab stop,
+    // or the arrow keys could not reach it (Safari does not make a scroller focusable). The measurement arrives after
+    // the dialog has opened, so the initial focus does not go there.
+    const body = this._watchBody();
+    if (body && this._overflow.overflowing && !tabbables(body).length) this._parts.provide(body, 'tabindex', '0');
   }
 
   private _close = (): void => {

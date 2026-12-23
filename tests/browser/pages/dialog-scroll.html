@@ -1,0 +1,39 @@
+<!-- Dialogs and drawers taller than the window, plain and with a form around
+     the parts, and a short one. Specs: dialog-scroll.spec.ts. -->
+<style>
+  .tall { height: 2400px; background: repeating-linear-gradient(#8884 0 40px, #4444 40px 80px); }
+</style>
+
+<void-dialog id="text">
+  <void-dialog-title>Long text</void-dialog-title>
+  <void-dialog-body><div class="tall">Text</div></void-dialog-body>
+  <void-dialog-actions><void-button>Cancel</void-button><void-button class="go" variant="filled">Accept</void-button></void-dialog-actions>
+</void-dialog>
+
+<void-dialog id="form">
+  <void-dialog-title>Long form</void-dialog-title>
+  <form onsubmit="return false">
+    <void-dialog-body><input aria-label="First"><div class="tall"></div><input id="last" aria-label="Last"></void-dialog-body>
+    <void-dialog-actions><void-button>Cancel</void-button><void-button class="go" variant="filled">Save</void-button></void-dialog-actions>
+  </form>
+</void-dialog>
+
+<void-drawer id="drawer">
+  <void-drawer-title>Long drawer</void-drawer-title>
+  <void-drawer-body><div class="tall">Text</div></void-drawer-body>
+  <void-drawer-actions><void-button>Cancel</void-button><void-button class="go" variant="filled">Accept</void-button></void-drawer-actions>
+</void-drawer>
+
+<void-drawer id="drawer-form">
+  <form onsubmit="return false">
+    <void-drawer-title>Long drawer form</void-drawer-title>
+    <void-drawer-body><input aria-label="Name"><div class="tall"></div></void-drawer-body>
+    <void-drawer-actions><void-button>Cancel</void-button><void-button class="go" variant="filled">Save</void-button></void-drawer-actions>
+  </form>
+</void-drawer>
+
+<void-dialog id="short">
+  <void-dialog-title>Short</void-dialog-title>
+  <void-dialog-body><p>Nothing to scroll.</p></void-dialog-body>
+  <void-dialog-actions><void-button class="go" variant="filled">OK</void-button></void-dialog-actions>
+</void-dialog>

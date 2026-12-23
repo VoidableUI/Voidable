@@ -35,7 +35,11 @@ void-dialog::part(surface) {
   scale: 0.97;
 }
 
+/* The title and the actions keep their place and the body scrolls between
+   them, so the actions of a long dialog are always in reach. */
 void-dialog[open]::part(surface) {
+  display: flex;
+  flex-direction: column;
   opacity: 1;
   scale: 1;
 }
@@ -51,9 +55,17 @@ void-dialog[size="sm"]::part(surface) { max-width: 24rem; }
 void-dialog[size="md"]::part(surface) { max-width: 32rem; }
 void-dialog[size="lg"]::part(surface) { max-width: 48rem; }
 
+/* A form around the parts passes that layout on to them. */
+void-dialog > form:has(> void-dialog-body):not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
 /* The title row: the close button sits at its far end. */
 void-dialog-title {
   display: block;
+  flex-shrink: 0;
   margin: 0;
   /* Room for the close button, which is laid over the end of the row. */
   padding-block: var(--_void-dialog-title-inset);
@@ -79,6 +91,7 @@ void-dialog-title:has(+ void-dialog-description) {
 
 void-dialog-description {
   display: block;
+  flex-shrink: 0;
   padding: 0 var(--void-container-padding) var(--void-space-4);
   border-bottom: var(--void-rule-head);
   font-family: var(--void-font-sans);
@@ -88,12 +101,32 @@ void-dialog-description {
 
 void-dialog-body {
   display: block;
+  min-height: 0;
+  overflow-y: auto;
   padding: var(--void-container-padding);
   font-family: var(--void-font-sans);
   font-size: var(--void-type-body-size);
   color: var(--void-color-text);
 }
 
+/* A long text is a tab stop, so the arrow keys can scroll it. */
+void-dialog-body:focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: calc(var(--void-focus-ring-width) * -1);
+}
+
+/* A very short window (a phone on its side, a page zoomed to 400%) has no
+   room to scroll between the title and the actions: the whole dialog scrolls. */
+@media (max-height: 20rem) {
+  void-dialog > form:has(> void-dialog-body),
+  void-dialog-body {
+    flex-shrink: 0;
+  }
+
+  void-dialog-body {
+    overflow-y: visible;
+  }
+}
 
 /* Blocks written straight into the body (a paragraph, then a field) sit a
    step apart. The scoped reset removes every margin, so without this a label
@@ -110,6 +143,7 @@ void-dialog-body > :where(p, ul, ol, dl, pre, blockquote, form, fieldset, table,
 void-dialog-actions {
   display: flex;
   flex-wrap: wrap;
+  flex-shrink: 0;
   justify-content: flex-end;
   gap: var(--void-space-2);
   padding: var(--void-space-3) var(--void-container-padding) var(--void-container-padding);
