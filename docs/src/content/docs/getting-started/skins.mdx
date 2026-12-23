@@ -171,6 +171,10 @@ writeFileSync('mine.skin.css', expandSkin(readFileSync('mine.css', 'utf8'), 'min
 
 **On media and glass a skin keeps its structure and gives up its colours.** Those surfaces compute their own colours and `lint:contrast` proves them against a white and a black photograph, so the build leaves the skin's colour assignments out there (and resets its component colour tokens). Radii, shadows, widths, rules and sizes carry over.
 
+## Checking your own skin
+
+`voidable check mine.css` ([the command-line tool](/getting-started/for-agents/#theme-css)) reports what goes wrong in a skin without an error in the browser: a token name that does not exist (with the closest one that does), a knob, a selector that names a component, and a component's `…-surface` without its `…-ink`. It reads `<style>` blocks too, and works on the expanded file as well as on the one rule.
+
 ## What is guaranteed
 
 | Guarantee | How |

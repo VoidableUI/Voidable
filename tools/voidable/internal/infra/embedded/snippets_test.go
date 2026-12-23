@@ -17,7 +17,7 @@ func TestEveryComponentHasAnExample(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	checker := domain.NewChecker(lib, scan.Scanner{})
+	checker := domain.NewChecker(lib, scan.Scanner{}, scan.Scanner{})
 	for _, tag := range lib.Catalog().Registered().Tags() {
 		html, ok := lib.Supplement().Snippets[tag]
 		if !ok {

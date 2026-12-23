@@ -1,0 +1,3 @@
+/* Sets no --void-* property, so nothing is judged. */
+[data-void-skin="mine"] void-card { border: 0; }
+[data-void-theme="mine"] { background: #fff; color: var(--void-color-nope); }

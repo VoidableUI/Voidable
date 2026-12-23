@@ -1,0 +1,31 @@
+/* A skin and a theme with the mistakes agents make. [data-void-skin="no"] { --void-nope: 1 } */
+[data-void-skin="mine"] {
+  --void-mine-heavy: 2px solid var(--void-color-text);
+  --void-rule-head: var(--void-mine-heavy);
+  --void-card-background: var(--void-color-bg);
+  --void-contaner-radius: 0px;
+  --void-card-elevation: 3;
+  --void-radius: 0px;
+  --void-tooltip-surface: #123456;
+  --void-tabs-trigger-surface-selected: var(--void-color-text);
+}
+
+[data-void-skin="mine"] void-card {
+  border: 0;
+}
+
+/* What expandSkin resets on a surface does not hide the missing ink above. */
+[data-void-skin="mine"]:where(void-media, void-glass) { --void-tooltip-surface: initial; }
+
+@media (min-width: 40rem) {
+  [data-void-skin="mine"] {
+    void-badge > span { --void-badge-radius: 0px }
+  }
+}
+
+[data-void-theme="mine"] {
+  --void-accent-hue: 150;
+  --void-color-bg: #fafafa;
+  --void-card-radius: 3px;
+  background: url("data:image/svg+xml;utf8,<svg/>");
+}

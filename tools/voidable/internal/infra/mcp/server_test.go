@@ -21,7 +21,7 @@ func newServices(t *testing.T) Services {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return Services{Library: lib, Checker: domain.NewChecker(lib, scan.Scanner{})}
+	return Services{Library: lib, Checker: domain.NewChecker(lib, scan.Scanner{}, scan.Scanner{})}
 }
 
 type rpcResponse struct {

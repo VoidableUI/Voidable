@@ -17,7 +17,7 @@ import (
 	"github.com/VoidableUI/Voidable/tools/voidable/internal/domain"
 )
 
-// Scanner implements domain.MarkupScanner.
+// Scanner implements domain.MarkupScanner and domain.StyleScanner.
 type Scanner struct{}
 
 var tagNameRe = regexp.MustCompile(`^void-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$`)
@@ -36,6 +36,9 @@ func (Scanner) Scan(_ context.Context, src []byte, lang domain.Lang) ([]domain.T
 		regions = fences(src)
 	}
 	for _, r := range regions {
+		if r.lang == domain.LangCSS {
+			continue // ScanStyles reads it
+		}
 		s.done = append(s.done, s.scanRegion(r)...)
 	}
 	return s.done, nil

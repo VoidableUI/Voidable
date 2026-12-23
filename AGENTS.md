@@ -163,6 +163,10 @@ How the derivation works, and the rules that keep it working:
 
 `docs/src/pages/theme/index.astro` (voidable.dev/theme/) is the builder: knob controls, the reference screens in iframes (`theme/preview.astro`, the Storybook's reference HTML files), a live contrast readout, and the theme as CSS, a link, a prompt and DTCG JSON. Its behaviour is `docs/src/lib/theme-builder.ts`. A link to it is a theme: each knob is the query parameter named after it without `--void-`. The home page's picker and the theming guide link into it with `?theme=<name>`; do not add a second set of knob sliders elsewhere.
 
+### Checking CSS outside this repo
+
+`voidable check` applies the skin and theme rules to an application's CSS files and `<style>` blocks (`tools/voidable/internal/domain/style.go`: `unknown-token`, `skin-knob`, `skin-selector`, `skin-ink`, `theme-knobs`). The names it knows are written by `packages/theme/scripts/token-names.mjs` when the tool is built, never by hand. When a rule for skins or themes changes in `lint:component-tokens` or `lint:contrast`, change it there too.
+
 ## Design Values
 
 The name "Void" reflects two core ideas: components are **devoid** of styling without a theme loaded, and the visual language embraces the **void** — negative space as a first-class design element.
@@ -262,7 +266,7 @@ set -euo pipefail
 | `mise run release:test` | Unit tests for the release scripts (bump rules, plan, version lint, binary packaging, `install.sh`, the workflow's job graph) |
 | `mise run release:binaries` | Build the `voidable` binaries for all six targets into `release-artifacts/binaries` (needs `VERSION`; `release:dry-run` does it for you) |
 | `mise run voidable:ci` | Lint, test and build the Go CLI in `tools/voidable` (installs the pinned Go on demand; `VOIDABLE_SKIP_GO=1` skips it and `lint:markup`) |
-| `mise run lint:markup` | `voidable check` over docs, stories, examples and adapter templates; open product decisions are in `.voidable/markup-allowlist.txt` |
+| `mise run lint:markup` | `voidable check` over docs, stories, examples, adapter templates and the CSS of the theme and the add-on packages; open product decisions are in `.voidable/markup-allowlist.txt` |
 | `mise run evals:setup` | Prepare the agent evals (library, voidable CLI, Blade and HEEx fixtures, Chromium) |
 | `mise run evals -- <cmd>` | Agent evals CLI: `run`, `report`, `estimate`, `calibrate`, `list`, `contract` (live runs cost money; not in `ci`) |
 | `mise run evals:test` | Unit, scoring and contract tests of the eval harness (part of `ci`; browser tests skip without Chromium) |

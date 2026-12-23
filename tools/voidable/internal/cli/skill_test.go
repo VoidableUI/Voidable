@@ -57,7 +57,7 @@ func TestSkillInstallMatchesMCP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv, err := mcpinfra.NewServer(mcpinfra.Services{Library: lib, Checker: domain.NewChecker(lib, scan.Scanner{}), Skill: sk}, "test")
+	srv, err := mcpinfra.NewServer(mcpinfra.Services{Library: lib, Checker: domain.NewChecker(lib, scan.Scanner{}, scan.Scanner{}), Skill: sk}, "test")
 	if err != nil {
 		t.Fatal(err)
 	}

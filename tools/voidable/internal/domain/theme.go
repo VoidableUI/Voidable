@@ -13,6 +13,10 @@ type Theme struct {
 	Skins  []NamedStyle `json:"skins"`
 	// Tokens maps a component (its tag without void-) to its tokens.
 	Tokens map[string][]ComponentToken `json:"-"`
+	// Names is every --void-* property an application may set, of every tier.
+	Names []string `json:"-"`
+	// RuntimeNames are the --void-* properties components set from JavaScript.
+	RuntimeNames []string `json:"-"`
 }
 
 // ThemeStep is one step of the guide: what to reach for, and an example.

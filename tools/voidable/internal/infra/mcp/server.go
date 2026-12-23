@@ -66,7 +66,7 @@ func NewServer(svc Services, version string) (*Server, error) {
 		gomcp.WithReadOnlyHintAnnotation(true),
 	), handleRef(svc.Library))
 	s.AddTool(gomcp.NewTool("voidable_check",
-		gomcp.WithDescription("Validate markup that uses <void-*> elements: unknown elements/attributes, values outside the allowed set, boolean attributes set to \"false\", wrong parents. Returns one problem per line, or \"ok\"."),
+		gomcp.WithDescription("Validate markup that uses <void-*> elements: unknown elements/attributes, values outside the allowed set, boolean attributes set to \"false\", wrong parents. Also CSS that sets --void-* tokens (lang css, or <style> blocks): unknown tokens, and skins and themes that set what they may not. Returns one problem per line, or \"ok\"."),
 		gomcp.WithString("markup", gomcp.Required(), gomcp.Description("Source text to check.")),
 		gomcp.WithString("lang", gomcp.Enum(langs...), gomcp.Description("Dialect of the markup (default html).")),
 		gomcp.WithString("filename", gomcp.Description("Name used in reported positions (default input).")),

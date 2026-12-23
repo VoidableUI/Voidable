@@ -102,7 +102,7 @@ func TestCheckName(t *testing.T) {
 		{"event handler is not a name", Tag{Name: "void-button", Lang: LangHTML, Content: empty, Attrs: []AttrToken{a("aria-label", "x", SyntaxEvent)}}, true},
 	}
 	lib := nameLibrary(t)
-	c := NewChecker(lib, nil)
+	c := NewChecker(lib, nil, nil)
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.tag.Line, tt.tag.Col = 3, 5
@@ -130,7 +130,7 @@ func TestCheckName(t *testing.T) {
 
 func TestNameMessageSaysHowToFixIt(t *testing.T) {
 	lib := nameLibrary(t)
-	c := NewChecker(lib, nil)
+	c := NewChecker(lib, nil, nil)
 	find := func(tag string) Finding {
 		t.Helper()
 		for _, f := range c.CheckTag("f.html", Tag{Name: tag, Lang: LangHTML, Line: 1, Col: 1, Content: Content{Known: true}}) {

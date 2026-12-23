@@ -29,7 +29,7 @@ Void UI (`@voidable/ui` {{.Version}}, {{.Count}} elements) is a set of `<void-*>
 
 2. **Look a component up before you use it.** Run `voidable ref <tag>` (or call the `voidable_ref` MCP tool), or read `references/components/<tag>.md`. It lists every attribute with its type, allowed values and default, the events with their `detail` shape, the slots, and an example. `references/elements.md` is the index of all elements with a one-line purpose. If an element or attribute is not listed, it does not exist: do not invent it.
 
-3. **Check your markup before you finish.** Run `voidable check <files or directories>` (or call `voidable_check` with the markup and its `lang`). It understands HTML, JSX/TSX, Vue, Svelte, Astro, Lit, HEEx, ERB, Blade and Markdown. Fix every finding; do not silence one. `check` exits 1 when it finds anything, which is what you want in CI.
+3. **Check your markup before you finish.** Run `voidable check <files or directories>` (or call `voidable_check` with the markup and its `lang`). It understands HTML, JSX/TSX, Vue, Svelte, Astro, Lit, HEEx, ERB, Blade, Markdown and CSS. Fix every finding; do not silence one. `check` exits 1 when it finds anything, which is what you want in CI.
 
 4. **Write attributes exactly as listed.** Attribute names are kebab-case: `show-value`, `collapsed-width`, `max-size`, `href-template`. In templates that are HTML (HEEx, ERB, Blade, plain HTML) a camelCase name such as `showValue` is lowercased by the parser to `showvalue`, which matches nothing. Enumerated attributes take only the listed values (`variant` on `void-button` is `outline`, `filled` or `ghost`, nothing else). Numbers must be numbers (`step="any"` becomes NaN).
 
@@ -78,7 +78,7 @@ If the application should look like itself and not like the default, you almost 
 
 Look token names up; do not guess them, because a name that does not exist does nothing. `voidable ref theming` (`voidable_ref` with the tag `theming`) lists the knobs, roles, themes and skins, and `voidable ref <tag>` lists the component tokens of one element.
 
-Check the result: `voidable check` covers your markup but does not read stylesheets, so pass the skin to `expandSkin` ("To build a skin", below), which throws unless it is one rule of token assignments. Then look at a real page in dark and light.
+Check the result: `voidable check mine.css` (or `voidable_check` with `lang` `css`) reports a token that does not exist, a knob or a component selector in a skin, a `…-surface` without its `…-ink`, and anything but knobs in a `[data-void-theme]` rule. `<style>` blocks are checked with the markup around them. Then look at a real page in dark and light.
 
 Do not:
 

@@ -33,7 +33,7 @@ var skipDirs = map[string]bool{
 var exts = map[string]bool{
 	".html": true, ".htm": true, ".erb": true, ".heex": true, ".ex": true, ".exs": true, ".php": true,
 	".jsx": true, ".tsx": true, ".astro": true, ".vue": true, ".svelte": true, ".ts": true, ".js": true,
-	".md": true, ".mdx": true, ".tt": true,
+	".md": true, ".mdx": true, ".tt": true, ".css": true,
 }
 
 // NewCmd creates the check subcommand.
@@ -42,10 +42,11 @@ func NewCmd(checker CheckerProvider) *cobra.Command {
 	var stats bool
 	cmd := &cobra.Command{
 		Use:   "check <file|dir|->...",
-		Short: "Validate void-* markup against the manifest",
+		Short: "Validate void-* markup, and the CSS that sets --void-* tokens",
 		Long: "Scans files (or directories, recursively) for <void-*> tags and reports unknown " +
 			"elements and attributes, values outside the allowed set, boolean attributes set to " +
-			"\"false\" and misplaced children. One problem per line as file:line:col. Exit 1 if any.",
+			"\"false\" and misplaced children. In CSS files and <style> blocks that set --void-* " +
+			"properties it reports unknown tokens, and skins and themes that set what they may not. One problem per line as file:line:col. Exit 1 if any.",
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			f, err := render.ParseFormat(format)
@@ -104,7 +105,7 @@ func NewCmd(checker CheckerProvider) *cobra.Command {
 	cmd.Flags().StringVar(&format, "format", "text", "Output format: text or json")
 	cmd.Flags().BoolVar(&stats, "stats", false, "Print tag and problem counts to stderr")
 	cmd.Flags().StringVar(&allowFile, "allowlist", "", "File of tolerated findings (rule tag attr[=value] max); entries that match nothing are an error")
-	cmd.Flags().StringVar(&lang, "lang", "", "Force a dialect (html, erb, heex, blade, jsx, astro, vue, svelte, lit, markdown)")
+	cmd.Flags().StringVar(&lang, "lang", "", "Force a dialect (html, erb, heex, blade, jsx, astro, vue, svelte, lit, markdown, css)")
 	return cmd
 }
 

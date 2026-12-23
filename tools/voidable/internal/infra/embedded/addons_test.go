@@ -2,6 +2,7 @@ package embedded
 
 import (
 	"context"
+	"slices"
 	"testing"
 )
 
@@ -64,4 +65,21 @@ func TestAddonsDeclareTheirScriptAPI(t *testing.T) {
 		return
 	}
 	t.Error("void-a2ui-surface is missing from the supplement")
+}
+
+// TestThemeNames checks that the list of --void-* names the theme's build
+// writes is embedded: `voidable check` calls every other name unknown.
+func TestThemeNames(t *testing.T) {
+	theme, err := Source{}.Theme(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range []string{"--void-radius", "--void-color-bg", "--void-stone-500", "--void-container-shadow", "--void-card-shadow", "--void-media-height"} {
+		if !slices.Contains(theme.Names, n) {
+			t.Errorf("%s is not in the names", n)
+		}
+	}
+	if !slices.Contains(theme.RuntimeNames, "--void-slider-fill") {
+		t.Error("--void-slider-fill is not in the runtime names")
+	}
 }

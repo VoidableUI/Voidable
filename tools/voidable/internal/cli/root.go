@@ -59,7 +59,7 @@ func (s *services) checker(ctx context.Context) (*domain.Checker, error) {
 	if err != nil {
 		return nil, err
 	}
-	return domain.NewChecker(lib, scan.Scanner{}), nil
+	return domain.NewChecker(lib, scan.Scanner{}, scan.Scanner{}), nil
 }
 
 // NewRootCmd builds the command tree.
