@@ -70,6 +70,25 @@ describe('VoidAvatar', () => {
     });
   });
 
+  describe('initials are not accessible text', () => {
+    it.each([
+      ['initials only', '★王', '', '★王'],
+      ['alt and initials', '王', '王小明', '王小明'],
+    ])('hides the initials span and keeps the name on the host (%s)', async (_case, initials, alt, name) => {
+      const el = document.createElement('void-avatar') as VoidAvatar;
+      el.initials = initials;
+      el.alt = alt;
+      document.body.appendChild(el);
+      await el.updateComplete;
+      const span = el.querySelector('.void-avatar-initials');
+      expect(span?.textContent).toBe(initials);
+      expect(span?.getAttribute('aria-hidden')).toBe('true');
+      expect(el.getAttribute('role')).toBe('img');
+      expect(el.getAttribute('aria-label')).toBe(name);
+      expect(el.hasAttribute('aria-hidden')).toBe(false);
+    });
+  });
+
   describe('render', () => {
     it('renders initials span when no src', async () => {
       const el = document.createElement('void-avatar') as VoidAvatar;
