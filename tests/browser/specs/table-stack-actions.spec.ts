@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: MIT
+//
+// Row actions of a stacked void-table start on the edge of the row's text: the label of a ghost button,
+// which draws nothing at rest, and the box of a button that draws one, at any size, in both directions.
+import { test, expect, load, settle, type Page } from '../helpers/test';
+
+const ACTIONS: Record<string, string> = {
+  'ghost, small': '<void-button data-first="label" variant="ghost" size="sm">View</void-button><void-button variant="ghost" size="sm">Move</void-button>',
+  'ghost, the only one': '<void-button data-first="label" variant="ghost" size="sm">View</void-button>',
+  'ghost, default size': '<void-button data-first="label" variant="ghost">View</void-button>',
+  'ghost, large': '<void-button data-first="label" variant="ghost" size="lg">View</void-button>',
+  'ghost in void-actions': '<void-actions><void-button data-first="label" variant="ghost" size="sm">View</void-button><void-button size="sm">Move</void-button></void-actions>',
+  'ghost menu trigger': '<void-dropdown-menu><void-dropdown-menu-trigger><void-button data-first="label" variant="ghost" size="sm">More</void-button></void-dropdown-menu-trigger><void-dropdown-menu-content><void-dropdown-menu-item>Move</void-dropdown-menu-item></void-dropdown-menu-content></void-dropdown-menu>',
+  'ghost, icon only': '<void-button data-first="box" variant="ghost" size="sm" aria-label="View"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 8h12"/></svg></void-button>',
+  outline: '<void-button data-first="box" size="sm">View</void-button><void-button variant="ghost" size="sm">Move</void-button>',
+  filled: '<void-button data-first="box" variant="filled" size="sm">View</void-button>',
+};
+
+async function open(page: Page, width: number, dir: string, skin: string | null, attrs: string): Promise<void> {
+  await page.setViewportSize({ width, height: 844 });
+  await load(page, '/alignment');
+  await page.evaluate(
+    ({ dir, skin, attrs, actions }) => {
+      document.documentElement.dir = dir;
+      if (skin) document.documentElement.setAttribute('data-void-skin', skin);
+      const rows = Object.entries(actions).map(([name, html]) => `<tr data-case="${name}"><td><span data-text>Svalbard 1</span></td><td>Arctic</td><td>${html}</td></tr>`);
+      document.body.innerHTML = `<main style="padding: 24px"><void-table stack ${attrs} aria-label="Stations"><table>
+        <thead><tr><th data-stack="title">Station</th><th>Region</th><th data-stack="actions">Actions</th></tr></thead>
+        <tbody>${rows.join('')}</tbody></table></void-table></main>`;
+    },
+    { dir, skin, attrs, actions: ACTIONS },
+  );
+  await settle(page);
+}
+
+/** Per row: how far the first action starts from the start of the row's text. Negative: it hangs into the gutter. */
+const offsets = (page: Page) =>
+  page.evaluate(() => {
+    const rtl = document.documentElement.dir === 'rtl';
+    const out: Record<string, number> = {};
+    for (const row of document.querySelectorAll<HTMLElement>('tr[data-case]')) {
+      const text = row.querySelector('[data-text]')!.getBoundingClientRect();
+      const button = row.querySelector<HTMLElement>('[data-first]')!;
+      let rect = button.getBoundingClientRect();
+      if (button.dataset.first === 'label') {
+        const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+        let label = walker.nextNode();
+        while (label && !label.textContent!.trim()) label = walker.nextNode();
+        const range = document.createRange();
+        range.selectNodeContents(label!);
+        rect = range.getBoundingClientRect();
+      }
+      out[row.dataset.case!] = rtl ? text.right - rect.right : rect.left - text.left;
+    }
+    return out;
+  });
+
+for (const dir of ['ltr', 'rtl']) {
+  for (const skin of [null, 'loft', 'slab']) {
+    for (const attrs of ['', 'hoverable']) {
+      test(`the first action of a stacked row is on the edge of its text (${dir}, skin: ${skin ?? 'none'}${attrs && `, ${attrs}`})`, async ({ page }) => {
+        await open(page, 390, dir, skin, attrs);
+        const found = await offsets(page);
+        expect(Object.keys(found)).toEqual(Object.keys(ACTIONS));
+        for (const [name, offset] of Object.entries(found)) expect.soft(Math.abs(offset), `${name}: ${offset}px from the text`).toBeLessThanOrEqual(0.5);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 'nothing scrolls sideways').toBeLessThanOrEqual(0);
+      });
+    }
+  }
+}
+
+test('the first action of a table that is not stacked does not move', async ({ page }) => {
+  await open(page, 1100, 'ltr', null, '');
+  const margins = await page.evaluate(() => [...document.querySelectorAll('[data-first]')].map((b) => getComputedStyle(b).marginInlineStart));
+  expect(margins).toEqual(Object.keys(ACTIONS).map(() => '0px'));
+});

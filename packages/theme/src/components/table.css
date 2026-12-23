@@ -440,7 +440,7 @@ void-table[stack="always"] {
     order: -2;
   }
 
-  /* Actions: last, the full width, ghost buttons on the block's edge. */
+  /* Actions: last, the full width, from the block's edge. */
   void-table[stack] td[data-stack="actions"] {
     grid-column: 1 / -1;
     order: 99;
@@ -448,7 +448,20 @@ void-table[stack="always"] {
     flex-wrap: wrap;
     justify-content: flex-start;
     gap: var(--void-space-1);
-    margin-inline-start: calc(var(--void-control-padding-sm) * -1.25);
+  }
+
+  /* What the first action shows is on the edge of the row's text: the box of a
+     button that draws one, the label of a ghost button, which draws nothing at
+     rest. So a ghost button moves out by its own padding and border, whatever
+     its size, directly in the cell or inside void-actions or the trigger of a
+     menu. Not an icon-only one: its square lines up, as at the end of a line
+     (button.css). */
+  void-table[stack] void-button[variant="ghost"]:first-child:where(
+    td[data-stack="actions"] > *,
+    td[data-stack="actions"] > :first-child > *,
+    td[data-stack="actions"] > :first-child > :first-child > *
+  ):where(:not([icon-only][aria-label])) {
+    margin-inline-start: calc((var(--_void-button-padding) + var(--void-control-border-width)) * -1);
   }
 
   void-table[stack] td[data-stack="actions"] > * + * {
