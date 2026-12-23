@@ -1,0 +1,18 @@
+<!-- A list of loading rows that scrolls inside a dialog that scrolls too. The list is deliberately not positioned. -->
+<main style="padding: 2rem">
+  <void-button id="open" onclick="document.getElementById('dlg').open = true">Open</void-button>
+  <void-dialog id="dlg">
+    <void-dialog-title>Loading</void-dialog-title>
+    <void-dialog-body>
+      <div id="list" style="height: 12rem; overflow-y: auto"></div>
+      <div id="filler" style="height: 60rem">More below the list</div>
+    </void-dialog-body>
+  </void-dialog>
+  <script>
+    // Ninety rows: the list is taller than everything else in the dialog.
+    document.getElementById('list').innerHTML = Array.from(
+      { length: 90 },
+      (_, i) => `<div style="padding-block: 0.5rem"><void-spinner id="spinner-${i + 1}" label="Loading row ${i + 1}"></void-spinner></div>`,
+    ).join('');
+  </script>
+</main>
