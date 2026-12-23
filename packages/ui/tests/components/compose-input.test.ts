@@ -674,6 +674,37 @@ describe('VoidComposeInput', () => {
       expect(el.value).toBe('take **bold**');
     });
 
+    it('replacing the text while focused falls back to assignment when the browser cannot edit natively', async () => {
+      const el = await mountComposer('<void-compose-input value="first" aria-label="Message"></void-compose-input>');
+      const ta = el.querySelector('textarea')!;
+      const onInput = vi.fn();
+      el.addEventListener('void-input', onInput);
+      ta.focus();
+      const doc = document as unknown as { execCommand?: unknown };
+      const own = Object.getOwnPropertyDescriptor(document, 'execCommand');
+      const setExec = (value: unknown) => Object.defineProperty(document, 'execCommand', { value, configurable: true, writable: true });
+      const refuses = vi.fn(() => false);
+      const throws = vi.fn(() => { throw new Error('refused'); });
+      try {
+        for (const exec of [undefined, refuses, throws]) {
+          setExec(exec);
+          el.value = 'draft\n';
+          expect(ta.value).toBe('draft\n');
+          expect([ta.selectionStart, ta.selectionEnd]).toEqual([6, 6]);
+          el.clear();
+          expect(ta.value).toBe('');
+          expect(el.value).toBe('');
+        }
+      } finally {
+        if (own) Object.defineProperty(document, 'execCommand', own);
+        else delete doc.execCommand;
+      }
+      expect(refuses.mock.calls).toEqual([['insertText', false, 'draft\n'], ['delete']]);
+      expect(throws).toHaveBeenCalledTimes(2);
+      expect(onInput).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(ta);
+    });
+
     it('syncs dynamically replaced options before immediate Tab and fires void-select before void-close', async () => {
       const el = await mountComposer(`
         <void-compose-input open value="@" aria-label="Message">

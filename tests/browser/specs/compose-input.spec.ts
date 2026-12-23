@@ -979,3 +979,108 @@ test('a disabled composer is edited by replaceRange without taking focus', async
   expect(active).not.toBe('textarea');
   await expect(page.locator('#ci textarea')).toHaveValue('take this bold');
 });
+
+/** Mounts a composer, records every event that says the user edited it, and types `first ’★` into it. */
+async function typedDraft(page: Page): Promise<ReturnType<Page['getByRole']>> {
+  await mount(page, `
+    <button id="other" type="button">Other</button>
+    <void-compose-input id="ci" aria-label="Message">
+      <void-compose-input-actions><void-button size="sm" type="submit">Send</void-button></void-compose-input-actions>
+    </void-compose-input>`);
+  const ta = page.getByRole('textbox', { name: 'Message' });
+  await ta.click();
+  await ta.pressSequentially('first ’★');
+  await ta.press('Shift+Enter');
+  await ta.pressSequentially('b');
+  await expect(ta).toHaveValue('first ’★\nb');
+  await page.evaluate(() => {
+    const w = window as any;
+    const el = document.getElementById('ci')!;
+    w.__events = [];
+    w.__children = [...el.children];
+    for (const type of ['void-input', 'void-change', 'beforeinput', 'input', 'change']) {
+      document.addEventListener(type, () => w.__events.push(type));
+    }
+    w.__moved = 0;
+    new MutationObserver((records) => (w.__moved += records.length)).observe(el, { childList: true, subtree: true });
+  });
+  return ta;
+}
+
+const editState = (page: Page) =>
+  page.evaluate(() => {
+    const w = window as any;
+    const el = document.getElementById('ci')!;
+    const ta = el.querySelector('textarea')!;
+    return {
+      events: w.__events,
+      caret: [ta.selectionStart, ta.selectionEnd],
+      focused: document.activeElement === ta,
+      moved: w.__moved,
+      sameChildren: [...el.children].every((c, i) => c === w.__children[i]) && el.children.length === w.__children.length,
+    };
+  });
+
+test('setting value and clear() while focused are one undo step each, and look like no user edit', async ({ page }) => {
+  const ta = await typedDraft(page);
+  const draft = 'draft ’ 🎉\nsecond\n';
+
+  await page.evaluate((v) => ((document.getElementById('ci') as any).value = v), draft);
+  await settle(page);
+  await expect(ta).toHaveValue(draft);
+  const quiet = { events: [], focused: true, moved: 0, sameChildren: true };
+  expect(await editState(page)).toEqual({ ...quiet, caret: [draft.length, draft.length] });
+
+  await page.evaluate(() => (document.getElementById('ci') as any).clear());
+  await settle(page);
+  await expect(ta).toHaveValue('');
+  expect(await editState(page)).toEqual({ ...quiet, caret: [0, 0] });
+
+  // Undo is the user's own edit: it brings each text back in one step, and the composer follows.
+  await ta.press('ControlOrMeta+z');
+  await expect(ta).toHaveValue(draft);
+  await ta.press('ControlOrMeta+z');
+  await expect(ta).toHaveValue('first ’★\nb');
+  await settle(page);
+  expect(await page.evaluate(() => (document.getElementById('ci') as any).value)).toBe('first ’★\nb');
+  expect(await page.evaluate(() => (window as any).__events.filter((t: string) => t === 'void-input').length)).toBe(2);
+});
+
+test('leaving the field after its text was set from script fires no change', async ({ page }) => {
+  const ta = await typedDraft(page);
+  await page.evaluate(() => ((document.getElementById('ci') as any).value = 'from script'));
+  await page.locator('#other').focus();
+  await settle(page);
+  expect((await editState(page)).events).toEqual([]);
+
+  // The user's next edit is committed as usual.
+  await ta.click();
+  await ta.press('End');
+  await ta.pressSequentially('!');
+  await page.locator('#other').focus();
+  await expect.poll(async () => (await editState(page)).events).toContain('void-change');
+});
+
+test('a value with CRLF line breaks is written once, not on every update', async ({ page }) => {
+  const ta = await typedDraft(page);
+  await page.evaluate(() => ((document.getElementById('ci') as any).value = 'a\r\nb'));
+  await settle(page);
+  await ta.press('ArrowLeft');
+  await page.evaluate(() => ((document.getElementById('ci') as any).placeholder = 'Changed'));
+  await settle(page);
+  expect((await editState(page)).caret).toEqual([2, 2]);
+  await ta.press('ControlOrMeta+z');
+  await expect(ta).toHaveValue('first ’★\nb');
+});
+
+test('setting value or clearing without focus does not focus the field', async ({ page }) => {
+  const ta = await typedDraft(page);
+  await page.locator('#other').focus();
+  await page.evaluate(() => ((window as any).__events = []));
+  await page.evaluate(() => ((document.getElementById('ci') as any).value = 'elsewhere'));
+  await expect(ta).toHaveValue('elsewhere');
+  await page.evaluate(() => (document.getElementById('ci') as any).clear());
+  await expect(ta).toHaveValue('');
+  await expect(page.locator('#other')).toBeFocused();
+  expect((await editState(page)).events).toEqual([]);
+});
