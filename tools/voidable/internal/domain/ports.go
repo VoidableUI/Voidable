@@ -15,6 +15,11 @@ type SupplementSource interface {
 	Supplement(ctx context.Context) (*Supplement, error)
 }
 
+// ThemeSource yields what @voidable/theme offers to restyle with.
+type ThemeSource interface {
+	Theme(ctx context.Context) (*Theme, error)
+}
+
 // MarkupScanner finds `<void-*>` start tags in source of a given dialect.
 type MarkupScanner interface {
 	Scan(ctx context.Context, src []byte, lang Lang) ([]Tag, error)

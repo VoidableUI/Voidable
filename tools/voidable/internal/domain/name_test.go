@@ -26,7 +26,7 @@ func nameLibrary(t *testing.T) *Library {
 		{Tag: "void-field", Class: "VoidField", Attributes: []Attribute{attr("label", "string", "")}},
 		{Tag: "void-badge", Class: "VoidBadge"},
 	})
-	lib, err := NewLibrary(t.Context(), stubManifest{cat}, stubSupplement{&Supplement{}}, nil)
+	lib, err := NewLibrary(t.Context(), stubManifest{cat}, stubSupplement{&Supplement{}}, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

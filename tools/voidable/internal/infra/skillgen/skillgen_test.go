@@ -14,7 +14,7 @@ import (
 func build(t *testing.T) (*domain.Skill, *domain.Library) {
 	t.Helper()
 	src := embedded.Source{}
-	lib, err := domain.NewLibrary(context.Background(), src, src, scan.Fragments{})
+	lib, err := domain.NewLibrary(context.Background(), src, src, src, scan.Fragments{})
 	if err != nil {
 		t.Fatal(err)
 	}

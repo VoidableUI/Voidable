@@ -1,5 +1,5 @@
 // Package embedded serves the data compiled into the binary: the manifest
-// copied from @voidable/ui's build, the stand-in supplement, the generator
+// copied from @voidable/ui's build, the theme data from @voidable/theme's, the stand-in supplement, the generator
 // templates and (with -tags assets) the library bundle.
 package embedded
 
@@ -16,9 +16,9 @@ import (
 	"github.com/VoidableUI/Voidable/tools/voidable/internal/infra/cem"
 )
 
-// The manifest files are copied here by `mise run build:manifest`.
+// The manifest and theme data files are copied here by `mise run build:manifest`.
 //
-//go:embed data/manifest/custom-elements.json data/manifest/components.json
+//go:embed data/manifest/custom-elements.json data/manifest/components.json data/manifest/component-tokens.json data/manifest/knobs.json
 var manifestFS embed.FS
 
 //go:embed data/supplement
@@ -27,7 +27,7 @@ var supplementFS embed.FS
 //go:embed templates
 var templateFS embed.FS
 
-// Source implements ManifestSource, SupplementSource and AssetSource from
+// Source implements ManifestSource, SupplementSource, ThemeSource and AssetSource from
 // embedded files.
 type Source struct{}
 

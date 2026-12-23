@@ -1,0 +1,30 @@
+{
+  "guide": [
+    {
+      "title": "Knobs, for colour, type, size and radius",
+      "text": "Set knobs on :root and every other token is computed from them, in dark and light. Accent hue does nothing while accent chroma is 0. To restyle one region, set them on an element that carries data-void-theme. A shipped theme is a set of knobs: import `@voidable/theme/themes/<name>.css` and write `data-void-theme=\"<name>\"` on `<html>`.",
+      "lang": "css",
+      "code": ":root {\n  --void-accent-hue: 150;\n  --void-accent-chroma: 0.15;\n  --void-radius: 10px;\n  --void-density: 1.1;\n  --void-font-sans: 'Iowan Old Style', 'Palatino Linotype', serif;\n}"
+    },
+    {
+      "title": "A skin, for structure: boxes or hairlines, shadows, heavy rules, selection",
+      "text": "Knobs cannot change structure. A skin does: one rule that assigns role tokens (every component of a kind) and component tokens (the exceptions, listed by `voidable ref <tag>`), and nothing else: no knobs, no selector that names a component. Write `data-void-skin=\"<name>\"` on `<html>`; it combines with any theme. A shipped skin is imported from `@voidable/theme/skins/<name>.css`. If the page has nested data-theme regions, media or glass, expand your own skin with `expandSkin` from `@voidable/theme/skin`.",
+      "lang": "css",
+      "code": "[data-void-skin=\"mine\"] {\n  --void-container-border: var(--void-color-text);\n  --void-container-border-width: 2px;\n  --void-container-shadow: 4px 4px 0 var(--void-color-text);\n  --void-rule-head: 2px solid var(--void-color-text);\n  --void-badge-radius: 0px;\n}"
+    },
+    {
+      "title": "A component's variant, for one instance",
+      "text": "When one card or button should look different, use its own attributes (variant, and color or size where it has them; `voidable ref <tag>` lists the values). Only when no variant says it, set a component token on that element.",
+      "lang": "html",
+      "code": "<void-card variant=\"elevated\"><void-card-body>Stands out</void-card-body></void-card>\n<void-card style=\"--void-card-radius: 0px\"><void-card-body>Square, this one only</void-card-body></void-card>"
+    }
+  ],
+  "roles": {
+    "container": "A box that groups content on the page: card, panel, stat.",
+    "float": "A box that lies over the page: menu, popover, select list, toast, dialog, drawer.",
+    "control": "Anything pressed or typed into. Its size steps are --void-control-height, --void-control-padding and --void-control-text, each also with -sm and -lg.",
+    "field": "A control that text is entered or chosen in: input, textarea, select, combobox.",
+    "item": "The selected one of a set: the current link, the selected list item, the highlighted option.",
+    "rule": "A line that separates. Each is a whole border (width, style, colour), so none removes it. between: items of a group; edge: opens and closes a group; head: under a heading; frame: around a box with no fill."
+  }
+}

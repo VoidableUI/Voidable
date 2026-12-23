@@ -299,7 +299,7 @@ The theme is CSS, computed in the browser. For tools that cannot run CSS, the pa
 | `@voidable/theme/dtcg/<theme>.<scheme>.tokens.json` | [Design Tokens Community Group](https://www.designtokens.org/TR/2025.10/format/) format (Format Module 2025.10, the first stable version), for Tokens Studio, Style Dictionary and anything else that reads it. For example `dtcg/dune.light.tokens.json`. |
 | `@voidable/theme/dtcg/voidable.resolver.json` | A DTCG resolver document (Resolver Module 2025.10) that lists those files as the contexts of one `theme` modifier. |
 | `@voidable/theme/json/<theme>.<scheme>.json` | A flat map of custom property to resolved CSS value: `{ "--void-color-bg": "#000000", ... }`. |
-| `@voidable/theme/knobs.json` | The knobs as data: name, range, step, unit, default and description, every shipped theme's values, and the builder's URL. |
+| `@voidable/theme/knobs.json` | The knobs as data: name, range, step, unit, default and description, every shipped theme's values and one-line description, and the builder's URL. |
 | `@voidable/theme/knobs.js` | The knob data and the builder's link reader as JavaScript, with `parseKnobs` and `applyKnobs` for configuration you do not control (see [Themes from configuration](#themes-from-configuration)). |
 | `@voidable/theme/names` | A TypeScript module: `tokenNames`, `knobNames`, `themeNames`, `skinNames`, the types `TokenName`, `KnobName`, `ThemeName`, `SkinName`, and `cssVar(name)`. |
 

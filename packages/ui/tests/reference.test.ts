@@ -9,8 +9,8 @@ import { buildReference, collectElements, loadSupplement } from '../cem/referenc
 
 const root = resolve(__dirname, '..');
 const manifest = JSON.parse(readFileSync(resolve(root, 'dist/custom-elements.json'), 'utf8'));
-const { supplement, snippets } = loadSupplement();
-const built = buildReference({ manifest, supplement, snippets, version: '1.2.3' });
+const { supplement, snippets, theming } = loadSupplement();
+const built = buildReference({ manifest, supplement, snippets, theming, version: '1.2.3' });
 const shipped = {
   llms: readFileSync(resolve(root, 'dist/llms.txt'), 'utf8'),
   reference: readFileSync(resolve(root, 'dist/reference.md'), 'utf8'),
@@ -50,6 +50,21 @@ describe('package reference', () => {
         for (const e of d.events ?? []) if (e.name) expect(section, `${d.tagName} ${e.name}`).toContain(`\`${e.name}\``);
       }
     }
+  });
+
+  it('lists every component token with its element, and the theming overview', () => {
+    const components = theming.tokens.components as Record<string, { name: string }[]>;
+    expect(Object.keys(components).length).toBeGreaterThan(20);
+    for (const [component, tokens] of Object.entries(components)) {
+      const start = shipped.reference.indexOf(`## \`<void-${component}>\``);
+      expect(start, component).toBeGreaterThanOrEqual(0);
+      const next = shipped.reference.indexOf('\n## `<', start + 1);
+      const section = shipped.reference.slice(start, next < 0 ? undefined : next);
+      for (const t of tokens) expect(section, component).toContain(`\`${t.name}\``);
+    }
+    expect(shipped.llms).toMatch(/^## Theming$/m);
+    for (const k of theming.knobs.knobs) expect(shipped.llms).toContain(`\`${k.name}\``);
+    for (const r of theming.tokens.roles) expect(shipped.llms).toContain(`\`${r.name}\``);
   });
 
   it('is what the generator writes, and llms.txt stays short and points at the full file', () => {

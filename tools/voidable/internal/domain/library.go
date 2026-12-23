@@ -10,11 +10,13 @@ import (
 type Library struct {
 	cat    *Catalog
 	sup    *Supplement
+	theme  *Theme
+	owners map[string]string
 	parser FragmentParser
 }
 
-// NewLibrary loads the catalog and supplement once.
-func NewLibrary(ctx context.Context, ms ManifestSource, ss SupplementSource, p FragmentParser) (*Library, error) {
+// NewLibrary loads the catalog, supplement and theme data once. ss and ts may be nil.
+func NewLibrary(ctx context.Context, ms ManifestSource, ss SupplementSource, ts ThemeSource, p FragmentParser) (*Library, error) {
 	cat, err := ms.Catalog(ctx)
 	if err != nil {
 		return nil, err
@@ -22,6 +24,12 @@ func NewLibrary(ctx context.Context, ms ManifestSource, ss SupplementSource, p F
 	sup := &Supplement{}
 	if ss != nil {
 		if sup, err = ss.Supplement(ctx); err != nil {
+			return nil, err
+		}
+	}
+	theme := &Theme{}
+	if ts != nil {
+		if theme, err = ts.Theme(ctx); err != nil {
 			return nil, err
 		}
 	}
@@ -51,7 +59,7 @@ func NewLibrary(ctx context.Context, ms ManifestSource, ss SupplementSource, p F
 			sup.Removed[tag] = advice
 		}
 	}
-	return &Library{cat: cat, sup: sup, parser: p}, nil
+	return &Library{cat: cat, sup: sup, theme: theme, owners: partOwners(cat), parser: p}, nil
 }
 
 // Catalog exposes the underlying catalog (for generators).
@@ -59,6 +67,9 @@ func (l *Library) Catalog() *Catalog { return l.cat }
 
 // Supplement exposes the stand-in supplement.
 func (l *Library) Supplement() *Supplement { return l.sup }
+
+// Theme is the theming overview: knobs, role tokens, themes, skins and the guide.
+func (l *Library) Theme() *Theme { return l.theme }
 
 // Version is the library version the manifest was built from.
 func (l *Library) Version() string { return l.cat.Version }
@@ -79,6 +90,10 @@ type Reference struct {
 	Element
 	Parents []string `json:"parents,omitempty"`
 	Example *Snippet `json:"example,omitempty"`
+	// ComponentTokens are the element's own override points; empty when it has none.
+	ComponentTokens []ComponentToken `json:"componentTokens"`
+	// ComponentTokensOn is the component whose tokens style this part, when the part has none of its own.
+	ComponentTokensOn string `json:"componentTokensOn,omitempty"`
 	// Missing lists the kinds of information the manifest lacks.
 	Missing []string `json:"missing,omitempty"`
 }
@@ -94,6 +109,7 @@ func (l *Library) Reference(ctx context.Context, tag string) (*Reference, error)
 		return nil, err
 	}
 	r := &Reference{Element: *e, Parents: l.sup.Parents[e.Tag], Example: sn}
+	r.ComponentTokens, r.ComponentTokensOn = l.componentTokens(e.Tag)
 	if e.CSSOnly {
 		// Nothing is missing from the manifest: the element is not in it.
 		return r, nil

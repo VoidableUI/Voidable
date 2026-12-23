@@ -17,7 +17,7 @@ import (
 func newServices(t *testing.T) Services {
 	t.Helper()
 	src := embedded.Source{}
-	lib, err := domain.NewLibrary(context.Background(), src, src, scan.Fragments{})
+	lib, err := domain.NewLibrary(context.Background(), src, src, src, scan.Fragments{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,6 +115,8 @@ func TestStdioSession(t *testing.T) {
 		{"check clean", "voidable_check", map[string]any{"markup": `<void-button variant="filled">Go</void-button>`}, false, []string{"ok"}},
 		{"ref index", "voidable_ref", map[string]any{}, false, []string{"void-button ", "void-select "}},
 		{"ref tag", "voidable_ref", map[string]any{"tag": "void-slider"}, false, []string{"show-value: boolean (prop showValue)", "void-change detail={ value: number }"}},
+		{"ref tokens", "voidable_ref", map[string]any{"tag": "void-card"}, false, []string{" --void-card-shadow =var(--void-container-shadow) # Shadow of the default card."}},
+		{"ref theming", "voidable_ref", map[string]any{"tag": "theming"}, false, []string{"--void-accent-hue =250 (0 to 360)", "--void-container-shadow =none", " loft # ", "variant"}},
 		{"ref unknown", "voidable_ref", map[string]any{"tag": "void-buton"}, true, []string{"did you mean void-button"}},
 		{"snippet heex", "voidable_snippet", map[string]any{"tag": "void-select", "lang": "heex"}, false, []string{"<.select>", "<select name=\"plan\">", "<option value=\"pro\">Pro</option>"}},
 	}

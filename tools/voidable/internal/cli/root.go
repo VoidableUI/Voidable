@@ -41,7 +41,7 @@ type services struct {
 func (s *services) library(ctx context.Context) (*domain.Library, error) {
 	s.once.Do(func() {
 		src := embedded.Source{}
-		s.lib, s.err = domain.NewLibrary(ctx, src, src, scan.Fragments{})
+		s.lib, s.err = domain.NewLibrary(ctx, src, src, src, scan.Fragments{})
 	})
 	return s.lib, s.err
 }

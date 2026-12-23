@@ -20,10 +20,12 @@ func NewCmd(lib LibraryProvider) *cobra.Command {
 	var format string
 	var all, size bool
 	cmd := &cobra.Command{
-		Use:   "ref [tag...]",
+		Use:   "ref [tag... | theming]",
 		Short: "Print a compact reference (index without arguments)",
 		Long: "Without arguments prints one line per element. With tags prints attributes " +
-			"(types, allowed values, defaults), events and an example. --all prints every element; " +
+			"(types, allowed values, defaults), events, an example and the component tokens (what the " +
+			"theme lets you restyle). `ref theming` prints how to change the look: the knobs, the role tokens, " +
+			"the shipped themes and skins, and which to use when. --all prints every element; " +
 			"--size reports the byte size of the full reference.",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			f, err := render.ParseFormat(format)
@@ -47,6 +49,9 @@ func NewCmd(lib LibraryProvider) *cobra.Command {
 			}
 			if len(args) == 0 {
 				return render.Index(out, l.Version(), l.Catalog(), f)
+			}
+			if len(args) == 1 && args[0] == domain.ThemingTopic {
+				return render.Theming(out, l.Version(), l.Theme(), f)
 			}
 			var refs []*domain.Reference
 			for _, tag := range args {

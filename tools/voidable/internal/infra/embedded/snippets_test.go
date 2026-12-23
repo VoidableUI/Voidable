@@ -13,7 +13,7 @@ import (
 // show it), and that the checker accepts every one of them.
 func TestEveryComponentHasAnExample(t *testing.T) {
 	ctx := context.Background()
-	lib, err := domain.NewLibrary(ctx, Source{}, Source{}, scan.Fragments{})
+	lib, err := domain.NewLibrary(ctx, Source{}, Source{}, Source{}, scan.Fragments{})
 	if err != nil {
 		t.Fatal(err)
 	}
