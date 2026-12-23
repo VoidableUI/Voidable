@@ -18,7 +18,7 @@ import (
 
 // The manifest and theme data files are copied here by `mise run build:manifest`.
 //
-//go:embed data/manifest/custom-elements.json data/manifest/components.json data/manifest/component-tokens.json data/manifest/knobs.json
+//go:embed data/manifest/custom-elements.json data/manifest/components.json data/manifest/component-tokens.json data/manifest/knobs.json data/manifest/token-names.json
 var manifestFS embed.FS
 
 //go:embed data/supplement

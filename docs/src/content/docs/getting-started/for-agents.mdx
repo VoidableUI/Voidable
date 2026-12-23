@@ -56,7 +56,7 @@ The tool is not installable with `go install`: the library files it embeds are b
 | --- | --- |
 | `voidable ref` | One line per element. `voidable ref void-select` prints its attributes with types, allowed values and defaults, events, parents, an example, and the [component tokens](/getting-started/theming/#component-token-reference) that restyle it. |
 | `voidable ref theming` | How to change the look: the knobs with their ranges and defaults, the role tokens, the shipped themes and skins, and which of knobs, a [skin](/getting-started/skins/) or a `variant` to use. Over MCP: `voidable_ref` with the tag `theming`. |
-| `voidable check <file or dir>` | Finds unknown elements and attributes, invalid values, a boolean written as `"false"`, children in the wrong parent and controls with no accessible name (`missing-name`: an icon-only button without `aria-label`, an input with no label, a dialog with no title). One problem per line as `file:line:col`; exit 1 when there are any. Reads HTML, ERB, HEEx, Blade, JSX, Astro, Vue, Svelte, Lit and Markdown. |
+| `voidable check <file or dir>` | Finds unknown elements and attributes, invalid values, a boolean written as `"false"`, children in the wrong parent and controls with no accessible name (`missing-name`: an icon-only button without `aria-label`, an input with no label, a dialog with no title). One problem per line as `file:line:col`; exit 1 when there are any. Reads HTML, ERB, HEEx, Blade, JSX, Astro, Vue, Svelte, Lit, Markdown and CSS; in CSS files and `<style>` blocks it checks [the tokens they set](#theme-css). |
 | `voidable gen snippet <tag> --lang html\|jsx\|erb\|heex\|blade` | Prints a working example of one element in the language you are writing. |
 | `voidable mcp` | Serves the same three as MCP tools (`voidable_ref`, `voidable_check`, `voidable_snippet`) plus the skill, over stdio. |
 | `voidable skill install` | Writes the Agent Skill into `.claude/skills/voidable`, for clients that load skills from disk. |
@@ -87,6 +87,20 @@ Run `voidable skill install` in a project to write the skill to `.claude/skills/
 ### Select-all (`select-all`)
 
 `voidable check` also hints (a warning; it does not fail the run) when a `<void-table selectable>` that selects many rows has no checkbox in a header cell, because without one there is no select-all. Write `<th data-stack="select"><input type="checkbox" aria-label="Select all rows"></th>`. `selectable="single"` needs none, and a table whose content or `selectable` is an expression is not judged.
+
+### Theme CSS
+
+`voidable check` reads CSS files, `<style>` blocks and the CSS code blocks of Markdown. A stylesheet that sets no `--void-*` property is not judged. In one that does, it reports:
+
+| Rule | Reports |
+| --- | --- |
+| `unknown-token` | A `--void-*` property that is no knob, semantic, role or component token, with the closest name that is. Setting it does nothing. A property that the same file also reads with `var()` is taken for your own and left alone, except in a skin or theme rule. |
+| `skin-knob` | A knob set in a `[data-void-skin="…"]` rule. Knobs belong to the theme, so that a skin and a theme combine. |
+| `skin-selector` | A `[data-void-skin="…"]` rule whose selector names a component. A [skin](/getting-started/skins/) is one rule that assigns tokens. |
+| `skin-ink` | A skin that sets a component's `…-surface` token and not the `…-ink` token beside it, where the component has one. A surface that is one of the theme's own page fills, or `transparent`, needs none. |
+| `theme-knobs` | Anything but a knob (or the preferred colour scheme) in a `[data-void-theme="…"]` rule: the other tokens are computed from the knobs. |
+
+It reads one file at a time and does not compute colours, so look at the page in dark and light as well.
 
 ### Accessible names (`missing-name`)
 

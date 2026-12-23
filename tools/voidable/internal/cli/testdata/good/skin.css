@@ -1,0 +1,37 @@
+/* --void-in-a-comment: 1; [data-void-skin="x"] void-card {} */
+[data-void-skin="mine"] {
+  --void-preferred-scheme: light;
+  --void-preferred-scheme-dark: 0;
+  --_void-mine-ink: var(--void-color-text);
+  --_void-mine-fill: var(--void-color-bg-hover);
+  --void-container-shadow: 4px 4px 0 var(--_void-mine-ink);
+  --void-card-surface: #123456; /* a card has no ink token */
+  --void-tooltip-surface: var(--_void-mine-ink);
+  --void-tooltip-ink: var(--void-color-bg);
+  /* The theme's own fills keep the default ink readable. */
+  --void-tabs-trigger-surface-selected: var(--_void-mine-fill);
+  /* The ink of these is the role token's, set below. */
+  --void-list-item-surface-selected: var(--_void-mine-ink);
+  --void-item-ink-selected: var(--void-color-bg);
+}
+
+/* What expandSkin writes for the surfaces. */
+[data-void-skin="mine"]:where(void-media, void-glass, [data-void-surface]),
+[data-void-skin="mine"] :where(void-media, void-glass, [data-void-surface]) {
+  --void-tooltip-surface: initial;
+}
+
+[data-void-theme="mine"] {
+  --void-preferred-scheme: dark;
+  --void-preferred-scheme-dark: 1;
+  --void-accent-hue: 150;
+  --void-font-sans: "A; } B", serif;
+}
+
+/* Application rules under a theme or outside a skin are the application's. */
+[data-void-theme="mine"] .hero { --void-card-radius: 0px; color: red; }
+:root:not([data-void-skin="mine"]) void-card { --void-card-padding: 0px; --void-radius: 2px; }
+
+/* A property of the application's own. */
+:root { --void-app-sidebar-width: 16rem; }
+.sidebar { width: var(--void-app-sidebar-width); }

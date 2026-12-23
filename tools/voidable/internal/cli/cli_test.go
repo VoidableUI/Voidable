@@ -156,6 +156,27 @@ func TestCheckFixtures(t *testing.T) {
 			`parts.html:47:1: [part-misuse] the parts of <void-collapsible> are out of order; write them as <void-collapsible-trigger>, <void-collapsible-actions>, <void-collapsible-content>, in that order`,
 			`parts.html:48:13: [invalid-parent] <void-collapsible-actions> is not valid inside <void-stack>; it belongs in <void-collapsible>`,
 		}, nil},
+		{"skin.css", []string{
+			`skin.css:3:3: [unknown-token] unknown token --void-mine-heavy; a working value of the skin is named --_void-mine-*`,
+			`skin.css:5:3: [unknown-token] unknown token --void-card-background (did you mean --void-card-surface?)`,
+			`skin.css:6:3: [unknown-token] unknown token --void-contaner-radius (did you mean --void-container-radius?)`,
+			"skin.css:7:3: [unknown-token] unknown token --void-card-elevation; nothing in the library reads it: `voidable ref void-card` lists the tokens of <void-card>",
+			`skin.css:8:3: [skin-knob] --void-radius is a knob, which the skin "mine" may not set; knobs belong to the theme`,
+			`skin.css:9:3: [skin-ink] the skin "mine" sets --void-tooltip-surface and not --void-tooltip-ink`,
+			`skin.css:10:3: [skin-ink] the skin "mine" sets --void-tabs-trigger-surface-selected and not --void-tabs-trigger-ink-selected`,
+			`skin.css:13:1: [skin-selector] the skin "mine" names <void-card> in a selector; a skin is one rule, [data-void-skin="mine"] { ... }`,
+			`skin.css:22:5: [skin-selector] the skin "mine" names <void-badge> in a selector`,
+			`skin.css:28:3: [theme-knobs] --void-color-bg is not a knob; a [data-void-theme] rule sets knobs only`,
+			`skin.css:29:3: [theme-knobs] --void-card-radius is not a knob`,
+			`skin.css:30:3: [theme-knobs] background is not a knob; a [data-void-theme] rule sets knobs only (` + "`voidable ref theming` lists them): move it to a rule of your own",
+		}, nil},
+		{"style.html", []string{
+			`style.html:2:11: [unknown-token] unknown token --void-acent-hue (did you mean --void-accent-hue?)`,
+			`style.html:5:1: [unknown-element] unknown element <void-buton>`,
+		}, nil},
+		{"Theme.vue", []string{
+			`Theme.vue:5:13: [theme-knobs] --void-shadow-md is not a knob`,
+		}, nil},
 	}
 	for _, tt := range tests {
 		t.Run(tt.file, func(t *testing.T) {
@@ -337,5 +358,16 @@ func TestVersionCommand(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("version output lacks %q:\n%s", want, out)
 		}
+	}
+}
+
+// TestCheckDirectoryReadsCSS: a directory is searched for stylesheets too.
+func TestCheckDirectoryReadsCSS(t *testing.T) {
+	out, err := run(t, "check", filepath.Join("testdata", "bad"))
+	if !errors.Is(err, checkcmd.ErrProblems) {
+		t.Fatalf("err = %v", err)
+	}
+	if !strings.Contains(out, "skin.css:8:3: [skin-knob]") {
+		t.Errorf("skin.css was not checked:\n%s", out)
 	}
 }

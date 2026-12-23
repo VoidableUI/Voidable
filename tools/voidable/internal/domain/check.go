@@ -43,6 +43,16 @@ const (
 	// `selectable` (many rows) table with no checkbox in a header cell has no
 	// select-all.
 	RuleSelectAll Rule = "select-all"
+	// RuleUnknownToken: CSS sets a --void-* property that does not exist.
+	RuleUnknownToken Rule = "unknown-token"
+	// RuleSkinKnob: a [data-void-skin] rule sets a knob.
+	RuleSkinKnob Rule = "skin-knob"
+	// RuleSkinSelector: a [data-void-skin] rule names a component.
+	RuleSkinSelector Rule = "skin-selector"
+	// RuleSkinInk: a skin sets a component's surface and not the ink on it.
+	RuleSkinInk Rule = "skin-ink"
+	// RuleThemeKnobs: a [data-void-theme] rule sets something that is no knob.
+	RuleThemeKnobs Rule = "theme-knobs"
 )
 
 // SeverityWarning marks a finding that is reported but does not fail the check.
@@ -70,16 +80,20 @@ type Finding struct {
 type Checker struct {
 	lib     *Library
 	scanner MarkupScanner
+	styles  StyleScanner
+	tokens  *tokenIndex
 	// Tags counts the void-* tags scanned so far (for --stats).
 	Tags int
 }
 
-// NewChecker wires a checker. It accepts only the scanner port it needs.
-func NewChecker(lib *Library, s MarkupScanner) *Checker {
-	return &Checker{lib: lib, scanner: s}
+// NewChecker wires a checker. It accepts only the scanner ports it
+// needs; without a StyleScanner, CSS is not checked.
+func NewChecker(lib *Library, s MarkupScanner, styles StyleScanner) *Checker {
+	return &Checker{lib: lib, scanner: s, styles: styles, tokens: newTokenIndex(lib.theme)}
 }
 
-// Check scans src (named file, in lang) and validates every void-* tag.
+// Check scans src (named file, in lang) and validates every void-* tag and
+// every stylesheet that sets --void-* properties.
 func (c *Checker) Check(ctx context.Context, file string, src []byte, lang Lang) ([]Finding, error) {
 	tags, err := c.scanner.Scan(ctx, src, lang)
 	if err != nil {
@@ -92,6 +106,15 @@ func (c *Checker) Check(ctx context.Context, file string, src []byte, lang Lang)
 	}
 	out = append(out, c.CheckParts(file, tags)...)
 	out = append(out, c.CheckLinked(file, tags)...)
+	if c.styles != nil {
+		sheets, err := c.styles.ScanStyles(ctx, src, lang)
+		if err != nil {
+			return nil, fmt.Errorf("scan styles of %s: %w", file, err)
+		}
+		for _, s := range sheets {
+			out = append(out, c.CheckStylesheet(file, s)...)
+		}
+	}
 	sort.SliceStable(out, func(i, j int) bool {
 		if out[i].Line != out[j].Line {
 			return out[i].Line < out[j].Line

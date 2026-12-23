@@ -129,7 +129,7 @@ func TestCheckTag(t *testing.T) {
 		{"keys entities", Tag{Name: "void-dialog", Lang: LangHTML, Attrs: []AttrToken{a("keys", `{&quot;close&quot;:[]}`, SyntaxAttr)}}, []Rule{RuleKeys}, "essential"},
 		{"keys dynamic", Tag{Name: "void-dialog", Lang: LangHEEx, Attrs: []AttrToken{dyn(a("keys", "{@keys}", SyntaxAttr))}}, nil, ""},
 	}
-	c := NewChecker(testLibrary(t), stubScanner{})
+	c := NewChecker(testLibrary(t), stubScanner{}, nil)
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := c.CheckTag("f.html", tt.tag)
@@ -157,7 +157,7 @@ func TestCheckSortsAndCounts(t *testing.T) {
 		{Name: "void-nope", Line: 3, Col: 1, Lang: LangHTML},
 		{Name: "void-buton", Line: 1, Col: 5, Lang: LangHTML},
 	}}
-	c := NewChecker(testLibrary(t), sc)
+	c := NewChecker(testLibrary(t), sc, nil)
 	fs, err := c.Check(context.Background(), "x.html", nil, LangHTML)
 	if err != nil {
 		t.Fatal(err)

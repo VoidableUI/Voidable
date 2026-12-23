@@ -19,10 +19,11 @@ const (
 	LangSvelte   Lang = "svelte"
 	LangLit      Lang = "lit"
 	LangMarkdown Lang = "markdown"
+	LangCSS      Lang = "css"
 )
 
 // Langs lists every accepted language name.
-var Langs = []Lang{LangHTML, LangERB, LangHEEx, LangBlade, LangJSX, LangAstro, LangVue, LangSvelte, LangLit, LangMarkdown}
+var Langs = []Lang{LangHTML, LangERB, LangHEEx, LangBlade, LangJSX, LangAstro, LangVue, LangSvelte, LangLit, LangMarkdown, LangCSS}
 
 // ParseLang accepts a language name or a common alias (tsx, ex, php...).
 func ParseLang(s string) (Lang, error) {
@@ -47,6 +48,8 @@ func ParseLang(s string) (Lang, error) {
 		return LangLit, nil
 	case "md", "mdx", "markdown":
 		return LangMarkdown, nil
+	case "css":
+		return LangCSS, nil
 	}
 	return "", ErrUnknownLang
 }

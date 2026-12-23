@@ -32,7 +32,7 @@ import '@voidable/ui';
 
 In development, `import '@voidable/ui/dev'` (a separate entry, never part of the bundle above) makes a misspelled attribute, an invalid value or a child in the wrong parent say so in the browser console; see [Development warnings](https://voidable.dev/getting-started/development-warnings/).
 
-To check markup before it ships, install the `voidable` tool (`curl -fsSL https://voidable.dev/install.sh | sh`) and run `voidable check src`: it reports unknown elements, attributes and values, missing accessible names and every form renamed in 0.8, with what to write instead. See [For AI agents](https://voidable.dev/getting-started/for-agents/).
+To check markup before it ships, install the `voidable` tool (`curl -fsSL https://voidable.dev/install.sh | sh`) and run `voidable check src`: it reports unknown elements, attributes and values, missing accessible names and every form renamed in 0.8, and in CSS the `--void-*` tokens that do not exist, with what to write instead. See [For AI agents](https://voidable.dev/getting-started/for-agents/).
 
 To load components on demand instead of registering all of them, import `@voidable/ui/autoloader` (see [Loading components](https://voidable.dev/getting-started/loading/)). Without a bundler, use a stylesheet link and a CDN module import; see the [`@voidable/ui` README](packages/ui/README.md#usage-without-a-bundler). Framework guides are in the [docs](https://voidable.dev/frameworks/react/).
 

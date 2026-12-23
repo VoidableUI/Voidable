@@ -419,7 +419,7 @@ export function buildReference({ manifest, supplement, snippets, theming, versio
     '- `@voidable/ui/reference.md` (`node_modules/@voidable/ui/dist/reference.md`): every element in full, generated from the manifest.',
     '- `@voidable/ui/custom-elements.json`: the Custom Elements Manifest it is generated from.',
     '- `@voidable/ui/llms.txt`: this file. The docs site serves the same in `/llms.txt` and `/llms-full.txt`: https://voidable.dev',
-    '- `voidable ref <tag>` prints one element offline, `voidable ref theming` how to change the look; `voidable check <file>` checks markup (https://voidable.dev/getting-started/for-agents/).',
+    '- `voidable ref <tag>` prints one element offline, `voidable ref theming` how to change the look; `voidable check <file>` checks markup, and the CSS that sets `--void-*` tokens (https://voidable.dev/getting-started/for-agents/).',
     '',
     '## Testing',
     '',

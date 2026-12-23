@@ -29,16 +29,22 @@ type knobsFile struct {
 	} `json:"skins"`
 }
 
+type namesFile struct {
+	Tokens  []string `json:"tokens"`
+	Runtime []string `json:"runtime"`
+}
+
 type themingFile struct {
 	Guide []domain.ThemeStep `json:"guide"`
 	Roles map[string]string  `json:"roles"`
 }
 
-// Theme joins @voidable/theme's component-tokens.json and knobs.json with the
-// guide in supplement/theming.json.
+// Theme joins @voidable/theme's component-tokens.json, knobs.json and the list
+// of every --void-* name (packages/theme/scripts/token-names.mjs) with the guide in supplement/theming.json.
 func (Source) Theme(_ context.Context) (*domain.Theme, error) {
 	var tokens tokensFile
 	var knobs knobsFile
+	var names namesFile
 	var guide themingFile
 	for _, f := range []struct {
 		read func(string) ([]byte, error)
@@ -47,6 +53,7 @@ func (Source) Theme(_ context.Context) (*domain.Theme, error) {
 	}{
 		{manifestFS.ReadFile, "data/manifest/component-tokens.json", &tokens},
 		{manifestFS.ReadFile, "data/manifest/knobs.json", &knobs},
+		{manifestFS.ReadFile, "data/manifest/token-names.json", &names},
 		{supplementFS.ReadFile, "data/supplement/theming.json", &guide},
 	} {
 		raw, err := f.read(f.path)
@@ -58,7 +65,7 @@ func (Source) Theme(_ context.Context) (*domain.Theme, error) {
 		}
 	}
 
-	t := &domain.Theme{Guide: guide.Guide, Knobs: knobs.Knobs, Tokens: tokens.Components}
+	t := &domain.Theme{Guide: guide.Guide, Knobs: knobs.Knobs, Tokens: tokens.Components, Names: names.Tokens, RuntimeNames: names.Runtime}
 	for _, name := range tokens.Grammar.Roles {
 		if guide.Roles[name] == "" {
 			return nil, fmt.Errorf("decode theme data: supplement/theming.json does not describe the role %q", name)

@@ -25,6 +25,12 @@ type MarkupScanner interface {
 	Scan(ctx context.Context, src []byte, lang Lang) ([]Tag, error)
 }
 
+// StyleScanner finds the stylesheets in a source: the whole file for CSS,
+// each `<style>` block for markup.
+type StyleScanner interface {
+	ScanStyles(ctx context.Context, src []byte, lang Lang) ([]Stylesheet, error)
+}
+
 // FragmentParser parses an HTML fragment into nodes (used for snippets).
 type FragmentParser interface {
 	ParseFragment(ctx context.Context, html string) ([]*Node, error)
