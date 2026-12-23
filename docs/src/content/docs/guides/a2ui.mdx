@@ -24,7 +24,7 @@ Every property, event and method is in the [package README](https://github.com/V
 
 ## Long text fields
 
-A2UI's `TextField` has no property for the number of lines or for submitting with Enter, so an agent cannot ask for either, and the renderer adds no properties of its own to the catalog. By default a `longText` field grows with its text from 3 to 12 lines and then scrolls, and Enter starts a new line. An app that wants something else says so in its own renderer.
+A2UI's `TextField` has no property for the number of lines or for submitting with Enter, so an agent cannot ask for either, and the renderer adds no properties of its own to the catalog. By default a `longText` field grows with its text from 3 to 12 lines and then scrolls, and Enter starts a new line. The app that shows the surface can change both.
 
 ### Submit on Enter
 
@@ -53,7 +53,15 @@ To do it for one field only, test `node.componentId` as well. Say in the label o
 
 ### Other row bounds
 
-Draw your own `<void-textarea>` and write the text back to the binding. This replaces the built-in field, so whatever you need of it (here the label and the message of a failed check) is yours to draw; `@accessibility` is in `readAccessibility(node)`.
+Set `long-text-rows` and `long-text-max-rows` on the surface; they apply to every `longText` field in it. A value that is not a number of 1 or more counts as unset (3 and 12), and a maximum below the rows is raised to them.
+
+```html
+<void-a2ui-surface long-text-rows="2" long-text-max-rows="6"></void-a2ui-surface>
+```
+
+### Your own field
+
+For bounds that differ from field to field, or another control, draw your own `<void-textarea>` and write the text back to the binding. This replaces the built-in field, so whatever you need of it (here the label and the message of a failed check) is yours to draw; `@accessibility` is in `readAccessibility(node)`.
 
 ```ts
 import { ResolvedBinding, isWritable } from '@a2ui/web_core';

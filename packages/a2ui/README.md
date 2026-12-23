@@ -56,6 +56,7 @@ surface.addEventListener('void-a2ui-message', (event) => {
 - `processor`: Optional shared `@a2ui/web_core` `MessageProcessor` instance.
 - `strict` (`boolean`, default `false`): Check every message against the A2UI schemas and the catalog. A surface may still arrive in parts: a placeholder stands for a child that is yet to come.
 - `allow-password-fields` (`allowPasswordFields`, default `false`): Password inputs (`variant="obscured"`) are refused by default unless explicitly opted in.
+- `long-text-rows` (`longTextRows`), `long-text-max-rows` (`longTextMaxRows`): Least and most lines of a `longText` `TextField`, unset by default (3 and 12). The app's layout decision; the agent cannot set it ([more](#changing-the-long-text-field)).
 - `max-depth` (`maxDepth`, default `32`), `max-nodes` (`maxNodes`, default `1000`), `max-svg-path-length` (`maxSvgPathLength`, default `2048`).
 - `renderers`, `icons`: Optional custom override maps.
 - `markdownRenderer`: Replaces the built-in Markdown of `Text` (see below). It must return DOM `Node`s or Lit `TemplateResult`s; raw HTML strings are refused. `null` shows the text as it was written.
@@ -123,7 +124,7 @@ surface.renderers = {
 
 ### Changing the long text field
 
-A2UI's `TextField` has no property for the number of lines or for submitting with Enter, so an agent cannot ask for either, and the renderer adds no properties of its own to the catalog. By default a `longText` field grows with its text from 3 to 12 lines and then scrolls, and Enter starts a new line. An app that wants something else says so in its own renderer.
+A2UI's `TextField` has no property for the number of lines or for submitting with Enter, so an agent cannot ask for either, and the renderer adds no properties of its own to the catalog. By default a `longText` field grows with its text from 3 to 12 lines and then scrolls, and Enter starts a new line. The app that shows the surface can change both.
 
 **Submit on Enter.** Wrap the built-in renderer: the label, the checks and the accessibility stay. `ctx.emitSubmit` fires `void-a2ui-submit`, as Enter in a single-line field does. Shift+Enter still starts a new line, and Enter that ends an IME composition is left alone.
 
@@ -148,7 +149,13 @@ surface.renderers = {
 
 To do it for one field only, test `node.componentId` as well. Say in the label or the placeholder that Enter sends.
 
-**Other row bounds.** Draw your own `<void-textarea>` and write the text back to the binding. This replaces the built-in field, so whatever you need of it (here the label and the message of a failed check) is yours to draw; `@accessibility` is in `readAccessibility(node)`.
+**Other row bounds.** Set `long-text-rows` and `long-text-max-rows` on the surface; they apply to every `longText` field in it. A value that is not a number of 1 or more counts as unset (3 and 12), and a maximum below the rows is raised to them.
+
+```html
+<void-a2ui-surface long-text-rows="2" long-text-max-rows="6"></void-a2ui-surface>
+```
+
+**Your own field.** For bounds that differ from field to field, or another control, draw your own `<void-textarea>` and write the text back to the binding. This replaces the built-in field, so whatever you need of it (here the label and the message of a failed check) is yours to draw; `@accessibility` is in `readAccessibility(node)`.
 
 ```ts
 import { ResolvedBinding, isWritable } from '@a2ui/web_core';
@@ -177,7 +184,7 @@ surface.renderers = {
 
 - **Accessibility**: `@accessibility` (`label`, `description`, `live`, `hidden`) is applied to the element a screen reader reads, for controls the one inside the Void element. An explicit label wins over the visible one. A control that is `hidden` is also `inert`, so it cannot take focus unseen.
 - **`Text`** renders simple Markdown: paragraphs, headings, lists, code, bold and italic. HTML stays text, a link shows its text and an image its alternative text, as the A2UI conformance suite asks.
-- **`TextField`** with `variant: "longText"` is a `void-textarea` that grows with its text from 3 to 12 lines, then scrolls ([changing it](#changing-the-long-text-field)).
+- **`TextField`** with `variant: "longText"` is a `void-textarea` that grows with its text from 3 to 12 lines (`long-text-rows`, `long-text-max-rows`), then scrolls ([changing it](#changing-the-long-text-field)).
 - **`ChoicePicker`**: radio buttons or checkboxes, toggles for `displayStyle: "chips"`, a combobox or multiselect when `filterable`.
 - **`DateTimeInput`** takes any ISO 8601 value and shows it in the reader's time zone. A date with a time is written back with the reader's UTC offset (`2026-12-20T18:30:00+01:00`), unless the value it replaces had no zone.
 - **`@checks`** with the severity `warning` or `info` show their message under the control without marking it invalid.
