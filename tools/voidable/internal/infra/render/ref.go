@@ -54,7 +54,7 @@ func Index(w io.Writer, version string, cat *domain.Catalog, f Format) error {
 		}
 		return p.err
 	}
-	p.f("@voidable/ui %s: %d elements. `voidable ref <tag>` for attributes, events, example.\n", version, len(rows))
+	p.f("@voidable/ui %s: %d elements. `voidable ref <tag>` for attributes, events, example, component tokens; `voidable ref theming` to change the look.\n", version, len(rows))
 	for _, r := range rows {
 		p.f("%s %s\n", r.Tag, r.Description)
 	}
@@ -187,6 +187,7 @@ func refText(p *printer, r *domain.Reference) {
 			p.f("markup: %s\n", r.Parts.Skeleton)
 		}
 	}
+	tokensText(p, r)
 	if len(r.Parents) > 0 {
 		p.f("parents: %s\n", strings.Join(r.Parents, ", "))
 	}
@@ -257,6 +258,7 @@ func refMarkdown(p *printer, r *domain.Reference) {
 		}
 		p.f("%s", "\n")
 	}
+	tokensMarkdown(p, r)
 	if r.Example != nil {
 		p.f("Example (%s):\n\n```html\n%s```\n", r.Example.Source, r.Example.Code)
 	}

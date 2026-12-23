@@ -24,7 +24,8 @@ gh attestation verify voidable_linux_amd64.tar.gz --repo VoidableUI/Voidable
 | Command | Does |
 | --- | --- |
 | `voidable version` | Version, commit, build date, the embedded manifest's `@voidable/ui` version. No network access. |
-| `voidable ref [tag]` | One line per element, or one element's attributes, events, parents and an example. |
+| `voidable ref [tag]` | One line per element, or one element's attributes, events, parents, an example and the component tokens that restyle it. |
+| `voidable ref theming` | How to change the look: the knobs with ranges and defaults, the role tokens, the shipped themes and skins, and when to use which. |
 | `voidable check <file or dir>` | Finds unknown elements and attributes, invalid values, misplaced children and controls with no accessible name; exit 1 on problems. |
 | `voidable gen snippet <tag> --lang html\|jsx\|erb\|heex\|blade` | A working example of one element. |
 | `voidable mcp` | MCP server on stdio: `voidable_ref`, `voidable_check`, `voidable_snippet` and the skill. |
@@ -48,4 +49,4 @@ cd tools/voidable && mise run build:assets && GO_TAGS=assets mise run build:go  
 mise run release:dry-run          # every package and all six release binaries, as CI builds them
 ```
 
-The tool embeds `packages/ui`'s manifest (`mise run build:manifest`) and, with `-tags assets`, its built modules and the theme (`mise run build:assets`). Releases are built by `scripts/release/binaries.sh` after the version is stamped, so the embedded files are the ones published to npm at that version; `voidable install` also writes a `VERSION` file beside them.
+The tool embeds `packages/ui`'s manifest and `packages/theme`'s token and knob data (`mise run build:manifest`) and, with `-tags assets`, its built modules and the theme (`mise run build:assets`). Releases are built by `scripts/release/binaries.sh` after the version is stamped, so the embedded files are the ones published to npm at that version; `voidable install` also writes a `VERSION` file beside them.

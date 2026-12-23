@@ -49,7 +49,7 @@ func TestSkillInstallMatchesMCP(t *testing.T) {
 	onDisk := readTree(t, dir)
 
 	src := embedded.Source{}
-	lib, err := domain.NewLibrary(context.Background(), src, src, scan.Fragments{})
+	lib, err := domain.NewLibrary(context.Background(), src, src, src, scan.Fragments{})
 	if err != nil {
 		t.Fatal(err)
 	}

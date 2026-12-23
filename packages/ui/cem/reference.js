@@ -7,12 +7,15 @@
 //   dist/llms.txt      what the library is, install, the composition rules, the
 //                      conventions, one line per element, a pointer to
 //   dist/reference.md  every element: parts, attributes with values, events
-//                      with detail, slots, parents and a correct markup example
+//                      with detail, slots, parents, component tokens and a
+//                      correct markup example
 //
 // Sources, all read here and none retyped: dist/custom-elements.json (written
 // by the analyzer and cem/supplement.js), and the `voidable` tool's supplement
 // (tools/voidable/.../supplement: canonical examples, and the CSS-only pattern
-// elements, which are not in the manifest). The Go tool cannot be called from
+// elements, which are not in the manifest; and theming.json, the theming guide),
+// and @voidable/theme's source (knobs, role and component tokens, themes, skins;
+// the source and not its dist/, so the two packages build in any order). The Go tool cannot be called from
 // this build because it embeds this build's manifest; scripts/packaging/
 // check-reference.mjs runs both and fails when they disagree.
 //
@@ -21,6 +24,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { componentTokensData, knobsData, load as loadThemeSource } from '../../theme/scripts/export-tokens.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const uiRoot = resolve(here, '..');
@@ -235,7 +239,57 @@ function renderPartsTable(ps) {
   return lines.join('\n');
 }
 
-function renderElement(el, byTag, snippets) {
+/** Tags named in prose, in backticks: Markdown drops a bare one as HTML. */
+const codeTags = (s) => s.replace(/(^|[^`])(<void-[a-z0-9-]+>)/g, '$1`$2`');
+
+/** The component tokens of an element, or the closest component around it that has some. */
+function tokensFor(el, byTag, components) {
+  const of = (tag) => components[tag.slice('void-'.length)] ?? [];
+  if (of(el.tag).length) return { own: of(el.tag) };
+  for (let o = el.partOf; o; o = byTag.get(o)?.partOf) if (of(o).length) return { own: [], on: o };
+  return { own: [] };
+}
+
+function renderTokens({ own, on }) {
+  if (on) return [`Component tokens: none of its own; see \`<${on}>\`.`, ''];
+  if (!own.length) return ["Component tokens: none; the theme's knobs and role tokens style it.", ''];
+  return [
+    'Component tokens (CSS custom properties; set on `:root`, an ancestor or the element):',
+    '',
+    '| Token | Default | Styles |',
+    '|---|---|---|',
+    ...own.map((t) => `| \`${t.name}\` | ${code(t.default)} | ${esc(codeTags(t.description))} |`),
+    '',
+  ];
+}
+
+/** The theming section of llms.txt. */
+function renderTheming({ guide, roles, knobs, tokens }) {
+  const range = (k) => (k.min === undefined ? '' : `, ${k.min} to ${k.max}${k.unit ?? ''}`);
+  return [
+    '## Theming',
+    '',
+    'Changing the accent colour is only the first step. Pick the first of these that can say what you want:',
+    '',
+    ...guide.flatMap((s, i) => [`${i + 1}. **${s.title}.** ${s.text}`, '', `   \`\`\`${s.lang}`, ...s.code.split('\n').map((l) => `   ${l}`), '   ```', '']),
+    `Knobs (default, range): ${knobs.knobs.map((k) => `\`${k.name}\` (${k.type === 'fontFamily' ? 'a font-family list' : `${k.default}${range(k)}`})`).join(', ')}.`,
+    '',
+    'Role tokens:',
+    '',
+    ...tokens.grammar.roles.map((r) => `- ${r}: ${roles[r]} ${tokens.roles.filter((t) => t.role === r).map((t) => `\`${t.name}\``).join(', ')}`),
+    '',
+    'Component tokens are listed with each element in `reference.md`; as data, `@voidable/theme/component-tokens.json` and `@voidable/theme/knobs.json`.',
+    '',
+    `Shipped themes (\`data-void-theme\`): ${Object.entries(knobs.themeDescriptions).map(([n, d]) => `\`${n}\` (${d})`).join('; ')}.`,
+    '',
+    `Shipped skins (\`data-void-skin\`): ${knobs.skins.map((s) => `\`${s.id}\` (${s.description.replace(/\.$/, '')})`).join('; ')}.`,
+    '',
+    '`voidable ref theming` prints this with every default and description.',
+    '',
+  ];
+}
+
+function renderElement(el, byTag, snippets, components) {
   const out = [`## \`<${el.tag}>\``, '', el.description || '(no description)', ''];
   if (el.cssOnly) {
     out.push(
@@ -296,6 +350,7 @@ function renderElement(el, byTag, snippets) {
     for (const [name, advice] of hints) out.push(`- \`${name}\`: ${advice}`);
     out.push('');
   }
+  out.push(...renderTokens(tokensFor(el, byTag, components)));
   out.push('Example:', '', '```html', exampleFor(el, byTag, snippets), '```', '');
   return out.join('\n');
 }
@@ -307,10 +362,10 @@ const firstSentence = (s) => {
 };
 
 /**
- * @param {{ manifest: object, supplement: object, snippets: Record<string,string>, version: string }} input
+ * @param {{ manifest: object, supplement: object, snippets: Record<string,string>, theming: object, version: string }} input
  * @returns {{ llms: string, reference: string, tags: string[] }}
  */
-export function buildReference({ manifest, supplement, snippets, version }) {
+export function buildReference({ manifest, supplement, snippets, theming, version }) {
   const elements = collectElements(manifest, supplement);
   if (elements.length === 0) throw new Error('reference: the manifest holds no elements');
   const byTag = new Map(elements.map((e) => [e.tag, e]));
@@ -320,9 +375,9 @@ export function buildReference({ manifest, supplement, snippets, version }) {
   const reference = [
     `# @voidable/ui ${version}: element reference`,
     '',
-    `Generated from the package's Custom Elements Manifest. ${elements.length} elements (${registered} registered by JavaScript, ${elements.length - registered - addons.length} CSS-only parts and patterns${addons.length ? `, ${addons.length} from opt-in packages` : ''}). Each section gives the parts, attributes with their allowed values, events with their \`detail\`, where the element may sit and a correct example. Start at \`llms.txt\` for the rules that apply to all of them.`,
+    `Generated from the package's Custom Elements Manifest. ${elements.length} elements (${registered} registered by JavaScript, ${elements.length - registered - addons.length} CSS-only parts and patterns${addons.length ? `, ${addons.length} from opt-in packages` : ''}). Each section gives the parts, attributes with their allowed values, events with their \`detail\`, where the element may sit, the component tokens that restyle it and a correct example. Start at \`llms.txt\` for the rules that apply to all of them.`,
     '',
-    ...elements.map((e) => renderElement(e, byTag, snippets)),
+    ...elements.map((e) => renderElement(e, byTag, snippets, theming.tokens.components)),
   ].join('\n');
 
   const llms = [
@@ -358,12 +413,13 @@ export function buildReference({ manifest, supplement, snippets, version }) {
     '- Only attributes listed in `reference.md` exist. A guessed attribute does nothing; the dev warnings and `voidable check` report it.',
     '- Sizes, variants and colours are enumerated attributes (`size="sm|md|lg"`, `variant`, `color`); a value outside the listed set is an error.',
     '',
+    ...renderTheming(theming),
     '## Where the full reference is',
     '',
     '- `@voidable/ui/reference.md` (`node_modules/@voidable/ui/dist/reference.md`): every element in full, generated from the manifest.',
     '- `@voidable/ui/custom-elements.json`: the Custom Elements Manifest it is generated from.',
     '- `@voidable/ui/llms.txt`: this file. The docs site serves the same in `/llms.txt` and `/llms-full.txt`: https://voidable.dev',
-    '- `voidable ref <tag>` prints one element offline; `voidable check <file>` checks markup (https://voidable.dev/getting-started/for-agents/).',
+    '- `voidable ref <tag>` prints one element offline, `voidable ref theming` how to change the look; `voidable check <file>` checks markup (https://voidable.dev/getting-started/for-agents/).',
     '',
     '## Testing',
     '',
@@ -406,7 +462,14 @@ export function loadSupplement(dir = SUPPLEMENT) {
   if (existsSync(sdir)) {
     for (const f of readdirSync(sdir)) if (f.endsWith('.html')) snippets[f.slice(0, -5)] = readFileSync(join(sdir, f), 'utf8');
   }
-  return { supplement, snippets };
+  return { supplement, snippets, theming: loadTheming(dir) };
+}
+
+/** The theming guide (theming.json) and the theme's own data, as `voidable ref theming` has them. */
+function loadTheming(dir) {
+  const { guide, roles } = JSON.parse(readFileSync(join(dir, 'theming.json'), 'utf8'));
+  const theme = loadThemeSource();
+  return { guide, roles, knobs: knobsData(theme), tokens: componentTokensData(theme) };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

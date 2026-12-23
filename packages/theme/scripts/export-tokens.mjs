@@ -40,9 +40,15 @@ export function load() {
   const source = readSource({ primitives: read('primitives.css'), knobs: read('knobs.css'), tokens: read('tokens.css') });
   const list = (dir) => readdirSync(join(SRC, dir)).filter((f) => f.endsWith('.css')).sort();
   const themes = Object.fromEntries(list('themes').map((f) => [basename(f, '.css'), readTheme(read(`themes/${f}`))]));
+  // "/* Dune — warm, rounded, comfortable." is the first line of every theme file.
+  const themeDescriptions = Object.fromEntries(list('themes').map((f) => {
+    const m = /^\/\*\s*\S+\s+—\s+([^\n]+?)\.?\s*$/m.exec(read(`themes/${f}`));
+    if (!m) throw new Error(`themes/${f} must start with "/* Name — one line."`);
+    return [basename(f, '.css'), m[1]];
+  }));
   const skinTokens = Object.fromEntries(list('skins').map((f) => [basename(f, '.css'), readSkin(read(`skins/${f}`))]));
   const { tokens: componentTokens, problems } = readComponentTokens(L.tokenFiles(), { owners: L.tokenOwners(), runtime: [...L.runtimeProperties()], defined: [...L.declaredTokens()] });
-  return { source, themes, skinTokens, componentTokens, problems };
+  return { source, themes, themeDescriptions, skinTokens, componentTokens, problems };
 }
 
 /** The role tokens: the derived tokens named --void-<role>-<property>, with their defaults. */
@@ -50,6 +56,29 @@ export function roleTokens(source) {
   return Object.entries(source.derived)
     .filter(([name]) => new RegExp(`^--void-(${ROLES.join('|')})(-|$)`).test(name) && !/^--void-control-(height|padding|text)/.test(name))
     .map(([name, value]) => ({ name, role: /^--void-([a-z]+)/.exec(name)[1], default: value }));
+}
+
+/** What dist/knobs.json holds. The reference in @voidable/ui (cem/reference.js) reads it from here too. */
+export function knobsData({ source, themes, themeDescriptions, skinTokens }) {
+  return {
+    builder: BUILDER_URL,
+    groups,
+    knobs: knobs.map((k) => ({ ...k, default: source.knobs[k.name] })),
+    fontStacks,
+    themes,
+    themeDescriptions,
+    skins: skins.filter((s) => s.id in skinTokens),
+  };
+}
+
+/** What dist/component-tokens.json holds. */
+export function componentTokensData({ source, componentTokens }) {
+  return {
+    $description: 'Component tokens of @voidable/theme: per-component override points, read from the CSS source. The theme never declares them; each defaults to a role or semantic token. Set one on :root, on a subtree or on an element.',
+    grammar: { pattern: '--void-<component>-<part?>-<property>-<state?>', roles: ROLES, parts: PARTS, properties: PROPERTIES, states: STATES },
+    roles: roleTokens(source),
+    components: Object.fromEntries(Object.entries(byComponent(componentTokens)).map(([c, list]) => [c, list.map(({ name, part, property, state, setting, default: d, description }) => ({ name, part, property, state, ...(setting ? { setting: true } : {}), default: d, description }))])),
+  };
 }
 
 /** Every exported configuration: each theme, then each skin on the default knobs, in dark and light. */
@@ -87,22 +116,9 @@ export function build() {
   }
   json('dtcg/voidable.resolver.json', resolverDocument(files, 'void-dark'));
 
-  json('knobs.json', {
-    builder: BUILDER_URL,
-    groups,
-    knobs: knobs.map((k) => ({ ...k, default: source.knobs[k.name] })),
-    fontStacks,
-    themes,
-    skins: skins.filter((s) => s.id in skinTokens),
-  });
-
+  json('knobs.json', knobsData(loaded));
+  json('component-tokens.json', componentTokensData(loaded));
   const roles = roleTokens(source);
-  json('component-tokens.json', {
-    $description: 'Component tokens of @voidable/theme: per-component override points, read from the CSS source. The theme never declares them; each defaults to a role or semantic token. Set one on :root, on a subtree or on an element.',
-    grammar: { pattern: '--void-<component>-<part?>-<property>-<state?>', roles: ROLES, parts: PARTS, properties: PROPERTIES, states: STATES },
-    roles,
-    components: Object.fromEntries(Object.entries(byComponent(componentTokens)).map(([c, list]) => [c, list.map(({ name, part, property, state, setting, default: d, description }) => ({ name, part, property, state, ...(setting ? { setting: true } : {}), default: d, description }))])),
-  });
 
   const themeNames = Object.keys(themes);
   const componentNames = componentTokens.map((t) => t.name);

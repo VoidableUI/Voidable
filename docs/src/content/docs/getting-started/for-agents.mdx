@@ -54,7 +54,8 @@ The tool is not installable with `go install`: the library files it embeds are b
 
 | Command | Does |
 | --- | --- |
-| `voidable ref` | One line per element. `voidable ref void-select` prints its attributes with types, allowed values and defaults, events, parents and an example. |
+| `voidable ref` | One line per element. `voidable ref void-select` prints its attributes with types, allowed values and defaults, events, parents, an example, and the [component tokens](/getting-started/theming/#component-token-reference) that restyle it. |
+| `voidable ref theming` | How to change the look: the knobs with their ranges and defaults, the role tokens, the shipped themes and skins, and which of knobs, a [skin](/getting-started/skins/) or a `variant` to use. Over MCP: `voidable_ref` with the tag `theming`. |
 | `voidable check <file or dir>` | Finds unknown elements and attributes, invalid values, a boolean written as `"false"`, children in the wrong parent and controls with no accessible name (`missing-name`: an icon-only button without `aria-label`, an input with no label, a dialog with no title). One problem per line as `file:line:col`; exit 1 when there are any. Reads HTML, ERB, HEEx, Blade, JSX, Astro, Vue, Svelte, Lit and Markdown. |
 | `voidable gen snippet <tag> --lang html\|jsx\|erb\|heex\|blade` | Prints a working example of one element in the language you are writing. |
 | `voidable mcp` | Serves the same three as MCP tools (`voidable_ref`, `voidable_check`, `voidable_snippet`) plus the skill, over stdio. |
@@ -103,6 +104,7 @@ Run `voidable check` on every file you write, and fix what it reports before sho
 - **A control is a form control.** Give it a `name` and put it in a `<form>` (see [Forms](/guides/forms/)). Do not mirror its value into script state.
 - **Listen to `void-*` events,** not to clicks on internals. See [Events](/guides/events/).
 - **Do not style with raw values.** Colours, spacing and type come from the [tokens](/getting-started/tokens/).
+- **A new look is more than an accent colour.** Borders, shadows, rules and padding have tokens too: start at `voidable ref theming`.
 - **Test by role and name.** [Testing](/guides/testing/) lists how to find each element.
 
 ## How well it works

@@ -13,7 +13,10 @@
 //      llms.txt, so a new component cannot ship without appearing;
 //   3. `voidable ref --all --format json` (the Go renderer) and reference.md
 //      agree: same elements, and for each the same attribute names, allowed
-//      values, event names and part tags;
+//      values, event names, part tags and component tokens; the tokens are
+//      exactly @voidable/theme's componentTokenNames, and `voidable ref theming`
+//      names every knob, role token, theme and skin and no property the theme
+//      does not have;
 //   4. each adapter's llms.txt exists, points at the core reference and names
 //      every public export of its package (npm index.ts exports, the gem's view
 //      helpers, the hex components, the Laravel helper and directives).
@@ -23,6 +26,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from '../release/lib.mjs';
+import { componentTokenNames, knobNames, roleTokenNames, skinNames, themeNames, tokenNames } from '../../packages/theme/dist/names.js';
 import { buildReference, loadSupplement } from '../../packages/ui/cem/reference.js';
 
 const errors = [];
@@ -73,7 +77,22 @@ if (!existsSync(bin)) {
     }
     for (const e of r.events ?? []) need(`event ${e.name}`, `\`${e.name}\``);
     for (const p of partTags(r.parts)) need(`part <${p}>`, `\`<${p}>\``);
+    for (const t of r.componentTokens) need(`component token ${t.name}`, `| \`${t.name}\` | \`${t.default.replace(/\|/g, '\\|')}\` |`);
     for (const p of r.parents ?? []) need(`parent <${p}>`, `\`<${p}>\``);
+  }
+
+  // The theming side: nothing missing, nothing invented.
+  const shown = new Set(refs.flatMap((r) => r.componentTokens.map((t) => t.name)));
+  for (const n of componentTokenNames) if (!shown.has(n)) err(`voidable ref shows ${n} on no element`);
+  for (const n of shown) if (!componentTokenNames.includes(n)) err(`voidable ref shows ${n}, which @voidable/theme does not have`);
+  const known = new Set([...tokenNames, ...componentTokenNames]);
+  const overview = execFileSync(bin, ['ref', 'theming'], { encoding: 'utf8' });
+  const theming = llms.slice(llms.indexOf('\n## Theming\n'), llms.indexOf('\n## Where the full reference is\n'));
+  for (const [where, text] of [['voidable ref theming', overview], ['the Theming section of llms.txt', theming]]) {
+    const named = new Set(text.match(/--void-[a-z0-9-]*[a-z0-9]/g));
+    for (const n of [...knobNames, ...roleTokenNames]) if (!named.has(n)) err(`${where} does not list ${n}`);
+    for (const n of [...themeNames, ...skinNames]) if (!new RegExp(`(^ |\`)${n}( #|\`)`, 'm').test(text)) err(`${where} does not list the theme or skin ${n}`);
+    for (const n of named) if (!known.has(n)) err(`${where} names ${n}, which @voidable/theme does not have`);
   }
 }
 

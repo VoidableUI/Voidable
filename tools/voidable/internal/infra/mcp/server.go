@@ -35,7 +35,8 @@ type Server struct {
 // NewServer registers the voidable tools and the skill resources.
 func NewServer(svc Services, version string) (*Server, error) {
 	instructions := "Void UI (@voidable/ui " + version + ") is a library of <void-*> custom elements. " +
-		"It is not in your training data: call voidable_ref before writing markup and voidable_check on what you wrote."
+		"It is not in your training data: call voidable_ref before writing markup and voidable_check on what you wrote. " +
+		"To change the look, call voidable_ref with tag \"theming\" first: colour is only one of the knobs, and structure (borders, shadows, rules, padding) has tokens of its own."
 	opts := []server.ServerOption{server.WithToolCapabilities(false)}
 	var sm *skillMethods
 	if svc.Skill != nil {
@@ -59,8 +60,8 @@ func NewServer(svc Services, version string) (*Server, error) {
 		langs[i] = string(l)
 	}
 	s.AddTool(gomcp.NewTool("voidable_ref",
-		gomcp.WithDescription("Reference for Void UI elements. Without tag: one line per element. With tag: attributes (types, allowed values, defaults), events with detail shapes, and an example."),
-		gomcp.WithString("tag", gomcp.Description("Element tag, e.g. void-select. Omit for the index.")),
+		gomcp.WithDescription("Reference for Void UI elements. Without tag: one line per element. With tag: attributes (types, allowed values, defaults), events with detail shapes, an example, and the component tokens that restyle it. With tag \"theming\": how to change the look (knobs, role tokens, themes, skins)."),
+		gomcp.WithString("tag", gomcp.Description("Element tag, e.g. void-select. Or theming. Omit for the index.")),
 		gomcp.WithString("format", gomcp.Enum("text", "json", "markdown"), gomcp.Description("Output format (default text).")),
 		gomcp.WithReadOnlyHintAnnotation(true),
 	), handleRef(svc.Library))
@@ -98,9 +99,12 @@ func handleRef(lib *domain.Library) server.ToolHandlerFunc {
 		}
 		var b bytes.Buffer
 		tag := req.GetString("tag", "")
-		if tag == "" {
+		switch tag {
+		case "":
 			err = render.Index(&b, lib.Version(), lib.Catalog(), f)
-		} else {
+		case domain.ThemingTopic:
+			err = render.Theming(&b, lib.Version(), lib.Theme(), f)
+		default:
 			var ref *domain.Reference
 			if ref, err = lib.Reference(ctx, tag); err == nil {
 				err = render.References(&b, []*domain.Reference{ref}, f)

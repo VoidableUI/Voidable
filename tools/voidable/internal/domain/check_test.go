@@ -64,7 +64,7 @@ func testLibrary(t *testing.T) *Library {
 		Parents:     map[string][]string{"void-option": {"void-multiselect"}},
 		Hints:   map[string]map[string]string{"void-input": {"label": "wrap in <void-field>"}},
 	}
-	lib, err := NewLibrary(context.Background(), stubManifest{testCatalog()}, stubSupplement{sup}, nil)
+	lib, err := NewLibrary(context.Background(), stubManifest{testCatalog()}, stubSupplement{sup}, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

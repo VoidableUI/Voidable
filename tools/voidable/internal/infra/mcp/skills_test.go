@@ -19,7 +19,7 @@ import (
 func skillServer(t *testing.T) (*mcpinfra.Server, *domain.Skill) {
 	t.Helper()
 	src := embedded.Source{}
-	lib, err := domain.NewLibrary(context.Background(), src, src, scan.Fragments{})
+	lib, err := domain.NewLibrary(context.Background(), src, src, src, scan.Fragments{})
 	if err != nil {
 		t.Fatal(err)
 	}
