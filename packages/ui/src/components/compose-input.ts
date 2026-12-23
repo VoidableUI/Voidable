@@ -154,6 +154,8 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
   #wiring = false;
   #composing = false;
   #suppressNativeInput = false;
+  /** The text was last replaced from script by a native edit: the browser's `change` on blur is not the user's. */
+  #scriptEdited = false;
   #docListening = false;
   #lastSelectionStart = 0;
   #lastSelectionEnd = 0;
@@ -285,21 +287,8 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
     if (doc.activeElement !== ta && ta.isConnected && !ta.disabled && !ta.readOnly && !this.formDisabled && this.getAttribute('aria-disabled') !== 'true') {
       ta.focus({ preventScroll: true });
     }
-    const focused = doc.activeElement === ta;
-    let replaced = false;
-    if (focused && typeof doc.execCommand === 'function') {
-      ta.setSelectionRange(lo, hi);
-      this.#suppressNativeInput = true;
-      try {
-        const ok = doc.execCommand('insertText', false, text);
-        replaced = ok && ta.value === expected;
-      } catch {
-        replaced = false;
-      } finally {
-        this.#suppressNativeInput = false;
-      }
-    }
-    if (!replaced) {
+    this.#scriptEdited = false;
+    if (!this.#nativeEdit(ta, lo, hi, text, expected)) {
       ta.setRangeText(text, lo, hi, selectMode);
     }
     if (selectMode === 'end') {
@@ -327,6 +316,27 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
         detail: { value: this.value, composing: this.#composing },
       }),
     );
+  }
+
+  /**
+   * Replaces `[lo, hi)` with one edit of the browser's own, which Undo reverts in one step, without firing
+   * `void-input`. Returns false when that is not possible (no focus, no `execCommand`) or did not give
+   * `expected`; the caller then writes the text itself.
+   */
+  #nativeEdit(ta: HTMLTextAreaElement, lo: number, hi: number, text: string, expected: string): boolean {
+    const doc = this.ownerDocument;
+    if (doc.activeElement !== ta || typeof doc.execCommand !== 'function') return false;
+    ta.setSelectionRange(lo, hi);
+    if (!text && lo === hi) return true;
+    this.#suppressNativeInput = true;
+    try {
+      const ok = text ? doc.execCommand('insertText', false, text) : doc.execCommand('delete');
+      return ok && ta.value === expected;
+    } catch {
+      return false;
+    } finally {
+      this.#suppressNativeInput = false;
+    }
   }
 
   /**
@@ -395,7 +405,7 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
     this.value = '';
     const ta = this.formNativeControl();
     if (ta) {
-      if (ta.value !== '') ta.value = '';
+      this.formSyncNative();
       ta.style.removeProperty('block-size');
     }
     if (this.#fitted) {
@@ -446,15 +456,41 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
   }
 
   protected formSyncNative(): void {
-    const control = this.formNativeControl();
-    if (control && control.value !== this.value) control.value = this.value;
+    const ta = this.formNativeControl();
+    const text = this._nativeText;
+    if (!ta || ta.value === text) return;
+    if (this.ownerDocument.activeElement !== ta) {
+      ta.value = text;
+      return;
+    }
+    // Assigning under the user's caret breaks the undo history, and undoing afterwards can crash WebKitGTK
+    // (https://bugs.webkit.org/show_bug.cgi?id=279313). An assignment fires no events, so neither does this.
+    const view = this.ownerDocument.defaultView;
+    const silence = (e: Event): void => {
+      if (e.target === ta) e.stopImmediatePropagation();
+    };
+    view?.addEventListener('beforeinput', silence, true);
+    view?.addEventListener('input', silence, true);
+    try {
+      this.#scriptEdited = this.#nativeEdit(ta, 0, ta.value.length, text, text);
+      if (!this.#scriptEdited) ta.value = text;
+    } finally {
+      view?.removeEventListener('beforeinput', silence, true);
+      view?.removeEventListener('input', silence, true);
+    }
+    ta.setSelectionRange(text.length, text.length);
+  }
+
+  /** `value` as a textarea reports it: line breaks are always `\n`. */
+  private get _nativeText(): string {
+    return String(this.value ?? '').replace(/\r\n?/g, '\n');
   }
 
   render() {
     return html`
       <textarea
         class="void-compose-input-textarea"
-        .value=${live(this.value)}
+        .value=${live(this._nativeText)}
         placeholder=${this._hint}
         ?disabled=${this.formDisabled}
         ?readonly=${this.readonly}
@@ -616,6 +652,7 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
   private _onInput(e: Event): void {
     if (this.#suppressNativeInput) return;
     const ta = e.target as HTMLTextAreaElement;
+    this.#scriptEdited = false;
     this.#dirtySinceSubmit = true;
     this.value = ta.value;
     this._syncSize(true);
@@ -728,6 +765,11 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
   }
 
   private _onChange(e: Event): void {
+    if (this.#scriptEdited && e.isTrusted) {
+      this.#scriptEdited = false;
+      e.stopImmediatePropagation();
+      return;
+    }
     const ta = e.target as HTMLTextAreaElement;
     this.value = ta.value;
     this.dispatchEvent(new CustomEvent('void-change', { bubbles: true, composed: true, detail: { value: this.value } }));

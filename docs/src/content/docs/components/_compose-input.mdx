@@ -55,3 +55,7 @@ document.querySelector('[aria-label="Bold"]').addEventListener('click', () => {
   composer.replaceRange(s, e, `**${value.slice(s, e)}**`, 'select');
 });
 ```
+
+### Replacing or clearing the draft from script
+
+Setting `value` or calling `clear()` while the textarea has focus replaces the text as one native edit: Ctrl/Cmd+Z brings the previous text back, the caret goes to the end, and no `void-input` fires. Without focus the text is assigned and focus stays where it is. This avoids a WebKitGTK crash on undo after an assignment while a screen reader or dictation tool runs ([WebKit bug 279313](https://bugs.webkit.org/show_bug.cgi?id=279313)); the browser tests cover the edit and its undo, but cannot reproduce the crash itself, which needs a live accessibility client.
