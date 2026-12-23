@@ -4,7 +4,7 @@
 // void-button wraps and stays inside its card, while a short label keeps the control height.
 // Both stylesheet orders (the A2UI rules sit in the theme's components layer either way), both
 // schemes, both directions, at three widths.
-import { test, expect, settle, type Page } from '../helpers/test';
+import { test, expect, settle, type Locator, type Page } from '../helpers/test';
 
 const ORDERS = ['theme-first', 'a2ui-first'] as const;
 const SCHEMES = ['dark', 'light'] as const;
@@ -146,26 +146,33 @@ test('Enter in a longText TextField inserts a newline and does not submit', asyn
   expect(await submits(page)).toHaveLength(0);
 });
 
-test('a longText TextField grows with its text up to 12 lines, then scrolls', async ({ page }) => {
-  await open(page, 'theme-first', 'dark', 'ltr', 1280);
-  const notes = page.getByRole('textbox', { name: 'Notes' });
-  const lines = () => notes.evaluate((el) => {
-    const s = getComputedStyle(el);
-    const px = (v: string) => parseFloat(v) || 0;
-    return Math.round((el.getBoundingClientRect().height - px(s.paddingTop) - px(s.paddingBottom) - px(s.borderTopWidth) - px(s.borderBottomWidth)) / px(s.lineHeight));
-  });
-  const scrolls = () => notes.evaluate((el) => el.scrollHeight > el.clientHeight + 1);
-  const text = (n: number) => Array.from({ length: n }, (_, i) => `line ${i + 1}`).join('\n');
-  expect(await lines()).toBe(3);
-  await notes.fill(text(7));
-  await expect.poll(lines).toBe(7);
-  expect(await scrolls()).toBe(false);
-  await notes.fill(text(30));
-  await expect.poll(lines).toBe(12);
-  expect(await scrolls()).toBe(true);
-  await notes.fill('');
-  await expect.poll(lines).toBe(3);
+/** Height of a textarea in lines of its text. */
+const linesOf = (box: Locator) => box.evaluate((el) => {
+  const s = getComputedStyle(el);
+  const px = (v: string) => parseFloat(v) || 0;
+  return Math.round((el.getBoundingClientRect().height - px(s.paddingTop) - px(s.paddingBottom) - px(s.borderTopWidth) - px(s.borderBottomWidth)) / px(s.lineHeight));
 });
+const scrolls = (box: Locator) => box.evaluate((el) => el.scrollHeight > el.clientHeight + 1);
+
+for (const { name, label, min, mid, max } of [
+  { name: 'a longText TextField', label: 'Notes', min: 3, mid: 7, max: 12 },
+  { name: 'a longText TextField under long-text-rows="2" long-text-max-rows="6"', label: 'Remark', min: 2, mid: 4, max: 6 },
+]) {
+  test(`${name} grows with its text from ${min} up to ${max} lines, then scrolls`, async ({ page }) => {
+    await open(page, 'theme-first', 'dark', 'ltr', 1280);
+    const box = page.getByRole('textbox', { name: label });
+    const text = (n: number) => Array.from({ length: n }, (_, i) => `line ${i + 1}`).join('\n');
+    expect(await linesOf(box)).toBe(min);
+    await box.fill(text(mid));
+    await expect.poll(() => linesOf(box)).toBe(mid);
+    expect(await scrolls(box)).toBe(false);
+    await box.fill(text(30));
+    await expect.poll(() => linesOf(box)).toBe(max);
+    expect(await scrolls(box)).toBe(true);
+    await box.fill('');
+    await expect.poll(() => linesOf(box)).toBe(min);
+  });
+}
 
 test('an app opts a longText TextField into submit on Enter through the renderer hook', async ({ page }) => {
   await open(page, 'theme-first', 'dark', 'ltr', 1280);

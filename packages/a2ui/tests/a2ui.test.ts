@@ -682,6 +682,67 @@ describe('<void-a2ui-surface> void-a2ui-submit on Enter in TextField', () => {
     expect(field.querySelector('textarea')!.getAttribute('rows')).toBe('3');
   });
 
+  describe('long-text-rows and long-text-max-rows', () => {
+    const rowsOf = (surface: VoidA2uiSurface) => {
+      const field = surface.querySelector('void-textarea') as VoidTextarea;
+      return [field.rows, field.maxRows, field.querySelector('textarea')!.getAttribute('rows')];
+    };
+    const settle = async (surface: VoidA2uiSurface) => {
+      await flush(surface);
+      await (surface.querySelector('void-textarea') as VoidTextarea).updateComplete;
+    };
+
+    it('are unset by default', async () => {
+      const { surface } = await setup();
+      expect(surface.longTextRows).toBeUndefined();
+      expect(surface.longTextMaxRows).toBeUndefined();
+      expect(rowsOf(surface)).toEqual([3, 12, '3']);
+    });
+
+    it('reach a textarea that is there already, which stays the same element, and go back when removed', async () => {
+      const { surface, errors } = await setup();
+      const field = surface.querySelector('void-textarea');
+      surface.setAttribute('long-text-rows', '2');
+      surface.setAttribute('long-text-max-rows', '6');
+      await settle(surface);
+      expect(rowsOf(surface)).toEqual([2, 6, '2']);
+      surface.longTextRows = 4;
+      await settle(surface);
+      expect(rowsOf(surface)).toEqual([4, 6, '4']);
+      surface.removeAttribute('long-text-rows');
+      surface.removeAttribute('long-text-max-rows');
+      await settle(surface);
+      expect(rowsOf(surface)).toEqual([3, 12, '3']);
+      expect(surface.querySelector('void-textarea')).toBe(field);
+      expect(errors).toEqual([]);
+    });
+
+    it('apply when set before the payload', async () => {
+      const surface = mountSurface({ 'long-text-rows': '2', 'long-text-max-rows': '6' });
+      surface.payload = textFieldPayload('1.0', false).messages;
+      await settle(surface);
+      expect(rowsOf(surface)).toEqual([2, 6, '2']);
+    });
+
+    it.each(['', 'many', '0', '-2', 'Infinity'])('count as unset for %j', async (value) => {
+      const { surface } = await setup();
+      surface.setAttribute('long-text-rows', value);
+      surface.setAttribute('long-text-max-rows', value);
+      await settle(surface);
+      expect(rowsOf(surface)).toEqual([3, 12, '3']);
+    });
+
+    it('a maximum below the rows is raised to them by the textarea', async () => {
+      const { surface } = await setup();
+      surface.longTextRows = 5;
+      surface.longTextMaxRows = 2;
+      await settle(surface);
+      const field = surface.querySelector('void-textarea') as VoidTextarea;
+      expect(field.style.getPropertyValue('--_void-textarea-rows')).toBe('5');
+      expect(field.style.getPropertyValue('--_void-textarea-max-rows')).toBe('5');
+    });
+  });
+
   // The two recipes in README.md, "Changing the long text field".
   describe('longText through the renderer hook', () => {
     async function hooked(TextField: A2uiComponentRenderer) {

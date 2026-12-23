@@ -28,6 +28,7 @@
   <void-a2ui-surface id="token"></void-a2ui-surface>
   <void-a2ui-surface id="form"></void-a2ui-surface>
   <void-a2ui-surface id="hooked"></void-a2ui-surface>
+  <void-a2ui-surface id="compact" long-text-rows="2" long-text-max-rows="6"></void-a2ui-surface>
 </main>
 <script>
   const LONG = 'Keep the current plan for now and review it again at the end of the quarter, once the usage figures for every team are in and the budget is settled.';
@@ -84,6 +85,11 @@
         { id: 'message', component: 'TextField', label: 'Message', variant: 'longText', value: { '@path': '/message' } },
       ] } },
     ],
+    // A long text field with the row bounds of the host.
+    compact: surface('compact', [
+      { id: 'root', component: 'Column', children: ['remark'] },
+      { id: 'remark', component: 'TextField', label: 'Remark', variant: 'longText', value: { '@path': '/remark' } },
+    ]),
   };
   // The recipe of the docs: wrap the built-in renderer and submit on an unmodified Enter.
   const submitOnEnter = (node, ctx, depth) => {

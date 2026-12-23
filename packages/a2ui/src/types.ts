@@ -93,6 +93,10 @@ export interface A2uiRenderContext {
   readonly emitSubmit: (sourceComponentId: string, value: string) => boolean;
   readonly msg: (key: A2uiMessageKey) => string;
   readonly allowPasswordFields: boolean;
+  /** The host's `long-text-rows` as set, unchecked; the built-in `TextField` uses 3 when it is not a number of 1 or more. */
+  readonly longTextRows?: number | null;
+  /** The host's `long-text-max-rows` as set, unchecked; the built-in `TextField` uses 12 when it is not a number of 1 or more. */
+  readonly longTextMaxRows?: number | null;
   readonly maxDepth: number;
   readonly maxNodes: number;
   readonly maxSvgPathLength: number;

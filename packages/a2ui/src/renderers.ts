@@ -495,6 +495,10 @@ const renderButton: A2uiComponentRenderer = (node, ctx, depth) => {
   </void-button>`;
 };
 
+/** A row count set by the host, or `fallback` for anything but a number of 1 or more. */
+const rowCount = (rows: number | null | undefined, fallback: number): number =>
+  typeof rows === 'number' && Number.isFinite(rows) && rows >= 1 ? rows : fallback;
+
 const renderTextField: A2uiComponentRenderer = (node, ctx) => {
   const props = readProps(node);
   const variant = unwrapString(props.variant, 'shortText');
@@ -518,6 +522,7 @@ const renderTextField: A2uiComponentRenderer = (node, ctx) => {
 
   if (variant === 'longText') {
     // The catalog has no property for the height: grow with the text, and stop before the box fills the screen.
+    // The host may set other bounds. A maximum below the rows is left to void-textarea, which raises it to them.
     return keyed(
       `${node.componentId}:tf:longText`,
       renderField(
@@ -526,8 +531,8 @@ const renderTextField: A2uiComponentRenderer = (node, ctx) => {
         (id, access) => html`<void-textarea
           id=${id}
           autosize
-          rows="3"
-          max-rows="12"
+          rows=${rowCount(ctx.longTextRows, 3)}
+          max-rows=${rowCount(ctx.longTextMaxRows, 12)}
           placeholder=${placeholder}
           ${syncUnfocused('value', value)}
           ${a11y(access)}

@@ -173,6 +173,8 @@ function collectReachableNodes(
  * @attr {string} payload - JSON-encoded A2UI message payload (read-only, unreflected, never throws).
  * @attr {boolean} strict - Enforce `@a2ui/web_core` strict schema validation (default: false).
  * @attr {boolean} allow-password-fields - Allow `TextField` with `variant="obscured"` (refused by default).
+ * @attr {number} long-text-rows - Least lines of a `longText` `TextField` (default: 3).
+ * @attr {number} long-text-max-rows - Most lines a `longText` `TextField` grows to before it scrolls (default: 12).
  * @attr {number} max-depth - Maximum component tree depth (default: 32).
  * @attr {number} max-nodes - Maximum rendered nodes per surface pass (default: 1000).
  * @attr {number} max-svg-path-length - Maximum `svgPath` length for `Icon` (default: 2048).
@@ -194,6 +196,8 @@ export class VoidA2uiSurface extends LitElement {
     markdownRenderer: { attribute: false },
     strict: { type: Boolean },
     allowPasswordFields: { type: Boolean, attribute: 'allow-password-fields' },
+    longTextRows: { type: Number, attribute: 'long-text-rows' },
+    longTextMaxRows: { type: Number, attribute: 'long-text-max-rows' },
     maxDepth: { type: Number, attribute: 'max-depth' },
     maxNodes: { type: Number, attribute: 'max-nodes' },
     maxSvgPathLength: { type: Number, attribute: 'max-svg-path-length' },
@@ -212,6 +216,8 @@ export class VoidA2uiSurface extends LitElement {
   declare markdownRenderer: A2uiMarkdownRenderer | null | undefined;
   declare strict: boolean;
   declare allowPasswordFields: boolean;
+  declare longTextRows: number | undefined;
+  declare longTextMaxRows: number | undefined;
   declare maxDepth: number;
   declare maxNodes: number;
   declare maxSvgPathLength: number;
@@ -261,6 +267,8 @@ export class VoidA2uiSurface extends LitElement {
     this.markdownRenderer = undefined;
     this.strict = false;
     this.allowPasswordFields = false;
+    this.longTextRows = undefined;
+    this.longTextMaxRows = undefined;
     this.maxDepth = DEFAULT_MAX_DEPTH;
     this.maxNodes = DEFAULT_MAX_NODES;
     this.maxSvgPathLength = DEFAULT_MAX_SVG_PATH_LENGTH;
@@ -772,6 +780,8 @@ export class VoidA2uiSurface extends LitElement {
       emitSubmit: (sourceComponentId, value) => this._emitSubmit(sourceComponentId, value),
       msg: msgFn,
       allowPasswordFields: Boolean(this.allowPasswordFields),
+      longTextRows: this.longTextRows,
+      longTextMaxRows: this.longTextMaxRows,
       maxDepth,
       maxNodes,
       maxSvgPathLength,

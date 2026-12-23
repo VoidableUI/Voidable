@@ -13,7 +13,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'An A2UI payload drawn with Voidable elements, from the opt-in `@voidable/a2ui` package. A `TextField` with `variant: "longText"` grows with its text from 3 to 12 lines, then scrolls.',
+          'An A2UI payload drawn with Voidable elements, from the opt-in `@voidable/a2ui` package. A `TextField` with `variant: "longText"` grows with its text from 3 to 12 lines, then scrolls; `long-text-rows` and `long-text-max-rows` on the surface set other bounds.',
       },
     },
   },
@@ -42,6 +42,18 @@ export const LongText: Story = {
     <void-a2ui-surface
       style="max-width: 36rem"
       .payload=${card('long-text', 'Notes', 'The box is as tall as its text.\n\nWrite more lines\nand it grows,\nup to twelve.')}
+    ></void-a2ui-surface>
+  `,
+};
+
+/** Lower bounds for a tight list, set by the app on the surface. */
+export const LongTextRows: Story = {
+  render: () => html`
+    <void-a2ui-surface
+      style="max-width: 36rem"
+      long-text-rows="2"
+      long-text-max-rows="6"
+      .payload=${card('long-text-rows', 'Notes')}
     ></void-a2ui-surface>
   `,
 };
