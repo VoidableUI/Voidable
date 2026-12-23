@@ -726,12 +726,12 @@ Why children of `components` and not top-level layers? A layer's position among 
 
 ### Overriding styles
 
-Layered rules lose to unlayered ones, whatever their specificity, so your application stylesheet needs no `!important` and no selector tricks:
+Layered rules lose to unlayered ones, whatever their specificity, so your application stylesheet needs no `!important` and no selector tricks. Override through tokens, not by restyling a component's properties:
 
 ```css
 /* app.css: not in a layer, so it wins over every layer of the theme */
-void-button {
-  border-radius: 999px;
+:root {
+  --void-button-radius: 999px;
 }
 
 void-card {
@@ -739,7 +739,7 @@ void-card {
 }
 ```
 
-Three things follow, and they are worth knowing:
+Four things follow, and they are worth knowing:
 
 - **Put your own reset in a layer.** An unlayered reset (`* { margin: 0; padding: 0 }`, Meyer, a classic normalize) also beats the theme and will flatten component spacing. Load it into a layer below the theme instead: `@import 'reset.css' layer(base);`. Tailwind v4 preflight is already in `base`.
 - **Prefer a token to a property.** `void-card { --void-card-padding: … }` and `:root { --void-card-padding: … }` both work, and the second needs no selector at all; see [Component tokens](#component-tokens).
