@@ -217,6 +217,26 @@ function isShown(surface: HTMLElement, modal: boolean): boolean {
   return !surface.hidden;
 }
 
+/**
+ * Chromium: a modal surface shown again as its exit transition ends, before the page was restyled without that
+ * transition, computes to its open `display` and has no box for two more frames. Nothing in it can take focus and
+ * it cannot be measured. Styled once as not displayed, with no transition, it gets its box now and enters as usual.
+ * A surface that has its box is left alone.
+ */
+function ensureBox(surface: HTMLElement): void {
+  if (typeof surface.checkVisibility !== 'function' || surface.checkVisibility()) return;
+  const { style } = surface;
+  const saved = (['transition', 'display'] as const).map(p => [p, style.getPropertyValue(p), style.getPropertyPriority(p)] as const);
+  style.setProperty('transition', 'none', 'important');
+  style.setProperty('display', 'none', 'important');
+  surface.checkVisibility();
+  for (const [property, value, priority] of saved) {
+    if (value) style.setProperty(property, value, priority);
+    else style.removeProperty(property);
+  }
+  if (!surface.getAttribute('style')) surface.removeAttribute('style');
+}
+
 /** Overrides for feature detection, set by tests and probes on the document. */
 const FORCE_KEY = Symbol.for('@voidable/ui:overlay-force-fallback');
 
@@ -817,6 +837,7 @@ export class OverlayController implements ReactiveController {
       this._locked = true;
     }
     this._show(surface);
+    if (this._modal) ensureBox(surface);
     this._watchClose();
     this._position();
     this._syncTriggerAria();
