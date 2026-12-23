@@ -66,6 +66,24 @@ export class T {
     }
   }
 
+  /**
+   * Wait until a live region (role status, alert or log, or aria-live) holds
+   * the text. The region need not be around the visible message: a page may
+   * announce it from a separate, visually hidden region, which can be in a
+   * component's open shadow root (locators look into those).
+   */
+  async announced(text, what, timeout = this.timeout) {
+    const regions = this.role('status')
+      .or(this.role('alert'))
+      .or(this.role('log'))
+      .or(this.page.locator('[aria-live="polite"], [aria-live="assertive"]'));
+    try {
+      await regions.filter({ hasText: text }).first().waitFor({ state: 'attached', timeout });
+    } catch {
+      fail(`${what} is not announced: no live region (role=status/alert/log or aria-live) holds ${short(text)}`);
+    }
+  }
+
   async settle() {
     await this.page.evaluate(settleInPage);
   }

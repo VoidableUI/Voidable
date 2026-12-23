@@ -26,7 +26,7 @@ before(async () => {
   root = mkdtempSync(join(tmpdir(), 'evals-score-'));
   server = await startServer(root);
   browser = await launch();
-  tasks = Object.fromEntries((await loadTasks(['sign-in-html', 'confirm-dialog-html'])).map((t) => [t.id, t]));
+  tasks = Object.fromEntries((await loadTasks(['sign-in-html', 'confirm-dialog-html', 'toast-html'])).map((t) => [t.id, t]));
 });
 after(async () => {
   await browser?.close();
@@ -69,3 +69,25 @@ test('a page that throws is scored as a console failure', { skip }, async () => 
   assert.ok(failed(s).includes('console'));
   assert.ok(failed(s).includes('opens-modal'));
 });
+
+test('a toast announced by its container passes, and so does a plain role="status" message', { skip }, async () => {
+  const solution = readSolution(tasks['toast-html']);
+  assert.deepEqual(failed(await score(tasks['toast-html'], solution)), []);
+  assert.deepEqual(failed(await score(tasks['toast-html'], plainMessage(solution, 'role="status"'))), []);
+});
+
+test('a visible message that no live region holds fails the toast check', { skip }, async () => {
+  const s = await score(tasks['toast-html'], plainMessage(readSolution(tasks['toast-html']), ''));
+  assert.deepEqual(failed(s), ['shows-toast']);
+  assert.match(s.assertions.find((a) => a.id === 'shows-toast').detail, /not announced/);
+});
+
+/** The toast solution with the toast replaced by a hand-written message element. */
+function plainMessage(solution, attrs) {
+  const source = solution
+    .replace('<void-toast-container placement="bottom-right"></void-toast-container>', `<p id="message" ${attrs}></p>`)
+    .replace(/VoidToastContainer\.show\(.*\);/, "const m = document.getElementById('message'); m.textContent = 'Profile saved'; setTimeout(() => { m.textContent = ''; }, 4000);")
+    .replace("import { VoidToastContainer } from '@voidable/ui';", '');
+  assert.ok(!source.includes('oast-container') && !source.includes('VoidToast'));
+  return source;
+}
