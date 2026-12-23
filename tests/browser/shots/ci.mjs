@@ -25,6 +25,9 @@
 // it counts (retake.mjs): when the base and the head can draw the same image, the
 // page is unstable, not changed. It is named in a warning and does not fail the job.
 //
+// An image whose pixels differ only below the comparison's tolerance (diff.mjs) changed slightly:
+// it is named in a warning too, and does not fail the job either.
+//
 // The full matrix is photographed when something that can change the look
 // changed; otherwise the smoke subset (a few pages in the default theme and
 // Loft), which is enough to catch an accident from anywhere else.
@@ -33,6 +36,7 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { compare } from './compare.mjs';
 import { TOOLING_ROOT } from './lib.mjs';
+import { nameImages } from './names.mjs';
 import { parsePart } from './parts.mjs';
 import { Phases } from './phases.mjs';
 
@@ -64,28 +68,26 @@ export function judge(summary, d) {
   return d.expected || d.acknowledged ? 'expected' : 'unexpected';
 }
 
-/** The most images an annotation names; the rest are counted. */
-export const NAMED = 20;
-
-/** The images as one line each: where, and how much of the image differs. */
-export function nameImages(images, limit = NAMED) {
-  const lines = images.slice(0, limit).map((i) => {
-    const size = i.pixels ? `: ${i.pixels} px (${(i.ratio * 100).toFixed(3)}%)${i.bbox ? ` in ${i.bbox.w}x${i.bbox.h} at ${i.bbox.x},${i.bbox.y}` : ''}` : '';
-    return `${i.page} / ${i.look} / ${i.scheme} / ${i.width}px${size}`;
-  });
-  if (images.length > limit) lines.push(`and ${images.length - limit} more`);
-  return lines;
-}
-
 /** A workflow command that annotates the run. Annotations can be read without a login, unlike logs and artifacts. */
 export function annotation(level, title, lines) {
   const data = (s) => s.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');
   return `::${level} title=${data(title).replaceAll(':', '%3A').replaceAll(',', '%2C')}::${data(lines.join('\n'))}`;
 }
 
+/** What the summary says when no image counts as changed. */
+export function unchangedText(summary) {
+  const notes = [];
+  if (summary.slight) notes.push('Some changed slightly: their pixels differ, none beyond the tolerance. Look at them in the gallery.');
+  if (summary.unstable) notes.push('The unstable ones draw differently from run to run, and the base and the head can draw the same image.');
+  return notes.length ? `No image changed beyond the tolerance. ${notes.join(' ')}` : 'No pixel differs in the images both have.';
+}
+
 /** The annotations a comparison leaves on the run. */
 export function annotations(summary, verdict, artifact = 'visual-review') {
   const out = [];
+  if (summary.slight) {
+    out.push(annotation('warning', 'Slightly changed images', [`${summary.slight} image(s) differ, but no pixel beyond the tolerance. This does not fail the job; see the ${artifact} artifact:`, ...nameImages(summary.slight_images)]));
+  }
   if (summary.unstable) {
     out.push(annotation('warning', 'Unstable images', [`${summary.unstable} image(s) draw differently from run to run. The base and the head can draw the same image, so they do not count as changed:`, ...nameImages(summary.unstable_images)]));
   }
@@ -124,9 +126,9 @@ async function main(phases) {
   const lines = [
     `### Visual review${part ? ` (${part})` : ''}`,
     '',
-    `${d.full ? 'Full matrix' : 'Smoke subset'}: ${summary.total} images, ${summary.changed} changed, ${summary.unstable} unstable, ${summary.added} new, ${summary.removed} removed. Base ${summary.base.sha}, head ${summary.head.sha}, photographed on this runner.`,
+    `${d.full ? 'Full matrix' : 'Smoke subset'}: ${summary.total} images, ${summary.changed} changed, ${summary.slight} changed slightly, ${summary.unstable} unstable, ${summary.added} new, ${summary.removed} removed. Base ${summary.base.sha}, head ${summary.head.sha}, photographed on this runner.`,
     '',
-    verdict === 'identical' ? summary.unstable ? 'No image changed. The unstable ones draw differently from run to run, and the base and the head can draw the same image.' : 'No pixel differs in the images both have.' : verdict === 'expected' ? `Differences are expected: ${d.reason}. Open the gallery in the \`${artifact}\` artifact of this run (unzip it, open \`index.html\`) and look at the changed images before approving.` : `This pull request changes the look of the reference pages but touches nothing that is meant to (packages/theme, packages/ui/src, the reference pages). If the change is intended, add a \`Visual-Change: <why>\` trailer to a commit message; otherwise find what moved the pixels. The gallery is in the \`${artifact}\` artifact.`,
+    verdict === 'identical' ? unchangedText(summary) : verdict === 'expected' ? `Differences are expected: ${d.reason}. Open the gallery in the \`${artifact}\` artifact of this run (unzip it, open \`index.html\`) and look at the changed images before approving.` : `This pull request changes the look of the reference pages but touches nothing that is meant to (packages/theme, packages/ui/src, the reference pages). If the change is intended, add a \`Visual-Change: <why>\` trailer to a commit message; otherwise find what moved the pixels. The gallery is in the \`${artifact}\` artifact.`,
   ];
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${lines.join('\n')}\n\n${summaryTable(out)}\n`);
   console.log(`\n${lines.join('\n')}`);

@@ -7,7 +7,9 @@
 // An image that is byte-identical in both is `same` without decoding it. One
 // that differs is decoded (sharp), the rows that differ are found by comparing
 // bytes, and only those rows go through pixelmatch (with a small anti-aliasing
-// tolerance). The diff image is the head, faded, with every changed pixel in red.
+// tolerance). An image whose pixels differ, but none beyond that tolerance (a
+// small colour shift, say), is `slight`: reported, never a failure. The diff
+// image is the head, faded, with every changed pixel in red.
 // A size difference counts as change (the missing area is changed pixels).
 // Images in only one side are `added` or `removed`.
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -31,7 +33,11 @@ function pad(img, width, height) {
   return out;
 }
 
-/** Compares two images and, when they differ and `diffFile` is given, draws the difference there. */
+/**
+ * Compares two images and, when they differ and `diffFile` is given, draws the difference there.
+ * `changed` counts the pixels beyond the tolerance. When there are none, `slight` counts the pixels that
+ * differ at all, and `delta` is the largest difference in one channel (of 255).
+ */
 export async function diffImages(baseFile, headFile, diffFile) {
   const [a, b] = await Promise.all([decode(baseFile), decode(headFile)]);
   const width = Math.max(a.width, b.width);
@@ -48,7 +54,7 @@ export async function diffImages(baseFile, headFile, diffFile) {
     }
   }
   const size = { base: [a.width, a.height], head: [b.width, b.height] };
-  if (r0 < 0) return { changed: 0, ratio: 0, size };
+  if (r0 < 0) return { changed: 0, slight: 0, ratio: 0, size };
 
   // The head, faded toward white, everywhere; pixelmatch draws the region that differs.
   const out = Buffer.allocUnsafe(width * height * 4);
@@ -66,7 +72,18 @@ export async function diffImages(baseFile, headFile, diffFile) {
     diffColor: [255, 45, 85],
     aaColor: [255, 200, 0],
   });
-  if (!changed) return { changed: 0, ratio: 0, size };
+  // Nothing beyond the tolerance, yet the rows differ: the strict pass marks every pixel that is not equal.
+  let slight = 0;
+  let delta = 0;
+  if (!changed) {
+    for (let i = r0 * stride; i < (r1 + 1) * stride; i += 4) {
+      const d = Math.max(Math.abs(A[i] - B[i]), Math.abs(A[i + 1] - B[i + 1]), Math.abs(A[i + 2] - B[i + 2]), Math.abs(A[i + 3] - B[i + 3]));
+      if (!d) continue;
+      slight++;
+      if (d > delta) delta = d;
+      out.set([255, 45, 85, 255], i);
+    }
+  }
   // The box around the changed pixels: the gallery crops its thumbnail to it.
   let x0 = width, y0 = height, x1 = -1, y1 = -1;
   for (let y = r0; y <= r1; y++) {
@@ -84,7 +101,7 @@ export async function diffImages(baseFile, headFile, diffFile) {
     mkdirSync(dirname(diffFile), { recursive: true });
     await sharp(out, { raw: { width, height, channels: 4 } }).png({ compressionLevel: 3 }).toFile(diffFile);
   }
-  return { changed, ratio: changed / (width * height), bbox: x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }, size };
+  return { changed, slight, ...(slight ? { delta } : {}), ratio: (changed || slight) / (width * height), bbox: x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }, size };
 }
 
 /** Whether two images are equal by the measure compareDirs uses: the same bytes, or no pixel beyond the tolerance. */
@@ -98,7 +115,7 @@ const diffPath = (s) => `diff/${safeName(s.page)}/${s.look}.${s.scheme}.${s.widt
 
 /**
  * Image paths are relative to the capture directories; `diff` is relative to outDir.
- * Items: { page, look, scheme, width, status: same|changed|added|removed, ... }
+ * Items: { page, look, scheme, width, status: same|slight|changed|added|removed, ... }
  */
 export async function compareDirs(baseDir, headDir, outDir, concurrency = 6) {
   const base = JSON.parse(readFileSync(join(baseDir, 'manifest.json'), 'utf8'));
@@ -136,7 +153,8 @@ export async function compareDirs(baseDir, headDir, outDir, concurrency = 6) {
       const { item, k, bf, hf } = todo[next++];
       const diff = diffPath(item);
       const r = await diffImages(bf, hf, join(outDir, diff));
-      items.push(r.changed ? { ...item, status: 'changed', ...r, diff } : { ...item, status: 'same', note: 'differs below the tolerance' });
+      // Neither: the files differ, the pixels do not.
+      items.push(r.changed || r.slight ? { ...item, status: r.changed ? 'changed' : 'slight', ...r, diff } : { ...item, status: 'same' });
     }
   };
   await Promise.all(Array.from({ length: concurrency }, worker));

@@ -6,7 +6,7 @@
 //
 // Output goes to tests/browser/.build/, served at /build/.
 import * as esbuild from 'esbuild';
-import { copyFileSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,6 +20,8 @@ if (!existsSync(uiDist)) {
   console.error('packages/ui/dist is missing: run `mise run build` first.');
   process.exit(1);
 }
+
+const themeDist = dirname(require.resolve('@voidable/theme'));
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
@@ -71,21 +73,13 @@ await Promise.all([
     entryPoints: [require.resolve('@voidable/theme')],
     outfile: join(out, 'theme.css'),
   }),
-  esbuild.build({
-    ...common,
-    entryPoints: [require.resolve('@voidable/theme/skins/loft.css')],
-    outfile: join(out, 'loft.css'),
-  }),
-  esbuild.build({
-    ...common,
-    entryPoints: [require.resolve('@voidable/theme/skins/slab.css')],
-    outfile: join(out, 'slab.css'),
-  }),
-  esbuild.build({
-    ...common,
-    entryPoints: [require.resolve('@voidable/theme/themes/console.css')],
-    outfile: join(out, 'console.css'),
-  }),
+  // Every theme and skin the package ships, as /build/<name>.css: a page that sets data-void-theme or
+  // data-void-skin must load its stylesheet too, theme.css holds neither.
+  ...['themes', 'skins'].flatMap((kind) =>
+    readdirSync(join(themeDist, kind)).filter((f) => f.endsWith('.css') && !f.endsWith('.min.css')).map((f) =>
+      esbuild.build({ ...common, entryPoints: [join(themeDist, kind, f)], outfile: join(out, f) }),
+    ),
+  ),
   // Turbo 8 starts Turbo Drive on import and sets window.Turbo.
   iife('turbo', `import '@hotwired/turbo';`),
   iife('hotwire', `import { VoidTurbo } from '@voidable/ui-hotwire'; window.VoidTurbo = VoidTurbo;`),
