@@ -109,6 +109,15 @@ var (
 	schemeRe   = regexp.MustCompile(`^--void-preferred-scheme(?:-dark)?$`)
 )
 
+// appPrefix starts the names that are left to applications.
+const appPrefix = "--void-app-"
+
+// appOwned reports whether an unknown name is the application's: it has the
+// prefix and is no typo of the names the theme's own app-shell styles have there.
+func (x *tokenIndex) appOwned(name string) bool {
+	return strings.HasPrefix(name, appPrefix) && !strings.HasPrefix(x.suggest(name), appPrefix)
+}
+
 // cssWords are the CSS words people use for a component token's property.
 var cssWords = strings.NewReplacer(
 	"-background-color", "-surface", "-background", "-surface", "-bg", "-surface", "-fill", "-surface",
@@ -167,9 +176,10 @@ func (c *Checker) CheckStylesheet(file string, s Stylesheet) []Finding {
 			f := Finding{File: file, Line: d.Line, Col: d.Col, Attr: d.Name, Value: d.Value}
 			switch {
 			case strings.HasPrefix(d.Name, "--void-") && !x.known[d.Name]:
-				// Set and read in one source, it is the application's own property.
+				// Set and read in one source, or named --void-app-* (the prefix the
+				// Rails generator's layouts use), it is the application's own property.
 				// A skin or theme assigns tokens only, so there it is still wrong.
-				own := s.Reads[d.Name]
+				own := s.Reads[d.Name] || x.appOwned(d.Name)
 				if own && skin == nil && !theme {
 					continue
 				}

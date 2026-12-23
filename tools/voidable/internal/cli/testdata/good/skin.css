@@ -33,5 +33,8 @@
 :root:not([data-void-skin="mine"]) void-card { --void-card-padding: 0px; --void-radius: 2px; }
 
 /* A property of the application's own. */
-:root { --void-app-sidebar-width: 16rem; }
-.sidebar { width: var(--void-app-sidebar-width); }
+:root { --void-sidebar-offset: 16rem; }
+.sidebar { inset-inline-start: var(--void-sidebar-offset); }
+
+/* Overrides what a generated layout reads in another file. */
+:root { --void-app-search-width: 20rem; }
