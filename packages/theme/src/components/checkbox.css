@@ -1,6 +1,9 @@
 void-checkbox {
   --_void-tone: var(--void-color-accent);
 
+  /* The containing block of the hidden native input, so the input scrolls with
+     the control and not with an outer scroller. */
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--void-space-2);
@@ -86,7 +89,6 @@ void-checkbox[disabled] {
    taps. It costs nothing on a fine pointer (the rules are inside the media
    query). --void-hit-target: 0px turns it off. */
 @media (any-pointer: coarse) {
-  void-checkbox { position: relative; }
   void-checkbox::after {
     content: ""; position: absolute; inset: 50% auto auto 50%; translate: -50% -50%;
     min-inline-size: var(--void-hit-target);
