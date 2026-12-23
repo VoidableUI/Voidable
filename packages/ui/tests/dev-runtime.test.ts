@@ -122,6 +122,25 @@ describe('@voidable/ui/dev', () => {
     expect(kinds.some((k) => k.endsWith(':void-alert-actions'))).toBe(true);
   });
 
+  it('is silent about collapsible actions after the trigger, and reports them before it, twice or outside a collapsible', async () => {
+    const actions = '<void-collapsible-actions><void-button>Edit</void-button></void-collapsible-actions>';
+    const trigger = '<void-collapsible-trigger>t</void-collapsible-trigger>';
+    const content = '<void-collapsible-content>c</void-collapsible-content>';
+    document.body.innerHTML = `<void-collapsible>${trigger}${actions}${content}</void-collapsible>`;
+    await settled();
+    expect(seen.filter((w) => w.kind !== 'undefined-element' && w.tag.startsWith('void-collapsible'))).toEqual([]);
+    for (const wrong of [`<void-collapsible>${actions}${trigger}${content}</void-collapsible>`, `<void-collapsible>${trigger}${actions}${actions}${content}</void-collapsible>`]) {
+      seen.length = 0;
+      document.body.innerHTML = wrong;
+      await settled();
+      expect(seen.map((w) => `${w.kind}:${w.tag}`)).toContain('part-misuse:void-collapsible');
+    }
+    seen.length = 0;
+    document.body.innerHTML = `<void-panel aria-label="p"><void-panel-body>${actions}</void-panel-body></void-panel>`;
+    await settled();
+    expect(seen.some((w) => w.tag === 'void-collapsible-actions')).toBe(true);
+  });
+
   it('reports the picker forms before parts (#52): options straight in a combobox, options straight in a select', async () => {
     document.body.innerHTML =
       '<void-combobox name="c"><void-option value="a">A</void-option></void-combobox>' +

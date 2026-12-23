@@ -175,7 +175,7 @@ The machine-readable form of this table is the `voidParts` entry of each compone
 | `<void-card>` | `-header` (holding `-title`, `-description`), `-body` (required), `-footer` | The title may hold the one `<a href>` or `<button>` that makes the whole card a link or a button (a plain native element, not a `-trigger` part: nothing opens). [Never wrap the card in a link or button, never add a second control.](/patterns/card-grid/) |
 | `<void-alert>` | `-title`, `-description` (required), `-actions`, `-close` (one control) | Without `-close` it cannot be dismissed. |
 | `<void-accordion>` | `<void-accordion-item>`, each with `<void-accordion-trigger>` and `<void-accordion-content>` | |
-| `<void-collapsible>` | `-trigger`, `-content` | The trigger is the button; closed content is hidden from `open` and animates open and closed. |
+| `<void-collapsible>` | `-trigger`, `-actions`, `-content` | The trigger is the button; controls go beside it in `-actions`, never inside it, and do not toggle; closed content is hidden from `open` and animates open and closed. |
 | `<void-panel>` | `-header` (holding `-title`, `-description`), `-body` (required) | The title names the region. |
 | `<void-banner>` | `-title`, `-description` (required), `-actions`, `-close` (one control) | Without `-close` it cannot be dismissed. |
 | `<void-toast>` | `-title`, `-description` (required), `-actions`, `-close` (one control) | `toast()` writes the same parts. |
@@ -207,7 +207,7 @@ What every component does today, and what it becomes. **Parts** components are c
 | dropdown-menu, dropdown-menu-item | Parts | `-trigger`, `-content` (`-item`, `-separator`) | Parts |
 | hover-card, popover, tooltip | Parts | `-trigger`, `-content` | Parts |
 | tabs | Parts | `-list` (`-trigger`), `-content` | Parts |
-| collapsible | Parts | `-trigger`, `-content` | Parts |
+| collapsible | Parts | `-trigger`, `-actions`, `-content` | Parts |
 | panel | Parts | `-header` (`-title`, `-description`), `-body` | Parts |
 | banner | Parts | `-title`, `-description`, `-actions`, `-close` | Parts |
 | toast | Parts | `-title`, `-description`, `-actions`, `-close` | Parts |

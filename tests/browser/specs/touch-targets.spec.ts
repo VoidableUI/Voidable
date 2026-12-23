@@ -112,6 +112,8 @@ const GROWN: Array<[string, string, Side[]]> = [
   ['file chip remove', '#chip .void-file-chip-remove', ['bottom', 'right']],
   ['hamburger', '#hb', ['bottom', 'right']],
   ['tag remove', '#tag .void-tag-close', ['bottom', 'right']],
+  ['collapsible action beside the trigger', '#col-a', ['bottom', 'top', 'left', 'right']],
+  ['collapsible action at the end', '#col-b', ['bottom', 'top', 'left', 'right']],
   ['alert close', '#alert-close > button', ['bottom', 'right']],
   ['code copy', '#code-copy > button', ['bottom', 'left']],
   ['banner close', '#banner-close > button', ['bottom', 'right']],
@@ -134,6 +136,7 @@ const GROWN: Array<[string, string, Side[]]> = [
 /** Controls whose own box reaches the minimum (a pseudo-element could not grow them: their neighbours touch). */
 const BOXES: Array<[string, string]> = [
   ['accordion trigger', '#acc-t'],
+  ['collapsible trigger', '#col-t'],
   ['tree row', '#tree-leaf > void-tree-item-label'],
   ['tree row with a description', '#tree-two'],
   ['menu item', '#mi-1'],

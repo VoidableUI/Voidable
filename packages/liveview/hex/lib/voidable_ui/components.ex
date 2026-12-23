@@ -2488,7 +2488,9 @@ defmodule VoidableUI.Components do
   @doc """
   Renders a `<void-collapsible>` expandable section.
 
-  Write its parts as children: `<void-collapsible-trigger>` (the heading text) and `<void-collapsible-content>`.
+  Write its parts as children: `<void-collapsible-trigger>` (the heading text), an optional
+  `<void-collapsible-actions>` (buttons, a menu or a switch at the end of the trigger's row; they never toggle it)
+  and `<void-collapsible-content>`.
   """
   attr :id, :string, default: nil
   attr :open, :boolean, default: false

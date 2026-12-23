@@ -1,0 +1,21 @@
+## Controls beside the trigger
+
+Put buttons, a menu or a switch in `<void-collapsible-actions>`, after the trigger. The trigger is a button, so a control inside it would be a button in a button; the actions are beside it, at the end of the same row.
+
+```html
+<void-collapsible>
+  <void-collapsible-trigger>Deploy hooks</void-collapsible-trigger>
+  <void-collapsible-actions>
+    <void-button>Add hook</void-button>
+    <void-switch aria-label="Run hooks"></void-switch>
+  </void-collapsible-actions>
+  <void-collapsible-content>Two hooks run after each deploy.</void-collapsible-content>
+</void-collapsible>
+```
+
+- Only the trigger opens and closes the panel. A click or a key in the actions never does, so there is no event to stop.
+- The actions stay on the trigger's row at every width, and the trigger's text wraps. Keep them to one or two short controls, and put the rest in a menu.
+- A `<void-button>` in the actions is small unless it says `size="lg"`.
+- `disabled` on the collapsible stops the toggling only: the actions still work.
+
+In React the part is `CollapsibleActions`; elsewhere write the tag.

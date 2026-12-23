@@ -59,6 +59,34 @@ export const Disabled: Story = {
   `,
 };
 
+export const WithActions: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story: 'Put buttons, a menu or a switch in a `void-collapsible-actions` part after the trigger, never inside it. They stay at the end of the trigger\'s row at every width, buttons are small by default, and only the trigger opens and closes the panel.',
+      },
+    },
+  },
+  render: () => html`
+    <void-collapsible open>
+      <void-collapsible-trigger>Deploy hooks</void-collapsible-trigger>
+      <void-collapsible-actions>
+        <void-button>Add hook</void-button>
+        <void-dropdown-menu align="end">
+          <void-dropdown-menu-trigger><void-button variant="ghost">More</void-button></void-dropdown-menu-trigger>
+          <void-dropdown-menu-content>
+            <void-dropdown-menu-item value="rename">Rename</void-dropdown-menu-item>
+            <void-dropdown-menu-item value="remove">Remove all</void-dropdown-menu-item>
+          </void-dropdown-menu-content>
+        </void-dropdown-menu>
+      </void-collapsible-actions>
+      <void-collapsible-content>
+        <p style="margin: 0;">Two hooks run after each deploy.</p>
+      </void-collapsible-content>
+    </void-collapsible>
+  `,
+};
+
 export const InAForm: Story = {
   parameters: {
     docs: {

@@ -152,6 +152,9 @@ func TestCheckFixtures(t *testing.T) {
 			`parts.html:44:27: [part-misuse] <void-tree-item> has 2 <void-tree-item-description> parts; it takes at most 1`,
 			`parts.html:45:27: [part-misuse] the parts of <void-tree-item> are out of order; write them as <void-tree-item-label>, <void-tree-item-description>, in that order`,
 			`parts.html:46:13: [invalid-parent] <void-tree-item-description> is not valid inside <void-stack>; it belongs in <void-tree-item>`,
+			`parts.html:47:1: [part-misuse] <void-collapsible> has 2 <void-collapsible-actions> parts; it takes at most 1`,
+			`parts.html:47:1: [part-misuse] the parts of <void-collapsible> are out of order; write them as <void-collapsible-trigger>, <void-collapsible-actions>, <void-collapsible-content>, in that order`,
+			`parts.html:48:13: [invalid-parent] <void-collapsible-actions> is not valid inside <void-stack>; it belongs in <void-collapsible>`,
 		}, nil},
 	}
 	for _, tt := range tests {
@@ -282,7 +285,7 @@ func TestRefAndGen(t *testing.T) {
 		{[]string{"ref", "void-button", "--format", "json"}, []string{`"tag": "void-button"`, `"values": [`}},
 		{[]string{"ref", "void-tabs"}, []string{"keys (rebind or switch off", "next: Right Arrow (Left Arrow in right-to-left text)"}},
 		{[]string{"ref", "void-dialog", "--format", "markdown"}, []string{"| Action | Default keys | What it does |", "| `close` (essential) | Escape |"}},
-		{[]string{"ref", "--size"}, []string{"text     index", "230 elements"}},
+		{[]string{"ref", "--size"}, []string{"text     index", "231 elements"}},
 		{[]string{"gen", "snippet", "void-dialog", "--lang", "jsx"}, []string{`<void-dialog size="sm" onvoid-close=`, `<void-dialog-title>Delete project</void-dialog-title>`, `<void-button color="error" variant="filled">Delete</void-button>`}},
 		{[]string{"gen", "snippet", "void-dropdown-menu", "--lang", "erb"}, []string{`data-action="void-select->my-controller#handle"`}},
 		{[]string{"gen", "heex"}, []string{"defmodule VoidableUI.Components do", "def status_dot(assigns) do"}},

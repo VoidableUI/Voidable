@@ -65,7 +65,7 @@ export const CONTRACT = {
   'void-collapsible': {
     role: 'inner',
     name: 'its void-collapsible-trigger part, which is the button',
-    state: ['open (reflected)', 'aria-expanded on the trigger part', 'closed content is out of the accessibility tree (hidden="until-found" where supported) and opens and closes with a height animation, none under reduced motion'],
+    state: ['open (reflected)', 'aria-expanded on the trigger part', 'controls in void-collapsible-actions keep their own role and name and never toggle it', 'closed content is out of the accessibility tree (hidden="until-found" where supported) and opens and closes with a height animation, none under reduced motion'],
     probe: { html: '<void-collapsible><void-collapsible-trigger>Details</void-collapsible-trigger><void-collapsible-content>More</void-collapsible-content></void-collapsible>', click: { role: 'button', name: 'Details' }, expect: { host: { open: '' }, button: { name: 'Details', 'aria-expanded': 'true' } } },
   },
   'void-color-picker': { role: null, name: 'aria-label / aria-labelledby on the host, moved onto the inner hex input', state: ['value (reflected)', 'open (reflected)'], gaps: ['no role on the host'] },
