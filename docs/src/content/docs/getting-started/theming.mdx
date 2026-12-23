@@ -18,6 +18,53 @@ The theme has three tiers, and you work at the highest one that does the job:
 
 To change the brand, set knobs. To change what a container or a line is everywhere, set a role. To make one component differ, set its token. None of the three needs a selector that reaches into a component's markup.
 
+## Decide what has to change
+
+Work out what should look different before you write CSS, in this order:
+
+1. **Colour, type, density or corner radius: set [knobs](#the-knobs).** Everything else follows, in dark and light.
+2. **Structure: write a [skin](#skins).** Boxes or open groups, hairlines or heavy rules, flat or lifted, how the current item is marked: no knob can say these. A skin is one `[data-void-skin="name"]` rule of role and component tokens, and it combines with the knobs of step 1.
+3. **One instance: use its `variant`** (or `color`, `size`), as in `<void-card variant="elevated">`. Only when no variant says it, set a component token on that element.
+
+An application that should look like itself usually needs both 1 and 2. Describe the design in a few sentences first; each becomes one or two role tokens. "Groups are open, under a heavy rule; nothing casts a shadow; the current item is marked by a thick bar" is this skin:
+
+```css
+/* mine.css: import it after '@voidable/theme', and write <html data-void-skin="mine"> */
+[data-void-skin="mine"] {
+  /* The skin's own working value: --_void-<skin>-* */
+  --_void-mine-heavy: 2px solid var(--void-color-text);
+
+  /* Groups are open: no fill, no visible edge, no corners. The transparent
+     border stays, because forced colours draw it. */
+  --void-container-surface: var(--void-color-bg);
+  --void-container-border: transparent;
+  --void-container-radius: 0px;
+
+  /* Lines carry the structure: heavy under a heading and around a group. */
+  --void-rule-head: var(--_void-mine-heavy);
+  --void-rule-edge: var(--_void-mine-heavy);
+
+  /* What lies over the page is outlined in ink, not lifted. */
+  --void-float-border: var(--void-color-text);
+  --void-float-shadow: none;
+
+  /* The current item is marked by a bar, not a fill. */
+  --void-item-surface-selected: var(--void-color-bg);
+  --void-item-border-width-selected: 4px;
+
+  /* One exception, as a component token: badges are square too. */
+  --void-badge-radius: 0px;
+}
+```
+
+[Build a skin](/getting-started/skins/) goes through a longer one step by step. On the command line, `voidable ref theming` lists the knobs, roles, themes and skins, and `voidable ref <tag>` the component tokens of one element.
+
+What to avoid:
+
+- **Changing only `--void-accent-hue`.** It does nothing while `--void-accent-chroma` is 0, and with chroma it is still the default look in another colour.
+- **Copying a shipped theme or skin and swapping the colours.** Start from the sentences that describe your application.
+- **Component selectors or `!important` in application CSS.** Set the role or component token instead. If none says what you need, the token is missing: [report it](https://github.com/VoidableUI/Voidable/issues).
+
 <div class="vd-row not-content">
   <void-button variant="filled"><a href="/theme/">Open the theme builder</a></void-button>
   <span data-void-type="caption">Turn the knobs on a real application and leave with the CSS. This page is the reference for what each knob does.</span>
