@@ -22,3 +22,18 @@ void-avatar img {
 
 void-avatar[size="sm"] { width: 1.75rem; height: 1.75rem; font-size: var(--void-text-xs); }
 void-avatar[size="lg"] { width: 3.5rem; height: 3.5rem; font-size: var(--void-text-lg); }
+
+/* On a row that is selected, highlighted or under the pointer. The avatar's own
+   fill is the fill of such a row, so its circle would disappear: here it is a
+   tint of the row's ink instead, which stands out from any fill, also from one
+   that inverts the page (Slab). A tree item's nested items are rows of their own. */
+:is(
+  void-list-item:is([selected], [interactive]:hover),
+  void-option:is([active], :hover),
+  void-dropdown-menu-item:is(:hover, :focus-visible),
+  void-table tbody tr:is([aria-selected="true"], :hover)
+) void-avatar,
+void-tree-item:is([selected], :hover:not(:has(> void-tree-group:hover))) > :not(void-tree-group) void-avatar {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  color: inherit;
+}
