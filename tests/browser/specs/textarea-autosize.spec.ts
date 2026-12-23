@@ -170,6 +170,24 @@ test.describe('growing', () => {
     await expectLines(page, '#t', 5);
   });
 
+  // The dialog watches its body for overflow, and the box resizes the body: neither may log a ResizeObserver loop.
+  test('a narrower window rewraps the box in an open dialog', async ({ page }) => {
+    const text = 'the quick brown fox jumps over the lazy dog '.repeat(6).trim();
+    await page.setViewportSize({ width: 1000, height: 900 });
+    await mount(page, `
+      <void-dialog id="dlg">
+        <void-dialog-title>Notes</void-dialog-title>
+        <void-dialog-body><void-textarea id="t" aria-label="Notes" autosize rows="2" value="${text}"></void-textarea></void-dialog-body>
+      </void-dialog>`);
+    await page.locator('#dlg').evaluate((el: any) => (el.open = true));
+    await expect(page.locator('#t textarea')).toBeVisible();
+    const wide = await box(page, '#t');
+    await page.setViewportSize({ width: 320, height: 900 });
+    await expect.poll(async () => (await box(page, '#t')).height).toBeGreaterThan(wide.height + wide.lh);
+    await settle(page);
+    expect((await box(page, '#t')).scrolls).toBe(false);
+  });
+
   test('a change in width rewraps the text and resizes the box', async ({ page }) => {
     const text = 'the quick brown fox jumps over the lazy dog '.repeat(6).trim();
     await mount(page, `<div id="wrap" style="width: 520px"><void-textarea id="t" aria-label="Notes" autosize rows="2" value="${text}"></void-textarea></div>`);

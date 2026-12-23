@@ -139,6 +139,14 @@ void-drawer[side="bottom"][size="lg"]::part(surface) {
   height: 36rem;
 }
 
+/* A form around the parts passes the column on to them: the body scrolls and
+   the actions stay in view, as without the form. */
+void-drawer > form:has(> void-drawer-body):not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
 void-drawer-title {
   display: block;
   flex-shrink: 0;
@@ -179,6 +187,12 @@ void-drawer-body {
   padding: var(--void-container-padding);
   overflow-y: auto;
   flex: 1;
+}
+
+/* A long text is a tab stop, so the arrow keys can scroll it. */
+void-drawer-body:focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: calc(var(--void-focus-ring-width) * -1);
 }
 
 /* Blocks written straight into the body (a paragraph, then a field) sit a

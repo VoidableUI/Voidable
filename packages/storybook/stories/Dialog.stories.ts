@@ -80,6 +80,33 @@ export const Sizes: Story = {
   },
 };
 
+export const LongContent: Story = {
+  parameters: {
+    docs: { description: { story: 'The body scrolls; the title and the actions stay in view.' } },
+  },
+  render: () => {
+    const open = (e: Event) => {
+      ((e.currentTarget as HTMLElement).nextElementSibling as HTMLElement & { open: boolean }).open = true;
+    };
+    const close = (e: Event) => {
+      (e.currentTarget as HTMLElement).closest('void-dialog')!.open = false;
+    };
+    return html`
+      <void-button @click="${open}">Open long dialog</void-button>
+      <void-dialog>
+        <void-dialog-title>Terms of use</void-dialog-title>
+        <void-dialog-body>
+          ${Array.from({ length: 24 }, (_, i) => html`<p>${i + 1}. The service is provided as described, and either side may end the agreement with thirty days' notice.</p>`)}
+        </void-dialog-body>
+        <void-dialog-actions>
+          <void-button variant="ghost" @click="${close}">Decline</void-button>
+          <void-button variant="filled" @click="${close}">Accept</void-button>
+        </void-dialog-actions>
+      </void-dialog>
+    `;
+  },
+};
+
 export const NotClosable: Story = {
   render: () => {
     const toggle = (e: Event) => {

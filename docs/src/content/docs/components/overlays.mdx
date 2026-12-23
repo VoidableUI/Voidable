@@ -38,6 +38,7 @@ The API is declarative and the same everywhere:
 - `open` (attribute and property) opens and closes every overlay. Tooltip, hover card, combobox, multiselect and date picker reflect it too.
 - `side` is the side of the trigger (`top`, `bottom`, `left`, `right`), and `align` is the alignment along that side (`start`, `center`, `end`). Both flip at the viewport edges.
 - `hide-close` on a dialog or drawer removes the close button and ignores Escape and backdrop presses. The dialog then closes only when you set `open` to false.
+- When the content of a dialog or drawer is taller than the window, its body scrolls and its title and actions stay in view. This also holds with a `<form>` directly inside the dialog around the parts. In a window under 20rem tall a dialog scrolls as a whole.
 - A `-trigger` part (`<void-popover-trigger>`, `<void-hover-card-trigger>`, `<void-dropdown-menu-trigger>`, `<void-tooltip-trigger>`) wraps the one element that opens the overlay; the `-content` part is the overlay. See [Composition](/guides/composition/).
 - A dropdown menu closes when an item is chosen and returns focus to its trigger. Add `keep-open` to an item, for example a checkbox-style toggle, to keep the menu open.
 

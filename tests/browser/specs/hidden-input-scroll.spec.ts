@@ -15,6 +15,10 @@ async function open(page: Page): Promise<void> {
   expect(await page.evaluate(() => matchMedia('(any-pointer: coarse)').matches)).toBe(false);
   await openAndSettle(page.locator('#open'), page.locator('#list'));
   await settle(page);
+  // Both scroll: the list, and the dialog around it.
+  for (const scroller of [page.locator('#list'), dialogBody(page)]) {
+    expect(await scroller.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(40);
+  }
 }
 
 /** Scrolls the list alone until `id` is in the middle of it. */
@@ -26,8 +30,15 @@ async function scrollListTo(page: Page, id: string): Promise<void> {
   }, id);
 }
 
+/** The dialog's scroller: its body, between the title and the actions. */
+const dialogBody = (page: Page) => page.locator('#dlg void-dialog-body');
 const surface = (page: Page) => page.locator('#dlg').locator('[part~="surface"]');
-const dialogScroll = (page: Page) => surface(page).evaluate((el) => el.scrollTop);
+
+/** How far the dialog is scrolled. The surface around the body never is: an input that escaped would drag it. */
+async function dialogScroll(page: Page): Promise<number> {
+  expect(await surface(page).evaluate((el) => el.scrollTop)).toBe(0);
+  return dialogBody(page).evaluate((el) => el.scrollTop);
+}
 
 /** Ids of the controls that are on. */
 const checked = (page: Page) =>
@@ -56,17 +67,20 @@ test('the native input stays inside its control when the list scrolls', async ({
 
 test('rows scrolled out of the list do not stretch the dialog', async ({ page }) => {
   await open(page);
-  const height = () => surface(page).evaluate((el) => el.scrollHeight);
-  const before = await height();
+  const heights = async () => [
+    await dialogBody(page).evaluate((el) => el.scrollHeight),
+    await surface(page).evaluate((el) => el.scrollHeight),
+  ];
+  const before = await heights();
   await page.locator('#list').evaluate((el) => el.replaceChildren());
-  expect(before).toBe(await height());
+  expect(before).toEqual(await heights());
 });
 
 for (const kind of KINDS) {
   test(`${kind}: a click and Space act on the right row and leave the dialog where it is`, async ({ page }) => {
     await open(page);
     // The dialog is scrolled a little as well, so a jump in either direction shows.
-    await surface(page).evaluate((el) => { el.scrollTop = 40; });
+    await dialogBody(page).evaluate((el) => { el.scrollTop = 40; });
     await scrollListTo(page, `${kind}-15`);
     expect(await dialogScroll(page)).toBe(40);
 
