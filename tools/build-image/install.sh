@@ -18,7 +18,7 @@ system() {
     ca-certificates curl file fontconfig fonts-liberation git jq procps python3 unzip xz-utils zip zstd \
     autoconf bison build-essential pkg-config re2c \
     libbz2-dev libcurl4-openssl-dev libffi-dev libgmp-dev libicu-dev libncurses-dev libonig-dev \
-    libpng-dev libreadline-dev libsqlite3-dev libssl-dev libxml2-dev libxslt1-dev libyaml-dev libzip-dev zlib1g-dev
+    libreadline-dev libsqlite3-dev libssl-dev libxml2-dev libxslt1-dev libyaml-dev libzip-dev zlib1g-dev
   rm -rf /var/lib/apt/lists/*
   # The checkout may belong to another user than the one that runs the tasks.
   git config --system --add safe.directory '*'
@@ -26,6 +26,9 @@ system() {
 
 toolchain() {
   cd "$1"
+  # PHP is compiled. Leave out what nothing here uses; installing PEAR would also
+  # make the build depend on pear.php.net.
+  export PHP_EXTRA_CONFIGURE_OPTIONS="--without-pear --disable-gd --disable-fpm --disable-cgi --disable-phpdbg"
   mise install
   (cd tools/voidable && mise install)
   mise reshim
