@@ -25,6 +25,12 @@ const place = (page: Page) =>
 
 const fromEnd = async (page: Page) => (await place(page)).fromEnd;
 
+/** Waits until the log has stopped scrolling. */
+async function atRest(page: Page): Promise<void> {
+  let last = -1;
+  await expect.poll(async () => { const { top } = await place(page); const still = top === last; last = top; return still; }, { intervals: [100] }).toBe(true);
+}
+
 /** The text of the first line that is wholly in view. */
 const firstInView = (page: Page) =>
   page.locator(BODY).evaluate((b) => {
@@ -171,8 +177,11 @@ test.describe('following', () => {
     await page.locator(BODY).focus();
     await page.keyboard.press('PageUp');
     await expect(page.locator('#log')).not.toHaveAttribute('follow');
+    // WebKit drops a key that is pressed while the scroll of the last one is under way, in any scrolling box.
+    await atRest(page);
     await page.keyboard.press('End');
     await expect(page.locator('#log')).toHaveAttribute('follow', '');
+    await atRest(page);
     await page.keyboard.press('Home');
     await expect(page.locator('#log')).not.toHaveAttribute('follow');
     await page.locator(LATEST).focus();
@@ -337,8 +346,10 @@ test.describe('copying', () => {
     await page.mouse.move(from.x + 1, from.y + from.height / 2);
     await page.mouse.down();
     await page.mouse.move(from.x + 5, from.y + from.height / 2);
-    await page.mouse.wheel(0, 4000);
-    await expect.poll(async () => (await place(page)).top).toBeGreaterThan(3000);
+    // Far enough that line 2 would not be drawn if it held no end of the selection. In WebKit a turn of the wheel is
+    // cut short while a button is held, in any scrolling box, so it is turned until the log is there.
+    await expect.poll(async () => { await page.mouse.wheel(0, 4000); return (await place(page)).top; }, { intervals: [50] }).toBeGreaterThan(1000);
+    await atRest(page);
     await settle(page);
     const last = (await firstInView(page))!;
     const n = Number(last.slice(5)) + 3;

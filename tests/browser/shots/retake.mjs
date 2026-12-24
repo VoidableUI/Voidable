@@ -10,8 +10,12 @@ import { join } from 'node:path';
 
 /** Retakes of each differing image, for the base and for the head. */
 export const ROUNDS = 5;
-/** More differing images than this is a change, not noise: they are not retaken and stay changed. */
-export const MAX_RETAKEN = 40;
+/**
+ * More differing images than this is a change, not noise: they are not retaken and stay changed. It is below the
+ * 40 looks of one page: a page that changed in all of them (a component added to the reference sheet) is no noise,
+ * and retaking it 400 times reaches the phase's time limit on a slow machine.
+ */
+export const MAX_RETAKEN = 30;
 
 /**
  * `same(a, b)` says whether two renderings are equal, by the measure the comparison uses.
