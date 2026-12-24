@@ -76,6 +76,34 @@ test('rows scrolled out of the list do not stretch the dialog', async ({ page })
   expect(before).toEqual(await heights());
 });
 
+// The jump the next tests look for shows in WebKit in about one run in twenty, so its cause is checked
+// as well: a modal that animates the opacity of its panel or backdrop as it opens, which makes WebKit
+// lose the position of a scroller inside that is scrolled meanwhile. It still has to fade in.
+for (const tag of ['void-dialog', 'void-drawer'] as const) {
+  test(`${tag}: WebKit fades it in without animating opacity`, async ({ page, browserName }) => {
+    test.skip(browserName !== 'webkit', 'only WebKit loses the scroll position');
+    await load(page, '/overlays');
+    await page.evaluate(() => document.documentElement.style.setProperty('--void-anim-scale', '2'));
+    const frames = await page.locator(tag === 'void-dialog' ? '#dlg' : '#drw').evaluate(async (host) => {
+      const el = host as HTMLElement & { open: boolean; updateComplete: Promise<unknown> };
+      el.open = true;
+      await el.updateComplete;
+      const surface = el.shadowRoot!.querySelector('dialog')!;
+      const out: { panel: string; backdrop: string; look: string }[] = [];
+      do {
+        await new Promise((r) => requestAnimationFrame(r));
+        const cs = getComputedStyle(surface);
+        const bd = getComputedStyle(surface, '::backdrop');
+        out.push({ panel: cs.opacity, backdrop: bd.opacity, look: `${cs.filter} ${cs.translate} ${bd.backgroundColor}` });
+      } while (out.length < 4 || surface.getAnimations().length);
+      return out;
+    });
+    // It moves, and neither opacity does.
+    expect(new Set(frames.map((f) => f.look)).size).toBeGreaterThan(1);
+    expect(frames.filter((f) => f.panel !== '1' || f.backdrop !== '1')).toEqual([]);
+  });
+}
+
 for (const kind of KINDS) {
   test(`${kind}: a click and Space act on the right row and leave the dialog where it is`, async ({ page }) => {
     await open(page);

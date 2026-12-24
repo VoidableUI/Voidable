@@ -1,6 +1,8 @@
 <!-- Every control that has a hit area on a coarse pointer, each alone in a cell with room round it
      (so a tap outside a control's drawn box lands on nothing else), then the dense groups.
-     specs/touch-targets.spec.ts taps just outside each control's box. -->
+     specs/touch-targets.spec.ts taps just outside each control's box.
+     The video loads nothing (preload="none"), because no test plays it and WebKit on Linux can wait for it
+     for ever: it stops a muted video that leaves the viewport while it loads, and `load` waits for the video. -->
 <style>
   .cells { display: flex; flex-wrap: wrap; align-items: center; }
   .cell { padding: 40px 48px; position: relative; }
@@ -25,7 +27,7 @@
     <div class="cell"><void-emoji-picker id="ep" quick='["👍"]' hide-search></void-emoji-picker></div>
     <div class="cell"><void-file-chip id="chip" name="notes.txt" bytes="900" error="Upload failed" removable></void-file-chip></div>
     <div class="cell"><void-image id="image" lightbox><img src="/files/image.png?w=120&h=80" width="12" height="12" alt="Small"></void-image></div>
-    <div class="cell"><void-player id="player" lightbox label="Clip"><video controls muted preload="auto" width="320" height="180" src="/files/clip.webm"></video></void-player></div>
+    <div class="cell"><void-player id="player" lightbox label="Clip"><video controls muted preload="none" width="320" height="180" src="/files/clip.webm"></video></void-player></div>
     <div class="cell"><void-image id="lb-image" lightbox-group="lb"><img src="/files/image.png?w=120&h=80" width="12" height="12" alt="First"></void-image><void-lightbox id="lightbox" lightbox-group="lb" label="Notes" download-src="/files/image.png?w=10&h=10"><void-lightbox-trigger><button type="button">Notes</button></void-lightbox-trigger><void-lightbox-content>Notes</void-lightbox-content></void-lightbox></div>
     <div class="cell"><void-hamburger id="hb" aria-label="Menu"></void-hamburger></div>
     <div class="cell"><void-tag id="tag" removable>Filter</void-tag></div>
