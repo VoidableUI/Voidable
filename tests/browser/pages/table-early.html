@@ -1,0 +1,84 @@
+<!-- Selectable tables with an initial selection. Loaded with ?load=sync, the elements are defined before the tables are parsed;
+     ?hold=value, ?hold=checked and ?hold=sorted stop the response in the middle of a table (scripts/serve.mjs). -->
+<main>
+  <void-table id="plain" selectable value='["b","c"]' aria-label="plain">
+    <table>
+      <thead><tr><th data-stack="select"></th><th data-key="name" data-sort>Name</th></tr></thead>
+      <tbody>
+        <tr data-value="a"><td><void-checkbox aria-label="Select a"></void-checkbox></td><td>a</td></tr>
+        <tr data-value="b"><td><void-checkbox aria-label="Select b"></void-checkbox></td><td>b</td></tr>
+        <tr data-value="c"><td><void-checkbox aria-label="Select c"></void-checkbox></td><td>c</td></tr>
+        <tr data-value="d"><td><void-checkbox aria-label="Select d"></void-checkbox></td><td>d</td></tr>
+      </tbody>
+    </table>
+  </void-table>
+  <void-table id="unknown" selectable value='["b","gone"]' aria-label="unknown">
+    <table>
+      <thead><tr><th data-stack="select"></th><th data-key="name" data-sort>Name</th></tr></thead>
+      <tbody>
+        <tr data-value="a"><td><void-checkbox aria-label="Select a"></void-checkbox></td><td>a</td></tr>
+        <tr data-value="b"><td><void-checkbox aria-label="Select b"></void-checkbox></td><td>b</td></tr>
+        <tr data-value="c"><td><void-checkbox aria-label="Select c"></void-checkbox></td><td>c</td></tr>
+        <tr data-value="d"><td><void-checkbox aria-label="Select d"></void-checkbox></td><td>d</td></tr>
+      </tbody>
+    </table>
+  </void-table>
+  <void-table id="native" selectable aria-label="native">
+    <table>
+      <thead><tr><th data-stack="select"></th><th data-key="name" data-sort>Name</th></tr></thead>
+      <tbody>
+        <tr data-value="a"><td><input type="checkbox" aria-label="Select a"></td><td>a</td></tr>
+        <tr data-value="b"><td><input type="checkbox" aria-label="Select b" checked></td><td>b</td></tr>
+        <tr data-value="c"><td><input type="checkbox" aria-label="Select c"></td><td>c</td></tr>
+        <tr data-value="d"><td><input type="checkbox" aria-label="Select d" checked></td><td>d</td></tr>
+      </tbody>
+    </table>
+  </void-table>
+  <void-table id="single" selectable="single" value='["c","b"]' aria-label="single">
+    <table>
+      <thead><tr><th data-stack="select"></th><th data-key="name" data-sort>Name</th></tr></thead>
+      <tbody>
+        <tr data-value="a"><td><input type="checkbox" aria-label="Select a"></td><td>a</td></tr>
+        <tr data-value="b"><td><input type="checkbox" aria-label="Select b"></td><td>b</td></tr>
+        <tr data-value="c"><td><input type="checkbox" aria-label="Select c"></td><td>c</td></tr>
+        <tr data-value="d"><td><input type="checkbox" aria-label="Select d"></td><td>d</td></tr>
+      </tbody>
+    </table>
+  </void-table>
+  <form id="form">
+  <void-table id="value" selectable name="rows" value='["b","d"]' aria-label="value">
+    <table>
+      <thead><tr><th data-stack="select"></th><th data-key="name" data-sort>Name</th></tr></thead>
+      <tbody>
+        <tr data-value="a"><td><void-checkbox aria-label="Select a"></void-checkbox></td><td>a</td></tr>
+        <tr data-value="b"><td><void-checkbox aria-label="Select b"></void-checkbox></td><!-- hold:value --><td>b</td></tr>
+        <tr data-value="c"><td><void-checkbox aria-label="Select c"></void-checkbox></td><td>c</td></tr>
+        <tr data-value="d"><td><void-checkbox aria-label="Select d"></void-checkbox></td><td>d</td></tr>
+      </tbody>
+    </table>
+  </void-table>
+  </form>
+  <void-table id="checked" selectable aria-label="checked">
+    <table>
+      <thead><tr><th data-stack="select"></th><th data-key="name" data-sort>Name</th></tr></thead>
+      <tbody>
+        <tr data-value="a"><td><void-checkbox aria-label="Select a" checked></void-checkbox></td><td>a</td></tr>
+        <tr data-value="b"><td><void-checkbox aria-label="Select b" checked></void-checkbox></td><!-- hold:checked --><td>b</td></tr>
+        <tr data-value="c"><td><void-checkbox aria-label="Select c"></void-checkbox></td><td>c</td></tr>
+        <tr data-value="d"><td><void-checkbox aria-label="Select d" checked></void-checkbox></td><td>d</td></tr>
+      </tbody>
+    </table>
+  </void-table>
+  <!-- Rows known by their position, shown sorted; the table is the last node of its parent. -->
+  <div><void-table id="sorted" selectable sort="name" value='["0","3"]' aria-label="sorted">
+    <table>
+      <thead><tr><th data-stack="select"></th><th data-key="name" data-sort>Name</th></tr></thead>
+      <tbody>
+        <tr><td><void-checkbox aria-label="Select delta"></void-checkbox></td><td>delta</td></tr>
+        <tr><td><void-checkbox aria-label="Select bravo"></void-checkbox></td><td>bravo</td></tr>
+        <tr><td><void-checkbox aria-label="Select charlie"></void-checkbox></td><!-- hold:sorted --><td>charlie</td></tr>
+        <tr><td><void-checkbox aria-label="Select alpha"></void-checkbox></td><td>alpha</td></tr>
+      </tbody>
+    </table>
+  </void-table></div>
+</main>

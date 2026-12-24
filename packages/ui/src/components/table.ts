@@ -278,7 +278,12 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
   /** The locale the cached sort keys were read for. */
   #keyLocale = '';
   #filterSig = '';
-  #adopted = false;
+  /** The rows were last read while the parser was still adding to the table. */
+  #partial = false;
+  /** Whether checked boxes in the markup still become the selection: undecided until there are rows, over once all are read. */
+  #adopting: boolean | null = null;
+  /** Rows and boxes whose initial state was read: what the user does to them since is not read as markup. */
+  #adopted = new WeakSet<Element>();
   #anchor: string | null = null;
   #shift = false;
   #ours = new WeakSet<Element>();
@@ -336,6 +341,7 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.ownerDocument.removeEventListener('DOMContentLoaded', this.#onParsed);
     this.#mutations?.disconnect();
     this.#nameWatch?.disconnect();
     this.#resize?.disconnect();
@@ -362,7 +368,12 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
   get value(): string[] {
     if (this.#valueCache) return [...this.#valueCache];
     const rows = this.#rows;
-    const list = rows && rows.length ? rows.filter((r) => this.#selected.has(r.value)).map((r) => r.value) : [...this.#selected];
+    let list = [...this.#selected];
+    if (rows && rows.length) {
+      list = rows.filter((r) => this.#selected.has(r.value)).map((r) => r.value);
+      // Selected rows the parser has not reached are part of the selection.
+      if (this.#partial) list = [...new Set([...list, ...this.#selected])];
+    }
     this.#valueCache = list;
     return [...list];
   }
@@ -370,6 +381,7 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
   set value(values: string[]) {
     const list = Array.isArray(values) ? values.map(String) : [];
     this.#selected = new Set(list);
+    if (this.#adopting) this.#adopting = false;
     this.#valueCache = null;
     this.#selDirty = true;
     this.requestUpdate('value', undefined);
@@ -434,6 +446,20 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
   }
 
   #onScroll = (): void => this.#syncEdges();
+
+  #onParsed = (): void => this.#schedule();
+
+  /**
+   * Whether the parser may still add rows: the elements were defined before the table was parsed (a blocking
+   * script, a streamed page). A node after the table means its end tag was read. The document's own end is
+   * listened for, because the end of a table changes nothing inside it.
+   */
+  #parsing(): boolean {
+    const doc = this.ownerDocument;
+    if (doc.readyState !== 'loading' || this.nextSibling) return false;
+    doc.addEventListener('DOMContentLoaded', this.#onParsed, { once: true });
+    return true;
+  }
 
   /** Coalesces every trigger (mutations, resizes, property changes) into one pass after layout. */
   #schedule(): void {
@@ -627,7 +653,7 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
     const head = this.#headerRow(table);
     this.#head = head;
     const cols = head ? this.#headers(head) : [];
-    if (this.#dirty || !this.#rows) this.#rebuild(table, head, cols);
+    if (this.#dirty || !this.#rows || (this.#partial && !this.#parsing())) this.#rebuild(table, head, cols);
     const rows = this.#rows!;
     this.#ensureLive();
 
@@ -666,11 +692,14 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
     const els = Array.from(table.querySelectorAll<HTMLTableRowElement>(':scope > tbody > tr, :scope > tr')).filter((r) => r !== head);
     const prev = this.#byEl;
     // The same rows as before keep the position the server gave them, even while the table shows them sorted.
-    const same = !this.manual && this.#rows !== null && prev.size === els.length && els.every((e) => prev.has(e));
+    // So do the rows read so far when the parser adds more after them.
+    const partial = this.#partial;
+    this.#partial = this.#parsing();
+    const same = !this.manual && this.#rows !== null && (partial ? prev.size <= els.length : prev.size === els.length) && els.every((e, i) => prev.has(e) === i < prev.size);
     const selectCol = this.selectable === null ? -2 : cols.findIndex((c) => c.th.getAttribute('data-stack') === 'select');
     const byEl = new Map<Element, Row>();
     const rows = els.map((el, i) => {
-      const orig = same ? prev.get(el)!.orig : i;
+      const orig = same ? (prev.get(el)?.orig ?? i) : i;
       let box: HTMLElement | null = null;
       if (selectCol !== -2) box = (selectCol >= 0 ? cellsOf(el)[selectCol] : el)?.querySelector<HTMLElement>(BOX) ?? null;
       const row: Row = { el, value: el.getAttribute('data-value') ?? String(orig), orig, cells: null, hay: null, haySig: '\0', key: null, keyCol: -1, box };
@@ -689,30 +718,38 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
 
     if (!rows.length) return;
     let changed = false;
-    // A table the server rendered with checked boxes starts with that selection (once, and only when `value` says nothing).
-    if (!this.#adopted && this.selectable !== null) {
-      this.#adopted = true;
-      if (!this.#selected.size && !this.hasAttribute('value')) {
+    // A table the server rendered with checked boxes starts with that selection (once per row, and only when `value` says nothing).
+    if (this.selectable !== null) {
+      this.#adopting ??= !this.#selected.size && !this.hasAttribute('value');
+      if (this.#adopting) {
         for (const r of rows) {
-          if ((r.box && boxChecked(r.box)) || r.el.getAttribute('aria-selected') === 'true') {
+          const box = r.box !== null && !this.#adopted.has(r.box) && boxChecked(r.box);
+          const marked = !this.#adopted.has(r.el) && r.el.getAttribute('aria-selected') === 'true';
+          this.#adopted.add(r.el);
+          if (r.box) this.#adopted.add(r.box);
+          if ((box || marked) && !this.#selected.has(r.value)) {
             this.#selected.add(r.value);
             changed = true;
           }
         }
+        if (!this.#partial) this.#adopting = false;
       }
     }
-    // Rows that are gone (the server removed them) leave the selection, silently: nobody chose that.
-    const known = new Set(rows.map((r) => r.value));
-    for (const v of this.#selected) {
-      if (!known.has(v)) {
-        this.#selected.delete(v);
+    // Only a table that is all there can say which selected rows do not exist.
+    if (!this.#partial) {
+      // Rows that are gone (the server removed them) leave the selection, silently: nobody chose that.
+      const known = new Set(rows.map((r) => r.value));
+      for (const v of this.#selected) {
+        if (!known.has(v)) {
+          this.#selected.delete(v);
+          changed = true;
+        }
+      }
+      if (this.selectable === 'single' && this.#selected.size > 1) {
+        const first = rows.find((r) => this.#selected.has(r.value))!;
+        this.#selected = new Set([first.value]);
         changed = true;
       }
-    }
-    if (this.selectable === 'single' && this.#selected.size > 1) {
-      const first = rows.find((r) => this.#selected.has(r.value))!;
-      this.#selected = new Set([first.value]);
-      changed = true;
     }
     if (changed) {
       this.#valueCache = null;
@@ -953,6 +990,7 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
     this.#shift = false;
     if (this.selectable === 'single') {
       this.#selected = new Set(on ? [row.value] : []);
+      if (this.#adopting) this.#adopting = false;
     } else {
       let targets = [row];
       if (shift && this.#anchor !== null && this.#anchor !== row.value) {

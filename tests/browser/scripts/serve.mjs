@@ -10,6 +10,9 @@
 //                       @voidable/ui loads after parsing (as a module script
 //                       or a deferred bundle would); ?load=sync loads it
 //                       synchronously in <head>, before any markup exists.
+//                       ?hold=<mark>&sid=<id> sends the page up to its comment
+//                       <!-- hold:<mark> --> and the rest once /release/<id> is
+//                       requested, so a test can look at a half-parsed page.
 //   /app/<name>/<sid>   GET renders pages/<name>.mjs's render(state) for the
 //                       state stored under <sid>; POST (JSON) merges into it.
 //                       This is a real server round trip, so Turbo page
@@ -35,6 +38,8 @@ if (!process.env.VOID_SKIP_BUNDLE) {
 
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.map': 'application/json' };
 const states = new Map();
+/** Responses waiting for /release/<sid>. */
+const held = new Map();
 
 export function layout(body, { theme = 'dark', title = 'Void UI test', load = 'defer', testing = false } = {}) {
   const attr = theme === 'none' ? '' : ` data-theme="${theme}"`;
@@ -81,6 +86,14 @@ const server = createServer(async (req, res) => {
 
     if (path.startsWith('/files/')) return await sendFile(req, res, path.slice('/files/'.length), url.searchParams);
 
+    if (path.startsWith('/release/')) {
+      const sid = path.slice('/release/'.length);
+      const release = held.get(sid);
+      held.delete(sid);
+      release?.();
+      return send(res, release ? 204 : 404, '');
+    }
+
     if (path === '/echo') {
       const entries = [...url.searchParams.entries()];
       return send(res, 200, layout(`<pre id="echo">${escape(JSON.stringify(entries))}</pre>`));
@@ -111,7 +124,13 @@ const server = createServer(async (req, res) => {
     if (!file.startsWith(join(root, 'pages')) || !existsSync(file)) return send(res, 404, 'not found', 'text/plain');
     const src = readFileSync(file, 'utf8');
     if (/^\s*<!doctype/i.test(src)) return send(res, 200, src);
-    return send(res, 200, layout(src, { theme: url.searchParams.get('theme') || 'dark', title: name, load: url.searchParams.get('load') || 'defer', testing: url.searchParams.has('testing') }));
+    const html = layout(src, { theme: url.searchParams.get('theme') || 'dark', title: name, load: url.searchParams.get('load') || 'defer', testing: url.searchParams.has('testing') });
+    const mark = `<!-- hold:${url.searchParams.get('hold')} -->`;
+    if (!html.includes(mark)) return send(res, 200, html);
+    const [before, after] = html.split(mark);
+    res.writeHead(200, { 'content-type': types['.html'], 'cache-control': 'no-store' });
+    held.set(url.searchParams.get('sid'), () => res.end(after));
+    res.write(before);
   } catch (err) {
     console.error(err);
     send(res, 500, String(err.stack || err), 'text/plain');
