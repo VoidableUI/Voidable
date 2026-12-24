@@ -13,6 +13,12 @@
 // say what a user needs. Those scenarios still run with that reader, as expected
 // failures, so a fix turns them red and the entry goes.
 export const KNOWN_ISSUES = {
+  'untracked:native-control-aria-invalid':
+    'A control that renders a native input (<void-input>, <void-textarea>, ...) writes aria-invalid only from its own `error` or the one of its <void-field>. When the browser finds it invalid (a bad e-mail address, an empty required field after a blocked submit) aria-invalid stays "false", while form-associated controls such as <void-switch> and <void-pin-input> do set it. Found by conformance/specs/dialogs-and-forms.spec.ts.',
+  'untracked:field-error-not-announced':
+    'The message of a <void-field> is a plain span: the control is described by it, but nothing announces it when it appears while the focus is elsewhere. It needs a polite live region that exists before the message does. Found by conformance/specs/dialogs-and-forms.spec.ts.',
+  'untracked:compose-ime-keycode-229':
+    '<void-compose-input> ignores Enter while isComposing is true, but not when keyCode is 229. Safari ends the composition before the keydown of the Enter that commits it, so there that Enter sends the draft. The shared actionFor() in keys.ts checks isComposing only as well. Found by conformance/specs/dialogs-and-forms.spec.ts with a synthetic event, not with a real input method.',
   'untracked:pre-upgrade-fails-closed':
     'packages/theme/src/pre-upgrade.css hides content before its element is defined (closed overlays, inactive tab panels, closed collapsible bodies, option lists) with display: none and never reveals it, so when the script does not arrive that content cannot be reached. Modern Web Guidance asks for visibility: hidden with a delayed reveal. Found by conformance/specs/component-authoring.spec.ts.',
   'untracked:drawer-exit-transition':

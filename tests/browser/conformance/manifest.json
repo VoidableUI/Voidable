@@ -4,14 +4,14 @@
       "status": "pending"
     },
     "accessibility/accessible-error-announcement": {
-      "status": "pending"
+      "status": "mapped"
     },
     "accessibility/accessible-generated-content": {
       "status": "n/a",
       "reason": "Labelling content an AI model generated: written by the application."
     },
     "accessibility/respect-os-text-scale": {
-      "status": "pending"
+      "status": "mapped"
     },
     "built-in-ai/language-detection": {
       "status": "n/a",
@@ -142,7 +142,7 @@
       "status": "pending"
     },
     "forms/ime-safe-enter-submit": {
-      "status": "pending"
+      "status": "mapped"
     },
     "forms/rating": {
       "status": "n/a",
@@ -539,7 +539,7 @@
       "reason": "A page-level scroll, transition or drawing effect; no void-* element offers it."
     },
     "ui-behaviors/light-dismiss-a-dialog": {
-      "status": "pending"
+      "status": "mapped"
     },
     "ui-behaviors/motion": {
       "status": "pending"
@@ -559,10 +559,10 @@
       "reason": "A page-level scroll, transition or drawing effect; no void-* element offers it."
     },
     "ui-behaviors/platform-controls-dismiss-dialog": {
-      "status": "pending"
+      "status": "mapped"
     },
     "ui-behaviors/prevent-page-scroll-under-modal-dialog": {
-      "status": "pending"
+      "status": "mapped"
     },
     "ui-behaviors/same-document-transitions": {
       "status": "n/a",
@@ -643,7 +643,7 @@
       "reason": "No void-* element switches the colour scheme; the application sets data-theme."
     },
     "ui-components/dialog": {
-      "status": "pending"
+      "status": "mapped"
     },
     "ui-components/hovercard": {
       "status": "pending"
@@ -812,6 +812,288 @@
     }
   },
   "recommendations": [
+    {
+      "id": "accessible-error-announcement/f08f13ae",
+      "guide": "accessibility/accessible-error-announcement",
+      "text": "The `aria-invalid` attribute is set to `false` on page load, even for required empty fields.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "accessible-error-announcement/f08f13ae"
+        }
+      ]
+    },
+    {
+      "id": "accessible-error-announcement/298ab335",
+      "guide": "accessibility/accessible-error-announcement",
+      "text": "Tabbing through a field without typing (focus then blur) should NOT trigger `aria-invalid=\"true\"` (unless the browser implementation of `:user-invalid` triggers here, which it typically doesn't for empty required fields until interaction happens).",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "accessible-error-announcement/298ab335"
+        }
+      ]
+    },
+    {
+      "id": "accessible-error-announcement/4000e9f3",
+      "guide": "accessibility/accessible-error-announcement",
+      "text": "Typing an invalid value (e.g., \"bad-email\") and blurring MUST set `aria-invalid=\"true\"`.",
+      "status": "failing",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "accessible-error-announcement/4000e9f3"
+        }
+      ],
+      "reason": "A control that renders a native input sets aria-invalid only from the error attribute, never from the browser's own validation."
+    },
+    {
+      "id": "accessible-error-announcement/f6b735da",
+      "guide": "accessibility/accessible-error-announcement",
+      "text": "Correcting the value to a valid format MUST remove the `aria-invalid` attribute (or set it to `false`) immediately (on input).",
+      "status": "failing",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "accessible-error-announcement/f6b735da"
+        }
+      ],
+      "reason": "A control that renders a native input sets aria-invalid only from the error attribute, never from the browser's own validation."
+    },
+    {
+      "id": "accessible-error-announcement/b9d9e73f",
+      "guide": "accessibility/accessible-error-announcement",
+      "text": "When constraint validation blocks submission, `aria-invalid=\"true\"` is set on every invalid field, not only the first field the browser focuses.",
+      "status": "failing",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "accessible-error-announcement/b9d9e73f"
+        }
+      ],
+      "reason": "A control that renders a native input sets aria-invalid only from the error attribute, never from the browser's own validation."
+    },
+    {
+      "id": "accessible-error-announcement/b771de23",
+      "guide": "accessibility/accessible-error-announcement",
+      "text": "The visual error message visibility must match the `aria-invalid` state.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "accessible-error-announcement/b771de23"
+        }
+      ]
+    },
+    {
+      "id": "accessible-error-announcement/17d8acd0",
+      "guide": "accessibility/accessible-error-announcement",
+      "text": "While a field has `aria-invalid=\"true\"`, its accessible description includes its visible error text.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "accessible-error-announcement/17d8acd0"
+        }
+      ]
+    },
+    {
+      "id": "accessible-error-announcement/b9717675",
+      "guide": "accessibility/accessible-error-announcement",
+      "text": "On page load, no field's accessible description includes its error text.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "accessible-error-announcement/b9717675"
+        }
+      ]
+    },
+    {
+      "id": "accessible-error-announcement/f65e5911",
+      "guide": "accessibility/accessible-error-announcement",
+      "text": "When a field becomes invalid as the user leaves it, its error text is announced through a polite live region.",
+      "status": "failing",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "accessible-error-announcement/f65e5911"
+        }
+      ],
+      "reason": "The message of a void-field describes its control but is not in a live region, so nothing announces it when it appears."
+    },
+    {
+      "id": "accessible-error-announcement/13ec625f",
+      "guide": "accessibility/accessible-error-announcement",
+      "text": "Submitting the form with an empty required field sets `aria-invalid=\"true\"` on that field.",
+      "status": "failing",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "accessible-error-announcement/13ec625f"
+        }
+      ],
+      "reason": "A control that renders a native input sets aria-invalid only from the error attribute, never from the browser's own validation."
+    },
+    {
+      "id": "accessible-error-announcement/d52b5f38",
+      "guide": "accessibility/accessible-error-announcement",
+      "text": "After a submit attempt with an invalid field, focus is on the first invalid field or on an error summary.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-input"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-textarea"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-switch"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-combobox"
+        }
+      ]
+    },
+    {
+      "id": "accessible-error-announcement/9e730932",
+      "guide": "accessibility/accessible-error-announcement",
+      "text": "When a corrected field is edited back to an invalid value, it has `aria-invalid=\"true\"` before it loses focus.",
+      "status": "failing",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "accessible-error-announcement/9e730932"
+        }
+      ],
+      "reason": "A control that renders a native input sets aria-invalid only from the error attribute, never from the browser's own validation."
+    },
+    {
+      "id": "respect-os-text-scale/f023fa91",
+      "guide": "accessibility/respect-os-text-scale",
+      "text": "The implementation MUST opt into operating system text scaling using the `<meta name=\"text-scale\" content=\"scale\">` element in the document `<head>`.",
+      "status": "n/a",
+      "reason": "A tag in the head of the page: written by the application."
+    },
+    {
+      "id": "respect-os-text-scale/726cd3a9",
+      "guide": "accessibility/respect-os-text-scale",
+      "text": "Font sizes MUST include relative units (`rem` or `em`) rather than relying exclusively on viewport units such as `vw`. Spacing (margins and padding) that is coupled to text size SHOULD use relative units so it adapts to the scaled root font size without causing text clipping or overlap. Line heights MUST be unitless so they scale proportionally with each element’s computed font size.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "respect-os-text-scale/726cd3a9"
+        }
+      ]
+    },
+    {
+      "id": "respect-os-text-scale/7ad858b2",
+      "guide": "accessibility/respect-os-text-scale",
+      "text": "Text MUST be resizable to at least 200% of its default size without loss of content or functionality. Responsive layouts MUST reflow at a 320 CSS-pixel viewport width without two-dimensional scrolling, except where essential. Where breakpoints respond to available space for text, implementations SHOULD prefer content-driven layouts, container queries, or `em`-based media queries over fixed pixel thresholds. For fluid typography, keeping the maximum font size no more than 2.5 times the minimum is a recommended rule of thumb.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "respect-os-text-scale/7ad858b2"
+        }
+      ]
+    },
+    {
+      "id": "respect-os-text-scale/b2ce0933",
+      "guide": "accessibility/respect-os-text-scale",
+      "text": "Text-containing components and containers MUST be able to grow to accommodate scaled text. Implementations MUST avoid fixed `height` or `block-size` values and restrictive `max-height` or `max-block-size` values that can cause clipping or overflow. Prefer content-driven sizing; use `min-height` or `min-block-size` only when a minimum size is needed.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "respect-os-text-scale/b2ce0933"
+        }
+      ]
+    },
+    {
+      "id": "respect-os-text-scale/181ca1cd",
+      "guide": "accessibility/respect-os-text-scale",
+      "text": "Text within scaled containers MUST be allowed to wrap naturally (avoiding restrictive inline-axis clipping, fixed widths, or `nowrap` on text blocks) to ensure content remains readable when enlarged.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "respect-os-text-scale/181ca1cd"
+        }
+      ]
+    },
+    {
+      "id": "respect-os-text-scale/a130ed5a",
+      "guide": "accessibility/respect-os-text-scale",
+      "text": "When the `<meta name=\"text-scale\" content=\"scale\">` element is present, the CSS stylesheet MUST NOT explicitly set `font-size` on either `:root` or `html`, including values expressed in absolute units, relative units, or calculated values, so the browser can apply operating system text scaling without being overridden or applied twice.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "respect-os-text-scale/a130ed5a"
+        }
+      ]
+    },
+    {
+      "id": "ime-safe-enter-submit/fc7484b4",
+      "guide": "forms/ime-safe-enter-submit",
+      "text": "Pressing `Enter` key without `Shift` on a textarea when composition is NOT active MUST submit the form or call the send logic.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/compose-input.spec.ts",
+          "title": "submits draft inside a form on Send click and Enter"
+        }
+      ]
+    },
+    {
+      "id": "ime-safe-enter-submit/66689969",
+      "guide": "forms/ime-safe-enter-submit",
+      "text": "Pressing `Enter` key on a textarea when composition IS active (`isComposing` is true), or when the browser signals an IME-consumed keystroke (`event.keyCode === 229`), MUST NOT submit the form or send the message.",
+      "status": "failing",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "ime-safe-enter-submit/66689969"
+        },
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "title": "sending with Enter › Enter during a composition (isComposing) does not send"
+        }
+      ],
+      "reason": "void-compose-input does not send while isComposing is true, but does on an Enter with keyCode 229, which is what Safari sends when Enter ends a composition."
+    },
+    {
+      "id": "ime-safe-enter-submit/6c90cf09",
+      "guide": "forms/ime-safe-enter-submit",
+      "text": "Pressing `Shift+Enter` key on a textarea MUST NOT submit the form and should instead allow normal newline insertion.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "ime-safe-enter-submit/6c90cf09"
+        }
+      ]
+    },
+    {
+      "id": "ime-safe-enter-submit/b20e7924",
+      "guide": "forms/ime-safe-enter-submit",
+      "text": "The interface MUST include a semantic, visible submit button (e.g. `<button type=\"submit\">` or similar) to provide a non-keyboard path for submission.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/compose-input.spec.ts",
+          "title": "submits draft inside a form on Send click and Enter"
+        }
+      ]
+    },
     {
       "id": "accessible-web-components/8ac07660",
       "guide": "html/accessible-web-components",
@@ -1275,6 +1557,357 @@
         {
           "spec": "conformance/specs/component-authoring.spec.ts",
           "id": "web-components/ea686874"
+        }
+      ]
+    },
+    {
+      "id": "light-dismiss-a-dialog/fbb379a3",
+      "guide": "ui-behaviors/light-dismiss-a-dialog",
+      "text": "The `<dialog>` element must have the `closedby=\"any\"` attribute.",
+      "status": "n/a",
+      "reason": "Deliberate departure: the library closes on a press on the backdrop itself, so that void-close can be cancelled and says why it fired, in every supported browser."
+    },
+    {
+      "id": "light-dismiss-a-dialog/d2a0b491",
+      "guide": "ui-behaviors/light-dismiss-a-dialog",
+      "text": "The `<dialog>` element should have an accessible name using `aria-labelledby`, `aria-label`, or similar.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/overlays.spec.ts",
+          "title": "dialog › the dialog is a named modal in the accessibility tree while open"
+        }
+      ]
+    },
+    {
+      "id": "light-dismiss-a-dialog/0edf4371",
+      "guide": "ui-behaviors/light-dismiss-a-dialog",
+      "text": "The dialog must be opened with the `showModal()` method when the trigger button or link is clicked.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "dialog/be223522"
+        }
+      ]
+    },
+    {
+      "id": "light-dismiss-a-dialog/a9646e7f",
+      "guide": "ui-behaviors/light-dismiss-a-dialog",
+      "text": "Clicking the backdrop (the area outside the dialog content) must close the dialog.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/overlays.spec.ts",
+          "title": "dialog › closing by backdrop click fires void-close exactly once, with its reason"
+        }
+      ]
+    },
+    {
+      "id": "light-dismiss-a-dialog/b0d6a22a",
+      "guide": "ui-behaviors/light-dismiss-a-dialog",
+      "text": "Pressing the `Esc` key must close the dialog.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/overlays.spec.ts",
+          "title": "dialog › closing by Escape fires void-close exactly once, with its reason"
+        }
+      ]
+    },
+    {
+      "id": "light-dismiss-a-dialog/56a0d986",
+      "guide": "ui-behaviors/light-dismiss-a-dialog",
+      "text": "Clicking the close or cancel button inside the dialog must close the dialog.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/overlays.spec.ts",
+          "title": "dialog › closing by close button fires void-close exactly once, with its reason"
+        }
+      ]
+    },
+    {
+      "id": "light-dismiss-a-dialog/c4cd061f",
+      "guide": "ui-behaviors/light-dismiss-a-dialog",
+      "text": "Clicking inside the dialog content (but not on the backdrop) should NOT close the dialog.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "light-dismiss-a-dialog/c4cd061f"
+        }
+      ]
+    },
+    {
+      "id": "light-dismiss-a-dialog/6188ca1d",
+      "guide": "ui-behaviors/light-dismiss-a-dialog",
+      "text": "The implementation should include a fallback mechanism for light-dismiss in browsers where the `closedby` attribute is not supported.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/overlays.spec.ts",
+          "title": "dialog › closing by backdrop click fires void-close exactly once, with its reason"
+        }
+      ],
+      "note": "The library's own handling is the only mechanism and runs in every engine."
+    },
+    {
+      "id": "platform-controls-dismiss-dialog/b1acaa55",
+      "guide": "ui-behaviors/platform-controls-dismiss-dialog",
+      "text": "The modal dialog should be a `<dialog>` element.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "dialog/be223522"
+        }
+      ]
+    },
+    {
+      "id": "platform-controls-dismiss-dialog/d2a0b491",
+      "guide": "ui-behaviors/platform-controls-dismiss-dialog",
+      "text": "The `<dialog>` element should have an accessible name using `aria-labelledby`, `aria-label`, or similar.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/overlays.spec.ts",
+          "title": "dialog › the dialog is a named modal in the accessibility tree while open"
+        }
+      ]
+    },
+    {
+      "id": "platform-controls-dismiss-dialog/5e454215",
+      "guide": "ui-behaviors/platform-controls-dismiss-dialog",
+      "text": "It `<dialog>` element should either have no `closedby` attribute or a `closedby` attribute set to `any`.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "platform-controls-dismiss-dialog/5e454215"
+        }
+      ]
+    },
+    {
+      "id": "platform-controls-dismiss-dialog/a5faf495",
+      "guide": "ui-behaviors/platform-controls-dismiss-dialog",
+      "text": "The `<dialog>` element is imperatively opened with `showModal()` with JavaScript or, if supported, declaratively opened with the `show-modal` invoker command.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "dialog/be223522"
+        }
+      ]
+    },
+    {
+      "id": "platform-controls-dismiss-dialog/ea4b60ce",
+      "guide": "ui-behaviors/platform-controls-dismiss-dialog",
+      "text": "There must be a close control visible, to provide people with a clear way of closing the modal dialog.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/overlays.spec.ts",
+          "title": "dialog › opens and closes by every route, three times each"
+        }
+      ]
+    },
+    {
+      "id": "platform-controls-dismiss-dialog/5c7d13fc",
+      "guide": "ui-behaviors/platform-controls-dismiss-dialog",
+      "text": "No fallback mechanism is provided for dismissing with the <kbd>Esc</kbd> key.",
+      "status": "n/a",
+      "reason": "Deliberate departure: the overlay stack handles Escape, so that it closes only the topmost layer and an application can rebind the key."
+    },
+    {
+      "id": "platform-controls-dismiss-dialog/309c3369",
+      "guide": "ui-behaviors/platform-controls-dismiss-dialog",
+      "text": "No fallback mechanism is provided for the mobile back button/gesture.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/swipe-dismiss.spec.ts",
+          "title": "CloseWatcher on non-modal overlays › a dialog's native cancel goes through void-close, also with a tooltip open inside it"
+        }
+      ],
+      "note": "A dialog closes on Back through the native dialog's own close request; the test sends that request."
+    },
+    {
+      "id": "platform-controls-dismiss-dialog/51632a04",
+      "guide": "ui-behaviors/platform-controls-dismiss-dialog",
+      "text": "No fallback mechanism is provided for light dismiss when using `closedby=any`.",
+      "status": "n/a",
+      "reason": "closedby is not used, see light-dismiss-a-dialog/fbb379a3."
+    },
+    {
+      "id": "prevent-page-scroll-under-modal-dialog/5ff0c385",
+      "guide": "ui-behaviors/prevent-page-scroll-under-modal-dialog",
+      "text": "The `<dialog>` element is opened as a modal using `showModal()` so that it renders in the top layer with a `::backdrop` pseudo-element.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "dialog/be223522"
+        }
+      ]
+    },
+    {
+      "id": "prevent-page-scroll-under-modal-dialog/021a9f09",
+      "guide": "ui-behaviors/prevent-page-scroll-under-modal-dialog",
+      "text": "When open as a modal, the `<dialog>` element has a computed `overscroll-behavior` (`overscroll-behavior-x` and `overscroll-behavior-y`) of `contain` or `none` to prevent scroll chaining from the dialog to the underlying page (including when its content does not overflow, in browsers that support `overscroll-behavior` on non-scrollable scroll containers).",
+      "status": "n/a",
+      "reason": "Deliberate departure: the page is held by one counted lock on <html> while any modal is open, which also works where overscroll-behavior does not; the test of dialog/cc2ad50a shows that the wheel does not reach the page."
+    },
+    {
+      "id": "prevent-page-scroll-under-modal-dialog/c18dc5e2",
+      "guide": "ui-behaviors/prevent-page-scroll-under-modal-dialog",
+      "text": "When open as a modal, the `<dialog>` element is a scroll container (its computed `overflow-x` and `overflow-y` are `auto`, `scroll`, or `hidden`, and not `visible` or `clip`).",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "prevent-page-scroll-under-modal-dialog/c18dc5e2"
+        }
+      ]
+    },
+    {
+      "id": "prevent-page-scroll-under-modal-dialog/097b0ea4",
+      "guide": "ui-behaviors/prevent-page-scroll-under-modal-dialog",
+      "text": "The `dialog::backdrop` pseudo-element establishes a scroll container by having a computed `overflow` (`overflow-x` and `overflow-y`) of `hidden` or `auto`, and not `visible` or `clip`.",
+      "status": "n/a",
+      "reason": "Deliberate departure: the page is held by one counted lock on <html> while any modal is open, which also works where overscroll-behavior does not; the test of dialog/cc2ad50a shows that the wheel does not reach the page."
+    },
+    {
+      "id": "prevent-page-scroll-under-modal-dialog/e50b8ec2",
+      "guide": "ui-behaviors/prevent-page-scroll-under-modal-dialog",
+      "text": "The `dialog::backdrop` pseudo-element has a computed `overscroll-behavior` (`overscroll-behavior-x` and `overscroll-behavior-y`) of `contain` or `none` so scroll gestures over the backdrop do not chain to the underlying page in browsers that support `overscroll-behavior` on non-scrollable scroll containers.",
+      "status": "n/a",
+      "reason": "Deliberate departure: the page is held by one counted lock on <html> while any modal is open, which also works where overscroll-behavior does not; the test of dialog/cc2ad50a shows that the wheel does not reach the page."
+    },
+    {
+      "id": "prevent-page-scroll-under-modal-dialog/4c393169",
+      "guide": "ui-behaviors/prevent-page-scroll-under-modal-dialog",
+      "text": "While the modal `<dialog>` is open, the `<html>` and `<body>` elements are not scroll-locked via `overflow: hidden` or `position: fixed`.",
+      "status": "n/a",
+      "reason": "Deliberate departure: the page is held by one counted lock on <html> while any modal is open, which also works where overscroll-behavior does not; the test of dialog/cc2ad50a shows that the wheel does not reach the page."
+    },
+    {
+      "id": "dialog/11b0ab6c",
+      "guide": "ui-components/dialog",
+      "text": "The overlay is a `<dialog>` with a non-empty accessible name (`aria-labelledby` or `aria-label`).",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/overlays.spec.ts",
+          "title": "dialog › the dialog is a named modal in the accessibility tree while open"
+        }
+      ]
+    },
+    {
+      "id": "dialog/be223522",
+      "guide": "ui-components/dialog",
+      "text": "A modal dialog is opened with `showModal()` or `command=\"show-modal\"`, and `:modal` matches while it is open.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "dialog/be223522"
+        }
+      ]
+    },
+    {
+      "id": "dialog/1a780cc2",
+      "guide": "ui-components/dialog",
+      "text": "Focus returns to the invoking element when a modal dialog closes.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/overlays.spec.ts",
+          "title": "dialog › closing returns focus to the element that opened it"
+        }
+      ]
+    },
+    {
+      "id": "dialog/de89acd5",
+      "guide": "ui-components/dialog",
+      "text": "Pressing `Esc` closes an open modal dialog unless `closedby=\"none\"` is set.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/overlays.spec.ts",
+          "title": "dialog › closing by Escape fires void-close exactly once, with its reason"
+        },
+        {
+          "spec": "specs/overlays.spec.ts",
+          "title": "dialog › hide-close ignores Escape and the backdrop and has no close button"
+        }
+      ],
+      "note": "hide-close is the library's form of closedby=\"none\"."
+    },
+    {
+      "id": "dialog/b554cb7c",
+      "guide": "ui-components/dialog",
+      "text": "A backdrop-click fallback, if present, does not close the dialog when a press starts inside the dialog and ends on the backdrop.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "dialog/b554cb7c"
+        }
+      ]
+    },
+    {
+      "id": "dialog/84e88fe2",
+      "guide": "ui-components/dialog",
+      "text": "While the dialog has unsaved changes, it has `closedby=\"none\"`.",
+      "status": "n/a",
+      "reason": "Only the application knows about unsaved changes: it cancels void-close, which dialog/c82740e5 covers, instead of setting closedby."
+    },
+    {
+      "id": "dialog/c82740e5",
+      "guide": "ui-components/dialog",
+      "text": "While the dialog has unsaved changes, a cancel request leaves it open until the user confirms discarding them.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/overlay-stress.spec.ts",
+          "title": "a close the page cancels › dialog: stays open when void-close is cancelled, by every route, and still closes through the API"
+        }
+      ]
+    },
+    {
+      "id": "dialog/2de2a207",
+      "guide": "ui-components/dialog",
+      "text": "While a modal dialog is open, content outside it is not focusable.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/overlays.spec.ts",
+          "title": "dialog › Tab and Shift+Tab never reach the page behind the open dialog"
+        }
+      ]
+    },
+    {
+      "id": "dialog/4f505e45",
+      "guide": "ui-components/dialog",
+      "text": "No `<dialog>` has `role=\"dialog\"` or `aria-modal`.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "dialog/4f505e45"
+        }
+      ]
+    },
+    {
+      "id": "dialog/cc2ad50a",
+      "guide": "ui-components/dialog",
+      "text": "While a modal dialog is open, scrolling over its backdrop or inside it does not scroll the page behind it in browsers that support `overscroll-behavior` on non-scrollable scroll containers.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "dialog/cc2ad50a"
         }
       ]
     }

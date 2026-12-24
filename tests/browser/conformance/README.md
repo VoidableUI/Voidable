@@ -22,8 +22,8 @@ Holds Voidable to two outside sources, one entry per recommendation:
 | Status | Meaning |
 | --- | --- |
 | `covered` | A spec in `tests/browser/specs/` proves it. `tests` names the file and the full title (describe blocks joined with ` › `). Read the spec before you write this |
-| `test` | A test in `specs/` here, whose title starts with the entry's id |
-| `failing` | That test exists and is an `expectedFailure`: a real defect, with a reason |
+| `test` | A test in `specs/` here, whose title starts with the entry's id (or with the id of another entry that says the same) |
+| `failing` | That test exists and is an `expectedFailure`: a real defect, with a reason. The entry may also name tests of the part that works |
 | `n/a` | It does not apply, or the library departs from it on purpose. A one-line reason |
 
 `note` says where a test differs from the letter of the recommendation. An id ends in a hash of the text, so a reworded recommendation is a new one and has to be looked at again.
