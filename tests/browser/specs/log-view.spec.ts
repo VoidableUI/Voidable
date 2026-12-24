@@ -61,7 +61,7 @@ test.describe('appending', () => {
     expect(await page.locator('#log [data-void-log-line]').count()).toBeLessThan(80);
     await page.locator(BODY).evaluate((b) => (b.scrollTop = b.scrollHeight / 2));
     await settle(page);
-    const { top, line } = await page.locator(BODY).evaluate((b) => ({ top: b.scrollTop, line: parseFloat(getComputedStyle(b).lineHeight) }));
+    const { top, line } = await page.locator(BODY).evaluate((b) => ({ top: b.scrollTop - parseFloat(getComputedStyle(b).paddingTop), line: parseFloat(getComputedStyle(b).lineHeight) }));
     expect(await firstInView(page)).toBe(`line ${Math.ceil((top - 1) / line)}`);
   });
 
@@ -195,9 +195,9 @@ test.describe('following', () => {
     await page.locator(BODY).evaluate((b) => (b.style.flexBasis = '120px'));
     await settle(page);
     expect(await fromEnd(page)).toBeLessThanOrEqual(1);
-    await page.locator('#log').evaluate((l) => (l.hidden = true));
+    await page.locator('#log').evaluate((l: HTMLElement) => (l.hidden = true));
     await append(page, numbered(500, 500));
-    await page.locator('#log').evaluate((l) => (l.hidden = false));
+    await page.locator('#log').evaluate((l: HTMLElement) => (l.hidden = false));
     await settle(page);
     await expect(page.locator('#log')).toHaveAttribute('follow', '');
     await expect.poll(() => fromEnd(page)).toBeLessThanOrEqual(1);

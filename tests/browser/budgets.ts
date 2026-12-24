@@ -85,12 +85,14 @@ export const reference = {
   diff5000Ms: 175,
   code5000Ms: 92,
   /** void-log-view with 100,000 lines, a third of them coloured: appending them all (parsed and drawn), 60 single
-   *  appends a frame apart (script and layout only, the frames' idle time left out), a search with 100,000 matches,
+   *  appends each drawn at the end (script and layout, no waiting for frames), a search with 100,000 matches,
    *  and a jump from the end to the start. The DOM holds only the lines in view, whatever the log's length. */
-  log100kAppendMs: 1,
-  log100kFollowMs: 1,
-  log100kSearchMs: 1,
-  log100kScrollMs: 1,
+  // Measured on a 7-core VM (medians of 12, calibration x3.61): 215, 97, 53 and 32 ms. All but the appends end with the
+  // two painted frames of the settle wait (33 ms), which do not shrink on a faster machine, so their references hold them.
+  log100kAppendMs: 80,
+  log100kFollowMs: 28,
+  log100kSearchMs: 45,
+  log100kScrollMs: 40,
   /** 200 open/close cycles of a dialog. */
   dialog200Ms: 318,
   /** Gzipped size of `import '@voidable/ui'` (everything, Lit included), minified. */

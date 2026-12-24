@@ -34,14 +34,12 @@ export interface AnsiState {
 
 export const ansiState = (): AnsiState => ({ style: null, tail: '', cr: false });
 
-/* eslint-disable no-control-regex -- control characters are what this file is about */
 const CONTROL = /[\x00-\x08\x0b-\x1f\x7f-\x9f]/;
 /** CSI (its parameters and final byte captured), OSC, the other string sequences, two-byte escapes, control characters. */
 const TOKEN =
   /(?:\x1b\[|\x9b)([0-?]*)[ -/]*([@-~])|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)?|\x1b[PX^_][^\x1b]*(?:\x1b\\)?|\x1b[ -/]*[0-~]?|[\x00-\x08\x0b-\x1f\x7f-\x9f]/g;
 /** A sequence the end of the text cuts off. */
 const CUT = /(?:(?:\x1b\[|\x9b)[0-?]*[ -/]*|\x1b\][^\x07\x1b]*\x1b?|\x1b[PX^_][^\x1b]*\x1b?|\x1b[ -/]*)$/;
-/* eslint-enable no-control-regex */
 /** A cut-off sequence longer than this is not one that will end. */
 const MAX_TAIL = 4096;
 

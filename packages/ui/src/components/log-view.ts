@@ -428,7 +428,7 @@ export class VoidLogView extends VoidElement {
     const firstId = lines[0]?.id ?? this._nextId;
     const dropped = held ? 0 : firstId - this._base;
     this._base += dropped;
-    canvas.style.blockSize = `${(this._nextId - this._base) * height}px`;
+    canvas.style.setProperty('--_void-log-view-block', `${(this._nextId - this._base) * height}px`);
     if (dropped && !this.follow) body.scrollTop -= dropped * height;
 
     const match = this._matches[this._current];
@@ -474,7 +474,7 @@ export class VoidLogView extends VoidElement {
         row.drawn = drawn;
         this._drawRow(row.el, line, match, time);
       }
-      row.el.style.insetBlockStart = `${(line.id - this._base) * height}px`;
+      row.el.style.setProperty('--_void-log-view-top', `${(line.id - this._base) * height}px`);
       if (row.el === next) next = next.nextSibling;
       else canvas.insertBefore(row.el, next);
     }

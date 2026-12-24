@@ -214,20 +214,14 @@
       const lines = Array.from({ length: 100000 }, (_, i) => line(i));
       const appendMs = await timed(() => log.append(lines));
       const rows = body.querySelectorAll('[data-void-log-line]').length;
-      // The drawing runs in a frame callback queued by append(); the one queued after it sees it finished.
-      let followMs = 0;
+      // Drawn here and not in the next frame, so that the time is the work and not the wait for the frame.
+      const followed = now();
       for (let i = 0; i < 60; i++) {
-        await new Promise((done) => {
-          const t0 = now();
-          log.append([line(i)]);
-          followMs += now() - t0;
-          requestAnimationFrame(() => {
-            void body.scrollTop;
-            followMs += now() - document.timeline.currentTime;
-            done();
-          });
-        });
+        log.append([line(i)]);
+        log._draw();
+        void body.scrollHeight;
       }
+      const followMs = now() - followed;
       const atEnd = body.scrollHeight - body.scrollTop - body.clientHeight <= 1;
       const searchMs = await timed(() => log.search('projects'));
       const matches = log.matchCount;
