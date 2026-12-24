@@ -362,8 +362,8 @@ describe('VoidToastContainer', () => {
       expect(el.hasAttribute('aria-live')).toBe(false);
       const polite = el.shadowRoot!.querySelector('[data-void-announcer=polite]')!;
       const assertive = el.shadowRoot!.querySelector('[data-void-announcer=assertive]')!;
-      expect([polite.getAttribute('role'), polite.getAttribute('aria-live'), polite.getAttribute('aria-atomic')]).toEqual(['status', 'polite', 'true']);
-      expect([assertive.getAttribute('role'), assertive.getAttribute('aria-live'), assertive.getAttribute('aria-atomic')]).toEqual(['alert', 'assertive', 'true']);
+      expect([polite.getAttribute('role'), polite.getAttribute('aria-live'), polite.getAttribute('aria-atomic')]).toEqual(['status', 'polite', 'false']);
+      expect([assertive.getAttribute('role'), assertive.getAttribute('aria-live'), assertive.getAttribute('aria-atomic')]).toEqual(['alert', 'assertive', 'false']);
     });
 
     it('writes a toast into the matching announcer after a delay, title then description', async () => {
@@ -389,6 +389,46 @@ describe('VoidToastContainer', () => {
         el.appendChild(bad);
         await vi.advanceTimersByTimeAsync(400);
         expect(assertive.textContent).toBe('Failed');
+      } finally {
+        vi.useRealTimers();
+        document.querySelectorAll('void-toast-container').forEach(c => c.remove());
+      }
+    });
+
+    it('speaks every toast that is still there, in order, each as an element of its own that goes after a while', async () => {
+      vi.useFakeTimers();
+      try {
+        const el = document.createElement('void-toast-container') as VoidToastContainer;
+        document.body.appendChild(el);
+        const polite = el.shadowRoot!.querySelector('[data-void-announcer=polite]')!;
+        const texts = () => Array.from(polite.children, c => c.textContent);
+        const add = (text: string) => {
+          const t = document.createElement('void-toast') as VoidToast;
+          t.duration = 0;
+          t.innerHTML = `<void-toast-description>${text}</void-toast-description>`;
+          el.appendChild(t);
+          return t;
+        };
+        add('One');
+        const gone = add('Gone');
+        await vi.advanceTimersByTimeAsync(100);
+        add('Two');
+        gone.remove();
+        await vi.advanceTimersByTimeAsync(100);
+        expect(texts()).toEqual(['One', 'Two']);
+        const first = polite.firstElementChild;
+        add('Two');
+        await vi.advanceTimersByTimeAsync(200);
+        expect(texts()).toEqual(['One', 'Two', 'Two']);
+        expect(polite.firstElementChild).toBe(first);
+        await vi.advanceTimersByTimeAsync(5000);
+        expect(texts()).toEqual([]);
+        expect(polite.isConnected).toBe(true);
+        add('Late');
+        await vi.advanceTimersByTimeAsync(10);
+        el.remove();
+        await vi.advanceTimersByTimeAsync(400);
+        expect(texts()).toEqual([]);
       } finally {
         vi.useRealTimers();
         document.querySelectorAll('void-toast-container').forEach(c => c.remove());

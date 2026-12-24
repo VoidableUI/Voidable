@@ -10,13 +10,16 @@ const ANNOUNCER_HIDDEN =
 const ANNOUNCER_CSS = `[data-void-announcer]{${ANNOUNCER_HIDDEN}}`;
 type AnnouncerKind = 'polite' | 'assertive';
 
-/** An empty live region: `role="status"` for the polite one, `role="alert"` for the assertive one. */
+/**
+ * An empty live region: `role="status"` for the polite one, `role="alert"` for the assertive one. Not atomic (both roles
+ * are by default): each toast is an element of its own in it, and only the one that was added is spoken.
+ */
 function createAnnouncer(doc: Document, kind: AnnouncerKind): HTMLElement {
   const el = doc.createElement('div');
   el.setAttribute('data-void-announcer', kind);
   el.setAttribute('role', kind === 'polite' ? 'status' : 'alert');
   el.setAttribute('aria-live', kind);
-  el.setAttribute('aria-atomic', 'true');
+  el.setAttribute('aria-atomic', 'false');
   return el;
 }
 
@@ -251,7 +254,10 @@ export class VoidToastContainer extends VoidElement {
   placement: 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left' | 'top-center' | 'bottom-center' | 'inline' = 'bottom-right';
 
   private _observer: MutationObserver | null = null;
-  private _announceTimers = new Map<HTMLElement, ReturnType<typeof setTimeout>>();
+  /** The toasts still to be spoken, in order, with the announcer that was made ready for them. */
+  private _waiting = new Map<AnnouncerKind, { toasts: VoidToast[]; region: HTMLElement; timer: ReturnType<typeof setTimeout> }>();
+  /** The messages now in an announcer, each with the timer that takes it out. */
+  private _spoken = new Map<HTMLElement, ReturnType<typeof setTimeout>>();
   /** The element outside the container that had focus last before a toast took it, and its id (a morph may replace it). */
   private _origin: HTMLElement | null = null;
   private _originId = '';
@@ -290,11 +296,13 @@ export class VoidToastContainer extends VoidElement {
     this._observer?.disconnect();
     this.removeEventListener('focusin', this._onFocusIn);
     this.removeEventListener('pointerdown', this._onPointerDown);
-    for (const [region, t] of this._announceTimers) {
-      clearTimeout(t);
-      this._silence(region);
+    const waiting = [...this._waiting.values()];
+    this._waiting.clear();
+    for (const { region, timer } of waiting) {
+      clearTimeout(timer);
+      this._release(region);
     }
-    this._announceTimers.clear();
+    for (const message of [...this._spoken.keys()]) this._forget(message);
   }
 
   private _onFocusIn = (e: FocusEvent): void => this._cameFrom(e.relatedTarget);
@@ -359,35 +367,54 @@ export class VoidToastContainer extends VoidElement {
     return region;
   }
 
-  /** Empties an announcer. One in a `<dialog>` the author wrote is taken out of their markup again. */
-  private _silence(region: HTMLElement): void {
-    region.textContent = '';
-    if (!(region.getRootNode() instanceof ShadowRoot)) region.remove();
+  /** Takes an announcer nothing uses any more out of a `<dialog>` the author wrote; the others stay, empty. */
+  private _release(region: HTMLElement): void {
+    if (region.childElementCount || region.getRootNode() instanceof ShadowRoot) return;
+    for (const w of this._waiting.values()) if (w.region === region) return;
+    region.remove();
   }
 
-  /** Writes a toast's text into the matching announcer on a later task, after clearing it so a repeat is spoken again. */
+  /** Takes a message out of its announcer. */
+  private _forget(message: HTMLElement): void {
+    clearTimeout(this._spoken.get(message));
+    this._spoken.delete(message);
+    const region = message.parentElement;
+    message.remove();
+    if (region) this._release(region);
+  }
+
+  /** Queues a toast for the matching announcer. It is written on a later task, with the others that wait by then. */
   private _announce(toast: VoidToast): void {
     const kind = toast.color === 'error' || toast.color === 'warning' ? 'assertive' : 'polite';
+    const waiting = this._waiting.get(kind);
+    if (!waiting) this._schedule(kind, [toast]);
+    else if (!waiting.toasts.includes(toast)) waiting.toasts.push(toast);
+  }
+
+  /** Makes the announcer ready now and writes the toasts a moment later: a region is only heard once a screen reader knows it. */
+  private _schedule(kind: AnnouncerKind, toasts: VoidToast[]): void {
     const region = this._region(kind);
-    if (!region) return;
-    clearTimeout(this._announceTimers.get(region));
-    region.textContent = '';
-    this._announceTimers.set(
-      region,
-      setTimeout(() => {
-        this._announceTimers.delete(region);
-        if (!toast.isConnected) return this._silence(region);
-        if (region !== this._region(kind)) {
-          // A modal opened or closed meanwhile (a dialog that saves, closes and shows a toast).
-          this._silence(region);
-          this._announce(toast);
-          return;
-        }
-        region.textContent = toast.announcement();
-        // Spoken by now; do not leave a stale copy of the message for a reader to find later.
-        this._announceTimers.set(region, setTimeout(() => { this._announceTimers.delete(region); this._silence(region); }, 5000));
-      }, 150),
-    );
+    if (region) this._waiting.set(kind, { toasts, region, timer: setTimeout(() => this._speak(kind), 150) });
+  }
+
+  /** Adds each waiting toast that is still here to the announcer, after what is there: that may still be being spoken. */
+  private _speak(kind: AnnouncerKind): void {
+    const { toasts, region } = this._waiting.get(kind)!;
+    this._waiting.delete(kind);
+    const here = toasts.filter(t => t.isConnected && t.parentElement === this);
+    if (here.length && region !== this._region(kind)) {
+      // A modal opened or closed meanwhile (a dialog that saves, closes and shows a toast).
+      this._schedule(kind, here);
+    } else {
+      for (const toast of here) {
+        const message = this.ownerDocument.createElement('div');
+        message.textContent = toast.announcement();
+        region.append(message);
+        // Spoken by then; do not leave a stale copy of the message for a reader to find later.
+        this._spoken.set(message, setTimeout(() => this._forget(message), 5000));
+      }
+    }
+    this._release(region);
   }
 
   /** Shown while it holds a toast; raised to the top of the top layer when one is added. */

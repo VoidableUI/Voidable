@@ -278,8 +278,8 @@ test.describe('disclosure and notices', () => {
       });
       expect(before.display).not.toBe('none');
       expect(before.toasts).toBe(0);
-      expect(before.polite).toEqual(['polite', 'true', '']);
-      expect(before.assertive).toEqual(['assertive', 'true', '']);
+      expect(before.polite).toEqual(['polite', 'false', '']);
+      expect(before.assertive).toEqual(['assertive', 'false', '']);
       // When the toast is inserted the announcer already exists and is still empty; its text comes on a later task.
       const atInsert = await page.evaluate(
         () =>
@@ -297,18 +297,18 @@ test.describe('disclosure and notices', () => {
       await expect(page.getByRole('status')).toHaveText('Changes saved');
       // The visible toast is a group, not a second live region.
       await expect(page.locator('#flash > void-toast')).toHaveAttribute('role', 'group');
-      // The same message again is written again: cleared first, then set.
+      // The same message again is written again, as an element of its own: that one is spoken.
       const seen = await page.evaluate(
         () =>
           new Promise<string[]>((resolve) => {
             const region = document.getElementById('flash')!.shadowRoot!.querySelector('[role=status]')!;
             const log: string[] = [];
-            new MutationObserver(() => log.push(region.textContent ?? '')).observe(region, { childList: true });
+            new MutationObserver((records) => records.forEach((r) => r.addedNodes.forEach((n) => log.push(n.textContent ?? '')))).observe(region, { childList: true });
             (window as any).VoidUI.toast({ description: 'Changes saved', duration: 0 });
             setTimeout(() => resolve(log), 600);
           }),
       );
-      expect(seen).toEqual(['', 'Changes saved']);
+      expect(seen).toEqual(['Changes saved']);
       // Emptied again, it leaves the top layer but stays rendered.
       await page.evaluate(() => document.querySelectorAll('#flash > void-toast').forEach((t) => t.remove()));
       await expect.poll(() => page.evaluate(() => document.getElementById('flash')!.matches(':popover-open'))).toBe(false);
@@ -431,24 +431,26 @@ test.describe('disclosure and notices', () => {
         await settle(page);
       };
       const toast = (page: Page, o: object) => page.evaluate((opts) => void (window as any).VoidUI.toast({ duration: 0, ...opts }), o);
+      // The toasts in the page's markup may be spoken here too, so look for the text among what is there.
       const region = (page: Page, host: string, kind = 'polite') => page.locator(`${host} [data-void-announcer="${kind}"]`);
 
       test('from inside the dialog, by the kind of the toast, and in the container again once it is closed', async ({ page }) => {
         await add(page, dialog('d1'));
         await setOpen(page, 'd1', true);
         await toast(page, { description: 'Copied' });
-        await expect(region(page, '#d1')).toHaveText('Copied');
+        await expect(region(page, '#d1')).toContainText('Copied');
         await expect(region(page, '#d1')).toHaveAttribute('role', 'status');
         await toast(page, { description: 'Not saved', color: 'error' });
-        await expect(region(page, '#d1', 'assertive')).toHaveText('Not saved');
+        await expect(region(page, '#d1', 'assertive')).toContainText('Not saved');
         await expect(region(page, '#d1', 'assertive')).toHaveAttribute('role', 'alert');
-        await expect(region(page, '#flash')).toHaveText('');
+        await expect(region(page, '#flash')).not.toContainText('Copied');
+        await expect(region(page, '#flash', 'assertive')).not.toContainText('Not saved');
         // It is there for a screen reader only.
         const drawn = await region(page, '#d1').evaluate((el) => ({ w: el.getBoundingClientRect().width, clip: getComputedStyle(el).clipPath }));
         expect(drawn).toEqual({ w: 1, clip: 'inset(50%)' });
         await setOpen(page, 'd1', false);
         await toast(page, { description: 'Done' });
-        await expect(region(page, '#flash')).toHaveText('Done');
+        await expect(region(page, '#flash')).toContainText('Done');
       });
 
       test('from the modal opened last, whatever the order in the page and wherever focus is', async ({ page }) => {
@@ -457,7 +459,7 @@ test.describe('disclosure and notices', () => {
         await setOpen(page, 'd1', true);
         await page.evaluate(() => (document.activeElement as HTMLElement).blur());
         await toast(page, { description: 'Copied' });
-        await expect(region(page, '#d1')).toHaveText('Copied');
+        await expect(region(page, '#d1')).toContainText('Copied');
         await expect(region(page, '#d2')).toHaveCount(0);
       });
 
@@ -466,9 +468,9 @@ test.describe('disclosure and notices', () => {
         await setOpen(page, 'd1', true);
         await page.evaluate(() => {
           (document.getElementById('d1') as any).open = false;
-          (window as any).VoidUI.toast({ description: 'Saved', duration: 0 });
+          (window as any).VoidUI.toast({ description: 'Saved file', duration: 0 });
         });
-        await expect(region(page, '#flash')).toHaveText('Saved');
+        await expect(region(page, '#flash')).toContainText('Saved file');
       });
 
       test('in the container when the container is in the dialog', async ({ page }) => {
@@ -483,10 +485,70 @@ test.describe('disclosure and notices', () => {
         await add(page, '<dialog id="n"><button>Ok</button></dialog>');
         await page.evaluate(() => (document.getElementById('n') as HTMLDialogElement).showModal());
         await toast(page, { description: 'Copied' });
-        await expect(region(page, '#n')).toHaveText('Copied');
+        await expect(region(page, '#n')).toContainText('Copied');
         await expect(region(page, '#n')).toHaveCount(0, { timeout: 10_000 });
         expect(await page.locator('#n').innerHTML()).toBe('<button>Ok</button>');
       });
+
+      // Every message an announcer has been given, in order, each `<where>: <text>`.
+      const hear = (page: Page) =>
+        page.evaluate(() => {
+          const heard: string[] = ((window as any).__heard = []);
+          const flash = document.getElementById('flash')!;
+          const watch = (root: Node, where: string) =>
+            new MutationObserver((records) => {
+              for (const { target, addedNodes } of records) {
+                if (!(target instanceof Element) || !target.hasAttribute('data-void-announcer')) continue;
+                for (const n of addedNodes) heard.push(`${where}: ${n.textContent}`);
+              }
+            }).observe(root, { childList: true, subtree: true });
+          watch(flash.shadowRoot!, 'page');
+          for (const d of document.querySelectorAll('void-dialog')) watch(d.shadowRoot!, d.id);
+        });
+      const heard = (page: Page) => page.evaluate(() => (window as any).__heard as string[]);
+      const start = async (page: Page, open: boolean) => {
+        await load(page, '/sr-notices');
+        await add(page, dialog('d1'));
+        if (open) await setOpen(page, 'd1', true);
+        await hear(page);
+      };
+      const show = (page: Page, texts: string[], gap?: { after: number; open?: boolean }) =>
+        page.evaluate(
+          async ([all, g]) => {
+            const one = (description: string) => (window as any).VoidUI.toast({ description, duration: 0 });
+            if (!g) return void all.forEach(one);
+            one(all[0]);
+            await new Promise((done) => setTimeout(done, g.after));
+            if (g.open !== undefined) (document.getElementById('d1') as any).open = g.open;
+            all.slice(1).forEach(one);
+          },
+          [texts, gap] as const,
+        );
+
+      for (const open of [false, true]) {
+        const where = open ? 'd1' : 'page';
+        test(`two toasts at once are both spoken, ${open ? 'with' : 'without'} a modal`, async ({ page }) => {
+          await start(page, open);
+          await show(page, ['One', 'Two']);
+          await expect.poll(() => heard(page)).toEqual([`${where}: One`, `${where}: Two`]);
+        });
+
+        test(`a toast that waits while a modal ${open ? 'closes' : 'opens'} and another is shown: both are spoken, where they can be heard`, async ({ page }) => {
+          await start(page, open);
+          await show(page, ['One', 'Two'], { after: 50, open: !open });
+          const now = open ? 'page' : 'd1';
+          await expect.poll(() => heard(page)).toEqual([`${now}: One`, `${now}: Two`]);
+        });
+
+        test(`a toast shown while another is being spoken leaves its text alone, and a repeat is spoken again, ${open ? 'with' : 'without'} a modal`, async ({ page }) => {
+          await start(page, open);
+          await show(page, ['Copied']);
+          await expect.poll(() => heard(page)).toEqual([`${where}: Copied`]);
+          await show(page, ['Copied']);
+          await expect.poll(() => heard(page)).toEqual([`${where}: Copied`, `${where}: Copied`]);
+          await expect(region(page, open ? '#d1' : '#flash').locator('> *')).toHaveText(['Copied', 'Copied']);
+        });
+      }
     });
 
     test('closing the last toast gives focus back to where the user was, or moves on when that is gone', async ({ page }) => {
