@@ -554,12 +554,12 @@ export class VoidCarousel extends VoidElement {
   private _holdStill(content: HTMLElement): void {
     if (this._held) return;
     this._held = true;
-    const { overflow } = content.style;
-    content.style.overflow = 'hidden';
+    // The theme reads it as the `overflow` of the content.
+    content.style.setProperty('--_void-carousel-overflow', 'hidden');
     // The browser acts on the key as soon as its listeners have run, before any timer.
     setTimeout(() => {
       this._held = false;
-      content.style.overflow = overflow;
+      content.style.removeProperty('--_void-carousel-overflow');
       if (!content.getAttribute('style')) content.removeAttribute('style');
     });
   }

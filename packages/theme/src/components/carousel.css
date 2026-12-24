@@ -8,12 +8,13 @@ void-carousel {
 }
 
 /* ── Slides: the content part is a scroller that snaps to a slide, so it can be swiped, and works without the
-   script. Its scrollbar is hidden: the arrows and dots say where you are. ── */
+   script. Its scrollbar is hidden: the arrows and dots say where you are. The component sets
+   --_void-carousel-overflow to hold the slides still while a field on one handles a key. ── */
 
 void-carousel-content {
   display: flex;
   order: -1;
-  overflow-x: auto;
+  overflow-x: var(--_void-carousel-overflow, auto);
   overflow-y: hidden;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
@@ -53,7 +54,7 @@ void-carousel[orientation="vertical"] void-carousel-content {
   min-height: 0;
   flex-direction: column;
   overflow-x: hidden;
-  overflow-y: auto;
+  overflow-y: var(--_void-carousel-overflow, auto);
   overscroll-behavior: auto contain;
   scroll-snap-type: y mandatory;
 }
