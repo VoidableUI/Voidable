@@ -96,6 +96,26 @@
     mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.5 3.5 6.5-7.5'/%3E%3C/svg%3E");
   }
 
+  /* The browser refused: a cross in the error colour for as long as a tick would
+     show, in front of the label when the button has one. */
+  void-mermaid-copy[failed] > button {
+    color: var(--void-color-error);
+  }
+
+  void-mermaid-copy[failed] > button::before,
+  void-mermaid-copy[failed] > button:empty::before {
+    content: '';
+    flex: none;
+    inline-size: 1rem;
+    block-size: 1rem;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4l8 8M12 4l-8 8'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+
+  void-mermaid-copy[failed] > button:not(:empty)::before {
+    margin-inline-end: var(--void-space-1);
+  }
+
   void-mermaid > pre,
   void-mermaid > [data-void-mermaid='diagram'] {
     grid-column: 1 / -1;

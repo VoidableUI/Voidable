@@ -364,6 +364,19 @@ test.describe('copying', () => {
     if (browserName === 'chromium') expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(numbered(2000).join('\n'));
   });
 
+  test('a copy the browser refuses is said and shown, then cleared', async ({ page }) => {
+    await append(page, ['one']);
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.reject(new DOMException('no', 'NotAllowedError')) } });
+      document.execCommand = () => false;
+    });
+    await page.getByRole('button', { name: 'Copy log' }).click();
+    await expect(page.locator('#log [role="status"]')).toHaveText('Could not copy');
+    const part = page.locator('#log void-log-view-copy');
+    await expect(part).not.toHaveAttribute('copied');
+    await expect(part).not.toHaveAttribute('failed', { timeout: 6000 });
+  });
+
   test('a selection made with the mouse survives scrolling and copies the lines between, without times', async ({ page }) => {
     await page.locator('#log').evaluate((l) => l.setAttribute('show-time', ''));
     await append(page, numbered(1000).map((text) => ({ text, time: 0, stream: 'stderr' })));

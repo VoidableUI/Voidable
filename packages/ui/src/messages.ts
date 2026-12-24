@@ -74,6 +74,8 @@ export interface MessageParameters {
   'code.copy': undefined;
   /** The announcement after the code was copied. */
   'code.copied': undefined;
+  /** The announcement after the browser refused to copy the code. */
+  'code.copyFailed': undefined;
   /** Default accessible name of a log. */
   'logView.log': undefined;
   /** Default name of the log's search field. */
@@ -303,6 +305,7 @@ const english: { [K in MessageKey]: Message<K> } = {
   'combobox.results': ({ count }, c) => c.plural(count, { one: '1 option available', other: `${c.number(count)} options available` }),
   'code.copy': 'Copy code',
   'code.copied': 'Copied',
+  'code.copyFailed': 'Could not copy',
   'logView.log': 'Log',
   'logView.search': 'Search the log',
   'logView.previous': 'Previous match',

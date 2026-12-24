@@ -472,8 +472,11 @@ export const parts = {
         max: 1,
         control: true,
         description:
-          'Wraps the one control that copies the code (a <button type="button">; leave it empty for the theme\'s icon and the name "Copy code", or write its text). Pressing it copies the text of the code, fires void-copy and announces "Copied".',
-        attributes: [{ name: 'copied', type: 'boolean', description: 'Set by the code block for two seconds after a copy; the theme shows a tick.' }],
+          'Wraps the one control that copies the code (a <button type="button">; leave it empty for the theme\'s icon and the name "Copy code", or write its text). Pressing it copies the text of the code, fires void-copy and announces "Copied"; when the browser refuses, it announces "Could not copy" and fires nothing.',
+        attributes: [
+          { name: 'copied', type: 'boolean', description: 'Set by the code block for two seconds after a copy; the theme shows a tick.' },
+          { name: 'failed', type: 'boolean', description: 'Set by the code block for two seconds after the browser refused a copy; the theme shows a cross in the error colour.' },
+        ],
       },
       {
         tag: 'void-code-line',
@@ -513,7 +516,10 @@ export const parts = {
             max: 1,
             control: true,
             description: 'Wraps the button that copies the whole log, not only the lines in view. Leave the button empty for the theme\'s icon and the name "Copy log".',
-            attributes: [{ name: 'copied', type: 'boolean', description: 'Set by the log for two seconds after a copy; the theme shows a tick.' }],
+            attributes: [
+              { name: 'copied', type: 'boolean', description: 'Set by the log for two seconds after a copy; the theme shows a tick.' },
+              { name: 'failed', type: 'boolean', description: 'Set by the log for two seconds after the browser refused a copy; the theme shows a cross in the error colour.' },
+            ],
           },
         ],
       },

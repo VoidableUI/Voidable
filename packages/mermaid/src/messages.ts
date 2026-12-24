@@ -4,6 +4,7 @@ export const defaultMermaidMessages = {
   diagram: 'Diagram',
   copy: 'Copy code',
   copied: 'Copied',
+  copyFailed: 'Could not copy',
   tooLarge: 'Diagram is too large to render.',
   unsafe: 'Diagrams that load images or external styles are not rendered.',
   render: 'Could not render this diagram.',

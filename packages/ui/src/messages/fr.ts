@@ -46,6 +46,7 @@ registerMessages('fr', {
   'combobox.results': ({ count }, c) => `${c.number(count)} ${c.plural(count, { one: 'option disponible', other: 'options disponibles' })}`,
   'code.copy': 'Copier le code',
   'code.copied': 'Copié',
+  'code.copyFailed': 'Échec de la copie',
   'logView.log': 'Journal',
   'logView.search': 'Rechercher dans le journal',
   'logView.previous': 'Résultat précédent',

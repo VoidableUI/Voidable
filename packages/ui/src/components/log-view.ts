@@ -18,7 +18,7 @@ const BODY = 'void-log-view-body';
 const LATEST = 'void-log-view-latest';
 const FIELD = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
 
-/** How long the copy part carries `copied` after a copy. */
+/** How long the copy part carries `copied` or `failed` after a copy. */
 const COPIED_MS = 2000;
 /** Typing in the search field is announced once it pauses for this long. */
 const ANNOUNCE_MS = 500;
@@ -171,7 +171,7 @@ export class VoidLogView extends VoidElement {
   private _reveal = false;
 
   private _format: { key: string; time: Intl.DateTimeFormat; full: Intl.DateTimeFormat; width: number } | null = null;
-  private _copied = false;
+  private _outcome: 'copied' | 'failed' | null = null;
   private _copiedTimer: ReturnType<typeof setTimeout> | undefined;
   private _sayTimer: ReturnType<typeof setTimeout> | undefined;
   private _live: HTMLElement | null = null;
@@ -320,7 +320,7 @@ export class VoidLogView extends VoidElement {
     this._release();
     clearTimeout(this._copiedTimer);
     clearTimeout(this._sayTimer);
-    this._copied = false;
+    this._outcome = null;
   }
 
   private _onParsed = (): void => this._parts.sync();
@@ -363,7 +363,10 @@ export class VoidLogView extends VoidElement {
       if (control) this._name(control, key);
     }
     const copy = parts.one(COPY);
-    if (copy) parts.set(copy, 'copied', this._copied);
+    if (copy) {
+      parts.set(copy, 'copied', this._outcome === 'copied');
+      parts.set(copy, 'failed', this._outcome === 'failed');
+    }
     this._ensureLive();
     if (this._observed !== body) {
       this._observer?.disconnect();
@@ -777,6 +780,8 @@ export class VoidLogView extends VoidElement {
   /**
    * Copies the whole log (`text`) to the clipboard, as the copy button does. Resolves to `true` when it was written;
    * then `void-copy` fires, the copy part carries `copied` for two seconds and "Copied" is announced.
+   * Resolves to `false` when the browser refused: no event, the copy part carries `failed` for two seconds and
+   * "Could not copy" is announced.
    */
   async copy(): Promise<boolean> {
     const value = this.text;
@@ -787,17 +792,17 @@ export class VoidLogView extends VoidElement {
       // No clipboard access (an insecure origin, a frame without permission).
       ok = this._copyByCommand(value);
     }
-    if (!ok || !this.isConnected) return ok;
-    this._copied = true;
+    if (!this.isConnected) return ok;
+    this._outcome = ok ? 'copied' : 'failed';
     clearTimeout(this._copiedTimer);
     this._copiedTimer = setTimeout(() => {
-      this._copied = false;
+      this._outcome = null;
       this._parts.sync();
     }, COPIED_MS);
     this._parts.sync();
-    this._say(msg(this, 'code.copied'));
-    this.dispatchEvent(new CustomEvent('void-copy', { bubbles: true, composed: true, detail: { value } }));
-    return true;
+    this._say(msg(this, ok ? 'code.copied' : 'code.copyFailed'));
+    if (ok) this.dispatchEvent(new CustomEvent('void-copy', { bubbles: true, composed: true, detail: { value } }));
+    return ok;
   }
 
   /** The copy command, with its event answered by us: most of the text is not in the page to be selected. */
