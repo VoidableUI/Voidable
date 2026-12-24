@@ -101,6 +101,26 @@ test('carousel: the slides after the first are clipped, then stand below it, the
   expect(await height()).toBe(50);
 });
 
+test.describe('list and detail on a narrow screen', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+  for (const [name, attr, list, detail] of [['the detail of a closed one', '', 'Shown', 'Needle'], ['the list of an open one', ' open', 'Needle', 'Shown']] as const) {
+    test(`${name} is hidden, then stands with the other column, then is hidden again`, async ({ page }) => {
+      const markup = `<void-list-detail${attr} id="t"><void-list-detail-list><a href="#a">${list}</a></void-list-detail-list><void-list-detail-content><p>${detail}</p></void-list-detail-content></void-list-detail>`;
+      const arrive = await open(page, markup, '600s');
+      await expect(page.getByText('Shown', { exact: true })).toBeVisible();
+      await expect(needle(page)).toBeHidden();
+      const before = await top(page);
+      await page.evaluate(() => document.documentElement.style.setProperty('--void-upgrade-timeout', '0s'));
+      await expect(needle(page)).toBeVisible();
+      await expect(page.getByText('Shown', { exact: true })).toBeVisible();
+      expect(await top(page)).toBeGreaterThan(before);
+      await arrive();
+      await expect(needle(page)).toBeHidden();
+      expect(Math.abs((await top(page)) - before)).toBeLessThanOrEqual(1);
+    });
+  }
+});
+
 test('the reveal comes by itself, after the timeout', async ({ page }) => {
   await open(page, HIDDEN[0][1], '1s');
   await expect(needle(page)).toBeVisible();
