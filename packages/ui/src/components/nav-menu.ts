@@ -166,6 +166,7 @@ export class VoidNavMenuItem extends VoidElement {
     placement: () => this._placement(),
     // A disclosure: the panel follows its trigger in the tab order, and focus stays where it is.
     initialFocus: () => false,
+    entryOnce: true,
     keyHost: () => this._menu(),
     attr: (el, name, value) => this._parts.set(el, name, value),
     style: (el, p, v) => this._parts.style(el, p, v),

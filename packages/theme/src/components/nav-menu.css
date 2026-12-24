@@ -1,4 +1,7 @@
 void-nav-menu {
+  --_void-dir: 1;
+  /* Where a panel starts its slide: below its place, or in a vertical menu beyond it. */
+  --_void-nav-menu-slide: 0 var(--void-space-1);
   display: flex;
   align-items: center;
   gap: var(--void-space-1);
@@ -8,7 +11,11 @@ void-nav-menu {
   font-family: var(--void-font-sans);
 }
 
+/* A panel beside its entry opens towards the end edge, so it slides the other way in RTL. */
+void-nav-menu:dir(rtl) { --_void-dir: -1; }
+
 void-nav-menu[orientation="vertical"] {
+  --_void-nav-menu-slide: calc(var(--_void-dir) * var(--void-space-1)) 0;
   flex-direction: column;
   align-items: stretch;
   width: var(--void-nav-menu-width, fit-content);
@@ -96,7 +103,7 @@ void-nav-menu-item[disabled] > void-nav-menu-trigger > * {
 }
 
 /* A popover="manual" surface in the top layer; placement, flipping and
-   transitions are shared (overlay.css). It touches its entry, so the pointer
+   the fade are shared (overlay.css); the slide is its own. It touches its entry, so the pointer
    crosses nothing on the way into it. */
 void-nav-menu-content {
   --void-overlay-gap: 0px; /* token-ok: the panel touches its entry */
@@ -112,4 +119,29 @@ void-nav-menu-content {
   box-shadow: var(--void-float-shadow);
   font-size: var(--void-control-text);
   color: var(--void-color-text);
+  translate: var(--_void-nav-menu-slide);
+}
+
+/* [popover]: above the shared transition, below the one that turns it off (data-void-reshow). */
+void-nav-menu-content[popover] {
+  transition:
+    opacity var(--void-duration-fast) var(--void-ease-in-out),
+    translate var(--void-duration-fast) var(--void-ease-in-out),
+    display var(--void-duration-fast) allow-discrete,
+    overlay var(--void-duration-fast) allow-discrete;
+}
+
+void-nav-menu-content:popover-open {
+  translate: none;
+}
+
+/* Without the Popover API the component toggles [hidden] instead. */
+void-nav-menu-content:not([popover]):not([hidden]) {
+  translate: none;
+}
+
+@starting-style {
+  void-nav-menu-content:popover-open {
+    translate: var(--_void-nav-menu-slide);
+  }
 }

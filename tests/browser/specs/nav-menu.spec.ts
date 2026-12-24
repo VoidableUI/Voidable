@@ -100,6 +100,104 @@ for (const script of [false, true]) {
   });
 }
 
+/**
+ * Opens and closes the panel of `one` and records, frame by frame, how far it is from its place, then its box at rest
+ * and how it was placed. Slowed down, so that a busy machine still paints frames in between.
+ */
+async function slide(page: Page) {
+  return page.evaluate(async () => {
+    const entry = document.getElementById('one') as HTMLElement & { open: boolean };
+    const panel = document.getElementById('one-p')!;
+    const frame = () => new Promise((r) => requestAnimationFrame(r));
+    const offset = () => (getComputedStyle(panel).translate + ' 0px').split(' ').slice(0, 2).map((v) => parseFloat(v) || 0);
+    const shown = () => getComputedStyle(panel).display !== 'none';
+    const until = async (done: () => boolean) => {
+      const seen: number[][] = [];
+      for (const end = performance.now() + 5000; performance.now() < end && !done(); await frame()) if (shown()) seen.push(offset());
+      return seen;
+    };
+    // Still for a few frames, so that an entry played a second time is seen.
+    let quiet = 0;
+    const still = () => (quiet = panel.getAnimations().length ? 0 : quiet + 1) > 5;
+    let runs = 0;
+    const count = (e: TransitionEvent) => { if (e.target === panel && e.propertyName === 'translate') runs++; };
+    panel.addEventListener('transitionrun', count);
+    entry.open = true;
+    while (!panel.matches(':popover-open')) await frame();
+    const opening = await until(still);
+    panel.removeEventListener('transitionrun', count);
+    const { left, top } = panel.getBoundingClientRect();
+    const rest = { offset: offset(), left, top, opacity: getComputedStyle(panel).opacity, mode: panel.dataset.voidPosition };
+    entry.open = false;
+    while (panel.matches(':popover-open')) await frame();
+    const closing = await until(() => !shown());
+    return { opening, runs, rest, closing, exits: CSS.supports('overlay: auto') };
+  });
+}
+
+for (const script of [false, true]) {
+  for (const [name, orientation, dir, axis, sign] of [
+    ['horizontal', 'horizontal', 'ltr', 1, 1],
+    ['vertical', 'vertical', 'ltr', 0, 1],
+    ['vertical, right to left', 'vertical', 'rtl', 0, -1],
+  ] as const) {
+    test(`a panel slides into its place and out of it: ${name}${script ? ', placed by the script' : ''}`, async ({ page }) => {
+      await mount(page, `<void-nav-menu orientation="${orientation}" width="10rem" aria-label="Site">${item('one', LINKS)}</void-nav-menu>`, { dir, script });
+      await page.evaluate(() => document.documentElement.setAttribute('data-anim-speed', 'slowest'));
+      const { opening, runs, rest, closing, exits } = await slide(page);
+      expect(runs, 'it slides in once').toBe(1);
+      // Firefox and WebKit have no `overlay` property and take a closed popover away at once, whatever its transition.
+      if (!exits) expect(closing).toEqual([]);
+      for (const seen of exits ? [opening, closing] : [opening]) {
+        const moved = seen.map((o) => o[axis]! * sign);
+        expect(Math.max(...moved), 'it moves').toBeGreaterThan(0);
+        expect(Math.max(...moved)).toBeLessThanOrEqual(4);
+        expect(Math.min(...moved)).toBeGreaterThanOrEqual(0);
+        expect(seen.every((o) => o[1 - axis] === 0), 'along one axis').toBe(true);
+      }
+      expect(rest.offset).toEqual([0, 0]);
+
+      // Without animations it is in the same place, at once.
+      await page.evaluate(() => document.documentElement.setAttribute('data-anim-speed', 'off'));
+      const off = await slide(page);
+      expect([...off.opening, ...off.closing].every(([x, y]) => x === 0 && y === 0), 'nothing slides').toBe(true);
+      expect(off.rest).toEqual(rest);
+    });
+  }
+}
+
+test('reduced motion: a panel does not slide', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mount(page, BAR);
+  const { opening, rest, closing } = await slide(page);
+  expect([...opening, rest.offset, ...closing].every(([x, y]) => x === 0 && y === 0)).toBe(true);
+});
+
+test('a panel flipped above its entry, or touching the edge of the window, ends in its place', async ({ page }) => {
+  await mount(page, `<div id="bar" style="position: fixed; bottom: 0">${BAR}</div>`);
+  const byCss = await page.evaluate(() => {
+    const el = document.getElementById('one') as HTMLElement & { open: boolean };
+    el.open = true;
+    return CSS.supports('position-area: block-end');
+  });
+  let at = await placed(page, 'one');
+  expectOnScreen(at);
+  expect(Math.abs(at.panel.bottom - at.entry.top)).toBeLessThanOrEqual(1);
+  await expect(page.locator('#one-p')).toHaveCSS('translate', 'none');
+  await expect(page.locator('#one-p')).toHaveAttribute('data-void-position', byCss ? 'anchor' : 'fixed');
+
+  // Exactly enough room below: the slide starts beyond the edge, the panel's place does not.
+  const height = at.panel.bottom - at.panel.top;
+  await page.evaluate(() => { (document.getElementById('one') as any).open = false; });
+  await expect(page.locator('#one-p')).toBeHidden();
+  await page.locator('#bar').evaluate((el, h) => { el.style.bottom = `${h}px`; }, Math.ceil(height));
+  await page.evaluate(() => { (document.getElementById('one') as any).open = true; });
+  at = await placed(page, 'one');
+  expectOnScreen(at);
+  expect(Math.abs(at.panel.top - at.entry.bottom)).toBeLessThanOrEqual(1);
+  await expect(page.locator('#one-p')).toHaveAttribute('data-void-position', byCss ? 'anchor' : 'fixed');
+});
+
 test('an ancestor that clips does not clip a panel', async ({ page }) => {
   await mount(page, `<div style="overflow: hidden; transform: translateX(0)">${BAR}</div>`);
   await page.locator('#one-t').click();

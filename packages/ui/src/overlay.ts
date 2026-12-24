@@ -105,6 +105,11 @@ export interface OverlayOptions {
    */
   keyHost?: () => HTMLElement | null | undefined;
   /**
+   * Play the entry transition once. WebKit starts it again when it ends on a surface with position-try fallbacks,
+   * which shows as a flicker; the surface is then marked as one shown again while open (`data-void-reshow`).
+   */
+  entryOnce?: boolean;
+  /**
    * What receives focus when the overlay opens. Return `null` to use the default
    * for the kind, `false` to leave focus where it is.
    */
@@ -922,6 +927,10 @@ export class OverlayController implements ReactiveController {
       surface.removeEventListener('transitioncancel', done);
       if (!this._active || !matchesSafe(surface, ':popover-open')) return;
       const view = surface.ownerDocument.defaultView;
+      if (this._o.entryOnce && e.type === 'transitionend') {
+        this._markReshow(surface);
+        this._settleReshow(surface);
+      }
       if (!view || view.getComputedStyle(surface).opacity !== '0') return;
       const mode = surface.getAttribute('data-void-position');
       if (mode !== 'anchor') return;
@@ -1318,7 +1327,7 @@ export class OverlayController implements ReactiveController {
       | { report?: (w: { kind: string; tag: string; subject: string; message: string; element?: Element }) => void }
       | undefined;
     if (!dev?.report) return;
-    const s = surface.getBoundingClientRect();
+    const s = placedRect(surface);
     const a = anchor.getBoundingClientRect();
     if (!s.width || !s.height || !a.width || !a.height) return;
     const horizontal = side === 'top' || side === 'bottom';
@@ -1338,7 +1347,7 @@ export class OverlayController implements ReactiveController {
   }
 
   private _overflows(surface: HTMLElement): boolean {
-    const r = surface.getBoundingClientRect();
+    const r = placedRect(surface);
     const root = surface.ownerDocument.documentElement;
     const w = root.clientWidth;
     const h = root.clientHeight;
@@ -1385,6 +1394,15 @@ export class OverlayController implements ReactiveController {
     this._css(surface, '--void-overlay-y', `${placed.y}px`);
     this._attr(surface, 'data-void-placed', placed.side);
   }
+}
+
+/** Where `surface` is placed: its box without the `translate` it may be sliding in with (px lengths). */
+function placedRect(surface: HTMLElement): DOMRect {
+  const r = surface.getBoundingClientRect();
+  const [x = 0, y = 0] = (getComputedStyle(surface).translate || '')
+    .split(' ')
+    .map(v => (v.endsWith('px') ? parseFloat(v) : 0));
+  return new DOMRect(r.x - x, r.y - y, r.width, r.height);
 }
 
 /** @internal Test hook: forces the JavaScript positioner in `doc` (as if anchor positioning were missing). */
