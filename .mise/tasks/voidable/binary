@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 #MISE description="Build tools/voidable/build/voidable alone (no lint or tests); the docs site reads its snippets"
 #MISE depends=["build"]
+#MISE wait_for=["voidable:ci", "lint:markup"]
 set -euo pipefail
+
+# voidable:ci writes the same embedded files and the same binary, and lint:markup
+# runs that binary: in one `mise run ci` this must come after both, not beside them.
 
 cd tools/voidable
 # Install only what tools/voidable/mise.toml adds, explicitly, because CI runs

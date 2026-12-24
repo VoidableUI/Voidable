@@ -44,6 +44,8 @@ Locally, an engine that is not installed or cannot load its system libraries is 
 
 **Server toolchains.** `mise run test:server` uses Ruby, Erlang/Elixir and PHP from `mise` when installed, and otherwise from `PATH` (as CI provides them through `ruby/setup-ruby`, `erlef/setup-beam` and `shivammathur/setup-php`, with versions read from `mise.toml`). Steps that touch a package registry (bundler, hex, composer) are retried up to three times, so a registry blip does not fail the run. The apps listen on 4520 (Rails), 4530 (Phoenix) and 4540 (Laravel), and the browser suite's server on 4417; set `VOID_RAILS_PORT`, `VOID_PHOENIX_PORT`, `VOID_LARAVEL_PORT` and `VOID_TEST_PORT` to run two checkouts side by side. A busy port fails the run and an existing server is never reused.
 
+**In a container.** `ghcr.io/voidableui/voidable-build` has every tool and browser these tasks need, WebKit's libraries and the server toolchains included; `tools/build-image/README.md` shows how to run a task in it.
+
 ## Screen readers
 
 `tests/browser/screen-readers` drives a real screen reader by script, VoiceOver on macOS and NVDA on Windows through [Guidepup](https://www.guidepup.dev), and asserts on what is spoken. The scenarios are data (a page and steps such as reach the next form control, activate, hear this) and each is replayed twice from the same definition: against the browser's accessibility tree in the normal browser suite (Linux, every engine, gating like any spec), and with the real screen reader.
