@@ -10,6 +10,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:f
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildApps } from '../conformance/cee/build.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, '.build');
@@ -102,6 +103,8 @@ await Promise.all([
     // otherwise resolve its own development copy.
     alias: Object.fromEntries(['react', 'react-dom'].map((p) => [p, dirname(require.resolve(`${p}/package.json`))])),
   }),
+  // The fixture apps of the Custom Elements Everywhere cases: conformance/specs/custom-elements-everywhere.spec.ts.
+  buildApps(common, out),
 ]);
 
 copyFileSync(require.resolve('axe-core/axe.min.js'), join(out, 'axe.js'));

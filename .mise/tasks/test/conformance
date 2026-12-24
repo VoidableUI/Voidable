@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Check the conformance manifest: every Modern Web Guidance recommendation and Custom Elements Everywhere case has an entry, and every test it names exists (no browser)"
+#MISE depends=["build"]
+set -euo pipefail
+
+node --test tests/browser/conformance/manifest.test.mjs

@@ -2,6 +2,8 @@
 //
 // Real-browser suite. Run with `mise run test:browser` (which builds first).
 //
+// Specs: specs/ and conformance/specs/ (see conformance/README.md).
+//
 // Projects: chromium, firefox and webkit run every spec except the
 // performance budgets; `perf` runs those on Chromium alone, after the others,
 // so timings are not taken while other workers compete for the CPU.
@@ -91,7 +93,8 @@ if (available.includes('chromium')) {
 }
 
 export default defineConfig({
-  testDir: './specs',
+  testDir: '.',
+  testMatch: ['**/browser/specs/**/*.spec.ts', '**/browser/conformance/specs/**/*.spec.ts'],
   outputDir: './test-results',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
