@@ -985,6 +985,30 @@ describe('review: required and ARIA (finding 7)', () => {
   });
 });
 
+describe('native controls expose the browser\'s validation as aria-invalid', () => {
+  it.each(['void-input', 'void-textarea'])('%s: after an edit and a blur, a failed check, and until a reset', async (tag) => {
+    const form = await mount(`<${tag} name="c" required></${tag}>`);
+    const control = form.querySelector<HTMLInputElement>('input, textarea')!;
+    const state = () => control.getAttribute('aria-invalid');
+    expect(state()).toBe('false');
+    control.dispatchEvent(new Event('focusout', { bubbles: true }));
+    expect(state()).toBe('false');
+    control.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(state()).toBe('false');
+    control.dispatchEvent(new Event('focusout', { bubbles: true }));
+    expect(state()).toBe('true');
+    control.value = 'a';
+    control.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(state()).toBe('false');
+    form.reset();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(state()).toBe('false');
+    control.value = ''; // happy-dom's reset() keeps the text
+    control.dispatchEvent(new Event('invalid'));
+    expect(state()).toBe('true');
+  });
+});
+
 describe('review: valueless checkbox (finding 10a)', () => {
   it('value defaults to "on", matching what it submits', async () => {
     const form = await mount('<void-checkbox-group name="g"><void-checkbox checked></void-checkbox></void-checkbox-group><void-checkbox name="c" checked></void-checkbox>');

@@ -128,6 +128,12 @@ function clone<T>(v: T): T {
   return (Array.isArray(v) ? [...v] : v) as T;
 }
 
+/**
+ * Set by a `void-field` with an error on the control it marks `aria-invalid`: the control's own value of
+ * that attribute, put back when the error goes.
+ */
+const FIELD_INVALID = 'data-void-field-invalid';
+
 const FOCUSABLE =
   'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -173,6 +179,8 @@ export declare class VoidNativeFormControl extends VoidFormControl {
   protected formReadNative(): void;
   /** Hook: the native control that owns form association. */
   protected formNativeControl(): HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null;
+  /** Treat the control as untouched again: it is not exposed as invalid until the user edits it or a check fails. */
+  protected formForgetInteraction(): void;
 }
 
 /** Surface added by InternalsFormControl. */
@@ -200,6 +208,7 @@ const formInternals = Symbol('formInternals');
 const formSubmissionOrUndefined = Symbol('formSubmissionOrUndefined');
 const onFormReset = Symbol('onFormReset');
 const listenForReset = Symbol('listenForReset');
+const interacted = Symbol('interacted');
 
 function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
   class Core extends Base {
@@ -216,7 +225,7 @@ function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
     #resetForm: HTMLFormElement | null = null;
     #syncKey: string | undefined = undefined;
     /** Like :user-invalid — only expose aria-invalid after interaction or a failed submit. */
-    #interacted = false;
+    [interacted] = false;
     #ancestorObserver: MutationObserver | null = null;
     /** The validation anchor of the current invalid state, which focus on the host is passed on to. */
     #validationAnchor: HTMLElement | undefined = undefined;
@@ -293,7 +302,7 @@ function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
     /** Sync before every void-change so listeners that submit see the new value. */
     override dispatchEvent(event: Event): boolean {
       if (event.type === 'void-change' && this.hasUpdated) {
-        this.#interacted = true;
+        this[interacted] = true;
         this[onFormChange]();
       }
       return super.dispatchEvent(event);
@@ -346,7 +355,7 @@ function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
 
     formResetCallback(): void {
       if (!this.#defaultCaptured) return;
-      this.#interacted = false;
+      this[interacted] = false;
       this.formRestore(clone(this.#default));
       // Native descendants may have been reset to their own (stale) defaults;
       // re-render so live() bindings push the restored state back into them.
@@ -395,7 +404,7 @@ function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
         : submission;
 
       const key = JSON.stringify([
-        this.name, entries, state, disabled, required, this.#interacted,
+        this.name, entries, state, disabled, required, this[interacted],
         validity ? [validity.flags, validity.message] : null,
       ]);
       if (key === this.#syncKey) return;
@@ -424,7 +433,7 @@ function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
       // Only hosts that carry a role are what assistive tech reads.
       if (this.hasAttribute('role')) {
         this.#setAria('aria-required', required ? 'true' : null);
-        this.#setAria('aria-invalid', validity && this.#interacted ? 'true' : null);
+        this.#setAria('aria-invalid', validity && this[interacted] ? 'true' : null);
       }
     }
 
@@ -467,7 +476,7 @@ function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
     #onInvalid = (): void => {
       // A submit or reportValidity() found us invalid: expose it, and refresh
       // the anchor (children may have rendered since the last sync).
-      this.#interacted = true;
+      this[interacted] = true;
       this.#syncKey = undefined;
       this.formSync();
     };
@@ -490,11 +499,12 @@ function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
       // Only the form's own reset (not a bubbling event of the same name).
       // Compared by type: some DOMs (happy-dom) hand out proxies for the form.
       if (!(e.target instanceof HTMLFormElement)) return;
-      this[onFormReset]();
+      this[onFormReset](e);
     };
 
     /** Without ElementInternals: restore from the remembered default. */
-    [onFormReset](): void {
+    [onFormReset](e: Event): void {
+      void e;
       this.formResetCallback();
     }
   }
@@ -519,6 +529,11 @@ export function NativeFormControl<T extends Constructor<VoidElement>>(Base: T) {
     #nativeDefaultRetry = false;
     /** The native control the reset target was last written to. */
     #nativeDefaultControl: Element | null = null;
+    /** The user edited the native control since it last lost focus. */
+    #edited = false;
+    /** The last `aria-invalid` state written, and the native control it was written to. */
+    #shownInvalid = false;
+    #shownInvalidOn: Element | null = null;
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     constructor(...args: any[]) {
@@ -551,6 +566,54 @@ export function NativeFormControl<T extends Constructor<VoidElement>>(Base: T) {
           this[listenForReset]();
         },
       });
+      // `invalid` does not bubble. The other two run after the component's own handlers on the native control.
+      this.addEventListener('invalid', this.#onNativeValidity, true);
+      this.addEventListener('input', this.#onNativeValidity);
+      this.addEventListener('focusout', this.#onNativeValidity);
+    }
+
+    /**
+     * When the browser's verdict is exposed, like :user-invalid: once an edited
+     * control loses focus or a check (a submit, reportValidity()) fails. From
+     * then on it follows every keystroke. The events are needed besides
+     * formSync() because the validity can change while `value` does not
+     * (letters typed in a number field leave it empty).
+     */
+    #onNativeValidity = (e: Event): void => {
+      if (e.target !== this.formNativeControl()) return;
+      if (e.type === 'input') this.#edited = true;
+      else if (e.type === 'invalid' || this.#edited) {
+        this[interacted] = true;
+        this.#edited = false;
+      }
+      this.#syncInvalid();
+    };
+
+    protected override formSync(): void {
+      super.formSync();
+      this.#syncInvalid();
+    }
+
+    protected formForgetInteraction(): void {
+      this[interacted] = false;
+      this.#edited = false;
+      this.#syncInvalid();
+    }
+
+    /** Writes `aria-invalid` on the native control from the component's `error` and the browser's validation. */
+    #syncInvalid(): void {
+      const control = this.formNativeControl();
+      // The hidden input of a checkbox or a radio is not what assistive tech reads.
+      if (!control || control.getAttribute('aria-hidden') === 'true') return;
+      const invalid = Boolean((this as { error?: string }).error)
+        || (this[interacted] && control.willValidate !== false && !control.validity.valid);
+      // Only on a change, so that an aria-invalid somebody else wrote stands.
+      if (invalid === (control === this.#shownInvalidOn && this.#shownInvalid)) return;
+      this.#shownInvalid = invalid;
+      this.#shownInvalidOn = control;
+      // While a void-field shows its error the attribute is the field's, and this one holds what it puts back.
+      const attr = control.hasAttribute(FIELD_INVALID) ? FIELD_INVALID : 'aria-invalid';
+      control.setAttribute(attr, String(invalid));
     }
 
     override get form(): HTMLFormElement | null {
@@ -572,8 +635,9 @@ export function NativeFormControl<T extends Constructor<VoidElement>>(Base: T) {
      * also after a reset triggered by a native reset button) and copy whatever
      * the native control now holds. A cancelled reset changed nothing.
      */
-    override [onFormReset](): void {
+    override [onFormReset](e: Event): void {
       setTimeout(() => {
+        if (!e.defaultPrevented) this.formForgetInteraction();
         this.formReadNative();
         this.formSync();
       }, 0);

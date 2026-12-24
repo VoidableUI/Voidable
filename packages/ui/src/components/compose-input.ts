@@ -781,6 +781,8 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
     if (form && !form.reportValidity()) return null;
     const value = this.value;
     this.#dirtySinceSubmit = false;
+    // The next message starts untouched: a `required` composer emptied by the send is not an error.
+    this.formForgetInteraction();
     const ev = new CustomEvent('void-submit', {
       bubbles: true,
       composed: true,
