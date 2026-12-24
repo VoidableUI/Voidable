@@ -145,7 +145,7 @@ Overlays survive morphs from Turbo 8, Phoenix LiveView and Livewire (with the [H
 
 ## Theming
 
-The shared rules live in `@voidable/theme` (`components/overlay.css`). Overlays fade in from `@starting-style` and leave with `transition-behavior: allow-discrete`, so the exit transition runs before the top layer releases the element. Dialogs also scale and drawers slide. With `prefers-reduced-motion: reduce` only the fade is kept. In forced-colors mode, overlays get a system-colour border and the backdrop is transparent. The gap between trigger and overlay is the `--void-overlay-gap` custom property, and select-like lists are at least as wide as their field.
+The shared rules live in `@voidable/theme` (`components/overlay.css`). Overlays fade in from `@starting-style` and leave with `transition-behavior: allow-discrete`, so the exit transition runs before the top layer releases the element. Navigation menu panels also slide a few pixels into place. Dialogs also scale and drawers slide. With `prefers-reduced-motion: reduce` only the fade is kept. In forced-colors mode, overlays get a system-colour border and the backdrop is transparent. The gap between trigger and overlay is the `--void-overlay-gap` custom property, and select-like lists are at least as wide as their field.
 
 ## Browser support
 
