@@ -2996,6 +2996,53 @@ defmodule VoidableUI.Components do
   end
 
   @doc """
+  Renders a `<void-log-view>`, a live log: the output of a service, a build or a worker.
+
+  Lines are added in the browser with the element's `append()`, never by rendering them again: push them to a hook
+  of your own that calls it. Write the parts inside: an optional `<void-log-view-header>`, an empty
+  `<void-log-view-body>` and an optional `<void-log-view-latest>`. Text in the body becomes the first lines.
+
+      <.log_view id="build-log" follow show_time max_lines={50_000}>
+        <void-log-view-header>
+          <void-log-view-title>build</void-log-view-title>
+          <void-log-view-search><input type="search" /></void-log-view-search>
+          <void-log-view-count></void-log-view-count>
+          <void-log-view-copy><button type="button"></button></void-log-view-copy>
+        </void-log-view-header>
+        <void-log-view-body></void-log-view-body>
+        <void-log-view-latest><button type="button"></button></void-log-view-latest>
+      </.log_view>
+
+  With `events`, it pushes `void-follow` and `void-unfollow` (`%{"reason" => reason}`) and `void-copy`
+  (`%{"value" => text}`, the whole log).
+  """
+  attr :id, :string, default: nil
+  attr :follow, :boolean, default: false
+  attr :show_time, :boolean, default: false
+  attr :copy_time, :boolean, default: false
+  attr :max_lines, :integer, default: nil
+  attr :events, :any, default: nil, doc: @events_doc
+  attr :rest, :global
+  slot :inner_block, required: true
+
+  def log_view(assigns) do
+    ~H"""
+    <void-log-view
+      id={@id || (@events && auto_id("void-log-view", @rest))}
+      follow={@follow}
+      show-time={@show_time}
+      copy-time={@copy_time}
+      max-lines={@max_lines}
+      phx-hook={void_hook(@events)}
+      data-void-events={void_events(@events, "void-follow void-unfollow void-copy")}
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+    </void-log-view>
+    """
+  end
+
+  @doc """
   Renders a `<void-diff>`, a diff your application computed: unified, or split with `layout="split"`.
 
   Write an optional `<void-diff-title>` (the file name) and `<void-diff-actions>` (a badge, counts, buttons),

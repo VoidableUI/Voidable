@@ -60,6 +60,7 @@
 @import '../../../packages/theme/src/components/sidebar.css';
 @import '../../../packages/theme/src/components/segmented-control.css';
 @import '../../../packages/theme/src/components/splitter.css';
+@import '../../../packages/theme/src/components/log-view.css';
 @import '../../../packages/theme/src/components/tree.css';
 @import '../../../packages/theme/src/components/deck.css';
 @import '../../../packages/theme/src/components/toolbar.css';

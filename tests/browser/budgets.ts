@@ -84,6 +84,13 @@ export const reference = {
   // The diff costs about twice the code block: it has more generated content per line (two numbers and a marker).
   diff5000Ms: 175,
   code5000Ms: 92,
+  /** void-log-view with 100,000 lines, a third of them coloured: appending them all (parsed and drawn), 60 single
+   *  appends a frame apart (script and layout only, the frames' idle time left out), a search with 100,000 matches,
+   *  and a jump from the end to the start. The DOM holds only the lines in view, whatever the log's length. */
+  log100kAppendMs: 1,
+  log100kFollowMs: 1,
+  log100kSearchMs: 1,
+  log100kScrollMs: 1,
   /** 200 open/close cycles of a dialog. */
   dialog200Ms: 318,
   /** Gzipped size of `import '@voidable/ui'` (everything, Lit included), minified. */

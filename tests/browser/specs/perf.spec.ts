@@ -155,6 +155,21 @@ test('a diff and a code block of 5,000 lines', async ({ page, context }) => {
   codes.judge('code block of 5,000 numbered lines, first render', (c) => c.ms, reference.code5000Ms);
 });
 
+test('a log of 100,000 lines', async ({ page, context }) => {
+  test.setTimeout(180_000);
+  type Log = { appendMs: number; followMs: number; searchMs: number; scrollMs: number; rows: number; rowsAfter: number; atEnd: boolean; matches: number; first: string };
+  const { samples, judge } = await paired(context, 12, (_, phase) => at<Log>(page, 'log100k', phase));
+  for (const s of samples) {
+    expect(s.rows, 'only the lines in view are in the DOM').toBeLessThan(80);
+    expect(s.rowsAfter).toBeLessThan(80);
+    expect({ atEnd: s.atEnd, matches: s.matches, first: s.first }).toEqual({ atEnd: true, matches: 100_060, first: '2026-01-05T09:30:00Z GET /api/projects/0 404' });
+  }
+  judge('log view, appending 100,000 lines', (s) => s.appendMs, reference.log100kAppendMs);
+  judge('log view of 100,000 lines, 60 appends while following', (s) => s.followMs, reference.log100kFollowMs);
+  judge('log view of 100,000 lines, search', (s) => s.searchMs, reference.log100kSearchMs);
+  judge('log view of 100,000 lines, end to start', (s) => s.scrollMs, reference.log100kScrollMs);
+});
+
 test('200 dialog open and close cycles, without leaks', async ({ page, context }) => {
   test.setTimeout(180_000);
   const { samples: runs, judge } = await paired(context, 24, (_, phase) => at<{ ms: number; nodeGrowth: number; heapGrowthKB: number | null }>(page, 'dialog200', phase));

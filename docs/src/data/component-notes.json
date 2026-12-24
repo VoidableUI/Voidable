@@ -455,6 +455,15 @@
     },
     "children": "A native `<pre><code>` holding the code (required): the text itself, or one `void-code-line` per line, which `line-numbers` needs. Before it, the optional parts: `void-code-title` (a file name or the language) and `void-code-copy` (wraps the one button that copies the code; leave the button empty for the theme's icon). Inside the `<code>` or a line, any inline markup is kept, so a syntax highlighter's spans go there."
   },
+  "void-log-view": {
+    "group": "data-display",
+    "events": {
+      "void-follow": "Fires when the log starts to follow its end. `detail.reason` is `trigger` (the button in the latest part), `scroll` (the user scrolled back to the end) or `api`. It does not bubble.",
+      "void-unfollow": "Fires when the log stops following its end. `detail.reason` is `scroll` (the user scrolled up), `find` (a search went to a match) or `api`. It does not bubble.",
+      "void-copy": "Fires after the whole log was copied to the clipboard, by the control in the `void-log-view-copy` part or by `copy()`; not when the user copies a selection. `detail.value` is the text that was copied. It bubbles."
+    },
+    "children": "An optional `void-log-view-header`, one empty `void-log-view-body` (required) and an optional `void-log-view-latest` around the button that returns to the end. The header holds, all optional: `void-log-view-title`, `void-log-view-search` around a native `<input type=\"search\">`, an empty `void-log-view-count`, and `void-log-view-previous`, `void-log-view-next` and `void-log-view-copy`, each around one button. Lines are not children: add them with `append()`. Plain text the server wrote in the body becomes the first lines."
+  },
   "void-diff": {
     "group": "data-display",
     "children": "Explicit parts, in this order: `void-diff-title` (optional; the file name), `void-diff-actions` (optional; a badge, counts, buttons), then the hunks, optionally inside one `void-diff-body` (which makes the header stick while the lines scroll). A hunk holds an optional `void-diff-header` (the `@@ -1,4 +1,5 @@` line) and one `void-diff-line` per line, with `kind=\"add\"`, `kind=\"del\"` or no `kind` for an unchanged line, and `old` and `new` for its line numbers; with `layout=\"split\"`, one `void-diff-row` per row holding a `void-diff-cell side=\"left\"` and a `void-diff-cell side=\"right\"` (`kind` `del`, `add`, `context` or `empty`, `line` its number). A `void-diff-thread` after a line or row holds a review thread; `void-diff-expand` between hunks asks for hidden lines; `void-diff-empty` says why there are none. Inside a line, the words that changed go in native `<ins>` and `<del>`; any other inline markup is kept.",

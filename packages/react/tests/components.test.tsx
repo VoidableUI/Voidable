@@ -38,6 +38,9 @@ import {
   LightboxContent,
   LightboxHeader,
   LightboxTrigger,
+  LogView,
+  LogViewBody,
+  LogViewTitle,
   Splitter,
   Tree,
   TreeItem,
@@ -50,7 +53,7 @@ import {
   SplitterItem,
   SplitterSeparator,
 } from '../src/index.js';
-import type { VoidButton } from '@voidable/ui';
+import type { VoidButton, VoidLogView } from '@voidable/ui';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -403,6 +406,26 @@ describe('Reaction and EmojiPicker', () => {
       quickBtn.click();
     });
     expect(selected?.value).toBe('👍');
+  });
+});
+
+describe('LogView', () => {
+  it('sets its options, keeps appended lines through a re-render and delivers void-unfollow', async () => {
+    const reasons: string[] = [];
+    const ref = React.createRef<VoidLogView>();
+    const ui = (follow: boolean) => (
+      <LogView ref={ref} follow={follow} showTime maxLines={3} onVoidUnfollow={(e) => reasons.push(e.detail.reason)}>
+        <LogViewTitle>build</LogViewTitle>
+        <LogViewBody />
+      </LogView>
+    );
+    const c = await render(ui(true));
+    ref.current!.append(['a', 'b', 'c', 'd']);
+    await act(async () => root!.render(ui(false)));
+    const el = c.querySelector('void-log-view') as VoidLogView;
+    expect(el.text).toBe('b\nc\nd');
+    expect(el.showTime).toBe(true);
+    expect(reasons).toEqual(['api']);
   });
 });
 

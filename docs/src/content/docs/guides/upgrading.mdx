@@ -355,3 +355,7 @@ Nothing breaks. `void-table` gains `data-sort` on header cells, `sort`, `sort-di
 ## Collapsible actions
 
 Nothing breaks. `<void-collapsible>` gains a CSS-only `<void-collapsible-actions>` part for buttons, a menu or a switch at the end of the trigger's row: write it after `<void-collapsible-trigger>` and before `<void-collapsible-content>`. The trigger is a button, so a control inside it was never valid; move it to the actions and delete the `stopPropagation()` that kept it from toggling. Only the trigger opens and closes the panel. The actions stay on the trigger's row at every width while its text wraps, and `void-button`s in them are small unless one says `size="lg"`. React: `CollapsibleActions`; HEEx, Rails and Blade write it as markup.
+
+## Log view
+
+Nothing breaks. [`<void-log-view>`](/components/log-view/) is new: a live log that stays responsive at 100,000 lines. Add lines with `append()`; `follow` keeps it at the end, the parts add search, a copy button and a way back to the end, and ANSI colours are drawn with the theme's inks. For a block of text that does not grow, `<void-code>` is still the element.

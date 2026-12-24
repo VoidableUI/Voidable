@@ -48,6 +48,7 @@ export {
   ScrollArea,
   SegmentedControl,
   SegmentedControlItem,
+  LogView,
   Splitter,
   Tree,
   TreeItem,

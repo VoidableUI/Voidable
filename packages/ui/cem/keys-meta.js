@@ -405,6 +405,19 @@ export const keysMeta = {
     },
     essential: ['decrement', 'increment', 'first', 'last'],
   },
+  'void-log-view': {
+    intro: 'Pattern: a scrolling region with `role="log"`, which is in the tab order so that the browser\'s own keys scroll it. The actions act in the log\'s search field.',
+    actions: {
+      next: 'In the search field: goes to the next match, from the last one to the first.',
+      previous: 'In the search field: goes to the previous match, from the first one to the last.',
+      cancel: 'In the search field: ends the search and empties the field. Does nothing while the field is empty, so Escape then closes a dialog the log is in.',
+      search: 'Moves focus to the search field and selects its text, from anywhere in the log except another text field. A shortcut, so it has no default key and Control + F stays the browser\'s; bind it with `keys=\'{"search":["Control+f","Meta+f"]}\'`.',
+    },
+    browser: [
+      ['Arrow keys, Page Up, Page Down, Home (on the log)', 'Scroll the log. Scrolling up stops it following its end.'],
+      ['End (on the log)', 'Scrolls to the end, which resumes following if scrolling up had stopped it.'],
+    ],
+  },
   'void-splitter': {
     intro: 'Pattern: [window splitter](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/). Each `<void-splitter-separator>` is a `role="separator"` tab stop between adjacent `<void-splitter-item>` panes; arrow keys use Up/Down when `orientation="vertical"`.',
     actions: {

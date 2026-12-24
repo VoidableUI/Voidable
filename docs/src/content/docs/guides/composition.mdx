@@ -186,6 +186,7 @@ The machine-readable form of this table is the `voidParts` entry of each compone
 | `<void-select>` | A native `<select>` (required), with native `<option>`s | No parts: the native control is enhanced in place. |
 | `<void-image>` | A native `<img>` (required), then `-header`, `-caption` | Shown only in the lightbox, above and below the picture; never on the page. The component moves them there while it shows the image, and back to their place. |
 | `<void-lightbox>` | `-trigger` (one control, required), `-header`, `-content` (required), `-caption` | `-content` is the large view, shown only in the lightbox, with `-header` above and `-caption` below; never on the page. The component moves them there while it shows the element (with `Element.moveBefore`, so an iframe keeps its state) and back to their place, and writes `active` on `-content` meanwhile. |
+| `<void-log-view>` | `-header` (holding `-title`, `-search`, `-count`, `-previous`, `-next`, `-copy`), `-body` (required, left empty), `-latest` | Lines are added with `append()`, never written as children. `-search` wraps a native `<input type="search">`; the button parts wrap one control each. |
 | `<void-code>` | `-title`, `-copy` (one control), then a native `<pre><code>` (required) holding the text or `<void-code-line>`s | The `<pre>` is the scroller. Lines are needed only for `line-numbers`. |
 | `<void-diff>` | `-title`, `-actions`, an optional `-body` around the rest, `-empty`, `-expand`s and `<void-diff-hunk>`s holding `-header` and `<void-diff-line kind old new>`s (or, split, `<void-diff-row>`s of two `<void-diff-cell side kind line>`s) and `-thread`s | The application computes the diff. Changed words are native `<ins>` and `<del>` inside a line. The body and a row are wrappers the checkers look through. |
 | `<void-tree-item>` | `-label` (required), `-description`, `-meta`, then a `<void-tree-group>` of nested items | The label names the item; the description is a second line under it. |
@@ -228,6 +229,7 @@ What every component does today, and what it becomes. **Parts** components are c
 | image | Parts beside a native `<img>` | The `<img>`, framed in place, then `-header`, `-caption` for the lightbox | Parts |
 | lightbox | Parts | `-trigger`, `-header`, `-content`, `-caption`; one gallery with `void-image` through `lightbox-group` | Parts |
 | player | Native `<audio>` or `<video>` written inside | Frames the native element in place | Parts (no parts) |
+| log-view | Parts | `-header` (`-title`, `-search`, `-count`, `-previous`, `-next`, `-copy`), `-body`, `-latest` | Parts |
 | code | Parts around a native `<pre><code>` | `-title`, `-copy`, the `<pre><code>` (text, or `void-code-line`s) | Parts |
 | diff | Parts | `-title`, `-actions`, `-body`, `-empty`, `-expand`, `void-diff-hunk` > `-header`, `void-diff-line`, `void-diff-row` > `void-diff-cell`, `-thread` | Parts |
 | sidebar | Any content, with one optional part | The navigation, and one `void-sidebar-separator` (a direct child) when `resizable` | Parts |
