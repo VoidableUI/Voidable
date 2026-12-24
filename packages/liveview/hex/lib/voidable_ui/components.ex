@@ -2089,6 +2089,7 @@ defmodule VoidableUI.Components do
   Renders a `<void-tree-item>`.
 
   Write its parts as children: `<void-tree-item-label>` (the text), an optional
+  `<.avatar aria-hidden="true">` before it, an optional
   `<void-tree-item-description>` (a second line under it), an optional
   `<void-tree-item-meta>` (trailing badge or count) and, for a branch, a
   `<void-tree-group>` holding the nested `<.tree_item>`s. `expandable` marks a

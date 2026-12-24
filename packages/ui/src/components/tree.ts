@@ -34,8 +34,8 @@ const CONTROL = 'a[href], button, input, select, textarea, [contenteditable=""],
 /**
  * Hierarchical list for file trees, directory explorers and nested outlines (the WAI-ARIA tree view pattern).
  *
- * Holds `<void-tree-item>`s, each with a `<void-tree-item-label>`, an optional `<void-tree-item-description>` (a second
- * line) and `<void-tree-item-meta>` and, for a branch, a `<void-tree-group>` of nested items. Everything is written by the author and never moved. The tree is
+ * Holds `<void-tree-item>`s, each with a `<void-tree-item-label>`, an optional `<void-avatar>` before it, an optional
+ * `<void-tree-item-description>` (a second line) and `<void-tree-item-meta>` and, for a branch, a `<void-tree-group>` of nested items. Everything is written by the author and never moved. The tree is
  * `role="tree"` and needs a name (`aria-label` or `aria-labelledby`); it keeps one tab stop among its visible items
  * (roving tabindex). Keyboard: ArrowDown and ArrowUp move between visible items, ArrowRight opens a closed branch or
  * moves into an open one, ArrowLeft closes an open branch or moves to the parent, Home and End go to the first and last
@@ -197,17 +197,20 @@ export class VoidTree extends VoidElement {
     // A link or a button in the item does its own thing.
     if (target.closest(CONTROL) && item.contains(target.closest(CONTROL))) return;
     // Inside the item's group but not on an item: the indent or the guide line.
-    if (target !== item && !target.closest(`${LABEL}, ${DESCRIPTION}, ${META}`)) return;
+    const avatar = item.querySelector(':scope > void-avatar');
+    if (target !== item && !target.closest(`${LABEL}, ${DESCRIPTION}, ${META}`) && !avatar?.contains(target)) return;
     // A click on the item's own box rather than a part is the chevron (drawn by the theme before the label).
-    const onChevron = target === item;
+    let onChevron = target === item;
     // The item's own box also runs down beside its open group (its inline
     // padding and the group's margin). A pointer click there, below the item's
-    // own row (the label and a description under it), is not on the chevron: ignore it rather than collapse the branch.
+    // own row (everything above the group), is not on the chevron: ignore it rather than collapse the branch.
     // A synthetic click (no coordinates) still counts as the chevron.
     if (onChevron && (e.clientX !== 0 || e.clientY !== 0)) {
-      const first = item.querySelector(`:scope > ${LABEL}`)?.getBoundingClientRect();
-      const last = item.querySelector(`:scope > ${DESCRIPTION}`)?.getBoundingClientRect();
-      if (first && first.height > 0 && (e.clientY < first.top || e.clientY > Math.max(first.bottom, last?.bottom ?? 0))) return;
+      const group = item.querySelector(`:scope > ${GROUP}`)?.getBoundingClientRect();
+      if (group && group.height > 0 && e.clientY >= group.top) return;
+      // The space around an avatar belongs to the row, not to the chevron before it.
+      const box = avatar?.getBoundingClientRect();
+      if (box && box.width > 0) onChevron = getComputedStyle(item).direction === 'rtl' ? e.clientX > box.right : e.clientX < box.left;
     }
     if (onChevron && item.branch) {
       item._toggle('trigger');
@@ -292,7 +295,8 @@ if (!customElements.get('void-tree')) {
 /**
  * One node of a `<void-tree>` (`role="treeitem"`): a `<void-tree-item-label>` (the text, with an optional leading
  * icon), an optional `<void-tree-item-description>` (a second line under it, which describes the item for assistive
- * technology), an optional `<void-tree-item-meta>` at the inline end (a badge, a count), and for a branch a
+ * technology), an optional `<void-avatar>` before the label (beside both lines; mark it `aria-hidden="true"`, the
+ * label names the item), an optional `<void-tree-item-meta>` at the inline end (a badge, a count), and for a branch a
  * `<void-tree-group>` holding the nested items. An item with a group, or marked `expandable` (children not loaded
  * yet), is a branch: it carries `aria-expanded` and the theme draws a chevron before the label. A closed group is
  * hidden by the theme from the item's `open` attribute, before the script loads as well; where the browser supports

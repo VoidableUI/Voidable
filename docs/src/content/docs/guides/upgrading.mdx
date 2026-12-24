@@ -298,6 +298,12 @@ Nothing breaks. `<void-tree>` and `<void-tree-item>` are new: a WAI-ARIA tree vi
 
 Nothing breaks. `<void-tree-item-description>` after the label of a `<void-tree-item>` is a caption under it: the row grows to hold both lines, each with its own ellipsis, and the item is described by it. Items without one look as before. If you made a second line yourself by overriding `--void-tree-item-height` and the label's layout, remove those rules. React adds `TreeItemDescription`. See [Tree](/components/tree/#a-second-line).
 
+## Identity, and avatars in a tree
+
+- [`<void-identity>`](/patterns/identity/) is new: an avatar with a name and a caption beside it, in three sizes. It is CSS only. A `<void-tree-item>` takes a `<void-avatar>` [before its label](/components/tree/#an-avatar), and a click on it is a click on the item.
+- **`void-avatar` without a `size`.** Breaking: it no longer writes `size="md"` on itself, and its `size` property is `undefined` until you set it, so that an identity can give it a size. It looks as before. A selector such as `void-avatar[size="md"]` now matches only an avatar you gave that size.
+- An avatar on a selected, highlighted or hovered row takes a tint of the row's text colour. Its circle used to be the colour of the row's fill, and disappeared.
+
 ## Rows that wrap
 
 Nothing breaks, but rows look different on narrow screens. `<void-row>` now wraps: its `<void-row-text>` starts from `--void-rows-label-width` (10rem) instead of the length of its text, so a long caption wraps inside the text column and the control stays beside it, and a row narrower than that width plus its control puts the control on a second line. A control is never wider than its row. If you added `flex-wrap: wrap` to rows yourself, you can remove it. Rows with nothing but short text and a value look the same as before.

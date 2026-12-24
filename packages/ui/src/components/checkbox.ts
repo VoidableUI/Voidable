@@ -106,6 +106,16 @@ export class VoidCheckbox extends NativeFormControl(VoidElement) {
     return super.formAncestorDisabled() || Boolean(this.closest('void-checkbox-group')?.hasAttribute('disabled'));
   }
 
+  /** The host is the checkbox assistive technology reads; the native one is hidden from it. */
+  protected formHostInvalid(): boolean {
+    return true;
+  }
+
+  /** @internal The group changed the validity of the native checkbox. */
+  _syncValidity(): void {
+    this.formSync();
+  }
+
   protected formWriteNativeDefault(state: unknown): void {
     const input = this.querySelector<HTMLInputElement>('input[type="checkbox"]');
     if (input) input.defaultChecked = Boolean(state);

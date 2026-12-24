@@ -7,6 +7,7 @@ import { ProjectionController } from '../projection.js';
 import { actionFor, stepEnabled } from '../keyboard.js';
 import { keysConverter, type KeyOverrides } from '../keys.js';
 import { radioKeys } from '../keymaps/choice.js';
+import type { VoidRadioGroup } from './radio-group.js';
 
 // Shift+Tab into a group with nothing checked lands on its last radio, as with native radios.
 let tabbingBack = false;
@@ -197,6 +198,12 @@ export class VoidRadio extends NativeFormControl(VoidElement) {
   /** A disabled void-radio-group disables its radios like a fieldset. */
   protected formAncestorDisabled(): boolean {
     return super.formAncestorDisabled() || Boolean(this.closest('void-radio-group')?.hasAttribute('disabled'));
+  }
+
+  /** The `radio` role does not support `aria-invalid`: the group exposes what its radios' validity says. */
+  protected override formSync(): void {
+    super.formSync();
+    (this.closest('void-radio-group') as VoidRadioGroup | null)?._syncValidity?.();
   }
 
   protected formWriteNativeDefault(state: unknown): void {

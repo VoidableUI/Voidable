@@ -64,6 +64,8 @@ export interface DevParts {
   o?: 1;
   /** Non-part elements allowed between the owner and its parts (`form`). */
   t?: readonly string[];
+  /** Elements that are not parts but are allowed beside them (the avatar of a tree item). */
+  b?: readonly string[];
   /** The correct markup in one line. */
   s: string;
   /** Advice for loose children: the implicit form the parts replaced. */

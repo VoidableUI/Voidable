@@ -658,6 +658,7 @@ function writeParts(byTag, get) {
       children: spec.children ?? 'any',
       ...(spec.ordered ? { ordered: true } : {}),
       ...(spec.transparent ? { transparent: spec.transparent } : {}),
+      ...(spec.also ? { also: spec.also } : {}),
       skeleton: spec.skeleton,
       ...(spec.legacy ? { legacy: spec.legacy } : {}),
       parts: spec.parts.map((part) => normalise(tag, part, 1)),

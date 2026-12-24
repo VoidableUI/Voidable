@@ -1,6 +1,7 @@
 import { html, nothing, type PropertyValues } from 'lit';
 import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
+import { InvalidMark } from '../invalid-mark.js';
 import { NativeLabelController } from '../native-label.js';
 import { PartsController } from '../parts.js';
 import { useProjection } from '../projection.js';
@@ -29,7 +30,8 @@ export class VoidSelect extends VoidElement {
   @property({ type: String, reflect: true }) size: 'sm' | 'md' | 'lg' = 'md';
   /**
    * Mark the select invalid: it gets the error styling, `aria-invalid` and the message under it. Inside a
-   * `void-field`, set `error` on the field instead, which shows the message.
+   * `void-field`, set `error` on the field instead, which shows the message. `aria-invalid` also follows the
+   * browser's own validation (`required`) once the user has chosen an option or a submit was blocked.
    */
   @property({ type: String, reflect: true }) error = '';
 
@@ -102,6 +104,7 @@ export class VoidSelect extends VoidElement {
       this._pending = true;
     }
     this._apply();
+    this._syncInvalid();
     this.requestUpdate('value', old);
   }
 
@@ -135,12 +138,14 @@ export class VoidSelect extends VoidElement {
     // Capture: the select's events reach the host even where they do not bubble (a synthetic one).
     this.addEventListener('input', this._onPick, true);
     this.addEventListener('change', this._onChange, true);
+    this.addEventListener('invalid', this._onInvalid, true);
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.removeEventListener('input', this._onPick, true);
     this.removeEventListener('change', this._onChange, true);
+    this.removeEventListener('invalid', this._onInvalid, true);
     this._observe(null);
     this._watchForm(null);
   }
@@ -153,7 +158,7 @@ export class VoidSelect extends VoidElement {
     const records = this._observer?.takeRecords() ?? [];
     this._observe(select);
     if (!select) return;
-    this._markInvalid(select);
+    this._syncInvalid();
     this._watchForm(select.form);
     // A morph through the adapters reconciles in its own microtask.
     if (this._morphQueued) return;
@@ -189,6 +194,7 @@ export class VoidSelect extends VoidElement {
       if (now.length && !reset && !same(now, choice)) this._choice = now;
     }
     this._apply();
+    this._syncInvalid();
     this._changed(old);
   }
 
@@ -225,25 +231,33 @@ export class VoidSelect extends VoidElement {
 
   protected override updated(changed: Map<string, unknown>): void {
     super.updated(changed);
-    const select = this.select;
-    if (changed.has('error') && select) this._markInvalid(select);
+    if (changed.has('error')) this._syncInvalid();
     this._flush();
   }
 
-  /** The select we last marked `aria-invalid` (a `void-field` with an error marks it too; that stays theirs). */
-  private _invalid: HTMLSelectElement | null = null;
+  /**
+   * The user chose an option or a check (a submit, `reportValidity()`) failed: from then on the browser's
+   * verdict is exposed, as `:user-invalid` does.
+   */
+  private _interacted = false;
 
-  private _markInvalid(select: HTMLSelectElement): void {
-    if (this.error) {
-      if (select.getAttribute('aria-invalid') !== 'true') select.setAttribute('aria-invalid', 'true');
-      this._invalid = select;
-    } else if (this._invalid) {
-      if (this._invalid.getAttribute('aria-invalid') === 'true' && !this._invalid.hasAttribute('data-void-field-invalid')) {
-        this._invalid.removeAttribute('aria-invalid');
-      }
-      this._invalid = null;
-    }
+  /** `aria-invalid` on the author's select, next to what the author or a `void-field` writes there. */
+  private readonly _invalid = new InvalidMark(() => {
+    if (this.error) return 'error';
+    const select = this.select;
+    return this._interacted && !!select && select.willValidate !== false && !select.validity.valid;
+  });
+
+  private _syncInvalid(): void {
+    this._invalid.sync(this.select, this._interacted || !!this.error);
   }
+
+  /** `invalid` does not bubble: captured on the host. */
+  private _onInvalid = (e: Event): void => {
+    if (e.target !== this.select) return;
+    this._interacted = true;
+    this._syncInvalid();
+  };
 
   render() {
     return this.error ? html`<span class="void-select-error">${this.error}</span>` : nothing;
@@ -257,6 +271,8 @@ export class VoidSelect extends VoidElement {
     const old = this.value;
     this._choice = chosen(select);
     this._pending = false;
+    if (e.type === 'change') this._interacted = true;
+    this._syncInvalid();
     this._changed(old);
   };
 
@@ -371,6 +387,8 @@ export class VoidSelect extends VoidElement {
       this._pending = false;
     }
     this._apply();
+    this._interacted = false;
+    this._syncInvalid();
     this._changed(old);
   }
 
@@ -423,8 +441,6 @@ export class VoidSelect extends VoidElement {
     // A different select (the morph replaced it): follow it.
     this._observe(select);
     this._watchForm(select.form);
-    // Server markup does not carry the aria-invalid the error wrote.
-    this._markInvalid(select);
     this._reconcile('morph');
   };
 }

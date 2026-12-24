@@ -93,6 +93,7 @@ function overrideText(o) {
 function partRule(ps) {
   let rule = ps.children === 'parts' ? 'only these parts as children' : 'parts mixed with other content';
   if (ps.ordered) rule += ', in this order';
+  if (ps.also?.length) rule += `, and an optional ${ps.also.join(', ')}`;
   if (ps.transparent?.length) rule += ` (a ${ps.transparent.join(', ')} may wrap them)`;
   return rule;
 }

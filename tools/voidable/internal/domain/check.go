@@ -620,7 +620,7 @@ func (c *Checker) CheckParts(file string, tags []Tag) []Finding {
 				_, removed := c.lib.sup.Removed[child.Name]
 				// A part of another component is reported once, by invalid-parent.
 				_, misplaced := c.lib.sup.Parents[child.Name]
-				if p.Children == "parts" && !removed && !misplaced {
+				if p.Children == "parts" && !removed && !misplaced && !slices.Contains(p.Also, child.Name) {
 					out = append(out, Finding{
 						File: file, Line: child.Line, Col: child.Col, Rule: RuleUnknownChild, Tag: child.Name,
 						Message: fmt.Sprintf("<%s> is not a part of <%s>, which takes only %s%s%s", child.Name, t.Name, joinTags(p.Tags()), legacy, fix),
