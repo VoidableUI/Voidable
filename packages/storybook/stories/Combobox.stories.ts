@@ -32,7 +32,7 @@ With \`allow-custom\` the options are suggestions: text that matches none of the
 
 **Search-only**
 
-With \`manual\` nothing is listed until the user types. Every edit fires \`void-input\` with the text; replace the \`<void-option>\`s with the matches, and set \`loading\` until they are there. For options that come from a server or a list too long to write out.
+With \`manual\` nothing is listed until the user types. Every edit fires \`void-input\` with the text; replace the options with the matches, and set \`loading\` until they are there. For options that come from a server or a list too long to write out.
 
 **Groups**
 
