@@ -68,6 +68,17 @@ const camera = (page: Page, id = 'cube'): Promise<Camera> =>
 const draws = (page: Page): Promise<number> => page.evaluate(() => (window as any).gpu.draws);
 const frames = (page: Page, n = 3) => page.evaluate(async (count) => { for (let i = 0; i < count; i++) await new Promise((r) => requestAnimationFrame(r)); }, n);
 
+/** Where the page is scrolled to, once it has stopped: a wheel may scroll it smoothly, over several frames. */
+const scrollStopped = (page: Page) => page.evaluate(async () => {
+  let [at, still] = [scrollY, 0];
+  while (still < 20) {
+    await new Promise((r) => requestAnimationFrame(r));
+    still = scrollY === at ? still + 1 : 0;
+    at = scrollY;
+  }
+  return at;
+});
+
 async function open(page: Page, query = ''): Promise<void> {
   // Framing is animated otherwise; one test below looks at that.
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -231,12 +242,11 @@ test('the wheel scrolls the page until the view is in use, then zooms', async ({
   expect(await camera(page)).toEqual(start);
 
   await page.mouse.click(box.x + 100, box.y + 100);
-  const scrolled = await page.evaluate(() => scrollY);
+  const scrolled = await scrollStopped(page);
   await page.mouse.wheel(0, -100);
   await expect.poll(async () => (await camera(page)).distance).toBeLessThan(start.distance);
   expect((await camera(page)).target).not.toEqual(start.target);
-  await frames(page, 10);
-  expect(await page.evaluate(() => scrollY)).toBe(scrolled);
+  expect(await scrollStopped(page)).toBe(scrolled);
 });
 
 test('the keys, and an application that takes one', async ({ page }) => {
