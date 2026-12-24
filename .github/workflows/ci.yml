@@ -83,8 +83,9 @@ jobs:
   # Real-browser suite (tests/browser): Chromium, Firefox and WebKit against
   # the built packages. Kept out of `mise run ci`, which needs no browsers.
   # Split per engine via VOID_BROWSERS (`chromium` also runs `perf`), and
-  # WebKit, the slowest engine, further into two Playwright shards
-  # (`--shard=1/2`, `--shard=2/2`), so no job comes near its timeout.
+  # Firefox and WebKit, the slower engines, further into two Playwright shards
+  # each (`--shard=1/2`, `--shard=2/2`), so a slow runner does not take either
+  # past its timeout.
   browser-engine:
     name: browser (${{ matrix.label }})
     runs-on: ubuntu-24.04
@@ -98,9 +99,13 @@ jobs:
             shard: ""
             artifact_suffix: ""
           - browser: firefox
-            label: firefox
-            shard: ""
-            artifact_suffix: ""
+            label: firefox 1/2
+            shard: "1/2"
+            artifact_suffix: "-1-of-2"
+          - browser: firefox
+            label: firefox 2/2
+            shard: "2/2"
+            artifact_suffix: "-2-of-2"
           - browser: webkit
             label: webkit 1/2
             shard: "1/2"
@@ -153,7 +158,7 @@ jobs:
           retention-days: 14
 
   # Preserves the single `browser` status check required by master branch protection
-  # while running the browser engines (and the WebKit shards) in parallel.
+  # while running the browser engines (and the Firefox and WebKit shards) in parallel.
   browser:
     needs: [browser-engine]
     if: always()
