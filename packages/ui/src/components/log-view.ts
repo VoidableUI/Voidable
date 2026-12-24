@@ -427,7 +427,8 @@ export class VoidLogView extends VoidElement {
     const firstId = lines[0]?.id ?? this._nextId;
     const dropped = held ? 0 : firstId - this._base;
     this._base += dropped;
-    canvas.style.setProperty('--_void-log-view-block', `${(this._nextId - this._base) * height}px`);
+    // Not a custom property: it would inherit, and every appended line would restyle all the drawn ones.
+    canvas.style.blockSize = `${(this._nextId - this._base) * height}px`;
     if (dropped && !this.follow) body.scrollTop -= dropped * height;
 
     const match = this._matches[this._current];

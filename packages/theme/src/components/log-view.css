@@ -189,7 +189,6 @@ void-log-view-body {
 [data-void-log] {
   position: relative;
   box-sizing: border-box;
-  block-size: var(--_void-log-view-block, auto);
   min-inline-size: 100%;
   inline-size: calc(var(--_void-log-view-columns, 0ch) + var(--_void-log-view-time, 0ch) + var(--_void-log-view-padding) * 3);
 }
