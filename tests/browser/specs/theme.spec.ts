@@ -4,7 +4,7 @@
 // token files, which lint:contrast already checks), visible control
 // boundaries (WCAG 1.4.11), focus indicators, nested themes, the colour-scheme
 // media query, reduced motion and forced colours.
-import { test, expect, expectedFailure, load, settle, type Page } from '../helpers/test';
+import { test, expect, load, settle, type Page } from '../helpers/test';
 
 type Mode = { name: string; query: string; colorScheme?: 'light' | 'dark' };
 const MODES: Mode[] = [
@@ -338,10 +338,6 @@ async function measurePopups(page: Page) {
   return problems;
 }
 
-// Unreadable under Slab today ('untracked:slab-selected-ink'): a test of its own asserts these two, so that
-// everything else about Slab stays checked.
-const SLAB_INK = /: (table row\[aria-selected\]|multiselect option\[active\]): text on its fill = /;
-
 test.describe('selected and active items', () => {
   for (const skin of ['none', 'loft', 'slab']) for (const scheme of ['dark', 'light']) {
     test(`are marked by 3:1 against their surface and differ from hover (${scheme}, skin: ${skin})`, async ({ page }) => {
@@ -355,20 +351,99 @@ test.describe('selected and active items', () => {
       await expect(page.locator('void-table tbody tr[aria-selected="true"]')).toHaveCount(1);
 
       const problems = [...await measureSelected(page, STATIC), ...await measurePopups(page)];
-      expect(problems.filter((p) => skin !== 'slab' || !SLAB_INK.test(p))).toEqual([]);
+      expect(problems).toEqual([]);
     });
   }
 
-  for (const scheme of ['dark', 'light']) {
-    test(`a selected table row and an active multiselect option are readable under Slab (${scheme})`, async ({ page }) => {
-      expectedFailure('untracked:slab-selected-ink', 'the text has the colour of the fill, 1:1');
+  // What a selected row holds is drawn for the page, so it has to stay readable on the row's fill.
+  const CELLS = '<td><input type="checkbox" aria-label="Select" checked></td><td><span class="t">Alpha</span></td><td><span class="t" data-void-type="caption">Quiet</span></td><td><void-button class="t" variant="ghost">Edit</void-button></td><td><void-checkbox checked>On</void-checkbox><void-checkbox>Off</void-checkbox></td>';
+  const rows = (attrs: string) => `<void-table selectable ${attrs} aria-label="Orders"><table><thead><tr><th><input type="checkbox" aria-label="Select all"></th><th>Name</th><th>Note</th><th>Action</th><th>Box</th></tr></thead><tbody>
+    <tr data-value="1">${CELLS}</tr><tr data-value="2">${CELLS}</tr></tbody></table></void-table>`;
+  const VARIANTS = ['', 'striped', 'hoverable', 'scrollable sticky-column', 'striped hoverable scrollable sticky-column', 'stack="always"', 'stack="always" sticky-column'];
+  for (const skin of ['none', 'loft', 'slab']) for (const scheme of ['dark', 'light']) {
+    test(`everything in a selected table row is readable (${scheme}, skin: ${skin})`, async ({ page }) => {
       await load(page, `/blank?theme=${scheme}`);
       await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
-      await loadLooks(page, 'slab');
+      await loadLooks(page, skin);
+      await page.evaluate((html) => { document.getElementById('root')!.innerHTML = html; }, VARIANTS.map(rows).join(''));
+      await settle(page);
+      await expect(page.locator('void-table tbody tr[aria-selected="true"]')).toHaveCount(2 * VARIANTS.length);
+      const problems = await page.evaluate((themes) => {
+        const { rgba, over, bgOf, ratio } = (window as any).__color;
+        const out: string[] = [];
+        for (const theme of themes) {
+          document.documentElement.setAttribute('data-void-theme', theme);
+          for (const table of document.querySelectorAll('void-table')) {
+            const need = (what: string, color: string, fill: number[], min: number) => {
+              const r = ratio(over(rgba(color), fill), fill);
+              if (r < min) out.push(`${theme}, [${table.getAttributeNames().join(' ')}]: ${what} = ${r}`);
+            };
+            for (const el of table.querySelectorAll('tbody .t')) need(el.textContent!, getComputedStyle(el).color, bgOf(el), 4.5);
+            for (const box of table.querySelectorAll('tbody .void-checkbox-box')) need('checkbox', getComputedStyle(box).borderTopColor, bgOf(box.parentElement), 3);
+          }
+        }
+        return out;
+      }, THEMES);
+      expect(problems).toEqual([]);
+    });
+  }
+
+  test('the fill of a selected row wins over the stripe, the hover fill and a sticky cell, and its ink follows', async ({ page }) => {
+    await load(page, '/blank?theme=light');
+    await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; } :root { --void-item-surface-selected: rgb(0, 0, 0); --void-item-ink-selected: rgb(255, 255, 255); }' });
+    await page.evaluate((html) => { document.getElementById('root')!.innerHTML = html; }, VARIANTS.map(rows).join(''));
+    await settle(page);
+    const tables = page.locator('void-table');
+    for (const [i, attrs] of VARIANTS.entries()) {
+      const row = tables.nth(i).locator('tbody tr').nth(1);
+      await row.hover();
+      await expect(row, attrs).toHaveCSS('background-color', 'rgb(0, 0, 0)');
+      const cell = row.locator('td').first();
+      await expect(cell, attrs).toHaveCSS('color', 'rgb(255, 255, 255)');
+      const sticky = attrs.includes('sticky-column') && !attrs.includes('stack');
+      // Stacked, no cell paints a block of the table's own surface over the fill.
+      const stacked = attrs.includes('stack');
+      if (stacked) await expect(cell, attrs).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      // The bar is on the first cell of a table row, and on the whole block of a stacked one.
+      await expect(stacked ? row : cell, attrs).toHaveCSS('box-shadow', /2px 0px 0px 0px inset/);
+      await expect(stacked ? cell : row, attrs).toHaveCSS('box-shadow', 'none');
+      await expect(cell, attrs).toHaveCSS('background-image', sticky ? 'linear-gradient(rgb(0, 0, 0), rgb(0, 0, 0))' : 'none');
+    }
+  });
+
+  for (const skin of ['none', 'loft', 'slab']) for (const scheme of ['dark', 'light']) {
+    test(`the checkbox of the active multiselect option keeps 3:1 (${scheme}, skin: ${skin})`, async ({ page }) => {
+      await load(page, `/blank?theme=${scheme}`);
+      await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
+      await loadLooks(page, skin);
       await page.evaluate((html) => { document.getElementById('root')!.innerHTML = html; }, SELECTED_MARKUP);
       await settle(page);
-      const problems = [...await measureSelected(page, STATIC), ...await measurePopups(page)];
-      expect(problems.filter((p) => SLAB_INK.test(p))).toEqual([]);
+      await page.locator('.void-multiselect-trigger').focus();
+      await page.keyboard.press('ArrowDown');
+      const active = page.locator('void-multiselect-content > void-option[active]');
+      await expect(active).toHaveCount(1);
+      for (const checked of [false, true]) {
+        if (checked) await page.keyboard.press('Enter');
+        await expect(page.locator('void-multiselect-content > void-option[active][aria-selected="true"]')).toHaveCount(checked ? 1 : 0);
+        await settle(page);
+        const problems = await active.evaluate((el, themes) => {
+          const { rgba, over, bgOf, ratio } = (window as any).__color;
+          const out: string[] = [];
+          for (const theme of themes) {
+            document.documentElement.setAttribute('data-void-theme', theme);
+            const fill = bgOf(el);
+            const box = getComputedStyle(el, '::before');
+            const edge = ratio(over(rgba(box.borderTopColor), fill), fill);
+            if (edge < 3) out.push(`${theme}: edge = ${edge}`);
+            if (el.getAttribute('aria-selected') !== 'true') continue;
+            const inside = over(rgba(box.backgroundColor), fill);
+            const mark = ratio(over(rgba(getComputedStyle(el, '::after').backgroundColor), inside), inside);
+            if (mark < 3) out.push(`${theme}: check mark = ${mark}`);
+          }
+          return out;
+        }, THEMES);
+        expect(problems, checked ? 'chosen' : 'not chosen').toEqual([]);
+      }
     });
   }
 

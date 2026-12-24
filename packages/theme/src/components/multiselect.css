@@ -122,11 +122,12 @@ void-multiselect-content void-option:hover {
   background: var(--void-color-bg-hover);
 }
 
-/* The keyboard-highlighted option: the item fill and a leading bar in the
+/* The keyboard-highlighted option: the item fill and ink, and a leading bar in the
    accent, as in the compose-input and the list, so it keeps 3:1 (WCAG
    1.4.11) on the floating surface and differs from hover. */
 void-multiselect-content void-option[active] {
   background: var(--void-item-surface-selected);
+  color: var(--void-item-ink-selected);
   box-shadow: inset var(--void-item-border-width-selected) 0 0 var(--void-item-border-selected);
 }
 void-multiselect-content void-option[active]:dir(rtl) {
@@ -154,6 +155,13 @@ void-multiselect-content void-option::before {
 void-multiselect-content void-option[aria-selected="true"]::before {
   background: var(--void-color-accent);
   border-color: var(--void-color-accent);
+}
+
+/* On the highlighted option the checkbox is outlined in the option's ink, so
+   its edge keeps 3:1 on a fill that inverts the page (Slab), checked or not. */
+void-multiselect-content void-option[active]::before,
+void-multiselect-content void-option[active][aria-selected="true"]::before {
+  border-color: var(--void-item-ink-selected);
 }
 
 /* The check mark, centred on the checkbox (the same 12-unit check the option

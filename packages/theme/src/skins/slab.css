@@ -76,6 +76,12 @@
 
   /* ── Components ── */
 
+  /* A selected table row is not inverted: it holds links, buttons, badges and
+     checkboxes, which are drawn for the page. It keeps the theme's fill, and
+     the leading bar marks it. */
+  --void-table-item-surface-selected: var(--void-color-bg-hover);
+  --void-table-item-ink-selected: var(--void-color-text);
+
   --void-button-border: var(--_void-slab-ink);
   --void-button-shadow: 2px 2px 0 var(--_void-slab-ink);
   --void-button-font-weight: var(--void-weight-semibold);
