@@ -201,7 +201,7 @@ export const keysMeta = {
     browser: [['Enter, Space', 'On a button entry, opens or closes its panel; on a link, follows it.']],
   },
   'void-carousel': {
-    intro: 'With focus inside the carousel. A vertical carousel (`orientation="vertical"`) starts with Down Arrow and Up Arrow instead.',
+    intro: 'With focus inside the carousel. A vertical carousel (`orientation="vertical"`) starts with Down Arrow and Up Arrow instead. Keys pressed in a field or a media player on a slide are left to it.',
     actions: {
       next: 'Goes to the next slide. In right-to-left pages the horizontal default is Left Arrow.',
       previous: 'Goes to the previous slide.',

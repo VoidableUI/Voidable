@@ -253,7 +253,6 @@ test.describe('toasts', () => {
   });
 
   test('persistent-toast-notifications/44c1648f: closing a toast moves focus to the next one, then back to where the user was', async ({ page }) => {
-    expectedFailure('untracked:toast-focus-return', 'after the last toast, focus goes to the last control of the page and not to the one the user came from');
     await mount(page, '<button id="save">Save</button><button id="other">Other</button><button id="last">Last</button>');
     await toast(page, { description: 'One' });
     await toast(page, { description: 'Two' });

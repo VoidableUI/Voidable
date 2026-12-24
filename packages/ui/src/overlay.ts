@@ -1,6 +1,7 @@
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 import { projectionApi } from './projection-api.js';
 import { actionFor, isImeKey } from './keys.js';
+import { REGISTRY_KEY } from './top-modal.js';
 
 /**
  * The shared overlay model behind every Void UI component that opens something
@@ -259,7 +260,6 @@ function nextId(prefix: string): string {
 
 // ── Per-document registry ───────────────────────────────────────────────────
 
-const REGISTRY_KEY = Symbol.for('@voidable/ui:overlays');
 type RegistryDocument = Document & { [REGISTRY_KEY]?: OverlayRegistry };
 
 /** Saved inline styles of the root element while scroll is locked. */
