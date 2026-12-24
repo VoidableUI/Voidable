@@ -20,6 +20,7 @@
 //   /files/<name>       generated files for the attachment and media pages (scripts/files.mjs):
 //                       images of any size, a tone and a video clip, with Range support,
 //                       and ?status= / ?delay= to fail or stall.
+//   /models/<name>      the sample parts of the docs (docs/public/media/models).
 //   /echo               echoes the query string (GET form submissions) as JSON
 //                       in <pre id="echo">.
 import { createServer } from 'node:http';
@@ -82,6 +83,12 @@ const server = createServer(async (req, res) => {
       const file = normalize(join(root, '.build', path.slice('/build/'.length)));
       if (!file.startsWith(join(root, '.build')) || !existsSync(file) || statSync(file).isDirectory()) return send(res, 404, 'not found', 'text/plain');
       return send(res, 200, readFileSync(file), types[extname(file)] || 'application/octet-stream');
+    }
+
+    // The sample parts of the docs (docs/public/media/models).
+    if (/^\/models\/[\w-]+\.\w+$/.test(path)) {
+      const file = join(root, '../../docs/public/media', path);
+      return existsSync(file) ? send(res, 200, readFileSync(file), 'application/octet-stream') : send(res, 404, 'not found', 'text/plain');
     }
 
     if (path.startsWith('/files/')) return await sendFile(req, res, path.slice('/files/'.length), url.searchParams);

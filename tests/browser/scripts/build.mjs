@@ -6,7 +6,9 @@
 //
 // Output goes to tests/browser/.build/, served at /build/.
 import * as esbuild from 'esbuild';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { transformAsync } from '@babel/core';
+import { compile } from 'svelte/compiler';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -43,6 +45,22 @@ const iife = (name, contents) =>
     outfile: join(out, `${name}.js`),
   });
 
+/** Compiles src/*-lists.jsx (Solid 2) and src/*.svelte with each framework's own compiler. */
+const frameworks = {
+  name: 'frameworks',
+  setup(build) {
+    build.onLoad({ filter: /src[\\/]solid-.*\.jsx$/ }, async ({ path }) => {
+      const presets = [[require.resolve('babel-preset-solid'), { generate: 'dom' }]];
+      const { code } = await transformAsync(readFileSync(path, 'utf8'), { filename: path, presets, babelrc: false, configFile: false });
+      return { contents: code, loader: 'js' };
+    });
+    build.onLoad({ filter: /\.svelte$/ }, ({ path }) => ({
+      contents: compile(readFileSync(path, 'utf8'), { filename: path, generate: 'client' }).js.code,
+      loader: 'js',
+    }));
+  },
+};
+
 await Promise.all([
   // The root entry, as a consumer importing '@voidable/ui' gets it.
   // The shipped languages register themselves; a page uses one through its lang (specs/i18n.spec.ts).
@@ -55,6 +73,16 @@ await Promise.all([
     ...common,
     entryPoints: [require.resolve('@voidable/mermaid/styles.css')],
     outfile: join(out, 'mermaid.css'),
+  }),
+  // The opt-in model viewer as an application's bundler builds it: ES modules in chunks, with the worker beside
+  // them (`new URL('./worker.js', import.meta.url)`), so that three.js loads with the first model.
+  esbuild.build({
+    ...common,
+    format: 'esm',
+    splitting: true,
+    minify: true,
+    entryPoints: ['index', 'worker'].map((name) => join(root, '../../packages/model-viewer/dist', `${name}.js`)),
+    outdir: join(out, 'model-viewer'),
   }),
   // The A2UI surface renderer and its stylesheet: specs/a2ui.spec.ts.
   // window.VoidA2ui is what an app's own renderer needs (the renderer hook).
@@ -92,6 +120,33 @@ await Promise.all([
      import { VoidableAlpine, registerLivewireHooks } from '@voidable/ui-alpine';
      Alpine.plugin(morph); window.Alpine = Alpine; window.VoidAlpine = { VoidableAlpine, registerLivewireHooks };`,
   ),
+  // Keyed lists per framework, on the same page: specs/framework-lists.spec.ts.
+  ...['solid-lists.jsx', 'vue-lists.js', 'react-lists.tsx'].map((f) =>
+    esbuild.build({
+      ...common,
+      format: 'iife',
+      define: { ...common.define, __VUE_OPTIONS_API__: 'false', __VUE_PROD_DEVTOOLS__: 'false', __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false' },
+      entryPoints: [join(root, 'src', f)],
+      outfile: join(out, f.replace(/\.\w+$/, '.js')),
+      plugins: [frameworks],
+    }),
+  ),
+  esbuild.build({
+    ...common,
+    format: 'iife',
+    stdin: {
+      contents: `import { mount, unmount, flushSync } from 'svelte'; import Lists from './src/svelte-lists.svelte';
+        window.mountList = (target, view, initial) => {
+          const app = mount(Lists, { target, props: { view, initial } });
+          flushSync();
+          return { set: (next) => { app.set(next); flushSync(); }, dispose: () => unmount(app) };
+        };`,
+      resolveDir: root,
+      loader: 'js',
+    },
+    outfile: join(out, 'svelte-lists.js'),
+    plugins: [frameworks],
+  }),
   esbuild.build({
     ...common,
     format: 'iife',

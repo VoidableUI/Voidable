@@ -26,7 +26,7 @@
     "events": {
       "void-change": "Fires when a checkbox in the group is toggled. `detail.value` lists the values of the checked boxes."
     },
-    "children": "Takes `void-checkbox` children. The `label` attribute names the group."
+    "children": "Takes `void-checkbox` children, which may change at any time. The `label` attribute names the group. A checkbox that is removed takes its value out of the group's `value`."
   },
   "void-color-picker": {
     "group": "forms",
@@ -187,7 +187,7 @@
     "events": {
       "void-change": "Fires when the user chooses a radio. `detail.value` is its value."
     },
-    "children": "Takes `void-radio` children. The `label` attribute names the group."
+    "children": "Takes `void-radio` children, which may change at any time. The `label` attribute names the group. The group keeps its `value` when the selected radio is removed, and checks a radio that brings it back."
   },
   "void-segmented-control": {
     "group": "forms",

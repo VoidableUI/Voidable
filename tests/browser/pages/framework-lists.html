@@ -1,0 +1,18 @@
+<!doctype html>
+<!-- Keyed lists rendered by a framework (?app=solid|vue|svelte|react) into the elements that move their children. -->
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>framework lists</title>
+<script src="/build/harness.js"></script>
+<link rel="stylesheet" href="/build/theme.css">
+<script src="/build/ui.js"></script>
+</head>
+<body>
+<main style="padding: 1rem"><form id="f"><div id="app"></div></form></main>
+<script>
+  const app = new URLSearchParams(location.search).get('app');
+  if (app) document.write(`<script src="/build/${app}-lists.js"><\/script>`);
+</script>
+</body>
+</html>

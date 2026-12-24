@@ -60,6 +60,15 @@ In a browser without `ElementInternals` (and in happy-dom), the form-associated 
 
 A control with no `name` submits nothing, as a native one does.
 
+### When the items of a group change
+
+A list of radios or checkboxes may follow a search or a filter. What happens to the choice when its item is removed:
+
+- **`void-radio-group` keeps its `value`.** While no radio has it, none is checked, the form submits nothing for the group and `required` is not met. The first enabled radio takes the tab stop. When a radio with that value is there again, it is checked, unless the user has chosen another one meanwhile. To clear the choice with its item, set `value` to an empty string.
+- **`void-checkbox-group` drops it.** Its `value` is the list of the checked boxes that are there. A box rendered again starts from its own `checked` attribute.
+
+Neither fires `void-change`: that event is for a choice the user makes. Items added later take the group's `name`, and radios its `required` too.
+
 ## Reset
 
 `form.reset()` and a `type="reset"` button put every control back to the state it had when it first rendered, as they do for native inputs. A later `el.value = …` from script does not move that target. Resetting does not fire `void-change`.
@@ -71,6 +80,8 @@ A control with no `name` submits nothing, as a native one does.
 ## Validation
 
 `required` works on every form control and uses the browser's own constraint validation: `form.checkValidity()` is false while a required control is empty, `:invalid` matches it, and `requestSubmit()` stops and reports the first invalid control. On a native control the browser's message appears; a form-associated control reports a `valueMissing` state with its own control as the anchor, and while it is invalid the host can take focus (`tabindex="-1"`, not in the tab order) and passes it on to that control, so `form.reportValidity()` focuses it and shows the message in Firefox as well as Chromium. `void-checkbox-group` with `required` means at least one box is checked, and an empty `void-number-input` with `required` is missing a value as a native number field is.
+
+The text controls (`void-input`, `void-textarea`, `void-action-input`, `void-compose-input`) pass the browser's verdict on to assistive technology: `aria-invalid="true"` is set on the native control when the user leaves it after typing something invalid, and when a submit is blocked. An empty required field is not marked when the page loads or when the user only tabs through it. Once a field has been marked, the attribute follows every keystroke, so a corrected value clears it at once; `form.reset()` starts over. It is only the state: to show a message, set `error` as described [below](#labelling).
 
 `<void-button type="submit">` submits through `form.requestSubmit()`, so validation runs and `submit` events fire. `void-button` is not form-associated (its form is the one it sits in, so it is not in `form.elements`), which keeps server-rendering frameworks patching its label while it has focus.
 

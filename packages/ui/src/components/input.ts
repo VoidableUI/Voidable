@@ -53,7 +53,8 @@ export class VoidInput extends NativeFormControl(VoidElement) {
   /**
    * Mark the field invalid: it gets the error styling and `aria-invalid`. The message itself is shown by
    * the wrapping `void-field`, whose own `error` attribute sets this one, so set `error` on the field
-   * rather than here.
+   * rather than here. `aria-invalid` also follows the browser's own validation (`required`, `type`,
+   * `pattern`), once an edited field loses focus or a submit is blocked.
    */
   @property({ type: String, reflect: true }) error = '';
 
@@ -106,7 +107,7 @@ export class VoidInput extends NativeFormControl(VoidElement) {
         autocapitalize=${this.autocapitalize || nothing}
         spellcheck=${this.spellcheckAttr ?? nothing}
         form=${this.formAttr ?? nothing}
-        aria-invalid=${this.error ? 'true' : 'false'}
+        aria-invalid="false"
         @input=${this._onInput}
         @change=${this._onChange}
         @keydown=${this._onKeydown}
