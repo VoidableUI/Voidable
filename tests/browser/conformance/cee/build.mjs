@@ -3,7 +3,7 @@
 // Bundles the fixture apps, one classic script per framework, with each
 // framework's own compiler behind esbuild. Called by scripts/build.mjs.
 import { transformAsync } from '@babel/core';
-import solid from 'babel-preset-solid';
+import solid from 'babel-preset-solid-1';
 import * as esbuild from 'esbuild';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -42,7 +42,8 @@ export const apps = {
   'react-wrappers': { entry: 'react-wrappers/app.tsx', jsx: 'automatic', alias: oneReact },
   vue: { entry: 'vue/main.ts', plugins: [vue], define: { __VUE_OPTIONS_API__: 'false', __VUE_PROD_DEVTOOLS__: 'false', __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false' } },
   svelte: { entry: 'svelte/main.ts', plugins: [svelte], conditions: ['svelte', 'browser'] },
-  solid: { entry: 'solid/app.tsx', plugins: [solidJsx], conditions: ['browser'] },
+  // Solid 1, installed under a name of its own so that `solid-js` stays free for Solid 2.
+  solid: { entry: 'solid/app.tsx', plugins: [solidJsx], conditions: ['browser'], alias: { 'solid-js': 'solid-js-1' } },
   angular: { entry: 'angular/app.ts', tsconfigRaw: { compilerOptions: { experimentalDecorators: true, useDefineForClassFields: false } } },
 };
 

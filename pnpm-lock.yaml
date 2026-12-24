@@ -622,9 +622,9 @@ importers:
       '@guidepup/playwright':
         specifier: 0.21.0
         version: 0.21.0(@guidepup/guidepup@0.40.0)(@playwright/test@1.65.1)
-      babel-preset-solid:
-        specifier: ^1.9.0
-        version: 1.9.19(@babel/core@7.29.21)(solid-js@1.9.12)
+      babel-preset-solid-1:
+        specifier: npm:babel-preset-solid@^1.9.0
+        version: babel-preset-solid@1.9.19(@babel/core@7.29.21)(solid-js@1.9.12)
       pixelmatch:
         specifier: ^8.0.0
         version: 8.0.0
@@ -634,9 +634,9 @@ importers:
       sharp:
         specifier: ^0.34.5
         version: 0.34.5
-      solid-js:
-        specifier: ^1.9.0
-        version: 1.9.12
+      solid-js-1:
+        specifier: npm:solid-js@^1.9.0
+        version: solid-js@1.9.12
       svelte:
         specifier: '>=5.55.7 <6.0.0'
         version: 5.56.3(@typescript-eslint/types@8.59.1)
