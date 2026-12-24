@@ -74,7 +74,8 @@ export class VoidTextarea extends NativeFormControl(VoidElement) {
   @property({ type: String, reflect: true }) size: 'sm' | 'md' | 'lg' = 'md';
   /**
    * Mark the box invalid: it gets the error styling and `aria-invalid`. The message itself is shown by
-   * the wrapping `void-field`, whose own `error` attribute sets this one.
+   * the wrapping `void-field`, whose own `error` attribute sets this one. `aria-invalid` also follows the
+   * browser's own validation (`required`, `minlength`), once an edited box loses focus or a submit is blocked.
    */
   @property({ type: String, reflect: true }) error = '';
 
@@ -198,7 +199,7 @@ export class VoidTextarea extends NativeFormControl(VoidElement) {
         form=${this.formAttr ?? nothing}
         rows=${this.rows}
         style=${styleProps({'--void-textarea-resize': this.resize})}
-        aria-invalid=${this.error ? 'true' : 'false'}
+        aria-invalid="false"
         @input=${this._onInput}
         @change=${this._onChange}
       ></textarea>
