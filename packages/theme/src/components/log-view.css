@@ -186,9 +186,17 @@ void-log-view-body {
   text-align: left;
 }
 
+/* The height of the whole log changes with every line. Inherited, it would
+   restyle all the drawn lines each time. */
+@property --_void-log-view-block {
+  syntax: "*";
+  inherits: false;
+}
+
 [data-void-log] {
   position: relative;
   box-sizing: border-box;
+  block-size: var(--_void-log-view-block, auto);
   min-inline-size: 100%;
   inline-size: calc(var(--_void-log-view-columns, 0ch) + var(--_void-log-view-time, 0ch) + var(--_void-log-view-padding) * 3);
 }
