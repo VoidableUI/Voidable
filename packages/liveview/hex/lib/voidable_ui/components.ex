@@ -1332,12 +1332,14 @@ defmodule VoidableUI.Components do
   # Combobox (interactive — void-change)
   # ---------------------------------------------------------------------------
 
-  @doc "Renders a `<void-combobox>` searchable dropdown: a `<void-combobox-content>` child holds the `<.option>`s. With `allow_custom`, typed text that matches no option is the value."
+  @doc "Renders a `<void-combobox>` searchable dropdown: a `<void-combobox-content>` child holds the `<.option>`s. With `allow_custom`, typed text that matches no option is the value. With `manual`, nothing is listed until the user types: answer `void-input` with the options, and set `loading` until they are there."
   attr :id, :string, default: nil
   attr :value, :string, default: nil
   attr :placeholder, :string, default: nil
   attr :disabled, :boolean, default: false
   attr :allow_custom, :boolean, default: false, doc: "Accept typed text that matches no option as the value, in the case it was typed (`void-input` per keystroke, `void-change` on commit)."
+  attr :manual, :boolean, default: false, doc: "The application supplies the options for the typed text (`void-input` per keystroke), listed unfiltered; nothing is listed before the user types."
+  attr :loading, :boolean, default: false, doc: "With `manual`: the options for the typed text are on their way."
   attr :size, :string, default: nil
   attr :error, :string, default: nil
   attr :name, :string, default: nil
@@ -1353,11 +1355,13 @@ defmodule VoidableUI.Components do
       placeholder={@placeholder}
       disabled={@disabled}
       allow-custom={@allow_custom}
+      manual={@manual}
+      loading={@loading}
       size={@size}
       error={@error}
       name={@name}
       phx-hook={void_hook(@events)}
-      data-void-events={void_events(@events, if(@allow_custom, do: "void-input,void-change", else: "void-change"))}
+      data-void-events={void_events(@events, if(@allow_custom or @manual, do: "void-input,void-change", else: "void-change"))}
       {@rest}
     >
       {render_slot(@inner_block)}
