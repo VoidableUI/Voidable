@@ -101,6 +101,7 @@ function partFlags(p) {
   if (p.required) f.push('required');
   f.push(p.max === 1 ? 'one' : p.max > 1 ? `at most ${p.max}` : 'any number');
   if (p.control) f.push('wraps one control');
+  if (p.neededBy) f.push(`needed by ${p.neededBy.join(', ')}`);
   if (p.anywhere) f.push('anywhere inside');
   if (p.cssOnly) f.push('CSS-only');
   return f.join(', ');

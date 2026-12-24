@@ -1,7 +1,7 @@
 import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
 import { PartsController } from '../parts.js';
-import { closeControlPressed, removeWithFocus } from '../dismiss.js';
+import { FOCUSABLE, closeControlEnabled, closeControlPressed, removeWithFocus } from '../dismiss.js';
 import { msg, nameHost } from '../messages.js';
 
 const ANNOUNCER_CSS =
@@ -31,8 +31,9 @@ function adoptAnnouncerStyles(root: ShadowRoot): void {
  * container and one built by `toast()` are the same markup. Without a close part the toast cannot be dismissed by
  * the user (it still closes itself after `duration`).
  *
- * @fires {CustomEvent<{ reason: 'close-button' | 'timeout' | 'api' }>} void-close - The toast is closing, by its close
- * part, its timer or `close()`; it removes itself afterwards. Does not bubble. Cancelable for `close-button`.
+ * @fires {CustomEvent<{ reason: 'close-button' | 'context-menu' | 'timeout' | 'api' }>} void-close - The toast is closing, by its
+ * close part, a right-click (`close-on-right-click`), its timer or `close()`; it removes itself afterwards. Does not
+ * bubble. Cancelable for `close-button` and `context-menu`.
  */
 export class VoidToast extends VoidElement {
   /**
@@ -49,6 +50,14 @@ export class VoidToast extends VoidElement {
   @property({ type: Number })
   duration = 5000;
 
+  /**
+   * A right-click on the toast (or a long press, where the browser sends `contextmenu` for one) closes it instead of
+   * opening the browser's menu. Off by default. Needs a `<void-toast-close>` part: a toast without one ignores it. The
+   * browser's menu still opens on selected text of the toast and on its links, buttons and fields.
+   */
+  @property({ type: Boolean, reflect: true, attribute: 'close-on-right-click' })
+  closeOnRightClick = false;
+
   protected readonly _parts = new PartsController(this, {
     tags: ['void-toast-title', 'void-toast-description', 'void-toast-actions', 'void-toast-close'],
     onChange: () => this._syncRole(),
@@ -59,6 +68,8 @@ export class VoidToast extends VoidElement {
   private _timerStart = 0;
   private _hovered = false;
   private _focused = false;
+  /** Whether text of the toast was selected when the press that may open a context menu began. */
+  private _selectedAtPress: boolean | undefined;
 
   connectedCallback() {
     super.connectedCallback();
@@ -68,6 +79,8 @@ export class VoidToast extends VoidElement {
     this.addEventListener('focusin', this._onFocusIn);
     this.addEventListener('focusout', this._onFocusOut);
     this.addEventListener('click', this._onClick);
+    this.addEventListener('pointerdown', this._onPointerDown);
+    this.addEventListener('contextmenu', this._onContextMenu);
     this._hovered = false;
     this._focused = false;
     if (this.duration > 0) {
@@ -85,6 +98,8 @@ export class VoidToast extends VoidElement {
     this.removeEventListener('focusin', this._onFocusIn);
     this.removeEventListener('focusout', this._onFocusOut);
     this.removeEventListener('click', this._onClick);
+    this.removeEventListener('pointerdown', this._onPointerDown);
+    this.removeEventListener('contextmenu', this._onContextMenu);
   }
 
   /**
@@ -152,14 +167,43 @@ export class VoidToast extends VoidElement {
     this._close('close-button');
   };
 
+  /** Whether some text is selected and the selection starts or ends in the toast. */
+  private _hasSelection(): boolean {
+    const s = this.ownerDocument.getSelection();
+    return !!s && !s.isCollapsed && (this.contains(s.anchorNode) || this.contains(s.focusNode));
+  }
+
+  // On macOS a right-click, and on Android a long press, selects the word under it before `contextmenu` fires. Only a
+  // selection the user had already made keeps the browser's menu, so look when the press begins.
+  private _onPointerDown = (e: PointerEvent): void => {
+    const opensMenu = e.button === 2 || e.ctrlKey || e.pointerType !== 'mouse';
+    this._selectedAtPress = this.closeOnRightClick && opensMenu ? this._hasSelection() : undefined;
+  };
+
+  private _onContextMenu = (e: Event): void => {
+    const selected = this._selectedAtPress ?? this._hasSelection();
+    this._selectedAtPress = undefined;
+    if (!this.closeOnRightClick || e.defaultPrevented || selected) return;
+    const close = this._parts.one('void-toast-close');
+    if (!closeControlEnabled(close)) return;
+    // A link, button or field of the toast keeps its own menu; the close part is there to close.
+    for (const node of e.composedPath()) {
+      if (node === this || node === close) break;
+      if (node instanceof Element && node.matches(FOCUSABLE) && !close!.contains(node)) return;
+    }
+    e.preventDefault();
+    this._close('context-menu');
+  };
+
   /** Closes the toast: fires `void-close` (reason `api`) and removes it. */
   close(): void {
     this._close('api');
   }
 
-  /** Fires `void-close`; a listener may cancel a close the user asked for (the close part), which keeps the toast. */
-  private _close(reason: 'close-button' | 'timeout' | 'api') {
-    const go = this.dispatchEvent(new CustomEvent('void-close', { bubbles: false, cancelable: reason === 'close-button', detail: { reason } }));
+  /** Fires `void-close`; a listener may cancel a close the user asked for (the close part, a right-click), which keeps the toast. */
+  private _close(reason: 'close-button' | 'context-menu' | 'timeout' | 'api') {
+    const cancelable = reason === 'close-button' || reason === 'context-menu';
+    const go = this.dispatchEvent(new CustomEvent('void-close', { bubbles: false, cancelable, detail: { reason } }));
     if (go) removeWithFocus(this);
   }
 }
@@ -341,6 +385,8 @@ export interface ToastOptions {
   duration?: number;
   /** Write the `<void-toast-close>` part with its button. On by default; `false` leaves it out. */
   dismissable?: boolean;
+  /** The `close-on-right-click` attribute: a right-click on the toast closes it. Off by default; needs the close part. */
+  closeOnRightClick?: boolean;
 }
 
 /** Builds a detached `<void-toast>` with the parts an author would write. */
@@ -348,6 +394,7 @@ function buildToast(options: ToastOptions): VoidToast {
   const toast = document.createElement('void-toast') as VoidToast;
   if (options.color !== undefined) toast.color = options.color;
   if (options.duration !== undefined) toast.duration = options.duration;
+  if (options.closeOnRightClick) toast.closeOnRightClick = true;
   const part = (tag: string, text?: string): HTMLElement => {
     const el = document.createElement(`void-toast-${tag}`);
     if (text !== undefined) el.textContent = text;

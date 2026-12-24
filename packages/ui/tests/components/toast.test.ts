@@ -146,6 +146,117 @@ describe('VoidToast', () => {
     });
   });
 
+  describe('close-on-right-click', () => {
+    const CLOSE = '<void-toast-close><button type="button" aria-label="Dismiss">x</button></void-toast-close>';
+    const make = async (html = CLOSE, on = true) => {
+      const el = document.createElement('void-toast') as VoidToast;
+      el.duration = 0;
+      el.closeOnRightClick = on;
+      el.innerHTML = `<void-toast-description>Saved</void-toast-description>${html}`;
+      document.body.append(el);
+      await el.updateComplete;
+      const reasons: string[] = [];
+      el.addEventListener('void-close', e => reasons.push((e as CustomEvent).detail.reason));
+      return { el, reasons };
+    };
+    const rightClick = (target: Element) => {
+      const e = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true, button: 2 });
+      target.dispatchEvent(e);
+      return e;
+    };
+    const press = (target: Element) => {
+      const e = new MouseEvent('pointerdown', { bubbles: true, composed: true, button: 2 });
+      target.dispatchEvent(e);
+    };
+    const select = (node: Node | null) => {
+      const selection = { isCollapsed: !node, anchorNode: node, focusNode: node };
+      vi.spyOn(document, 'getSelection').mockReturnValue(selection as unknown as Selection);
+    };
+    const text = (el: Element) => el.querySelector('void-toast-description')!;
+    afterEach(() => {
+      vi.restoreAllMocks();
+      document.querySelectorAll('void-toast').forEach(t => t.remove());
+    });
+
+    it('is off by default, and reflects', async () => {
+      const { el, reasons } = await make(CLOSE, false);
+      expect(el.hasAttribute('close-on-right-click')).toBe(false);
+      expect(rightClick(text(el)).defaultPrevented).toBe(false);
+      expect(reasons).toEqual([]);
+      expect(el.isConnected).toBe(true);
+      el.closeOnRightClick = true;
+      await el.updateComplete;
+      expect(el.hasAttribute('close-on-right-click')).toBe(true);
+    });
+
+    it('closes with reason context-menu, on the text and on the close part, and prevents the menu', async () => {
+      for (const target of ['void-toast-description', 'void-toast-close button']) {
+        const { el, reasons } = await make();
+        expect(rightClick(el.querySelector(target)!).defaultPrevented).toBe(true);
+        expect(reasons).toEqual(['context-menu']);
+        expect(el.isConnected).toBe(false);
+      }
+    });
+
+    it('a cancelled close keeps the toast, and the menu stays shut', async () => {
+      const { el } = await make();
+      el.addEventListener('void-close', e => e.preventDefault());
+      expect(rightClick(text(el)).defaultPrevented).toBe(true);
+      expect(el.isConnected).toBe(true);
+    });
+
+    it('does nothing without a close part, or while its control is disabled', async () => {
+      for (const html of ['', CLOSE.replace('<button', '<button disabled')]) {
+        const { el, reasons } = await make(html);
+        expect(rightClick(text(el)).defaultPrevented).toBe(false);
+        expect(reasons).toEqual([]);
+        expect(el.isConnected).toBe(true);
+      }
+    });
+
+    it('does nothing for an event something else handled', async () => {
+      const { el, reasons } = await make();
+      text(el).addEventListener('contextmenu', e => e.preventDefault());
+      rightClick(text(el));
+      expect(reasons).toEqual([]);
+    });
+
+    it('leaves the menu of the other controls in the toast alone', async () => {
+      const { el, reasons } = await make(`<void-toast-actions><a href="/x"><b>Open</b></a><button type="button">Undo</button><input></void-toast-actions>${CLOSE}`);
+      for (const target of ['b', 'void-toast-actions button', 'input']) {
+        expect(rightClick(el.querySelector(target)!).defaultPrevented).toBe(false);
+      }
+      expect(reasons).toEqual([]);
+      rightClick(el.querySelector('void-toast-actions')!);
+      expect(reasons).toEqual(['context-menu']);
+    });
+
+    it('leaves the menu alone while text of the toast is selected, not text elsewhere', async () => {
+      const { el, reasons } = await make();
+      select(text(el).firstChild);
+      expect(rightClick(text(el)).defaultPrevented).toBe(false);
+      expect(reasons).toEqual([]);
+      select(document.body);
+      rightClick(text(el));
+      expect(reasons).toEqual(['context-menu']);
+    });
+
+    it('closes when only the press itself selected the word under it (macOS, Android)', async () => {
+      const { el, reasons } = await make();
+      select(null);
+      press(text(el));
+      select(text(el).firstChild);
+      expect(rightClick(text(el)).defaultPrevented).toBe(true);
+      expect(reasons).toEqual(['context-menu']);
+    });
+
+    it('is an option of toast()', () => {
+      expect(VoidToastContainer.show({ description: 'a', duration: 0 }).closeOnRightClick).toBe(false);
+      expect(VoidToastContainer.show({ description: 'a', duration: 0, closeOnRightClick: true }).closeOnRightClick).toBe(true);
+      document.querySelector('void-toast-container')!.remove();
+    });
+  });
+
   describe('auto-dismiss', () => {
     beforeEach(() => { vi.useFakeTimers(); });
     afterEach(() => { vi.useRealTimers(); });

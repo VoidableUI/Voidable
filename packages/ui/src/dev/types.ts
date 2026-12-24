@@ -68,8 +68,8 @@ export interface DevParts {
   s: string;
   /** Advice for loose children: the implicit form the parts replaced. */
   l?: string;
-  /** The parts, in canonical order. */
-  n: ReadonlyArray<{ t: string; r?: 1; x?: number; c?: 1 }>;
+  /** The parts, in canonical order (`a`: attributes of the component that do nothing without the part). */
+  n: ReadonlyArray<{ t: string; r?: 1; x?: number; c?: 1; a?: readonly string[] }>;
 }
 
 /** The sources of an accessible name for one tag (cem/supplement.js `accessibleName`). */
@@ -96,7 +96,7 @@ export type WarningKind =
   | 'missing-child'
   | 'undefined-element'
   | 'unknown-event'
-  /** A required part (#52) is missing. */
+  /** A required part (#52), or one that an attribute on the element needs, is missing. */
   | 'missing-part'
   /** A child of a component that takes only parts is not one of them (the implicit form it replaced, usually). */
   | 'unknown-child'

@@ -105,6 +105,18 @@ export const Persistent: Story = {
   },
 };
 
+export const CloseOnRightClick: Story = {
+  render: () => {
+    const show = () => {
+      VoidToastContainer.show({ description: 'Right-click anywhere on this toast to close it.', duration: 0, closeOnRightClick: true });
+    };
+    return html`
+      <void-toast-container placement='bottom-right'></void-toast-container>
+      <button @click='${show}' style='padding: 0.5rem 1rem; cursor: pointer;'>Show Toast That Closes on Right-Click</button>
+    `;
+  },
+};
+
 export const Positions: Story = {
   render: () => {
     const showAt = (position: string) => {

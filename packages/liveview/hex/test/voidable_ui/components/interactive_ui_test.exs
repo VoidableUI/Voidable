@@ -615,11 +615,14 @@ defmodule VoidableUI.Components.InteractiveUITest do
 
       html =
         rendered_to_string(~H"""
-        <VoidableUI.Components.toast color="success" duration={5000}>Msg</VoidableUI.Components.toast>
+        <VoidableUI.Components.toast color="success" duration={5000} close_on_right_click>
+          Msg
+        </VoidableUI.Components.toast>
         """)
 
       assert html =~ ~s(color="success")
       assert html =~ ~s(duration="5000")
+      assert html =~ " close-on-right-click"
     end
 
     test "omits nil-default attributes when not set" do
@@ -632,6 +635,7 @@ defmodule VoidableUI.Components.InteractiveUITest do
 
       refute html =~ "color="
       refute html =~ "duration="
+      refute html =~ "close-on-right-click"
     end
 
     test "renders the parts the author writes, with no structure of its own" do
