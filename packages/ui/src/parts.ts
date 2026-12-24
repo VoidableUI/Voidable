@@ -518,17 +518,18 @@ export function triggerControl(trigger: Element | null): HTMLElement | null {
 }
 
 /**
- * Gives `host` an open shadow root holding `markup` (static, trusted), once,
- * and returns it: the internal structure of a component that needs a native
+ * Gives `host` an open shadow root holding what `build` returns, once, and
+ * returns it: the internal structure of a component that needs a native
  * element of its own around the author's children (the `<dialog>` of a modal)
  * or a control the author does not write (a close button). The author's
  * children stay light-DOM children of the host, unmoved, and are shown through
- * the `<slot>` in `markup`; the theme styles the internal elements through
+ * a `<slot>` in that structure; the theme styles the internal elements through
  * `::part()`. Morphers and frameworks never see a shadow root, so it survives
- * them by construction.
+ * them by construction. Build the nodes with DOM calls, never from a string: a
+ * page that enforces Trusted Types refuses `innerHTML`.
  */
-export function attachChrome(host: HTMLElement, markup: string): ShadowRoot {
+export function attachChrome(host: HTMLElement, build: (doc: Document) => Node): ShadowRoot {
   const root = host.shadowRoot ?? host.attachShadow({ mode: 'open' });
-  if (!root.firstChild) root.innerHTML = markup;
+  if (!root.firstChild) root.append(build(host.ownerDocument));
   return root;
 }
