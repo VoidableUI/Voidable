@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: MIT
+#
+# ghcr.io/voidableui/voidable-build: everything the repository's tasks need, and
+# nothing of the repository itself. See README.md.
+#
+# Ubuntu 24.04 is what CI runs on, Playwright supports all three engines on it,
+# and Erlang and Ruby have prebuilt binaries for it.
+FROM docker.io/library/ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
+
+ARG MISE_VERSION=2026.12.6
+# From the release's SHASUMS256.txt (mise-v${MISE_VERSION}-linux-x64).
+ARG MISE_SHA256=78c52668fc94bc7e4b82a902f9a192f80296edd7a04990c4ff4da47d174ccdef
+# `tools/build-image/tag --playwright`
+ARG PLAYWRIGHT_VERSION
+
+COPY tools/build-image/install.sh /opt/voidable-build/
+RUN /opt/voidable-build/install.sh system \
+ && curl -fsSL --retry 3 -o /usr/local/bin/mise \
+      "https://github.com/jdx/mise/releases/download/v${MISE_VERSION}/mise-v${MISE_VERSION}-linux-x64" \
+ && echo "${MISE_SHA256}  /usr/local/bin/mise" | sha256sum -c - \
+ && chmod 0755 /usr/local/bin/mise \
+ && userdel --remove ubuntu \
+ && useradd --uid 1000 --user-group --create-home --shell /bin/bash builder
+
+# A runner may pass on only PATH and HOME, so nothing depends on another variable.
+ENV HOME=/home/builder \
+    LANG=C.UTF-8 \
+    PATH=/home/builder/.local/share/mise/shims:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+COPY tools/build-image/fonts.conf /etc/fonts/local.conf
+COPY tools/build-image/mise-settings.toml /home/builder/.config/mise/config.toml
+# pnpm's own choice of store would be an empty one beside the checkout whenever
+# that is on another filesystem than the image.
+RUN echo 'store-dir=/home/builder/.local/share/pnpm/store' > /home/builder/.npmrc \
+ && mkdir /home/builder/.cache \
+ && ln -s /opt/ms-playwright /home/builder/.cache/ms-playwright \
+ && chown -R builder:builder /home/builder
+
+USER 1000:1000
+COPY mise.toml /opt/voidable-build/checkout/
+COPY tools/voidable/mise.toml /opt/voidable-build/checkout/tools/voidable/
+RUN /opt/voidable-build/install.sh toolchain /opt/voidable-build/checkout
+
+USER 0:0
+WORKDIR /opt/voidable-build/checkout
+RUN /opt/voidable-build/install.sh browsers "${PLAYWRIGHT_VERSION}" \
+ && find /home/builder ! -user builder -exec chown -h builder:builder {} +
+
+# Not root: Firefox does not start as root in a home of another user. Numeric, so
+# that a runner can hand a mounted checkout to it.
+USER 1000:1000
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc /opt/voidable-build/checkout/
+COPY tools/voidable/go.mod tools/voidable/go.sum /opt/voidable-build/checkout/tools/voidable/
+RUN /opt/voidable-build/install.sh caches /opt/voidable-build/checkout
+
+WORKDIR /home/builder
+CMD ["bash"]
