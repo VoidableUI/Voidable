@@ -525,7 +525,7 @@ function buildToast(options: ToastOptions): VoidToast {
     const button = document.createElement('button');
     button.type = 'button';
     button.setAttribute('aria-label', msg(document.querySelector('void-toast-container') ?? document.documentElement, 'dismiss'));
-    button.innerHTML = '&times;';
+    button.textContent = '×';
     close.append(button);
     toast.append(close);
   }

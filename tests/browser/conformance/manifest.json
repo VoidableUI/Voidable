@@ -3890,7 +3890,7 @@
       "guide": "html/shadow-dom",
       "text": "The component defines a `<template>` once outside the constructor and builds each instance's shadow root by cloning its `.content` (`cloneNode(true)` or `document.importNode(content, true)`), without assigning `innerHTML` per instance.",
       "status": "n/a",
-      "reason": "The root holds one constant line of markup, written once per element; that it is written with innerHTML matters under Trusted Types, see trusted-types/b736741f."
+      "reason": "The root holds three constant elements, built once per element with DOM calls and without innerHTML; a template to clone would save nothing."
     },
     {
       "id": "shadow-dom/b31ab756",
@@ -4122,14 +4122,14 @@
       "id": "trusted-types/b736741f",
       "guide": "security/trusted-types",
       "text": "The application configures a Content Security Policy (via a `<meta http-equiv=\"Content-Security-Policy\">` tag or HTTP response header) that enforces `require-trusted-types-for 'script'`.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/form-controls-and-security.spec.ts",
           "id": "trusted-types/b736741f"
         }
       ],
-      "reason": "The policy is set by the application, and void-dialog, void-drawer and toast() break under it: they assign a string to innerHTML."
+      "note": "The policy is set by the application; the test shows that void-dialog, void-drawer and toast() work under it."
     },
     {
       "id": "trusted-types/6b773305",

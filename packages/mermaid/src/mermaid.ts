@@ -226,7 +226,7 @@ export class VoidMermaid extends VoidElement {
     try {
       const svg = await renderDiagram(source, { themeVariables, maxChars: this.maxChars, maxEdges: this.maxEdges });
       if (generation !== this._generation || !this.isConnected) return;
-      this._own('diagram').innerHTML = svg;
+      this._own('diagram').replaceChildren(svg);
       this._drawn = source;
       this._enter('rendered', null);
       this._emit('void-render', { value: source });
