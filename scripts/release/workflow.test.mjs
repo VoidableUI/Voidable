@@ -103,6 +103,18 @@ test('every action is pinned to a commit SHA with a version comment', () => {
   }
 });
 
+test('every mise-action step installs its tools without a cache', () => {
+  // The action caches by default, and does not check the tools it restores.
+  // Split into steps, so one step's setting cannot stand in for another's.
+  const steps = Object.entries(J).flatMap(([name, job]) =>
+    job.text.split(/^(?= {6}- )/m).filter((s) => /^\s*(?:- )?uses: jdx\/mise-action@/m.test(s)).map((s) => [name, s]));
+  assert.equal(steps.length, [...text.matchAll(/uses: jdx\/mise-action@/g)].length, 'every mise-action step is read');
+  assert.ok(steps.length > 0);
+  for (const [name, step] of steps) {
+    assert.match(step, /^ {8}with:\n(?: {10}.*\n)*? {10}cache: false\s*$/m, `the mise-action step of ${name} must set cache: false`);
+  }
+});
+
 test('the tag job runs the breaking-change guard before tagging, with the owner-only override', () => {
   const t = J.tag.text;
   const guard = t.indexOf('.mise/tasks/check/breaking "$PREVIOUS_TAG..HEAD"');
