@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+#MISE description="Run Lighthouse on the built docs and reference screens, one check per audit per page (JUnit and summary in tmp/lighthouse)"
+#MISE depends=["docs_build"]
+set -euo pipefail
+
+# Arguments name the runs to do: docs, screens-mobile, screens-desktop (default: all).
+# Needs Chromium: VOID_BROWSERS=chromium mise run test:browser:install, or CHROME_PATH.
+# "Lighthouse" in CONTRIBUTING.md has the details.
+exec node tests/lighthouse/run.mjs "$@"

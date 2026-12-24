@@ -1,0 +1,75 @@
+# SPDX-License-Identifier: MIT
+#
+# Lighthouse on the built docs site and the reference screens, one check per
+# audit per page (tests/lighthouse; "Lighthouse" in CONTRIBUTING.md).
+#
+# This workflow does NOT gate a release. It is separate from ci.yml on purpose:
+# it has no `workflow_call` trigger, and neither ci.yml nor release.yml refers to
+# it (tests/lighthouse/levels.test.mjs checks both). Whether it should gate one is
+# the owner's decision.
+#
+# A failed audit is an error annotation on the run. The summary on the run page
+# lists every page, and the artifact holds the JUnit file and Lighthouse's own
+# HTML and JSON reports.
+name: Lighthouse
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lighthouse-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lighthouse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      # Only Node and pnpm (and Go, which the docs build asks for by name) are
+      # installed; nothing here needs the server-side toolchains of mise.toml.
+      MISE_NOT_FOUND_AUTO_INSTALL: "false"
+      MISE_TASK_RUN_AUTO_INSTALL: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+        with:
+          install_args: "node npm:pnpm"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Install Chromium and its system libraries
+        run: mise run test:browser:install -- --with-deps
+        env:
+          VOID_BROWSERS: chromium
+
+      - name: Check the audit levels and the report
+        run: mise run lighthouse:test
+
+      - name: Build the docs and run Lighthouse
+        run: mise run lighthouse
+
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse
+          path: |
+            tmp/lighthouse/junit.xml
+            tmp/lighthouse/summary.md
+            tmp/lighthouse/*/*.log
+            tmp/lighthouse/*/.lighthouseci/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
