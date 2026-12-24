@@ -4,7 +4,7 @@
 // toast, opened and closed by every route a user has, repeatedly, nested.
 // A closed overlay must be invisible, out of the tab order and out of the
 // accessibility tree.
-import { test, expect, load, settle, isPerceivable, expectPerceivable, openAndSettle, scrollLocked, focusedId, type Page } from '../helpers/test';
+import { test, expect, load, settle, isPerceivable, expectPerceivable, expectAnimationsDone, openAndSettle, scrollLocked, focusedId, type Page } from '../helpers/test';
 
 test.beforeEach(async ({ page }) => {
   await load(page, '/overlays');
@@ -396,6 +396,28 @@ test.describe('tooltip', () => {
     await expect(page.locator('#tt-t')).toHaveAttribute('aria-describedby', id!);
     await expect(page.locator('#tt-t')).toHaveAccessibleDescription('Tooltip text');
     await page.locator('#after').focus();
+    await expect(page.locator('#tt')).not.toHaveAttribute('open', '');
+  });
+
+  test('stays open for as long as the pointer rests on it, also after a press on it', async ({ page }) => {
+    const bubble = page.locator('#tt [role=tooltip]');
+    // Longer than the grace period between trigger and content, on the page's own clock.
+    const pastGrace = () => page.evaluate(() => new Promise<void>((done) => setTimeout(done, 500)));
+    await page.locator('#tt-t').focus();
+    await page.locator('#tt-t').hover();
+    await expect(bubble).toBeVisible();
+    await expectAnimationsDone(bubble);
+    const box = (await bubble.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 8 });
+    await expect.poll(() => bubble.evaluate((el) => el.matches(':hover'))).toBe(true);
+    await pastGrace();
+    await expect(page.locator('#tt')).toHaveAttribute('open', '');
+    // The press takes the focus off the trigger; the pointer alone holds the tooltip now.
+    await page.mouse.down();
+    await page.mouse.up();
+    await pastGrace();
+    await expect(page.locator('#tt')).toHaveAttribute('open', '');
+    await page.mouse.move(1200, 20);
     await expect(page.locator('#tt')).not.toHaveAttribute('open', '');
   });
 });

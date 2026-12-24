@@ -312,10 +312,10 @@
   },
   "void-tooltip": {
     "group": "overlays",
-    "children": "Two parts: `void-tooltip-trigger`, wrapping the one element the tooltip describes (it gets `aria-describedby`), and `void-tooltip-content`, the hint text. Put nothing in it the user must read: it appears only on hover or keyboard focus.",
+    "children": "Two parts: `void-tooltip-trigger`, wrapping the one element the tooltip describes (it gets `aria-describedby`, unless the text only repeats its accessible name), and `void-tooltip-content`, the hint text. Put nothing in it the user must read: it appears only on hover or keyboard focus. It stays open while the pointer is on the trigger or on the text.",
     "events": {
       "void-open": "Fires when the tooltip appears, on hover or keyboard focus (`detail.reason` is `hover`, `focus` or `api`). It does not bubble.",
-      "void-close": "Fires when the tooltip hides (`detail.reason` is `hover`, `blur`, `escape`, `parent` or `api`). It does not bubble."
+      "void-close": "Fires when the tooltip hides (`detail.reason` is `hover`, shortly after the pointer has left both the trigger and the text, `blur`, `escape`, `parent` or `api`). It does not bubble."
     }
   },
   "void-breadcrumbs": {
