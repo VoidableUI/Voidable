@@ -19,7 +19,7 @@
 //      t part tags whose presence names it, p ancestors as [tag, ...attributes], h the hint
 //   q  its explicit parts (#52), from the manifest's voidParts:
 //        k 'parts' (only parts as children) or 'any'; o ordered; t transparent
-//        wrapper tags; s the one-line correct markup; l advice for loose
+//        wrapper tags; b other elements allowed beside the parts; s the one-line correct markup; l advice for loose
 //        children (the implicit form it replaced); n the parts, each
 //        { t tag, r required, x max, c wraps one control, a attributes that need it }
 //   c  1 for a CSS-only part (styled by the theme, never registered)
@@ -69,6 +69,7 @@ function partsEntry(spec, skeleton) {
   const q = { k: spec.children ?? 'any', s: skeleton, n: spec.parts.map((p) => ({ t: p.tag, ...(p.required ? { r: 1 } : {}), ...(p.max ? { x: p.max } : {}), ...(p.control ? { c: 1 } : {}), ...(p.neededBy ? { a: p.neededBy } : {}) })) };
   if (spec.ordered) q.o = 1;
   if (spec.transparent?.length) q.t = spec.transparent;
+  if (spec.also?.length) q.b = spec.also;
   if (spec.legacy?.children) q.l = spec.legacy.children;
   return q;
 }

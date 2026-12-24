@@ -300,8 +300,27 @@
     },
     {
       "tag": "void-row-text",
-      "description": "Two lines of text: a main line and a data-void-type=\"caption\" line. In a void-row or a table cell.",
+      "description": "Two lines of text: a main line and a data-void-type=\"caption\" line. In a void-row, a void-identity or a table cell.",
       "attributes": []
+    },
+    {
+      "tag": "void-identity",
+      "description": "A person, an agent or a thing as an avatar with a name and a caption beside it: a void-avatar (aria-hidden=\"true\", the name is next to it), then a void-row-text. In a void-row, a void-list-item, a void-option or a table cell. In a void-tree, write the void-avatar straight into the void-tree-item, before its label, instead.",
+      "hints": {
+        "name": "write the name as text: <void-row-text><span>Ada Okafor</span></void-row-text>",
+        "caption": "write the caption as text: <span data-void-type=\"caption\">Design lead</span> in the void-row-text",
+        "src": "put it on the void-avatar inside",
+        "initials": "put it on the void-avatar inside",
+        "compact": "use size=\"sm\""
+      },
+      "attributes": [
+        {
+          "name": "size",
+          "type": "'sm' | 'md' | 'lg'",
+          "default": "md",
+          "description": "sizes the avatar, the text and the gap together; sm is the compact form, with a regular-weight name. A size on the void-avatar itself wins for the avatar"
+        }
+      ]
     },
     {
       "tag": "void-empty",

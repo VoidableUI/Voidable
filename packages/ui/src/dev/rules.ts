@@ -534,7 +534,7 @@ export function checkParts(table: DevTable, el: Element): DevWarning[] {
     const i = names.indexOf(tag);
     if (i < 0) {
       // A part of another component is reported once, by the wrong-parent check.
-      if (q.k === 'parts' && !INERT_CHILDREN.has(tag) && !table[tag]?.p) {
+      if (q.k === 'parts' && !INERT_CHILDREN.has(tag) && !q.b?.includes(tag) && !table[tag]?.p) {
         out.push(
           warning(
             'unknown-child',

@@ -27,8 +27,18 @@ describe('VoidAvatar', () => {
       expect(el.initials).toBe('');
     });
 
-    it('defaults size to "md"', () => {
-      expect(el.size).toBe('md');
+    it('has no size of its own, so the element it is in can give it one', async () => {
+      document.body.appendChild(el);
+      await el.updateComplete;
+      expect(el.size).toBeUndefined();
+      expect(el.hasAttribute('size')).toBe(false);
+    });
+
+    it('reflects a size that is set, md included', async () => {
+      document.body.appendChild(el);
+      el.size = 'md';
+      await el.updateComplete;
+      expect(el.getAttribute('size')).toBe('md');
     });
   });
 

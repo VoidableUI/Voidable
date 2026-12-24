@@ -52,6 +52,7 @@ type partsJSON struct {
 	Children    string         `json:"children"`
 	Ordered     bool           `json:"ordered"`
 	Transparent []string       `json:"transparent"`
+	Also        []string       `json:"also"`
 	Skeleton    string         `json:"skeleton"`
 	Legacy      *domain.Legacy `json:"legacy"`
 	Parts       []partJSON     `json:"parts"`
@@ -147,6 +148,7 @@ func Decode(manifestJSON, summaryJSON []byte) (*domain.Catalog, error) {
 			e := element(mod.Path, d)
 			if d.VoidParts != nil {
 				e.Parts = convertParts(d.VoidParts.Children, d.VoidParts.Ordered, d.VoidParts.Transparent, d.VoidParts.Legacy, d.VoidParts.Skeleton, d.VoidParts.Parts)
+				e.Parts.Also = d.VoidParts.Also
 				if d.VoidParts.Legacy != nil {
 					e.Removed = d.VoidParts.Legacy.Tags
 				}

@@ -377,13 +377,13 @@ void-row-text {
   max-width: var(--void-measure);
 }
 
-void-row > void-row-text {
+void-row > :is(void-row-text, void-identity) {
   flex: 1 1 var(--void-rows-label-width, 10rem);
 }
 
 /* A control keeps its own width, but never more than the row: a segmented
    control or a long value then wraps inside itself instead of overflowing. */
-void-row > :not(void-row-text) {
+void-row > :not(void-row-text, void-identity) {
   flex: none;
   max-width: 100%;
 }
@@ -392,7 +392,7 @@ void-row > :not(void-row-text) {
    row text, stretched over the whole row exactly as in a card (see
    components/card.css). The row keeps any badge or chevron beside the text
    as decoration; a second control in it is a mistake the checkers report. */
-void-row:has(> void-row-text :is(a[href], button)) {
+void-row:has(> :is(void-row-text, void-identity) :is(a[href], button)) {
   position: relative;
   cursor: pointer;
 }
@@ -415,7 +415,7 @@ void-row-text :is(a[href], button) {
    positioned, so the row text holds its own stretched control: the link can
    never escape to the nearest positioned ancestor and cover the page above
    it. In a table cell, the cell is the containing block (components/table.css). */
-:where(void-row-text:not(void-row > *, void-table :is(td, th) > *)) {
+:where(:is(void-row-text, void-identity):not(void-row > *, void-table :is(td, th) > *, void-identity > *)) {
   position: relative;
 }
 
@@ -435,16 +435,16 @@ void-row-text :is(a[href], button):focus-visible::after {
 }
 
 @media (hover: hover) {
-  void-row:has(> void-row-text :is(a[href], button:not(:disabled))):hover {
+  void-row:has(> :is(void-row-text, void-identity) :is(a[href], button:not(:disabled))):hover {
     background: var(--void-rows-surface-hover, var(--void-color-bg-hover));
   }
 }
 
-void-row:has(> void-row-text :is(a[href], button:not(:disabled))):active {
+void-row:has(> :is(void-row-text, void-identity) :is(a[href], button:not(:disabled))):active {
   background: var(--void-rows-surface-active, var(--void-color-bg-active));
 }
 
-void-row:has(> void-row-text button:disabled),
+void-row:has(> :is(void-row-text, void-identity) button:disabled),
 void-row-text button:disabled {
   cursor: not-allowed;
 }
@@ -452,6 +452,74 @@ void-row-text button:disabled {
 /* The same two lines in a table cell sit closer together. */
 void-table void-row-text {
   gap: 0;
+}
+
+/* ── void-identity: who or what this is, as an avatar, a name and a caption ──
+     <void-identity>
+       <void-avatar initials="AO" aria-hidden="true"></void-avatar>
+       <void-row-text>
+         <span>Ada Okafor</span>
+         <span data-void-type="caption">Design lead</span>
+       </void-row-text>
+     </void-identity>
+   In a void-row, a void-list-item, a void-option or a table cell, or alone.
+   size: sm (compact, a quiet name), md (default) or lg. It sizes the avatar
+   too (components/avatar.css), unless the avatar has a size of its own.
+   Each line is cut off with its own ellipsis; in a table cell it wraps. */
+void-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--void-space-3);
+  min-width: 0;
+  font-family: var(--void-font-sans);
+  font-size: var(--void-text-base);
+  line-height: var(--void-leading-normal);
+  color: var(--_void-tone-ink, var(--void-color-text));
+}
+
+void-identity > :not(void-row-text) {
+  flex: none;
+}
+
+void-identity > void-row-text {
+  flex: 1 1 auto;
+  gap: 0;
+  font-weight: var(--void-weight-medium);
+}
+
+void-identity > void-row-text > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* In a table cell the text wraps as the cell's does: a line that is cut off
+   would still make its column as wide as all of its text. */
+void-table void-identity > void-row-text > * {
+  white-space: inherit;
+}
+
+void-identity[size="sm"] {
+  gap: var(--void-space-2);
+}
+
+void-identity[size="sm"] > void-row-text {
+  font-weight: var(--void-weight-normal);
+}
+
+void-identity[size="lg"] {
+  gap: var(--void-space-4);
+  font-size: var(--void-text-md);
+}
+
+void-identity[size="lg"] > void-row-text > [data-void-type="caption"] {
+  font-size: var(--void-text-sm);
+}
+
+/* On a selected or highlighted row both lines take the row's ink, as a tree
+   item's do: a skin may invert the fill (Slab). */
+:is(void-list-item[selected], void-option[active], void-table tbody tr[aria-selected="true"]) :is(void-identity, void-identity > void-row-text > *) {
+  color: inherit;
 }
 
 /* ── void-empty: nothing here yet ──

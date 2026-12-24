@@ -20,8 +20,10 @@ void-avatar img {
   object-fit: cover;
 }
 
-void-avatar[size="sm"] { width: 1.75rem; height: 1.75rem; font-size: var(--void-text-xs); }
-void-avatar[size="lg"] { width: 3.5rem; height: 3.5rem; font-size: var(--void-text-lg); }
+/* An avatar without a size of its own takes the size of the identity it is in
+   (patterns/data.css); its own size wins. */
+:is(void-avatar[size="sm"], void-identity[size="sm"] void-avatar:not([size])) { width: 1.75rem; height: 1.75rem; font-size: var(--void-text-xs); }
+:is(void-avatar[size="lg"], void-identity[size="lg"] void-avatar:not([size])) { width: 3.5rem; height: 3.5rem; font-size: var(--void-text-lg); }
 
 /* On a row that is selected, highlighted or under the pointer. The avatar's own
    fill is the fill of such a row, so its circle would disappear: here it is a
@@ -31,9 +33,16 @@ void-avatar[size="lg"] { width: 3.5rem; height: 3.5rem; font-size: var(--void-te
   void-list-item:is([selected], [interactive]:hover),
   void-option:is([active], :hover),
   void-dropdown-menu-item:is(:hover, :focus-visible),
-  void-table tbody tr:is([aria-selected="true"], :hover)
+  void-table tbody tr:is([aria-selected="true"], :hover),
+  void-row:has(> :is(void-row-text, void-identity) :is(a[href], button)):hover
 ) void-avatar,
 void-tree-item:is([selected], :hover:not(:has(> void-tree-group:hover))) > :not(void-tree-group) void-avatar {
   background: color-mix(in srgb, currentColor 14%, transparent);
   color: inherit;
+}
+
+/* Directly in a tree item: the tree gives its ink to the parts of the row, the
+   avatar included (components/tree.css). */
+void-tree-item:is([selected], :hover:not(:has(> void-tree-group:hover))) > void-avatar {
+  background: color-mix(in srgb, currentColor 14%, transparent);
 }
