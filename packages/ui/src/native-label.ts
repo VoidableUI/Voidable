@@ -22,7 +22,7 @@ export type LabelledHost = ReactiveElement & {
 };
 
 /** The text of `node` as a name reads it: an `aria-label` or `alt` for its element, nothing hidden, nothing of `skip`. */
-export function spokenText(node: Node, skip: Element): string {
+export function spokenText(node: Node, skip: Element | null): string {
   if (node === skip) return '';
   if (node.nodeType === Node.TEXT_NODE) return node.nodeValue ?? '';
   if (!(node instanceof Element)) return '';

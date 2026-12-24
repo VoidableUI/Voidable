@@ -450,7 +450,7 @@
     "events": {
       "void-remove": "Fires when the user presses the remove button of a `removable` tag, just before the tag removes itself from the page. It bubbles and is cancelable: `preventDefault()` keeps the tag, so a framework that renders the list from state removes it instead."
     },
-    "children": "Short text."
+    "children": "Short text. It also names the remove button of a `removable` tag (\"Remove Design\"), which follows the text when it changes."
   },
   "void-code": {
     "group": "data-display",

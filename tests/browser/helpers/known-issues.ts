@@ -61,8 +61,6 @@ export const KNOWN_ISSUES = {
     '<void-status-dot> draws online, away and offline as the same circle in three colours. The state has a name for a screen reader, but somebody who cannot tell the colours apart does not get it (WCAG 1.4.1). Found by conformance/specs/atoms-and-visual-design.spec.ts.',
   'untracked:unnamed-svg-exposed':
     'The mark of a completed step (stepper.ts), the check of a checkbox (checkbox.ts) and the icons of the number input buttons and of the action input button are <svg> without aria-hidden="true". The one in the stepper is in the accessibility tree as an image without a name. Found by conformance/specs/accessibility-and-forms.spec.ts.',
-  'untracked:tag-remove-name':
-    'The remove button of every removable <void-tag> is named "Remove" (tag.ts), so in a row of tags a screen reader user cannot tell which one a button removes. <void-tags-input> names the tag in its buttons. Found by conformance/specs/accessibility-and-forms.spec.ts.',
   'untracked:toast-silent-behind-modal':
     'A toast shown while a modal dialog is open is drawn above it, but the live regions that announce it are in the toast container, which is inert while the dialog is open: a screen reader says nothing (toast.ts). Found by conformance/specs/accessibility-and-forms.spec.ts.',
   'untracked:targets-under-24px':

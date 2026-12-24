@@ -17,9 +17,9 @@ export interface MessageParameters {
   close: undefined;
   /** The close button `toast()` writes. */
   dismiss: undefined;
-  /** The remove button of a tag. */
+  /** The remove button of a tag that has no text. */
   remove: undefined;
-  /** The remove button of one chosen item (a multiselect chip, a tag in a tags input, a file). */
+  /** The remove button of one chosen item (a tag, a multiselect chip, a tag in a tags input, a file). */
   removeItem: { name: string };
   /** A required control with no value. */
   valueMissing: undefined;
