@@ -139,7 +139,6 @@ const ROLES: Record<string, string> = {
   TFOOT: 'rowgroup',
   TR: 'row',
   TD: 'cell',
-  CAPTION: 'caption',
 };
 
 /** The cells of a row (`row.cells` is missing in some DOM implementations). */
@@ -513,7 +512,7 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
         const controls = headRow.querySelector('[data-controls]') !== null;
         if (controls !== headRow.hasAttribute('data-controls')) headRow.toggleAttribute('data-controls', controls);
       }
-      if (stacked) for (const el of table.querySelectorAll(':scope > caption, :scope > thead, :scope > tbody, :scope > tfoot')) this.#setRole(el);
+      if (stacked) for (const el of table.querySelectorAll(':scope > thead, :scope > tbody, :scope > tfoot')) this.#setRole(el);
       for (const row of Array.from(table.querySelectorAll('tr'))) {
         if (row.closest('table') !== table) continue;
         rowCount++;
