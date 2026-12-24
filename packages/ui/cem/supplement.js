@@ -130,6 +130,12 @@ export const attributeHints = {
     freetext: 'write allow-custom (typed text that matches no option becomes the value)',
     'free-text': 'write allow-custom (typed text that matches no option becomes the value)',
     'allow-create': 'write allow-custom (typed text that matches no option becomes the value)',
+    remote: 'write manual, answer void-input (detail.value is the typed text) with new <void-option>s, and set loading until they are there',
+    async: 'write manual, answer void-input (detail.value is the typed text) with new <void-option>s, and set loading until they are there',
+    'search-only': 'write manual, answer void-input (detail.value is the typed text) with new <void-option>s, and set loading until they are there',
+    'server-side': 'write manual, answer void-input (detail.value is the typed text) with new <void-option>s, and set loading until they are there',
+    filter: 'write manual, answer void-input (detail.value is the typed text) with new <void-option>s, and set loading until they are there',
+    busy: 'write loading (with manual), while the options for the typed text are on their way',
   },
   'void-textarea': { label: 'wrap the control in <void-field label="...">' },
   'void-compose-input': { label: 'wrap the control in <void-field label="...">' },
@@ -303,7 +309,7 @@ const pickerParts = (tag, what, options) => ({
         },
       },
       attributes: tag === 'void-combobox'
-        ? [{ name: 'empty', type: 'boolean', description: 'Set by the combobox while no option matches the typed text; the theme then shows "No options found".' }]
+        ? [{ name: 'empty', type: 'boolean', description: 'Set by the combobox while no option matches the typed text; the theme then shows "No options found". Not set while a `manual` combobox is `loading`.' }]
         : [],
     },
   ],

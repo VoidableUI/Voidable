@@ -208,19 +208,19 @@ export const keysMeta = {
     },
   },
   'void-combobox': {
-    intro: 'Pattern: [combobox with listbox popup](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/) (editable, list autocomplete, manual selection). The native `<input>` is the `combobox` and keeps DOM focus; the highlighted option is exposed with `aria-activedescendant`. `aria-expanded` and `open` track the list.',
+    intro: 'Pattern: [combobox with listbox popup](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/) (editable, list autocomplete, manual selection). The native `<input>` is the `combobox` and keeps DOM focus; the highlighted option is exposed with `aria-activedescendant`. `aria-expanded` and `open` track the list. With `manual` the list opens only by typing: while it is closed the arrow keys are left to the field.',
     actions: {
       next: 'Opens the list, or highlights the next option (wraps). Opening starts on the chosen option, else the first.',
       previous: 'Opens the list on the chosen option, else the last, or highlights the previous option (wraps).',
       open: 'Opens the list without highlighting an option.',
-      activate: 'Chooses the highlighted option and closes the list. With no option highlighted the list closes and the key is left alone, so a surrounding form submits; with `allow-custom`, typed text is first committed as the value.',
+      activate: 'Chooses the highlighted option and closes the list. With no option highlighted the list closes and the key is left alone, so a surrounding form submits; with `allow-custom`, typed text is first committed as the value. While a `manual` combobox is `loading` it does nothing.',
       close: 'Closes the list; focus stays in the field (a second Escape reaches an enclosing dialog). With `allow-custom`, an edit not yet committed is discarded.',
     },
     essential: ['activate'],
     browser: [
       ['Left Arrow, Right Arrow, Home, End', 'Move the text cursor; the highlight leaves the list.'],
       ['Tab', 'Closes the list and moves on without choosing.'],
-      ['Characters', 'Filter the options; nothing is highlighted until you arrow to it.'],
+      ['Characters', 'Filter the options (with `manual`, the application is asked for them); nothing is highlighted until you arrow to it.'],
     ],
   },
   'void-multiselect': {

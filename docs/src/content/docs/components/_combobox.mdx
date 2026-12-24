@@ -1,0 +1,150 @@
+---
+title: Combobox
+description: Filterable dropdown for long option lists, with a search-only mode that lists options only for what was typed, from a server or a list of thousands. Live example.
+---
+
+import Example from '../../../components/Example.astro';
+
+## Search-only
+
+With `manual` the list holds options only for what was typed. Nothing opens on focus or with the arrow keys; the placeholder (and the field's helper text) says what to search for. Use it when the options come from a server, or when there are too many to write out.
+
+You supply the options:
+
+1. Every edit fires `void-input` with the text in `detail.value`. Start the search and set `loading`: the list says "Searching...", and options found for the text before are not offered.
+2. Replace the `<void-option>`s in the content part with the matches and remove `loading`. They are listed as they are, in your order; the component filters nothing. None shows "No options found".
+3. When the field is emptied the list closes, and `void-input` carries `''`. Cancel the running search.
+
+The example searches 2,000 names and answers after a short wait, as a server would:
+
+export const search = `
+<void-field label="Assignee" helper="Type a name to search 2,000 people">
+  <void-combobox id="assignee" name="assignee" manual value="u1" placeholder="Search people">
+    <void-combobox-content>
+      <void-option value="u1">Ada Archer 1</void-option>
+    </void-combobox-content>
+  </void-combobox>
+</void-field>`;
+
+export const searchJsx = `
+import { useEffect, useState } from 'react';
+import { Combobox, ComboboxContent, Field, Option } from '@voidable/ui-react';
+
+function Assignee({ value, onChange }) {
+  const [query, setQuery] = useState('');
+  const [people, setPeople] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const q = query.trim();
+    if (!q) return setPeople([]);
+    const abort = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch('/people?limit=20&q=' + encodeURIComponent(q), { signal: abort.signal });
+        setPeople(await res.json());
+        setLoading(false);
+      } catch {
+        if (!abort.signal.aborted) setLoading(false);
+      }
+    }, 200);
+    return () => { clearTimeout(timer); abort.abort(); };
+  }, [query]);
+
+  return (
+    <Field label="Assignee">
+      <Combobox manual loading={loading} value={value} placeholder="Search people"
+        onVoidInput={(e) => { setQuery(e.detail.value); setLoading(e.detail.value.trim() !== ''); }}
+        onVoidChange={(e) => onChange(e.detail.value)}>
+        <ComboboxContent>
+          {people.map((p) => <Option key={p.id} value={p.id}>{p.name}</Option>)}
+        </ComboboxContent>
+      </Combobox>
+    </Field>
+  );
+}`;
+
+export const searchHeex = `
+<.field label="Assignee">
+  <.combobox id="assignee" name="assignee" manual value={@assignee_id} placeholder="Search people" events={["void-input"]}>
+    <void-combobox-content>
+      <.option :for={p <- @people} value={p.id}>{p.name}</.option>
+    </void-combobox-content>
+  </.combobox>
+</.field>`;
+
+export const searchLive = search + `
+<script>
+  {
+    const first = ['Ada', 'Alan', 'Grace', 'Edsger', 'Barbara', 'Donald', 'Frances', 'Ken', 'Margaret', 'Tony'];
+    const last = ['Archer', 'Berg', 'Castillo', 'Dahl', 'Eze', 'Fischer', 'Gupta', 'Haddad', 'Ito', 'Jansen'];
+    const people = Array.from({ length: 2000 }, (_, i) => ({
+      id: 'u' + (i + 1),
+      name: first[i % 10] + ' ' + last[Math.floor(i / 10) % 10] + ' ' + (Math.floor(i / 100) + 1),
+    }));
+    const el = document.getElementById('assignee');
+    let timer;
+    el.addEventListener('void-input', (e) => {
+      const q = e.detail.value.trim().toLowerCase();
+      clearTimeout(timer);
+      el.loading = q !== '';
+      if (!q) return;
+      timer = setTimeout(() => {
+        const found = people.filter((p) => p.name.toLowerCase().includes(q)).slice(0, 20);
+        el.querySelector('void-combobox-content').replaceChildren(...found.map((p) => {
+          const option = document.createElement('void-option');
+          option.setAttribute('value', p.id);
+          option.textContent = p.name;
+          return option;
+        }));
+        el.loading = false;
+      }, 400);
+    });
+  }
+</script>`;
+
+<Example html={search} live={searchLive} jsx={searchJsx} heex={searchHeex} />
+
+In plain JavaScript, wait for a pause in the typing and abort the search a newer text replaces, so that a slow answer never lands under the wrong text:
+
+```js
+const box = document.querySelector('#assignee');
+const list = box.querySelector('void-combobox-content');
+let search;
+
+box.addEventListener('void-input', async (e) => {
+  const q = e.detail.value.trim();
+  search?.abort();
+  search = new AbortController();
+  const { signal } = search;
+  box.loading = q !== '';
+  if (!q) return;
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    if (signal.aborted) return;
+    const people = await (await fetch(`/people?limit=20&q=${encodeURIComponent(q)}`, { signal })).json();
+    list.replaceChildren(...people.map((p) => {
+      const option = document.createElement('void-option');
+      option.value = p.id;
+      option.textContent = p.name;
+      return option;
+    }));
+    box.loading = false;
+  } catch {
+    // The text changed (a newer search is running), or the search failed.
+    if (!signal.aborted) box.loading = false;
+  }
+});
+```
+
+Things to know:
+
+- **Return a page, not everything.** Send the best 20 or so matches; the user narrows them by typing more.
+- **The first value.** Write the chosen option in the content part, as above, so the field can show its label rather than its value. After that the field remembers the label of every choice, also when the next results do not hold it.
+- **Set `loading` in the `void-input` listener itself**, before any delay. Without it, "No options found" shows until the first options arrive.
+- **Set and remove `loading` on the same side.** A morph from the server keeps an attribute the browser set, so what a script sets, a script has to remove.
+- **Focus selects the text** of the current choice, so typing replaces it. Leaving, or Escape, puts it back.
+- **Enter while `loading`** does nothing: it neither closes the list nor submits a form before there is an answer. With nothing highlighted and the options there, it closes the list and submits the form, as in any combobox.
+- **With `allow-custom`** the typed text is itself a value: Enter and leaving commit it, and no list shows when nothing matches.
+
+A screen reader hears the combobox as collapsed until there is typed text, then "Searching...", and how many options there are or that there are none, from a `role="status"` in the component. The words are the [messages](/guides/translation/) `combobox.loading`, `combobox.results` and `combobox.empty`.

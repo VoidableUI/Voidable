@@ -833,6 +833,10 @@ export const Combobox = wrapWc<VoidCombobox, {
   open?: boolean;
   /** Accept typed text that matches no option as the value (committed on Enter and blur). */
   allowCustom?: boolean;
+  /** You supply the options for the typed text (`onVoidInput`); they are listed unfiltered, and nothing before the user types. */
+  manual?: boolean;
+  /** With `manual`: the options for the typed text are on their way. */
+  loading?: boolean;
 } & VoidEvents<{ Input: { value: string }; Change: { value: string } } & OverlayEvents>>('void-combobox', 'Combobox');
 
 export const Slider = wrapWc<VoidSlider, {
