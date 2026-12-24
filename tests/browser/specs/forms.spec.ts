@@ -3,7 +3,7 @@
 // Form association in a real browser: every value-bearing control, inside
 // and outside a <fieldset>, filled by real pointer and keyboard input, and
 // the exact FormData the browser builds on submit.
-import { test, expect, load, settle, type Page } from '../helpers/test';
+import { test, expect, expectedFailure, load, settle, type Page } from '../helpers/test';
 
 type Entries = [string, string][];
 // Only the data: a custom element cannot be a form's submitter, so e.submitter is null for void-button.
@@ -619,6 +619,14 @@ test.describe('a blocked submit is exposed on checkboxes, radio groups and selec
     await expect(page.locator('#root [aria-invalid]')).toHaveCount(1);
     await page.locator('#c void-checkbox').nth(1).click();
     await expect(page.locator('#root [aria-invalid]')).toHaveCount(0);
+  });
+
+  test('a required number input is exposed as invalid', async ({ page }) => {
+    expectedFailure('untracked:number-input-validation-not-exposed', 'the spinbutton has no aria-invalid');
+    await mount(page, '<void-number-input id="c" name="c" aria-label="C" required></void-number-input>');
+    await submit(page);
+    await settle(page);
+    expect(await page.getByRole('spinbutton', { name: 'C' }).getAttribute('aria-invalid')).toBe('true');
   });
 
   test("a select's own error gives the author's aria-invalid back", async ({ page }) => {
