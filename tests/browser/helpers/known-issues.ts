@@ -23,12 +23,6 @@ export const KNOWN_ISSUES = {
     'A <void-carousel autoplay> has no way to pause it: it stops only while a pointer is over it and goes on when the pointer leaves, so keyboard, touch and screen reader users cannot stop slides that move by themselves (WCAG 2.2.2). It does not stop while focus is inside it either. Found by conformance/specs/behaviors.spec.ts.',
   'untracked:carousel-dots':
     'The dots of a <void-carousel> are 8px wide with 8px between them (packages/theme/src/components/carousel.css), too small and too close for a 24px target (WCAG 2.5.8), also under a coarse pointer along the row; and a dot that is not current is drawn in --void-color-border, far below 3:1 against the page (WCAG 1.4.11). Found by conformance/specs/components-a-to-m.spec.ts.',
-  'untracked:carousel-change-not-announced':
-    'The live region of a <void-carousel> is its content part, which holds every slide all the time: moving to another slide only changes a transform, so nothing in the region changes and a screen reader says nothing after Next or Previous. Found by conformance/specs/components-a-to-m.spec.ts.',
-  'untracked:carousel-double-tap-zoom':
-    'The arrows and dots of a <void-carousel> have touch-action: auto, so tapping Next twice quickly on a phone can be taken as a double tap that zooms the page. Found by conformance/specs/components-a-to-m.spec.ts.',
-  'untracked:carousel-takes-field-keys':
-    'A <void-carousel> takes the arrow keys of every element in it: in a text field on a slide, Left and Right change the slide and the caret does not move. Found by conformance/specs/components-a-to-m.spec.ts.',
   'untracked:checkbox-mixed-and-checked':
     'A <void-checkbox> that is both checked and indeterminate draws the tick while it exposes aria-checked="mixed"; a native checkbox draws the dash. Found by conformance/specs/components-a-to-m.spec.ts.',
   'untracked:copy-failure-silent':

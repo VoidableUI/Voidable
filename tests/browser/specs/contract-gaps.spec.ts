@@ -66,9 +66,14 @@ test.describe('roles of the static elements', () => {
     const snapshot = await region.ariaSnapshot();
     expect(snapshot).toContain('group "1 of 2"');
     expect(snapshot).toContain('group "2 of 2"');
-    await expect(page.locator('void-carousel-content')).toHaveAttribute('aria-live', 'polite');
-    await page.evaluate(() => ((document.getElementById('c') as any).autoplay = true));
-    await expect(page.locator('void-carousel-content')).toHaveAttribute('aria-live', 'off');
+    // The slides are no live region, so what changes on one is not read out; the status says which one is shown.
+    await expect(page.locator('void-carousel-content')).not.toHaveAttribute('aria-live');
+    await expect(region.getByRole('status')).toHaveText('');
+    await page.getByRole('button', { name: 'Next slide' }).click();
+    await expect(region.getByRole('status')).toHaveText('Slide 2 of 2');
+    // Silent while the slides move by themselves.
+    await page.evaluate(() => Object.assign(document.getElementById('c')!, { loop: true, interval: 50, autoplay: true }));
+    await expect(region.getByRole('status')).toHaveText('');
     await page.evaluate(() => ((document.getElementById('c') as any).autoplay = false));
   });
 

@@ -49,6 +49,7 @@ export const messageMeta = {
   'carousel.goTo': { tags: ['void-carousel'], purpose: 'Name of one slide indicator dot.', override: null },
   'carousel.indicators': { tags: ['void-carousel'], purpose: 'Name of the group of slide indicator dots.', override: { attribute: 'aria-label', on: 'void-carousel-indicators' } },
   'carousel.slides': { tags: ['void-carousel'], purpose: 'Name of the group of slides, the part that scrolls and takes focus.', override: { attribute: 'aria-label', on: 'void-carousel-content' } },
+  'carousel.status': { tags: ['void-carousel'], purpose: 'Announced when another slide is shown, except by `autoplay` (`index`, `count`).', override: null },
   'chart.bar': { tags: ['void-bar-chart'], purpose: 'Name of a bar chart and caption of its data table.', override: name },
   'chart.line': { tags: ['void-line-chart'], purpose: 'Name of a line chart and caption of its data table.', override: name },
   'chart.donut': { tags: ['void-donut-chart'], purpose: 'Name of a donut chart and caption of its data table.', override: name },

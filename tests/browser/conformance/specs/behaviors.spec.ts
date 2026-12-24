@@ -96,12 +96,19 @@ test.describe('entry and exit', () => {
   const DRAWER: Overlay = { name: 'drawer', host: '#drw', surface: 'dialog', modal: true };
   const POPOVER: Overlay = { name: 'popover', host: '#pop-default', surface: 'void-popover-content', modal: false };
 
-  /** Sets `open` and reads the surface on every frame until nothing of it is transitioning; the first reading is after the change. */
+  /**
+   * Sets `open` and reads the surface on every frame until nothing of it is transitioning; the first reading is after the change.
+   * `opacity` and `backdrop` are how opaque each is drawn, 0 to 1, whatever fades it: its opacity, an opacity() filter, or
+   * the alpha of its colour as a share of the most it reaches (in WebKit the theme fades a dialog in with the last two).
+   */
   const run = (page: Page, o: Overlay, open: boolean) =>
     page.evaluate(
       async ({ o, open }) => {
         const host = document.querySelector(o.host) as HTMLElement & { open: boolean; updateComplete: Promise<unknown> };
         const surface = (host.shadowRoot ?? host).querySelector(o.surface) as HTMLElement;
+        const filtered = (cs: CSSStyleDeclaration) => Number(cs.opacity) * Number(/^opacity\(([\d.e-]+)\)$/.exec(cs.filter)?.[1] ?? 1);
+        const alpha = (color: string) => Number(/(?:\/\s*|^rgba\(.*,\s*)([\d.e-]+)\)$/.exec(color)?.[1] ?? 1);
+        const tints: number[] = [];
         const out: { shown: boolean; opacity: number; backdrop: number; moving: string[] }[] = [];
         host.open = open;
         await host.updateComplete;
@@ -109,10 +116,13 @@ test.describe('entry and exit', () => {
           await new Promise((r) => requestAnimationFrame(r));
           const cs = getComputedStyle(surface);
           const moving = surface.getAnimations().filter((a) => a.playState === 'running').map((a) => (a as CSSTransition).transitionProperty);
-          out.push({ shown: cs.display !== 'none', opacity: Number(cs.opacity), backdrop: o.modal ? Number(getComputedStyle(surface, '::backdrop').opacity) : 1, moving });
+          const bd = getComputedStyle(surface, '::backdrop');
+          tints.push(o.modal ? alpha(bd.backgroundColor) : 1);
+          out.push({ shown: cs.display !== 'none', opacity: filtered(cs), backdrop: o.modal ? Number(bd.opacity) : 1, moving });
           if (i > 2 && !moving.length) break;
         }
-        return out;
+        const full = Math.max(...tints);
+        return out.map((f, i) => ({ ...f, backdrop: f.backdrop * (full ? tints[i] / full : 1) }));
       },
       { o, open },
     );
@@ -127,7 +137,7 @@ test.describe('entry and exit', () => {
       await slow(page);
       const frames = await run(page, o, true);
       expect(frames.every((f) => f.shown)).toBe(true);
-      expect(frames.some((f) => between(f.opacity) && f.moving.includes('opacity')), JSON.stringify(frames.slice(0, 5))).toBe(true);
+      expect(frames.some((f) => between(f.opacity) && f.moving.some((m) => m === 'opacity' || m === 'filter')), JSON.stringify(frames.slice(0, 5))).toBe(true);
       expect(frames.at(-1)).toMatchObject({ opacity: 1, moving: [] });
     });
   }

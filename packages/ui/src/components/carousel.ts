@@ -8,6 +8,10 @@ import { carouselKeys, carouselVerticalKeys } from '../keymaps/carousel.js';
 import { PartsController } from '../parts.js';
 import { msg } from '../messages.js';
 
+/** What uses the arrow keys itself: the caret of a text field, the value of a control, the position of a player. */
+const TAKES_ARROWS =
+  'input, textarea, select, audio, video, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="combobox"], [role="listbox"], [role="slider"], [role="spinbutton"]';
+
 /**
  * Previous-slide control of a `<void-carousel>`: a button the theme draws as an arrow over the slides. Write it
  * as an empty element with an `aria-label` ("Previous slide"); any content you put inside replaces the arrow.
@@ -68,8 +72,10 @@ if (!customElements.get('void-carousel-next')) {
  * Its regions are parts, in this order: the `<void-carousel-content>` holding the `<void-carousel-item>`s (the
  * slides), then the optional controls: `<void-carousel-previous>` and `<void-carousel-next>` (arrows) and
  * `<void-carousel-indicators>` (a row of dots). A control is shown when you write it and absent when you do not.
- * The component moves no node: the content and the items are CSS-only parts, and the dots are the only nodes it
- * creates, inside your empty `<void-carousel-indicators>`.
+ * The component moves no node: the content and the items are CSS-only parts. It creates only the dots, inside your
+ * empty `<void-carousel-indicators>`, and a visually hidden status that says "Slide 2 of 5" to a screen reader when
+ * the slide changes. The status is empty on load and stays silent while `autoplay` moves the slides. Arrow keys
+ * pressed in a field or a media player on a slide are left to it.
  *
  * The theme makes the content a scroller that snaps to a slide, so slides can be swiped, scrolled with a wheel or
  * trackpad, and reached without the script. `index` follows the scroll position and `void-change` fires as a new
@@ -141,6 +147,11 @@ export class VoidCarousel extends VoidElement {
   /** A smooth scroll to `index` is under way, so the slides it passes are not the current one. */
   private _gliding = false;
 
+  /** The visually hidden status that says which slide is shown. */
+  private _live: HTMLElement | null = null;
+  /** The slide change under way was made by `autoplay`, not by the user or the application. */
+  private _rotating = false;
+
   /** The slides, in document order. */
   private get _slides(): HTMLElement[] {
     return this._parts.all('void-carousel-item');
@@ -150,12 +161,11 @@ export class VoidCarousel extends VoidElement {
   private _wire(): void {
     const slides = this._slides;
     const count = slides.length;
+    this._ensureLive();
     // The last slide was removed while it was shown: the browser is at the new last one.
     if (count && count < this._placed.length && this.index >= count) this.index = count - 1;
     const content = this._parts.one('void-carousel-content');
     if (content) {
-      // APG: never a live region while the slides rotate on their own, or every change is read out unasked.
-      this._parts.set(content, 'aria-live', this.autoplay ? 'off' : 'polite');
       // A scroller is a tab stop, so the slides can be reached from the keyboard also without arrows and dots.
       // Browsers differ in whether they make it one by themselves.
       this._parts.provide(content, 'tabindex', '0');
@@ -330,6 +340,44 @@ export class VoidCarousel extends VoidElement {
     if (this.autoplay && !(e as TouchEvent).touches?.length) this._startAutoplay();
   };
 
+  /** The status exists before it has anything to say, or its first words would not be announced (the theme hides it). */
+  private _ensureLive(): HTMLElement {
+    let live = this._live;
+    if (live?.parentNode !== this) {
+      // Markup restored from a snapshot already has one: adopt it, without what it said then.
+      live = Array.from(this.children).find(c => c.getAttribute('data-void-announcer') === 'carousel') as HTMLElement | undefined ?? null;
+      if (live) {
+        live.textContent = '';
+      } else {
+        live = this.ownerDocument.createElement('span');
+        live.setAttribute('data-void-announcer', 'carousel');
+        live.setAttribute('role', 'status');
+        live.setAttribute('aria-live', 'polite');
+        live.setAttribute('aria-atomic', 'true');
+        this.append(live);
+      }
+      this._live = live;
+    }
+    return live!;
+  }
+
+  /** Says which slide is shown now. APG: nothing while the slides rotate on their own, or every change is read out unasked. */
+  private _announce(): void {
+    const count = this._slides.length;
+    const shown = !this._rotating && this.index >= 0 && this.index < count;
+    this._ensureLive().textContent = shown ? msg(this, 'carousel.status', { index: this.index + 1, count }) : '';
+  }
+
+  /** The server's markup has no status: give it this one's, so a morph keeps the element (and what it said). */
+  override voidBeforeMorph(incoming?: Element | null): boolean {
+    const live = this._live;
+    if (incoming && incoming !== this && live?.parentNode === this) {
+      const has = Array.from(incoming.children).some(c => c.getAttribute('data-void-announcer') === 'carousel');
+      if (!has) incoming.append(live.cloneNode(true));
+    }
+    return super.voidBeforeMorph(incoming);
+  }
+
   connectedCallback(): void {
     super.connectedCallback();
     this.setHostAttribute('role', 'region');
@@ -380,6 +428,10 @@ export class VoidCarousel extends VoidElement {
     } else if (this.index !== this._shown) {
       this._scrollToIndex(true);
     }
+
+    // The slide it starts on is no change: the status is empty on load.
+    if (changed.get('index') !== undefined) this._announce();
+    this._rotating = false;
 
     if (changed.has('autoplay') || changed.has('interval')) {
       this._stopAutoplay();
@@ -435,7 +487,10 @@ export class VoidCarousel extends VoidElement {
   private _startAutoplay(): void {
     if (this._autoplayTimer) return;
     this._autoplayTimer = setInterval(() => {
+      this._rotating = true;
       this._next();
+      // Already at the last slide: nothing changed, so no update comes to clear it.
+      if (!this.isUpdatePending) this._rotating = false;
     }, this.interval);
   }
 
@@ -455,6 +510,8 @@ export class VoidCarousel extends VoidElement {
   };
 
   private _onKeydown = (e: KeyboardEvent): void => {
+    const field = (e.composedPath()[0] as Element).closest(TAKES_ARROWS);
+    if (field && this.contains(field)) return;
     const action = actionFor(this, e, this.orientation === 'horizontal' ? carouselKeys : carouselVerticalKeys);
 
     if (action === 'previous') {

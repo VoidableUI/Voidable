@@ -194,6 +194,46 @@ void-drawer[data-void-swiping]::part(surface)::backdrop {
   }
 }
 
+/* WebKit only (no other engine has hanging-punctuation): a dialog fades in
+   through a filter and the backdrop through its colour, which look the same.
+   While the opacity of either is animated, a scroller inside that is scrolled
+   can jump back to the top at the next click, however much later. The filter
+   stays at opacity(1): ending at none brings the jump back. The :not() puts
+   the start above the @starting-style of dialog.css. */
+@supports (hanging-punctuation: first) {
+  void-dialog[open]::part(surface) {
+    filter: opacity(1);
+    transition:
+      filter var(--void-duration-normal) var(--void-ease-out),
+      opacity var(--void-duration-normal) var(--void-ease-out),
+      scale var(--void-duration-normal) var(--void-ease-out),
+      display var(--void-duration-normal) allow-discrete,
+      overlay var(--void-duration-normal) allow-discrete;
+  }
+
+  void-dialog[open]::part(surface)::backdrop,
+  void-drawer[open]:not([data-void-swiping])::part(surface)::backdrop {
+    transition:
+      background-color var(--void-duration-normal) var(--void-ease-out),
+      opacity var(--void-duration-normal) var(--void-ease-out),
+      display var(--void-duration-normal) allow-discrete,
+      overlay var(--void-duration-normal) allow-discrete;
+  }
+
+  @starting-style {
+    void-dialog[open]:not([data-void-reshow])::part(surface) {
+      opacity: 1;
+      filter: opacity(0);
+    }
+
+    void-dialog[open]::part(surface)::backdrop,
+    void-drawer[open]:not([data-void-swiping])::part(surface)::backdrop {
+      background-color: transparent;
+      opacity: 1;
+    }
+  }
+}
+
 /* Shown again while open (the element was moved in the document, which takes
    it out of the top layer): the controller marks the surface, or the host of a
    shadow surface, with data-void-reshow for one frame, and nothing replays the
@@ -211,7 +251,8 @@ void-drawer[data-void-swiping]::part(surface)::backdrop {
 )[data-void-reshow],
 .void-lightbox-viewer[data-void-reshow]::backdrop,
 :is(void-dialog, void-drawer)[data-void-reshow]::part(surface),
-:is(void-dialog, void-drawer)[data-void-reshow]::part(surface)::backdrop {
+:is(void-dialog, void-drawer)[data-void-reshow]::part(surface)::backdrop,
+void-drawer[open][data-void-reshow]::part(surface)::backdrop {
   transition: none;
 }
 
