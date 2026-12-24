@@ -24,6 +24,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { addonTokensData } from '../../theme/scripts/addon-tokens.mjs';
 import { componentTokensData, knobsData, load as loadThemeSource } from '../../theme/scripts/export-tokens.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -470,7 +471,8 @@ export function loadSupplement(dir = SUPPLEMENT) {
 function loadTheming(dir) {
   const { guide, roles } = JSON.parse(readFileSync(join(dir, 'theming.json'), 'utf8'));
   const theme = loadThemeSource();
-  return { guide, roles, knobs: knobsData(theme), tokens: componentTokensData(theme) };
+  const tokens = componentTokensData(theme);
+  return { guide, roles, knobs: knobsData(theme), tokens: { ...tokens, components: { ...tokens.components, ...addonTokensData().components } } };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

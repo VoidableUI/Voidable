@@ -13,6 +13,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { readComponentTokens } from '../build/component-tokens.js';
 import { parseTokenName, readSkin, scopes, skinCss } from '../build/skins.js';
+import { addonStylesheets, readAddonTokens } from '../scripts/addon-tokens.mjs';
 import { load } from '../scripts/export-tokens.mjs';
 import * as L from '../scripts/lib.mjs';
 
@@ -50,6 +51,22 @@ test('every component token is documented, read, and inside the grammar', () => 
   const card = tokens.find((t) => t.name === '--void-card-shadow');
   assert.equal(card.default, 'var(--void-container-shadow)');
   assert.equal(card.property, 'shadow');
+});
+
+test('the tokens of the add-on packages are held to the same rules', () => {
+  assert.ok(addonStylesheets().some((a) => a.name === 'mermaid'));
+  const themeTokens = load().componentTokens;
+  const { tokens, problems } = readAddonTokens(undefined, themeTokens);
+  assert.deepEqual(problems, []);
+  assert.equal(tokens.find((t) => t.name === '--void-mermaid-padding')?.default, 'var(--void-space-4)');
+
+  const addon = (doc, body) => readAddonTokens([{ name: 'x', files: [{ file: 'x/src/styles.css', css: `/* @tokens void-x\n${doc} */\nvoid-x { ${body} }` }] }], themeTokens).problems.join('\n');
+  const gap = '   --void-x-gap  Space.';
+  assert.equal(addon(gap, 'gap: var(--void-x-gap, 0);'), '');
+  assert.match(addon(gap, 'gap: 0;'), /documented but nothing reads it/);
+  assert.match(addon(gap, 'gap: var(--void-x-gap, 0); padding: var(--void-x-padding, 0);'), /--void-x-padding is read with a fallback but not documented/);
+  assert.match(addon(gap, '--void-x-gap: 0; gap: var(--void-x-gap, 0);'), /is declared by/);
+  assert.match(addon('   --void-x-wobble  Odd.', 'gap: var(--void-x-wobble, 0);'), /outside the grammar/);
 });
 
 test('a skin source is one rule of token assignments; anything else is refused', () => {

@@ -40,9 +40,10 @@ type themingFile struct {
 }
 
 // Theme joins @voidable/theme's component-tokens.json, knobs.json and the list
-// of every --void-* name (packages/theme/scripts/token-names.mjs) with the guide in supplement/theming.json.
+// of every --void-* name (packages/theme/scripts/token-names.mjs) with the tokens
+// of the add-on packages (packages/theme/scripts/addon-tokens.mjs) and the guide in supplement/theming.json.
 func (Source) Theme(_ context.Context) (*domain.Theme, error) {
-	var tokens tokensFile
+	var tokens, addons tokensFile
 	var knobs knobsFile
 	var names namesFile
 	var guide themingFile
@@ -52,6 +53,7 @@ func (Source) Theme(_ context.Context) (*domain.Theme, error) {
 		into any
 	}{
 		{manifestFS.ReadFile, "data/manifest/component-tokens.json", &tokens},
+		{manifestFS.ReadFile, "data/manifest/addon-tokens.json", &addons},
 		{manifestFS.ReadFile, "data/manifest/knobs.json", &knobs},
 		{manifestFS.ReadFile, "data/manifest/token-names.json", &names},
 		{supplementFS.ReadFile, "data/supplement/theming.json", &guide},
@@ -63,6 +65,13 @@ func (Source) Theme(_ context.Context) (*domain.Theme, error) {
 		if err := json.Unmarshal(raw, f.into); err != nil {
 			return nil, fmt.Errorf("decode %s: %w", f.path, err)
 		}
+	}
+
+	for name, list := range addons.Components {
+		if _, ok := tokens.Components[name]; ok {
+			return nil, fmt.Errorf("decode theme data: the theme and an add-on package both have tokens for void-%s", name)
+		}
+		tokens.Components[name] = list
 	}
 
 	t := &domain.Theme{Guide: guide.Guide, Knobs: knobs.Knobs, Tokens: tokens.Components, Names: names.Tokens, RuntimeNames: names.Runtime}
