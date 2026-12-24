@@ -20,6 +20,10 @@ Locally an engine that cannot start is skipped with a warning. In CI every engin
 
 Overlays get their own stress spec. With real mouse and keyboard input it nests four overlays (drawer, dialog, popover, menu), opens them inside clipped, transformed and scrolled containers, opens each one at all four viewport corners at 1440x900 and 390x844, checks where focus goes when the opener has been removed, that a page can cancel a `void-close`, which `detail.reason` each way of closing reports, that fifty open and close cycles leave no nodes, listeners, top-layer entries or scroll lock behind, and that an open overlay survives a Turbo, morphdom or Alpine morph.
 
+## The conformance suite
+
+`tests/browser/conformance/` holds the library to two outside sources: Chrome's Modern Web Guidance and Custom Elements Everywhere. Its manifest has one entry per recommendation and case, each naming the test that proves it or the reason it does not apply. The specs run with the browser suite; `mise run test:conformance` checks the manifest without a browser and is part of `mise run ci`. [Web platform conformance](/guides/web-platform-conformance/) shows the result.
+
 ## The server-backed suites
 
 `mise run test:server` starts real applications on the built packages and drives them in Chromium:

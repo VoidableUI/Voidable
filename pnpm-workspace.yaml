@@ -10,6 +10,11 @@ packages:
 # Solid 2 typings; pnpm links the workspace's copy (from type-tests/solid2) into
 # packages/ui, where solid-js is Solid 1 (for type-tests/solid). Nothing in ui
 # imports @solidjs/web at run time, so that pairing is allowed here only.
+#
+# tests/browser tests Solid 1 (babel-preset-solid-1) beside Solid 2, and pnpm
+# hands the Solid 1 preset the workspace's `solid-js`, which is Solid 2. The
+# preset names solid-js as an optional peer and never loads it.
 peerDependencyRules:
   allowedVersions:
     '@solidjs/web>solid-js': '1'
+    'babel-preset-solid@1>solid-js': '2'

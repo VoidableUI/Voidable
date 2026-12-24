@@ -1,0 +1,110 @@
+---
+// The tables of the web platform conformance guide, generated from tests/browser/conformance/manifest.json. A check
+// (mise run test:conformance) holds that file to the vendored upstream text and to the specs, so nothing here is typed by hand.
+import manifest from '../../../../tests/browser/conformance/manifest.json';
+import mwg from '../../../../tests/browser/conformance/vendor/modern-web-guidance/SOURCE.json';
+import cee from '../../../../tests/browser/conformance/vendor/custom-elements-everywhere/SOURCE.json';
+import index from '../../../../tests/browser/conformance/vendor/modern-web-guidance/index.json';
+
+type Status = 'covered' | 'test' | 'failing' | 'n/a';
+interface Entry {
+  id: string;
+  guide?: string;
+  app?: string;
+  text: string;
+  status: Status;
+  reason?: string;
+  note?: string;
+}
+interface Props {
+  show: 'summary' | 'departures' | 'guides';
+}
+const { show } = Astro.props;
+
+const STATUSES: Status[] = ['covered', 'test', 'failing', 'n/a'];
+const APPS: Record<string, string> = {
+  react: 'React',
+  'react-wrappers': 'React, through @voidable/ui-react',
+  vue: 'Vue',
+  svelte: 'Svelte',
+  solid: 'Solid 1',
+  angular: 'Angular',
+};
+const recommendations = manifest.recommendations as Entry[];
+const cases = manifest.cases as Entry[];
+const all = [...recommendations, ...cases];
+const count = (rows: Entry[], status: Status) => rows.filter((r) => r.status === status).length;
+const group = (rows: Entry[], key: 'guide' | 'app') => [...new Set(rows.map((r) => r[key]!))].map((name) => ({ name, rows: rows.filter((r) => r[key] === name) }));
+const tables = [
+  { title: 'Modern Web Guidance', head: 'Guide', source: mwg, groups: group(recommendations, 'guide') },
+  { title: 'Custom Elements Everywhere', head: 'Framework', source: cee, groups: group(cases, 'app') },
+];
+
+const guides = Object.entries(manifest.guides as Record<string, { status: string; reason?: string }>);
+const pending = guides.filter(([, g]) => g.status === 'pending').map(([id]) => id);
+const skipped = guides.filter(([, g]) => g.status === 'n/a');
+const reasons = [...new Set(skipped.map(([, g]) => g.reason!))].map((reason) => ({ reason, ids: skipped.filter(([, g]) => g.reason === reason).map(([id]) => id) }));
+const inGuides = (ids: string[]) => ids.reduce((n, id) => n + (index as Record<string, { recommendations: number }>)[id].recommendations, 0);
+/** Upstream text is Markdown: odd parts between backticks are code. */
+const parts = (text: string) => text.split('`').map((value, i) => ({ value, code: i % 2 === 1 }));
+---
+
+{show === 'summary' && tables.map(({ title, head, source, groups }) => (
+  <>
+    <p>
+      <strong>{title}</strong>, at commit <a href={`${source.repository}/tree/${source.commit}`}><code>{source.commit.slice(0, 7)}</code></a>:
+    </p>
+    <div class="vd-api-table vd-conformance">
+      <table>
+        <thead>
+          <tr><th>{head}</th><th>Total</th><th>Covered</th><th>Test</th><th>Failing</th><th>n/a</th></tr>
+        </thead>
+        <tbody>
+          {groups.map(({ name, rows }) => (
+            <tr>
+              <td>{APPS[name] ?? <code>{name}</code>}</td>
+              <td>{rows.length}</td>
+              {STATUSES.map((s) => <td>{count(rows, s)}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </>
+))}
+
+{show === 'departures' && (['failing', 'n/a'] as const).map((status) => (
+  <>
+    <p><strong>{status === 'failing' ? 'Failing' : 'Not applicable, or a deliberate departure'}</strong> ({count(all, status)})</p>
+    <ul>
+      {all.filter((r) => r.status === status).map((r) => (
+        <li>
+          {r.app ? `${APPS[r.app]}: ` : ''}{parts(r.text).map((p) => (p.code ? <code>{p.value}</code> : p.value))} <br /><strong>{r.reason}</strong>
+        </li>
+      ))}
+    </ul>
+  </>
+))}
+
+{show === 'guides' && (
+  <>
+    <p><strong>Not mapped yet</strong> ({pending.length} guides, {inGuides(pending)} recommendations). They apply to the library, and nothing is claimed about them:</p>
+    <p>{pending.map((id, i) => <>{i > 0 && ', '}<code>{id}</code></>)}</p>
+    <p><strong>Out of scope</strong> ({skipped.length} guides, {inGuides(skipped.map(([id]) => id))} recommendations):</p>
+    <ul>
+      {reasons.map(({ reason, ids }) => (
+        <li>{reason} {ids.map((id, i) => <>{i > 0 && ', '}<code>{id}</code></>)}</li>
+      ))}
+    </ul>
+  </>
+)}
+
+<style>
+  /* Counts, not prose: a long guide name wraps so that every column stays in view. */
+  .vd-conformance.vd-api-table td:first-child code {
+    white-space: normal;
+  }
+  .vd-conformance.vd-api-table td:last-child {
+    min-width: 0;
+  }
+</style>
