@@ -61,6 +61,7 @@
 @import './components/splitter.css' layer(components.void.components);
 @import './components/tree.css' layer(components.void.components);
 @import './components/deck.css' layer(components.void.components);
+@import './components/list-detail.css' layer(components.void.components);
 @import './components/toggle.css' layer(components.void.components);
 @import './components/toggle-group.css' layer(components.void.components);
 @import './components/toolbar.css' layer(components.void.components);
@@ -92,6 +93,7 @@
 @import './narrow/shell.css' layer(components.void.patterns);
 @import './narrow/page.css' layer(components.void.patterns);
 @import './narrow/data.css' layer(components.void.patterns);
+@import './narrow/list-detail.css' layer(components.void.patterns);
 
 /* UI over imagery: the media surface, on-media and glass */
 @import './media/media.css' layer(components.void.patterns);

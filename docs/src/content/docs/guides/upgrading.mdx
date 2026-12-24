@@ -354,6 +354,10 @@ Changes to the default look; no markup changes.
 
 Nothing breaks. `void-table` gains `data-sort` on header cells, `sort`, `sort-direction`, `filter`, `filter-columns`, `selectable`, `value`, `manual`, `total-rows`, `all-selected` and `keys` on the host, the parts `<void-table-filter>`, `<void-table-empty>`, `<void-table-selection>` and `<void-table-select-all>`, and the events `void-sort`, `void-filter` and `void-change`. A table that uses none of them behaves, and costs, as before. Two things to know if you already did this by hand: a table with a `name` and `selectable` is now a form control (one entry per selected row), and `[hidden]` on a `<tr>` is respected in a stacked table. A table without `selectable` submits nothing and ignores `required`, though it is listed in `form.elements`. Select-all by keyboard is the `selectAll` key action, which has no default key: write `keys='{"selectAll":["Control+a","Meta+a"]}'` to turn it on. See [Table](/components/table/).
 
+## List and detail
+
+Nothing breaks. [`<void-list-detail>`](/components/list-detail/) is new: a list beside the detail of the item chosen in it, which on a narrow screen becomes one column showing the list or, with `open`, the detail with a Back button. It moves focus and restores the list's scroll position between the two. Its parts are `<void-list-detail-list>`, `<void-list-detail-content>` and, in the content, `<void-list-detail-back>`. React: `ListDetail` and its parts; HEEx: `<.list_detail>`.
+
 ## Collapsible actions
 
 Nothing breaks. `<void-collapsible>` gains a CSS-only `<void-collapsible-actions>` part for buttons, a menu or a switch at the end of the trigger's row: write it after `<void-collapsible-trigger>` and before `<void-collapsible-content>`. The trigger is a button, so a control inside it was never valid; move it to the actions and delete the `stopPropagation()` that kept it from toggling. Only the trigger opens and closes the panel. The actions stay on the trigger's row at every width while its text wraps, and `void-button`s in them are small unless one says `size="lg"`. React: `CollapsibleActions`; HEEx, Rails and Blade write it as markup.

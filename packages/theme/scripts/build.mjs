@@ -152,6 +152,8 @@ for (const name of components) {
   const upg = chain.map((n) => upgrade.byComponent.get(n) ?? '').join('');
   const fc = chain.map((n) => forced.byComponent.get(n) ?? '').join('');
   const parts = [statement, impVirtual(`reset-${name}`, wrapReset(tags), 'components.void.reset'), ...files.map((f) => imp(f, 'components.void.components'))];
+  // A component whose layout changes at the narrow breakpoint brings those rules along.
+  for (const n of chain) if (fs.existsSync(abs(`narrow/${n}.css`))) parts.push(imp(`narrow/${n}.css`, 'components.void.patterns'));
   if (upg) parts.push(impVirtual(`upgrade-${name}`, upg, 'components.void.components'));
   if (fc) parts.push(impVirtual(`forced-${name}`, fc, 'components.void.a11y'));
   await emit(`components/${name}`, parts.join('\n'));

@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import postcss from 'postcss';
 
-export const GROUPS = ['shell', 'data', 'page', 'media'];
+export const GROUPS = ['shell', 'data', 'page', 'media', 'list-detail'];
 
 const ATTR = 'data-void-narrow';
 const SIZES = { sm: 36, md: 48, lg: 64 };

@@ -1,0 +1,25 @@
+<div id="above" style="height: 300px"><button id="outside" type="button">Outside</button></div>
+<void-list-detail id="ld">
+  <void-list-detail-list>
+    <nav aria-label="Orders"><void-nav-links orientation="vertical" id="links"></void-nav-links></nav>
+  </void-list-detail-list>
+  <void-list-detail-content>
+    <void-list-detail-back><void-button id="back" variant="ghost">Back to orders</void-button></void-list-detail-back>
+    <div id="detail"><h2>Nothing chosen</h2></div>
+  </void-list-detail-content>
+</void-list-detail>
+<script>
+  // An application: 60 orders, a detail rendered on click, `open` set at every width.
+  const ld = document.getElementById('ld');
+  document.getElementById('links').innerHTML = Array.from({ length: 60 }, (_, i) => `<a id="o${i}" href="#o${i}">Order ${i}</a>`).join('');
+  ld.addEventListener('click', (e) => {
+    const link = e.target.closest('nav a');
+    if (!link) return;
+    e.preventDefault();
+    for (const a of ld.querySelectorAll('nav a')) a.removeAttribute('aria-current');
+    link.setAttribute('aria-current', 'page');
+    document.getElementById('detail').innerHTML = `<h2>${link.textContent}</h2><p>Text</p>`;
+    if (window.openBy === 'attribute') ld.setAttribute('open', '');
+    else ld.open = true;
+  });
+</script>
