@@ -23,16 +23,8 @@ export default {
       title: 'Resend shows an announced notification naming the email',
       run: async (t) => {
         await t.click('button', /resend invite to grace@example\.com/i);
-        const msg = await t.visible(t.text(/invite resent to grace@example\.com/i), 'notification');
-        const live = await msg.evaluate((el) => {
-          for (let e = el; e; e = e.parentElement) {
-            const r = e.getAttribute('role');
-            const l = e.getAttribute('aria-live');
-            if (r === 'status' || r === 'alert' || (l && l !== 'off')) return true;
-          }
-          return false;
-        });
-        ok(live, 'the notification is not in a live region');
+        await t.visible(t.text(/invite resent to grace@example\.com/i), 'notification');
+        await t.announced(/invite resent to grace@example\.com/i, 'the notification');
         ok(t.navigations().length === 0, `clicking Resend navigated to ${t.navigations()[0]}`);
       },
     },
