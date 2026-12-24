@@ -144,6 +144,15 @@ describe('VoidLogView: parts', () => {
     expect(shown(el)).toEqual(['a']);
   });
 
+  it('keeps the element the theme sizes marked through every pass', async () => {
+    const el = await mount();
+    el.requestUpdate();
+    await settle(el);
+    el.showTime = true;
+    await settle(el);
+    expect(el.querySelectorAll('void-log-view-body > [data-void-log]')).toHaveLength(1);
+  });
+
   it('gives the server\'s markup its lines before a morph', async () => {
     const el = await mount();
     el.append(['a', 'b']);

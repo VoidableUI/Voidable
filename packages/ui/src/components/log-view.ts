@@ -385,14 +385,9 @@ export class VoidLogView extends VoidElement {
       const text = (body.textContent ?? '').replace(/^\r?\n/, '').replace(/\r?\n[ \t]*$/, '');
       if (text.trim() && !this._lines.length) this.append(text.split('\n'));
     }
-    let canvas = this._canvas;
-    if (canvas?.parentNode === body) return;
-    if (!canvas) {
-      canvas = this._canvas = this.ownerDocument.createElement('div');
-      canvas.setAttribute('data-void-log', '');
-    }
-    body.replaceChildren(canvas);
-    // Owned, so that the parts controller reports its removal and it is put back.
+    const canvas = (this._canvas ??= this.ownerDocument.createElement('div'));
+    if (canvas.parentNode !== body) body.replaceChildren(canvas);
+    // Owned (and claimed again in every pass), so that the parts controller reports its removal and it is put back.
     this._parts.set(canvas, 'data-void-log', '');
   }
 

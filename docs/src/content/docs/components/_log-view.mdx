@@ -181,7 +181,12 @@ Typing in the search field marks every match and goes to the first one from the 
 The browser's own Control + F finds only the lines that are drawn. It stays the browser's all the same, because a page may hold more than one thing to search. To open the log's search with it while focus is in the log, bind the `search` action:
 
 ```html
-<void-log-view keys='{"search":["Control+f","Meta+f"]}'>…</void-log-view>
+<void-log-view keys='{"search":["Control+f","Meta+f"]}'>
+  <void-log-view-header>
+    <void-log-view-search><input type="search"></void-log-view-search>
+  </void-log-view-header>
+  <void-log-view-body></void-log-view-body>
+</void-log-view>
 ```
 
 ## Copying
