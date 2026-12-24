@@ -225,6 +225,31 @@ func TestCheckGoodFixtures(t *testing.T) {
 	}
 }
 
+// The tokens of an add-on package are known, and a misspelt one is still reported.
+func TestCheckAddonTokens(t *testing.T) {
+	for _, tt := range []struct{ name, css, want string }{
+		{"documented", "void-mermaid {\n  --void-mermaid-surface: none;\n  --void-mermaid-border: red;\n  --void-mermaid-radius: 0;\n  --void-mermaid-padding: 0;\n}\n", ""},
+		{"misspelt", "void-mermaid { --void-mermaid-paddding: 0; }\n", "[unknown-token] unknown token --void-mermaid-paddding (did you mean --void-mermaid-padding?)"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			file := filepath.Join(t.TempDir(), "app.css")
+			if err := os.WriteFile(file, []byte(tt.css), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			out, err := run(t, "check", file)
+			if tt.want == "" {
+				if err != nil || out != "" {
+					t.Errorf("err = %v, out:\n%s", err, out)
+				}
+				return
+			}
+			if !errors.Is(err, checkcmd.ErrProblems) || strings.Count(out, "\n") != 1 || !strings.Contains(out, tt.want) {
+				t.Errorf("err = %v, want one finding %q, out:\n%s", err, tt.want, out)
+			}
+		})
+	}
+}
+
 func TestCheckJSONAndClean(t *testing.T) {
 	dir := t.TempDir()
 	good := filepath.Join(dir, "ok.html")

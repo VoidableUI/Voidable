@@ -71,13 +71,16 @@ export function knobsData({ source, themes, themeDescriptions, skinTokens }) {
   };
 }
 
+/** Tokens grouped by component, with the fields that are published. */
+export const componentTokensOf = (grouped) => Object.fromEntries(Object.entries(grouped).map(([c, list]) => [c, list.map(({ name, part, property, state, setting, default: d, description }) => ({ name, part, property, state, ...(setting ? { setting: true } : {}), default: d, description }))]));
+
 /** What dist/component-tokens.json holds. */
 export function componentTokensData({ source, componentTokens }) {
   return {
     $description: 'Component tokens of @voidable/theme: per-component override points, read from the CSS source. The theme never declares them; each defaults to a role or semantic token. Set one on :root, on a subtree or on an element.',
     grammar: { pattern: '--void-<component>-<part?>-<property>-<state?>', roles: ROLES, parts: PARTS, properties: PROPERTIES, states: STATES },
     roles: roleTokens(source),
-    components: Object.fromEntries(Object.entries(byComponent(componentTokens)).map(([c, list]) => [c, list.map(({ name, part, property, state, setting, default: d, description }) => ({ name, part, property, state, ...(setting ? { setting: true } : {}), default: d, description }))])),
+    components: componentTokensOf(byComponent(componentTokens)),
   };
 }
 
