@@ -173,8 +173,6 @@ void-diff-body {
 void-diff[collapsible] > void-diff-title {
   padding-inline-start: calc(var(--_void-diff-padding) + 1rem + var(--void-space-2));
   cursor: pointer;
-  -webkit-user-select: none;
-  user-select: none;
   outline: none;
 }
 

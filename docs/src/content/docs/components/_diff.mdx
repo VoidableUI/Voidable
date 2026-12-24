@@ -219,6 +219,8 @@ export const sticky = `
 
 With `collapsible`, the title is a button (`aria-expanded`) that shows and hides the lines, closed until you add `open`. The hidden lines take no room, before the script loads too. Where the browser supports `hidden="until-found"`, they carry it, so find-in-page reaches them and opens the diff (`void-open` with `reason: "find"`). Opening fires `void-open`, closing a cancelable `void-close`, as a [collapsible](/components/collapsible/) does. A click on a control inside the title or the actions does not toggle.
 
+The title's text can be selected and copied: dragging over it does not toggle, and a double-click selects a word and leaves the diff open or closed as it was (the second click undoes the first, so both events fire).
+
 export const collapsible = `
 <void-diff collapsible line-numbers>
   <void-diff-title>package-lock.json</void-diff-title>
