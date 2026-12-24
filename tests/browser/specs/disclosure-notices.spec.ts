@@ -460,7 +460,8 @@ test.describe('disclosure and notices', () => {
         await page.evaluate(() => (document.activeElement as HTMLElement).blur());
         await toast(page, { description: 'Copied' });
         await expect(region(page, '#d1')).toContainText('Copied');
-        await expect(region(page, '#d2')).toHaveCount(0);
+        // The toast in the page's markup may have waited in this one, which leaves an empty announcer.
+        await expect(region(page, '#d2').filter({ hasText: 'Copied' })).toHaveCount(0);
       });
 
       test('in the container when the dialog closes as the toast is shown', async ({ page }) => {
@@ -478,7 +479,8 @@ test.describe('disclosure and notices', () => {
         await setOpen(page, 'd1', true);
         await page.evaluate(() => document.getElementById('inner')!.insertAdjacentHTML('beforeend', '<void-toast duration="0"><void-toast-description>Here</void-toast-description></void-toast>'));
         await expect(region(page, '#inner')).toHaveText('Here');
-        await expect(page.locator('#d1 [data-void-announcer]')).toHaveCount(2);
+        // Once: not in an announcer of the dialog as well (it may have one, for the toast in the page's markup).
+        await expect(page.locator('#d1 [data-void-announcer]').filter({ hasText: 'Here' })).toHaveCount(1);
       });
 
       test('from a native <dialog>, whose markup is as before afterwards', async ({ page }) => {
