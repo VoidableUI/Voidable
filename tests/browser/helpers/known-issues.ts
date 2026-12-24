@@ -47,10 +47,6 @@ export const KNOWN_ISSUES = {
     'A left, right, start or end <void-drawer> of the default size is 24rem wide with a max-width of 100vw (packages/theme/src/components/drawer.css), so on a phone up to 384px wide it covers the whole screen and no backdrop is left to press. Found by conformance/specs/components-n-to-z.spec.ts.',
   'untracked:skeleton-forced-colors':
     'In forced colours the fill of <void-skeleton> is replaced by the page colour and nothing else is drawn, so placeholders are invisible (packages/theme/src/components/skeleton.css, forced-colors.css). Found by conformance/specs/components-n-to-z.spec.ts.',
-  'untracked:tooltip-not-hoverable':
-    'The content of a <void-tooltip> has pointer-events: none and closes as soon as the pointer leaves the trigger, so it cannot be hovered (WCAG 1.4.13), for example by a user of a screen magnifier who moves to read it. Found by conformance/specs/components-n-to-z.spec.ts.',
-  'untracked:tooltip-repeats-name':
-    '<void-tooltip> always points aria-describedby of its control at the content, also when the text is the same as the accessible name of the control (an icon button), so a screen reader says it twice. Found by conformance/specs/components-n-to-z.spec.ts.',
   'untracked:tabs-scroll-hint-fallback':
     'A row of tabs that scrolls hides its scrollbar (scrollbar-width: none) and shows that it scrolls only through a fade driven by a scroll timeline (packages/theme/src/components/tabs.css). In a browser without scroll-driven animations nothing says that there are more tabs. Found by conformance/specs/atoms-and-visual-design.spec.ts.',
   'untracked:file-chip-name-hover-only':

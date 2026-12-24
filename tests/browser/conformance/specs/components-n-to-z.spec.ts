@@ -548,7 +548,6 @@ test.describe('tooltip', () => {
   });
 
   test('tooltip/106de6db: the pointer can move onto the tooltip without closing it', async ({ page }) => {
-    expectedFailure('untracked:tooltip-not-hoverable', 'the content takes no pointer events and closes as the pointer leaves the trigger');
     await mount(page, TIP('Bold', 'Makes the text heavier'));
     await page.locator('#b').hover();
     await expect(page.locator('#c')).toBeVisible();
@@ -562,7 +561,6 @@ test.describe('tooltip', () => {
   });
 
   test('tooltip/3ea4113b: a tooltip that repeats the name of its trigger does not describe it too', async ({ page }) => {
-    expectedFailure('untracked:tooltip-repeats-name', 'the trigger is always described by the content, so its name is read twice');
     await mount(page, TIP('Bold', 'Bold'));
     await expect(page.locator('#b')).toHaveAccessibleName('Bold');
     await expect(page.locator('#b')).toHaveAccessibleDescription('', { timeout: 1000 });

@@ -25,6 +25,11 @@ void-tooltip-content {
   font-size: var(--void-text-xs);
   color: var(--void-tooltip-ink, var(--void-color-text));
   white-space: nowrap;
-  pointer-events: none;
   overflow: visible;
+}
+
+/* The pointer may rest on an open tooltip (WCAG 1.4.13). One that is fading out
+   takes no press meant for what is under it. */
+void-tooltip-content:not(:popover-open) {
+  pointer-events: none;
 }

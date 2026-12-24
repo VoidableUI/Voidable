@@ -9544,14 +9544,13 @@
       "id": "tooltip/106de6db",
       "guide": "ui-components/tooltip",
       "text": "Hovering a trigger opens its tooltip, moving the pointer onto the tooltip keeps it open (hoverable and persistent), and pressing `Escape` dismisses it.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/components-n-to-z.spec.ts",
           "id": "tooltip/106de6db"
         }
-      ],
-      "reason": "The tooltip takes no pointer events and closes as the pointer leaves the trigger, so it cannot be hovered."
+      ]
     },
     {
       "id": "tooltip/bc10cbed",
@@ -9569,14 +9568,13 @@
       "id": "tooltip/3ea4113b",
       "guide": "ui-components/tooltip",
       "text": "When a tooltip's text matches its trigger's accessible name, the trigger does not reference it in `aria-describedby` and does not carry `aria-expanded` for it.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/components-n-to-z.spec.ts",
           "id": "tooltip/3ea4113b"
         }
-      ],
-      "reason": "The trigger is always described by the content, so an icon button whose tooltip repeats its name is announced twice."
+      ]
     },
     {
       "id": "color/f9ee724e",

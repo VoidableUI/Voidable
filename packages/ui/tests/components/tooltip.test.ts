@@ -120,6 +120,57 @@ describe('VoidTooltip', () => {
     });
   });
 
+  describe('content that repeats the name of the control', () => {
+    const tip = async (trigger: string, hint: string) => {
+      const el = createElement();
+      el.innerHTML = `<void-tooltip-trigger>${trigger}</void-tooltip-trigger><void-tooltip-content id="hint">${hint}</void-tooltip-content>`;
+      document.body.appendChild(el);
+      await el.updateComplete;
+      return { el, control: el.querySelector('void-tooltip-trigger')!.firstElementChild!, content: el.querySelector('#hint')! };
+    };
+    const tick = () => new Promise((r) => setTimeout(r, 0));
+
+    it.each([
+      ['aria-label', '<button aria-label="Copy link"><svg></svg></button>'],
+      ['its text', '<button>Copy\n  link</button>'],
+      ['case and hidden parts aside', '<button><span aria-hidden="true">#</span> copy link</button>'],
+      ['the alt of an image', '<a href="#"><img alt="Copy link"></a>'],
+      ['title', '<button title="Copy link"><svg></svg></button>'],
+      ['aria-labelledby', '<button aria-labelledby="l">x<span id="l">Copy link</span></button>'],
+    ])('does not describe it: %s', async (_, trigger) => {
+      const { control } = await tip(trigger, 'Copy link');
+      expect(control.hasAttribute('aria-describedby')).toBe(false);
+    });
+
+    it('aria-labelledby comes before aria-label and the text', async () => {
+      const { control } = await tip('<button aria-label="Copy" aria-labelledby="l">Copy<span id="l">Duplicate</span></button>', 'Copy');
+      expect(control.getAttribute('aria-describedby')).toBe('hint');
+    });
+
+    it('keeps the other descriptions', async () => {
+      const { control } = await tip('<button aria-label="Copy" aria-describedby="help"></button>', 'Copy');
+      expect(control.getAttribute('aria-describedby')).toBe('help');
+    });
+
+    it('describes a control without a name', async () => {
+      const { control } = await tip('<button><svg></svg></button>', 'Copy');
+      expect(control.getAttribute('aria-describedby')).toBe('hint');
+    });
+
+    it('follows the text and the name as they change', async () => {
+      const { control, content } = await tip('<button aria-label="Copy"></button>', 'Copy');
+      content.firstChild!.nodeValue = 'Copied';
+      await tick();
+      expect(control.getAttribute('aria-describedby')).toBe('hint');
+      control.setAttribute('aria-label', 'Copied');
+      await tick();
+      expect(control.hasAttribute('aria-describedby')).toBe(false);
+      content.textContent = 'Copied to the clipboard';
+      await tick();
+      expect(control.getAttribute('aria-describedby')).toBe('hint');
+    });
+  });
+
   describe('visibility', () => {
     it('is closed by default', async () => {
       const { el } = await mount();
@@ -136,16 +187,61 @@ describe('VoidTooltip', () => {
       expect(el.hasAttribute('open')).toBe(true);
     });
 
-    it('the pointer leaving the trigger closes it', async () => {
+    it('the pointer leaving the trigger closes it after a grace period', async () => {
       const { el, button } = await mount();
       vi.useFakeTimers();
       over(button);
       vi.runAllTimers();
       await el.updateComplete;
-      vi.useRealTimers();
       out(button, document.body);
+      expect(el.open).toBe(true);
+      vi.runAllTimers();
       await el.updateComplete;
       expect(el.hasAttribute('open')).toBe(false);
+    });
+
+    it('stays open while the pointer is on the content, and closes once it has left that too', async () => {
+      const { el, button, content } = await mount();
+      vi.useFakeTimers();
+      over(button);
+      vi.runAllTimers();
+      await el.updateComplete;
+      out(button, document.body);
+      over(content, document.body);
+      vi.runAllTimers();
+      expect(el.open).toBe(true);
+      out(content, button);
+      over(button, content);
+      vi.runAllTimers();
+      expect(el.open).toBe(true);
+      out(button, document.body);
+      vi.runAllTimers();
+      expect(el.open).toBe(false);
+    });
+
+    it('a pointer that only crosses the trigger opens nothing', async () => {
+      const { el, button } = await mount();
+      vi.useFakeTimers();
+      over(button);
+      out(button, document.body);
+      vi.runAllTimers();
+      expect(el.open).toBe(false);
+    });
+
+    it('Escape during the grace period closes it once, and it stays closed', async () => {
+      const { el, button } = await mount();
+      const reasons: string[] = [];
+      el.addEventListener('void-close', (e) => reasons.push((e as CustomEvent).detail.reason));
+      vi.useFakeTimers();
+      over(button);
+      vi.runAllTimers();
+      await el.updateComplete;
+      out(button, document.body);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      vi.runAllTimers();
+      await el.updateComplete;
+      expect(el.open).toBe(false);
+      expect(reasons).toEqual(['escape']);
     });
 
     it('moving between elements inside the trigger does not close it', async () => {
