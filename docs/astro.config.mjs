@@ -22,6 +22,8 @@ export default defineConfig({
       alias: {
         // Before '@voidable/ui', which would otherwise swallow it as a prefix.
         '@voidable/ui/dev': new URL('../packages/ui/src/dev/index.ts', import.meta.url).pathname,
+        // @voidable/model-viewer reads its keys with the shared resolver.
+        '@voidable/ui/keys': new URL('../packages/ui/src/keys.ts', import.meta.url).pathname,
         // @voidable/mermaid builds on the base entry.
         '@voidable/ui/base': new URL('../packages/ui/src/base-entry.ts', import.meta.url).pathname,
         '@voidable/ui': new URL('../packages/ui/src/index.ts', import.meta.url).pathname,
@@ -97,6 +99,7 @@ export default defineConfig({
             { label: 'Composition and parts', slug: 'guides/composition' },
             { label: 'Events', slug: 'guides/events' },
             { label: 'Mermaid diagrams', slug: 'guides/mermaid' },
+            { label: '3D models', slug: 'guides/model-viewer' },
             { label: 'A2UI surfaces', slug: 'guides/a2ui' },
             { label: 'A2UI conformance', slug: 'guides/a2ui-conformance' },
             { label: 'Web platform conformance', slug: 'guides/web-platform-conformance' },

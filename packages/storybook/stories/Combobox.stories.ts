@@ -30,6 +30,10 @@ Pattern: combobox with listbox popup. The native input is the combobox; \`aria-a
 
 With \`allow-custom\` the options are suggestions: text that matches none of them is the value, committed on Enter (with no option highlighted) and when focus leaves. Text that is exactly an option's label or value chooses that option, and so does its label in another case (\`germany\` for Germany, \`de\`). Where label and value differ only by case, the text is kept as typed: \`gpt-5\` stays \`gpt-5\` beside an option \`GPT-5\`. Escape puts the committed value back. \`void-input\` fires per keystroke with the text, \`void-change\` on commit.
 
+**Search-only**
+
+With \`manual\` nothing is listed until the user types. Every edit fires \`void-input\` with the text; replace the options with the matches, and set \`loading\` until they are there. For options that come from a server or a list too long to write out.
+
 **Groups**
 
 \`<void-option-group>\` with a \`<void-option-group-label>\` puts options under a heading. Keys move through the options as if there were no groups; filtering matches options only and hides a group with none left.`,
@@ -91,6 +95,47 @@ export const CustomValue: Story = {
       </void-combobox>
     </void-field>
   `,
+};
+
+const PEOPLE = Array.from({ length: 2000 }, (_, i) => {
+  const first = ['Ada', 'Alan', 'Grace', 'Edsger', 'Barbara', 'Donald', 'Frances', 'Ken', 'Margaret', 'Tony'][i % 10]!;
+  const last = ['Archer', 'Berg', 'Castillo', 'Dahl', 'Eze', 'Fischer', 'Gupta', 'Haddad', 'Ito', 'Jansen'][Math.floor(i / 10) % 10]!;
+  return { id: `u${i + 1}`, name: `${first} ${last} ${Math.floor(i / 100) + 1}` };
+});
+
+export const SearchOnly: Story = {
+  name: 'Search-only (manual)',
+  render: () => {
+    let timer: ReturnType<typeof setTimeout>;
+    // Stands for a server that searches 2,000 people and answers with the first 20.
+    const search = (e: CustomEvent<{ value: string }>) => {
+      const el = e.currentTarget as HTMLElement & { loading: boolean };
+      const q = e.detail.value.trim().toLowerCase();
+      clearTimeout(timer);
+      el.loading = q !== '';
+      if (!q) return;
+      timer = setTimeout(() => {
+        el.querySelector('void-combobox-content')!.replaceChildren(
+          ...PEOPLE.filter(p => p.name.toLowerCase().includes(q)).slice(0, 20).map(p => {
+            const o = document.createElement('void-option');
+            o.setAttribute('value', p.id);
+            o.textContent = p.name;
+            return o;
+          }),
+        );
+        el.loading = false;
+      }, 400);
+    };
+    return html`
+      <div style="max-width: 400px;">
+        <void-field label="Assignee" helper="Type a name to search 2,000 people">
+          <void-combobox name="assignee" manual placeholder="Search people" @void-input=${search}>
+            <void-combobox-content></void-combobox-content>
+          </void-combobox>
+        </void-field>
+      </div>
+    `;
+  },
 };
 
 export const Groups: Story = {

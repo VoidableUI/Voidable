@@ -159,6 +159,7 @@ func TestCheckFixtures(t *testing.T) {
 			`parts.html:49:29: [missing-part] <void-list-detail-content> has no <void-list-detail-back>, which it needs`,
 			`parts.html:49:19: [unknown-attribute] unknown attribute value on <void-list-detail>; write open while an item is open`,
 			`parts.html:50:13: [invalid-parent] <void-list-detail-back> is not valid inside <void-stack>; it belongs in <void-list-detail-content>`,
+			`parts.html:51:1: [missing-part] close-on-right-click on <void-toast> does nothing without a <void-toast-close>, and there is none`,
 		}, nil},
 		{"skin.css", []string{
 			`skin.css:3:3: [unknown-token] unknown token --void-mine-heavy; a working value of the skin is named --_void-mine-*`,
@@ -310,7 +311,7 @@ func TestRefAndGen(t *testing.T) {
 		{[]string{"ref", "void-button", "--format", "json"}, []string{`"tag": "void-button"`, `"values": [`}},
 		{[]string{"ref", "void-tabs"}, []string{"keys (rebind or switch off", "next: Right Arrow (Left Arrow in right-to-left text)"}},
 		{[]string{"ref", "void-dialog", "--format", "markdown"}, []string{"| Action | Default keys | What it does |", "| `close` (essential) | Escape |"}},
-		{[]string{"ref", "--size"}, []string{"text     index", "245 elements"}},
+		{[]string{"ref", "--size"}, []string{"text     index", "248 elements"}},
 		{[]string{"gen", "snippet", "void-dialog", "--lang", "jsx"}, []string{`<void-dialog size="sm" onvoid-close=`, `<void-dialog-title>Delete project</void-dialog-title>`, `<void-button color="error" variant="filled">Delete</void-button>`}},
 		{[]string{"gen", "snippet", "void-dropdown-menu", "--lang", "erb"}, []string{`data-action="void-select->my-controller#handle"`}},
 		{[]string{"gen", "heex"}, []string{"defmodule VoidableUI.Components do", "def status_dot(assigns) do"}},

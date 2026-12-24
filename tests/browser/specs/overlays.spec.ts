@@ -434,4 +434,50 @@ test.describe('toast', () => {
     await page.mouse.move(10, 10);
     await expect(toast).toHaveCount(0);
   });
+
+  test.describe('close-on-right-click', () => {
+    /** Shows a toast and records each `contextmenu` (was it prevented) and `void-close` (its reason). */
+    const record = async (page: Page, opts: object) => {
+      await show(page, { description: 'Right click me', duration: 0, ...opts });
+      await page.evaluate(() => {
+        const log: string[] = ((window as any).__log = []);
+        window.addEventListener('contextmenu', (e) => log.push(`menu:${e.defaultPrevented}`));
+        document.querySelector('void-toast')!.addEventListener('void-close', (e) => log.push((e as CustomEvent).detail.reason));
+      });
+      return () => page.evaluate(() => (window as any).__log as string[]);
+    };
+
+    test('a right-click closes the toast and keeps the browser menu shut', async ({ page }) => {
+      const log = await record(page, { closeOnRightClick: true });
+      await page.locator('void-toast-description').click({ button: 'right' });
+      await expect(page.locator('void-toast')).toHaveCount(0);
+      expect(await log()).toEqual(['context-menu', 'menu:true']);
+    });
+
+    test('without the attribute, and on an action button, the browser menu opens and the toast stays', async ({ page }) => {
+      let log = await record(page, {});
+      await page.locator('void-toast-description').click({ button: 'right' });
+      await expect.poll(log).toEqual(['menu:false']);
+      await expect(page.locator('void-toast')).toHaveCount(1);
+      await page.keyboard.press('Escape');
+      await page.reload();
+      await settle(page);
+      log = await record(page, { closeOnRightClick: true, actions: [{ label: 'Undo' }] });
+      await page.locator('void-toast').getByRole('button', { name: 'Undo' }).click({ button: 'right' });
+      await expect.poll(log).toEqual(['menu:false']);
+      await expect(page.locator('void-toast')).toHaveCount(1);
+    });
+
+    test('selected text in the toast keeps the browser menu, to copy it', async ({ page }) => {
+      const log = await record(page, { closeOnRightClick: true });
+      const text = page.locator('void-toast-description');
+      // On the first word: the part is wider than its text.
+      const position = { x: 8, y: 8 };
+      await text.dblclick({ position });
+      expect(await page.evaluate(() => String(getSelection()).trim())).toBe('Right');
+      await text.click({ button: 'right', position });
+      await expect.poll(log).toEqual(['menu:false']);
+      await expect(page.locator('void-toast')).toHaveCount(1);
+    });
+  });
 });
