@@ -216,3 +216,5 @@ Hooks.ServiceLog = {
 ```elixir
 {:noreply, push_event(socket, "log", %{lines: lines})}
 ```
+
+A page restored from a snapshot, as Turbo's page cache does, shows the text the server wrote in the body and none of the lines a script added: add those again when the script connects, as on a first load.
