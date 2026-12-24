@@ -98,6 +98,20 @@ export class VoidRadioGroup extends NativeFormControl(VoidElement) {
     if (this._didSync) this._syncChecked();
   }
 
+  /** The radios are validated together, and the group is what can be invalid for assistive technology. */
+  protected formNativeControls(): HTMLInputElement[] {
+    return Array.from(this.querySelectorAll<HTMLInputElement>('void-radio > input[type="radio"]'));
+  }
+
+  protected formHostInvalid(): boolean {
+    return true;
+  }
+
+  /** @internal A radio changed the validity of its native input. */
+  _syncValidity(): void {
+    this.formSync();
+  }
+
   /** The group's initial value becomes the native radios' default checkedness. */
   protected formWriteNativeDefault(state: unknown): void {
     const value = String(state ?? '');

@@ -106,16 +106,18 @@ test.describe('validation feedback', () => {
     expect(await border(country(page))).not.toBe(error);
   });
 
-  test('select-menu-interaction/27d5eee1: a select, a number input and a checkbox left empty by a blocked submit are exposed as invalid', async ({ page }) => {
-    expectedFailure('untracked:native-validation-not-exposed', 'only the text controls and the form-associated ones write aria-invalid');
+  test('select-menu-interaction/27d5eee1: a select and a checkbox left empty by a blocked submit are exposed as invalid, until they are filled in', async ({ page }) => {
     await mount(page, `<form><void-select id="s"><select name="s" required aria-label="S"><option value="">Choose</option><option value="a">A</option></select></void-select>
-      <void-number-input id="n" name="n" aria-label="N" required></void-number-input><void-checkbox id="c" name="c" required>C</void-checkbox><button id="go">Save</button></form>`);
-    const controls = [page.getByRole('combobox', { name: 'S' }), page.getByRole('spinbutton', { name: 'N' }), page.getByRole('checkbox', { name: 'C' })];
+      <void-checkbox id="c" name="c" required>C</void-checkbox><button id="go">Save</button></form>`);
+    const controls = [page.getByRole('combobox', { name: 'S' }), page.getByRole('checkbox', { name: 'C' })];
     for (const control of controls) await expect(control).not.toHaveAttribute('aria-invalid', 'true');
     await page.locator('#go').click();
-    await expect(controls[0]).toBeFocused();
+    await expect(controls[0]!).toBeFocused();
     await settle(page);
-    expect(await Promise.all(controls.map((c) => c.getAttribute('aria-invalid')))).toEqual(['true', 'true', 'true']);
+    expect(await Promise.all(controls.map((c) => c.getAttribute('aria-invalid')))).toEqual(['true', 'true']);
+    await controls[0]!.selectOption('a');
+    await controls[1]!.click();
+    for (const control of controls) await expect(control).not.toHaveAttribute('aria-invalid', 'true');
   });
 
   test('select-menu-interaction/458da7f7: the theme draws nothing from :invalid, which matches before the user did anything', async ({ page }) => {

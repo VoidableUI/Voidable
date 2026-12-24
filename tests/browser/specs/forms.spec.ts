@@ -3,7 +3,7 @@
 // Form association in a real browser: every value-bearing control, inside
 // and outside a <fieldset>, filled by real pointer and keyboard input, and
 // the exact FormData the browser builds on submit.
-import { test, expect, load, settle, type Page } from '../helpers/test';
+import { test, expect, expectedFailure, load, settle, type Page } from '../helpers/test';
 
 type Entries = [string, string][];
 // Only the data: a custom element cannot be a form's submitter, so e.submitter is null for void-button.
@@ -464,5 +464,204 @@ test.describe("the browser's own validation is exposed as aria-invalid", () => {
     await box(page).blur();
     await settle(page);
     await valid(page);
+  });
+});
+
+test.describe('a blocked submit is exposed on checkboxes, radio groups and selects', () => {
+  const mount = async (page: Page, html: string) => {
+    await load(page, '/blank');
+    await page.evaluate((html) => {
+      // The space keeps the buttons clear of Firefox's validation popup, which stays up and takes their clicks.
+      document.getElementById('root')!.innerHTML = `<form>${html}<div style="height: 300px"></div><button id="go">Save</button><button id="reset" type="reset">Reset</button></form>`;
+      document.querySelector('form')!.addEventListener('submit', (e) => e.preventDefault());
+    }, html);
+    await settle(page);
+  };
+  /** Runs `code` with `el` (the component, `#c`) and settles. */
+  const run = async (page: Page, code: string) => {
+    await page.evaluate((code) => new Function('el', code)(document.getElementById('c')), code);
+    await settle(page);
+  };
+  const submit = (page: Page) => page.locator('#go').click();
+  const invalid = (page: Page, sel: string) => expect(page.locator(sel)).toHaveAttribute('aria-invalid', 'true');
+  const unmarked = (page: Page, sel: string) => expect(page.locator(sel)).not.toHaveAttribute('aria-invalid');
+
+  const OPTIONS = '<option value="">None</option><option value="a">A</option><option value="b">B</option>';
+  const CASES = [
+    {
+      tag: 'void-checkbox', on: '#c', focus: '#c',
+      html: '<void-checkbox id="c" name="c" required>Terms</void-checkbox>',
+      choose: (page: Page) => page.locator('#c').click(),
+    },
+    {
+      tag: 'void-radio-group', on: '#c', focus: '#c void-radio >> nth=0',
+      html: '<void-radio-group id="c" name="c" label="C" required><void-radio value="a">A</void-radio><void-radio value="b">B</void-radio></void-radio-group>',
+      choose: (page: Page) => page.locator('#c void-radio').nth(1).click(),
+    },
+    {
+      tag: 'void-select', on: '#c select', focus: '#c select',
+      html: `<void-select id="c" aria-label="C"><select name="c" required>${OPTIONS}</select></void-select>`,
+      choose: (page: Page) => page.locator('#c select').selectOption('a'),
+    },
+  ];
+
+  for (const c of CASES) {
+    test(`${c.tag}: untouched, tabbed through, blocked, corrected, reset`, async ({ page }) => {
+      await mount(page, c.html);
+      await unmarked(page, c.on);
+      await page.locator(c.focus).focus();
+      await page.keyboard.press('Tab');
+      await settle(page);
+      await unmarked(page, c.on);
+
+      await submit(page);
+      await invalid(page, c.on);
+      await c.choose(page);
+      await unmarked(page, c.on);
+
+      await page.locator('#reset').click();
+      await settle(page);
+      await unmarked(page, c.on);
+      await submit(page);
+      await invalid(page, c.on);
+      await page.locator('#reset').click();
+      await unmarked(page, c.on);
+      // Starting over: tabbing through does not mark it again.
+      await page.locator(c.focus).focus();
+      await page.keyboard.press('Tab');
+      await settle(page);
+      await unmarked(page, c.on);
+    });
+
+    test(`${c.tag}: the state is gone when void-change fires`, async ({ page }) => {
+      await mount(page, c.html);
+      await submit(page);
+      await invalid(page, c.on);
+      await run(page, `document.addEventListener('void-change', () => {
+        window.seen = (el.querySelector('select') ?? el).getAttribute('aria-invalid');
+      })`);
+      await c.choose(page);
+      expect(await page.evaluate(() => (window as any).seen)).toBeNull();
+    });
+
+    test(`${c.tag}: disabled, in a disabled fieldset, no longer required`, async ({ page }) => {
+      await mount(page, `<fieldset id="set">${c.html}</fieldset>`);
+      await submit(page);
+      await invalid(page, c.on);
+      await run(page, '(el.querySelector("select") ?? el).disabled = true');
+      await unmarked(page, c.on);
+      await run(page, '(el.querySelector("select") ?? el).disabled = false');
+      await invalid(page, c.on);
+      await run(page, 'document.getElementById("set").disabled = true');
+      await unmarked(page, c.on);
+      await run(page, 'document.getElementById("set").disabled = false');
+      await invalid(page, c.on);
+      await run(page, '(el.querySelector("select") ?? el).required = false');
+      await unmarked(page, c.on);
+    });
+
+    test(`${c.tag}: the error of a void-field wins while it is shown`, async ({ page }) => {
+      await mount(page, `<void-field id="f" label="C">${c.html}</void-field>`);
+      const setError = (error: string) => run(page, `document.getElementById('f').error = ${JSON.stringify(error)}`);
+      await setError('Taken');
+      await invalid(page, c.on);
+      // Turns invalid for the browser meanwhile: still invalid once the error goes.
+      await submit(page);
+      await setError('');
+      await invalid(page, c.on);
+      // Turns valid meanwhile: the error keeps it marked, and nothing is left behind.
+      await setError('Taken');
+      await c.choose(page);
+      await settle(page);
+      await invalid(page, c.on);
+      await setError('');
+      await unmarked(page, c.on);
+      expect(await page.locator(c.on).evaluate((el) => el.getAttributeNames().filter((n) => n.startsWith('data-void-')))).toEqual([]);
+    });
+
+    test(`${c.tag}: an aria-invalid somebody else wrote stays`, async ({ page }) => {
+      await mount(page, c.html);
+      const write = (value: string | null) =>
+        run(page, `const t = el.querySelector('select') ?? el; ${value === null ? "t.removeAttribute('aria-invalid')" : `t.setAttribute('aria-invalid', '${value}')`}`);
+      // Written before the check: not overwritten, and not taken away with a valid choice.
+      await write('false');
+      await submit(page);
+      await settle(page);
+      await expect(page.locator(c.on)).toHaveAttribute('aria-invalid', 'false');
+      // Taken back while the choice is still missing: the browser's verdict shows.
+      await write(null);
+      await invalid(page, c.on);
+      // Written over ours with the same value (a server-side error).
+      await write('true');
+      await c.choose(page);
+      await settle(page);
+      await invalid(page, c.on);
+    });
+  }
+
+  test('the group carries the state, not its radios', async ({ page }) => {
+    await mount(page, CASES[1]!.html);
+    await submit(page);
+    await invalid(page, '#c');
+    await expect(page.locator('#c void-radio[aria-invalid]')).toHaveCount(0);
+    // Chosen in code, and the chosen radio removed again.
+    await run(page, 'el.value = "a"');
+    await unmarked(page, '#c');
+    await run(page, 'el.querySelector("void-radio").remove()');
+    await invalid(page, '#c');
+  });
+
+  test('a required checkbox group marks the box the browser stops at, until any box is checked', async ({ page }) => {
+    await mount(page, '<void-checkbox-group id="c" name="c" label="C" required><void-checkbox value="a">A</void-checkbox><void-checkbox value="b">B</void-checkbox></void-checkbox-group>');
+    await expect(page.locator('#root [aria-invalid]')).toHaveCount(0);
+    await submit(page);
+    await invalid(page, '#c void-checkbox >> nth=0');
+    await expect(page.locator('#root [aria-invalid]')).toHaveCount(1);
+    await page.locator('#c void-checkbox').nth(1).click();
+    await expect(page.locator('#root [aria-invalid]')).toHaveCount(0);
+  });
+
+  test('a required number input is exposed as invalid', async ({ page }) => {
+    expectedFailure('untracked:number-input-validation-not-exposed', 'the spinbutton has no aria-invalid');
+    await mount(page, '<void-number-input id="c" name="c" aria-label="C" required></void-number-input>');
+    await submit(page);
+    await settle(page);
+    expect(await page.getByRole('spinbutton', { name: 'C' }).getAttribute('aria-invalid')).toBe('true');
+  });
+
+  test("a select's own error gives the author's aria-invalid back", async ({ page }) => {
+    await mount(page, `<void-select id="c" aria-label="C" error="Taken"><select name="c" aria-invalid="false">${OPTIONS}</select></void-select>`);
+    await invalid(page, '#c select');
+    await run(page, 'el.error = ""');
+    await expect(page.locator('#c select')).toHaveAttribute('aria-invalid', 'false');
+  });
+
+  test('a cancelled reset leaves the state alone', async ({ page }) => {
+    await mount(page, CASES.map((c) => c.html.replace('id="c"', `id="${c.tag}"`).replace('name="c"', `name="${c.tag}"`)).join(''));
+    await submit(page);
+    await expect(page.locator('#root [aria-invalid="true"]')).toHaveCount(3);
+    await page.evaluate(() => document.querySelector('form')!.addEventListener('reset', (e) => e.preventDefault()));
+    await page.locator('#reset').click();
+    await page.evaluate(() => new Promise((r) => setTimeout(r, 0)));
+    await settle(page);
+    await expect(page.locator('#root [aria-invalid="true"]')).toHaveCount(3);
+  });
+
+  test('a morph to the server markup keeps the state, and an aria-invalid the server sends is its own', async ({ page }) => {
+    await mount(page, CASES[2]!.html);
+    await submit(page);
+    await invalid(page, '#c select');
+    // What a morph library does: attributes the server did not send go, the ones it sent stay.
+    const morph = (attrs: string[]) => run(page, `const s = el.querySelector('select');
+      const next = document.createElement('div'); next.innerHTML = el.outerHTML;
+      for (const n of ['aria-invalid', 'data-void-invalid']) if (!${JSON.stringify(attrs)}.includes(n)) next.querySelector('select').removeAttribute(n);
+      el.voidBeforeMorph(next.firstElementChild);
+      for (const n of ['aria-invalid', 'data-void-invalid']) if (!${JSON.stringify(attrs)}.includes(n)) s.removeAttribute(n);`);
+    await morph([]);
+    await invalid(page, '#c select');
+    await morph(['aria-invalid']);
+    await page.locator('#c select').selectOption('a');
+    await settle(page);
+    await invalid(page, '#c select');
   });
 });
