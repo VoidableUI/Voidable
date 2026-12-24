@@ -125,6 +125,11 @@ describe('actionFor', () => {
     e.preventDefault();
     expect(actionFor(el, e)).toBeUndefined();
     expect(actionFor(el, key('Escape', { isComposing: true }))).toBeUndefined();
+    // Safari: the composition is over (isComposing false), but the input method consumed the key.
+    const consumed = key('Escape');
+    Object.defineProperty(consumed, 'keyCode', { value: 229 });
+    expect(actionFor(el, consumed)).toBeUndefined();
+    expect(actionFor(el, key('Escape'))).toBe('close');
   });
 
   it('is an opt-in shortcut when the default is empty', () => {

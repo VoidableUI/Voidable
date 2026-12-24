@@ -1,6 +1,6 @@
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 import { projectionApi } from './projection-api.js';
-import { actionFor } from './keys.js';
+import { actionFor, isImeKey } from './keys.js';
 
 /**
  * The shared overlay model behind every Void UI component that opens something
@@ -477,7 +477,7 @@ class OverlayRegistry {
    */
   private _onKeydown = (e: KeyboardEvent): void => {
     this.pressed = false;
-    if (e.defaultPrevented || e.isComposing) return;
+    if (e.defaultPrevented || isImeKey(e)) return;
     const top = this.top();
     if (!top) return;
     if (actionFor(top.host, e) !== 'close') {

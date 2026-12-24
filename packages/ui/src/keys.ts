@@ -106,13 +106,22 @@ export function isBound(el: HTMLElement, actions: readonly string[], map?: KeyMa
 }
 
 /**
+ * True when an input method has the key: a composition is in progress, or the key just ended one. Safari ends the
+ * composition before it sends the `keydown` of the Enter that commits the text, so `isComposing` is already false
+ * there and only the legacy `keyCode` 229 says that the input method consumed the key.
+ */
+export function isImeKey(e: KeyboardEvent): boolean {
+  return e.isComposing || e.keyCode === 229;
+}
+
+/**
  * The action of `map` (default: the `keyMap` of `el`'s class) that `e` is, or `undefined`. An event that is
- * already `defaultPrevented`, or that is part of an IME composition, is no action: this is how a capture-phase
- * `keydown` listener switches a key off. The best match wins (`Shift+Tab` over `Tab`).
+ * already `defaultPrevented`, or that an input method consumed (`isImeKey`), is no action: the first is how a
+ * capture-phase `keydown` listener switches a key off. The best match wins (`Shift+Tab` over `Tab`).
  */
 export function actionFor(el: HTMLElement, e: KeyboardEvent, map?: KeyMap): string | undefined {
   map ??= (el.constructor as { keyMap?: KeyMap }).keyMap;
-  if (!map || e.defaultPrevented || e.isComposing) return undefined;
+  if (!map || e.defaultPrevented || isImeKey(e)) return undefined;
   const levels = levelsOf(el);
   let best: string | undefined;
   let top = 0;

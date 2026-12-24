@@ -8,7 +8,7 @@ import { OverlayController, type OverlayCloseReason } from '../overlay.js';
 import { PartsController } from '../parts.js';
 import { isFocusParked, ProjectionController } from '../projection.js';
 import { actionFor, edgeEnabled, stepEnabled } from '../keyboard.js';
-import { keysConverter, type KeyOverrides } from '../keys.js';
+import { isImeKey, keysConverter, type KeyOverrides } from '../keys.js';
 import { comboboxKeys } from '../keymaps/pickers.js';
 import { optionLabel, revealOption, syncGroups, VoidOption } from './option.js';
 
@@ -466,7 +466,7 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
   }
 
   private _onInputKeydown = (e: KeyboardEvent): void => {
-    if (this.disabled || e.isComposing) return;
+    if (this.disabled || isImeKey(e)) return;
     const key = e.key;
     const action = actionFor(this, e);
     // Nothing typed, nothing to list: the key is left to the field.
