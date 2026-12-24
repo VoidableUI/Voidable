@@ -1,0 +1,20 @@
+<main>
+  <h1>Search-only picker</h1>
+  <void-field label="Assignee">
+    <void-combobox id="assignee" manual placeholder="Search people">
+      <void-combobox-content></void-combobox-content>
+    </void-combobox>
+  </void-field>
+</main>
+<script>
+  const names = ['Ada Lovelace', 'Alan Turing', 'Grace Hopper', 'Margaret Hamilton', 'Greta Hermann'];
+  document.getElementById('assignee').addEventListener('void-input', (e) => {
+    const q = e.detail.value.trim().toLowerCase();
+    e.currentTarget.querySelector('void-combobox-content').replaceChildren(...names.filter((n) => q && n.toLowerCase().includes(q)).map((n) => {
+      const o = document.createElement('void-option');
+      o.setAttribute('value', n);
+      o.textContent = n;
+      return o;
+    }));
+  });
+</script>

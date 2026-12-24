@@ -41,6 +41,8 @@ registerMessages('fr', {
   'composeInput.placeholder': 'Écrivez un message…',
   'combobox.placeholder': 'Rechercher…',
   'combobox.empty': 'Aucune option trouvée',
+  'combobox.loading': 'Recherche…',
+  'combobox.results': ({ count }, c) => `${c.number(count)} ${c.plural(count, { one: 'option disponible', other: 'options disponibles' })}`,
   'code.copy': 'Copier le code',
   'code.copied': 'Copié',
   'diff.added': 'ajout',

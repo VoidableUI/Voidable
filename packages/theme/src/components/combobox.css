@@ -121,6 +121,25 @@ void-combobox-content[empty]::after {
   font-size: var(--_void-field-text);
 }
 
+/* manual: the application is fetching the options for what was typed; the ones it still holds are hidden. */
+void-combobox[manual][loading] void-combobox-content::after {
+  content: var(--_void-combobox-loading, 'Searching...');
+  display: block;
+  padding: var(--void-space-2) var(--void-space-3);
+  color: var(--void-color-text-muted);
+  font-size: var(--_void-field-text);
+}
+
+/* What the list of a manual combobox shows, for screen readers only. */
+.void-combobox-status {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Free text (allow-custom): the options are suggestions, so with none matching the list is not shown. */
 void-combobox[allow-custom] void-combobox-content[empty] {
   display: none;

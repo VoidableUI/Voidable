@@ -1,0 +1,67 @@
+<main style="max-width: 24rem; padding: 1rem; display: grid; gap: 1rem">
+  <h1>Search-only pickers</h1>
+  <form id="f">
+    <void-field label="Assignee">
+      <void-combobox id="people" name="person" manual value="p7" placeholder="Search people">
+        <void-combobox-content><void-option value="p7">Person 7</void-option></void-combobox-content>
+      </void-combobox>
+    </void-field>
+    <void-field label="Tag">
+      <void-combobox id="tags" name="tag" manual allow-custom placeholder="Search or type a tag">
+        <void-combobox-content></void-combobox-content>
+      </void-combobox>
+    </void-field>
+    <void-button id="b-submit" type="submit" variant="filled">Save</void-button>
+    <void-button id="b-reset" type="reset">Reset</void-button>
+  </form>
+  <void-dialog id="d" aria-label="Pick">
+    <void-dialog-body>
+      <void-combobox id="inner" aria-label="Reviewer" manual placeholder="Search reviewers">
+        <void-combobox-content></void-combobox-content>
+      </void-combobox>
+    </void-dialog-body>
+  </void-dialog>
+</main>
+<script>
+  // 5,000 people the page never writes out. Each search is held until the test (or `auto`) answers it.
+  const people = Array.from({ length: 5000 }, (_, i) => ({ value: `p${i + 1}`, label: `Person ${i + 1}` }));
+  window.log = [];
+  window.submits = [];
+  window.pending = null;
+  window.auto = false;
+  const f = document.getElementById('f');
+  f.addEventListener('submit', (e) => {
+    e.preventDefault();
+    window.submits.push(Object.fromEntries(new FormData(f)));
+  });
+  for (const id of ['people', 'tags', 'inner']) {
+    const el = document.getElementById(id);
+    const content = el.querySelector('void-combobox-content');
+    for (const type of ['void-change', 'void-open', 'void-close']) {
+      el.addEventListener(type, (e) => window.log.push([id, type, e.detail.value ?? e.detail.reason]));
+    }
+    el.addEventListener('void-input', (e) => {
+      const q = e.detail.value.trim().toLowerCase();
+      window.log.push([id, 'void-input', e.detail.value]);
+      window.pending = null;
+      if (!q) {
+        el.loading = false;
+        content.replaceChildren();
+        return;
+      }
+      el.loading = true;
+      const answer = () => {
+        window.pending = null;
+        content.replaceChildren(...people.filter((p) => p.label.toLowerCase().includes(q)).slice(0, 20).map((p) => {
+          const o = document.createElement('void-option');
+          o.setAttribute('value', p.value);
+          o.textContent = p.label;
+          return o;
+        }));
+        el.loading = false;
+      };
+      if (window.auto) answer();
+      else window.pending = answer;
+    });
+  }
+</script>

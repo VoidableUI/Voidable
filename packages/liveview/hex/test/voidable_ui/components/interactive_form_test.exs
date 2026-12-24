@@ -733,6 +733,23 @@ defmodule VoidableUI.Components.InteractiveFormTest do
         """)
 
       refute plain =~ "allow-custom"
+      refute plain =~ "manual"
+      refute plain =~ "loading"
+    end
+
+    test "manual and loading are written, and manual bridges void-input" do
+      assigns = %{}
+
+      html =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.combobox manual loading events>
+          <void-combobox-content></void-combobox-content>
+        </VoidableUI.Components.combobox>
+        """)
+
+      assert html =~ ~r/<void-combobox[^>]* manual/
+      assert html =~ ~r/<void-combobox[^>]* loading/
+      assert html =~ ~s(data-void-events="void-input,void-change")
     end
 
     test "has phx-hook and data-void-events with events" do

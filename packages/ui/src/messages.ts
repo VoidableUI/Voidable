@@ -64,6 +64,10 @@ export interface MessageParameters {
   'composeInput.placeholder': undefined;
   'combobox.placeholder': undefined;
   'combobox.empty': undefined;
+  /** A `manual` combobox waiting for the options of the typed text: drawn in the list and announced. */
+  'combobox.loading': undefined;
+  /** Announced when the options of a `manual` combobox arrive: how many. */
+  'combobox.results': { count: number };
   /** The name of the copy button of a code block that has no text or name of its own. */
   'code.copy': undefined;
   /** The announcement after the code was copied. */
@@ -274,6 +278,8 @@ const english: { [K in MessageKey]: Message<K> } = {
   'composeInput.placeholder': 'Type a message...',
   'combobox.placeholder': 'Search...',
   'combobox.empty': 'No options found',
+  'combobox.loading': 'Searching...',
+  'combobox.results': ({ count }, c) => c.plural(count, { one: '1 option available', other: `${c.number(count)} options available` }),
   'code.copy': 'Copy code',
   'code.copied': 'Copied',
   'diff.added': 'added',

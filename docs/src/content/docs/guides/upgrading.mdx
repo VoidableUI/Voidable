@@ -361,3 +361,7 @@ Nothing breaks. [`<void-list-detail>`](/components/list-detail/) is new: a list 
 ## Collapsible actions
 
 Nothing breaks. `<void-collapsible>` gains a CSS-only `<void-collapsible-actions>` part for buttons, a menu or a switch at the end of the trigger's row: write it after `<void-collapsible-trigger>` and before `<void-collapsible-content>`. The trigger is a button, so a control inside it was never valid; move it to the actions and delete the `stopPropagation()` that kept it from toggling. Only the trigger opens and closes the panel. The actions stay on the trigger's row at every width while its text wraps, and `void-button`s in them are small unless one says `size="lg"`. React: `CollapsibleActions`; HEEx, Rails and Blade write it as markup.
+
+## Search-only combobox
+
+Nothing breaks. `<void-combobox manual>` lists options only for what was typed: focus and the arrow keys open nothing, every edit fires `void-input`, and the `<void-option>`s you write in answer are listed as they are. `loading` shows and announces the wait. See [Combobox](/components/combobox/#search-only). React: `manual` and `loading`; HEEx: the same. A locale of your own can add the messages `combobox.loading` and `combobox.results`.
