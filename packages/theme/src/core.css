@@ -59,6 +59,7 @@
 @import './components/sidebar.css' layer(components.void.components);
 @import './components/segmented-control.css' layer(components.void.components);
 @import './components/splitter.css' layer(components.void.components);
+@import './components/log-view.css' layer(components.void.components);
 @import './components/tree.css' layer(components.void.components);
 @import './components/deck.css' layer(components.void.components);
 @import './components/list-detail.css' layer(components.void.components);

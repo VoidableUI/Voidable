@@ -507,6 +507,25 @@
             <void-code-line>}</void-code-line>
           </code></pre>
         </void-code>
+        <void-log-view>
+          <void-log-view-header>
+            <void-log-view-title>build</void-log-view-title>
+            <void-log-view-search><input type="search" placeholder="Search"></void-log-view-search>
+            <void-log-view-count></void-log-view-count>
+            <void-log-view-previous><button type="button"></button></void-log-view-previous>
+            <void-log-view-next><button type="button"></button></void-log-view-next>
+            <void-log-view-copy><button type="button"></button></void-log-view-copy>
+          </void-log-view-header>
+          <void-log-view-body style="flex-basis: 12rem">
+&#27;[1mInstalling dependencies&#27;[0m
+&#27;[2mresolved 412 packages in 1.8 s&#27;[0m
+&#27;[32m✓&#27;[0m src/invoice.test.js &#27;[2m(14 tests)&#27;[0m
+&#27;[31m✗&#27;[0m src/total.test.js &#27;[41m FAIL &#27;[0m expected 40, received 42
+&#27;[33mwarning&#27;[0m 2 packages are deprecated: see &#27;[34;4mhttps://example.test/deprecated&#27;[0m
+&#27;[36minfo&#27;[0m retrying in 5 s
+</void-log-view-body>
+          <void-log-view-latest><button type="button"></button></void-log-view-latest>
+        </void-log-view>
         <void-diff line-numbers>
           <void-diff-title>src/invoice.js</void-diff-title>
           <void-diff-hunk>

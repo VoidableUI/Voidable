@@ -64,6 +64,7 @@ const setup: Record<string, { target?: string; action?: string; prepare?: string
   'void-hover-card': { action: 'close', prepare: 'el.open = true' },
   'void-menu-item': { target: 'void-menu-item' },
   'void-sidebar': { target: 'void-sidebar-separator', action: 'increment' },
+  'void-log-view': { target: 'input', action: 'next' },
   'void-splitter': { target: 'void-splitter-separator', action: 'increment' },
   'void-tree': { target: 'void-tree-item', action: 'next' },
   'void-emoji-picker': {

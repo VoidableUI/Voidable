@@ -1,0 +1,220 @@
+---
+title: Log view
+description: A live, growing log for service output and build jobs. It follows the end, searches, draws ANSI colours with the theme's inks and stays responsive at 100,000 lines. Live examples.
+---
+
+import Example from '../../../components/Example.astro';
+
+`<void-log-view>` shows a log that grows while it is read: the output of a running service, a build, a worker. You add lines from a script with `append()`, and only the lines in view are in the DOM, so a log of 100,000 lines scrolls like one of a hundred. For text that does not grow, use [`<void-code>`](/components/code/).
+
+The element opens no connection and fetches nothing: how the lines arrive is up to your application.
+
+## A log that follows its end
+
+The one required part is an empty `<void-log-view-body>`, the box that scrolls. Everything else is optional: leave out a part and its feature is not there. Leave a `<button>` empty and the theme draws its icon and the element names it, in the language of the page.
+
+export const live = `
+<void-log-view id="log-demo" follow show-time>
+  <void-log-view-header>
+    <void-log-view-title>api</void-log-view-title>
+    <void-log-view-search><input type="search" placeholder="Search"></void-log-view-search>
+    <void-log-view-count></void-log-view-count>
+    <void-log-view-previous><button type="button"></button></void-log-view-previous>
+    <void-log-view-next><button type="button"></button></void-log-view-next>
+    <void-log-view-copy><button type="button"></button></void-log-view-copy>
+  </void-log-view-header>
+  <void-log-view-body></void-log-view-body>
+  <void-log-view-latest><button type="button"></button></void-log-view-latest>
+</void-log-view>`;
+
+export const liveRun = live + `
+<script>
+  customElements.whenDefined('void-log-view').then(() => {
+    const log = document.getElementById('log-demo');
+    let n = 0;
+    const line = () => {
+      const failed = ++n % 17 === 0;
+      return {
+        text: 'GET /api/projects/' + (n % 40) + (failed ? ' \\x1b[31m500\\x1b[0m ' : ' \\x1b[32m200\\x1b[0m ') + ((n * 7) % 90) + ' ms',
+        time: Date.now(),
+        stream: failed ? 'stderr' : 'stdout',
+      };
+    };
+    log.append(Array.from({ length: 60 }, line));
+    setInterval(() => log.append([line()]), 1000);
+  });
+</script>`;
+
+export const liveJsx = `
+import { useEffect, useRef } from 'react';
+import {
+  LogView, LogViewHeader, LogViewTitle, LogViewSearch, LogViewCount, LogViewPrevious, LogViewNext,
+  LogViewCopy, LogViewBody, LogViewLatest,
+} from '@voidable/ui-react';
+
+const log = useRef(null);
+useEffect(() => {
+  const source = new EventSource('/services/api/log');
+  source.onmessage = (e) => log.current.append([JSON.parse(e.data)]);
+  return () => source.close();
+}, []);
+
+<LogView ref={log} showTime>
+  <LogViewHeader>
+    <LogViewTitle>api</LogViewTitle>
+    <LogViewSearch><input type="search" placeholder="Search" /></LogViewSearch>
+    <LogViewCount />
+    <LogViewPrevious><button type="button" /></LogViewPrevious>
+    <LogViewNext><button type="button" /></LogViewNext>
+    <LogViewCopy><button type="button" /></LogViewCopy>
+  </LogViewHeader>
+  <LogViewBody />
+  <LogViewLatest><button type="button" /></LogViewLatest>
+</LogView>`;
+
+export const liveErb = `
+<void-log-view id="<%= dom_id(@service, :log) %>" follow show-time data-turbo-permanent>
+  <void-log-view-header>
+    <void-log-view-title><%= @service.name %></void-log-view-title>
+    <void-log-view-search><input type="search" placeholder="Search"></void-log-view-search>
+    <void-log-view-count></void-log-view-count>
+    <void-log-view-copy><button type="button"></button></void-log-view-copy>
+  </void-log-view-header>
+  <void-log-view-body></void-log-view-body>
+  <void-log-view-latest><button type="button"></button></void-log-view-latest>
+</void-log-view>`;
+
+export const liveHeex = `
+<.log_view id="service-log" follow show_time phx-hook="ServiceLog">
+  <void-log-view-header>
+    <void-log-view-title>{@service.name}</void-log-view-title>
+    <void-log-view-search><input type="search" placeholder="Search" /></void-log-view-search>
+    <void-log-view-count></void-log-view-count>
+    <void-log-view-copy><button type="button"></button></void-log-view-copy>
+  </void-log-view-header>
+  <void-log-view-body></void-log-view-body>
+  <void-log-view-latest><button type="button"></button></void-log-view-latest>
+</.log_view>`;
+
+export const liveBlade = `
+<void-log-view id="service-log" follow show-time wire:ignore.self>
+  <void-log-view-header>
+    <void-log-view-title>{{ $service->name }}</void-log-view-title>
+    <void-log-view-search><input type="search" placeholder="Search"></void-log-view-search>
+    <void-log-view-count></void-log-view-count>
+    <void-log-view-copy><button type="button"></button></void-log-view-copy>
+  </void-log-view-header>
+  <void-log-view-body></void-log-view-body>
+  <void-log-view-latest><button type="button"></button></void-log-view-latest>
+</void-log-view>`;
+
+<Example html={live} live={liveRun} jsx={liveJsx} erb={liveErb} heex={liveHeex} blade={liveBlade} />
+
+While `follow` is on, the log stays at its end as lines arrive. Scrolling up takes it off, so the reader is not pulled away, and so does going to a search match. The button in `<void-log-view-latest>`, which shows only while the log does not follow, puts it on again; so does scrolling back to the end, if scrolling was what stopped it. The attribute always says which it is, and `void-follow` and `void-unfollow` fire when it changes, with a `reason`.
+
+## Adding lines
+
+`append()` takes two forms, and the difference is whether a line may still be open:
+
+```js
+const log = document.querySelector('void-log-view');
+
+// An array is a list of complete lines.
+log.append(['Compiling', 'Done in 1.2 s']);
+
+// A single string or entry is a chunk, as a stream delivers it. What comes after its
+// last newline stays open, and the next chunk continues it.
+log.append('Uploading 10%');
+log.append(' … done\n');
+```
+
+In either form a line can be an object with what its source knows about it: `{ text, time, stream }`. `time` is an ISO 8601 string, milliseconds or a `Date`; `stream` is `stdout` or `stderr`. Both are optional. Chunks of the two streams may be interleaved: each stream has its own open line and its own colours.
+
+Call `append()` as often as lines arrive. The drawing happens once per frame, however many calls there were. `clear()` empties the log, and `text` and `lineCount` read it.
+
+`max-lines` keeps memory bounded: beyond that many lines the oldest are dropped, and a reader who has scrolled up stays at the lines they were reading. Set it on a log that may run for days. Without it, note that a browser limits how tall an element can be: at the default size, Firefox stops at somewhat less than a million lines.
+
+Plain text the server writes in the body becomes the first lines, so a finished log needs no script.
+
+## Reconnecting
+
+A connection drops, and the log should go on without a gap and without repeating itself. Keep the time of the last line you received and ask for what came after it. When the source cannot do that, ask for the last lines with `tail` and start over with `clear()`:
+
+```js
+const log = document.querySelector('void-log-view');
+let retry = 0;
+
+function connect() {
+  // tail: how many of the latest lines the server sends before the live ones.
+  const source = new EventSource('/services/api/log?tail=1000');
+  source.onopen = () => {
+    retry = 0;
+    log.clear(); // The tail repeats lines the log already holds.
+  };
+  source.onmessage = (e) => log.append([JSON.parse(e.data)]);
+  source.onerror = () => {
+    source.close(); // Its own retry would ask for the same address without clearing.
+    setTimeout(connect, Math.min(30_000, 1000 * 2 ** retry++));
+  };
+}
+connect();
+```
+
+The parameter names are those of this example's server. `clear()` keeps `follow` and the search term, so a reader at the end stays there.
+
+## Time and stream
+
+`show-time` adds a column with the time each line was received, in the reader's own time zone and the format of the page's language; hover it for the full date. A line without a `time` leaves the column empty. The time is not part of the text: it is not selected or copied. With `copy-time`, each copied line starts with its time in ISO 8601, in UTC, so that it means the same to whoever it is pasted to.
+
+A line from `stderr` has a tint and a bar at its start, and the bar is named "Error output" for screen readers.
+
+## ANSI colours
+
+Colours in a log are drawn with the theme's own inks, so they are readable in dark and light: red is `--void-color-error`, green `--void-color-success`, and so on. The 256-colour palette and true colour become the nearest of ten inks. Bold, dim, italic, underline and inverse are drawn; every other escape sequence is dropped. A carriage return writes over the line, as a progress bar expects.
+
+A line is only ever text. Markup in a log is shown as it is, never parsed.
+
+## Search
+
+Typing in the search field marks every match and goes to the first one from the top of what is shown. Enter goes to the next, Shift + Enter to the previous, Escape ends the search. The search is for plain text in any case, and covers the whole log, not only the lines in the DOM. `search(term)`, `findNext()` and `findPrevious()` do the same from a script.
+
+The browser's own Control + F finds only the lines that are drawn. It stays the browser's all the same, because a page may hold more than one thing to search. To open the log's search with it while focus is in the log, bind the `search` action:
+
+```html
+<void-log-view keys='{"search":["Control+f","Meta+f"]}'>
+  <void-log-view-header>
+    <void-log-view-search><input type="search"></void-log-view-search>
+  </void-log-view-header>
+  <void-log-view-body></void-log-view-body>
+</void-log-view>
+```
+
+## Copying
+
+The button in `<void-log-view-copy>` and `copy()` take the whole log, then fire `void-copy`. A selection the user makes is copied from the log and not from the page, so it is complete even when it is longer than what is drawn.
+
+## Size
+
+The body is 24rem tall (`--void-log-view-height`). Give the element a height of its own, or put it in a pane that has one, and the body fills it. Long lines scroll sideways; they do not wrap.
+
+## Accessibility
+
+The body has `role="log"` and is a tab stop, so the browser's keys scroll it. New lines are not announced (`aria-live="off"`): a log can add hundreds a second. The position of a search match and "Copied" are. Only the lines in view are in the accessibility tree.
+
+## Server-rendered pages
+
+Do not render the lines again on the server as they arrive; send them to the browser and call `append()`. The lines survive a morph of the element. In LiveView, a hook does it:
+
+```js
+Hooks.ServiceLog = {
+  mounted() {
+    this.handleEvent('log', ({ lines }) => this.el.append(lines));
+  },
+};
+```
+
+```elixir
+{:noreply, push_event(socket, "log", %{lines: lines})}
+```
+
+A page restored from a snapshot, as Turbo's page cache does, shows the text the server wrote in the body and none of the lines a script added: add those again when the script connects, as on a first load.

@@ -68,6 +68,24 @@ export interface MessageParameters {
   'code.copy': undefined;
   /** The announcement after the code was copied. */
   'code.copied': undefined;
+  /** Default accessible name of a log. */
+  'logView.log': undefined;
+  /** Default name of the log's search field. */
+  'logView.search': undefined;
+  /** Default name of the button that goes to the previous match. */
+  'logView.previous': undefined;
+  /** Default name of the button that goes to the next match. */
+  'logView.next': undefined;
+  /** Default name of the button that copies the whole log. */
+  'logView.copy': undefined;
+  /** Default name of the button that goes back to the end of the log and follows it. */
+  'logView.latest': undefined;
+  /** The current match (from 1) and the number of matches. */
+  'logView.matches': { index: number; count: number };
+  /** Nothing in the log matches the search. */
+  'logView.noMatches': undefined;
+  /** Text alternative of the marker of a line from standard error. */
+  'logView.stderr': undefined;
   /** What a screen reader hears before an added line of a diff (the text alternative of the + marker). */
   'diff.added': undefined;
   /** What a screen reader hears before a removed line of a diff (the text alternative of the − marker). */
@@ -276,6 +294,15 @@ const english: { [K in MessageKey]: Message<K> } = {
   'combobox.empty': 'No options found',
   'code.copy': 'Copy code',
   'code.copied': 'Copied',
+  'logView.log': 'Log',
+  'logView.search': 'Search the log',
+  'logView.previous': 'Previous match',
+  'logView.next': 'Next match',
+  'logView.copy': 'Copy log',
+  'logView.latest': 'Jump to latest',
+  'logView.matches': ({ index, count }, c) => `${c.number(index)} of ${c.number(count)}`,
+  'logView.noMatches': 'No matches',
+  'logView.stderr': 'Error output',
   'diff.added': 'added',
   'diff.removed': 'removed',
   'diff.comment': 'Press Enter to comment on this line',

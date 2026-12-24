@@ -759,6 +759,36 @@ defmodule VoidableUI.Components.StaticContainerTest do
     assert html =~ ~r/id="void-code-\d+"/
   end
 
+  test "log_view renders void-log-view around the parts as written, with only the attributes the caller set" do
+    assigns = %{}
+
+    html =
+      rendered_to_string(~H"""
+      <VoidableUI.Components.log_view follow max_lines={5000}>
+        <void-log-view-body></void-log-view-body>
+      </VoidableUI.Components.log_view>
+      """)
+
+    assert html =~ ~r/void-log-view follow max-lines="5000">/
+    assert html =~ "<void-log-view-body></void-log-view-body>"
+    refute html =~ "show-time"
+    refute html =~ "phx-hook"
+    refute html =~ ~s(id=")
+  end
+
+  test "log_view pushes its events with events" do
+    assigns = %{}
+
+    html =
+      rendered_to_string(~H"""
+      <VoidableUI.Components.log_view events show_time><void-log-view-body></void-log-view-body></VoidableUI.Components.log_view>
+      """)
+
+    assert html =~ ~s(data-void-events="void-follow void-unfollow void-copy")
+    assert html =~ ~r/id="void-log-view-\d+"/
+    assert html =~ "show-time"
+  end
+
   test "diff renders void-diff around the hunks and lines as written" do
     assigns = %{
       lines: [

@@ -181,6 +181,13 @@ describe('@voidable/ui/dev', () => {
     expect(seen.filter((w) => w.kind !== 'undefined-element')).toEqual([]);
   });
 
+  it('does not take the live region a component adds for a stray child', () => {
+    document.body.innerHTML = '<void-log-view><void-log-view-body></void-log-view-body><span data-void-announcer="log-view" role="status"></span></void-log-view>';
+    expect(checkParts(table, document.body.firstElementChild!)).toEqual([]);
+    document.body.innerHTML = '<void-log-view><void-log-view-body></void-log-view-body><span>stray</span></void-log-view>';
+    expect(checkParts(table, document.body.firstElementChild!).map((w) => w.kind)).toEqual(['unknown-child']);
+  });
+
   it('does not take what a picker renders beside its content part (between the projection markers) for a stray child', () => {
     document.body.innerHTML =
       '<void-combobox><!--void-projection--><input><span>error</span><!--/void-projection--><void-combobox-content><void-option value="a">A</void-option></void-combobox-content></void-combobox>' +

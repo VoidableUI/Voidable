@@ -5,7 +5,7 @@ import React, { forwardRef, useCallback, useEffect, useLayoutEffect, useRef } fr
 // Registers every `<void-*>` custom element (idempotent `customElements.define`
 // guards live in the core package). See README "Element registration".
 import '@voidable/ui';
-import type { KeyOverrides } from '@voidable/ui';
+import type { KeyOverrides, LogFollowReason } from '@voidable/ui';
 
 import type {
   VoidBadge,
@@ -68,6 +68,7 @@ import type {
   VoidToggle,
   VoidSegmentedControl,
   VoidSegmentedControlItem,
+  VoidLogView,
   VoidSplitter,
   VoidTree,
   VoidTreeItem,
@@ -345,7 +346,7 @@ export const KEYED_TAGS = [
   'void-checkbox', 'void-collapsible', 'void-combobox', 'void-compose-input', 'void-date-picker', 'void-dialog',
   'void-diff',
   'void-drawer', 'void-dropdown-menu', 'void-dropdown-menu-item', 'void-editable', 'void-emoji-picker', 'void-file-upload', 'void-hamburger',
-  'void-hover-card', 'void-image', 'void-lightbox', 'void-menu', 'void-menu-item', 'void-multiselect', 'void-nav-menu', 'void-number-input',
+  'void-hover-card', 'void-image', 'void-lightbox', 'void-log-view', 'void-menu', 'void-menu-item', 'void-multiselect', 'void-nav-menu', 'void-number-input',
   'void-pin-input', 'void-player', 'void-popover', 'void-radio', 'void-reaction', 'void-segmented-control', 'void-segmented-control-item', 'void-sidebar', 'void-splitter', 'void-switch',
   'void-table', 'void-tabs', 'void-tags-input', 'void-toggle', 'void-toggle-group', 'void-toolbar', 'void-tooltip', 'void-tree',
 ] as const;
@@ -1401,6 +1402,25 @@ export const Code = wrapWc<VoidCode, {
   lineNumbers?: boolean;
   wrap?: boolean;
 } & VoidEvents<{ Copy: { value: string } }>>('void-code', 'Code');
+
+/**
+ * A live log. Give it a ref and call `append()` as lines arrive; do not render the lines as children. Children: an
+ * optional `LogViewHeader` (`LogViewTitle`, `LogViewSearch` around an `<input type="search">`, `LogViewCount`, and
+ * `LogViewPrevious`, `LogViewNext` and `LogViewCopy` each around one button), an empty `LogViewBody`, and an
+ * optional `LogViewLatest` around the button that returns to the end. With `follow` in state, set it from
+ * `onVoidFollow` and `onVoidUnfollow`.
+ */
+export const LogView = wrapWc<VoidLogView, {
+  follow?: boolean;
+  showTime?: boolean;
+  copyTime?: boolean;
+  maxLines?: number;
+  keys?: KeyOverrides | null;
+} & VoidEvents<{
+  Follow: { reason: LogFollowReason };
+  Unfollow: { reason: LogFollowReason };
+  Copy: { value: string };
+}>>('void-log-view', 'LogView');
 
 /**
  * A diff the application computed. Children: an optional `DiffTitle` and `DiffActions`, then (optionally inside a
