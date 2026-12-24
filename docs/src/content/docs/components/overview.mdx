@@ -59,7 +59,7 @@ See [API conventions](/guides/conventions/#booleans) for the reason.
 
 ### Native text attributes
 
-`<void-input>`, `<void-textarea>` and `<void-action-input>` forward the standard native attributes to their native control: `autocomplete`, `minlength`, `maxlength`, `inputmode`, `enterkeyhint`, `autocapitalize`, `spellcheck`, `readonly`, and (on the single-line inputs) `pattern`. `<void-input>` accepts every text-like `type`: `text`, `email`, `password`, `number`, `tel`, `url`, `search`, `date`, `datetime-local`, `month`, `time` and `week`.
+`<void-input>`, `<void-textarea>`, `<void-action-input>` and `<void-compose-input>` forward the standard native attributes to their native control: `autocomplete`, `minlength`, `maxlength`, `inputmode`, `enterkeyhint`, `autocapitalize`, `autocorrect`, `spellcheck`, `readonly`, and (on the single-line inputs) `pattern`. For a user name, a code or an address, turn the helpers for prose off: `autocapitalize="none" autocorrect="off" spellcheck="false"`. `<void-input>` accepts every text-like `type`: `text`, `email`, `password`, `number`, `tel`, `url`, `search`, `date`, `datetime-local`, `month`, `time` and `week`.
 
 ```html
 <void-input aria-label="Password" type="password" name="password" autocomplete="current-password" minlength="8"></void-input>

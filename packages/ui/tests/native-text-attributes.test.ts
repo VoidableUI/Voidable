@@ -36,6 +36,7 @@ describe.each(controls)('%s forwards native attributes', (tag, selector, withPat
     ['inputmode', 'numeric'],
     ['enterkeyhint', 'send'],
     ['autocapitalize', 'words'],
+    ['autocorrect', 'off'],
     ['spellcheck', 'false'],
   ];
   if (withPattern) forwarded.push(['pattern', '[A-Z]{3}']);
@@ -47,7 +48,7 @@ describe.each(controls)('%s forwards native attributes', (tag, selector, withPat
 
   it('forwards nothing when the attributes are not set', async () => {
     const el = await mount(tag, {});
-    for (const attr of ['autocomplete', 'minlength', 'maxlength', 'pattern', 'inputmode', 'enterkeyhint', 'autocapitalize', 'spellcheck']) {
+    for (const attr of ['autocomplete', 'minlength', 'maxlength', 'pattern', 'inputmode', 'enterkeyhint', 'autocapitalize', 'autocorrect', 'spellcheck']) {
       expect(native(el).hasAttribute(attr), attr).toBe(false);
     }
   });
@@ -94,6 +95,15 @@ describe.each(controls)('%s forwards native attributes', (tag, selector, withPat
     el.removeAttribute('spellcheck');
     await el.updateComplete;
     expect(native(el).hasAttribute('spellcheck')).toBe(false);
+  });
+
+  it('takes autocorrect as a property in the words of the attribute and in the booleans of the native property', async () => {
+    const el = await mount(tag, {});
+    for (const [value, written] of [['off', 'off'], [true, 'on'], [false, 'off'], ['on', 'on'], ['', null], [undefined, null]] as const) {
+      el.autocorrect = value;
+      await el.updateComplete;
+      expect(native(el).getAttribute('autocorrect'), String(value)).toBe(written);
+    }
   });
 
   it('forwards readonly', async () => {

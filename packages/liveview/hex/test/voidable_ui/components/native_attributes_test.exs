@@ -22,6 +22,7 @@ defmodule VoidableUI.Components.NativeAttributesTest do
           inputmode="text"
           enterkeyhint="go"
           autocapitalize="off"
+          autocorrect="off"
           spellcheck="false"
         />
         """)
@@ -34,6 +35,7 @@ defmodule VoidableUI.Components.NativeAttributesTest do
       assert html =~ ~s(inputmode="text")
       assert html =~ ~s(enterkeyhint="go")
       assert html =~ ~s(autocapitalize="off")
+      assert html =~ ~s(autocorrect="off")
       assert html =~ ~s(spellcheck="false")
     end
 

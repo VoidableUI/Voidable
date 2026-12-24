@@ -9,7 +9,7 @@ const PREFIX = '[voidable]';
 const GLOBAL_ATTRIBUTES = new Set([
   'id', 'class', 'style', 'slot', 'title', 'lang', 'dir', 'hidden', 'tabindex', 'role', 'accesskey', 'autofocus',
   'contenteditable', 'draggable', 'enterkeyhint', 'inert', 'inputmode', 'is', 'itemid', 'itemprop', 'itemref',
-  'itemscope', 'itemtype', 'nonce', 'part', 'exportparts', 'popover', 'spellcheck', 'translate', 'autocapitalize',
+  'itemscope', 'itemtype', 'nonce', 'part', 'exportparts', 'popover', 'spellcheck', 'translate', 'autocapitalize', 'autocorrect',
   'writingsuggestions', 'virtualkeyboardpolicy', 'elementtiming', 'xmlns', 'key', 'ref',
 ]);
 

@@ -77,8 +77,8 @@ function App() {
         window.submits.push([...new FormData(e.currentTarget)].map(([k, v]) => [k, String(v)]));
       }}
     >
-      <Input id="r-name" name="name" aria-label="Name" value={name} disabled={disabled} onVoidInput={log('input', (e) => setName(e.detail.value))} />
-      <Textarea id="r-bio" name="bio" aria-label="Bio" value={bio} onVoidInput={(e: any) => setBio(e.detail.value)} />
+      <Input id="r-name" name="name" aria-label="Name" autocorrect="off" value={name} disabled={disabled} onVoidInput={log('input', (e) => setName(e.detail.value))} />
+      <Textarea id="r-bio" name="bio" aria-label="Bio" autocorrect={false} value={bio} onVoidInput={(e: any) => setBio(e.detail.value)} />
       <Checkbox id="r-agree" name="agree" checked={agree} onVoidChange={log('agree', (e) => setAgree(e.detail.checked))}>
         Agree
       </Checkbox>

@@ -409,7 +409,7 @@ defmodule VoidableUI.Components do
   attr :maxlength, :integer, default: nil
   attr :pattern, :string, default: nil
   attr :events, :any, default: nil, doc: @events_doc
-  attr :rest, :global, include: ~w(inputmode enterkeyhint autocapitalize spellcheck)
+  attr :rest, :global, include: ~w(inputmode enterkeyhint autocapitalize autocorrect spellcheck)
 
   def input(assigns) do
     ~H"""
@@ -457,7 +457,7 @@ defmodule VoidableUI.Components do
   attr :minlength, :integer, default: nil
   attr :maxlength, :integer, default: nil
   attr :events, :any, default: nil, doc: @events_doc
-  attr :rest, :global, include: ~w(inputmode enterkeyhint autocapitalize spellcheck)
+  attr :rest, :global, include: ~w(inputmode enterkeyhint autocapitalize autocorrect spellcheck)
 
   def textarea(assigns) do
     ~H"""
@@ -2797,7 +2797,7 @@ defmodule VoidableUI.Components do
   attr :maxlength, :integer, default: nil
   attr :pattern, :string, default: nil
   attr :events, :any, default: nil, doc: @events_doc
-  attr :rest, :global, include: ~w(inputmode enterkeyhint autocapitalize spellcheck)
+  attr :rest, :global, include: ~w(inputmode enterkeyhint autocapitalize autocorrect spellcheck)
 
   def action_input(assigns) do
     ~H"""

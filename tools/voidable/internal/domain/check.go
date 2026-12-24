@@ -484,7 +484,7 @@ var globalAttrs = map[string]bool{
 	"lang": true, "dir": true, "tabindex": true, "role": true, "part": true, "exportparts": true,
 	"is": true, "inert": true, "autofocus": true, "accesskey": true, "contenteditable": true,
 	"draggable": true, "spellcheck": true, "translate": true, "nonce": true, "popover": true,
-	"enterkeyhint": true, "inputmode": true, "autocapitalize": true, "itemscope": true,
+	"enterkeyhint": true, "inputmode": true, "autocapitalize": true, "autocorrect": true, "itemscope": true,
 	"itemprop": true, "itemtype": true, "itemid": true, "itemref": true, "form": true,
 	// JSX spellings and React-only props.
 	"className": true, "htmlFor": true, "tabIndex": true, "key": true, "ref": true,

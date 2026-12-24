@@ -122,8 +122,8 @@ turned off with a `hide_*` attribute: `hide_close` on `dialog` and `drawer`,
 
 `input`, `textarea` and `action_input` declare `autocomplete`, `minlength`
 and `maxlength` (and `pattern` on the single-line inputs); `inputmode`,
-`enterkeyhint`, `autocapitalize` and `spellcheck` pass through as global
-attributes. `number_input` accepts `step="any"` and decimal `value`, `min`
+`enterkeyhint`, `autocapitalize`, `autocorrect` and `spellcheck` pass through
+as global attributes. `number_input` accepts `step="any"` and decimal `value`, `min`
 and `max`, and `stat` takes `description`.
 
 ## Testing

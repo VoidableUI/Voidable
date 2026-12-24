@@ -480,6 +480,8 @@ export const Input = wrapWc<VoidInput, {
   inputMode?: '' | 'none' | 'text' | 'decimal' | 'numeric' | 'tel' | 'search' | 'email' | 'url';
   enterKeyHint?: '' | 'enter' | 'done' | 'go' | 'next' | 'previous' | 'search' | 'send';
   autocapitalize?: '' | 'off' | 'none' | 'on' | 'sentences' | 'words' | 'characters';
+  /** `off` for user names, codes and other text that is not prose. */
+  autocorrect?: '' | 'on' | 'off' | boolean;
   /** Defaults to true; pass `false` to turn spell checking off. */
   spellcheck?: boolean;
 } & VoidEvents<{ Input: { value: string }; Change: { value: string } }>>('void-input', 'Input');
@@ -506,6 +508,8 @@ export const Textarea = wrapWc<VoidTextarea, {
   inputMode?: '' | 'none' | 'text' | 'decimal' | 'numeric' | 'tel' | 'search' | 'email' | 'url';
   enterKeyHint?: '' | 'enter' | 'done' | 'go' | 'next' | 'previous' | 'search' | 'send';
   autocapitalize?: '' | 'off' | 'none' | 'on' | 'sentences' | 'words' | 'characters';
+  /** `off` for user names, codes and other text that is not prose. */
+  autocorrect?: '' | 'on' | 'off' | boolean;
   /** Defaults to true; pass `false` to turn spell checking off. */
   spellcheck?: boolean;
 } & VoidEvents<{ Input: { value: string }; Change: { value: string } }>>('void-textarea', 'Textarea');
@@ -967,6 +971,8 @@ export const ComposeInput = wrapWc<VoidComposeInput, {
   inputMode?: '' | 'none' | 'text' | 'decimal' | 'numeric' | 'tel' | 'search' | 'email' | 'url';
   enterKeyHint?: '' | 'enter' | 'done' | 'go' | 'next' | 'previous' | 'search' | 'send';
   autocapitalize?: '' | 'off' | 'none' | 'on' | 'sentences' | 'words' | 'characters';
+  /** `off` for user names, codes and other text that is not prose. */
+  autocorrect?: '' | 'on' | 'off' | boolean;
 } & VoidEvents<{
   Input: { value: string; composing: boolean };
   Change: { value: string };
@@ -1335,6 +1341,8 @@ export const ActionInput = wrapWc<VoidActionInput, {
   inputMode?: '' | 'none' | 'text' | 'decimal' | 'numeric' | 'tel' | 'search' | 'email' | 'url';
   enterKeyHint?: '' | 'enter' | 'done' | 'go' | 'next' | 'previous' | 'search' | 'send';
   autocapitalize?: '' | 'off' | 'none' | 'on' | 'sentences' | 'words' | 'characters';
+  /** `off` for user names, codes and other text that is not prose. */
+  autocorrect?: '' | 'on' | 'off' | boolean;
   /** Defaults to true; pass `false` to turn spell checking off. */
   spellcheck?: boolean;
   icon?: string;
