@@ -9,7 +9,8 @@
  * attention continues), or the last one before it when nothing follows.
  */
 
-const FOCUSABLE = [
+/** Matches the native controls, and anything else that takes focus. */
+export const FOCUSABLE = [
   'a[href]',
   'area[href]',
   'button',
@@ -62,7 +63,12 @@ export function removeWithFocus(host: HTMLElement): void {
  * is declared in its own source and manifest) and calls {@link removeWithFocus}.
  */
 export function closeControlPressed(close: HTMLElement | null, e: Event): boolean {
-  if (!close || !(e.target instanceof Node) || !close.contains(e.target)) return false;
+  return e.target instanceof Node && !!close?.contains(e.target) && closeControlEnabled(close);
+}
+
+/** Whether a notice can be dismissed by the user: it has a close part, whose control is not disabled. */
+export function closeControlEnabled(close: HTMLElement | null): boolean {
+  if (!close) return false;
   const control = close.firstElementChild as (HTMLElement & { disabled?: boolean }) | null;
   return !(control?.disabled || control?.hasAttribute('disabled') || control?.getAttribute('aria-disabled') === 'true');
 }

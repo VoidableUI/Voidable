@@ -663,4 +663,110 @@ describe('VoidCombobox', () => {
       box.remove();
     });
   });
+
+  describe('manual', () => {
+    let el: VoidCombobox;
+    let input: HTMLInputElement;
+    const settle = async () => {
+      for (let i = 0; i < 4; i++) {
+        await new Promise(r => setTimeout(r));
+        await el.updateComplete;
+      }
+    };
+    const type = async (text: string) => {
+      input.value = text;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await settle();
+    };
+    const answer = async (...labels: string[]) => {
+      el.querySelector('void-combobox-content')!.replaceChildren(...labels.map(l => {
+        const o = document.createElement('void-option');
+        o.setAttribute('value', l.toLowerCase());
+        o.textContent = l;
+        return o;
+      }));
+      await settle();
+    };
+    const status = () => el.querySelector('[role=status]')!.textContent;
+
+    beforeEach(async () => {
+      el = createWithOptions([{ value: 'ada', label: 'Ada' }]);
+      el.manual = true;
+      el.value = 'ada';
+      document.body.append(el);
+      await settle();
+      input = el.querySelector('input')!;
+    });
+    afterEach(() => el.remove());
+
+    it('lists nothing on focus, on an arrow key or by `open` before the user types', async () => {
+      input.dispatchEvent(new FocusEvent('focus'));
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+      el.open = true;
+      await settle();
+      expect(el.open).toBe(false);
+      expect(input.value).toBe('Ada');
+      expect(input.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('fires void-input per edit and lists the answer unfiltered', async () => {
+      const seen: string[] = [];
+      el.addEventListener('void-input', e => seen.push((e as CustomEvent).detail.value));
+      await type('x');
+      await answer('Grace', 'Alan');
+      expect(seen).toEqual(['x']);
+      expect(el.open).toBe(true);
+      expect(el.querySelectorAll('void-option:not([hidden])').length).toBe(2);
+      expect(status()).toBe('2 options available');
+      await type('');
+      expect(seen).toEqual(['x', '']);
+      expect(el.open).toBe(false);
+      expect(input.value).toBe('');
+      expect(status()).toBe('');
+    });
+
+    it('hides stale options and leaves Enter alone while loading', async () => {
+      await type('x');
+      el.loading = true;
+      await settle();
+      const content = el.querySelector('void-combobox-content')!;
+      expect(content.getAttribute('aria-busy')).toBe('true');
+      expect(content.hasAttribute('empty')).toBe(false);
+      expect(el.querySelectorAll('void-option:not([hidden])').length).toBe(0);
+      expect(status()).toBe('Searching...');
+      const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+      input.dispatchEvent(enter);
+      expect(enter.defaultPrevented).toBe(true);
+      expect(el.open).toBe(true);
+      el.loading = false;
+      await answer();
+      expect(content.hasAttribute('empty')).toBe(true);
+      expect(status()).toBe('No options found');
+    });
+
+    it('keeps the label of a chosen option the results no longer hold', async () => {
+      await type('g');
+      await answer('Grace');
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      await answer();
+      expect(el.value).toBe('grace');
+      expect(input.value).toBe('Grace');
+      el.value = 'ada';
+      await settle();
+      expect(input.value).toBe('Ada');
+    });
+
+    it('renders no status and ignores `loading` without manual', async () => {
+      const plain = createWithOptions([{ value: 'a', label: 'A' }]);
+      plain.loading = true;
+      document.body.append(plain);
+      await plain.updateComplete;
+      plain.open = true;
+      await plain.updateComplete;
+      expect(plain.querySelector('[role=status]')).toBeNull();
+      expect(plain.querySelector('void-option')!.hasAttribute('hidden')).toBe(false);
+      plain.remove();
+    });
+  });
 });

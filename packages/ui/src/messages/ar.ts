@@ -42,6 +42,16 @@ registerMessages('ar', {
   'composeInput.placeholder': 'اكتب رسالة...',
   'combobox.placeholder': 'بحث...',
   'combobox.empty': 'لم يتم العثور على خيارات',
+  'combobox.loading': 'جارٍ البحث...',
+  'combobox.results': ({ count }, c) =>
+    c.plural(count, {
+      zero: 'لا توجد خيارات متاحة',
+      one: 'خيار واحد متاح',
+      two: 'خياران متاحان',
+      few: `${c.number(count)} خيارات متاحة`,
+      many: `${c.number(count)} خيارًا متاحًا`,
+      other: `${c.number(count)} خيار متاح`,
+    }),
   'code.copy': 'نسخ الشيفرة',
   'code.copied': 'تم النسخ',
   'logView.log': 'السجل',

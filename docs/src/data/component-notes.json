@@ -38,9 +38,9 @@
     "group": "forms",
     "events": {
       "void-change": "Fires when the user chooses an option, or (with `allow-custom`) commits typed text on Enter or when focus leaves. `detail.value` is the new value: the option's when the text is exactly its label or value, or its label in another case (`germany` for Germany, `de`); otherwise the text as typed, so `gpt-5` stays `gpt-5` beside an option `GPT-5`.",
-      "void-input": "With `allow-custom` only: fires per keystroke. `detail.value` is the text in the field, not yet the value."
+      "void-input": "With `allow-custom` or `manual` only: fires per keystroke. `detail.value` is the text in the field, not yet the value. With `manual`, answer it with the options for that text (`''` when the field was emptied)."
     },
-    "children": "One `void-combobox-content` holding the `void-option`s, one per choice, under headings with `void-option-group` where that helps. The component renders the input before it."
+    "children": "One `void-combobox-content` holding the `void-option`s, one per choice, under headings with `void-option-group` where that helps. The component renders the input before it. With `manual` the content part holds the options for the typed text, and may start empty or with the one chosen option."
   },
   "void-compose-input": {
     "group": "forms",
@@ -512,9 +512,9 @@
   "void-toast": {
     "group": "feedback",
     "events": {
-      "void-close": "Fires on the toast when it closes, just before it removes itself from the page. `detail.reason` is `close-button` (its `void-toast-close` part; `preventDefault()` keeps the toast), `timeout` or `api` (`close()`). Does not bubble."
+      "void-close": "Fires on the toast when it closes, just before it removes itself from the page. `detail.reason` is `close-button` (its `void-toast-close` part), `context-menu` (a right-click, with `close-on-right-click`), `timeout` or `api` (`close()`). For the first two, `preventDefault()` keeps the toast. Does not bubble."
     },
-    "children": "Explicit parts, in this order: `void-toast-title` (optional, short), `void-toast-description` (the message), `void-toast-actions` (optional buttons) and `void-toast-close` (optional; wraps the one control that dismisses the toast). `toast({ title, description, actions })` writes the same parts."
+    "children": "Explicit parts, in this order: `void-toast-title` (optional, short), `void-toast-description` (the message), `void-toast-actions` (optional buttons) and `void-toast-close` (optional; wraps the one control that dismisses the toast). `toast({ title, description, actions })` writes the same parts. With `close-on-right-click` (`closeOnRightClick: true` for `toast()`), a right-click on a toast that has a close part closes it too; the browser's menu still opens on text the user selected in the toast and on its links, buttons and fields."
   },
   "void-toast-container": {
     "group": "feedback",

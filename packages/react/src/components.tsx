@@ -651,7 +651,9 @@ export const ListItem = wrapWc<VoidListItem, {
 export const Toast = wrapWc<VoidToast, {
   color?: 'default' | 'error' | 'warning' | 'caution' | 'success' | 'info' | 'notice' | 'highlight';
   duration?: number;
-} & VoidEvents<{ Close: { reason: 'close-button' | 'timeout' | 'api' } }>>('void-toast', 'Toast');
+  /** A right-click on the toast closes it (reason `context-menu`); needs a `<ToastClose>`. */
+  closeOnRightClick?: boolean;
+} & VoidEvents<{ Close: { reason: 'close-button' | 'context-menu' | 'timeout' | 'api' } }>>('void-toast', 'Toast');
 
 export const ToastContainer = wrapWc<VoidToastContainer, {
   placement?: 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left' | 'top-center' | 'bottom-center' | 'inline';
@@ -831,6 +833,10 @@ export const Combobox = wrapWc<VoidCombobox, {
   open?: boolean;
   /** Accept typed text that matches no option as the value (committed on Enter and blur). */
   allowCustom?: boolean;
+  /** You supply the options for the typed text (`onVoidInput`); they are listed unfiltered, and nothing before the user types. */
+  manual?: boolean;
+  /** With `manual`: the options for the typed text are on their way. */
+  loading?: boolean;
 } & VoidEvents<{ Input: { value: string }; Change: { value: string } } & OverlayEvents>>('void-combobox', 'Combobox');
 
 export const Slider = wrapWc<VoidSlider, {

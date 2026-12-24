@@ -37,6 +37,21 @@ export const pickerScenarios: Scenario[] = [
     ],
   },
   {
+    id: 'combobox-manual',
+    title: 'A search-only combobox stays collapsed until text is typed, then announces the options found',
+    page: '/sr-combobox-manual',
+    steps: [
+      { reach: { role: 'combobox', name: 'Assignee', expanded: false, spoken: { VoiceOver: [/combo ?box/] } }, by: 'control' },
+      { act: true },
+      { type: 'gr' },
+      { hear: { role: 'status', text: '2 options available', spoken: [/2 options/] } },
+      { press: 'ArrowDown' },
+      { hear: { role: 'option', name: 'Grace Hopper', selected: false, position: { n: 1, of: 2, within: '#assignee' } } },
+      { press: 'Enter' },
+      { hear: { role: 'combobox', name: 'Assignee', expanded: false, value: 'Grace Hopper', spoken: [/grace hopper/] } },
+    ],
+  },
+  {
     id: 'multiselect',
     title: 'A multiselect announces expanded and each option as it is chosen',
     page: '/sr-pickers',
