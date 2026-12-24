@@ -284,6 +284,8 @@ set -euo pipefail
 | `mise run shots:compare -- <base> [<head>]` | Before/after gallery for two refs, each built in a temporary worktree (`tmp/shots/compare/gallery`) |
 | `mise run shots:check` | Check a gallery in Chromium: layout at 1440 and 390 px, keyboard, every view, axe |
 | `mise run shots:test` | Unit tests of the visual review's verdict (unstable or changed) and of its annotations; part of `ci`, needs no browser |
+| `mise run lighthouse` | Lighthouse on the built docs and reference screens, one check per audit per page (results in `tmp/lighthouse/`; `-- docs`, `screens-mobile` or `screens-desktop` for one run). Not part of `ci` |
+| `mise run lighthouse:test` | Unit tests of its audit levels against the installed Lighthouse, and of its report; needs no browser, not part of `ci` |
 | `mise run test:coverage` | Unit tests with V8 coverage, per-package summary (no thresholds) |
 
 ### Browser Tests
@@ -299,6 +301,10 @@ set -euo pipefail
 - CI gets Ruby, Erlang/Elixir and PHP from `ruby/setup-ruby`, `erlef/setup-beam` and `shivammathur/setup-php` (pinned to commit SHAs, versions read from `mise.toml`), not from mise, which would compile them. `tests/browser/server/start.mjs` falls back to `PATH` when mise has not installed a tool, and retries registry steps three times.
 - Performance budgets are in `tests/browser/budgets.ts`, the axe baseline in `tests/browser/axe-baseline.json`, and the server apps in `tests/browser/server/apps.mjs`.
 - **Screen readers** (`tests/browser/screen-readers/`, README there): scenarios are data (`scenarios.ts`, and `scenarios-pickers.ts` for select, combobox and multiselect, whose markup is being redesigned) on `pages/sr-*.html`. Every scenario is replayed against the accessibility tree in the normal suite (`specs/screen-reader-tree*.spec.ts`; run it after changing a component's markup, roles or ARIA) and, on a Mac or Windows machine, with VoiceOver or NVDA (`mise run test:screen-readers`, `.github/workflows/screen-readers.yml`). Speech is matched loosely (name, a role word, state words) through the tables in `words.ts`; never assert a whole spoken phrase. You cannot run the real screen readers on Linux: a failing tree replay is a real defect, so mark it with `knownIssue` on the scenario and report it, as with any expected failure. The screen-reader workflow is separate from `ci.yml`, has no `workflow_call`, and never gates a release; do not add it to `ci.yml` or `release.yml`. The accessibility statement (`docs/src/content/docs/guides/accessibility-statement.mdx`) says only what is tested, and its "Last verified" table is generated from `docs/src/data/screen-reader-results.json`; do not type results into it.
+
+### Lighthouse
+
+`tests/lighthouse/` asserts every Lighthouse audit by itself on the pages in `pages.cjs`. Accessibility, best-practices, SEO and agentic-browsing audits are errors, performance audits warnings. An exception goes in `levels.cjs` with a one-line reason; fix the finding rather than add one. `.github/workflows/lighthouse.yml` runs it on pull requests and pushes to `master`; it gates no release, and it must not be added to `ci.yml` or `release.yml` (a test checks).
 
 ### Visual Review
 

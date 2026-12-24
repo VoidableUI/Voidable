@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Unit-test the Lighthouse levels against the installed Lighthouse, and the report (no browser)"
+#MISE depends=["install"]
+set -euo pipefail
+
+node --test "tests/lighthouse/*.test.mjs"
