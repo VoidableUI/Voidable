@@ -126,7 +126,6 @@ test.describe('structure', () => {
   });
 
   test('accessibility/e95c77b3: every drawing is hidden or a named image', async ({ page }) => {
-    expectedFailure('untracked:unnamed-svg-exposed', 'the mark of a completed step is an image without a name');
     await load(page, '/kitchen');
     const exposed = await page.evaluate(() =>
       [...document.querySelectorAll('svg')]
