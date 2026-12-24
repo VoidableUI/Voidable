@@ -43,8 +43,6 @@ export const KNOWN_ISSUES = {
     '<void-nav-menu> gives site navigation the roles of an application menu: the host is a menubar, a link in it a menuitem (so it is no longer announced as a link), and a panel a menu that holds plain links and no items (packages/ui/src/components/nav-menu.ts). Found by conformance/specs/components-n-to-z.spec.ts.',
   'untracked:nav-menu-panel-off-screen':
     'The panel of a <void-nav-menu-item> is absolutely positioned at the start edge of its item (packages/theme/src/components/nav-menu.css) instead of being an overlay that flips, so the panel of an item near the end of the bar runs off the screen and makes the page scroll sideways. Found by conformance/specs/components-n-to-z.spec.ts.',
-  'untracked:toast-focus-return':
-    'When the last toast is dismissed with focus in it, focus goes to the next focusable element in document order or else the last one before the toast (packages/ui/src/dismiss.ts). The container is usually last in the page, so that is the last control of the page and not the control the user came from. Found by conformance/specs/components-n-to-z.spec.ts.',
   'untracked:drawer-covers-phone':
     'A left, right, start or end <void-drawer> of the default size is 24rem wide with a max-width of 100vw (packages/theme/src/components/drawer.css), so on a phone up to 384px wide it covers the whole screen and no backdrop is left to press. Found by conformance/specs/components-n-to-z.spec.ts.',
   'untracked:skeleton-forced-colors':
@@ -63,8 +61,6 @@ export const KNOWN_ISSUES = {
     'The mark of a completed step (stepper.ts), the check of a checkbox (checkbox.ts) and the icons of the number input buttons and of the action input button are <svg> without aria-hidden="true". The one in the stepper is in the accessibility tree as an image without a name. Found by conformance/specs/accessibility-and-forms.spec.ts.',
   'untracked:tag-remove-name':
     'The remove button of every removable <void-tag> is named "Remove" (tag.ts), so in a row of tags a screen reader user cannot tell which one a button removes. <void-tags-input> names the tag in its buttons. Found by conformance/specs/accessibility-and-forms.spec.ts.',
-  'untracked:toast-silent-behind-modal':
-    'A toast shown while a modal dialog is open is drawn above it, but the live regions that announce it are in the toast container, which is inert while the dialog is open: a screen reader says nothing (toast.ts). Found by conformance/specs/accessibility-and-forms.spec.ts.',
   'untracked:targets-under-24px':
     'With a mouse, some targets are smaller than 24 by 24 pixels and too close to their neighbours: the dots of a carousel, breadcrumb and sidebar links, and the compact field of the colour picker (the target-size entries of axe-baseline.json). With a touch screen the hit area is 44px, except along a row of dots. Found by conformance/specs/accessibility-and-forms.spec.ts.',
   'untracked:autocorrect-not-forwarded':
