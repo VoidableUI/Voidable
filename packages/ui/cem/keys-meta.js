@@ -370,7 +370,7 @@ export const keysMeta = {
     ],
   },
   'void-tooltip': {
-    intro: 'Pattern: [tooltip](https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/). The trigger is described by the bubble with `aria-describedby`; the bubble never takes focus.',
+    intro: 'Pattern: [tooltip](https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/). The trigger is described by the bubble with `aria-describedby`, unless the bubble only repeats its accessible name; the bubble never takes focus.',
     actions: { close: 'Hides the tooltip without moving focus.' },
     browser: [
       ['Tab (onto the trigger)', 'Shows the tooltip at once, without the `delay` (keyboard focus only, not a click).'],

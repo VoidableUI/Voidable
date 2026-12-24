@@ -18,6 +18,8 @@ export default defineConfig({
   // turns every table in the docs into a paragraph of pipes.
   markdown: { gfm: true },
   vite: {
+    // The whole library is one script here, and Lighthouse asks for a source map from 500 KiB of script on.
+    build: { sourcemap: true },
     resolve: {
       alias: {
         // Before '@voidable/ui', which would otherwise swallow it as a prefix.

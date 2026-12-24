@@ -96,6 +96,8 @@ const REPAIR_WINDOW = 1000;
 const DEV_KEY = Symbol.for('voidable.dev');
 /** Same key as parts.ts's MORPH_PARTICIPANTS (a registered symbol, so base needs no import of parts.ts). */
 const MORPH_PARTICIPANTS: unique symbol = Symbol.for('@voidable/ui:morph-participants');
+/** The element's OverlayController (overlay.ts), looked up by key so that a component without one does not load it. */
+const OVERLAY_KEY: unique symbol = Symbol.for('@voidable/ui:overlay-controller');
 type DevHook = { report?: (warning: { kind: string; tag: string; subject: string; message: string; element?: Element }) => void };
 
 /**
@@ -318,9 +320,13 @@ export class VoidElement extends LitElement {
    * Moved within the document with `Element.moveBefore` (how projection parks
    * and restores nodes around a morph): nothing to tear down or set up, so the
    * browser runs this instead of disconnectedCallback plus connectedCallback.
+   * Only an open overlay has something to check: Firefox drops a `<dialog>` or
+   * popover in a shadow root from the top layer when its host moves.
    * @internal
    */
-  connectedMoveCallback(): void {}
+  connectedMoveCallback(): void {
+    (this as { [OVERLAY_KEY]?: { hostMoved(): void } })[OVERLAY_KEY]?.hostMoved();
+  }
 
   /**
    * Reports a problem with this element through `@voidable/ui/dev` when it is loaded (a console warning,
