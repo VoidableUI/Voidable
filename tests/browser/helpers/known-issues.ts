@@ -17,8 +17,6 @@ export const KNOWN_ISSUES = {
     'After a blocked submit a required void-select, void-number-input or void-checkbox without a value has no aria-invalid="true"; the text controls and the form-associated controls have it. Found by conformance/specs/form-controls-and-security.spec.ts.',
   'untracked:slider-track-contrast':
     'The unfilled part of the track of void-slider is drawn with --void-color-border, the faint divider colour, well under 3:1 against the page, so a user with low vision cannot see where the range ends. Found by conformance/specs/form-controls-and-security.spec.ts.',
-  'untracked:trusted-types':
-    "On a page with the policy require-trusted-types-for 'script', void-dialog, void-drawer and toast() throw and show nothing: attachChrome() (packages/ui/src/parts.ts) and the close button of toast() (components/toast.ts) assign a string to innerHTML. Found by conformance/specs/form-controls-and-security.spec.ts.",
   'untracked:pre-upgrade-fails-closed':
     'packages/theme/src/pre-upgrade.css hides content before its element is defined (closed overlays, inactive tab panels, closed collapsible bodies, option lists) with display: none and never reveals it, so when the script does not arrive that content cannot be reached. Modern Web Guidance asks for visibility: hidden with a delayed reveal. Found by conformance/specs/component-authoring.spec.ts.',
   'untracked:carousel-autoplay-pause':

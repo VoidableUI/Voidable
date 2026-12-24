@@ -69,7 +69,7 @@ await Promise.all([
   // The opt-in Mermaid element, with mermaid bundled in, and its stylesheet.
   iife('mermaid', `import '@voidable/mermaid';`),
   // Its sanitizer on its own (a built module of the package, not an export), for direct tests in a real browser.
-  iife('mermaid-sanitize', `import { sanitizeSvg } from '../../packages/mermaid/dist/sanitize.js'; window.voidSanitizeSvg = sanitizeSvg;`),
+  iife('mermaid-sanitize', `import { sanitizeSvg } from '../../packages/mermaid/dist/sanitize.js'; window.voidSanitizeSvg = (svg) => { const host = document.createElement('div'); host.append(sanitizeSvg(svg)); return host.innerHTML; };`),
   esbuild.build({
     ...common,
     entryPoints: [require.resolve('@voidable/mermaid/styles.css')],

@@ -524,28 +524,46 @@ test.describe('untrusted HTML', () => {
     expect(await page.evaluate(() => (window as any).__ran)).toBeUndefined();
   });
 
-  test('trusted-types/b736741f: dialogs, drawers and toasts work on a page that enforces Trusted Types', async ({ page }) => {
-    expectedFailure('untracked:trusted-types', 'attachChrome() and toast() assign a string to innerHTML, which the policy refuses');
+  test('trusted-types/b736741f: dialogs, drawers and toasts work on a page that enforces Trusted Types', async ({ page, pageErrors }) => {
     await page.route('**/blank', async (route) => {
       const response = await route.fetch();
+      const overlays = ['dialog', 'drawer'].map((name) => `<void-${name} id="${name}"><void-${name}-title>My ${name}</void-${name}-title></void-${name}>`).join('');
       await route.fulfill({
         response,
-        body: (await response.text()).replace(/<main[^>]*><\/main>/, '<main id="root"><void-dialog id="d"><void-dialog-title>Profile</void-dialog-title></void-dialog><void-toast-container></void-toast-container></main>'),
+        body: (await response.text()).replace(/<main[^>]*><\/main>/, `<main id="root">${overlays}<void-toast-container></void-toast-container></main>`),
         headers: { ...response.headers(), 'content-security-policy': "require-trusted-types-for 'script'" },
       });
     });
     await page.goto('/blank');
     await page.waitForFunction(() => !!customElements.get('void-button'), undefined, { polling: 50 });
-    const toast = await page.evaluate(() => {
-      (document.getElementById('d') as any).open = true;
+    // The policy is enforced where the browser has Trusted Types; elsewhere the test shows that nothing else broke.
+    const refused = await page.evaluate(() => {
       try {
-        (window as any).VoidUI.toast({ title: 'Saved', duration: 0 });
-        return 'shown';
-      } catch (e) {
-        return String(e);
+        document.createElement('div').innerHTML = '<b></b>';
+        return false;
+      } catch {
+        return true;
       }
     });
-    await expect(page.getByRole('dialog', { name: 'Profile' })).toBeVisible({ timeout: 1000 });
-    expect(toast).toBe('shown');
+    expect(refused).toBe(await page.evaluate(() => 'trustedTypes' in window));
+    pageErrors.length = 0; // The browser logged that refusal.
+
+    for (const name of ['dialog', 'drawer']) {
+      await page.evaluate((id) => void ((document.getElementById(id) as any).open = true), name);
+      const overlay = page.getByRole('dialog', { name: `My ${name}` });
+      await expect(overlay).toBeVisible();
+      const close = overlay.getByRole('button', { name: 'Close' });
+      await expect(close).toHaveText('×');
+      await close.click();
+      await expect(overlay).toBeHidden();
+    }
+
+    await page.evaluate(() => void (window as any).VoidUI.toast({ title: 'Saved', duration: 0 }));
+    const toast = page.locator('void-toast');
+    await expect(toast).toContainText('Saved');
+    const dismiss = toast.getByRole('button', { name: 'Dismiss' });
+    await expect(dismiss).toHaveText('×');
+    await dismiss.click();
+    await expect(toast).toHaveCount(0);
   });
 });

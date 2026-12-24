@@ -15,4 +15,21 @@ Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'
 - **Images.** The theme draws some icons (the chevrons of the select, accordion, collapsible and multiselect) as CSS masks from `data:` SVG, so it needs `img-src data:`. Without it those icons do not appear.
 - **Fonts and network.** The theme uses system fonts and loads nothing from another origin.
 
-A browser test serves every component under this policy and fails on any `securitypolicyviolation` event, in Chromium, Firefox and WebKit.
+## Trusted Types
+
+The components of `@voidable/ui` also work on a page that enforces [Trusted Types](https://developer.mozilla.org/en-US/docs/Web/API/Trusted_Types_API), including dialogs, drawers and toasts. They write no strings to `innerHTML`. Lit creates one policy, `lit-html`, for its own templates, so name it if you list the policies you allow:
+
+```text
+Content-Security-Policy: require-trusted-types-for 'script'; trusted-types lit-html
+```
+
+Add `'allow-duplicates'` if the page loads more than one copy of Lit.
+
+Two opt-in packages use a library that writes strings itself:
+
+- **[Mermaid](/guides/mermaid/#trusted-types).** Mermaid writes the stylesheet of a diagram as a string. Without a `default` policy that lets it through, `<void-mermaid>` shows the source instead of the diagram.
+- **[Model viewer](/guides/model-viewer/).** STL and OBJ files work. The 3MF loader of three.js parses XML from a string, so without a `default` policy that lets it through a 3MF file ends in `void-error`.
+
+## How it is tested
+
+Browser tests serve every component under the strict policy and under Trusted Types, and fail on any `securitypolicyviolation` event, in Chromium, Firefox and WebKit.

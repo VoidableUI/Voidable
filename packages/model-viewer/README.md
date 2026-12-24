@@ -160,3 +160,4 @@ In 3MF and OBJ files the names are those of the objects. Picking needs a pointer
 
 - A browser keeps about sixteen WebGL contexts for a page and drops the oldest beyond that. A removed viewer leaves its own to the next one, or gives it back after five seconds. A viewer in sight whose context the browser took draws again after a second, from the same place. More than sixteen in sight at once cannot all draw, so show a long list of parts a few at a time.
 - STL and OBJ files over 1 MB are read in a worker. 3MF files are read in the page. Where a worker cannot start (a Content Security Policy without `worker-src`), files are read in the page.
+- On a page that enforces Trusted Types, 3MF files need a `default` policy that lets their XML through: the loader of three.js parses it from a string. STL and OBJ files need nothing.

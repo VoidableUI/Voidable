@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: MIT
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const renderDiagram = vi.hoisted(() => vi.fn<(source: string, options: unknown) => Promise<string>>());
+const renderDiagram = vi.hoisted(() => vi.fn<(source: string, options: unknown) => Promise<DocumentFragment>>());
 vi.mock('../src/render.js', () => ({ renderDiagram }));
 
 import { registerMermaidMessages, type VoidMermaid } from '../src/index.js';
 import { refusalReason } from '../src/limits.js';
 import { inertCss } from '../src/sanitize.js';
 
+/** What renderDiagram() resolves to: the SVG as nodes. */
+const drawn = (svg: string): DocumentFragment => document.createRange().createContextualFragment(svg);
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 async function mount(inner = '<pre><code>graph TD; A--&gt;B</code></pre>', attrs = ''): Promise<VoidMermaid> {
@@ -26,7 +28,7 @@ const problemOf = (el: Element) => el.querySelector<HTMLElement>('[data-void-mer
 
 beforeEach(() => {
   renderDiagram.mockReset();
-  renderDiagram.mockResolvedValue('<svg><text>A</text></svg>');
+  renderDiagram.mockImplementation(async () => drawn('<svg><text>A</text></svg>'));
 });
 afterEach(() => {
   document.body.innerHTML = '';
@@ -72,14 +74,14 @@ describe('drawing', () => {
   });
 
   it('keeps only the latest result when renders overlap', async () => {
-    let finish!: (svg: string) => void;
+    let finish!: (svg: DocumentFragment) => void;
     renderDiagram.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
     const el = await mount();
     expect(el.getAttribute('state')).toBe('loading');
     expect(el.querySelector('pre')!.hidden).toBe(false);
     el.querySelector('code')!.textContent = 'graph TD; new';
     await settle();
-    finish('<svg><text>old</text></svg>');
+    finish(drawn('<svg><text>old</text></svg>'));
     await settle();
     expect(diagramOf(el).textContent).toBe('A');
   });
