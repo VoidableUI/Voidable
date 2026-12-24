@@ -74,6 +74,16 @@ await Promise.all([
     entryPoints: [require.resolve('@voidable/mermaid/styles.css')],
     outfile: join(out, 'mermaid.css'),
   }),
+  // The opt-in model viewer as an application's bundler builds it: ES modules in chunks, with the worker beside
+  // them (`new URL('./worker.js', import.meta.url)`), so that three.js loads with the first model.
+  esbuild.build({
+    ...common,
+    format: 'esm',
+    splitting: true,
+    minify: true,
+    entryPoints: ['index', 'worker'].map((name) => join(root, '../../packages/model-viewer/dist', `${name}.js`)),
+    outdir: join(out, 'model-viewer'),
+  }),
   // The A2UI surface renderer and its stylesheet: specs/a2ui.spec.ts.
   // window.VoidA2ui is what an app's own renderer needs (the renderer hook).
   iife('a2ui', `import { defaultRenderers, readProps, unwrapString } from '@voidable/a2ui'; import { html } from '../../packages/a2ui/node_modules/lit/index.js'; window.VoidA2ui = { defaultRenderers, readProps, unwrapString, html };`),

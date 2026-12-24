@@ -1,0 +1,29 @@
+<main style="padding: 2rem; display: grid; gap: 2rem; max-width: 40rem">
+  <h1>Model viewer</h1>
+  <void-model-viewer id="cube" src="/models/calibration-cube.stl">
+    <void-model-viewer-caption>Calibration cube</void-model-viewer-caption>
+    <void-model-viewer-actions>
+      <button type="button" data-action="wireframe">Wireframe</button>
+      <button type="button" data-action="reset">Reset view</button>
+    </void-model-viewer-actions>
+  </void-model-viewer>
+  <div id="extra"></div>
+  <div style="block-size: 150vh"></div>
+</main>
+<script>
+  // Every model event of the page, in order, for specs/model-viewer.spec.ts.
+  window.modelEvents = [];
+  for (const type of ['void-load', 'void-error']) {
+    addEventListener(type, (e) => modelEvents.push({ type, id: e.target.id, ...e.detail }));
+  }
+  // Draw calls and live contexts, counted where WebGL makes them.
+  window.gpu = { draws: 0 };
+  for (const name of ['drawArrays', 'drawElements']) {
+    const draw = WebGL2RenderingContext.prototype[name];
+    WebGL2RenderingContext.prototype[name] = function (...args) {
+      gpu.draws++;
+      return draw.apply(this, args);
+    };
+  }
+</script>
+<script type="module" src="/build/model-viewer/index.js"></script>

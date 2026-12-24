@@ -13,6 +13,7 @@ A component library monorepo built on Lit 3 web components with framework adapte
 |---------|------|-------------|
 | `@voidable/ui` | `packages/ui/` | Lit web components (core), generated typings (`@voidable/ui/types/*`), Angular forms accessor (`@voidable/ui/angular`) |
 | `@voidable/mermaid` | `packages/mermaid/` | Opt-in `<void-mermaid>`: locked-down Mermaid diagrams. Its elements are listed under `addons` in the `voidable` tool's `rules.json` |
+| `@voidable/model-viewer` | `packages/model-viewer/` | Opt-in `<void-model-viewer>`: STL, 3MF and OBJ parts in 3D (three.js, loaded with the first model), with an interface for embedding (`registerFormat`, mesh data on `model`, `camera`, `selection`). Dependencies of this package are MIT, BSD or Apache-2.0 only: no GPL or LGPL package, not even an optional one. Its stylesheet is in the theme (`components/model-viewer.css`); listed under `addons` like mermaid |
 | `@voidable/theme` | `packages/theme/` | CSS custom properties, design tokens, resets |
 | `@voidable/ui-react` | `packages/react/` | React adapter |
 | `@voidable/ui-hotwire` | `packages/hotwire/` | Stimulus controller and Turbo morph protection |
@@ -117,7 +118,7 @@ A **skin** is a file in `packages/theme/src/skins/` selected with `data-void-ski
 
 1. **Knobs**: the inputs (`knobs.css`). A theme sets these and nothing else.
 2. **Semantic tokens**: derived from the knobs in `tokens.css`. They include the **role tokens**, what a kind of component is drawn with: `--void-container-*` (surface, border, border-width, radius, shadow, padding), `--void-float-*` (the same, for what lies over the page), `--void-control-*` (radius, border, border-width, and the height/padding/text steps), `--void-field-*` (surface, border), `--void-item-*-selected` (surface, ink, and border, border-width for the leading bar that marks a selected list item or highlighted suggestion at 3:1) and `--void-rule`, `--void-rule-between`, `--void-rule-edge`, `--void-rule-head`, `--void-rule-frame` (whole border shorthands, so `none` removes a line).
-3. **Component tokens**: per-component override points, `--void-<component>-<part?>-<property>-<state?>`. The vocabulary is fixed in `build/skins.js` (`PARTS`, `PROPERTIES`, `STATES`, `ROLES`); parts are the part-element words (`header`, `footer`, `title`, `body`, `actions`, `trigger`, `content`, `item`, `label`, `icon`, `value`).
+3. **Component tokens**: per-component override points, `--void-<component>-<part?>-<property>-<state?>`. The vocabulary is fixed in `build/skins.js` (`PARTS`, `PROPERTIES`, `STATES`, `ROLES`); parts are the part-element words (`header`, `footer`, `title`, `body`, `actions`, `trigger`, `content`, `item`, `label`, `icon`, `value`) and, for what `<void-model-viewer>` draws, `grid` and `plate`.
 
 Rules for component tokens:
 
