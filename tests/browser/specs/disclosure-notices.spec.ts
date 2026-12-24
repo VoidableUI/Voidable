@@ -419,6 +419,96 @@ test.describe('disclosure and notices', () => {
       const without = await page.screenshot({ clip });
       expect(withDialog.equals(without), 'the toast is dimmed by the dialog backdrop').toBe(true);
     });
+
+    test.describe('announced while a modal is open', () => {
+      const dialog = (id: string, inner = '') => `<void-dialog id="${id}"><void-dialog-title>${id}</void-dialog-title><void-dialog-body>${inner}<p>text</p></void-dialog-body></void-dialog>`;
+      const add = async (page: Page, html: string) => {
+        await page.evaluate((h) => document.body.insertAdjacentHTML('beforeend', h), html);
+        await settle(page);
+      };
+      const setOpen = async (page: Page, id: string, open: boolean) => {
+        await page.evaluate(([i, o]) => ((document.getElementById(i as string) as any).open = o), [id, open] as const);
+        await settle(page);
+      };
+      const toast = (page: Page, o: object) => page.evaluate((opts) => void (window as any).VoidUI.toast({ duration: 0, ...opts }), o);
+      const region = (page: Page, host: string, kind = 'polite') => page.locator(`${host} [data-void-announcer="${kind}"]`);
+
+      test('from inside the dialog, by the kind of the toast, and in the container again once it is closed', async ({ page }) => {
+        await add(page, dialog('d1'));
+        await setOpen(page, 'd1', true);
+        await toast(page, { description: 'Copied' });
+        await expect(region(page, '#d1')).toHaveText('Copied');
+        await expect(region(page, '#d1')).toHaveAttribute('role', 'status');
+        await toast(page, { description: 'Not saved', color: 'error' });
+        await expect(region(page, '#d1', 'assertive')).toHaveText('Not saved');
+        await expect(region(page, '#d1', 'assertive')).toHaveAttribute('role', 'alert');
+        await expect(region(page, '#flash')).toHaveText('');
+        // It is there for a screen reader only.
+        const drawn = await region(page, '#d1').evaluate((el) => ({ w: el.getBoundingClientRect().width, clip: getComputedStyle(el).clipPath }));
+        expect(drawn).toEqual({ w: 1, clip: 'inset(50%)' });
+        await setOpen(page, 'd1', false);
+        await toast(page, { description: 'Done' });
+        await expect(region(page, '#flash')).toHaveText('Done');
+      });
+
+      test('from the modal opened last, whatever the order in the page and wherever focus is', async ({ page }) => {
+        await add(page, dialog('d1') + dialog('d2'));
+        await setOpen(page, 'd2', true);
+        await setOpen(page, 'd1', true);
+        await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+        await toast(page, { description: 'Copied' });
+        await expect(region(page, '#d1')).toHaveText('Copied');
+        await expect(region(page, '#d2')).toHaveCount(0);
+      });
+
+      test('in the container when the dialog closes as the toast is shown', async ({ page }) => {
+        await add(page, dialog('d1'));
+        await setOpen(page, 'd1', true);
+        await page.evaluate(() => {
+          (document.getElementById('d1') as any).open = false;
+          (window as any).VoidUI.toast({ description: 'Saved', duration: 0 });
+        });
+        await expect(region(page, '#flash')).toHaveText('Saved');
+      });
+
+      test('in the container when the container is in the dialog', async ({ page }) => {
+        await add(page, dialog('d1', '<void-toast-container id="inner" placement="inline"></void-toast-container>'));
+        await setOpen(page, 'd1', true);
+        await page.evaluate(() => document.getElementById('inner')!.insertAdjacentHTML('beforeend', '<void-toast duration="0"><void-toast-description>Here</void-toast-description></void-toast>'));
+        await expect(region(page, '#inner')).toHaveText('Here');
+        await expect(page.locator('#d1 [data-void-announcer]')).toHaveCount(2);
+      });
+
+      test('from a native <dialog>, whose markup is as before afterwards', async ({ page }) => {
+        await add(page, '<dialog id="n"><button>Ok</button></dialog>');
+        await page.evaluate(() => (document.getElementById('n') as HTMLDialogElement).showModal());
+        await toast(page, { description: 'Copied' });
+        await expect(region(page, '#n')).toHaveText('Copied');
+        await expect(region(page, '#n')).toHaveCount(0, { timeout: 10_000 });
+        expect(await page.locator('#n').innerHTML()).toBe('<button>Ok</button>');
+      });
+    });
+
+    test('closing the last toast gives focus back to where the user was, or moves on when that is gone', async ({ page }) => {
+      const show = () => page.evaluate(() => {
+        document.querySelectorAll('#flash > void-toast').forEach((t) => t.remove());
+        (window as any).VoidUI.toast({ description: 'Saved', duration: 0 });
+      });
+      const close = page.locator('#flash > void-toast').getByRole('button', { name: 'Dismiss' });
+      await show();
+      await page.locator('#before').focus();
+      await close.focus();
+      await page.keyboard.press('Enter');
+      await expect(page.locator('#flash > void-toast')).toHaveCount(0);
+      await expect(page.locator('#before')).toBeFocused();
+      await show();
+      await close.focus();
+      await page.evaluate(() => ((document.getElementById('before') as HTMLButtonElement).hidden = true));
+      await page.keyboard.press('Enter');
+      await expect(page.locator('#flash > void-toast')).toHaveCount(0);
+      await expect(page.locator('#before')).not.toBeFocused();
+      expect(await page.evaluate(() => document.activeElement !== document.body)).toBe(true);
+    });
   });
 });
 

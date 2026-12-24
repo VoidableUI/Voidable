@@ -1,11 +1,25 @@
 import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
 import { PartsController } from '../parts.js';
-import { FOCUSABLE, closeControlEnabled, closeControlPressed, removeWithFocus } from '../dismiss.js';
+import { FOCUSABLE, canTakeFocus, closeControlEnabled, closeControlPressed, focusSuccessor, isFocusable, removeWithFocus } from '../dismiss.js';
 import { msg, nameHost } from '../messages.js';
+import { topModal } from '../top-modal.js';
 
-const ANNOUNCER_CSS =
-  '[data-void-announcer]{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}';
+const ANNOUNCER_HIDDEN =
+  'position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none';
+const ANNOUNCER_CSS = `[data-void-announcer]{${ANNOUNCER_HIDDEN}}`;
+type AnnouncerKind = 'polite' | 'assertive';
+
+/** An empty live region: `role="status"` for the polite one, `role="alert"` for the assertive one. */
+function createAnnouncer(doc: Document, kind: AnnouncerKind): HTMLElement {
+  const el = doc.createElement('div');
+  el.setAttribute('data-void-announcer', kind);
+  el.setAttribute('role', kind === 'polite' ? 'status' : 'alert');
+  el.setAttribute('aria-live', kind);
+  el.setAttribute('aria-atomic', 'true');
+  return el;
+}
+
 let announcerStyles: CSSStyleSheet | undefined;
 
 /** Gives `root` the visually-hidden rule of the announcers. A constructable stylesheet, because a policy without 'unsafe-inline' blocks a `<style>` element. */
@@ -204,7 +218,9 @@ export class VoidToast extends VoidElement {
   private _close(reason: 'close-button' | 'context-menu' | 'timeout' | 'api') {
     const cancelable = reason === 'close-button' || reason === 'context-menu';
     const go = this.dispatchEvent(new CustomEvent('void-close', { bubbles: false, cancelable, detail: { reason } }));
-    if (go) removeWithFocus(this);
+    if (!go) return;
+    const container = this.parentElement instanceof VoidToastContainer ? this.parentElement : null;
+    removeWithFocus(this, () => container?.focusAfter(this) ?? focusSuccessor(this));
   }
 }
 
@@ -222,8 +238,12 @@ declare global {
  * Container that manages toast positioning and provides a static show() helper for programmatic toast display.
  *
  * While it holds toasts it is shown in the top layer (a `popover="manual"`), so toasts are never clipped or buried by
- * the page's stacking contexts. A toast added while a modal dialog is open raises the container above the dialog; it
- * is visible there, but the page outside the dialog (the container included) stays inert until the dialog closes.
+ * the page's stacking contexts. A toast added while a modal dialog is open raises the container above the dialog. It
+ * is visible there and announced from inside the dialog, but the page outside the dialog (the container included)
+ * stays inert, so its buttons work only once the dialog closes.
+ *
+ * When a toast that holds focus closes, focus moves to the next toast, or after the last one back to the control the
+ * user came from.
  */
 export class VoidToastContainer extends VoidElement {
   /** Where the container sits. The corner and centre values overlay the page at a fixed position; `inline` keeps the container in normal flow so toasts push content instead of covering it. */
@@ -232,9 +252,14 @@ export class VoidToastContainer extends VoidElement {
 
   private _observer: MutationObserver | null = null;
   private _announceTimers = new Map<HTMLElement, ReturnType<typeof setTimeout>>();
+  /** The element outside the container that had focus last before a toast took it, and its id (a morph may replace it). */
+  private _origin: HTMLElement | null = null;
+  private _originId = '';
 
   connectedCallback() {
     super.connectedCallback();
+    this.addEventListener('focusin', this._onFocusIn);
+    this.addEventListener('pointerdown', this._onPointerDown);
     this.setHostAttribute('role', 'region');
     this._name();
     // Neither the toasts nor the container are live regions: the two announcers below speak for them.
@@ -263,8 +288,39 @@ export class VoidToastContainer extends VoidElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     this._observer?.disconnect();
-    for (const t of this._announceTimers.values()) clearTimeout(t);
+    this.removeEventListener('focusin', this._onFocusIn);
+    this.removeEventListener('pointerdown', this._onPointerDown);
+    for (const [region, t] of this._announceTimers) {
+      clearTimeout(t);
+      this._silence(region);
+    }
     this._announceTimers.clear();
+  }
+
+  private _onFocusIn = (e: FocusEvent): void => this._cameFrom(e.relatedTarget);
+  // Safari does not focus a button that is clicked, and takes the focus off the control that had it.
+  private _onPointerDown = (): void => this._cameFrom(this.ownerDocument.activeElement);
+
+  private _cameFrom(from: EventTarget | null): void {
+    if (!(from instanceof HTMLElement) || from === this.ownerDocument.body || this.contains(from)) return;
+    this._origin = from;
+    this._originId = from.id;
+  }
+
+  /**
+   * Where focus goes when `toast`, which holds it, closes: the next toast that can take it, else the one before, else
+   * the control the user came from; `null` when that is gone too.
+   * @internal
+   */
+  focusAfter(toast: VoidToast): HTMLElement | null {
+    const all = Array.from(this.querySelectorAll<VoidToast>(':scope > void-toast'));
+    const at = all.indexOf(toast);
+    for (const other of [...all.slice(at + 1), ...all.slice(0, at).reverse()]) {
+      const control = Array.from(other.querySelectorAll<HTMLElement>(FOCUSABLE)).find(isFocusable);
+      if (control) return control;
+    }
+    const origin = this._origin?.isConnected || !this._originId ? this._origin : this.ownerDocument.getElementById(this._originId);
+    return origin && canTakeFocus(origin) ? origin : null;
   }
 
   /**
@@ -280,19 +336,33 @@ export class VoidToastContainer extends VoidElement {
     const doc = this.ownerDocument;
     // A constructable stylesheet, not a `<style>` element: a Content Security Policy without 'unsafe-inline' blocks the latter.
     adoptAnnouncerStyles(root);
-    for (const [kind, role] of [['polite', 'status'], ['assertive', 'alert']] as const) {
-      const el = doc.createElement('div');
-      el.setAttribute('data-void-announcer', kind);
-      el.setAttribute('role', role);
-      el.setAttribute('aria-live', kind);
-      el.setAttribute('aria-atomic', 'true');
-      root.append(el);
-    }
+    root.append(createAnnouncer(doc, 'polite'), createAnnouncer(doc, 'assertive'));
     root.append(doc.createElement('slot'));
   }
 
-  private _region(kind: 'polite' | 'assertive'): HTMLElement | null {
-    return this.shadowRoot?.querySelector<HTMLElement>(`[data-void-announcer="${kind}"]`) ?? null;
+  /**
+   * The announcer to write in. An open modal makes everything outside it inert, and a live region there says nothing,
+   * so the text goes into one inside the native `<dialog>` of the modal on top. It is created when first needed.
+   */
+  private _region(kind: AnnouncerKind): HTMLElement | null {
+    const modal = topModal(this.ownerDocument);
+    if (!modal || modal.host.contains(this)) {
+      return this.shadowRoot?.querySelector<HTMLElement>(`[data-void-announcer="${kind}"]`) ?? null;
+    }
+    let region = modal.dialog.querySelector<HTMLElement>(`:scope > [data-void-announcer="${kind}"]`);
+    if (!region) {
+      region = createAnnouncer(this.ownerDocument, kind);
+      // Through the CSSOM, which a Content Security Policy allows; the container's rule does not reach in here.
+      region.style.cssText = `${ANNOUNCER_HIDDEN};top:0;left:0`; // style-ok: hides it, draws nothing
+      modal.dialog.append(region);
+    }
+    return region;
+  }
+
+  /** Empties an announcer. One in a `<dialog>` the author wrote is taken out of their markup again. */
+  private _silence(region: HTMLElement): void {
+    region.textContent = '';
+    if (!(region.getRootNode() instanceof ShadowRoot)) region.remove();
   }
 
   /** Writes a toast's text into the matching announcer on a later task, after clearing it so a repeat is spoken again. */
@@ -306,10 +376,16 @@ export class VoidToastContainer extends VoidElement {
       region,
       setTimeout(() => {
         this._announceTimers.delete(region);
-        if (!toast.isConnected) return;
+        if (!toast.isConnected) return this._silence(region);
+        if (region !== this._region(kind)) {
+          // A modal opened or closed meanwhile (a dialog that saves, closes and shows a toast).
+          this._silence(region);
+          this._announce(toast);
+          return;
+        }
         region.textContent = toast.announcement();
         // Spoken by now; do not leave a stale copy of the message for a reader to find later.
-        this._announceTimers.set(region, setTimeout(() => { this._announceTimers.delete(region); region.textContent = ''; }, 5000));
+        this._announceTimers.set(region, setTimeout(() => { this._announceTimers.delete(region); this._silence(region); }, 5000));
       }, 150),
     );
   }
@@ -318,6 +394,10 @@ export class VoidToastContainer extends VoidElement {
   private _syncShown(added: boolean): void {
     if (typeof this.showPopover !== 'function' || !this.isConnected) return;
     const has = !!this.querySelector(':scope > void-toast');
+    if (!has) {
+      this._origin = null;
+      this._originId = '';
+    }
     let shown = false;
     try {
       shown = this.matches(':popover-open');

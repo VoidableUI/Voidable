@@ -144,6 +144,29 @@ describe('VoidToast', () => {
       container.remove();
       after.remove();
     });
+
+    it('moves focus to the next toast, then the one before, then back to the control the user came from', async () => {
+      document.body.innerHTML =
+        '<button id="from">Save</button><button id="last">Last</button><void-toast-container>' +
+        ['a', 'b', 'c'].map(id => `<void-toast id="${id}" duration="0"><void-toast-description>x</void-toast-description><void-toast-close><button type="button">x</button></void-toast-close></void-toast>`).join('') +
+        '</void-toast-container>';
+      const button = (id: string) => document.querySelector<HTMLButtonElement>(`#${id} button`)!;
+      const from = document.getElementById('from')!;
+      from.focus();
+      button('b').dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      const [a, b, c] = ['a', 'b', 'c'].map(button);
+      b.focus();
+      b.click();
+      expect(document.activeElement).toBe(c);
+      c.click();
+      expect(document.activeElement).toBe(a);
+      // Replaced meanwhile, as a morph does: the element with the same id takes its place.
+      const again = from.cloneNode(true) as HTMLElement;
+      from.replaceWith(again);
+      a.click();
+      expect(document.activeElement).toBe(again);
+      document.body.innerHTML = '';
+    });
   });
 
   describe('close-on-right-click', () => {

@@ -1173,14 +1173,13 @@
       "id": "accessibility/c16e2b89",
       "guide": "accessibility/accessibility",
       "text": "The implementation MUST NOT trigger live-region updates inside inert DOM subtrees.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/accessibility-and-forms.spec.ts",
           "id": "accessibility/c16e2b89"
         }
-      ],
-      "reason": "A toast shown while a modal dialog is open is written into live regions that are inert until the dialog closes, so a screen reader does not say it."
+      ]
     },
     {
       "id": "accessibility/7989be57",
@@ -8444,14 +8443,13 @@
       "id": "persistent-toast-notifications/44c1648f",
       "guide": "ui-components/persistent-toast-notifications",
       "text": "When a toast is closed, focus must move to the next toast if there is one, or if not, return to the control that most recently had focus before the toast.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/components-n-to-z.spec.ts",
           "id": "persistent-toast-notifications/44c1648f"
         }
-      ],
-      "reason": "After the last toast is dismissed focus goes to the last control of the page, not to the control the user came from."
+      ]
     },
     {
       "id": "persistent-toast-notifications/813ad321",
