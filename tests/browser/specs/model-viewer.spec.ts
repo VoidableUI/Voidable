@@ -3,7 +3,10 @@
 // `@voidable/model-viewer`: real files in real WebGL, the pointer, the wheel and the keys, and what it gives back.
 import { test, expect, type Page } from '../helpers/test';
 
-/** Firefox has no WebGL on a machine without a GPU unless it is told to draw in software, through EGL. */
+/**
+ * Firefox has no WebGL on a machine without a GPU unless it is told to draw in software, through EGL
+ * (libEGL and Mesa's driver, which `mise run test:browser:install -- --with-deps` adds on Debian and Ubuntu).
+ */
 const softwareWebGL = (browserName: string) =>
   browserName === 'firefox' && process.platform === 'linux'
     ? { env: { ...process.env, MOZ_WEBGL_FORCE_EGL: '1' } as Record<string, string>, firefoxUserPrefs: { 'webgl.force-enabled': true } }
@@ -36,7 +39,10 @@ async function open(page: Page, query = ''): Promise<void> {
   // Framing is animated otherwise; one test below looks at that.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(`/model-viewer${query}`);
-  await expect(page.locator(`${cube}[state="rendered"]`)).toHaveCount(1);
+  await expect(page.locator(cube)).toHaveAttribute('state', /^(rendered|error)$/);
+  // Fails here with the viewer's own code and message, rather than waiting for a part that will not show.
+  expect((await events(page, 'cube')).filter(({ type }) => type === 'void-error'), 'the viewer could not show its part').toEqual([]);
+  await expect(page.locator(cube)).toHaveAttribute('state', 'rendered');
 }
 
 /** Adds a viewer with these attributes and waits for its first event. */
@@ -136,6 +142,24 @@ test('a file that is not a model says so, and the next one shows', async ({ page
   await page.locator('#bad').evaluate((el) => { el.removeAttribute('format'); el.setAttribute('src', '/models/clip.obj'); });
   await expect(page.locator('#bad[state="rendered"]')).toHaveCount(1);
   await expect(page.locator('#bad').getByRole('status')).toHaveText('');
+});
+
+test('without WebGL it says so, and does not keep loading', async ({ page }) => {
+  await page.addInitScript(() => {
+    const { getContext } = HTMLCanvasElement.prototype;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: any[]) {
+      if (!String(args[0]).startsWith('webgl')) return (getContext as any).apply(this, args);
+      this.dispatchEvent(new WebGLContextEvent('webglcontextcreationerror', { statusMessage: 'No driver.' }));
+      return null;
+    } as any;
+  });
+  await page.goto('/model-viewer');
+  await expect(page.locator(cube)).toHaveAttribute('state', 'error');
+  const status = page.locator(cube).getByRole('status');
+  await expect(status).toBeVisible();
+  await expect(status).toHaveText('This browser cannot show 3D graphics.');
+  await expect(page.getByText('Calibration cube')).toBeVisible();
+  expect(await events(page, 'cube')).toEqual([{ type: 'void-error', id: 'cube', code: 'WEBGL_UNAVAILABLE', message: 'WebGL 2 is not available. No driver.' }]);
 });
 
 test('dragging turns the part; the right button and Shift move it', async ({ page }) => {

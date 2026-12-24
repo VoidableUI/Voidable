@@ -86,8 +86,12 @@ export class ModelScene {
     private _onRestored: () => void,
   ) {
     // Asked for here rather than by three.js, which writes to the console when there is none.
+    let reason = '';
+    const refused = (event: Event) => (reason = (event as WebGLContextEvent).statusMessage);
+    canvas.addEventListener('webglcontextcreationerror', refused);
     const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, depth: true });
-    if (!gl) throw new ModelError('WEBGL_UNAVAILABLE', 'WebGL 2 is not available.');
+    canvas.removeEventListener('webglcontextcreationerror', refused);
+    if (!gl) throw new ModelError('WEBGL_UNAVAILABLE', `WebGL 2 is not available.${reason && ` ${reason}`}`);
     this._gl = gl;
     this._renderer = new WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true });
     this._renderer.setClearColor(0x000000, 0);

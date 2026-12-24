@@ -97,7 +97,7 @@ A new `src` or `model` replaces the part and keeps the camera, so a design can b
 | `UNSUPPORTED_FORMAT` | No format it can read, going by the attribute, the name and the content |
 | `PARSE_FAILED` | The file is broken |
 | `EMPTY_MODEL` | The file has no triangles |
-| `WEBGL_UNAVAILABLE` | The browser has no WebGL 2 |
+| `WEBGL_UNAVAILABLE` | The browser has no WebGL 2, or it is turned off. The view says that this browser cannot show 3D graphics; `message` holds the browser's reason, if it gives one |
 | `CONTEXT_LOST` | The browser took the graphics context away. The view comes back by itself, with another `void-load`: when the browser returns it, or with a new one a second later if the view is in sight |
 
 ## Controls
