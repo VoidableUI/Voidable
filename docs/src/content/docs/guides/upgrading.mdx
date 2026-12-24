@@ -365,3 +365,7 @@ Nothing breaks. `<void-collapsible>` gains a CSS-only `<void-collapsible-actions
 ## Search-only combobox
 
 Nothing breaks. `<void-combobox manual>` lists options only for what was typed: focus and the arrow keys open nothing, every edit fires `void-input`, and the `<void-option>`s you write in answer are listed as they are. `loading` shows and announces the wait. See [Combobox](/components/combobox/#search-only). React: `manual` and `loading`; HEEx: the same. A locale of your own can add the messages `combobox.loading` and `combobox.results`.
+
+## Log view
+
+Nothing breaks. [`<void-log-view>`](/components/log-view/) is new: a live log that stays responsive at 100,000 lines. Add lines with `append()`; `follow` keeps it at the end, the parts add search, a copy button and a way back to the end, and ANSI colours are drawn with the theme's inks. For a block of text that does not grow, `<void-code>` is still the element.

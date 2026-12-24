@@ -180,6 +180,42 @@ test('an expression that fails names its component, also after typing', async ({
   }
 });
 
+test('a component inside itself draws nothing, and the rest of the card is there', async ({ page }) => {
+  const problems: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()); });
+  page.on('pageerror', (e) => problems.push(e.message));
+  await open(page);
+  await page.evaluate(() => {
+    const el = document.createElement('void-a2ui-surface') as any;
+    el.id = 'cycle';
+    document.querySelector('main')!.append(el);
+    el.processPayload([{ version: '1.0', createSurface: {
+      surfaceId: 'cycle', catalogId: 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json',
+      components: [
+        { id: 'root', component: 'Column', children: ['hello', 'loop'] },
+        { id: 'hello', component: 'Text', text: 'Still here' },
+        { id: 'loop', component: 'Card', child: 'root' },
+      ] } }]);
+  });
+  await settle(page);
+  const surface = page.locator('#cycle');
+  await expect(surface.getByText('Still here')).toBeVisible();
+  await expect(surface.locator('[data-a2ui-id="root"]')).toHaveCount(1);
+  // Nothing in the card: no element and no text where the cycle closes.
+  const loop = surface.locator('[data-a2ui-id="loop"]');
+  await expect(loop).toHaveText('');
+  expect(await loop.evaluate((el) => Array.from(el.querySelectorAll('*')).filter((c) => !c.matches('void-card-body') && c.getClientRects().length > 0).map((c) => c.tagName))).toEqual([]);
+  const errors = () => page.evaluate(() => (window as any).__errors.splice(0).map((e: any) => `${e.surfaceId} ${e.code}`));
+  expect(await errors()).toEqual(['cycle CYCLIC_REFERENCE']);
+
+  await page.evaluate(() => (document.getElementById('cycle') as any).processPayload([{ version: '1.0', updateComponents: {
+    surfaceId: 'cycle', components: [{ id: 'loop', component: 'Card', child: 'end' }, { id: 'end', component: 'Text', text: 'Real child' }] } }]));
+  await settle(page);
+  await expect(loop.getByText('Real child')).toBeVisible();
+  expect(await errors()).toEqual([]);
+  expect(problems).toEqual([]);
+});
+
 test('openUrl asks the page first', async ({ page, context }) => {
   await open(page);
   await page.getByRole('button', { name: 'Terms' }).click();

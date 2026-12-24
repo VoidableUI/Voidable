@@ -5,6 +5,7 @@ import { msg } from '../messages.js';
 import { property, state } from 'lit/decorators.js';
 import { LinearScale } from './charts/scale.js';
 import { linePath, areaPath, smoothLinePath, smoothAreaPath } from './charts/shape.js';
+import { ChartBox, placeLabels, plotArea, tickCount, type Plot } from './charts/axis.js';
 import { guard } from 'lit/directives/guard.js';
 import { useProjection } from '../projection.js';
 import { readChartInput, normalizeSeriesData, dataTable, seriesTable, chartLocale, type ChartSource } from './charts/data.js';
@@ -55,7 +56,11 @@ function niceStepLocal(raw: number): number {
  */
 export class VoidLineChart extends VoidElement {
 
-  /** Height of the chart in pixels. Defaults to 220. The width fills the container. */
+  /**
+   * Height of the chart in pixels. Defaults to 220. The width fills the container, and the chart is drawn at
+   * that width: its text has the same size in a narrow and a wide one, and where the labels along the
+   * horizontal axis do not fit beside each other only every second, third, ... one is drawn.
+   */
   @property({ type: Number, reflect: true }) height = 220;
   /** Print each point's value above it, abbreviated above 1000 (`1.2k`). */
   @property({ type: Boolean, attribute: 'show-value', reflect: true }) showValue = false;
@@ -80,6 +85,9 @@ export class VoidLineChart extends VoidElement {
    */
   @property({ type: Boolean, attribute: 'show-table', reflect: true }) showTable = false;
 
+  private _box = new ChartBox(this, 'void-line-chart');
+  /** The plot as last drawn, to find the point under the mouse. */
+  private _plot: Plot | null = null;
   private _data: LineChartData = { series: [] };
   private _source: ChartSource = { text: null };
   private _entered = false;
@@ -208,15 +216,15 @@ export class VoidLineChart extends VoidElement {
 
   private _onMouseMove = (e: MouseEvent) => {
     const svg = this.querySelector('svg');
-    if (!svg) return;
+    const plot = this._plot;
+    if (!svg || !plot) return;
     const numPoints = Math.max(0, ...this._data.series.map(s => s.values.length));
     if (numPoints < 2) return;
     const rect = svg.getBoundingClientRect();
     if (rect.width === 0) return;
-    // Mouse x in viewBox coordinates (viewBox is 600 wide)
-    const vbX = ((e.clientX - rect.left) / rect.width) * 600;
-    const leftMargin = 40, rightMargin = 16;
-    const innerWidth = 600 - leftMargin - rightMargin;
+    // Mouse x in the drawing's coordinates: the same pixels, unless an ancestor is scaled.
+    const vbX = ((e.clientX - rect.left) / rect.width) * plot.width;
+    const { left: leftMargin, innerWidth } = plot;
     if (vbX < leftMargin || vbX > leftMargin + innerWidth) {
       if (this._hoverIndex !== null) { this._hoverIndex = null; }
       return;
@@ -234,18 +242,23 @@ export class VoidLineChart extends VoidElement {
 
   render() {
     const { series, labels = [] } = this._data;
+    const width = this._box.width;
+    const height = this._box.height(this.height);
     if (series.length === 0) {
-      return html`<svg viewBox="0 0 600 ${this.height}" aria-hidden="true"></svg>`;
+      return html`<svg width="100%" height=${this.height} viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true"></svg>`;
     }
 
-    const topMargin = 16, rightMargin = 16, bottomMargin = 32, leftMargin = 40;
-    const width = 600;
-    const innerWidth = width - leftMargin - rightMargin;
-    const innerHeight = this.height - topMargin - bottomMargin;
     const numPoints = Math.max(...series.map(s => s.values.length));
     const allValues = series.flatMap(s => s.values).filter(Number.isFinite);
     const maxValue = Math.max(...allValues, 0);
     const domainMax = niceStepLocal(maxValue * 1.1) || 1;
+
+    const yTicks = new LinearScale([0, domainMax], [0, 1]).ticks(tickCount(height));
+    const xLabels = labels.slice(0, numPoints);
+    const widths = this._box.labels(xLabels, yTicks.map(formatTick));
+    const plot = plotArea(width, height, widths);
+    this._plot = plot;
+    const { top: topMargin, left: leftMargin, innerWidth, innerHeight } = plot;
 
     const xScale = new LinearScale(
       [0, Math.max(0, numPoints - 1)],
@@ -255,7 +268,7 @@ export class VoidLineChart extends VoidElement {
       [0, domainMax],
       [topMargin + innerHeight, topMargin],
     );
-    const yTicks = yScale.ticks(5);
+    const shownLabels = placeLabels(xLabels, xLabels.map((_, i) => xScale.scale(i)), widths?.x ?? null, width);
     const baseline = topMargin + innerHeight;
 
     // When the global shape is curvy (--void-radius-sm > 0), interpolate the
@@ -288,7 +301,9 @@ export class VoidLineChart extends VoidElement {
 
     return html`
       <svg
-        viewBox="0 0 ${width} ${this.height}"
+        width="100%"
+        height=${this.height}
+        viewBox="0 0 ${width} ${height}"
         preserveAspectRatio="none"
         aria-hidden="true"
         data-phase=${this._phase}
@@ -335,10 +350,9 @@ export class VoidLineChart extends VoidElement {
           : nothing}
 
         <g class="void-line-chart-x-axis">
-          ${labels.slice(0, numPoints).map((label, i) => {
-            const x = xScale.scale(i);
+          ${shownLabels.map(({ index, x }) => {
             const y = topMargin + innerHeight + 18;
-            return svg`<text x=${x} y=${y} text-anchor="middle">${label}</text>`;
+            return svg`<text x=${x} y=${y} text-anchor="middle">${xLabels[index]}</text>`;
           })}
         </g>
 
@@ -384,7 +398,7 @@ export class VoidLineChart extends VoidElement {
     const tooltipW = 140;
     // Place tooltip to the right of hairline unless it would clip — then flip left
     const wouldClip = hx + 12 + tooltipW > leftMargin + innerWidth;
-    const tx = wouldClip ? hx - 12 - tooltipW : hx + 12;
+    const tx = Math.max(0, wouldClip ? hx - 12 - tooltipW : hx + 12);
     const ty = Math.max(topMargin, Math.min(topMargin + innerHeight - tooltipH, topMargin + 8));
     const labelText = labels[hi] ?? String(hi);
 

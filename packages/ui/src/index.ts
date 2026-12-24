@@ -72,6 +72,8 @@ export type { EmojiCategory, EmojiEntry } from './emoji-data.js';
 export type { EmojiSkinTone } from './emoji-tones.js';
 export { VoidSegmentedControl, VoidSegmentedControlItem } from './components/segmented-control.js';
 export { VoidSplitter } from './components/splitter.js';
+export { VoidLogView } from './components/log-view.js';
+export type { LogEntry, LogFollowReason, LogStream } from './components/log-view.js';
 export { VoidTree, VoidTreeItem } from './components/tree.js';
 export type { TreeSelectDetail, TreeToggleDetail, TreeToggleReason } from './components/tree.js';
 export { VoidDeck, VoidDeckItem } from './components/deck.js';

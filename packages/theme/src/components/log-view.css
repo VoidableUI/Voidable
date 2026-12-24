@@ -1,0 +1,305 @@
+/* A log is a container like the code block, around a box that scrolls. Only
+   the lines in view are in the DOM: the component sizes [data-void-log] to
+   the whole log and places each line in it, so every line is one line-height
+   tall and never wraps. */
+/* @tokens void-log-view
+   --void-log-view-surface    Fill behind the log.
+   --void-log-view-border     Edge colour.
+   --void-log-view-radius     Corner radius.
+   --void-log-view-padding    Space beside the lines and the header.
+   --void-log-view-height     Setting: height of the box that scrolls while the log has no height of its own (24rem).
+   --void-log-view-font-size  Size of the lines. */
+
+void-log-view {
+  --_void-log-view-padding: var(--void-log-view-padding, var(--void-space-4));
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow: hidden;
+  border: var(--void-container-border-width) solid var(--void-log-view-border, var(--void-container-border));
+  border-radius: var(--void-log-view-radius, var(--void-container-radius));
+  background: var(--void-log-view-surface, var(--void-container-surface));
+  color: var(--void-type-code-color);
+  font-family: var(--void-font-sans);
+}
+
+void-log-view-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--void-space-1);
+  padding: var(--void-space-1) var(--void-space-1) var(--void-space-1) var(--_void-log-view-padding);
+  border-block-end: var(--void-rule-head);
+}
+
+void-log-view-title {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--void-type-code-family);
+  font-size: var(--void-text-xs);
+  line-height: var(--void-leading-normal);
+  color: var(--void-color-text-secondary);
+}
+
+void-log-view-search {
+  /* Its basis is what it needs at least, so a phone keeps the header on one
+     row; with room to spare it grows to a comfortable width. */
+  display: flex;
+  flex: 1 1 7rem;
+  min-inline-size: 7rem;
+  max-inline-size: 14rem;
+}
+
+void-log-view-search > input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  block-size: var(--void-control-height-sm);
+  padding: 0 var(--void-space-2);
+  border: var(--void-control-border-width) solid var(--void-field-border);
+  border-radius: var(--void-control-radius);
+  background: var(--void-field-surface);
+  color: var(--void-color-text);
+  font-family: var(--void-font-sans);
+  font-size: var(--void-text-xs);
+}
+
+void-log-view-search > input::placeholder {
+  color: var(--void-color-text-muted);
+}
+
+void-log-view-count {
+  font-size: var(--void-text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--void-color-text-secondary);
+}
+
+void-log-view-count:not(:empty) {
+  padding-inline: var(--void-space-1);
+}
+
+/* The controls the author wrote: each part wraps their own button. */
+:is(void-log-view-previous, void-log-view-next, void-log-view-copy, void-log-view-latest) {
+  display: flex;
+}
+
+:is(void-log-view-previous, void-log-view-next, void-log-view-copy, void-log-view-latest) > button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--void-control-height-sm);
+  block-size: var(--void-control-height-sm);
+  padding: 0 var(--void-space-2);
+  border: none;
+  border-radius: var(--void-control-radius);
+  background: transparent;
+  color: var(--void-color-text-secondary);
+  font-family: var(--void-font-sans);
+  font-size: var(--void-text-xs);
+  cursor: pointer;
+  transition: background-color var(--void-duration-fast) var(--void-ease-in-out), color var(--void-duration-fast) var(--void-ease-in-out);
+}
+
+:is(void-log-view-previous, void-log-view-next, void-log-view-copy, void-log-view-latest) > button:hover {
+  background: var(--void-color-bg-hover);
+  color: var(--void-color-text);
+}
+
+:is(void-log-view-previous, void-log-view-next, void-log-view-copy, void-log-view-latest) > button:focus-visible,
+void-log-view-search > input:focus-visible,
+void-log-view-body:focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: calc(var(--void-focus-ring-width) * -1);
+}
+
+/* An empty button gets the theme's icon. */
+:is(void-log-view-previous, void-log-view-next, void-log-view-copy, void-log-view-latest) > button:empty {
+  padding: 0;
+}
+
+:is(void-log-view-previous, void-log-view-next, void-log-view-copy, void-log-view-latest) > button:empty::before {
+  content: "";
+  inline-size: 1rem;
+  block-size: 1rem;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6.5l4 4 4-4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+void-log-view-previous > button:empty::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9.5l4-4 4 4'/%3E%3C/svg%3E");
+}
+
+void-log-view-latest > button:empty::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2.5v8M4.5 7.5l3.5 3.5 3.5-3.5M3.5 13.5h9'/%3E%3C/svg%3E");
+}
+
+void-log-view-copy > button:empty::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5.5' y='5.5' width='8' height='8' rx='1.5'/%3E%3Cpath d='M10.5 3.5v-.5a1 1 0 0 0-1-1h-6.5a1 1 0 0 0-1 1v6.5a1 1 0 0 0 1 1h.5'/%3E%3C/svg%3E");
+}
+
+void-log-view-copy[copied] > button:empty::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.5 3.5 6.5-7.5'/%3E%3C/svg%3E");
+}
+
+/* Back to the end: over the log, and only while it does not follow. */
+void-log-view-latest {
+  position: absolute;
+  inset-block-end: var(--void-space-4);
+  inset-inline: 0;
+  inline-size: fit-content;
+  margin-inline: auto;
+  border: var(--void-float-border-width) solid var(--void-float-border);
+  border-radius: var(--void-control-radius);
+  background: var(--void-float-surface);
+  box-shadow: var(--void-float-shadow);
+}
+
+void-log-view[follow] void-log-view-latest {
+  display: none;
+}
+
+/* The box that scrolls. Its height is a flex basis, so a log that is given a
+   height of its own (a pane, a dialog) fills it instead. */
+void-log-view-body {
+  display: block;
+  flex: 1 1 var(--void-log-view-height, 24rem);
+  min-block-size: 0;
+  padding-block: var(--void-space-2);
+  overflow: auto;
+  overflow-anchor: none;
+  contain: layout paint style;
+  font-family: var(--void-type-code-family);
+  font-size: var(--void-log-view-font-size, var(--void-type-code-size));
+  font-weight: var(--void-type-code-weight);
+  font-variant-numeric: var(--void-type-code-numeric);
+  line-height: var(--void-leading-normal);
+  white-space: pre;
+  tab-size: 8;
+  /* A log is left to right whatever the page is. */
+  direction: ltr;
+  text-align: left;
+}
+
+/* The height of the whole log changes with every line. Inherited, it would
+   restyle all the drawn lines each time. */
+@property --_void-log-view-block {
+  syntax: "*";
+  inherits: false;
+}
+
+[data-void-log] {
+  position: relative;
+  box-sizing: border-box;
+  block-size: var(--_void-log-view-block, auto);
+  min-inline-size: 100%;
+  inline-size: calc(var(--_void-log-view-columns, 0ch) + var(--_void-log-view-time, 0ch) + var(--_void-log-view-padding) * 3);
+}
+
+[data-void-log-line] {
+  position: absolute;
+  inset-block-start: var(--_void-log-view-top, 0);
+  inset-inline: 0;
+  display: flex;
+  block-size: 1lh;
+  padding-inline: var(--_void-log-view-padding);
+}
+
+/* When the line was received. Not part of the text: it is not selected. */
+void-log-view[show-time] [data-void-log-text] {
+  margin-inline-start: calc(var(--_void-log-view-time, 0ch) + var(--_void-log-view-padding));
+}
+
+[data-void-log-line] > time {
+  position: absolute;
+  inset-inline-start: var(--_void-log-view-padding);
+  color: var(--void-color-text-secondary);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* A line from standard error: a tint, and a bar for those who cannot see it.
+   A border, so that forced colours keep it. */
+[data-void-log-line][data-stream="stderr"] {
+  background: var(--void-color-warning-subtle);
+}
+
+[data-void-log-stream] {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-inline-start: var(--void-space-1) solid var(--void-color-warning);
+}
+
+/* ANSI colours, as the theme's own inks and tints. The names are the
+   component's (src/ansi.ts); white and black are the ordinary text, because
+   a log does not know whether the page is dark. */
+[data-void-log-text] [data-ink="grey"] { color: var(--void-color-text-secondary); }
+[data-void-log-text] [data-ink="red"] { color: var(--void-color-error); }
+[data-void-log-text] [data-ink="orange"] { color: var(--void-color-warning); }
+[data-void-log-text] [data-ink="yellow"] { color: var(--void-color-caution); }
+[data-void-log-text] [data-ink="green"] { color: var(--void-color-success); }
+[data-void-log-text] [data-ink="cyan"] { color: var(--void-color-syntax-string); }
+[data-void-log-text] [data-ink="blue"] { color: var(--void-color-info); }
+[data-void-log-text] [data-ink="magenta"] { color: var(--void-color-notice); }
+[data-void-log-text] [data-ink="pink"] { color: var(--void-color-highlight); }
+[data-void-log-text] [data-fill] { color: var(--void-color-text); }
+[data-void-log-text] :is([data-fill="grey"], [data-fill="white"]) { background: var(--void-color-bg-active); }
+[data-void-log-text] [data-fill="red"] { background: var(--void-color-error-subtle); }
+[data-void-log-text] [data-fill="orange"] { background: var(--void-color-warning-subtle); }
+[data-void-log-text] [data-fill="yellow"] { background: var(--void-color-caution-subtle); }
+[data-void-log-text] [data-fill="green"] { background: var(--void-color-success-subtle); }
+[data-void-log-text] :is([data-fill="cyan"], [data-fill="blue"]) { background: var(--void-color-info-subtle); }
+[data-void-log-text] [data-fill="magenta"] { background: var(--void-color-notice-subtle); }
+[data-void-log-text] [data-fill="pink"] { background: var(--void-color-highlight-subtle); }
+[data-void-log-text] [data-bold] { font-weight: var(--void-weight-bold); }
+[data-void-log-text] [data-italic] { font-style: italic; }
+[data-void-log-text] [data-underline] { text-decoration: underline; }
+
+/* Dim is a fainter grey. A colour stays as it is: fainter, it would be below AA. */
+[data-void-log-text] [data-dim]:not([data-ink], [data-fill]) { color: var(--void-color-text-muted); }
+
+/* Search matches; the current one is solid. */
+[data-void-log-text] mark {
+  background: var(--void-color-caution-subtle);
+  color: inherit;
+  text-decoration: underline;
+}
+
+[data-void-log-text] mark[aria-current] {
+  background: var(--void-color-caution);
+  color: var(--void-color-bg);
+}
+
+/* The polite live region the component adds. */
+void-log-view > [data-void-announcer] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Touch targets: the hit areas grow to --void-hit-target (44px) under any
+   coarse pointer, along the header only by half the gap to each neighbour. */
+@media (any-pointer: coarse) {
+  :is(void-log-view-previous, void-log-view-next, void-log-view-copy, void-log-view-latest) > button::after {
+    content: ""; position: absolute; inset: 50% auto auto 50%; translate: -50% -50%;
+    min-inline-size: min(var(--void-hit-target), 100% + var(--void-space-1));
+    min-block-size: var(--void-hit-target);
+  }
+
+  void-log-view-latest > button::after {
+    min-inline-size: var(--void-hit-target);
+  }
+}

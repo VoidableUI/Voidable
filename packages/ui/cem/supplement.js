@@ -482,6 +482,53 @@ export const parts = {
       },
     ],
   },
+  'void-log-view': {
+    children: 'parts',
+    ordered: true,
+    skeleton:
+      '<void-log-view follow><void-log-view-header><void-log-view-title>build</void-log-view-title><void-log-view-search><input type="search"></void-log-view-search><void-log-view-count></void-log-view-count><void-log-view-previous><button type="button"></button></void-log-view-previous><void-log-view-next><button type="button"></button></void-log-view-next><void-log-view-copy><button type="button"></button></void-log-view-copy></void-log-view-header><void-log-view-body></void-log-view-body><void-log-view-latest><button type="button"></button></void-log-view-latest></void-log-view>',
+    parts: [
+      {
+        tag: 'void-log-view-header',
+        max: 1,
+        children: 'any',
+        description: 'Row above the log for its title, search, buttons and anything of your own (a badge, a menu). Wraps on a narrow screen.',
+        parts: [
+          { tag: 'void-log-view-title', max: 1, description: 'What the log is of; names it for assistive technology.' },
+          {
+            tag: 'void-log-view-search',
+            max: 1,
+            children: 'any',
+            description: 'Wraps the native <input type="search"> that searches the log as the user types. Named "Search the log" unless the input has a name of its own.',
+          },
+          { tag: 'void-log-view-count', max: 1, description: 'Leave it empty: the component writes the position and number of the matches in it ("3 of 12").' },
+          { tag: 'void-log-view-previous', max: 1, control: true, description: 'Wraps the button that goes to the previous match. Leave the button empty for the theme\'s icon and the default name.' },
+          { tag: 'void-log-view-next', max: 1, control: true, description: 'Wraps the button that goes to the next match. Leave the button empty for the theme\'s icon and the default name.' },
+          {
+            tag: 'void-log-view-copy',
+            max: 1,
+            control: true,
+            description: 'Wraps the button that copies the whole log, not only the lines in view. Leave the button empty for the theme\'s icon and the name "Copy log".',
+            attributes: [{ name: 'copied', type: 'boolean', description: 'Set by the log for two seconds after a copy; the theme shows a tick.' }],
+          },
+        ],
+      },
+      {
+        tag: 'void-log-view-body',
+        required: true,
+        max: 1,
+        children: 'any',
+        description:
+          'The box that scrolls. Leave it empty and add lines with append(); plain text the server wrote in it becomes the first lines. The component owns what is inside.',
+      },
+      {
+        tag: 'void-log-view-latest',
+        max: 1,
+        control: true,
+        description: 'Wraps the button that goes back to the end of the log and follows it, over the end of the log; hidden while the log follows. Leave the button empty for the theme\'s icon and the name "Jump to latest".',
+      },
+    ],
+  },
   'void-diff': {
     children: 'parts',
     // Not ordered: expand bars sit between hunks, and the empty notice before or after them.
