@@ -32,7 +32,37 @@ import type { ModelColors, Rgba } from './theme.js';
 
 const paint = (color: Color, [r, g, b]: Rgba): Color => color.setRGB(r, g, b, SRGBColorSpace);
 
+/** How long the context of a removed view waits for the next view. */
+const SPARE_MS = 5000;
+
 export class ModelScene {
+  /** The view last removed from each document, emptied, for the next one there. */
+  private static readonly _spares = new WeakMap<Document, { scene: ModelScene; timer: ReturnType<typeof setTimeout> }>();
+
+  /**
+   * A scene to draw in, on the spare context if there is one. That one brings its own canvas, with the attributes
+   * of the one given: put it in its place.
+   */
+  static open(canvas: HTMLCanvasElement, onLost: () => void, onRestored: () => void): ModelScene {
+    const spare = ModelScene._spares.get(canvas.ownerDocument);
+    if (spare) {
+      const { scene, timer } = spare;
+      clearTimeout(timer);
+      ModelScene._spares.delete(canvas.ownerDocument);
+      if (!scene.lost) {
+        const own = scene.canvas;
+        const kept = (name: string) => name === 'width' || name === 'height';
+        for (const name of own.getAttributeNames()) if (!kept(name)) own.removeAttribute(name);
+        for (const name of canvas.getAttributeNames()) if (!kept(name)) own.setAttribute(name, canvas.getAttribute(name)!);
+        scene._onLost = onLost;
+        scene._onRestored = onRestored;
+        return scene;
+      }
+      scene._dispose();
+    }
+    return new ModelScene(canvas, onLost, onRestored);
+  }
+
   private readonly _gl: WebGL2RenderingContext;
   private readonly _renderer: WebGLRenderer;
   private readonly _scene = new Scene();
@@ -50,10 +80,10 @@ export class ModelScene {
   private _placement: Placement | null = null;
   private _wireframe = false;
 
-  constructor(
+  private constructor(
     readonly canvas: HTMLCanvasElement,
-    onLost: () => void,
-    onRestored: () => void,
+    private _onLost: () => void,
+    private _onRestored: () => void,
   ) {
     // Asked for here rather than by three.js, which writes to the console when there is none.
     const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, depth: true });
@@ -61,12 +91,14 @@ export class ModelScene {
     this._gl = gl;
     this._renderer = new WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true });
     this._renderer.setClearColor(0x000000, 0);
-    canvas.addEventListener('webglcontextlost', onLost);
+    const lost = () => this._onLost();
+    const restored = () => this._onRestored();
+    canvas.addEventListener('webglcontextlost', lost);
     // After three.js's own listener, which sets the context up again.
-    canvas.addEventListener('webglcontextrestored', onRestored);
+    canvas.addEventListener('webglcontextrestored', restored);
     this._stop = () => {
-      canvas.removeEventListener('webglcontextlost', onLost);
-      canvas.removeEventListener('webglcontextrestored', onRestored);
+      canvas.removeEventListener('webglcontextlost', lost);
+      canvas.removeEventListener('webglcontextrestored', restored);
     };
     this._model.matrixAutoUpdate = false;
     this._plate.renderOrder = 1;
@@ -196,6 +228,10 @@ export class ModelScene {
     this._renderer.render(this._scene, camera);
   }
 
+  get lost(): boolean {
+    return this._gl.isContextLost();
+  }
+
   private _clear(): void {
     for (const { mesh, solid } of this._parts) {
       mesh.geometry.dispose();
@@ -205,8 +241,32 @@ export class ModelScene {
     this._model.clear();
   }
 
-  /** Frees the memory and gives the context back: a page only has about sixteen. The canvas cannot be used again. */
-  dispose(): void {
+  /**
+   * Frees the model and gives the context back: a page only has about sixteen. The last one is kept a moment for
+   * the next view, because WebKit counts a context that was given back until its garbage collector runs, and
+   * would take that of a view still on the page. The canvas belongs to the scene from here on.
+   */
+  close(): void {
+    const { ownerDocument } = this.canvas;
+    if (this.lost || ModelScene._spares.has(ownerDocument)) {
+      this._dispose();
+      return;
+    }
+    this._onLost = this._onRestored = () => {};
+    this._selection = new Set();
+    this.setModel(null);
+    this.setPlacement(null, 0);
+    // The drawing buffer too, and the picture in it.
+    this.setSize(1, 1, 1);
+    const timer = setTimeout(() => {
+      ModelScene._spares.delete(ownerDocument);
+      this._dispose();
+    }, SPARE_MS);
+    ModelScene._spares.set(ownerDocument, { scene: this, timer });
+  }
+
+  /** The canvas cannot be used again. */
+  private _dispose(): void {
     this._stop();
     this._clear();
     this._wires.dispose();

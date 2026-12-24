@@ -396,11 +396,58 @@ test('a lost context says so and comes back', async ({ page, browserName }) => {
   if (browserName !== 'webkit') expect((await pixels(page, 'cube')).grey).toBeGreaterThan(5000);
 });
 
+test('a view whose context the browser took for others draws again by itself', async ({ page, browserName, allowPageErrors, pageErrors }) => {
+  // WebKit writes that it takes a context; anything else is still an error.
+  allowPageErrors.value = true;
+  await open(page);
+  await drag(page, 40, 0);
+  const before = await camera(page);
+  await page.locator(view()).focus();
+  // More contexts than any browser keeps, so that the oldest, the view's, goes. Firefox has a limit of its own.
+  const taken = await page.evaluate(async () => {
+    const own = document.querySelector<HTMLCanvasElement>('#cube > canvas')!;
+    const gl = own.getContext('webgl2')!;
+    const others = ((window as any).others = [] as WebGL2RenderingContext[]);
+    for (let i = 0; i < 40 && !gl.isContextLost(); i++) others.push(document.createElement('canvas').getContext('webgl2')!);
+    return gl.isContextLost();
+  });
+  // Where the browser takes none, the page does, and never returns it: the view cannot tell.
+  if (!taken) await page.evaluate(() => document.querySelector<HTMLCanvasElement>('#cube > canvas')!.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext());
+  if (browserName !== 'firefox') expect(taken).toBe(true);
+  await expect.poll(async () => (await events(page, 'cube')).map(({ type, code }) => code ?? type)).toEqual(['void-load', 'CONTEXT_LOST', 'void-load']);
+  await expect(page.locator(cube)).toHaveAttribute('state', 'rendered');
+  expect(await page.evaluate(() => document.querySelector<HTMLCanvasElement>('#cube > canvas')!.getContext('webgl2')!.isContextLost())).toBe(false);
+  await expect(page.locator(view())).toHaveCount(1);
+  await expect(page.locator(view())).toBeFocused();
+  expect(await camera(page)).toEqual(before);
+  expect((await pixels(page, 'cube')).grey).toBeGreaterThan(5000);
+  expect(pageErrors.filter((e) => !e.includes('There are too many active WebGL contexts'))).toEqual([]);
+});
+
+test('a new file is drawn when the context is gone', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    const el = document.getElementById('cube') as any;
+    el.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext();
+    el.src = '/models/calibration-cube.stl?2';
+  });
+  await expect.poll(async () => (await events(page, 'cube')).filter(({ type }) => type === 'void-load').length).toBe(2);
+  await expect(page.locator(cube)).toHaveAttribute('state', 'rendered');
+  expect((await pixels(page, 'cube')).grey).toBeGreaterThan(5000);
+});
+
 test('fifty viewers come and go without taking the context of the first', async ({ page }) => {
   test.setTimeout(90_000);
   await open(page);
-  await page.evaluate(async () => {
+  const contexts = await page.evaluate(async () => {
     const extra = document.getElementById('extra')!;
+    const made = new Set<unknown>();
+    const { getContext } = HTMLCanvasElement.prototype;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: any[]) {
+      const context = (getContext as any).apply(this, args);
+      if (args[0] === 'webgl2') made.add(context);
+      return context;
+    } as any;
     for (let i = 0; i < 50; i++) {
       const el = document.createElement('void-model-viewer');
       el.setAttribute('src', '/models/calibration-cube.stl');
@@ -409,9 +456,39 @@ test('fifty viewers come and go without taking the context of the first', async 
       await loaded;
       el.remove();
     }
+    return made.size;
   });
+  // Each uses the one of the last: WebKit counts those given back until it collects garbage.
+  expect(contexts).toBe(1);
   await expect(page.locator(cube)).toHaveAttribute('state', 'rendered');
   expect(await page.evaluate(() => document.querySelector<HTMLCanvasElement>('#cube > canvas')!.getContext('webgl2')!.isContextLost())).toBe(false);
+});
+
+test('a removed view leaves its context to the next one, and nothing else', async ({ page }) => {
+  await open(page);
+  await add(page, 'first', { src: '/models/calibration-cube.stl', 'aria-label': 'First' });
+  await page.evaluate(() => {
+    const first = document.getElementById('first') as any;
+    Object.assign(window, { first, canvas: first.querySelector('canvas') });
+    first.wireframe = true;
+    first.selection = [''];
+    first.remove();
+  });
+  await add(page, 'second', { src: '/models/calibration-cube.stl', 'aria-label': 'Second' });
+  expect(await page.evaluate(() => document.querySelector('#second > canvas') === (window as any).canvas)).toBe(true);
+  await expect(page.locator(view('second'))).toHaveAttribute('aria-label', 'Second');
+  expect((await pixels(page, 'second')).grey).toBeGreaterThan(5000);
+  const camera = () => page.evaluate(() => [(window as any).first, document.getElementById('second')].map((el: any) => JSON.stringify(el.camera)));
+  const before = await camera();
+  await page.locator(view('second')).press('ArrowLeft');
+  const after = await camera();
+  expect(after[0]).toBe(before[0]);
+  expect(after[1]).not.toBe(before[1]);
+
+  // Nobody takes it now: it is given back.
+  await page.evaluate(() => document.getElementById('second')!.remove());
+  await expect.poll(() => page.evaluate(() => (window as any).canvas.getContext('webgl2').isContextLost()), { timeout: 10_000 }).toBe(true);
+  await expect(page.locator(cube)).toHaveAttribute('state', 'rendered');
 });
 
 test('taken out and put back, it shows the same part from the same place without loading', async ({ page }) => {

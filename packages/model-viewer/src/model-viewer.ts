@@ -27,6 +27,14 @@ const MOVE_MS = 260;
 const SLOW_MS = 400;
 /** Pixels a press may move and still be a click. */
 const CLICK_PX = 4;
+/** How long the browser has to return a lost context before the view asks for a new one. */
+const RESTORE_MS = 1000;
+/**
+ * New contexts a view asks for in a row. More visible views than the browser has contexts take them from each
+ * other, and have to stop at some point; a view that comes into sight, or was fine for a while, starts over.
+ */
+const MAX_RENEWALS = 5;
+const RENEWALS_FORGOTTEN_MS = 60_000;
 
 /** `empty` without a model to show. */
 export type VoidModelViewerState = 'empty' | 'loading' | 'rendered' | 'error';
@@ -136,6 +144,7 @@ export class VoidModelViewer extends VoidElement {
   private _shown: { model: ParsedModel; format: string } | null = null;
   private _placement: Placement | null = null;
   private _canvas: HTMLCanvasElement | null = null;
+  private _listeners: AbortController | null = null;
   private _scene: ModelScene | null = null;
   private _camera: CameraState | null = null;
   /** What the camera was fitted to, until the user moves it: a resize fits it again. */
@@ -155,6 +164,10 @@ export class VoidModelViewer extends VoidElement {
   private _observer: MutationObserver | null = null;
   private _resize: ResizeObserver | null = null;
   private _stopTheme: (() => void) | null = null;
+  /** Ends the wait for a lost context. */
+  private _stopWaiting: (() => void) | null = null;
+  private _renewals = 0;
+  private _renewedAt = 0;
   /** The names this component gave the canvas, to tell them from the author's. */
   private _ownLabel: string | null = null;
   private _ownLabelledBy: string | null = null;
@@ -355,12 +368,21 @@ export class VoidModelViewer extends VoidElement {
   private async _show(signal: AbortSignal): Promise<void> {
     const { ModelScene } = await import('./scene.js');
     signal.throwIfAborted();
+    // Nothing can be drawn there any more, and the browser may never return it.
+    if (this._scene?.lost) this._free();
     this._wire();
-    const canvas = this._canvas!;
     if (!this._scene) {
-      this._scene = new ModelScene(canvas, this._onLost, this._onRestored);
+      const canvas = this._canvas!;
+      const scene = ModelScene.open(canvas, this._onLost, this._onRestored);
+      if (scene.canvas !== canvas) {
+        const focused = canvas.matches(':focus');
+        canvas.replaceWith(scene.canvas);
+        this._adopt(scene.canvas);
+        if (focused) this.focus({ preventScroll: true });
+      }
+      this._scene = scene;
       this._resize = new ResizeObserver(() => this._measure());
-      this._resize.observe(canvas);
+      this._resize.observe(scene.canvas);
     }
     this._scene.setModel(this._shown!.model);
     this._scene.setSelection(new Set(this.selection ?? []));
@@ -444,19 +466,61 @@ export class VoidModelViewer extends VoidElement {
   }
 
   private _onLost = (): void => {
+    // The load under way gets a new context when it has something to show.
+    if (this._state === 'loading') return;
     this._enter('error', 'CONTEXT_LOST');
     this._emit('void-error', { code: 'CONTEXT_LOST', message: 'The WebGL context was lost.' });
+    this._awaitContext();
   };
 
   private _onRestored = (): void => {
     if (this._problem !== 'CONTEXT_LOST') return;
+    this._stopWaiting?.();
     this._enter(this._shown ? 'rendered' : 'empty', null);
     this._invalidate();
+    const detail = this._detail();
+    if (detail) this._emit('void-load', detail);
   };
 
-  /** Gives the context and the memory back. The model stays, so a reconnection draws it without loading. */
+  /**
+   * The browser returns a context it lost to a driver reset, but not always one it took for another view: then
+   * this view takes a new one, once it is in sight. WebKit counts the contexts of removed views until its garbage
+   * collector runs, so this can happen on pages that never show many at once.
+   */
+  private _awaitContext(): void {
+    this._stopWaiting?.();
+    if (performance.now() - this._renewedAt > RENEWALS_FORGOTTEN_MS) this._renewals = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const observer = new IntersectionObserver((entries) => {
+      clearTimeout(timer);
+      if (!entries.at(-1)!.isIntersecting) this._renewals = 0;
+      else if (this._renewals < MAX_RENEWALS) timer = setTimeout(() => this._renew(), RESTORE_MS);
+    });
+    observer.observe(this);
+    this._stopWaiting = () => {
+      clearTimeout(timer);
+      observer.disconnect();
+      this._stopWaiting = null;
+    };
+  }
+
+  private _renew(): void {
+    this._renewals++;
+    this._renewedAt = performance.now();
+    const focused = !!this._canvas?.matches(':focus');
+    this._release();
+    if (focused) this.focus({ preventScroll: true });
+    this._start();
+  }
+
+  /** Ends all work and gives the context and the memory back. The model stays, so a reconnection draws it without loading. */
   private _release(): void {
     this._load?.abort();
+    this._free();
+  }
+
+  private _free(): void {
+    this._stopWaiting?.();
     this._resize?.disconnect();
     this._resize = null;
     cancelAnimationFrame(this._frame);
@@ -464,9 +528,10 @@ export class VoidModelViewer extends VoidElement {
     this._move = null;
     this._pointers.clear();
     if (!this._scene) return;
-    this._scene.dispose();
+    // The canvas goes with its context, which may serve another view.
+    this._listeners?.abort();
+    this._scene.close();
     this._scene = null;
-    // A canvas whose context was given back never gets another.
     const canvas = this._canvas!;
     if (canvas.parentNode === this) canvas.replaceWith(canvas.cloneNode());
     this._canvas = null;
@@ -585,15 +650,17 @@ export class VoidModelViewer extends VoidElement {
     const replaced = !!this._scene;
     if (replaced) this._release();
     this._canvas = canvas;
-    canvas.addEventListener('keydown', this._onKeyDown);
-    canvas.addEventListener('wheel', this._onWheel, { passive: false });
-    canvas.addEventListener('click', this._onPick);
-    canvas.addEventListener('dblclick', this._onDoubleClick);
-    canvas.addEventListener('contextmenu', this._onContextMenu);
-    canvas.addEventListener('pointerdown', this._onPointerDown);
-    canvas.addEventListener('pointermove', this._onPointerMove);
-    canvas.addEventListener('pointerup', this._onPointerEnd);
-    canvas.addEventListener('pointercancel', this._onPointerEnd);
+    this._listeners?.abort();
+    const { signal } = (this._listeners = new AbortController());
+    canvas.addEventListener('keydown', this._onKeyDown, { signal });
+    canvas.addEventListener('wheel', this._onWheel, { passive: false, signal });
+    canvas.addEventListener('click', this._onPick, { signal });
+    canvas.addEventListener('dblclick', this._onDoubleClick, { signal });
+    canvas.addEventListener('contextmenu', this._onContextMenu, { signal });
+    canvas.addEventListener('pointerdown', this._onPointerDown, { signal });
+    canvas.addEventListener('pointermove', this._onPointerMove, { signal });
+    canvas.addEventListener('pointerup', this._onPointerEnd, { signal });
+    canvas.addEventListener('pointercancel', this._onPointerEnd, { signal });
     if (replaced) this._start();
   }
 

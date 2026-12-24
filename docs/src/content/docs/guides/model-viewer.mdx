@@ -98,7 +98,7 @@ A new `src` or `model` replaces the part and keeps the camera, so a design can b
 | `PARSE_FAILED` | The file is broken |
 | `EMPTY_MODEL` | The file has no triangles |
 | `WEBGL_UNAVAILABLE` | The browser has no WebGL 2 |
-| `CONTEXT_LOST` | The browser took the graphics context away. The view comes back when the browser returns it |
+| `CONTEXT_LOST` | The browser took the graphics context away. The view comes back by itself, with another `void-load`: when the browser returns it, or with a new one a second later if the view is in sight |
 
 ## Controls
 
@@ -184,5 +184,5 @@ In 3MF and OBJ files the names are those of the objects. Picking needs a pointer
 
 ## Limits
 
-- A browser keeps about sixteen WebGL contexts for a page and drops the oldest beyond that. A viewer gives its own back when it is removed, so show a long list of parts a few at a time.
+- A browser keeps about sixteen WebGL contexts for a page and drops the oldest beyond that. A removed viewer leaves its own to the next one, or gives it back after five seconds. A viewer in sight whose context the browser took draws again after a second, from the same place. More than sixteen in sight at once cannot all draw, so show a long list of parts a few at a time.
 - STL and OBJ files over 1 MB are read in a worker. 3MF files are read in the page. Where a worker cannot start (a Content Security Policy without `worker-src`), files are read in the page.
