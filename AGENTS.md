@@ -248,7 +248,7 @@ set -euo pipefail
 | `mise run lint` | Lint all packages |
 | `mise run clean` | Remove build artifacts and node_modules |
 | `mise run liveview:demo` | Start the LiveView demo server |
-| `mise run ci` | Full CI pipeline: build, test, typecheck, lint, every `lint:*` task below, `release:test` and `shots:test` |
+| `mise run ci` | Full CI pipeline: build, test, typecheck, lint, every `lint:*` task below, `release:test`, `shots:test` and `test:conformance` |
 | `mise run lint` | ESLint with lit-a11y (WCAG checks on Lit templates) |
 | `mise run theme:build` | Build `packages/theme/dist/` (layered single file, minified copy, per-component files, exports) |
 | `mise run lint:theme` | Check the cascade-layer structure, that nothing global leaks outside the base, that `!important` is justified, and that the built output is layered and complete |
@@ -275,6 +275,7 @@ set -euo pipefail
 | `mise run docs` | Start docs dev server |
 | `mise run docs_build` | Build docs for deployment |
 | `mise run test:browser` | Real-browser suite (Playwright; Chromium, Firefox, WebKit) against the built packages; not part of `ci` |
+| `mise run test:conformance` | Check `tests/browser/conformance/manifest.json`: every pinned Modern Web Guidance recommendation and Custom Elements Everywhere case has one entry, and every test an entry names exists. Part of `ci`, needs no browser |
 | `mise run test:browser:install` | Download the browsers for it (`-- --with-deps` adds system libraries on Debian/Ubuntu) |
 | `mise run test:screen-readers` | Scripted VoiceOver (macOS) or NVDA (Windows) scenarios through Guidepup; refuses to run on Linux; not part of `ci` or any release gate |
 | `mise run test:screen-readers:setup` | One-time machine setup for it (Guidepup setup and assets, the browser); macOS or Windows only |
@@ -297,6 +298,7 @@ set -euo pipefail
 - The `browser`, `server` (Rails), `phoenix` and `laravel` jobs of `ci.yml` run on pull requests and, through `workflow_call`, gate every release: `release.yml` tags and publishes only if all of `ci.yml` passed.
 - Overlay specs: `overlays.spec.ts` (per component) and `overlay-stress.spec.ts` (nesting, containers, corners, focus return, cancelled close, close reasons, fifty-cycle leaks, morphs), with pages `overlays`, `overlay-deep` and `overlay-corners`. `expectPerceivable` and `scrollLocked` in `helpers/test.ts` are the overlay assertions. A failure in one engine only is an `expectedFailure(key, detail, { browsers: [...] })` naming the engine.
 - CI gets Ruby, Erlang/Elixir and PHP from `ruby/setup-ruby`, `erlef/setup-beam` and `shivammathur/setup-php` (pinned to commit SHAs, versions read from `mise.toml`), not from mise, which would compile them. `tests/browser/server/start.mjs` falls back to `PATH` when mise has not installed a tool, and retries registry steps three times.
+- **Conformance** (`tests/browser/conformance/`, README there): one manifest entry per upstream recommendation, with the status `covered` (an existing spec proves it), `test` (a spec in `conformance/specs/`), `failing` (that test is an `expectedFailure`) or `n/a` (a one-line reason). Renaming a test an entry names, or fixing a `failing` one, updates `manifest.json` in the same change. Never edit `vendor/`, and never mark an entry `covered` without reading the spec it names. The docs page (Web platform conformance) is generated from the manifest and claims no full compliance.
 - Performance budgets are in `tests/browser/budgets.ts`, the axe baseline in `tests/browser/axe-baseline.json`, and the server apps in `tests/browser/server/apps.mjs`.
 - **Screen readers** (`tests/browser/screen-readers/`, README there): scenarios are data (`scenarios.ts`, and `scenarios-pickers.ts` for select, combobox and multiselect, whose markup is being redesigned) on `pages/sr-*.html`. Every scenario is replayed against the accessibility tree in the normal suite (`specs/screen-reader-tree*.spec.ts`; run it after changing a component's markup, roles or ARIA) and, on a Mac or Windows machine, with VoiceOver or NVDA (`mise run test:screen-readers`, `.github/workflows/screen-readers.yml`). Speech is matched loosely (name, a role word, state words) through the tables in `words.ts`; never assert a whole spoken phrase. You cannot run the real screen readers on Linux: a failing tree replay is a real defect, so mark it with `knownIssue` on the scenario and report it, as with any expected failure. The screen-reader workflow is separate from `ci.yml`, has no `workflow_call`, and never gates a release; do not add it to `ci.yml` or `release.yml`. The accessibility statement (`docs/src/content/docs/guides/accessibility-statement.mdx`) says only what is tested, and its "Last verified" table is generated from `docs/src/data/screen-reader-results.json`; do not type results into it.
 
