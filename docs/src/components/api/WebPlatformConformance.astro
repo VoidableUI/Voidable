@@ -45,6 +45,8 @@ const pending = guides.filter(([, g]) => g.status === 'pending').map(([id]) => i
 const skipped = guides.filter(([, g]) => g.status === 'n/a');
 const reasons = [...new Set(skipped.map(([, g]) => g.reason!))].map((reason) => ({ reason, ids: skipped.filter(([, g]) => g.reason === reason).map(([id]) => id) }));
 const inGuides = (ids: string[]) => ids.reduce((n, id) => n + (index as Record<string, { recommendations: number }>)[id].recommendations, 0);
+/** Upstream text is Markdown: odd parts between backticks are code. */
+const parts = (text: string) => text.split('`').map((value, i) => ({ value, code: i % 2 === 1 }));
 ---
 
 {show === 'summary' && tables.map(({ title, head, source, groups }) => (
@@ -52,7 +54,7 @@ const inGuides = (ids: string[]) => ids.reduce((n, id) => n + (index as Record<s
     <p>
       <strong>{title}</strong>, at commit <a href={`${source.repository}/tree/${source.commit}`}><code>{source.commit.slice(0, 7)}</code></a>:
     </p>
-    <div class="vd-api-table">
+    <div class="vd-api-table vd-conformance">
       <table>
         <thead>
           <tr><th>{head}</th><th>Total</th><th>Covered</th><th>Test</th><th>Failing</th><th>n/a</th></tr>
@@ -77,7 +79,7 @@ const inGuides = (ids: string[]) => ids.reduce((n, id) => n + (index as Record<s
     <ul>
       {all.filter((r) => r.status === status).map((r) => (
         <li>
-          {r.app ? `${APPS[r.app]}: ` : ''}{r.text} <br /><strong>{r.reason}</strong>
+          {r.app ? `${APPS[r.app]}: ` : ''}{parts(r.text).map((p) => (p.code ? <code>{p.value}</code> : p.value))} <br /><strong>{r.reason}</strong>
         </li>
       ))}
     </ul>
@@ -96,3 +98,13 @@ const inGuides = (ids: string[]) => ids.reduce((n, id) => n + (index as Record<s
     </ul>
   </>
 )}
+
+<style>
+  /* Counts, not prose: a long guide name wraps so that every column stays in view. */
+  .vd-conformance.vd-api-table td:first-child code {
+    white-space: normal;
+  }
+  .vd-conformance.vd-api-table td:last-child {
+    min-width: 0;
+  }
+</style>
