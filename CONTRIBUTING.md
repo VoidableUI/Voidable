@@ -85,6 +85,25 @@ The run says where its time went: each phase (install and build of the base, ref
 
 **Stories.** `--stories` also photographs every Storybook story at the default theme (dark and light, both widths) for regression only (`--story charts-donut` takes only the stories whose id starts so, and no reference pages); they stay out of the gallery's main view. A story that throws is reported instead of photographed (Storybook's error screen names a random port and hashed files, so it never repeats): the capture fails, and in a comparison a throwing story fails the head but is only noted for the base. It needs `mise run storybook_build`.
 
+## Lighthouse
+
+`tests/lighthouse` runs [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci) on the built docs site and asserts every audit by itself, so a failure names the audit and the page rather than a lower score.
+
+```bash
+VOID_BROWSERS=chromium mise run test:browser:install   # once: Chromium (or set CHROME_PATH)
+mise run lighthouse                                    # build the docs, then every page
+mise run lighthouse -- screens-desktop                 # one run: docs, screens-mobile or screens-desktop
+mise run lighthouse:test                               # the levels and the report, no browser
+```
+
+It loads five docs pages as a phone and the five reference screens (`/theme/preview/?screen=<overview|table|form|settings|live>`) as a phone and as a desktop, once each. The results are in `tmp/lighthouse/`: `summary.md`, `junit.xml` (one test case per audit per page) and, for each run, Lighthouse's own reports in `.lighthouseci/`.
+
+**Levels.** The base is LHCI's `lighthouse:all`: accessibility, best-practices, SEO and agentic-browsing audits are errors. Performance audits only warn, because `tests/browser/specs/perf.spec.ts` is the gate for speed. Search audits are off on the reference screens, which are `noindex`. Every audit that is a warning or off has its reason in `tests/lighthouse/levels.cjs`, and `lighthouse:test` fails when a new Lighthouse brings an audit with neither a level nor a reason. Lighthouse scores some accessibility audits as passed even when it lists offending elements (`INFORMATIVE` in the same file); those must list none.
+
+**A failure.** Fix the component, the theme or the page. Turn an audit off only when it cannot apply to a static build, with the reason. The pages load Inter and JetBrains Mono from Google Fonts, as the site does, so a run needs the network, those requests are part of the performance warnings, and layout shift depends on when the fonts arrive. `Inter Fallback` in `docs/src/styles/fonts.css` keeps that shift under the limit; a `cumulative-layout-shift` failure that comes and goes points there first.
+
+`.github/workflows/lighthouse.yml` runs it on pull requests and on pushes to `master`. It is separate from `ci.yml`, has no `workflow_call`, and does not gate a release.
+
 ## Tenets
 
 These are enforced in review and partly by `lint:styles`, `lint:tokens`, `lint:undefined-tokens` and `lint:exports`:

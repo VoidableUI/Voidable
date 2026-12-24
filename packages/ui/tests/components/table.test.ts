@@ -299,6 +299,17 @@ describe('VoidTable', () => {
       el.remove();
     });
 
+    it('writes no role on the caption, where ARIA in HTML allows none', async () => {
+      const el = build();
+      const caption = document.createElement('caption');
+      caption.textContent = 'Team';
+      el.querySelector('table')!.prepend(caption);
+      await settle(el);
+      expect(el.querySelector('table')!.getAttribute('role')).toBe('table');
+      expect(caption.hasAttribute('role')).toBe(false);
+      el.remove();
+    });
+
     it('does not override a role the author wrote', async () => {
       const el = build();
       el.querySelector('tbody tr')!.setAttribute('role', 'presentation');
