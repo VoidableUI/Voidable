@@ -94,7 +94,7 @@ Run `voidable skill install` in a project to write the skill to `.claude/skills/
 
 | Rule | Reports |
 | --- | --- |
-| `unknown-token` | A `--void-*` property that is no knob, semantic, role or component token, with the closest name that is. Setting it does nothing. A property that the same file also reads with `var()`, or that starts with `--void-app-`, is taken for your own and left alone, except in a skin or theme rule. |
+| `unknown-token` | A `--void-*` property that is no knob, semantic, role or component token (those of the opt-in packages, such as `--void-mermaid-padding`, included), with the closest name that is. Setting it does nothing. A property that the same file also reads with `var()`, or that starts with `--void-app-`, is taken for your own and left alone, except in a skin or theme rule. |
 | `skin-knob` | A knob set in a `[data-void-skin="…"]` rule. Knobs belong to the theme, so that a skin and a theme combine. |
 | `skin-selector` | A `[data-void-skin="…"]` rule whose selector names a component. A [skin](/getting-started/skins/) is one rule that assigns tokens. |
 | `skin-ink` | A skin that sets a component's `…-surface` token and not the `…-ink` token beside it, where the component has one. A surface that is one of the theme's own page fills, or `transparent`, needs none. |
