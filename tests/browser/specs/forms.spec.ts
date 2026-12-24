@@ -348,3 +348,121 @@ test.describe('required controls block submission until filled', () => {
     });
   }
 });
+
+test.describe("the browser's own validation is exposed as aria-invalid", () => {
+  const mount = async (page: Page, html: string) => {
+    await load(page, '/blank');
+    await page.evaluate((html) => {
+      document.getElementById('root')!.innerHTML = `<form>${html}<button id="go">Save</button><button id="reset" type="reset">Reset</button></form>`;
+      document.querySelector('form')!.addEventListener('submit', (e) => e.preventDefault());
+    }, html);
+    await settle(page);
+  };
+  const box = (page: Page) => page.locator('#c input, #c textarea').first();
+  const invalid = (page: Page) => expect(box(page)).toHaveAttribute('aria-invalid', 'true');
+  const valid = (page: Page) => expect(box(page)).not.toHaveAttribute('aria-invalid', 'true');
+
+  for (const [tag, html] of [
+    ['void-input', '<void-input id="c" name="c" aria-label="C" required></void-input>'],
+    ['void-textarea', '<void-textarea id="c" name="c" aria-label="C" required></void-textarea>'],
+    ['void-action-input', '<void-action-input id="c" name="c" aria-label="C" required></void-action-input>'],
+    ['void-compose-input', '<void-compose-input id="c" name="c" aria-label="C" required></void-compose-input>'],
+  ] as const) {
+    test(`${tag}: untouched, tabbed through, emptied, corrected, reset, blocked submit`, async ({ page }) => {
+      await mount(page, html);
+      await valid(page);
+      await box(page).focus();
+      await box(page).blur();
+      await settle(page);
+      await valid(page);
+
+      await box(page).focus();
+      await page.keyboard.type('a');
+      await page.keyboard.press('Backspace');
+      await settle(page);
+      await valid(page); // not while the first edit is still going on
+      await box(page).blur();
+      await invalid(page);
+      await box(page).focus();
+      await page.keyboard.type('a');
+      await valid(page);
+      await page.keyboard.press('Backspace');
+      await invalid(page);
+
+      await page.locator('#reset').click();
+      await valid(page);
+      await page.locator('#go').click();
+      await invalid(page);
+    });
+  }
+
+  test('a number field with text the browser cannot read, whose value stays empty', async ({ page }) => {
+    await mount(page, '<void-input id="c" name="c" type="number" aria-label="C"></void-input>');
+    await box(page).focus();
+    await page.keyboard.type('1e');
+    await box(page).blur();
+    await invalid(page);
+    await box(page).focus();
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.press('Backspace');
+    await valid(page);
+  });
+
+  test('a cancelled reset leaves the state alone', async ({ page }) => {
+    await mount(page, '<void-input id="c" name="c" aria-label="C" required></void-input>');
+    await page.locator('#go').click();
+    await invalid(page);
+    await page.evaluate(() => document.querySelector('form')!.addEventListener('reset', (e) => e.preventDefault()));
+    await page.locator('#reset').click();
+    await page.evaluate(() => new Promise((r) => setTimeout(r, 0)));
+    await settle(page);
+    await invalid(page);
+  });
+
+  test('disabling a control or lifting the rule clears it', async ({ page }) => {
+    await mount(page, '<void-input id="c" name="c" aria-label="C" required></void-input>');
+    await page.locator('#go').click();
+    await invalid(page);
+    await page.evaluate(() => ((document.getElementById('c') as any).disabled = true));
+    await valid(page);
+    await page.evaluate(() => ((document.getElementById('c') as any).disabled = false));
+    await invalid(page);
+    await page.evaluate(() => ((document.getElementById('c') as any).required = false));
+    await valid(page);
+  });
+
+  test('the error of a void-field and the browser each keep their own say', async ({ page }) => {
+    await mount(page, '<void-field id="f" label="C"><void-input id="c" name="c" type="email" required></void-input></void-field>');
+    const setError = async (error: string) => {
+      await page.evaluate((error) => ((document.getElementById('f') as any).error = error), error);
+      await settle(page);
+    };
+    await setError('Taken');
+    // Turns invalid for the browser while the field shows its error: still invalid once that goes.
+    await page.locator('#go').click();
+    await setError('');
+    await invalid(page);
+    // Turns valid for the browser meanwhile: the field's error keeps it marked, and nothing is left behind.
+    await setError('Taken');
+    await box(page).fill('ada@example.com');
+    await settle(page);
+    await invalid(page);
+    await setError('');
+    await valid(page);
+  });
+
+  test('a required composer emptied by sending is not invalid', async ({ page }) => {
+    await mount(page, '<void-compose-input id="c" name="c" aria-label="C" required></void-compose-input>');
+    await page.evaluate(() => {
+      const c = document.getElementById('c') as any;
+      c.addEventListener('void-submit', (e: Event) => { e.preventDefault(); c.clear(); });
+    });
+    await box(page).focus();
+    await page.keyboard.type('hello');
+    await page.keyboard.press('Enter');
+    await expect(box(page)).toHaveValue('');
+    await box(page).blur();
+    await settle(page);
+    await valid(page);
+  });
+});

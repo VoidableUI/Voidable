@@ -179,7 +179,7 @@ export const CONTRACT = {
   'void-input': {
     role: 'inner',
     name: 'void-field label or aria-label / aria-labelledby on the host (moved onto it), on the inner input',
-    state: ['value (reflected; not for type="password")', 'error (reflected) -> aria-invalid on the inner input', 'disabled (reflected)'],
+    state: ['value (reflected; not for type="password")', 'error (reflected) -> aria-invalid on the inner input', 'aria-invalid on the inner input also after an edited value the browser finds invalid loses focus, or a blocked submit', 'disabled (reflected)'],
     probe: { html: '<void-field label="Email"><void-input name="email"></void-input></void-field>', fill: { label: 'Email', text: 'a@b.co' }, event: 'void-input' },
   },
   'void-line-chart': { role: 'figure', name: 'aria-label attribute, which is also the caption of its data table', state: ['show-table (reflected)', 'data: a JSON attribute or the property; the property is not reflected (the data can be large)'] },
@@ -258,7 +258,7 @@ export const CONTRACT = {
   },
   'void-tag': { role: null, name: 'text content', state: ['removable (reflected)', 'role="listitem" inside a void-list or a role="list" parent'] },
   'void-tags-input': { role: 'inner', name: 'void-field label or aria-label / aria-labelledby on the host (moved onto it), on the inner entry input', state: ['value (reflected, a JSON array of the tags)'] },
-  'void-textarea': { role: 'inner', name: 'void-field label or aria-label / aria-labelledby on the host (moved onto it), on the inner textarea', state: ['value (reflected)', 'error (reflected)'] },
+  'void-textarea': { role: 'inner', name: 'void-field label or aria-label / aria-labelledby on the host (moved onto it), on the inner textarea', state: ['value (reflected)', 'error (reflected) -> aria-invalid on the inner textarea', 'aria-invalid on the inner textarea also after an edited value the browser finds invalid loses focus, or a blocked submit'] },
   'void-toast': { role: 'group', name: 'text content (its void-toast-title and void-toast-description parts); it is not a live region: the container announces it, assertively for error and warning', state: ['color (reflected)', 'a void-toast-close part makes it dismissible'], gaps: ['no attribute says whether it is still showing; it is removed from the DOM after duration'] },
   'void-toast-container': { role: 'region', name: 'fixed "Notifications"; holds two hidden announcers (role="status" and role="alert") that speak each toast', state: [] },
   'void-toggle': {
