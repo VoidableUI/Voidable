@@ -237,6 +237,7 @@ test.describe('carousel', () => {
     const gliding = await glide(page, 'void-carousel-next');
     expect(between(gliding)).not.toEqual([]);
     expect(gliding.at(-1)).toBeCloseTo(1, 1);
+    await expectSlide(page, 2);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const jumping = await glide(page, 'void-carousel-previous');
     expect(between(jumping)).toEqual([]);

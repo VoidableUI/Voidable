@@ -273,11 +273,11 @@ test.describe('touch', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'only Chromium can be sent a real touch drag');
   test.use({ hasTouch: true });
 
-  /** Drags a finger over the slides by `dx`, `dy` and lifts it. */
+  /** Drags a finger over the slides by `dx`, `dy`, across their middle, and lifts it. Past half a slide, its speed does not matter. */
   async function swipe(page: Page, dx: number, dy = 0, lift = true): Promise<() => Promise<void>> {
     const cdp = await page.context().newCDPSession(page);
     const box = (await page.locator('void-carousel-content').boundingBox())!;
-    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    const [x, y] = [box.x + (box.width - dx) / 2, box.y + (box.height - dy) / 2];
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
     for (let i = 1; i <= 10; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + (dx * i) / 10, y: y + (dy * i) / 10 }] });
     const up = async () => void (await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }));
@@ -288,11 +288,11 @@ test.describe('touch', () => {
   test('a swipe goes to the next slide and back, each announced once', async ({ page }) => {
     await mount(page, carousel());
     await listen(page);
-    await swipe(page, -190);
+    await swipe(page, -300);
     await expectAt(page, 1);
     await atRest(page);
     expect(await said(page)).toEqual(['Slide 2 of 4']);
-    await swipe(page, 190);
+    await swipe(page, 300);
     await expectAt(page, 0);
     await atRest(page);
     expect(await said(page)).toEqual(['Slide 2 of 4', 'Slide 1 of 4']);
