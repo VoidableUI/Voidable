@@ -151,7 +151,6 @@ test.describe('error announcement', () => {
     await page.evaluate((error) => ((document.getElementById('f-email') as any).error = error), error);
     await settle(page);
   };
-  const NATIVE = 'untracked:native-control-aria-invalid';
 
   test('accessible-error-announcement/f08f13ae: empty required fields are not invalid when the page loads', async ({ page }) => {
     await expect(email(page)).toHaveAttribute('aria-invalid', 'false');
@@ -167,14 +166,12 @@ test.describe('error announcement', () => {
   });
 
   test('accessible-error-announcement/4000e9f3: a bad value is exposed as invalid when the user leaves the field', async ({ page }) => {
-    expectedFailure(NATIVE, 'aria-invalid stays false after a bad e-mail address');
     await email(page).fill('bad-email');
     await page.keyboard.press('Tab');
     await expect(email(page)).toHaveAttribute('aria-invalid', 'true', { timeout: 1000 });
   });
 
   test('accessible-error-announcement/f6b735da: correcting the value clears the invalid state while typing', async ({ page }) => {
-    expectedFailure(NATIVE, 'the field never becomes invalid, so there is nothing to clear');
     await email(page).fill('bad-email');
     await page.keyboard.press('Tab');
     await expect(email(page)).toHaveAttribute('aria-invalid', 'true', { timeout: 1000 });
@@ -183,7 +180,6 @@ test.describe('error announcement', () => {
   });
 
   test('accessible-error-announcement/9e730932: a corrected field that turns bad again is invalid before it loses focus', async ({ page }) => {
-    expectedFailure(NATIVE, 'the field never becomes invalid');
     await email(page).fill('bad-email');
     await page.keyboard.press('Tab');
     await email(page).fill('ada@example.com');
@@ -193,7 +189,6 @@ test.describe('error announcement', () => {
   });
 
   test('accessible-error-announcement/13ec625f: a blocked submit marks the empty required field', async ({ page }) => {
-    expectedFailure(NATIVE, 'aria-invalid stays false after the submit was blocked');
     await email(page).fill('ada@example.com');
     await page.locator('#go').click();
     await expect(name(page)).toBeFocused();
@@ -201,7 +196,6 @@ test.describe('error announcement', () => {
   });
 
   test('accessible-error-announcement/b9d9e73f: a blocked submit marks every invalid field', async ({ page }) => {
-    expectedFailure(NATIVE, 'aria-invalid stays false after the submit was blocked');
     await page.locator('#go').click();
     await expect(email(page)).toHaveAttribute('aria-invalid', 'true', { timeout: 1000 });
     await expect(name(page)).toHaveAttribute('aria-invalid', 'true', { timeout: 1000 });

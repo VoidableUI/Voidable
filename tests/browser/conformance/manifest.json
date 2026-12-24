@@ -840,40 +840,37 @@
       "id": "accessible-error-announcement/4000e9f3",
       "guide": "accessibility/accessible-error-announcement",
       "text": "Typing an invalid value (e.g., \"bad-email\") and blurring MUST set `aria-invalid=\"true\"`.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/dialogs-and-forms.spec.ts",
           "id": "accessible-error-announcement/4000e9f3"
         }
-      ],
-      "reason": "A control that renders a native input sets aria-invalid only from the error attribute, never from the browser's own validation."
+      ]
     },
     {
       "id": "accessible-error-announcement/f6b735da",
       "guide": "accessibility/accessible-error-announcement",
       "text": "Correcting the value to a valid format MUST remove the `aria-invalid` attribute (or set it to `false`) immediately (on input).",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/dialogs-and-forms.spec.ts",
           "id": "accessible-error-announcement/f6b735da"
         }
-      ],
-      "reason": "A control that renders a native input sets aria-invalid only from the error attribute, never from the browser's own validation."
+      ]
     },
     {
       "id": "accessible-error-announcement/b9d9e73f",
       "guide": "accessibility/accessible-error-announcement",
       "text": "When constraint validation blocks submission, `aria-invalid=\"true\"` is set on every invalid field, not only the first field the browser focuses.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/dialogs-and-forms.spec.ts",
           "id": "accessible-error-announcement/b9d9e73f"
         }
-      ],
-      "reason": "A control that renders a native input sets aria-invalid only from the error attribute, never from the browser's own validation."
+      ]
     },
     {
       "id": "accessible-error-announcement/b771de23",
@@ -928,14 +925,13 @@
       "id": "accessible-error-announcement/13ec625f",
       "guide": "accessibility/accessible-error-announcement",
       "text": "Submitting the form with an empty required field sets `aria-invalid=\"true\"` on that field.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/dialogs-and-forms.spec.ts",
           "id": "accessible-error-announcement/13ec625f"
         }
-      ],
-      "reason": "A control that renders a native input sets aria-invalid only from the error attribute, never from the browser's own validation."
+      ]
     },
     {
       "id": "accessible-error-announcement/d52b5f38",
@@ -965,14 +961,13 @@
       "id": "accessible-error-announcement/9e730932",
       "guide": "accessibility/accessible-error-announcement",
       "text": "When a corrected field is edited back to an invalid value, it has `aria-invalid=\"true\"` before it loses focus.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/dialogs-and-forms.spec.ts",
           "id": "accessible-error-announcement/9e730932"
         }
-      ],
-      "reason": "A control that renders a native input sets aria-invalid only from the error attribute, never from the browser's own validation."
+      ]
     },
     {
       "id": "respect-os-text-scale/f023fa91",

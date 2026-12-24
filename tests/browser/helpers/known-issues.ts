@@ -13,8 +13,6 @@
 // say what a user needs. Those scenarios still run with that reader, as expected
 // failures, so a fix turns them red and the entry goes.
 export const KNOWN_ISSUES = {
-  'untracked:native-control-aria-invalid':
-    'A control that renders a native input (<void-input>, <void-textarea>, ...) writes aria-invalid only from its own `error` or the one of its <void-field>. When the browser finds it invalid (a bad e-mail address, an empty required field after a blocked submit) aria-invalid stays "false", while form-associated controls such as <void-switch> and <void-pin-input> do set it. Found by conformance/specs/dialogs-and-forms.spec.ts.',
   'untracked:field-error-not-announced':
     'The message of a <void-field> is a plain span: the control is described by it, but nothing announces it when it appears while the focus is elsewhere. It needs a polite live region that exists before the message does. Found by conformance/specs/dialogs-and-forms.spec.ts.',
   'untracked:compose-ime-keycode-229':
