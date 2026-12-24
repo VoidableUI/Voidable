@@ -1,4 +1,7 @@
 void-spinner {
+  /* The containing block of the hidden text, so the text scrolls with the
+     spinner and not with an outer scroller. */
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
