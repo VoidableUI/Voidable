@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
 // `@voidable/model-viewer`: real files in real WebGL, the pointer, the wheel and the keys, and what it gives back.
-import { test, expect, type Page } from '../helpers/test';
+import { test as base, expect, type Page } from '../helpers/test';
 
 /**
  * Firefox has no WebGL on a machine without a GPU unless it is told to draw in software, through EGL
@@ -11,6 +11,39 @@ const softwareWebGL = (browserName: string) =>
   browserName === 'firefox' && process.platform === 'linux'
     ? { env: { ...process.env, MOZ_WEBGL_FORCE_EGL: '1' } as Record<string, string>, firefoxUserPrefs: { 'webgl.force-enabled': true } }
     : {};
+
+/**
+ * Draws one point on a bare canvas before the first test of each worker. The first WebGL context of a browser
+ * loads the graphics driver and starts its shader compiler, and the page is blocked meanwhile: on a busy machine
+ * for longer than an assertion waits. `timeout` gives this its own time, so none of it counts against a test.
+ */
+const test = base.extend<{}, { webGLStarted: void }>({
+  webGLStarted: [async ({ browser }, use) => {
+    const page = await browser.newPage();
+    await page.evaluate(() => {
+      const gl = document.createElement('canvas').getContext('webgl2', { alpha: true, antialias: true, depth: true });
+      // No WebGL here: the tests say so, with the viewer's own message.
+      if (!gl) return;
+      const program = gl.createProgram()!;
+      for (const [type, source] of [
+        [gl.VERTEX_SHADER, 'void main() { gl_Position = vec4(0, 0, 0, 1); gl_PointSize = 1.0; }'],
+        [gl.FRAGMENT_SHADER, 'void main() { gl_FragColor = vec4(1); }'],
+      ] as const) {
+        const shader = gl.createShader(type)!;
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        gl.attachShader(program, shader);
+      }
+      gl.linkProgram(program);
+      gl.useProgram(program);
+      gl.drawArrays(gl.POINTS, 0, 1);
+      // Reading a pixel back waits until it is drawn.
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    });
+    await page.close();
+    await use();
+  }, { scope: 'worker', auto: true, timeout: 60_000 }],
+});
 test.use({
   launchOptions: [async ({ browserName, launchOptions }, use) => { await use({ ...launchOptions, ...softwareWebGL(browserName) }); }, { scope: 'worker' }],
 });
