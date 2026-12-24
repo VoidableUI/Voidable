@@ -16,13 +16,15 @@
    --void-button-shadow       Shadow of the outline and filled button at rest. A ghost button never casts one: it draws nothing at rest. */
 
 void-button {
-  /* Tone system — base defaults to accent (monochrome white/black) */
+  /* Tone system — base defaults to accent (monochrome white/black). The hover and
+     pressed fills of a default button are a neutral tint of the text colour, never
+     the accent: only a filled button or one with a `color` shows a colour. */
   --_void-tone: var(--void-color-accent);
   --_void-tone-text: var(--void-color-text);
   --_void-tone-subtle: var(--void-color-control-fill);
   --_void-tone-border: var(--void-button-border, var(--void-color-border-control));
-  --_void-tone-hover: color-mix(in srgb, var(--_void-tone) 8%, var(--void-color-control-fill));
-  --_void-tone-active: color-mix(in srgb, var(--_void-tone) 13%, var(--void-color-control-fill));
+  --_void-tone-hover: color-mix(in srgb, var(--void-color-text) 8%, var(--void-color-control-fill));
+  --_void-tone-active: color-mix(in srgb, var(--void-color-text) 13%, var(--void-color-control-fill));
 
   /* Size — each size step sets these three and nothing else */
   --_void-button-height: var(--void-button-height, var(--void-control-height));
@@ -100,14 +102,15 @@ void-button[variant="filled"]:active {
 
 /* Ghost variant — nothing drawn at rest, in any theme, skin, colour or
    place: no fill, no edge, no shadow. For row actions, toolbars and the
-   quiet button beside a primary one. The fill comes on hover and deepens
-   when pressed, to 11% and no more: from 12% the label falls below 4.5:1
-   on the scrim over a white image. The values at rest are literals and not
+   quiet button beside a primary one. The fill comes on hover, a neutral tint
+   of the text colour and not of the accent, and deepens when pressed, to 11%
+   and no more: from 12% the label falls below 4.5:1 on the scrim over a
+   white image. The values at rest are literals and not
    tokens, so no skin can give the button a box; test/ghost-rest.test.mjs
    and ghost-button.spec.ts hold this. */
 void-button[variant="ghost"] {
-  --_void-tone-hover: color-mix(in srgb, var(--_void-tone) 8%, transparent);
-  --_void-tone-active: color-mix(in srgb, var(--_void-tone) 11%, transparent);
+  --_void-tone-hover: color-mix(in srgb, var(--void-color-text) 8%, transparent);
+  --_void-tone-active: color-mix(in srgb, var(--void-color-text) 11%, transparent);
   background: transparent;
   border-color: transparent;
   box-shadow: none;

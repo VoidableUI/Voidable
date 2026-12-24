@@ -217,8 +217,8 @@ function checkConfigOn(name, overrides, { quiet = false, skin = {}, inputs = {} 
       check(`border-focus on ${s}`, c('border-focus'), bg, 3);
       check(`focus-ring-color on ${s}`, color(raw('--void-focus-ring-color')), bg, 3);
       // ghost button (default tone): the label on its hover and pressed fills (nothing is drawn at rest)
-      check(`ghost button label on its hover fill over ${s}`, c('text'), over({ rgb: c('accent').rgb, a: 0.08 }, bg), 4.5);
-      check(`ghost button label on its pressed fill over ${s}`, c('text'), over({ rgb: c('accent').rgb, a: 0.11 }, bg), 4.5);
+      check(`ghost button label on its hover fill over ${s}`, c('text'), over({ rgb: c('text').rgb, a: 0.08 }, bg), 4.5);
+      check(`ghost button label on its pressed fill over ${s}`, c('text'), over({ rgb: c('text').rgb, a: 0.11 }, bg), 4.5);
       // status colours as text, and a coloured ghost button on every surface:
       // at rest, on its hover fill (the tone tint) and on its pressed fill
       for (const st of statuses) {
@@ -330,8 +330,8 @@ function checkSurfaces(name, overrides, { quiet = false } = {}) {
     for (const r of roles) check(`type role ${r} ${where}`, color(raw(`--void-type-${r}-color`)), base, 4.5);
     check(`border-control ${where}`, c('border-control'), base, 3);
     check(`focus ring ${where}`, color(raw('--void-focus-ring-color')), base, 3);
-    check(`ghost button label on its hover fill ${where}`, c('text'), over({ rgb: c('accent').rgb, a: 0.08 }, base), 4.5);
-    check(`ghost button label on its pressed fill ${where}`, c('text'), over({ rgb: c('accent').rgb, a: 0.11 }, base), 4.5);
+    check(`ghost button label on its hover fill ${where}`, c('text'), over({ rgb: c('text').rgb, a: 0.08 }, base), 4.5);
+    check(`ghost button label on its pressed fill ${where}`, c('text'), over({ rgb: c('text').rgb, a: 0.11 }, base), 4.5);
     return { c, tint, raw };
   };
   for (const [mode, dark] of [['dark', 1], ['light', 0]]) {
@@ -469,8 +469,8 @@ if (/void-button\[color\]\s*\{[^}]*--_void-tone-border/.test(buttonCss)) {
 }
 // The ghost fills checked above are the ones button.css declares.
 for (const [what, re] of [
-  ['default hover fill of 8%', /--_void-tone-hover:\s*color-mix\(in srgb, var\(--_void-tone\) 8%, transparent\)/],
-  ['default pressed fill of 11%', /--_void-tone-active:\s*color-mix\(in srgb, var\(--_void-tone\) 11%, transparent\)/],
+  ['default hover fill of 8%', /--_void-tone-hover:\s*color-mix\(in srgb, var\(--void-color-text\) 8%, transparent\)/],
+  ['default pressed fill of 11%', /--_void-tone-active:\s*color-mix\(in srgb, var\(--void-color-text\) 11%, transparent\)/],
   ['coloured ghost hover fill of --void-tone-tint', /void-button\[variant="ghost"\]\[color\]:not\(\[color="default"\]\)\s*\{[^}]*--_void-tone-hover:\s*color-mix\(in srgb, var\(--_void-tone\) var\(--void-tone-tint\), transparent\)/],
   ['coloured ghost pressed fill of 1.25 × --void-tone-tint', /void-button\[variant="ghost"\]\[color\]:not\(\[color="default"\]\)\s*\{[^}]*--_void-tone-active:\s*color-mix\(in srgb, var\(--_void-tone\) calc\(var\(--void-tone-tint\) \* 1\.25\), transparent\)/],
 ]) {
