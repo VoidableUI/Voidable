@@ -14,6 +14,7 @@
     "@astrojs/starlight": "^0.38.0",
     "@tabler/icons": "^3.43.0",
     "@voidable/mermaid": "workspace:*",
+    "@voidable/model-viewer": "workspace:*",
     "@voidable/theme": "workspace:*",
     "@voidable/ui": "workspace:*",
     "astro": "^6.1.0",

@@ -10,6 +10,7 @@
     "@a2ui/web_core": "^0.18.0",
     "@voidable/a2ui": "workspace:*",
     "@voidable/mermaid": "workspace:*",
+    "@voidable/model-viewer": "workspace:*",
     "@voidable/theme": "workspace:*",
     "@voidable/ui": "workspace:*",
     "mermaid": "^12.4.1"

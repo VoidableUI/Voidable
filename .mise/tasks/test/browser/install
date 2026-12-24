@@ -7,4 +7,12 @@ set -euo pipefail
 # (default chromium,firefox,webkit). Extra arguments go to `playwright install`.
 IFS=, read -r -a browsers <<< "${VOID_BROWSERS:-chromium,firefox,webkit}"
 cd tests/browser
-exec ./node_modules/.bin/playwright install "$@" "${browsers[@]}"
+./node_modules/.bin/playwright install "$@" "${browsers[@]}"
+
+# Playwright's list for Firefox lacks EGL, the only way Firefox draws WebGL
+# without a GPU (specs/model-viewer.spec.ts). libegl1 brings Mesa's software driver.
+if [[ " $* " == *" --with-deps "* && " ${browsers[*]} " == *" firefox "* ]] && command -v apt-get >/dev/null; then
+  sudo=()
+  if [[ $EUID -ne 0 ]]; then sudo=(sudo); fi
+  "${sudo[@]}" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libegl1
+fi

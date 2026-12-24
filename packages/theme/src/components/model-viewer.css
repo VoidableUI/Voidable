@@ -1,0 +1,155 @@
+/* <void-model-viewer> is registered by the opt-in package @voidable/model-viewer.
+   The part and the build plate are drawn by WebGL on a transparent canvas: the
+   component reads the --_void-model-viewer-* colours below from the
+   computed style and hands them over, again whenever the theme changes. */
+/* @tokens void-model-viewer
+   --void-model-viewer-body-surface   Colour of the part, where its file gives it none.
+   --void-model-viewer-body-surface-selected  Colour of the meshes in `selection`.
+   --void-model-viewer-body-border    Colour of the lines with `wireframe`.
+   --void-model-viewer-grid-border    Colour of the lines on the build plate.
+   --void-model-viewer-plate-surface  Fill of the build plate.
+   --void-model-viewer-surface        Fill of the frame, behind the part.
+   --void-model-viewer-border         Edge colour of the frame.
+   --void-model-viewer-radius         Corner radius of the frame.
+   --void-model-viewer-height         Setting: height of the view, without the line below it (24rem by default). */
+
+void-model-viewer {
+  --_void-model-viewer-body: var(--void-model-viewer-body-surface, color-mix(in srgb, var(--void-color-text) 50%, var(--void-color-bg)));
+  --_void-model-viewer-selected: var(--void-model-viewer-body-surface-selected, var(--void-color-accent));
+  --_void-model-viewer-edge: var(--void-model-viewer-body-border, var(--void-color-text));
+  --_void-model-viewer-grid: var(--void-model-viewer-grid-border, var(--void-color-border-strong));
+  --_void-model-viewer-plate: var(--void-model-viewer-plate-surface, var(--void-color-bg-hover));
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--void-space-1) var(--void-space-3);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  padding-block-end: var(--void-space-2);
+  overflow: clip;
+  border: var(--void-container-border-width) solid var(--void-model-viewer-border, var(--void-container-border));
+  border-radius: var(--void-model-viewer-radius, var(--void-container-radius));
+  background: var(--void-model-viewer-surface, var(--void-container-surface));
+  color: var(--void-color-text);
+  font-family: var(--void-font-sans);
+  font-size: var(--void-text-sm);
+}
+
+void-model-viewer > canvas {
+  flex: none;
+  inline-size: 100%;
+  block-size: var(--void-model-viewer-height, 24rem);
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
+  cursor: grab;
+  user-select: none;
+  /* The colours are the author's drawing, not the page's text. */
+  forced-color-adjust: none;
+  /* As with the wheel, a view that is not in use lets the page scroll past. */
+  touch-action: pan-y;
+}
+
+void-model-viewer > canvas:focus {
+  touch-action: none;
+}
+
+void-model-viewer > canvas:active {
+  cursor: grabbing;
+}
+
+void-model-viewer > canvas:focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: calc(var(--void-focus-ring-width) * -1);
+}
+
+/* The line below the view: the caption, the dimensions, the author's buttons. */
+void-model-viewer-caption,
+void-model-viewer > [data-void-model-viewer='size'],
+void-model-viewer > [data-void-model-viewer='problem'] {
+  padding-inline-start: var(--void-space-3);
+}
+
+void-model-viewer-caption {
+  order: 1;
+  font-weight: var(--void-weight-medium);
+}
+
+void-model-viewer > [data-void-model-viewer='size'] {
+  order: 2;
+  color: var(--void-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+void-model-viewer > [data-void-model-viewer='problem'] {
+  flex: 1 0 100%;
+  color: var(--void-color-text-secondary);
+}
+
+void-model-viewer > [data-void-model-viewer][hidden] {
+  display: none;
+}
+
+/* Still in the accessibility tree, so that what is written into it is announced. */
+void-model-viewer > [data-void-model-viewer='problem']:empty {
+  position: absolute;
+}
+
+void-model-viewer[state='error'] > [data-void-model-viewer='problem'] {
+  color: var(--void-color-error);
+}
+
+void-model-viewer-actions {
+  order: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--void-space-1);
+  margin-inline-start: auto;
+  padding-inline: var(--void-space-3);
+}
+
+void-model-viewer-actions > button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--void-control-height-sm);
+  min-block-size: var(--void-control-height-sm);
+  padding: 0 var(--void-space-2);
+  border: none;
+  border-radius: var(--void-control-radius);
+  background: transparent;
+  color: var(--void-color-text-secondary);
+  font-family: var(--void-font-sans);
+  font-size: var(--void-text-xs);
+  cursor: pointer;
+}
+
+void-model-viewer-actions > button:hover {
+  background: var(--void-color-bg-hover);
+  color: var(--void-color-text);
+}
+
+void-model-viewer-actions > button[aria-pressed='true'] {
+  background: var(--void-color-bg-active);
+  color: var(--void-color-text);
+}
+
+void-model-viewer-actions > button:focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: calc(var(--void-focus-ring-width) * -1);
+}
+
+/* Touch targets: the hit area grows to --void-hit-target under a coarse
+   pointer, along the row only to half the gap between two buttons. */
+@media (any-pointer: coarse) {
+  void-model-viewer-actions > button::after {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    translate: -50% -50%;
+    min-inline-size: calc(100% + var(--void-space-1));
+    min-block-size: var(--void-hit-target);
+  }
+}

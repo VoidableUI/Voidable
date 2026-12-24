@@ -1,0 +1,12 @@
+# @voidable/model-viewer
+
+> `<void-model-viewer>`: a 3D view of STL, 3MF and OBJ parts for Voidable UI.
+
+- Import: `@voidable/model-viewer`, alongside `@voidable/theme` (which has its styles); `@voidable/ui` and `lit` are peer dependencies
+- Element: `<void-model-viewer>` (`src`, `format` = `stl` | `3mf` | `obj` or a registered name, `mtl`, `units` = `mm` | `cm` | `m` | `in` | `um` | `ft`, `up` = `z` | `y`, `wireframe`, `hide-grid`, `hide-dimensions`, `grid-cell`, `crossorigin`, `keys`, `aria-label`; reflects `state` = `empty` | `loading` | `rendered` | `error` and `data-size`)
+- Properties: `model` takes an `ArrayBuffer`, `Blob`, `File` or triangles (`{ meshes: [{ positions, normals?, indices?, color?, name? }], units? }`) instead of `src`; a new `src` or `model` keeps the camera. `camera` (`{ position, target, up, fov }`, settable, millimetres and degrees). `selection` (names of the meshes to highlight)
+- Optional parts: `<void-model-viewer-caption>` (names the view) and `<void-model-viewer-actions>` (your buttons; `data-action="reset"`, `"frame"` or `"wireframe"` acts on the view)
+- Methods: `reset()`, `frame()`; static `VoidModelViewer.registerFormat({ name, extensions, sniff?, load(buffer, signal) })` adds a file format, `load` returning the same triangles
+- Events: `void-load` (`{ format, triangles, size: { x, y, z } }`, in millimetres), `void-error` (`{ code, message }`; `FETCH_FAILED`, `UNSUPPORTED_FORMAT`, `PARSE_FAILED`, `EMPTY_MODEL`, `WEBGL_UNAVAILABLE`, `CONTEXT_LOST`), `void-select` (`{ value, item: { name, index, point } }`, a click on a mesh), `void-camera-change` (`{ camera }`, not bubbling, not when `camera` was set)
+- Key actions: `orbitLeft`, `orbitRight`, `orbitUp`, `orbitDown`, `panLeft`, `panRight`, `panUp`, `panDown`, `zoomIn`, `zoomOut`, `reset`
+- Exports: `VoidModelViewer`, `VoidModelViewerState`, `VoidModelViewerCamera`, `VoidModelViewerLoadDetail`, `VoidModelViewerErrorDetail`, `VoidModelViewerSelectDetail`, `VoidModelViewerCameraChangeDetail`, `VoidModelMeshData`, `VoidModelMesh`, `VoidModelFormat`, `VoidModelUnit`, `VoidModelErrorCode`, `modelViewerKeys`, `defaultModelViewerMessages`, `registerModelViewerMessages`, `ModelViewerMessageKey`, `ModelViewerMessageTable`

@@ -93,6 +93,11 @@ export const reference = {
   log100kFollowMs: 28,
   log100kSearchMs: 45,
   log100kScrollMs: 40,
+  /** `<void-model-viewer>` with a binary STL of 1,000,000 triangles (50 MB): from setting `model` to `void-load`,
+   *  after the first frame was handed to the GPU. Three runs on a 7-core VM read 273 to 294 ms at a calibration of
+   *  305 to 331 ms, which is 71 ms normalised. The reference is twice that, because most of the load is copying
+   *  memory, which a machine with a fast calibration does not do as much faster. */
+  modelMillionMs: 150,
   /** 200 open/close cycles of a dialog. */
   dialog200Ms: 318,
   /** Gzipped size of `import '@voidable/ui'` (everything, Lit included), minified. */
@@ -120,3 +125,6 @@ export const leaks = {
   nodeGrowth: 0,
   heapGrowthKB: 512,
 };
+
+/** The longest the page may be blocked while a worker reads that STL, in ms (absolute, not scaled; measured 12 to 17). */
+export const modelMillionBlockedMs = 50;

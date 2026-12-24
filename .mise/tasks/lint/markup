@@ -25,6 +25,7 @@ git ls-files -z -- \
   packages/alpine/laravel \
   packages/theme/src \
   packages/mermaid/src \
+  packages/model-viewer/src \
   packages/a2ui/src \
   | xargs -0 tools/voidable/build/voidable check --allowlist .voidable/markup-allowlist.txt
 echo "markup ok"
