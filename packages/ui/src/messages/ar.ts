@@ -28,6 +28,7 @@ registerMessages('ar', {
   'carousel.slide': ({ index, count }) => `${index} من ${count}`,
   'carousel.goTo': ({ index }) => `الانتقال إلى الشريحة ${index}`,
   'carousel.indicators': 'مؤشرات الشرائح',
+  'carousel.status': ({ index, count }) => `الشريحة ${index} من ${count}`,
   'chart.bar': 'مخطط شريطي',
   'chart.line': 'مخطط خطي',
   'chart.donut': 'مخطط حلقي',

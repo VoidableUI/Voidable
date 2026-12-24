@@ -8,6 +8,10 @@ import { carouselKeys, carouselVerticalKeys } from '../keymaps/carousel.js';
 import { PartsController } from '../parts.js';
 import { msg } from '../messages.js';
 
+/** What uses the arrow keys itself: the caret of a text field, the value of a control, the position of a player. */
+const TAKES_ARROWS =
+  'input, textarea, select, audio, video, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="combobox"], [role="listbox"], [role="slider"], [role="spinbutton"]';
+
 /**
  * Previous-slide control of a `<void-carousel>`: a button the theme draws as an arrow over the slides. Write it
  * as an empty element with an `aria-label` ("Previous slide"); any content you put inside replaces the arrow.
@@ -69,7 +73,9 @@ if (!customElements.get('void-carousel-next')) {
  * slides), then the optional controls: `<void-carousel-previous>` and `<void-carousel-next>` (arrows) and
  * `<void-carousel-indicators>` (a row of dots). A control is shown when you write it and absent when you do not.
  * The component moves nothing: the content and the items are CSS-only parts the theme slides with a custom
- * property, and the dots are the only nodes it creates, inside your empty `<void-carousel-indicators>`.
+ * property. It creates only the dots, inside your empty `<void-carousel-indicators>`, and a visually hidden
+ * status that says "Slide 2 of 5" to a screen reader when the slide changes. The status is empty on load and stays
+ * silent while `autoplay` moves the slides. Arrow keys pressed in a field or a media player on a slide are left to it.
  *
  * @fires {CustomEvent<{ value: number; index: number; previous: number }>} void-change - The shown slide changed;
  * `value` and `index` are both the new slide's index.
@@ -121,6 +127,11 @@ export class VoidCarousel extends VoidElement {
     onChange: () => this._wire(),
   });
 
+  /** The visually hidden status that says which slide is shown. */
+  private _live: HTMLElement | null = null;
+  /** The slide change under way was made by `autoplay`, not by the user or the application. */
+  private _rotating = false;
+
   /** The name this wrote on the indicators, so one the author wrote is told apart from it. */
   private _indicatorsName: string | null = null;
 
@@ -133,9 +144,7 @@ export class VoidCarousel extends VoidElement {
   private _wire(): void {
     const slides = this._slides;
     const count = slides.length;
-    const content = this._parts.one('void-carousel-content');
-    // APG: never a live region while the slides rotate on their own, or every change is read out unasked.
-    if (content) this._parts.set(content, 'aria-live', this.autoplay ? 'off' : 'polite');
+    this._ensureLive();
     slides.forEach((slide, i) => {
       this._parts.provide(slide, 'role', 'group');
       this._parts.provide(slide, 'aria-roledescription', 'slide');
@@ -191,6 +200,44 @@ export class VoidCarousel extends VoidElement {
     });
   }
 
+  /** The status exists before it has anything to say, or its first words would not be announced (the theme hides it). */
+  private _ensureLive(): HTMLElement {
+    let live = this._live;
+    if (live?.parentNode !== this) {
+      // Markup restored from a snapshot already has one: adopt it, without what it said then.
+      live = Array.from(this.children).find(c => c.getAttribute('data-void-announcer') === 'carousel') as HTMLElement | undefined ?? null;
+      if (live) {
+        live.textContent = '';
+      } else {
+        live = this.ownerDocument.createElement('span');
+        live.setAttribute('data-void-announcer', 'carousel');
+        live.setAttribute('role', 'status');
+        live.setAttribute('aria-live', 'polite');
+        live.setAttribute('aria-atomic', 'true');
+        this.append(live);
+      }
+      this._live = live;
+    }
+    return live!;
+  }
+
+  /** Says which slide is shown now. APG: nothing while the slides rotate on their own, or every change is read out unasked. */
+  private _announce(): void {
+    const count = this._slides.length;
+    const shown = !this._rotating && this.index >= 0 && this.index < count;
+    this._ensureLive().textContent = shown ? msg(this, 'carousel.status', { index: this.index + 1, count }) : '';
+  }
+
+  /** The server's markup has no status: give it this one's, so a morph keeps the element (and what it said). */
+  override voidBeforeMorph(incoming?: Element | null): boolean {
+    const live = this._live;
+    if (incoming && incoming !== this && live?.parentNode === this) {
+      const has = Array.from(incoming.children).some(c => c.getAttribute('data-void-announcer') === 'carousel');
+      if (!has) incoming.append(live.cloneNode(true));
+    }
+    return super.voidBeforeMorph(incoming);
+  }
+
   connectedCallback(): void {
     super.connectedCallback();
     this.setHostAttribute('role', 'region');
@@ -218,6 +265,10 @@ export class VoidCarousel extends VoidElement {
   protected override updated(changed: Map<string, unknown>): void {
     super.updated(changed);
     this._parts.sync();
+
+    // The slide it starts on is no change: the status is empty on load.
+    if (changed.get('index') !== undefined) this._announce();
+    this._rotating = false;
 
     if (changed.has('autoplay') || changed.has('interval')) {
       this._stopAutoplay();
@@ -271,7 +322,10 @@ export class VoidCarousel extends VoidElement {
   private _startAutoplay(): void {
     if (this._autoplayTimer) return;
     this._autoplayTimer = setInterval(() => {
+      this._rotating = true;
       this._next();
+      // Already at the last slide: nothing changed, so no update comes to clear it.
+      if (!this.isUpdatePending) this._rotating = false;
     }, this.interval);
   }
 
@@ -291,6 +345,8 @@ export class VoidCarousel extends VoidElement {
   };
 
   private _onKeydown = (e: KeyboardEvent): void => {
+    const field = (e.composedPath()[0] as Element).closest(TAKES_ARROWS);
+    if (field && this.contains(field)) return;
     const action = actionFor(this, e, this.orientation === 'horizontal' ? carouselKeys : carouselVerticalKeys);
 
     if (action === 'previous') {

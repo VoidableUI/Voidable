@@ -7012,14 +7012,13 @@
       "id": "carousel/d718dab0",
       "guide": "ui-components/carousel",
       "text": "The polite live status reads \"Slide N of M\" with the correct slide after wrapping from the last slide to the first.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/components-a-to-m.spec.ts",
           "id": "carousel/373bebf7"
         }
-      ],
-      "reason": "The live region of the carousel holds every slide all the time, so moving to another one changes nothing in it and nothing is announced."
+      ]
     },
     {
       "id": "carousel/d92ddf25",
@@ -7037,14 +7036,13 @@
       "id": "carousel/373bebf7",
       "guide": "ui-components/carousel",
       "text": "A polite live region (`role=\"status\"` or `aria-live=\"polite\"`) starts empty on initial load and announces the current slide position after user-initiated scrolling settles.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/components-a-to-m.spec.ts",
           "id": "carousel/373bebf7"
         }
-      ],
-      "reason": "The live region of the carousel holds every slide all the time, so moving to another one changes nothing in it and nothing is announced."
+      ]
     },
     {
       "id": "carousel/2033027c",
@@ -7069,14 +7067,13 @@
       "id": "carousel/9e980e83",
       "guide": "ui-components/carousel",
       "text": "The track and the control buttons set `touch-action: manipulation`.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/components-a-to-m.spec.ts",
           "id": "carousel/9e980e83"
         }
-      ],
-      "reason": "The arrows and dots have touch-action: auto, so tapping one twice quickly can zoom the page on a phone."
+      ]
     },
     {
       "id": "carousel/77f517de",
@@ -7095,14 +7092,13 @@
       "id": "carousel/5b2de7ff",
       "guide": "ui-components/carousel",
       "text": "Custom key handling does not intercept keys from focused links, form fields, or buttons.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/components-a-to-m.spec.ts",
           "id": "carousel/5b2de7ff"
         }
-      ],
-      "reason": "The carousel takes Left and Right also from a text field on a slide, so the caret does not move and the slide changes."
+      ]
     },
     {
       "id": "carousel/b7d40c81",

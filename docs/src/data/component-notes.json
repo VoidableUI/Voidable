@@ -382,7 +382,7 @@
     "events": {
       "void-change": "Fires when the visible slide changes. `detail.value` and `detail.index` are the new slide, `detail.previous` the one before."
     },
-    "children": "Explicit parts, in order: `void-carousel-content` holding one `void-carousel-item` per slide, then the optional controls `void-carousel-previous`, `void-carousel-next` (empty, with an `aria-label`) and an empty `void-carousel-indicators` that the carousel fills with dots. A control is shown when you write it."
+    "children": "Explicit parts, in order: `void-carousel-content` holding one `void-carousel-item` per slide, then the optional controls `void-carousel-previous`, `void-carousel-next` (empty, with an `aria-label`) and an empty `void-carousel-indicators` that the carousel fills with dots. A control is shown when you write it. The carousel adds a visually hidden status that says \"Slide 2 of 5\" when the slide changes, except by `autoplay`."
   },
   "void-carousel-previous": {
     "group": "data-display"
