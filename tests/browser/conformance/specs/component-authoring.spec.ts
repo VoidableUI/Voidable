@@ -6,7 +6,7 @@
 // recommendation in ../manifest.json, which holds the full text. Where a rule
 // is about every element, the test walks the Custom Elements Manifest.
 import { createRequire } from 'node:module';
-import { test, expect, load, settle, expectedFailure, type Page } from '../../helpers/test';
+import { test, expect, load, settle, type Page } from '../../helpers/test';
 
 const require = createRequire(import.meta.url);
 type Member = { name: string; kind: string; attribute?: string; reflects?: boolean; type?: { text: string } };
@@ -52,7 +52,6 @@ test.describe('custom-elements', () => {
   });
 
   test('custom-elements/0d77bd40: what is hidden before the upgrade is revealed when the script never arrives', async ({ page }) => {
-    expectedFailure('untracked:pre-upgrade-fails-closed', 'closed overlays, inactive tab panels and closed collapsible bodies stay display: none');
     await page.route('**/build/ui.js', (route) => route.fulfill({ contentType: 'text/javascript', body: '' }));
     await page.goto('/kitchen');
     const stillHidden = await page.evaluate(() => {
@@ -60,8 +59,10 @@ test.describe('custom-elements', () => {
       // (A spinner's endless one has no end and reveals nothing.)
       for (const a of document.getAnimations()) if (Number.isFinite(a.effect!.getComputedTiming().endTime)) a.finish();
       const hidden = (el: Element) => getComputedStyle(el).display === 'none' || getComputedStyle(el).visibility === 'hidden';
+      // The Back control of a list and detail belongs to the narrow layout: on this wide page both
+      // columns are on screen, and it is hidden after the upgrade as well.
       return [...document.querySelectorAll('body *')]
-        .filter((el) => el.localName.startsWith('void-') && !!el.textContent!.trim() && hidden(el))
+        .filter((el) => el.localName.startsWith('void-') && el.localName !== 'void-list-detail-back' && !!el.textContent!.trim() && hidden(el))
         .map((el) => el.localName);
     });
     expect([...new Set(stillHidden)]).toEqual([]);
