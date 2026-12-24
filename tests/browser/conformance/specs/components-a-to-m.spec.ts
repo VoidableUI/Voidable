@@ -326,16 +326,18 @@ test.describe('carousel', () => {
   });
 
   test('carousel/373bebf7: a live region says which slide is shown after a press of Next, also when it wraps', async ({ page }) => {
-    expectedFailure('untracked:carousel-change-not-announced', 'the live region holds every slide all the time, so nothing in it changes');
     await mount(page, carousel('loop', slides(2)));
     // What a screen reader finds in the live regions: it announces what is added to them or changes in them.
     const live = async () => (await Promise.all((await page.locator('#car').locator('[aria-live="polite"], [role="status"]').all()).map((l) => l.ariaSnapshot()))).join('\n');
+    await expect(page.locator('#car').getByRole('status')).toHaveText('');
     const first = await live();
     await next(page).click();
     await expect.poll(live, { timeout: 1000 }).not.toBe(first);
     const second = await live();
+    expect(second).toContain('Slide 2 of 2');
     await next(page).click();
     await expect.poll(live, { timeout: 1000 }).not.toBe(second);
+    expect(await live()).toContain('Slide 1 of 2');
   });
 
   test('carousel/77f517de: the slides can be scrolled by touch, and without a script', async ({ page }) => {
@@ -346,13 +348,11 @@ test.describe('carousel', () => {
   });
 
   test('carousel/9e980e83: tapping an arrow or a dot quickly does not zoom the page', async ({ page }) => {
-    expectedFailure('untracked:carousel-double-tap-zoom', 'the controls have touch-action: auto');
     await mount(page, carousel());
     for (const control of [previous(page), next(page), dots(page).first()]) expect(await control.evaluate((el) => getComputedStyle(el).touchAction)).toBe('manipulation');
   });
 
   test('carousel/5b2de7ff: arrow keys in a text field on a slide move its caret, not the slides', async ({ page }) => {
-    expectedFailure('untracked:carousel-takes-field-keys', 'the carousel handles the arrow keys of every element in it');
     await mount(page, carousel('loop', slides(3, (i) => `<input aria-label="Note ${i}" value="abc">`)));
     const field = page.getByRole('textbox', { name: 'Note 1' });
     await field.focus();
