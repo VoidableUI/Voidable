@@ -98,6 +98,7 @@ const api: ProjectionApi = {
   create: host => void new ProjectionController(host),
   strip: host => stripSerializedChrome(host),
   isFocusParked: host => isFocusParked(host),
+  parkFocus: el => keepFocus(el, []),
   restoreParkedFocus: doc => restoreParkedFocus(doc),
 };
 

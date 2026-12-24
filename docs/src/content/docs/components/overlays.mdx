@@ -87,6 +87,7 @@ Open overlays form a stack. Escape and outside presses always go to the **topmos
 - Closing an overlay closes the overlays nested inside it first (reason `parent`).
 - Opening a modal closes the non-modal overlays that it is not inside (reason `parent`). An open dropdown does not float above a dialog that was opened from somewhere else.
 - The page scroll lock is counted, not toggled. It is set on `<html>` when the first modal opens and removed when the last one closes, with `scrollbar-gutter: stable` so that the layout does not shift.
+- Moving an element that is or contains an open overlay (`append`, `insertBefore`, `Element.moveBefore`) leaves it open. A modal stays modal, overlays above it stay above it, no `void-open` or `void-close` fires and the entry animation does not run again. With `moveBefore`, focus also stays where it was.
 - The shared listeners for keys, presses and focus are attached to the document only while an overlay is open.
 
 ## Touch: swipe and Back
