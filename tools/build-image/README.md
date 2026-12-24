@@ -7,6 +7,8 @@ docker run --rm -it --init -v "$PWD:/src:ro" ghcr.io/voidableui/voidable-build:l
   bash -c 'cp -a /src ~/checkout && cd ~/checkout && mise run ci'
 ```
 
+On a machine with few CPUs, set `MISE_JOBS` to their number: mise runs eight tasks at once by default, which can starve tests that have a time limit.
+
 ## Contents
 
 - The tools of `mise.toml` (Node, npm, pnpm, Ruby, Erlang, Elixir, PHP with Composer) and of `tools/voidable/mise.toml` (Go, golangci-lint), installed by mise.
