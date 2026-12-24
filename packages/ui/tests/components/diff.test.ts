@@ -243,6 +243,89 @@ describe('VoidDiff', () => {
       expect(seen).toEqual(['open:trigger', 'close:keyboard']);
     });
 
+    describe('a click that selects text in the title', () => {
+      const setup = async () => {
+        const el = await mount(`<void-diff collapsible><void-diff-title>src/a.js</void-diff-title>${HUNK}</void-diff>`);
+        const title = el.querySelector('void-diff-title')!;
+        getSelection()!.removeAllRanges();
+        const down = (x = 0, pointerType = 'mouse') => title.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: x, pointerType }));
+        const click = (detail = 1, x = 0) => title.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail, clientX: x }));
+        const select = (from: number, to: number) => getSelection()!.setBaseAndExtent(title.firstChild!, from, title.firstChild!, to);
+        return { el, down, click, select };
+      };
+
+      it('does not toggle when the press left a selection in the title', async () => {
+        const { el, down, click, select } = await setup();
+        down();
+        select(0, 5);
+        click();
+        expect(el.open).toBe(false);
+      });
+
+      it('does not toggle after a mouse drag of more than a few px, but does after a small drift or a drifting tap', async () => {
+        const { el, down, click } = await setup();
+        down();
+        click(1, 30);
+        expect(el.open).toBe(false);
+        down();
+        click(1, 3);
+        expect(el.open).toBe(true);
+        down(0, 'touch');
+        click(1, 10);
+        expect(el.open).toBe(false);
+      });
+
+      it('toggles when the selection was there before the press, or is elsewhere', async () => {
+        const { el, down, click, select } = await setup();
+        select(0, 5);
+        down();
+        click();
+        expect(el.open).toBe(true);
+        down();
+        const line = el.querySelector('void-diff-line')!;
+        getSelection()!.selectAllChildren(line);
+        click();
+        expect(el.open).toBe(false);
+      });
+
+      it('toggles on a click with no pointer whatever is selected', async () => {
+        const { el, click, select } = await setup();
+        select(0, 5);
+        click(0);
+        expect(el.open).toBe(true);
+      });
+
+      it('ends a double-click and a triple-click as it began', async () => {
+        const { el, down, click, select } = await setup();
+        for (const start of [false, true]) {
+          el.open = start;
+          getSelection()!.removeAllRanges();
+          down();
+          click(1);
+          expect(el.open).toBe(!start);
+          down();
+          select(0, 3);
+          click(2);
+          expect(el.open).toBe(start);
+          down();
+          select(0, 8);
+          click(3);
+          expect(el.open).toBe(start);
+        }
+      });
+
+      it('does not toggle on a second click when the first changed nothing', async () => {
+        const { el, down, click } = await setup();
+        el.open = true;
+        el.addEventListener('void-close', e => e.preventDefault(), { once: true });
+        down();
+        click(1);
+        down();
+        click(2);
+        expect(el.open).toBe(true);
+      });
+    });
+
     it('a control in the title or the actions does not toggle', async () => {
       const el = await mount(`<void-diff collapsible><void-diff-title>a.js <a href="#x">open</a></void-diff-title><void-diff-actions><button>Viewed</button></void-diff-actions>${HUNK}</void-diff>`);
       el.querySelector('a')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));

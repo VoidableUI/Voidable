@@ -177,6 +177,55 @@ test.describe('collapsible', () => {
     await expect(diff).toHaveAttribute('open', '');
   });
 
+  test('the title can be selected: a drag or a double-click keeps the diff as it was, and a plain click still toggles', async ({ page }) => {
+    const diff = page.locator('#collapsed');
+    const title = page.locator('#collapsed void-diff-title');
+    await title.scrollIntoViewIfNeeded();
+    const text = await title.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const r = range.getBoundingClientRect();
+      return { left: r.left, right: r.right, y: r.top + r.height / 2 };
+    });
+    const selected = () => page.evaluate(() => getSelection()!.toString().trim());
+
+    for (const open of [false, true]) {
+      await diff.evaluate((el: any, value) => { el.open = value; return el.updateComplete; }, open);
+      await record(page, ['void-open', 'void-close']);
+
+      await page.mouse.move(text.left + 1, text.y);
+      await page.mouse.down();
+      await page.mouse.move(text.right + 6, text.y, { steps: 8 });
+      await page.mouse.up();
+      await settle(page);
+      expect(await selected()).toBe('src/collapsed.js');
+      expect(await diff.evaluate((el: any) => el.open)).toBe(open);
+      expect(await events(page)).toEqual([]);
+
+      // A plain click on the selected text drops the selection and toggles.
+      await page.mouse.click(text.left + 40, text.y);
+      await settle(page);
+      expect(await diff.evaluate((el: any) => el.open)).toBe(!open);
+      expect(await selected()).toBe('');
+
+      // Elsewhere on the text, so that it does not count as a second click.
+      await diff.evaluate((el: any, value) => { el.open = value; return el.updateComplete; }, open);
+      await page.mouse.dblclick(text.left + 60, text.y);
+      await settle(page);
+      expect(await selected()).toMatch(/collapsed/);
+      expect(await diff.evaluate((el: any) => el.open)).toBe(open);
+      await page.evaluate(() => getSelection()!.removeAllRanges());
+    }
+
+    // The keyboard toggles whatever is selected.
+    await title.evaluate((el) => getSelection()!.selectAllChildren(el));
+    await title.focus();
+    await page.keyboard.press('Enter');
+    await expect(diff).not.toHaveAttribute('open', '');
+    await page.keyboard.press('Space');
+    await expect(diff).toHaveAttribute('open', '');
+  });
+
   test('find-in-page (beforematch) on the hidden lines opens it with the reason find', async ({ page }) => {
     const supported = await page.evaluate(() => 'onbeforematch' in HTMLElement.prototype);
     test.skip(!supported, 'hidden="until-found" is not supported by this engine');

@@ -21,6 +21,16 @@ const CELL = 'void-diff-cell';
 /** Controls an author may put in the title, the actions or an expand bar; they keep their own clicks and keys. */
 const CONTROL = 'a[href], button, void-button, input, select, textarea, summary, [contenteditable=""], [contenteditable="true"], [tabindex]';
 
+/** How far (in px) a mouse or pen moves between press and release for the click to be the end of a drag. */
+const DRAG = 4;
+
+/** The ends of the selection, to tell a selection a press made from one that was there before it. */
+type SelectionEnds = [Node | null, number, Node | null, number];
+const selectionEnds = (): SelectionEnds | null => {
+  const s = getSelection();
+  return s && !s.isCollapsed && s.toString() !== '' ? [s.anchorNode, s.anchorOffset, s.focusNode, s.focusOffset] : null;
+};
+
 export type DiffSide = 'left' | 'right';
 export type DiffExpandDirection = 'up' | 'down' | 'all';
 
@@ -117,9 +127,14 @@ export class VoidDiff extends VoidElement {
   private readonly _closed = new ClosedContent(this, this._parts);
   /** The commentable line (or cell) that is in the tab order. */
   private _stop: HTMLElement | null = null;
+  /** Where the last press began, and the selection there was before it. */
+  private _press: { x: number; y: number; touch: boolean; selection: SelectionEnds | null } | null = null;
+  /** The first click of the current run on the title left the diff as it was, so a second has nothing to undo. */
+  private _kept = false;
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.addEventListener('pointerdown', this._onPointerdown);
     this.addEventListener('click', this._onClick);
     this.addEventListener('keydown', this._onKeydown);
     this.addEventListener('beforematch', this._onBeforeMatch);
@@ -127,6 +142,7 @@ export class VoidDiff extends VoidElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.removeEventListener('pointerdown', this._onPointerdown);
     this.removeEventListener('click', this._onClick);
     this.removeEventListener('keydown', this._onKeydown);
     this.removeEventListener('beforematch', this._onBeforeMatch);
@@ -320,6 +336,33 @@ export class VoidDiff extends VoidElement {
     }
   }
 
+  /** Whether this click on the title ended a drag, or a selection made in the title by this press. */
+  private _selected(title: HTMLElement, e: MouseEvent): boolean {
+    const press = this._press;
+    // A finger drifts within a tap, and a drag of one scrolls: only the selection counts.
+    if (press && !press.touch && Math.hypot(e.clientX - press.x, e.clientY - press.y) > DRAG) return true;
+    const now = selectionEnds();
+    if (!now || !(title.contains(now[0]) || title.contains(now[2]))) return false;
+    return !press?.selection || now.some((end, i) => end !== press.selection![i]);
+  }
+
+  /**
+   * A click on the title toggles, unless it selected text. The second click of a double-click selects a word and
+   * undoes the first, so the diff ends as it was with no delay on a single click; further clicks (a triple-click
+   * selects the whole title) do nothing. A click with no pointer (`detail` 0: a script, assistive technology)
+   * always toggles.
+   */
+  private _clickTitle(title: HTMLElement, e: MouseEvent): void {
+    if (e.detail > 2 || (e.detail === 2 && this._kept) || (e.detail === 1 && this._selected(title, e))) {
+      if (e.detail === 1) this._kept = true;
+      return;
+    }
+    e.preventDefault();
+    const before = this.open;
+    this._toggle('trigger');
+    if (e.detail === 1) this._kept = this.open === before;
+  }
+
   /** Find-in-page (or a link, or a text fragment) reached text inside the closed content: open. */
   private _onBeforeMatch = (e: Event): void => {
     if (!this.collapsible || this.open || !(e.target instanceof Element) || e.target.parentElement !== this) return;
@@ -343,6 +386,10 @@ export class VoidDiff extends VoidElement {
     return control && control !== part && part.contains(control) ? control : null;
   }
 
+  private _onPointerdown = (e: PointerEvent): void => {
+    if (this.collapsible) this._press = { x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch', selection: selectionEnds() };
+  };
+
   private _onClick = (e: MouseEvent): void => {
     if (e.defaultPrevented || !(e.target instanceof Element)) return;
     const bar = this._from(e, EXPAND);
@@ -354,10 +401,7 @@ export class VoidDiff extends VoidElement {
     }
     const title = this._from(e, TITLE);
     if (title) {
-      if (this.collapsible && !this._control(e, title)) {
-        e.preventDefault();
-        this._toggle('trigger');
-      }
+      if (this.collapsible && !this._control(e, title)) this._clickTitle(title, e);
       return;
     }
     if (!this.commentable) return;
