@@ -1303,7 +1303,7 @@ export const NavMenuItem = wrapWc<VoidNavMenuItem, {
   open?: boolean;
   disabled?: boolean;
   current?: boolean;
-} & VoidEvents<{ Open: { reason: 'hover' | 'trigger' }; Close: { reason: 'hover' | 'trigger' | 'escape' | 'outside' | 'blur' } }>>('void-nav-menu-item', 'NavMenuItem');
+} & VoidEvents<OverlayEvents>>('void-nav-menu-item', 'NavMenuItem');
 
 export const ColorPicker = wrapWc<VoidColorPicker, {
   value?: string;

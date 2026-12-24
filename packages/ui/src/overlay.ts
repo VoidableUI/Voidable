@@ -5,7 +5,7 @@ import { actionFor, isImeKey } from './keys.js';
 /**
  * The shared overlay model behind every Void UI component that opens something
  * on top of the page: dialog, drawer, popover, hover-card, dropdown-menu,
- * tooltip, the combobox / multiselect / date-picker panels and the toast
+ * nav-menu, tooltip, the combobox / multiselect / date-picker panels and the toast
  * container.
  *
  * The platform does the heavy lifting:
@@ -99,6 +99,11 @@ export interface OverlayOptions {
   placement?: () => { side: OverlaySide; align: OverlayAlign };
   /** Whether Escape, outside presses and the close button may close it (default: always). */
   closable?: () => boolean;
+  /**
+   * The element whose key actions (`keys`, `configureKeys`) say which key closes the overlay, when that is not the
+   * host: an entry of a navigation menu is closed by its menu's `close`. Default: the host.
+   */
+  keyHost?: () => HTMLElement | null | undefined;
   /**
    * What receives focus when the overlay opens. Return `null` to use the default
    * for the kind, `false` to leave focus where it is.
@@ -480,7 +485,7 @@ class OverlayRegistry {
     if (e.defaultPrevented || isImeKey(e)) return;
     const top = this.top();
     if (!top) return;
-    if (actionFor(top.host, e) !== 'close') {
+    if (actionFor(top.keyHost, e) !== 'close') {
       // Escape with `close` unbound: the browser's own close request (a modal's `<dialog>`, a non-modal overlay's
       // CloseWatcher) must not close it either.
       if (e.key === 'Escape' && notTransient(top)) e.preventDefault();
@@ -680,6 +685,11 @@ export class OverlayController implements ReactiveController {
 
   get anchorElement(): Element | null {
     return this._anchorEl;
+  }
+
+  /** The element whose key actions decide which key closes the overlay. */
+  get keyHost(): HTMLElement {
+    return this._o.keyHost?.() ?? this.host;
   }
 
   private get _registry(): OverlayRegistry {
@@ -1360,11 +1370,13 @@ export class OverlayController implements ReactiveController {
     const style = getComputedStyle(surface);
     const gap = parseLength(style.getPropertyValue('--void-overlay-gap'), surface);
     const rtl = getComputedStyle(anchor).direction === 'rtl';
+    // `left` and `right` are sides in the reading direction, as the CSS placement has them.
+    const mirrored: OverlaySide = rtl && side === 'left' ? 'right' : rtl && side === 'right' ? 'left' : side;
     const placed = placeOverlay(
       rect,
       { width: surface.offsetWidth, height: surface.offsetHeight },
       { width: root.clientWidth, height: root.clientHeight },
-      side,
+      mirrored,
       align,
       gap,
       rtl

@@ -192,7 +192,7 @@ export const keysMeta = {
     essential: ['activate'],
   },
   'void-nav-menu': {
-    intro: 'Pattern: [menubar](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/). Each entry is a button or a link; hovering opens its panel too. A vertical menu (`orientation="vertical"`) starts with Down Arrow and Up Arrow instead.',
+    intro: 'Pattern: [disclosure navigation](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/). Each entry is a button or a link and its own tab stop; hovering opens its panel too, and Tab goes from the button into the open panel. A vertical menu (`orientation="vertical"`) starts with Down Arrow and Up Arrow instead.',
     actions: {
       next: 'Moves focus to the next entry, wrapping at the ends. In right-to-left pages the horizontal default is Left Arrow.',
       previous: 'Moves focus to the previous entry, wrapping at the ends.',

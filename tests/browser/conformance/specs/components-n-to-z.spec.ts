@@ -24,7 +24,6 @@ test.describe('navigation bar', () => {
     </void-nav-menu>`;
 
   test('navbar/46e4c170: a navigation menu is exposed as links and buttons, not as an application menu', async ({ page }) => {
-    expectedFailure('untracked:nav-menu-menubar-roles', 'the menu is a menubar, its link a menuitem and its panel a menu without items');
     await mount(page, MENU);
     await page.locator('#products').click();
     await expect(page.locator('#item')).toHaveAttribute('open', '');
@@ -68,7 +67,6 @@ test.describe('navigation bar', () => {
   });
 
   test('navbar/d2c329c8: the panel of the last item stays on the screen', async ({ page }) => {
-    expectedFailure('untracked:nav-menu-panel-off-screen', 'the panel is absolutely positioned at the start of its item and never flips');
     await mount(page, `<div style="display: flex; justify-content: flex-end">${MENU}</div>`);
     await page.locator('#products').click();
     await expect(page.locator('#panel')).toBeVisible();

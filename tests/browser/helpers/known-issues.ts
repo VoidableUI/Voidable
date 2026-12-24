@@ -39,10 +39,6 @@ export const KNOWN_ISSUES = {
     'Not confirmed as a component defect: after Enter chooses an option in a multiselect, VoiceOver says only "You are currently on a selectable (null), inside of a list box." and nothing about the selection; NVDA says "selected". Hiding the placeholder and chips (aria-hidden) did not change it. A plain-HTML reference with the same trigger children is silent on the first Enter as well, and speaks on the next one, so VoiceOver reports a choice late or not at all there too.',
   'untracked:voiceover-separator-value':
     'Not confirmed as a component defect: on the separator of a resizable sidebar VoiceOver says "vertical splitter Resize sidebar" and not its width. The separator has role, name, aria-valuenow, aria-valuemin and aria-valuemax, and NVDA reads the value ("240, Resize sidebar, separator").',
-  'untracked:nav-menu-menubar-roles':
-    '<void-nav-menu> gives site navigation the roles of an application menu: the host is a menubar, a link in it a menuitem (so it is no longer announced as a link), and a panel a menu that holds plain links and no items (packages/ui/src/components/nav-menu.ts). Found by conformance/specs/components-n-to-z.spec.ts.',
-  'untracked:nav-menu-panel-off-screen':
-    'The panel of a <void-nav-menu-item> is absolutely positioned at the start edge of its item (packages/theme/src/components/nav-menu.css) instead of being an overlay that flips, so the panel of an item near the end of the bar runs off the screen and makes the page scroll sideways. Found by conformance/specs/components-n-to-z.spec.ts.',
   'untracked:toast-focus-return':
     'When the last toast is dismissed with focus in it, focus goes to the next focusable element in document order or else the last one before the toast (packages/ui/src/dismiss.ts). The container is usually last in the page, so that is the last control of the page and not the control the user came from. Found by conformance/specs/components-n-to-z.spec.ts.',
   'untracked:drawer-covers-phone':

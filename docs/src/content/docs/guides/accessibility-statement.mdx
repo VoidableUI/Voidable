@@ -61,7 +61,6 @@ These are real, current findings, not a complete audit.
 
 **From the project's own checks.** The `tests/browser/axe-baseline.json` file records the violations axe-core finds today, each with its reason:
 
-- `void-nav-menu` holds plain links inside a `menubar`, which axe reports as missing required children.
 - The `void-color-picker` host is a focusable widget around native controls.
 - The viewport of `void-scroll-area` cannot be scrolled by keyboard unless its content is focusable.
 - Several targets are smaller than 24 by 24 CSS pixels in their drawn box: sidebar and breadcrumb links, carousel indicators, the compact colour input. Under a coarse pointer the breadcrumb links and carousel indicators now have a larger hit area (see Target size above); with a mouse they are unchanged.

@@ -95,12 +95,16 @@ void-nav-menu-item[disabled] > void-nav-menu-trigger > * {
   pointer-events: none;
 }
 
+/* A popover="manual" surface in the top layer; placement, flipping and
+   transitions are shared (overlay.css). It touches its entry, so the pointer
+   crosses nothing on the way into it. */
 void-nav-menu-content {
-  position: absolute;
-  top: 100%;
-  inset-inline-start: 0;
-  z-index: var(--void-z-dropdown);
+  --void-overlay-gap: 0px; /* token-ok: the panel touches its entry */
+  /* A column of links wraps at the minimum width; wider content sets its own. */
+  width: min-content;
   min-width: 12rem; /* token-ok: intrinsic dropdown minimum width */
+  max-height: 100dvh;
+  overflow: auto;
   padding: var(--void-space-2);
   background: var(--void-float-surface);
   border: var(--void-float-border-width) solid var(--void-float-border);
@@ -108,33 +112,4 @@ void-nav-menu-content {
   box-shadow: var(--void-float-shadow);
   font-size: var(--void-control-text);
   color: var(--void-color-text);
-  opacity: 0;
-  /* Closed, the panel is out of the tab order and the accessibility tree, not only invisible. */
-  visibility: hidden;
-  pointer-events: none;
-  transform: translateY(var(--void-space-1));
-  transition:
-    opacity var(--void-duration-fast) var(--void-ease-in-out),
-    transform var(--void-duration-fast) var(--void-ease-in-out),
-    visibility var(--void-duration-fast) var(--void-ease-in-out);
-}
-
-void-nav-menu-item[open] > void-nav-menu-content {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transform: translateY(0);
-}
-
-/* A sub-menu opens towards the end edge, so its slide-in runs the other way in RTL. */
-void-nav-menu:dir(rtl) { --_void-dir: -1; }
-
-void-nav-menu[orientation="vertical"] void-nav-menu-content {
-  top: 0;
-  inset-inline-start: 100%;
-  transform: translateX(calc(var(--_void-dir, 1) * var(--void-space-1)));
-}
-
-void-nav-menu[orientation="vertical"] void-nav-menu-item[open] > void-nav-menu-content {
-  transform: translateX(0);
 }
