@@ -3,6 +3,7 @@ import { property, state } from 'lit/decorators.js';
 import type { ReactiveElement } from 'lit';
 import type { VoidElement } from './base.js';
 import { NativeLabelController } from './native-label.js';
+import { FIELD_INVALID, InvalidMark } from './invalid-mark.js';
 
 /*
  * Form participation for Void UI controls.
@@ -128,12 +129,6 @@ function clone<T>(v: T): T {
   return (Array.isArray(v) ? [...v] : v) as T;
 }
 
-/**
- * Set by a `void-field` with an error on the control it marks `aria-invalid`: the control's own value of
- * that attribute, put back when the error goes.
- */
-const FIELD_INVALID = 'data-void-field-invalid';
-
 const FOCUSABLE =
   'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -179,6 +174,10 @@ export declare class VoidNativeFormControl extends VoidFormControl {
   protected formReadNative(): void;
   /** Hook: the native control that owns form association. */
   protected formNativeControl(): HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null;
+  /** Hook: every native control whose validity is this component's. Defaults to the one of formNativeControl(). */
+  protected formNativeControls(): Array<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>;
+  /** Hook: the host is the element assistive technology reads, so it carries `aria-invalid`. Defaults to false. */
+  protected formHostInvalid(): boolean;
   /** Treat the control as untouched again: it is not exposed as invalid until the user edits it or a check fails. */
   protected formForgetInteraction(): void;
 }
@@ -209,6 +208,8 @@ const formSubmissionOrUndefined = Symbol('formSubmissionOrUndefined');
 const onFormReset = Symbol('onFormReset');
 const listenForReset = Symbol('listenForReset');
 const interacted = Symbol('interacted');
+const hostInvalid = Symbol('hostInvalid');
+const invalidMark = Symbol('invalidMark');
 
 function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
   class Core extends Base {
@@ -226,6 +227,8 @@ function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
     #syncKey: string | undefined = undefined;
     /** Like :user-invalid — only expose aria-invalid after interaction or a failed submit. */
     [interacted] = false;
+    /** `aria-invalid` on the host. */
+    [invalidMark] = new InvalidMark(() => this[interacted] && this[hostInvalid]());
     #ancestorObserver: MutationObserver | null = null;
     /** The validation anchor of the current invalid state, which focus on the host is passed on to. */
     #validationAnchor: HTMLElement | undefined = undefined;
@@ -348,6 +351,11 @@ function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
       return null;
     }
 
+    /** Whether the host is invalid now. */
+    [hostInvalid](): boolean {
+      return !this.formDisabled && this.formValidity() !== null;
+    }
+
     /** Submission for (b); undefined means the host never calls setFormValue. */
     [formSubmissionOrUndefined](): FormSubmission | undefined {
       return undefined;
@@ -433,7 +441,8 @@ function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
       // Only hosts that carry a role are what assistive tech reads.
       if (this.hasAttribute('role')) {
         this.#setAria('aria-required', required ? 'true' : null);
-        this.#setAria('aria-invalid', validity && this[interacted] ? 'true' : null);
+        // A native control inside has the verdict in (a), which exposes it itself.
+        if (submission !== undefined) this[invalidMark].sync(this, this[interacted]);
       }
     }
 
@@ -580,7 +589,7 @@ export function NativeFormControl<T extends Constructor<VoidElement>>(Base: T) {
      * (letters typed in a number field leave it empty).
      */
     #onNativeValidity = (e: Event): void => {
-      if (e.target !== this.formNativeControl()) return;
+      if (!this.formNativeControls().some((c) => c === e.target)) return;
       if (e.type === 'input') this.#edited = true;
       else if (e.type === 'invalid' || this.#edited) {
         this[interacted] = true;
@@ -600,10 +609,21 @@ export function NativeFormControl<T extends Constructor<VoidElement>>(Base: T) {
       this.#syncInvalid();
     }
 
-    /** Writes `aria-invalid` on the native control from the component's `error` and the browser's validation. */
+    override [hostInvalid](): boolean {
+      return this.formNativeControls().some((c) => c.willValidate !== false && !c.validity.valid);
+    }
+
+    /**
+     * Writes `aria-invalid` from the component's `error` and the browser's validation: on the native control,
+     * or on the host where that is what assistive tech reads.
+     */
     #syncInvalid(): void {
+      if (this.formHostInvalid()) {
+        this[invalidMark].sync(this, this[interacted]);
+        return;
+      }
       const control = this.formNativeControl();
-      // The hidden input of a checkbox or a radio is not what assistive tech reads.
+      // The hidden input of a radio is not what assistive tech reads, and its group carries the state.
       if (!control || control.getAttribute('aria-hidden') === 'true') return;
       const invalid = Boolean((this as { error?: string }).error)
         || (this[interacted] && control.willValidate !== false && !control.validity.valid);
@@ -666,6 +686,15 @@ export function NativeFormControl<T extends Constructor<VoidElement>>(Base: T) {
 
     protected formNativeControl(): HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null {
       return this.querySelector('input, select, textarea');
+    }
+
+    protected formNativeControls(): Array<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement> {
+      const control = this.formNativeControl();
+      return control ? [control] : [];
+    }
+
+    protected formHostInvalid(): boolean {
+      return false;
     }
   }
   return Native as unknown as Constructor<VoidNativeFormControl> & T;

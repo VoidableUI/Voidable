@@ -1009,6 +1009,55 @@ describe('native controls expose the browser\'s validation as aria-invalid', () 
   });
 });
 
+describe('the browser\'s validation on hosts and on the author\'s select', () => {
+  const SELECT = '<void-select><select name="c" required><option value="">None</option><option value="a">A</option></select></void-select>';
+
+  it('marks the radio group, not the radios, and clears with a choice', async () => {
+    const form = await mount('<void-radio-group name="g" required><void-radio value="x"></void-radio><void-radio value="y"></void-radio></void-radio-group>');
+    const group = form.querySelector('void-radio-group')!;
+    expect(group.hasAttribute('aria-invalid')).toBe(false);
+    form.querySelector('input')!.dispatchEvent(new Event('invalid'));
+    expect(group.getAttribute('aria-invalid')).toBe('true');
+    expect(form.querySelector('void-radio[aria-invalid]')).toBeNull();
+    (form.querySelector('void-radio[value="y"]') as HTMLElement).click();
+    expect(group.hasAttribute('aria-invalid')).toBe(false);
+  });
+
+  it('follows the select, and keeps an aria-invalid somebody wrote over ours', async () => {
+    const form = await mount(SELECT);
+    const select = form.querySelector('select')!;
+    const block = () => select.dispatchEvent(new Event('invalid'));
+    const choose = (value: string) => {
+      select.value = value;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    block();
+    expect(select.getAttribute('aria-invalid')).toBe('true');
+    choose('a');
+    expect(select.hasAttribute('aria-invalid')).toBe(false);
+    choose('');
+    expect(select.getAttribute('aria-invalid')).toBe('true');
+    select.setAttribute('aria-invalid', 'true');
+    choose('a');
+    expect(select.getAttribute('aria-invalid')).toBe('true');
+    expect(select.hasAttribute('data-void-invalid')).toBe(false);
+  });
+
+  it('a void-field error on a switch outlives the switch\'s own validation', async () => {
+    installFakeInternals();
+    const form = await mount('<void-field label="S" error="Needed"><void-switch name="s" required></void-switch></void-field>');
+    const sw = form.querySelector('void-switch') as VoidSwitch;
+    await settle(form);
+    sw.dispatchEvent(new Event('invalid'));
+    sw.click();
+    await settle(form);
+    expect(sw.getAttribute('aria-invalid')).toBe('true');
+    (form.querySelector('void-field') as HTMLElement & { error: string }).error = '';
+    await settle(form);
+    expect(sw.hasAttribute('aria-invalid')).toBe(false);
+  });
+});
+
 describe('review: valueless checkbox (finding 10a)', () => {
   it('value defaults to "on", matching what it submits', async () => {
     const form = await mount('<void-checkbox-group name="g"><void-checkbox checked></void-checkbox></void-checkbox-group><void-checkbox name="c" checked></void-checkbox>');
