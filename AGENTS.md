@@ -422,14 +422,17 @@ void-button {
   --_void-tone-text: var(--void-color-text);
   --_void-tone-subtle: transparent;
   --_void-tone-border: var(--void-color-border-control);
-  --_void-tone-hover: color-mix(in srgb, var(--_void-tone) 8%, transparent);
-  --_void-tone-active: color-mix(in srgb, var(--_void-tone) 13%, transparent);
+  /* Neutral, not the accent: a default button shows no colour on hover or press */
+  --_void-tone-hover: color-mix(in srgb, var(--void-color-text) 8%, transparent);
+  --_void-tone-active: color-mix(in srgb, var(--void-color-text) 13%, transparent);
 }
 
 /* A coloured button tints itself with the shared tint strength */
 void-button[color]:not([color="default"]) {
   --_void-tone-subtle: color-mix(in srgb, var(--_void-tone) var(--void-tone-tint), transparent);
   --_void-tone-border: color-mix(in srgb, var(--_void-tone) 50%, transparent);
+  --_void-tone-hover: color-mix(in srgb, var(--_void-tone) calc(var(--void-tone-tint) * 1.5), transparent);
+  --_void-tone-active: color-mix(in srgb, var(--_void-tone) calc(var(--void-tone-tint) * 2), transparent);
 }
 
 /* One override cascades to all derived states */

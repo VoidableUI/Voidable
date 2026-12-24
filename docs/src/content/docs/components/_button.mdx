@@ -8,8 +8,8 @@ Buttons have three variants of one size: at every size step they share a height 
 | Variant | Draws | Use for |
 |---|---|---|
 | `filled` | A solid fill in the accent colour | The one primary action in a view |
-| `outline` (default) | A control border, no fill at rest | Secondary actions |
-| `ghost` | Nothing at rest; a faint fill on hover, a stronger one when pressed | Row actions in a table, toolbars of icon buttons, the quiet action beside a primary one |
+| `outline` (default) | A control border, no fill at rest; a faint neutral fill on hover, a stronger one when pressed | Secondary actions |
+| `ghost` | Nothing at rest; a faint neutral fill on hover, a stronger one when pressed | Row actions in a table, toolbars of icon buttons, the quiet action beside a primary one |
 
 ## Keyboard and click
 
@@ -142,6 +142,6 @@ It applies to a ghost button with a label, at every size, and in right-to-left t
 
 ## Theming
 
-A button has no values of its own. Its height, padding and text size come from `--void-control-*`, its radius from `--void-radius`, its colours from the accent and status tokens, so the [theme knobs](/getting-started/theming/) restyle it with everything else.
+A button has no values of its own. Its height, padding and text size come from `--void-control-*`, its radius from `--void-radius`, its colours from the text, accent and status tokens, so the [theme knobs](/getting-started/theming/) restyle it with everything else. The accent shows on a `filled` button only: an outline or ghost button without a `color` hovers and presses with a neutral tint of the text colour, whatever the theme's accent.
 
 All stories, with controls: [Button in Storybook](/storybook/?path=/docs/components-button--docs).

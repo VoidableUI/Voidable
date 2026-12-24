@@ -427,6 +427,10 @@
     "group": "layout",
     "children": "Any content: one step, beat or screen of the flow."
   },
+  "void-list-detail": {
+    "group": "layout",
+    "children": "A `void-list-detail-list` and a `void-list-detail-content`; the content starts with a `void-list-detail-back` around the Back control."
+  },
   "void-stat": {
     "group": "data-display"
   },

@@ -11,6 +11,8 @@
    --void-table-rule-head       The line under the header row.
    --void-table-rule-edge       The line under the last row.
    --void-table-surface         What sticky cells are painted with: what the table sits on. A boxed section and `inset` set it for you.
+   --void-table-item-surface-selected  Fill of a selected row.
+   --void-table-item-ink-selected      Text colour of a selected row. Set it with the surface: lint:contrast checks the pair. Links, buttons and quiet text in the row keep their own colours, so the fill has to carry those too.
    --void-table-padding-block   Block padding of a cell (follows --void-density; `compact` has its own).
    --void-table-padding-inline  Inline padding of a cell.
    --void-table-edge            Setting: padding at the table's first and last column.
@@ -495,6 +497,7 @@ void-table[stack="always"] {
   void-table[stack][sticky-header] thead th,
   void-table[stack][sticky-column] :is(th, td):first-child {
     position: static;
+    background-color: transparent;
     box-shadow: none;
   }
 }
@@ -600,17 +603,43 @@ void-table th[aria-sort="descending"] {
   color: var(--void-color-text);
 }
 
-/* A selected row: the item fill, and the leading bar on its first cell
+/* A selected row: the item fill and ink, and the leading bar on its first cell
    (3:1, WCAG 1.4.11, as on a selected list item; the fill alone is the
-   hover step, and a hoverable row's hover is a fill too). */
-void-table tbody tr[aria-selected="true"] {
-  background: var(--void-item-surface-selected);
+   hover step, and a hoverable row's hover is a fill too). The attribute is
+   doubled so the fill beats the stripe and the hover fill: the ink is only
+   readable on its own surface. */
+void-table tbody tr[aria-selected="true"][aria-selected="true"] {
+  background: var(--void-table-item-surface-selected, var(--void-item-surface-selected));
+}
+void-table tbody tr[aria-selected="true"] > :is(th, td) {
+  color: var(--void-table-item-ink-selected, var(--void-item-ink-selected));
+}
+/* A sticky cell is painted with the table's surface, so it takes the fill over it. */
+void-table[sticky-column] tbody tr[aria-selected="true"][aria-selected="true"] > :first-child {
+  background-image: linear-gradient(var(--void-table-item-surface-selected, var(--void-item-surface-selected)), var(--void-table-item-surface-selected, var(--void-item-surface-selected)));
 }
 void-table tbody tr[aria-selected="true"] > :first-child {
   box-shadow: inset var(--void-item-border-width-selected) 0 0 var(--void-item-border-selected);
 }
 void-table tbody tr[aria-selected="true"] > :first-child:dir(rtl) {
   box-shadow: inset calc(-1 * var(--void-item-border-width-selected)) 0 0 var(--void-item-border-selected);
+}
+
+/* Stacked, the bar runs down the whole block, not beside its first cell, and
+   that cell is not sticky: the block already has the fill. */
+@container (max-width: 1em) {
+  void-table[stack] tbody tr[aria-selected="true"] {
+    box-shadow: inset var(--void-item-border-width-selected) 0 0 var(--void-item-border-selected);
+  }
+  void-table[stack] tbody tr[aria-selected="true"]:dir(rtl) {
+    box-shadow: inset calc(-1 * var(--void-item-border-width-selected)) 0 0 var(--void-item-border-selected);
+  }
+  void-table[stack] tbody tr[aria-selected="true"][aria-selected="true"] > :first-child {
+    box-shadow: none;
+  }
+  void-table[stack][sticky-column] tbody tr[aria-selected="true"][aria-selected="true"] > :first-child {
+    background-image: none;
+  }
 }
 
 /* Touch targets: the sort button's ::after is the direction chevron, so its

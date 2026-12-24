@@ -15,8 +15,6 @@
 export const KNOWN_ISSUES = {
   'untracked:drawer-exit-transition':
     'In Firefox and WebKit a <void-drawer> closes at once: on the first frame after open = false the panel is already off-screen and the ::backdrop at opacity 0, with no slide or fade running. Chromium slides it out. Found by overlay-reshow.spec.ts; it happens without any move, so it is not caused by the reshow path.',
-  'untracked:slab-selected-ink':
-    'Under the Slab skin the text of a selected <void-table> row and of the active option of a <void-multiselect> has the colour of its fill (1:1, unreadable). Slab sets --void-item-surface-selected to its ink and --void-item-ink-selected to the page colour; table.css and multiselect.css read the surface and not the ink. Found by theme.spec.ts once it loaded the skin.',
   'untracked:voiceover-dialog-description':
     'Reader behaviour, not a component defect: VoiceOver says "Profile settings web dialog with 6 items" on entry and does not speak the dialog description ("Change how your name appears."), which it exposes as help text rather than reading it. The dialog is correct in the accessibility tree and NVDA speaks name and description once ("Profile settings, dialog, Change how your name appears."). An aria-description mirror was tried and made no difference, so it was removed. The scenario stays an expected failure as a record of the difference.',
   'untracked:voiceover-multiselect-selection':

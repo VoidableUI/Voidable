@@ -74,6 +74,7 @@ import type {
   VoidTreeItem,
   VoidDeck,
   VoidDeckItem,
+  VoidListDetail,
   VoidStat,
   VoidIndicator,
   VoidMenu,
@@ -1081,6 +1082,11 @@ export const DeckItem = wrapWc<VoidDeckItem, {
   name?: string;
   active?: boolean;
 }>('void-deck-item', 'DeckItem');
+
+export const ListDetail = wrapWc<VoidListDetail, {
+  /** Whether an item is open: on a narrow screen its detail is then shown in place of the list. */
+  open?: boolean;
+} & VoidEvents<{ Close: { reason: 'close-button' } }>>('void-list-detail', 'ListDetail');
 
 export const Stat = wrapWc<VoidStat, {
   label?: string;

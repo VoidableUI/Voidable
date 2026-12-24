@@ -152,3 +152,55 @@ test('nothing stays on a ghost button after a tap', async ({ browser, baseURL, b
   }
   await context.close();
 });
+
+// A default button, ghost or outline, takes no colour from the accent: owner
+// decision, #sharkfin#3384 and #sharkfin#3389.
+for (const scheme of SCHEMES) {
+  test(`a default button hovers and presses with a neutral tint under a green accent (${scheme})`, async ({ page }) => {
+    await open(page, LOOKS[0], scheme);
+    await page.evaluate(() => {
+      const root = document.documentElement;
+      // No neutral tint either, so that a neutral fill is exactly grey.
+      for (const [knob, value] of [['accent-hue', '150'], ['accent-chroma', '0.15'], ['neutral-chroma', '0']]) root.style.setProperty(`--void-${knob}`, value);
+      document.getElementById('root')!.innerHTML = ['', 'variant="outline"', 'variant="ghost"']
+        .flatMap((v) => ['', 'color="default"', 'color="error"'].map((c) => `<void-button ${v} ${c}>Reply</void-button>`))
+        .concat('<void-button variant="filled">Reply</void-button>')
+        .join('');
+    });
+    await settle(page);
+
+    /** The button's fill painted over mid grey: how far its channels are apart, and how far it is from the grey. */
+    const fill = (button: Locator) =>
+      button.evaluate((b) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 1;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+        for (const colour of ['rgb(128, 128, 128)', getComputedStyle(b).backgroundColor]) {
+          ctx.fillStyle = colour;
+          ctx.fillRect(0, 0, 1, 1);
+        }
+        const rgb = [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+        return { spread: Math.max(...rgb) - Math.min(...rgb), drawn: Math.max(...rgb.map((c) => Math.abs(c - 128))) };
+      });
+
+    // The accent is green here, or the test would prove nothing.
+    expect((await fill(page.locator('void-button[variant="filled"]'))).spread).toBeGreaterThan(40);
+
+    for (const button of await page.locator('void-button:not([variant="filled"])').all()) {
+      const name = await button.evaluate((b) => (b.cloneNode() as Element).outerHTML);
+      const coloured = (await button.getAttribute('color')) === 'error';
+      const check = async (state: string) => {
+        await expect.poll(async () => (await fill(button)).drawn, { message: `${name}: a fill on ${state}` }).toBeGreaterThan(3);
+        const { spread } = await fill(button);
+        if (coloured) expect(spread, `${name}: its tone on ${state}`).toBeGreaterThan(5);
+        else expect(spread, `${name}: neutral on ${state}`).toBeLessThanOrEqual(1);
+      };
+      await button.hover();
+      await check('hover');
+      await page.mouse.down();
+      await check('press');
+      await page.mouse.up();
+      await page.mouse.move(0, 0);
+    }
+  });
+}

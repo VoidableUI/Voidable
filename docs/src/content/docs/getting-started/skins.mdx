@@ -120,6 +120,11 @@ A rule token is a whole border, so `none` switches a line off and a different wi
 What is left are the places where one component should differ from its role. Slab has a dozen or so:
 
 ```css
+  /* A selected table row holds buttons, badges and checkboxes drawn for the
+     page, so it is not inverted. */
+  --void-table-item-surface-selected: var(--void-color-bg-hover);
+  --void-table-item-ink-selected: var(--void-color-text);
+
   --void-button-border: var(--_void-slab-ink);
   --void-button-shadow: 2px 2px 0 var(--_void-slab-ink);
   --void-button-font-weight: var(--void-weight-semibold);

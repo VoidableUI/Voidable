@@ -2159,6 +2159,40 @@ defmodule VoidableUI.Components do
   end
 
   # ---------------------------------------------------------------------------
+  # List and detail (interactive — void-close)
+  # ---------------------------------------------------------------------------
+
+  @doc """
+  Renders a `<void-list-detail>`: a list beside the detail of the item chosen in
+  it, one column with a Back control on a narrow screen.
+
+  Write `<void-list-detail-list>` and `<void-list-detail-content>` as plain tags
+  inside, with a `<void-list-detail-back>` around the Back control first in the
+  content. Pass `open` while an item is open, at every width. Back is usually a
+  `<.link patch={...}>` to the list, which clears `open` through the assigns;
+  otherwise take `void-close` with `events`.
+  """
+  attr :id, :string, default: nil
+  attr :open, :boolean, default: false
+  attr :events, :any, default: nil, doc: @events_doc
+  attr :rest, :global
+  slot :inner_block, required: true
+
+  def list_detail(assigns) do
+    ~H"""
+    <void-list-detail
+      id={@id || auto_id("void-list-detail", @rest)}
+      open={@open}
+      phx-hook={void_hook(@events)}
+      data-void-events={void_events(@events, "void-close")}
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+    </void-list-detail>
+    """
+  end
+
+  # ---------------------------------------------------------------------------
   # Stat (static)
   # ---------------------------------------------------------------------------
 

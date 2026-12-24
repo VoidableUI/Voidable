@@ -1,0 +1,27 @@
+@media (max-width: 48rem) {
+  /* One column: the list or, once an item is open, its detail. */
+  void-list-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  void-list-detail:not([open]) > void-list-detail-content,
+  void-list-detail[open] > void-list-detail-list {
+    display: none;
+  }
+
+  void-list-detail > void-list-detail-content {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+
+  void-list-detail-back {
+    display: flex;
+    margin-block-end: var(--_void-list-detail-gap);
+  }
+
+  /* A ghost button draws nothing at rest: its label, not its padding, is on
+     the edge of the detail, as where one ends a line (button.css). */
+  void-list-detail-back > void-button[variant="ghost"]:where(:not([icon-only][aria-label])) {
+    margin-inline-start: calc((var(--_void-button-padding) + var(--void-control-border-width)) * -1);
+  }
+}

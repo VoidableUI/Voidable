@@ -49,6 +49,10 @@ import {
   TreeGroup,
   Deck,
   DeckItem,
+  ListDetail,
+  ListDetailBack,
+  ListDetailContent,
+  ListDetailList,
   Toolbar,
   SplitterItem,
   SplitterSeparator,
@@ -601,6 +605,25 @@ describe('Tree', () => {
       leaf.querySelector('void-tree-item-label')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
     expect(seen).toBe('src/a.ts');
+  });
+});
+
+describe('ListDetail', () => {
+  it('renders its parts and delivers void-close from the Back control', async () => {
+    let reason: string | undefined;
+    const c = await render(
+      <ListDetail open onVoidClose={(e) => { reason = e.detail.reason; }}>
+        <ListDetailList>List</ListDetailList>
+        <ListDetailContent>
+          <ListDetailBack><button type="button">Back</button></ListDetailBack>
+        </ListDetailContent>
+      </ListDetail>,
+    );
+    const el = c.querySelector('void-list-detail')!;
+    expect(el.hasAttribute('open')).toBe(true);
+    await act(async () => { c.querySelector('button')!.click(); });
+    expect(reason).toBe('close-button');
+    expect(el.hasAttribute('open')).toBe(false);
   });
 });
 

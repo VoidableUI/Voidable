@@ -160,6 +160,8 @@ export class VoidLogView extends VoidElement {
   private _paused = false;
   private _reason: LogFollowReason = 'api';
   private _adopted = false;
+  /** What the server wrote in the body. The canvas carries it, for a copy of the page to begin with. */
+  private _written = '';
 
   private _term = '';
   private _pattern: RegExp | null = null;
@@ -228,6 +230,8 @@ export class VoidLogView extends VoidElement {
     this._matches = [];
     this._current = -1;
     this._columns = 0;
+    this._written = '';
+    if (this.isConnected) this._parts.sync();
     this._schedule();
   }
 
@@ -384,15 +388,19 @@ export class VoidLogView extends VoidElement {
     if (!this._adopted) {
       if (this.ownerDocument.readyState === 'loading') return;
       this._adopted = true;
-      // The rows of a snapshot (a page cache) are not the log: only some of its lines were drawn.
-      for (const old of Array.from(body.querySelectorAll('[data-void-log]'))) old.remove();
-      const text = (body.textContent ?? '').replace(/^\r?\n/, '').replace(/\r?\n[ \t]*$/, '');
-      if (text.trim() && !this._lines.length) this.append(text.split('\n'));
+      // A snapshot (a page cache) holds only the rows that were drawn. It starts again from the server's text, as the
+      // page did when it was loaded; the lines a script added are the script's to add again.
+      const old = body.querySelector('[data-void-log]');
+      const text = old ? old.getAttribute('data-void-log')! : (body.textContent ?? '').replace(/^\r?\n/, '').replace(/\r?\n[ \t]*$/, '');
+      if (text.trim() && !this._lines.length) {
+        this._written = text;
+        this.append(text.split('\n'));
+      }
     }
     const canvas = (this._canvas ??= this.ownerDocument.createElement('div'));
     if (canvas.parentNode !== body) body.replaceChildren(canvas);
     // Owned (and claimed again in every pass), so that the parts controller reports its removal and it is put back.
-    this._parts.set(canvas, 'data-void-log', '');
+    this._parts.set(canvas, 'data-void-log', this._written);
   }
 
   // ── Drawing ───────────────────────────────────────────────────────────────

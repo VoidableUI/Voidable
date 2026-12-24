@@ -153,6 +153,27 @@ describe('VoidLogView: parts', () => {
     expect(el.querySelectorAll('void-log-view-body > [data-void-log]')).toHaveLength(1);
   });
 
+  it('a restored snapshot has the server\'s lines, once, and leaves a script\'s lines to the script', async () => {
+    const server = Array.from({ length: 300 }, (_, i) => `\x1b[31mline ${i}\x1b[0m`).join('\n');
+    const el = await mount(`<void-log-view>${PARTS.replace('<void-log-view-body>', `<void-log-view-body>\n${server}\n`)}</void-log-view>`);
+    el.append(['added']);
+    await settle(el);
+    expect(el.lineCount).toBe(301);
+    expect(shown(el).length).toBeLessThan(100);
+    for (const copy of [el.cloneNode(true) as VoidLogView, null]) {
+      const again = await mount(copy ? '<void-log-view></void-log-view>' : el.outerHTML);
+      const restored = copy ?? again;
+      if (copy) again.replaceWith(copy);
+      await settle(restored);
+      expect(restored.text).toBe(Array.from({ length: 300 }, (_, i) => `line ${i}`).join('\n'));
+      expect(restored.querySelectorAll('[data-void-log]')).toHaveLength(1);
+      expect(restored.querySelector('[data-ink="red"]')!.textContent).toBe('line 0');
+    }
+    el.clear();
+    const cleared = await mount(el.outerHTML);
+    expect(cleared.lineCount).toBe(0);
+  });
+
   it('gives the server\'s markup its lines before a morph', async () => {
     const el = await mount();
     el.append(['a', 'b']);
