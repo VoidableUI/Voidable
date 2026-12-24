@@ -102,6 +102,13 @@ export const attributeHints = {
   'void-deck-item': {
     value: 'write name="..." (the deck\'s value names the item shown)',
   },
+  'void-list-detail': {
+    active: 'write open while an item is open; the choice itself is marked in your list (aria-current, or the value of the component in it)',
+    selected: 'write open while an item is open; the choice itself is marked in your list (aria-current, or the value of the component in it)',
+    value: 'write open while an item is open; the choice itself is marked in your list (aria-current, or the value of the component in it)',
+    back: 'put the Back control in <void-list-detail-back> inside <void-list-detail-content>',
+    'back-label': 'put the Back control in <void-list-detail-back> inside <void-list-detail-content>',
+  },
   'void-pagination': {
     'per-page': 'write page-size="..." (with total-items it shows the range "26–50 of 340")',
     'items-per-page': 'write page-size="..." (with total-items it shows the range "26–50 of 340")',
@@ -1024,6 +1031,38 @@ export const parts = {
         max: 1,
         children: 'any',
         description: 'What the lightbox shows below the content. A long one scrolls. Never shown on the page.',
+      },
+    ],
+  },
+  'void-list-detail': {
+    children: 'parts',
+    ordered: true,
+    skeleton:
+      '<void-list-detail><void-list-detail-list><void-nav-links orientation="vertical"><a href="/orders/1">Order 1</a></void-nav-links></void-list-detail-list><void-list-detail-content><void-list-detail-back><void-button size="sm">Back to orders</void-button></void-list-detail-back><h2>Order 1</h2></void-list-detail-content></void-list-detail>',
+    parts: [
+      {
+        tag: 'void-list-detail-list',
+        required: true,
+        max: 1,
+        children: 'any',
+        description: 'The list the user picks from, a direct child: links, a tree, a table, with its search field above it. Hidden in one column while `open`.',
+      },
+      {
+        tag: 'void-list-detail-content',
+        required: true,
+        max: 1,
+        children: 'any',
+        description: 'The detail of the item chosen, a direct child. Before one is chosen it holds a <void-empty>, which only the two-column layout shows.',
+        parts: [
+          {
+            tag: 'void-list-detail-back',
+            required: true,
+            max: 1,
+            control: true,
+            anywhere: true,
+            description: 'Wraps the one control that goes back to the list (a <void-button>, or an <a href> to the page of the list), first in the content. Drawn only in one column; pressing it fires void-close and removes `open`.',
+          },
+        ],
       },
     ],
   },

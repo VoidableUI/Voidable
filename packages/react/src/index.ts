@@ -53,6 +53,7 @@ export {
   TreeItem,
   Deck,
   DeckItem,
+  ListDetail,
   Select,
   Sidebar,
   Skeleton,

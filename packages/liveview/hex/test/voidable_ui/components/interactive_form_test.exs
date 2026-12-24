@@ -1580,4 +1580,31 @@ defmodule VoidableUI.Components.InteractiveFormTest do
       refute html =~ "direction="
     end
   end
+
+  describe "list_detail" do
+    test "renders void-list-detail with open and the event bridge only when asked" do
+      assigns = %{}
+
+      html =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.list_detail id="orders" open events={true}>
+          Orders
+        </VoidableUI.Components.list_detail>
+        """)
+
+      assert html =~ "<void-list-detail"
+      assert html =~ ~r/id="orders"\s+open/
+      assert html =~ ~s(data-void-events="void-close")
+      assert html =~ "Orders"
+
+      plain =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.list_detail>Orders</VoidableUI.Components.list_detail>
+        """)
+
+      refute plain =~ "open"
+      refute plain =~ "phx-hook"
+      refute plain =~ "data-void-events"
+    end
+  end
 end

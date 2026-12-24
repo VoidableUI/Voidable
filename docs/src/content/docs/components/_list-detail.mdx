@@ -1,0 +1,154 @@
+---
+title: List and detail
+description: A list beside the detail of the item chosen in it, which on a phone becomes one column with a Back button. Focus and scroll position move with the user. Live examples.
+---
+
+import Example from '../../../components/Example.astro';
+
+`<void-list-detail>` puts a list beside the detail of the item chosen in it: messages, orders, settings. On a narrow screen there is room for one of the two, so it shows the list and, once an item is `open`, the detail with a Back button in place of the list.
+
+The application owns the choice. When the user picks an item, render its detail and set `open`; do it at every width, since `open` changes nothing on screen while both columns fit. You never measure the window. Pressing Back fires `void-close` and removes `open`.
+
+## An inbox
+
+Narrow this window (or open the page on a phone) to see one column.
+
+export const inbox = `
+<void-list-detail id="inbox">
+  <void-list-detail-list>
+    <nav aria-label="Messages">
+      <void-nav-links orientation="vertical">
+        <a href="#invoice">Your invoice for March</a>
+        <a href="#review">Design review on Thursday</a>
+        <a href="#welcome">Welcome to the team</a>
+      </void-nav-links>
+    </nav>
+  </void-list-detail-list>
+  <void-list-detail-content>
+    <void-list-detail-back>
+      <void-button size="sm">Back to messages</void-button>
+    </void-list-detail-back>
+    <void-empty id="message">
+      <h3>No message open</h3>
+      <p>Choose one from the list.</p>
+    </void-empty>
+  </void-list-detail-content>
+</void-list-detail>`;
+
+export const inboxJsx = `
+import { Button, ListDetail, ListDetailBack, ListDetailContent, ListDetailList } from '@voidable/ui-react';
+
+const [id, setId] = useState(null);
+
+<ListDetail open={id !== null} onVoidClose={() => setId(null)}>
+  <ListDetailList>
+    <MessageList current={id} onChoose={setId} />
+  </ListDetailList>
+  <ListDetailContent>
+    <ListDetailBack><Button size="sm">Back to messages</Button></ListDetailBack>
+    {id === null ? <NoMessage /> : <Message id={id} />}
+  </ListDetailContent>
+</ListDetail>`;
+
+export const inboxErb = `
+<void-list-detail <%= "open" if @message %>>
+  <void-list-detail-list>
+    <nav aria-label="Messages">
+      <void-nav-links orientation="vertical">
+        <% @messages.each do |message| %>
+          <%= link_to message.subject, message, "aria-current": ("page" if message == @message) %>
+        <% end %>
+      </void-nav-links>
+    </nav>
+  </void-list-detail-list>
+  <void-list-detail-content>
+    <void-list-detail-back>
+      <void-button size="sm"><%= link_to "Back to messages", messages_path %></void-button>
+    </void-list-detail-back>
+    <%= render @message || "empty" %>
+  </void-list-detail-content>
+</void-list-detail>`;
+
+export const inboxHeex = `
+<.list_detail open={@message != nil}>
+  <void-list-detail-list>
+    <nav aria-label="Messages">
+      <void-nav-links orientation="vertical">
+        <.link :for={m <- @messages} patch={~p"/messages/#{m}"} aria-current={@message && m.id == @message.id && "page"}>{m.subject}</.link>
+      </void-nav-links>
+    </nav>
+  </void-list-detail-list>
+  <void-list-detail-content>
+    <void-list-detail-back>
+      <.button size="sm"><.link patch={~p"/messages"}>Back to messages</.link></.button>
+    </void-list-detail-back>
+    <.message :if={@message} message={@message} />
+  </void-list-detail-content>
+</.list_detail>`;
+
+export const inboxLive = inbox + `
+<script>
+  {
+    const inbox = document.getElementById('inbox');
+    const choose = (link) => {
+      for (const a of inbox.querySelectorAll('nav a')) a.toggleAttribute('aria-current', false);
+      if (link) link.setAttribute('aria-current', 'page');
+    };
+    inbox.addEventListener('click', (e) => {
+      const link = e.target.closest('nav a');
+      if (!link) return;
+      e.preventDefault();
+      choose(link);
+      const message = document.createElement('void-stack');
+      message.id = 'message';
+      const title = document.createElement('h3');
+      title.textContent = link.textContent;
+      const text = document.createElement('p');
+      text.textContent = 'The text of the message.';
+      message.append(title, text);
+      document.getElementById('message').replaceWith(message);
+      inbox.open = true;
+    });
+    inbox.addEventListener('void-close', () => choose(null));
+  }
+</script>`;
+
+<Example html={inbox} live={inboxLive} jsx={inboxJsx} erb={inboxErb} heex={inboxHeex} />
+
+The script an application writes is this much:
+
+```js
+inbox.addEventListener('click', (e) => {
+  const link = e.target.closest('nav a');
+  if (!link) return;
+  e.preventDefault();
+  showMessage(link);   // your own: render the detail, mark the link aria-current="page"
+  inbox.open = true;
+});
+```
+
+## The three parts
+
+`<void-list-detail-list>` and `<void-list-detail-content>` are direct children. The list holds whatever the user picks from: links (`<void-nav-links orientation="vertical">`), a [tree](/components/tree/), a [table](/components/table/), with a search field above it if you want one. The content holds the detail, and before anything is chosen an [empty state](/patterns/empty-state/), which only the two-column layout shows.
+
+`<void-list-detail-back>` goes first in the content and wraps one control, a `<void-button>` or a link. Name where it goes ("Back to messages"), not only "Back". It is drawn only in one column. Keep it when you replace the detail: change the elements after it.
+
+## Focus and scroll position
+
+When one column replaces the other, focus that was in the hidden one would be lost. It moves along instead: to the `[autofocus]` element of the detail, or else the Back control; and on the way back to the item the user came from, or, if that is gone, the one marked `aria-current` or `aria-selected`. The list is scrolled to where the user left it, and a detail opened from far down a long list starts at its top. While both columns are on screen, and when focus is somewhere else on the page, nothing moves.
+
+No key is bound. To close with Escape, listen for the key and set `open = false`.
+
+## The browser's Back button
+
+On a phone people press the browser's own Back as often as yours, so give each item a URL. With server-rendered pages there is nothing to do: write `open` in the page of an item, and make the Back control a link to the page of the list. In a single-page application push the item's URL when it is chosen, set `open` from the URL, and let the Back control be a link to the list as well.
+
+A Back link opened in a new tab leaves the detail as it is. Cancel `void-close` to keep the detail open, for unsaved changes for example: a Back link then does not navigate either.
+
+## Where one column starts
+
+At the theme's narrow breakpoint, 48rem, like every pattern. `data-void-narrow` on `<html>` [moves it or turns it off](/patterns/app-shell/#where-the-narrow-layout-starts). The layout depends only on the markup and `open`, so it is right before any script has loaded.
+
+## Styling
+
+`--void-list-detail-list-width` (default `20rem`, at most two fifths of the whole) is the width of the list, `--void-list-detail-gap` the space on each side of the line between the columns, and `--void-list-detail-rule` that line: `none` removes it. For two columns the user can resize, see [`<void-splitter>`](/components/splitter/); for two columns that simply stack on a phone, [`<void-split>`](/patterns/section/).

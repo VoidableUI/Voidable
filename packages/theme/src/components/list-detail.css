@@ -1,0 +1,41 @@
+/* @tokens void-list-detail
+   --void-list-detail-list-width  Setting: width of the list while the detail is beside it. Default 20rem, and never more than two fifths of the whole.
+   --void-list-detail-gap         Space on each side of the line between the list and the detail, and below the Back control.
+   --void-list-detail-rule        The line between the list and the detail; `none` removes it. */
+
+/* A list beside the detail of the item chosen in it. The one-column layout is
+   in narrow-src/list-detail.css, at the breakpoint every pattern shares. */
+void-list-detail {
+  --_void-list-detail-gap: var(--void-list-detail-gap, var(--void-gap-stack));
+  display: grid;
+  grid-template-columns: minmax(0, min(var(--void-list-detail-list-width, 20rem), 40%)) minmax(0, 1fr);
+  column-gap: var(--_void-list-detail-gap);
+  min-inline-size: 0;
+}
+
+void-list-detail-list,
+void-list-detail-content {
+  display: block;
+  min-inline-size: 0;
+}
+
+void-list-detail > void-list-detail-content {
+  padding-inline-start: var(--_void-list-detail-gap);
+  border-inline-start: var(--void-list-detail-rule, var(--void-rule));
+}
+
+/* Both columns are on screen: there is nothing to go back to. */
+void-list-detail-back {
+  display: none;
+}
+
+/* The component focuses a part itself when it holds nothing better: no ring
+   after a pointer press, the usual one from the keyboard. */
+void-list-detail > :is(void-list-detail-list, void-list-detail-content):focus:not(:focus-visible) {
+  outline: none;
+}
+
+void-list-detail > :is(void-list-detail-list, void-list-detail-content):focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: var(--void-focus-ring-offset);
+}

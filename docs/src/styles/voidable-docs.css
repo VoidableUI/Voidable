@@ -62,6 +62,7 @@
 @import '../../../packages/theme/src/components/splitter.css';
 @import '../../../packages/theme/src/components/tree.css';
 @import '../../../packages/theme/src/components/deck.css';
+@import '../../../packages/theme/src/components/list-detail.css';
 @import '../../../packages/theme/src/components/toolbar.css';
 @import '../../../packages/theme/src/components/toggle.css';
 @import '../../../packages/theme/src/components/stat.css';
@@ -74,6 +75,7 @@
 @import '../../../packages/theme/src/patterns/shell.css';
 @import '../../../packages/theme/src/patterns/page.css';
 @import '../../../packages/theme/src/patterns/data.css';
+@import '../../../packages/theme/src/narrow/list-detail.css';
 @import '../../../packages/theme/src/media/media.css';
 @import '../../../packages/theme/src/media/surface.css';
 /* Every component has a reference page, so every component needs its styles. */
