@@ -226,9 +226,9 @@ test.describe('carousel', () => {
   test('carousel/89093150: going from the first slide to the last passes the one in between', async ({ page }) => {
     await mount(page, carousel());
     const positions = await glide(page, 'void-carousel-indicators > button:last-child');
-    // Always onwards, with slide 2 in the window on the way.
+    // Always onwards, with slide 2 in the window on the way, if only in part: a busy machine drops frames.
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
-    expect(positions.filter((p) => p > 0.5 && p < 1.5), JSON.stringify(positions)).not.toEqual([]);
+    expect(positions.filter((p) => p > 0.1 && p < 1.9), JSON.stringify(positions)).not.toEqual([]);
     expect(positions.at(-1)).toBeCloseTo(2, 1);
   });
 

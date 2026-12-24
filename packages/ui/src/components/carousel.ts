@@ -12,6 +12,9 @@ import { msg } from '../messages.js';
 const TAKES_ARROWS =
   'input, textarea, select, audio, video, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="combobox"], [role="listbox"], [role="slider"], [role="spinbutton"]';
 
+/** Frames without movement after which a glide has been dropped; one that starts late has moved by then. */
+const GLIDE_STALLED = 10;
+
 /** Keys a browser scrolls with when the focused element has no use for them. */
 const SCROLL_KEYS = /^(Arrow|Home$|End$|Page)/;
 
@@ -149,6 +152,7 @@ export class VoidCarousel extends VoidElement {
   private _shown = 0;
   /** A smooth scroll to `index` is under way, so the slides it passes are not the current one. */
   private _gliding = false;
+  private _glideFrame = 0;
   /** The content cannot be scrolled just now: a field on a slide is handling a key. */
   private _held = false;
 
@@ -293,6 +297,35 @@ export class VoidCarousel extends VoidElement {
     // Also when it is there already: that ends a glide to another slide that has not moved yet.
     const behavior = still ? 'instant' : 'smooth';
     content.scrollTo(this.orientation === 'vertical' ? { top: stop, behavior } : { left: rtl ? -stop : stop, behavior });
+    if (this._gliding) this._watchGlide(content);
+  }
+
+  /**
+   * Sees a glide through to its slide. A browser drops one, and often fires no event for it, when it brings the caret
+   * into view: someone types in a field on the slide being left. Runs only while a glide does.
+   */
+  private _watchGlide(content: HTMLElement): void {
+    cancelAnimationFrame(this._glideFrame);
+    let last = NaN;
+    let still = 0;
+    let resumed = false;
+    const check = (): void => {
+      if (!this._gliding || content !== this._track) return;
+      const at = content.scrollLeft + content.scrollTop;
+      still = at === last ? still + 1 : 0;
+      last = at;
+      if (still === GLIDE_STALLED) {
+        // Dropped a second time: go there at once.
+        if (resumed) return this._scrollToIndex(false);
+        resumed = true;
+        still = 0;
+        this._scrollToIndex(true);
+        // That started a watch of its own; this one knows that it was resumed.
+        cancelAnimationFrame(this._glideFrame);
+      }
+      this._glideFrame = requestAnimationFrame(check);
+    };
+    this._glideFrame = requestAnimationFrame(check);
   }
 
   /** The content was scrolled, by the user, the browser (focus moved to a link on another slide) or a glide. */
@@ -528,8 +561,6 @@ export class VoidCarousel extends VoidElement {
       this._held = false;
       content.style.overflow = overflow;
       if (!content.getAttribute('style')) content.removeAttribute('style');
-      // A glide that was under way may have been cut short.
-      if (this._gliding) this._scrollToIndex(true);
     });
   }
 

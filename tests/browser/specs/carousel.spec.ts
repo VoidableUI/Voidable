@@ -223,16 +223,18 @@ test('a scroll, a control and a set index are each announced once, by the status
 test('autoplay glides from slide to slide in silence, and a scroll during it is announced', async ({ page }) => {
   await mount(page, carousel('autoplay loop interval="1000"'));
   await listen(page);
-  await expect.poll(async () => (await changes(page)).map((c) => c.value), { timeout: 15_000 }).toEqual([1, 2, 3, 0]);
+  await expect.poll(async () => (await changes(page)).length, { timeout: 15_000 }).toBeGreaterThanOrEqual(4);
+  expect((await changes(page)).slice(0, 4).map((c) => c.value)).toEqual([1, 2, 3, 0]);
   expect(await said(page)).toEqual([]);
   // The pointer over the slides holds autoplay, so only the wheel moves them.
   await overSlides(page);
   await atRest(page);
   const from = await page.locator('#car').evaluate((el: any) => el.index as number);
-  await page.mouse.wheel(300, 0);
-  await expectAt(page, from + 1);
+  const to = from === 3 ? 2 : from + 1;
+  await page.mouse.wheel(300 * (to - from), 0);
+  await expectAt(page, to);
   await atRest(page);
-  expect(await said(page)).toEqual([`Slide ${from + 2} of 4`]);
+  expect(await said(page)).toEqual([`Slide ${to + 1} of 4`]);
 });
 
 for (const [name, attrs, keys] of [['horizontal', '', ['ArrowRight', 'ArrowLeft']], ['vertical', VERTICAL, ['ArrowDown', 'ArrowUp']]] as const)
@@ -254,16 +256,18 @@ for (const [name, attrs, keys] of [['horizontal', '', ['ArrowRight', 'ArrowLeft'
     await expectAt(page, 2);
   });
 
-test('a key in a field does not cut a glide short', async ({ page }) => {
-  await mount(page, carousel('', slides(4, (i) => `<input aria-label="Field ${i}" value="abc">`)));
-  await page.getByRole('textbox', { name: 'Field 1' }).evaluate((el) => el.focus());
-  await setIndex(page, 2);
-  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-  await page.keyboard.press('ArrowRight');
-  await expectAt(page, 2);
-  await atRest(page);
-  await expectAt(page, 2);
-});
+for (const key of ['ArrowRight', 'x'])
+  test(`${key} in a field on the slide being left does not cut the glide short`, async ({ page }) => {
+    await mount(page, carousel('', slides(4, (i) => `<input aria-label="Field ${i}" value="abc">`)));
+    await page.getByRole('textbox', { name: 'Field 1' }).focus();
+    await setIndex(page, 2);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await page.keyboard.press(key);
+    await expectAt(page, 2);
+    await atRest(page);
+    await expectAt(page, 2);
+    expect(await changes(page)).toEqual([]);
+  });
 
 test.describe('touch', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'only Chromium can be sent a real touch drag');
