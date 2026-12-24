@@ -78,7 +78,7 @@ A control with no `name` submits nothing, as a native one does.
 
 Put a control in `<void-field label="…">`, or give it a native `<label>`: one whose `for` is the `id` of the component, or one around it, names the control as it names a native one, and pressing it focuses the control (a checkbox, a radio or a switch is toggled). The name follows the label when its text changes. Without a visible label, write `aria-label` or `aria-labelledby` on the component as you would on a native control: on components that render their own control (`void-select`, `void-input`, `void-combobox`, `void-date-picker`, ...) it moves onto that control, which is the element a screen reader and `getByLabel` find. Set it again to rename, or to an empty string to take the name back.
 
-To show your own message, set `error` on the surrounding field. While it is set, the control inside is marked `aria-invalid` and described by the message, and removing the attribute clears both.
+To show your own message, set `error` on the surrounding field. While it is set, the control inside is marked `aria-invalid` and described by the message, and removing the attribute clears both. A message that appears or changes while the page is open is also announced politely, so a user who has already moved on to the next field hears it; do not add a live region of your own for it.
 
 ```html
 <void-field label="Email" error="Enter a valid email address">

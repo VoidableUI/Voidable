@@ -125,7 +125,7 @@ export const CONTRACT = {
   'void-dropdown-menu-item': { role: 'menuitem', name: 'text content', state: ['value (reflected)', 'disabled (reflected)', 'aria-disabled', 'destructive (reflected)'] },
   'void-editable': { role: null, name: 'aria-label / aria-labelledby on the host, moved onto the role="button" preview and the inner input', state: ['value (reflected)', 'editing (reflected)'], gaps: ['no role on the host'] },
   'void-error-fallback': { role: 'alert', name: 'text content (its void-error-fallback-title part, or the heading attribute while no part is written)', state: [], gaps: ['void-retry comes only from the built-in retry button; write your own listener for buttons in void-error-fallback-actions'] },
-  'void-field': { role: null, name: 'its label names the control inside (aria-labelledby, and for= on native controls)', state: ['error (reflected) -> aria-invalid and aria-describedby on the control'], gaps: [] },
+  'void-field': { role: null, name: 'its label names the control inside (aria-labelledby, and for= on native controls)', state: ['error (reflected) -> aria-invalid and aria-describedby on the control', 'the error message is in an aria-live="polite" region that is there, empty, before the message is'], gaps: [] },
   'void-file-upload': {
     role: 'inner',
     name: 'the drop zone is a role="button" named "Drop files here or browse", or by aria-label / aria-labelledby on the host (moved onto it); void-field label is not applied',
