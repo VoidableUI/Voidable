@@ -16,9 +16,14 @@
  *   - never hide content that means something before upgrade: the text of
  *     buttons, badges, tags, cards, alerts, banners and panels stays visible.
  *
+ * A script that is late and one that never arrives look the same to CSS, so what
+ * is hidden here is only hidden for --void-upgrade-timeout (8s, primitives.css;
+ * no time at all where scripting is off). After that it is shown in the page, in
+ * the place it is written: a dialog nobody can open is still readable. If the
+ * script does arrive later, the element upgrades and closes as usual.
+ *
  * `:not(:defined)` stops matching the moment `customElements.define()` runs for
- * the tag, so these rules switch themselves off with no JavaScript, no class and
- * no timer. They apply equally to the full bundle, per-component imports and the
+ * the tag, so these rules switch themselves off with no JavaScript and no class. They apply equally to the full bundle, per-component imports and the
  * autoloader (`@voidable/ui/autoloader`).
  *
  * Imported by index.css after the component files, so where a rule here has the
@@ -34,45 +39,101 @@
  * control, styled and working before upgrade.
  */
 
-/* ── Closed overlays ───────────────────────────────────────────────────────
-   A server may render `open`; the backdrop, panel and focus handling only exist
-   after upgrade, so the bare children would flash. Show nothing until then. */
+/* ── Hidden until the script arrives, or is given up on ────────────────────
+   Closed overlays (a server may render `open`, but the backdrop, panel and focus
+   handling only exist after upgrade), anchored content and option lists, what
+   only a lightbox shows, the panels and deck items that are not the current one,
+   the closed folders of a tree and the lines of a closed diff.
+
+   Not `display: none`: an animation does not start on an element with no box, so
+   nothing could reveal it. Instead the box is out of the flow (no space, no gap
+   in a flex or grid parent), hidden from sight, the tab order and assistive
+   technology, and scaled to nothing so that it cannot make anything scroll. The
+   reveal is one step with no duration: its delay is a timeout, not motion, so
+   --void-anim-scale does not apply. */
 void-dialog:not(:defined),
 void-drawer:not(:defined),
-void-menu:not(:defined) {
-  display: none;
-}
-
-/* Anchored content and the option lists of pickers: the component positions
-   and reveals them, so before upgrade they are not content. */
+void-menu:not(:defined),
 void-popover:not(:defined) > void-popover-content,
 void-hover-card:not(:defined) > void-hover-card-content,
 void-dropdown-menu:not(:defined) > void-dropdown-menu-content,
 void-tooltip:not(:defined) > void-tooltip-content,
 void-multiselect:not(:defined) > void-multiselect-content,
 void-combobox:not(:defined) > void-combobox-content,
-void-compose-input:not(:defined) > void-compose-input-suggestions {
-  display: none;
+void-compose-input:not(:defined) > void-compose-input-suggestions,
+void-nav-menu-item:not(:defined):not([open]) > void-nav-menu-content,
+void-image:not(:defined) > :is(void-image-header, void-image-caption),
+void-player:not(:defined) > :is(void-player-header, void-player-caption),
+void-lightbox:not(:defined) > :is(void-lightbox-header, void-lightbox-caption, void-lightbox-content),
+void-tabs:not(:defined):has(> void-tabs-content[active]) > void-tabs-content:not([active]),
+void-tabs:not(:defined):not(:has(> void-tabs-content[active])) > void-tabs-content:not(:first-of-type),
+void-deck:not(:defined):has(> void-deck-item[active]) > void-deck-item:not([active]),
+void-deck:not(:defined):not(:has(> void-deck-item[active])) > void-deck-item:not(:first-of-type),
+void-tree-item:not(:defined):not([open]) > void-tree-group,
+void-diff[collapsible]:not(:defined):not([open]) > :is(void-diff-body, void-diff-hunk, void-diff-empty) {
+  display: block;
+  position: fixed;
+  visibility: hidden;
+  transform: scale(0);
+  transform-origin: 0 0;
+  transition: none; /* a panel that fades (the navigation menu's) must not fade out of an unstyled page */
+  animation: void-pre-upgrade-reveal 0s linear var(--void-upgrade-timeout) forwards;
 }
 
-/* The separator of a sidebar is only a control once the sidebar is resizable and expanded. */
+/* The body of a diff lays its lines out in columns (diff.css). */
+void-diff[collapsible]:not(:defined):not([open]) > void-diff-body {
+  display: grid;
+}
+
+/* `visible`, not `inherit`: Firefox keeps the value `inherit` had when a nested
+   reveal began. */
+@keyframes void-pre-upgrade-reveal {
+  to {
+    position: static;
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+  }
+}
+
+/* Deck items share one grid cell; revealed, each takes its own row. */
+void-deck:not(:defined):has(> void-deck-item[active]) > void-deck-item:not([active]),
+void-deck:not(:defined):not(:has(> void-deck-item[active])) > void-deck-item:not(:first-of-type) {
+  animation-name: void-pre-upgrade-reveal, void-pre-upgrade-unstack;
+}
+
+@keyframes void-pre-upgrade-unstack {
+  to { grid-area: auto; }
+}
+
+/* Closed collapsibles and accordion items are closed by their own CSS (a 0fr row
+   and hidden content); the reveal opens the row and shows the content. */
+void-collapsible:not(:defined):not([open]),
+void-accordion-item:not(:defined):not([open]) {
+  animation: void-pre-upgrade-open 0s linear var(--void-upgrade-timeout) forwards;
+}
+
+void-collapsible:not(:defined):not([open]) > void-collapsible-content,
+void-accordion-item:not(:defined):not([open]) > void-accordion-content {
+  animation: void-pre-upgrade-open-content 0s linear var(--void-upgrade-timeout) forwards;
+}
+
+@keyframes void-pre-upgrade-open {
+  to { grid-template-rows: auto 1fr; }
+}
+
+@keyframes void-pre-upgrade-open-content {
+  to {
+    padding-block: var(--void-space-3) var(--void-space-4);
+    visibility: visible;
+  }
+}
+
+/* The separator of a sidebar is only a control once the sidebar is resizable and expanded.
+   It is never revealed: without the script it does nothing. */
 void-sidebar:not(:defined):not([resizable]) > void-sidebar-separator,
 void-sidebar:not(:defined)[collapsed] > void-sidebar-separator {
-  display: none;
-}
-
-/* What only the lightbox of an image shows. */
-void-image:not(:defined) > :is(void-image-header, void-image-caption) {
-  display: none;
-}
-
-/* What only the lightbox of a video shows. */
-void-player:not(:defined) > :is(void-player-header, void-player-caption) {
-  display: none;
-}
-
-/* What only the lightbox of <void-lightbox> shows. */
-void-lightbox:not(:defined) > :is(void-lightbox-header, void-lightbox-caption, void-lightbox-content) {
   display: none;
 }
 
@@ -80,7 +141,7 @@ void-lightbox:not(:defined) > :is(void-lightbox-header, void-lightbox-caption, v
    The tab list is the author's <void-tabs-list>, so it is already laid out.
    Show one panel: the one the server marked [active], or the first when none
    is marked (render `active` on the selected trigger and panel when the initial
-   tab is not the first). Every other panel is already display:none (tabs.css). */
+   tab is not the first). The others are hidden above. */
 void-tabs:not(:defined):not(:has(> void-tabs-content[active])) > void-tabs-content:first-of-type {
   display: block;
 }
@@ -110,16 +171,29 @@ void-error-fallback:not(:defined):empty:not([heading])::after {
 
 /* ── Deck ──────────────────────────────────────────────────────────────────
    One item shows: the one the server marked `active`, or the first. Items are
-   already stacked in one grid cell (deck.css). */
-void-deck:not(:defined):has(> void-deck-item[active]) > void-deck-item:not([active]),
-void-deck:not(:defined):not(:has(> void-deck-item[active])) > void-deck-item:not(:first-of-type) {
-  display: none;
-}
+   already stacked in one grid cell (deck.css); the others are hidden above. */
 
 /* ── Carousel ──────────────────────────────────────────────────────────────
    The content part is a clipped row and the items are 100% wide (carousel.css),
    the arrows are absolutely placed and the indicators part reserves the height
-   of a dot, so the carousel is laid out before upgrade as it is after. */
+   of a dot, so the carousel is laid out before upgrade as it is after. The slides
+   after the first are clipped, not hidden: given up on, they stand one below the
+   other, and in a vertical carousel, whose height is fixed, the window scrolls. */
+void-carousel:not(:defined):not([orientation="vertical"]) > void-carousel-content {
+  animation: void-pre-upgrade-wrap 0s linear var(--void-upgrade-timeout) forwards;
+}
+
+void-carousel[orientation="vertical"]:not(:defined) > void-carousel-content {
+  animation: void-pre-upgrade-scroll 0s linear var(--void-upgrade-timeout) forwards;
+}
+
+@keyframes void-pre-upgrade-wrap {
+  to { flex-wrap: wrap; }
+}
+
+@keyframes void-pre-upgrade-scroll {
+  to { overflow-y: auto; }
+}
 
 /* ── Field ─────────────────────────────────────────────────────────────────
    Label, helper and error are attributes: show them where the component will

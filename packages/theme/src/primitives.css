@@ -196,6 +196,24 @@
   /* ── Sidebar ── */
   --void-sidebar-width:           15rem;
   --void-sidebar-collapsed-width: 3.75rem;
+
+  /* ── Pre-upgrade timeout ── */
+  --void-upgrade-timeout: 8s;
+}
+
+/* ── Pre-upgrade timeout ────────────────────────────────────────
+   How long content that a component hides (a closed dialog, the
+   panel of another tab) stays hidden while the component's script
+   has not arrived. After it the content is shown in the page, so
+   it can be read without the script (pre-upgrade.css). It is a
+   timeout, not motion: --void-anim-scale does not change it. A page
+   that loads a component much later on purpose sets a longer one on
+   the element or an ancestor. With scripting off nothing will
+   arrive, so there is nothing to wait for.
+   ─────────────────────────────────────────────────────────────── */
+
+@media (scripting: none) {
+  :root { --void-upgrade-timeout: 0s; }
 }
 
 /* ── Animation speed levels ─────────────────────────────────────
