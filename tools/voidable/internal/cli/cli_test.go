@@ -159,6 +159,7 @@ func TestCheckFixtures(t *testing.T) {
 			`parts.html:49:29: [missing-part] <void-list-detail-content> has no <void-list-detail-back>, which it needs`,
 			`parts.html:49:19: [unknown-attribute] unknown attribute value on <void-list-detail>; write open while an item is open`,
 			`parts.html:50:13: [invalid-parent] <void-list-detail-back> is not valid inside <void-stack>; it belongs in <void-list-detail-content>`,
+			`parts.html:51:1: [missing-part] close-on-right-click on <void-toast> does nothing without a <void-toast-close>, and there is none`,
 		}, nil},
 		{"skin.css", []string{
 			`skin.css:3:3: [unknown-token] unknown token --void-mine-heavy; a working value of the skin is named --_void-mine-*`,

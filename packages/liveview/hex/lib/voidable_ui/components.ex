@@ -933,6 +933,11 @@ defmodule VoidableUI.Components do
   attr :id, :string, default: nil
   attr :color, :string, default: nil
   attr :duration, :integer, default: nil
+
+  attr :close_on_right_click, :boolean,
+    default: false,
+    doc: "a right-click on the toast closes it; needs a `<void-toast-close>`"
+
   attr :events, :any, default: nil, doc: @events_doc
   attr :rest, :global
   slot :inner_block, required: true
@@ -943,6 +948,7 @@ defmodule VoidableUI.Components do
       id={@id || auto_id("void-toast", @rest)}
       color={@color}
       duration={@duration}
+      close-on-right-click={@close_on_right_click}
       phx-hook={void_hook(@events)}
       data-void-events={void_events(@events, "void-close")}
       {@rest}

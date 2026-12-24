@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"html"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -639,6 +640,14 @@ func (c *Checker) CheckParts(file string, tags []Tag) []Finding {
 			for _, part := range p.Parts {
 				if part.Required && counts[part.Tag] == 0 {
 					out = append(out, f(RuleMissingPart, "<%s> has no <%s>, which it needs%s%s", t.Name, part.Tag, legacy, fix))
+				}
+				if counts[part.Tag] > 0 {
+					continue
+				}
+				for _, a := range t.Attrs {
+					if !a.Dynamic && slices.Contains(part.NeededBy, a.Name) {
+						out = append(out, f(RuleMissingPart, "%s on <%s> does nothing without a <%s>, and there is none%s", a.Name, t.Name, part.Tag, fix))
+					}
 				}
 			}
 		}
