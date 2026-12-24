@@ -6,7 +6,9 @@
  * each notice dispatches it from its own source) and the notice removes itself. When focus was inside the notice, it would
  * fall to the document body with the node, so it moves first to the next
  * focusable element after the notice in document order (where the reader's
- * attention continues), or the last one before it when nothing follows.
+ * attention continues), or the last one before it when nothing follows. A toast
+ * is not part of the text around it, so its container chooses first: the next
+ * toast, then the control the user came from.
  */
 
 /** Matches the native controls, and anything else that takes focus. */
@@ -25,10 +27,14 @@ export const FOCUSABLE = [
   '[tabindex]',
 ].join(',');
 
-function isFocusable(el: HTMLElement): boolean {
-  if (el.hasAttribute('disabled') || el.closest('[inert], fieldset[disabled]')) return false;
-  if (el.getAttribute('aria-disabled') === 'true' && el.tabIndex < 0) return false;
-  if (el.tabIndex < 0) return false;
+/** Whether `el` is a tab stop now. */
+export function isFocusable(el: HTMLElement): boolean {
+  return el.tabIndex >= 0 && canTakeFocus(el);
+}
+
+/** Whether an element that had focus could take it again: on the page, enabled and visible (it may have `tabindex="-1"`). */
+export function canTakeFocus(el: HTMLElement): boolean {
+  if (!el.isConnected || el.hasAttribute('disabled') || el.closest('[inert], fieldset[disabled]')) return false;
   if (el.hidden || el.closest('[hidden]:not([hidden="until-found"])')) return false;
   const check = (el as HTMLElement & { checkVisibility?: (o?: object) => boolean }).checkVisibility;
   if (typeof check === 'function' && !check.call(el, { visibilityProperty: true })) return false;
@@ -48,11 +54,11 @@ export function focusSuccessor(host: HTMLElement): HTMLElement | null {
   return before[before.length - 1] ?? null;
 }
 
-/** Removes `host`, first moving focus out of it if it held focus (see the file comment). */
-export function removeWithFocus(host: HTMLElement): void {
+/** Removes `host` and, if it held focus, moves focus to what `successor` finds for it (see the file comment). */
+export function removeWithFocus(host: HTMLElement, successor: (host: HTMLElement) => HTMLElement | null = focusSuccessor): void {
   const active = host.ownerDocument.activeElement;
   const held = !!active && active !== host.ownerDocument.body && host.contains(active);
-  const next = held ? focusSuccessor(host) : null;
+  const next = held ? successor(host) : null;
   host.remove();
   if (next?.isConnected) next.focus();
 }

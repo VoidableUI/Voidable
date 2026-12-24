@@ -280,7 +280,7 @@ export const CONTRACT = {
   },
   'void-toggle-group': { role: 'group', name: 'aria-label from the author', state: ['value (reflected, comma list when multiple; without one, taken from toggles written with pressed)'] },
   'void-toolbar': { role: 'toolbar', name: 'label attribute (written as aria-label), or aria-label / aria-labelledby from the author', state: ['aria-orientation (from orientation)', 'one button, toggle or link has tabindex="0" (roving), the others tabindex="-1"', 'text fields and selects keep their own tab stop'] },
-  'void-tooltip': { role: 'inner', name: 'its void-tooltip-content part (role="tooltip"), linked to the trigger control by aria-describedby', state: ['open (reflected)'] },
+  'void-tooltip': { role: 'inner', name: 'its void-tooltip-content part (role="tooltip"), linked to the trigger control by aria-describedby unless its text only repeats the accessible name of the control', state: ['open (reflected)'] },
   'void-tree': { role: 'tree', name: 'aria-label / aria-labelledby from the author', state: ['value (reflected)', 'selection (reflected)', 'aria-selected and selected on the void-tree-item children (selection="single")', 'one void-tree-item has tabindex="0" (roving)'] },
   'void-tree-item': { role: 'treeitem', name: 'its void-tree-item-label part (aria-labelledby)', state: ['open (reflected) and aria-expanded on a branch (a void-tree-group part, or expandable)', 'selected (reflected)', 'disabled (reflected) and aria-disabled', 'a void-tree-item-description part describes it (aria-describedby)', 'the void-tree-group part is role="group"'] },
   'void-deck': { role: null, name: 'none (a stage; each item holds its own headings)', state: ['value (reflected): the name of the item shown', 'direction (reflected)'] },

@@ -214,7 +214,6 @@ test.describe('names and announcements', () => {
   });
 
   test('accessibility/c16e2b89: a toast shown while a modal dialog is open is announced outside the inert page', async ({ page }) => {
-    expectedFailure('untracked:toast-silent-behind-modal', 'the live regions of the toast container are inert while the dialog is open');
     await load(page, '/sr-notices');
     await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<void-dialog id="dlg" open><void-dialog-title>Modal</void-dialog-title><void-dialog-body>x</void-dialog-body></void-dialog>'));
     await settle(page);

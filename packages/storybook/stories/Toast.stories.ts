@@ -105,6 +105,35 @@ export const Persistent: Story = {
   },
 };
 
+export const OverDialog: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story: 'A toast shown while a modal dialog is open lies above it and is announced from inside the dialog, since the rest of the page is inert. Its buttons work once the dialog is closed.',
+      },
+    },
+  },
+  render: () => {
+    const open = (e: Event) => {
+      ((e.currentTarget as HTMLElement).parentElement!.querySelector('void-dialog') as any).open = true;
+    };
+    const show = () => {
+      VoidToastContainer.show({ description: 'Link copied.', color: 'success' });
+    };
+    return html`
+      <div>
+        <void-toast-container placement='bottom-right'></void-toast-container>
+        <void-button @click='${open}'>Share</void-button>
+        <void-dialog>
+          <void-dialog-title>Share this page</void-dialog-title>
+          <void-dialog-body>Anyone with the link can read it.</void-dialog-body>
+          <void-dialog-actions><void-button @click='${show}'>Copy link</void-button></void-dialog-actions>
+        </void-dialog>
+      </div>
+    `;
+  },
+};
+
 export const CloseOnRightClick: Story = {
   render: () => {
     const show = () => {
