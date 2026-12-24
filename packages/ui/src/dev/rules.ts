@@ -478,6 +478,8 @@ function ownChildren(owner: Element, transparent: readonly string[] | undefined)
         continue;
       }
       if (chrome) continue;
+      // The live region a component adds for its announcements is not the author's either.
+      if (n.nodeType === 1 && (n as Element).hasAttribute('data-void-announcer')) continue;
       if (n.nodeType === 1 && transparent?.includes((n as Element).localName)) walk(n as Element);
       else out.push(n);
     }
