@@ -15,6 +15,9 @@ type Parts struct {
 	Ordered bool `json:"ordered,omitempty"`
 	// Transparent lists non-part elements allowed between owner and parts.
 	Transparent []string `json:"transparent,omitempty"`
+	// Also lists elements that are not parts but are allowed beside them
+	// where Children is "parts" (the avatar of a tree item).
+	Also []string `json:"also,omitempty"`
 	// Skeleton is the correct markup in one line, quoted in findings.
 	Skeleton string `json:"skeleton,omitempty"`
 	// Legacy describes the implicit forms the parts replaced.

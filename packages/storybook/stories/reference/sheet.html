@@ -159,6 +159,23 @@
             <void-avatar initials="AB" size="lg"></void-avatar>
           </void-actions>
         </void-section>
+        <void-section>
+          <span data-void-type="label">Identity</span>
+          <void-stack>
+            <void-identity size="sm"><void-avatar initials="AO" aria-hidden="true"></void-avatar><void-row-text><span>Ada Okafor</span><span data-void-type="caption">Small</span></void-row-text></void-identity>
+            <void-identity><void-avatar initials="AO" aria-hidden="true"></void-avatar><void-row-text><span>Ada Okafor</span><span data-void-type="caption">Medium</span></void-row-text></void-identity>
+            <void-identity size="lg"><void-avatar initials="AO" aria-hidden="true"></void-avatar><void-row-text><span>Ada Okafor</span><span data-void-type="caption">Large</span></void-row-text></void-identity>
+            <void-identity><void-avatar initials="IC" size="sm" aria-hidden="true"></void-avatar><void-row-text><span>Inês Carvalho</span><span data-void-type="caption">Researcher, on leave until the end of the month and back at the start of the next one</span></void-row-text></void-identity>
+          </void-stack>
+          <void-rows>
+            <void-row><void-identity><void-avatar initials="AO" aria-hidden="true"></void-avatar><void-row-text><a href="#ada">Ada Okafor</a><span data-void-type="caption">Changed the role of Runa Kvist to editor</span></void-row-text></void-identity><span data-void-type="caption">10:42</span></void-row>
+            <void-row><void-identity><void-avatar initials="NB" aria-hidden="true"></void-avatar><void-row-text><span>Night build</span><span data-void-type="caption">Published the nightly report</span></void-row-text></void-identity><span data-void-type="caption">02:00</span></void-row>
+          </void-rows>
+          <void-list style="max-inline-size: 22rem;">
+            <void-list-item interactive><void-identity><void-avatar initials="RK" aria-hidden="true"></void-avatar><void-row-text><span>Runa Kvist</span><span data-void-type="caption">runa@meridian.example</span></void-row-text></void-identity></void-list-item>
+            <void-list-item interactive selected><void-identity><void-avatar initials="AO" aria-hidden="true"></void-avatar><void-row-text><span>Ada Okafor</span><span data-void-type="caption">ada@meridian.example</span></void-row-text></void-identity></void-list-item>
+          </void-list>
+        </void-section>
       </void-section>
 
       <void-section gap="stack">
@@ -419,6 +436,16 @@
           </void-tree-item>
           <void-tree-item value="support">
             <void-tree-item-label>Support</void-tree-item-label>
+          </void-tree-item>
+        </void-tree>
+        <void-tree aria-label="People" value="runa" style="max-inline-size: 22rem;">
+          <void-tree-item value="research" open>
+            <void-tree-item-label>Research</void-tree-item-label>
+            <void-tree-group>
+              <void-tree-item value="runa"><void-avatar initials="RK" aria-hidden="true"></void-avatar><void-tree-item-label>Runa Kvist</void-tree-item-label><void-tree-item-description>Research lead</void-tree-item-description></void-tree-item>
+              <void-tree-item value="night-build"><void-avatar initials="NB" aria-hidden="true"></void-avatar><void-tree-item-label>Night build</void-tree-item-label><void-tree-item-description>Agent, runs at 02:00</void-tree-item-description></void-tree-item>
+              <void-tree-item value="ada-small"><void-avatar initials="AO" size="sm" aria-hidden="true"></void-avatar><void-tree-item-label>Ada Okafor</void-tree-item-label><void-tree-item-description>Small avatar</void-tree-item-description></void-tree-item>
+            </void-tree-group>
           </void-tree-item>
         </void-tree>
         <void-deck value="plan" style="max-inline-size: 22rem;">
