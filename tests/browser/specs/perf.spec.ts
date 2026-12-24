@@ -5,7 +5,7 @@
 // prints what it measured and the budget it was held to.
 import type { BrowserContext } from '@playwright/test';
 import { test, expect, load, type Page } from '../helpers/test';
-import { TOLERANCE, calibrationMs, leaks, reference } from '../budgets';
+import { TOLERANCE, calibrationMs, leaks, modelMillionBlockedMs, reference } from '../budgets';
 import * as esbuild from 'esbuild';
 import { gzipSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
@@ -168,6 +168,82 @@ test('a log of 100,000 lines', async ({ page, context }) => {
   judge('log view of 100,000 lines, 60 appends while following', (s) => s.followMs, reference.log100kFollowMs);
   judge('log view of 100,000 lines, search', (s) => s.searchMs, reference.log100kSearchMs);
   judge('log view of 100,000 lines, end to start', (s) => s.scrollMs, reference.log100kScrollMs);
+});
+
+test('a model of a million triangles, and nothing drawn while it is idle', async ({ page, context }) => {
+  test.setTimeout(90_000);
+  await page.goto('/model-viewer');
+  await expect(page.locator('#cube[state="rendered"]')).toHaveCount(1);
+  await page.evaluate(() => {
+    // A bumpy sheet as a binary STL: 1000 x 500 cells of two triangles.
+    const [w, h] = [1000, 500];
+    const stl = new ArrayBuffer(84 + w * h * 2 * 50);
+    const view = new DataView(stl);
+    view.setUint32(80, w * h * 2, true);
+    let at = 84;
+    const facet = (...corners: number[][]) => {
+      at += 12;
+      for (const [x, y] of corners) for (const value of [x / 10, y / 10, Math.sin(x / 40) * Math.cos(y / 40) * 5]) { view.setFloat32(at, value, true); at += 4; }
+      at += 2;
+    };
+    for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) { facet([x, y], [x + 1, y], [x + 1, y + 1]); facet([x, y], [x + 1, y + 1], [x, y + 1]); }
+    (window as any).million = stl;
+  });
+  type R = { ms: number; blocked: number; triangles: number };
+  const { samples, judge } = await paired(context, 10, () =>
+    page.evaluate(async () => {
+      const el = document.getElementById('cube') as any;
+      const loads = () => new Promise<any>((resolve) => el.addEventListener('void-load', (e: CustomEvent) => resolve(e.detail), { once: true }));
+      // Every round starts from the small part: without a GPU, one more frame of the last million takes as long as the load.
+      if (el.model) {
+        const small = loads();
+        el.model = null;
+        await small;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      // The file is made ready first: the copy of it is the test's, not the viewer's.
+      const file = new Blob([(window as any).million]);
+      let blocked = 0;
+      let last = performance.now();
+      let watching = true;
+      // Until the model goes to the GPU: how long the page then waits for it says nothing about the viewer.
+      const { bufferData } = WebGL2RenderingContext.prototype as any;
+      (WebGL2RenderingContext.prototype as any).bufferData = function (...args: any[]) {
+        if (args[1]?.byteLength > 1e7) {
+          blocked = Math.max(blocked, performance.now() - last);
+          watching = false;
+        }
+        return bufferData.apply(this, args);
+      };
+      const channel = new MessageChannel();
+      channel.port1.onmessage = () => {
+        if (!watching) return;
+        const now = performance.now();
+        blocked = Math.max(blocked, now - last);
+        last = now;
+        channel.port2.postMessage(0);
+      };
+      channel.port2.postMessage(0);
+      const start = performance.now();
+      const loaded = loads();
+      el.model = file;
+      const { triangles } = await loaded;
+      const ms = performance.now() - start;
+      (WebGL2RenderingContext.prototype as any).bufferData = bufferData;
+      return { ms, blocked, triangles } as R;
+    }),
+  );
+  for (const s of samples) expect(s.triangles).toBe(1_000_000);
+  judge('STL of 1,000,000 triangles, load', (s) => s.ms, reference.modelMillionMs);
+  const blocked = mid(samples.map((s) => s.blocked));
+  console.log(`[perf] STL of 1,000,000 triangles, longest block of the page while it is read: ${blocked.toFixed(1)} ms (limit ${modelMillionBlockedMs} ms)`);
+  expect(blocked, 'the page stays responsive while a worker reads the file').toBeLessThanOrEqual(modelMillionBlockedMs);
+  const draws = () => page.evaluate(() => (window as any).gpu.draws as number);
+  const wait = () => page.evaluate(async () => { for (let i = 0; i < 60; i++) await new Promise((r) => requestAnimationFrame(r)); });
+  await wait();
+  const before = await draws();
+  await wait();
+  expect(await draws(), 'draw calls in 60 idle frames').toBe(before);
 });
 
 test('200 dialog open and close cycles, without leaks', async ({ page, context }) => {

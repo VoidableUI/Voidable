@@ -23,7 +23,7 @@
   /**
    * Resolves once every Lit element under `root` has finished updating
    * (repeated, because one update can schedule another), any chart or gauge
-   * has finished drawing in, any Mermaid diagram is drawn or refused, and two
+   * has finished drawing in, any Mermaid diagram is drawn or refused, any model is shown or refused, and two
    * frames have been painted.
    */
   window.__settle = async (root = document) => {
@@ -39,6 +39,9 @@
     // A Mermaid diagram shows its source until the renderer, loaded on demand, has drawn it.
     const loading = () => [...root.querySelectorAll('void-mermaid[state="loading"]')].some((el) => el.value?.trim());
     for (let i = 0; i < 450 && loading(); i++) await frame();
+    // A model viewer shows nothing until three.js and the file have arrived.
+    const reading = () => root.querySelector('void-model-viewer[state="loading"]');
+    for (let i = 0; i < 600 && reading(); i++) await frame();
     await frame();
   };
   window.__frame = frame;

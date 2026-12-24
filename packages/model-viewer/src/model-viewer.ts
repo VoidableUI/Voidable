@@ -1,0 +1,746 @@
+// SPDX-License-Identifier: MIT
+import { VoidElement } from '@voidable/ui/base';
+import { actionFor, keysConverter, type KeyMap, type KeyOverrides } from '@voidable/ui/keys';
+import { between, frame, fromCamera, HOME, orbit, pan, point, same, toCamera, zoom, type CameraState, type Point, type Sphere, type VoidModelViewerCamera } from './camera.js';
+import { ModelError, unitScale, type VoidModelErrorCode } from './format.js';
+import { modelViewerKeys, type ModelViewerAction } from './keymap.js';
+import { isMeshData, measure, place, sphereOf, toFile, type ParsedModel, type Placement, type UpAxis, type VoidModelMeshData } from './mesh.js';
+import { langOf, modelViewerMsg } from './messages.js';
+import { findFormat, registerFormat, type VoidModelFormat } from './registry.js';
+import type { ModelScene } from './scene.js';
+import { readColors, watchTheme } from './theme.js';
+
+const CAPTION = 'void-model-viewer-caption';
+const ACTIONS = 'void-model-viewer-actions';
+/** Marks the nodes the component writes itself, in the order they stand before the author's parts. */
+const OWN = 'data-void-model-viewer';
+const OWN_NODES = ['canvas', 'problem', 'size'] as const;
+type OwnNode = (typeof OWN_NODES)[number];
+
+/** How far one key press turns (radians), moves (pixels) and zooms. */
+const KEY_TURN = Math.PI / 12;
+const KEY_PAN = 32;
+const KEY_ZOOM = 1.2;
+/** Milliseconds to move the camera to another view, before the theme's animation scale. */
+const MOVE_MS = 260;
+/** A load that takes longer says so. */
+const SLOW_MS = 400;
+/** Pixels a press may move and still be a click. */
+const CLICK_PX = 4;
+
+/** `empty` without a model to show. */
+export type VoidModelViewerState = 'empty' | 'loading' | 'rendered' | 'error';
+
+export interface VoidModelViewerLoadDetail {
+  /** The name of the format, or `mesh` for mesh data. */
+  format: string;
+  triangles: number;
+  /** The bounding box in millimetres, along the file's own axes. */
+  size: { x: number; y: number; z: number };
+}
+
+export interface VoidModelViewerErrorDetail {
+  code: VoidModelErrorCode;
+  message: string;
+}
+
+export interface VoidModelViewerCameraChangeDetail {
+  camera: VoidModelViewerCamera;
+}
+
+export interface VoidModelViewerSelectDetail {
+  /** The name of the mesh, empty when it has none. */
+  value: string;
+  /** `index` is the place of the mesh in the model, `point` where it was hit: millimetres in the file's own axes. */
+  item: { name: string; index: number; point: Point };
+}
+
+const round = (value: number): number => Math.round(value * 1000) / 1000;
+
+/**
+ * A 3D view of a part from an STL, 3MF or OBJ file, on a build plate, with its dimensions as text. Drag to turn it,
+ * drag with the right button or Shift to move it, and scroll to zoom once the view has the focus. A new `src` (or
+ * `model`) replaces the part and leaves the camera where it is, so a design can be watched as it changes.
+ *
+ * Optional parts: `<void-model-viewer-caption>` names the view and shows below it, and
+ * `<void-model-viewer-actions>` holds your own buttons; one with `data-action="reset"`, `"frame"` or
+ * `"wireframe"` does that to this view.
+ *
+ * three.js is imported when the first model is shown. `VoidModelViewer.registerFormat` adds a file format, and
+ * `model` also takes triangles an application already has.
+ *
+ * @fires {CustomEvent<VoidModelViewerLoadDetail>} void-load - A model is shown.
+ * @fires {CustomEvent<VoidModelViewerErrorDetail>} void-error - A model cannot be shown.
+ * @fires {CustomEvent<VoidModelViewerSelectDetail>} void-select - A mesh was clicked.
+ * @fires {CustomEvent<VoidModelViewerCameraChangeDetail>} void-camera-change - The camera moved, at most once a frame; not when `camera` was set. Does not bubble.
+ */
+export class VoidModelViewer extends VoidElement {
+  static override properties = {
+    src: { type: String },
+    model: { attribute: false },
+    format: { type: String },
+    mtl: { type: String },
+    crossOrigin: { type: String, attribute: 'crossorigin' },
+    units: { type: String },
+    up: { type: String },
+    wireframe: { type: Boolean, reflect: true },
+    hideGrid: { type: Boolean, reflect: true, attribute: 'hide-grid' },
+    hideDimensions: { type: Boolean, reflect: true, attribute: 'hide-dimensions' },
+    gridCell: { type: Number, attribute: 'grid-cell' },
+    selection: { attribute: false },
+    camera: { attribute: false, noAccessor: true },
+    keys: { attribute: 'keys', converter: keysConverter },
+  };
+
+  static keyMap: KeyMap = modelViewerKeys;
+  static override labelTarget = `:scope > [${OWN}="canvas"]`;
+  /** Adds a file format for every view of the document, or replaces the one of the same name. */
+  static registerFormat(format: VoidModelFormat): void {
+    registerFormat(format);
+  }
+
+  /** The address of the model. A change loads it in place and keeps the camera. */
+  declare src: string | null;
+  /**
+   * The model itself, shown instead of `src`: a file the application already has, or its triangles. Mesh data
+   * is not copied; to show a change, set a new object.
+   */
+  declare model: ArrayBuffer | Blob | VoidModelMeshData | null;
+  /** `stl`, `3mf`, `obj` or a registered format, when neither the name nor the content of the file says. */
+  declare format: string | null;
+  /** The address of an OBJ's MTL file, for its colours. */
+  declare mtl: string | null;
+  /** `use-credentials` sends cookies to another origin. */
+  declare crossOrigin: string | null;
+  /** The unit an STL or OBJ is written in: `mm`, `cm`, `m`, `in`, `um` or `ft`. */
+  declare units: string;
+  /** The axis of the file that points up: `z` or `y`. */
+  declare up: string;
+  /** Draws the edges of the triangles only. */
+  declare wireframe: boolean;
+  /** Leaves out the build plate. */
+  declare hideGrid: boolean;
+  /** Leaves out the dimensions. */
+  declare hideDimensions: boolean;
+  /** Size of the plate's cells in millimetres. */
+  declare gridCell: number;
+  /** The names of the meshes to highlight. */
+  declare selection: readonly string[] | null;
+  /** Rebinds or turns off key actions (see `modelViewerKeys`). */
+  declare keys: KeyOverrides | null;
+
+  private _state: VoidModelViewerState = 'empty';
+  private _problem: VoidModelErrorCode | null = null;
+  private _slow = false;
+  private _load: AbortController | null = null;
+  private _shown: { model: ParsedModel; format: string } | null = null;
+  private _placement: Placement | null = null;
+  private _canvas: HTMLCanvasElement | null = null;
+  private _scene: ModelScene | null = null;
+  private _camera: CameraState | null = null;
+  /** What the camera was fitted to, until the user moves it: a resize fits it again. */
+  private _fitted: Sphere | null = null;
+  private _aspect = 1;
+  private _frame = 0;
+  private _move: { from: CameraState; to: CameraState; start: number; ms: number } | null = null;
+  private _pointers = new Map<number, { x: number; y: number }>();
+  private _panning = false;
+  /** Whether the press moved, or was more than one finger: then its click picks nothing. */
+  private _pressAt: { x: number; y: number } | null = null;
+  private _dragged = false;
+  /** The camera the application knows: the last it was told of, or the one it set. */
+  private _told: CameraState | null = null;
+  private _rightPress = false;
+  private _queued = false;
+  private _observer: MutationObserver | null = null;
+  private _resize: ResizeObserver | null = null;
+  private _stopTheme: (() => void) | null = null;
+  /** The names this component gave the canvas, to tell them from the author's. */
+  private _ownLabel: string | null = null;
+  private _ownLabelledBy: string | null = null;
+
+  constructor() {
+    super();
+    this.src = this.model = this.format = this.mtl = this.crossOrigin = this.selection = this.keys = null;
+    this.units = 'mm';
+    this.up = 'z';
+    this.wireframe = this.hideGrid = this.hideDimensions = false;
+    this.gridCell = 10;
+  }
+
+  /** `empty`, `loading`, `rendered` or `error`; written as the `state` attribute. */
+  get state(): VoidModelViewerState {
+    return this._state;
+  }
+
+  /**
+   * Where the camera is, in millimetres in the file's own axes; null before the first model. Set it to move the
+   * camera at once, all of it or some of its fields; before the first model, the part then shows from there.
+   */
+  get camera(): VoidModelViewerCamera | null {
+    return this._camera && toCamera(this._camera, this._axis);
+  }
+
+  set camera(value: Partial<VoidModelViewerCamera> | null) {
+    if (!value) return;
+    const camera = fromCamera(value, this.camera, this._axis);
+    if (!camera) {
+      this.reportDev('model-camera', 'camera', `<${this.localName}> camera: \`position\` and \`target\` are two different points { x, y, z }, \`up\` is a direction and \`fov\` is between 0 and 180 degrees. The camera was not moved.`);
+      return;
+    }
+    this._look((this._told = camera));
+  }
+
+  private get _axis(): UpAxis {
+    return this.up === 'y' ? 'y' : 'z';
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.addEventListener('click', this._onClick);
+    this._observer ??= new MutationObserver(this._onMutations);
+    this._observer.observe(this, { subtree: true, childList: true });
+    this._stopTheme = watchTheme(this, () => this._schedule());
+    this._schedule();
+    // Back in the page after a removal, which freed the view.
+    if (this.hasUpdated && !this._scene) this._start();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.removeEventListener('click', this._onClick);
+    this._observer?.disconnect();
+    this._stopTheme?.();
+    this._stopTheme = null;
+    // A move within the page disconnects and connects at once: only a removal frees the view.
+    queueMicrotask(() => {
+      if (!this.isConnected) this._release();
+    });
+  }
+
+  protected override updated(changed: Map<string, unknown>): void {
+    super.updated(changed);
+    if (['src', 'model', 'format', 'mtl'].some((name) => changed.has(name))) {
+      this._shown = null;
+      this._start();
+    } else if (this._shown) {
+      this._arrange();
+    }
+    if (changed.has('selection')) this._scene?.setSelection(new Set(this.selection ?? []));
+    this._schedule();
+  }
+
+  /** Focus goes to the view, where the keys work. */
+  override focus(options?: FocusOptions): void {
+    (this._canvas ?? this._own('canvas')).focus(options);
+  }
+
+  /** Looks at the whole part from the starting angle. */
+  reset(): void {
+    this._fit({ ...HOME, fov: this._camera?.fov });
+  }
+
+  /** Looks at the whole part from the current angle. */
+  frame(): void {
+    if (this._camera) this._fit(this._camera);
+  }
+
+  // ── Loading ───────────────────────────────────────────────────────────────
+
+  /** Shows what there is: the model already read (after a reconnection), or the one to load. */
+  private _start(): void {
+    this._load?.abort();
+    const load = (this._load = new AbortController());
+    const { signal } = load;
+    if (!this.model && !this.src) {
+      this._clear();
+      this._enter('empty', null);
+      return;
+    }
+    this._enter('loading', null);
+    const slow = setTimeout(() => {
+      this._slow = true;
+      this._wire();
+    }, SLOW_MS);
+    void (async () => {
+      try {
+        this._shown ??= await this._read(signal);
+        await this._show(signal);
+        if (signal.aborted) return;
+        this._enter('rendered', null);
+        this._emit('void-load', this._detail()!);
+      } catch (error) {
+        if (signal.aborted) return;
+        const { code, message } = error instanceof ModelError ? error : new ModelError('PARSE_FAILED', error instanceof Error ? error.message : String(error));
+        this._fail(code, message);
+      } finally {
+        clearTimeout(slow);
+        if (this._load === load) {
+          this._slow = false;
+          this._wire();
+        }
+      }
+    })();
+  }
+
+  private async _read(signal: AbortSignal): Promise<{ model: ParsedModel; format: string }> {
+    const source = this.model;
+    if (isMeshData(source)) return { model: measure(source), format: 'mesh' };
+    let buffer: ArrayBuffer;
+    let name: string | null = null;
+    if (source instanceof Blob) {
+      name = (source as Partial<File>).name ?? null;
+      buffer = await source.arrayBuffer();
+    } else if (source) {
+      // A copy: reading hands the buffer to a worker, and this one is the application's.
+      buffer = (ArrayBuffer.isView(source) ? new Uint8Array(source.buffer, source.byteOffset, source.byteLength).slice().buffer : source.slice(0)) as ArrayBuffer;
+    } else {
+      name = this.src;
+      buffer = await (await this._fetch(this.src!, signal)).arrayBuffer();
+    }
+    signal.throwIfAborted();
+    const format = findFormat(this.format, name, buffer);
+    const [data, mtl] = await Promise.all([format.load(buffer, signal), format.name === 'obj' && this.mtl ? this._materials(this.mtl, signal) : null]);
+    signal.throwIfAborted();
+    if (mtl !== null) (await import('./parse-mtl.js')).applyMtl(data, mtl);
+    signal.throwIfAborted();
+    return { model: measure(data), format: format.name };
+  }
+
+  private async _fetch(url: string, signal: AbortSignal): Promise<Response> {
+    try {
+      const response = await fetch(url, { signal, credentials: this.crossOrigin === 'use-credentials' ? 'include' : 'same-origin' });
+      if (!response.ok) throw new Error(`the server answered ${response.status}`);
+      return response;
+    } catch (error) {
+      signal.throwIfAborted();
+      throw new ModelError('FETCH_FAILED', `${url}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  /** An MTL that cannot be loaded costs the colours, not the model. */
+  private async _materials(url: string, signal: AbortSignal): Promise<string | null> {
+    try {
+      return await (await this._fetch(url, signal)).text();
+    } catch (error) {
+      signal.throwIfAborted();
+      this.reportDev('model-materials', 'mtl', `<${this.localName}> mtl: ${(error as Error).message}. The model is shown without its colours.`);
+      return null;
+    }
+  }
+
+  private _detail(): VoidModelViewerLoadDetail | null {
+    if (!this._shown || !this._placement) return null;
+    const { model, format } = this._shown;
+    const [x, y, z] = [0, 1, 2].map((i) => round((model.max[i]! - model.min[i]!) * this._placement!.scale));
+    return { format, triangles: model.triangles, size: { x: x!, y: y!, z: z! } };
+  }
+
+  private _fail(code: VoidModelErrorCode, message: string): void {
+    this._clear();
+    this._enter('error', code);
+    this._emit('void-error', { code, message });
+  }
+
+  /** Takes the part away; the camera stays for the next one. */
+  private _clear(): void {
+    this._shown = this._placement = null;
+    this._scene?.setModel(null);
+    this._scene?.setPlacement(null, 0);
+    this._invalidate();
+  }
+
+  // ── Drawing ───────────────────────────────────────────────────────────────
+
+  private async _show(signal: AbortSignal): Promise<void> {
+    const { ModelScene } = await import('./scene.js');
+    signal.throwIfAborted();
+    this._wire();
+    const canvas = this._canvas!;
+    if (!this._scene) {
+      this._scene = new ModelScene(canvas, this._onLost, this._onRestored);
+      this._resize = new ResizeObserver(() => this._measure());
+      this._resize.observe(canvas);
+    }
+    this._scene.setModel(this._shown!.model);
+    this._scene.setSelection(new Set(this.selection ?? []));
+    this._arrange();
+    if (!this._camera) {
+      this._fitted = sphereOf(this._placement!);
+      this._camera = frame(HOME, this._fitted, this._aspect);
+    }
+    this._measure();
+  }
+
+  /** Applies the attributes that do not need the file again. */
+  private _arrange(): void {
+    if (!this._shown) return;
+    const { model } = this._shown;
+    this._placement = place(model, unitScale(model.units ?? this.units), this._axis);
+    this._scene?.setPlacement(this._placement, this.hideGrid ? 0 : this.gridCell > 0 ? this.gridCell : 10);
+    this._scene?.setWireframe(this.wireframe);
+    this._colour();
+    this._invalidate();
+  }
+
+  private _colour(): void {
+    const named = this._shown?.model.meshes.flatMap(({ color }) => (typeof color === 'string' ? [color] : []));
+    const colors = this._scene && this._canvas && readColors(this._canvas, new Set(named));
+    if (colors) this._scene!.setColors(colors);
+  }
+
+  /** Follows the size of the canvas; draws at once, since a new size clears it. */
+  private _measure(): void {
+    const canvas = this._canvas;
+    if (!canvas || !this._scene || !canvas.clientWidth || !canvas.clientHeight) return;
+    this._aspect = canvas.clientWidth / canvas.clientHeight;
+    this._scene.setSize(canvas.clientWidth, canvas.clientHeight, Math.min(window.devicePixelRatio || 1, 2));
+    if (this._fitted && this._camera && !this._move) this._camera = frame(this._camera, this._fitted, this._aspect);
+    this._draw();
+  }
+
+  /** One frame, and only when something changed. */
+  private _invalidate(): void {
+    if (this._scene) this._frame ||= requestAnimationFrame(this._draw);
+  }
+
+  private _draw = (now = performance.now()): void => {
+    cancelAnimationFrame(this._frame);
+    this._frame = 0;
+    if (this._move) {
+      const { from, to, start, ms } = this._move;
+      const t = Math.min(1, Math.max(0, (now - start) / ms));
+      this._camera = t < 1 ? between(from, to, 1 - (1 - t) ** 3) : to;
+      if (t < 1) this._invalidate();
+      else this._move = null;
+    }
+    if (this._scene && this._camera && this._canvas?.clientWidth) this._scene.render(this._camera);
+    if (this._camera && !same(this._camera, this._told)) {
+      this._told = this._camera;
+      this.dispatchEvent(new CustomEvent<VoidModelViewerCameraChangeDetail>('void-camera-change', { detail: { camera: this.camera! } }));
+    }
+  };
+
+  /** Moves the camera where the user put it. */
+  private _look(camera: CameraState): void {
+    this._move = this._fitted = null;
+    this._camera = camera;
+    this._invalidate();
+  }
+
+  private _fit(angle: Parameters<typeof frame>[0]): void {
+    if (!this._camera || !this._placement) return;
+    const sphere = sphereOf(this._placement);
+    const to = frame(angle, sphere, this._aspect);
+    const scale = parseFloat(getComputedStyle(this).getPropertyValue('--void-anim-scale'));
+    const ms = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : MOVE_MS * (Number.isFinite(scale) ? scale : 1);
+    if (ms > 0) this._move = { from: this._camera, to, start: performance.now(), ms };
+    else {
+      this._move = null;
+      this._camera = to;
+    }
+    this._fitted = sphere;
+    this._invalidate();
+  }
+
+  private _onLost = (): void => {
+    this._enter('error', 'CONTEXT_LOST');
+    this._emit('void-error', { code: 'CONTEXT_LOST', message: 'The WebGL context was lost.' });
+  };
+
+  private _onRestored = (): void => {
+    if (this._problem !== 'CONTEXT_LOST') return;
+    this._enter(this._shown ? 'rendered' : 'empty', null);
+    this._invalidate();
+  };
+
+  /** Gives the context and the memory back. The model stays, so a reconnection draws it without loading. */
+  private _release(): void {
+    this._load?.abort();
+    this._resize?.disconnect();
+    this._resize = null;
+    cancelAnimationFrame(this._frame);
+    this._frame = 0;
+    this._move = null;
+    this._pointers.clear();
+    if (!this._scene) return;
+    this._scene.dispose();
+    this._scene = null;
+    // A canvas whose context was given back never gets another.
+    const canvas = this._canvas!;
+    if (canvas.parentNode === this) canvas.replaceWith(canvas.cloneNode());
+    this._canvas = null;
+  }
+
+  // ── Structure ─────────────────────────────────────────────────────────────
+
+  private _onMutations = (records: MutationRecord[]): void => {
+    if (records.some(({ target }) => !(target as Element).closest?.(`[${OWN}]`))) this._schedule();
+  };
+
+  private _schedule(): void {
+    if (this._queued) return;
+    this._queued = true;
+    queueMicrotask(() => {
+      this._queued = false;
+      if (!this.isConnected) return;
+      this._wire();
+      this._colour();
+      this._invalidate();
+      this._observer?.takeRecords();
+    });
+  }
+
+  /** The node of this kind the component writes, adopted when the markup already has one. */
+  private _own(kind: OwnNode): HTMLElement {
+    const find = (name: OwnNode) => this.querySelector<HTMLElement>(`:scope > [${OWN}="${name}"]`);
+    const found = find(kind);
+    if (found) return found;
+    const node = this.ownerDocument.createElement(kind === 'canvas' ? 'canvas' : 'div');
+    node.setAttribute(OWN, kind);
+    if (kind === 'canvas') {
+      node.setAttribute('role', 'img');
+      node.setAttribute('tabindex', '0');
+    } else if (kind === 'problem') {
+      node.setAttribute('role', 'status');
+    } else {
+      node.dir = 'ltr';
+    }
+    let before: Element | null = null;
+    for (const name of OWN_NODES.slice(0, OWN_NODES.indexOf(kind))) before = find(name) ?? before;
+    this.insertBefore(node, before ? before.nextSibling : this.firstChild);
+    return node;
+  }
+
+  /** Writes state, names and text; safe to run any number of times. */
+  private _wire(): void {
+    const set = (el: Element, name: string, value: string | null): void => {
+      if (value === null) {
+        if (el.hasAttribute(name)) el.removeAttribute(name);
+      } else if (el.getAttribute(name) !== value) el.setAttribute(name, value);
+    };
+    const write = (el: Element, text: string): void => {
+      if (el.textContent !== text) el.textContent = text;
+    };
+
+    const canvas = this._own('canvas') as HTMLCanvasElement;
+    const problem = this._own('problem');
+    const size = this._own('size');
+    if (canvas !== this._canvas) this._adopt(canvas);
+
+    this.setHostAttribute('state', this._state);
+    write(problem, this._problem ? modelViewerMsg(this, this._problem) : this._slow ? modelViewerMsg(this, 'loading') : '');
+
+    const shown = this._detail();
+    const box = shown && [shown.size.x, shown.size.y, shown.size.z];
+    this.setHostAttribute('data-size', box ? box.join('x') : null);
+    write(size, box ? `${box.map((v) => this._number(v)).join(' × ')} mm` : '');
+    set(size, 'hidden', box && !this.hideDimensions ? null : '');
+    if (!size.id) size.id = this._id('size');
+    set(canvas, 'aria-describedby', box ? size.id : null);
+    this._name(canvas, set);
+
+    for (const button of this.querySelectorAll(`:scope > ${ACTIONS} [data-action="wireframe"]`)) set(button, 'aria-pressed', String(this.wireframe));
+    this._observer?.takeRecords();
+  }
+
+  /** The author's `aria-label` or `aria-labelledby` (which the base class moves here), else the caption, else "3D model". */
+  private _name(canvas: HTMLElement, set: (el: Element, name: string, value: string | null) => void): void {
+    const label = canvas.getAttribute('aria-label');
+    const labelledBy = canvas.getAttribute('aria-labelledby');
+    const named = (label !== null && label !== this._ownLabel) || (labelledBy !== null && labelledBy !== this._ownLabelledBy);
+    const caption = named ? null : this.querySelector(`:scope > ${CAPTION}`);
+    if (caption && !caption.id) caption.id = this._id('caption');
+    if (labelledBy === null || labelledBy === this._ownLabelledBy) set(canvas, 'aria-labelledby', (this._ownLabelledBy = caption?.id ?? null));
+    if (label === null || label === this._ownLabel) set(canvas, 'aria-label', (this._ownLabel = named || caption ? null : modelViewerMsg(this, 'model')));
+  }
+
+  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
+    if (value !== null && (name === 'aria-label' || name === 'aria-labelledby')) {
+      // The author's name replaces ours; the base class leaves names on the canvas it did not write.
+      const canvas = this._canvas;
+      if (canvas && this._ownLabelledBy !== null && canvas.getAttribute('aria-labelledby') === this._ownLabelledBy) canvas.removeAttribute('aria-labelledby');
+      if (canvas && this._ownLabel !== null && canvas.getAttribute('aria-label') === this._ownLabel) canvas.removeAttribute('aria-label');
+      this._ownLabel = this._ownLabelledBy = null;
+    }
+    super.attributeChangedCallback(name, old, value);
+    if (name === 'aria-label' || name === 'aria-labelledby') this._schedule();
+  }
+
+  private _id(part: string): string {
+    return `void-model-viewer-${part}-${Math.random().toString(36).slice(2, 10)}`;
+  }
+
+  private _number(value: number): string {
+    const digits = { maximumFractionDigits: 2, useGrouping: false };
+    try {
+      return value.toLocaleString(langOf(this), digits);
+    } catch {
+      return value.toLocaleString('en', digits);
+    }
+  }
+
+  /** Takes a canvas into use: the first, or the one that replaced ours. */
+  private _adopt(canvas: HTMLCanvasElement): void {
+    const replaced = !!this._scene;
+    if (replaced) this._release();
+    this._canvas = canvas;
+    canvas.addEventListener('keydown', this._onKeyDown);
+    canvas.addEventListener('wheel', this._onWheel, { passive: false });
+    canvas.addEventListener('click', this._onPick);
+    canvas.addEventListener('dblclick', this._onDoubleClick);
+    canvas.addEventListener('contextmenu', this._onContextMenu);
+    canvas.addEventListener('pointerdown', this._onPointerDown);
+    canvas.addEventListener('pointermove', this._onPointerMove);
+    canvas.addEventListener('pointerup', this._onPointerEnd);
+    canvas.addEventListener('pointercancel', this._onPointerEnd);
+    if (replaced) this._start();
+  }
+
+  private _enter(state: VoidModelViewerState, problem: VoidModelErrorCode | null): void {
+    this._state = state;
+    this._problem = problem;
+    this._wire();
+  }
+
+  private _emit(type: string, detail: object): void {
+    this.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true, detail }));
+  }
+
+  /** A morph's server markup has none of the nodes written here: carry them over. */
+  override voidBeforeMorph(incoming?: Element | null): boolean {
+    if (incoming && incoming !== this) {
+      const missing = OWN_NODES.filter((kind) => !incoming.querySelector(`:scope > [${OWN}="${kind}"]`))
+        .map((kind) => this.querySelector(`:scope > [${OWN}="${kind}"]`)?.cloneNode(true))
+        .filter((node) => !!node);
+      incoming.prepend(...missing);
+      const caption = this.querySelector(`:scope > ${CAPTION}`);
+      const theirs = incoming.querySelector(`:scope > ${CAPTION}`);
+      if (caption && theirs && !theirs.id && caption.id === this._ownLabelledBy) theirs.id = caption.id;
+    }
+    return super.voidBeforeMorph(incoming);
+  }
+
+  // ── Controls ──────────────────────────────────────────────────────────────
+
+  private _onClick = (event: Event): void => {
+    const button = (event.target as Element | null)?.closest(`${ACTIONS} [data-action]`);
+    if (event.defaultPrevented || !button || button.closest(ACTIONS)?.parentElement !== this) return;
+    const action = button.getAttribute('data-action');
+    if (action === 'reset') this.reset();
+    else if (action === 'frame') this.frame();
+    else if (action === 'wireframe') this.wireframe = !this.wireframe;
+  };
+
+  private _onKeyDown = (event: KeyboardEvent): void => {
+    const action = actionFor(this, event) as ModelViewerAction | undefined;
+    if (!action || !this._camera || !this._placement) return;
+    event.preventDefault();
+    const camera = this._camera;
+    const { radius } = sphereOf(this._placement);
+    const height = this._canvas!.clientHeight;
+    switch (action) {
+      case 'orbitLeft': return this._look(orbit(camera, -KEY_TURN, 0));
+      case 'orbitRight': return this._look(orbit(camera, KEY_TURN, 0));
+      case 'orbitUp': return this._look(orbit(camera, 0, -KEY_TURN));
+      case 'orbitDown': return this._look(orbit(camera, 0, KEY_TURN));
+      case 'panLeft': return this._look(pan(camera, -KEY_PAN, 0, height));
+      case 'panRight': return this._look(pan(camera, KEY_PAN, 0, height));
+      case 'panUp': return this._look(pan(camera, 0, -KEY_PAN, height));
+      case 'panDown': return this._look(pan(camera, 0, KEY_PAN, height));
+      case 'zoomIn': return this._look(zoom(camera, 1 / KEY_ZOOM, 0, 0, radius));
+      case 'zoomOut': return this._look(zoom(camera, KEY_ZOOM, 0, 0, radius));
+      case 'reset': return this.reset();
+    }
+  };
+
+  /** A point of the page in units of half the view's height from its centre. */
+  private _point(x: number, y: number): [number, number] {
+    const box = this._canvas!.getBoundingClientRect();
+    const half = box.height / 2 || 1;
+    return [(x - box.left - box.width / 2) / half, -(y - box.top - half) / half];
+  }
+
+  private _onWheel = (event: WheelEvent): void => {
+    // Only for a view in use (pressing it focuses it): otherwise the page scrolls past.
+    if (event.defaultPrevented || !this._camera || !this._placement || !this.contains(this.ownerDocument.activeElement)) return;
+    event.preventDefault();
+    const lines = event.deltaMode === 1 ? 33 : event.deltaMode === 2 ? 400 : 1;
+    const delta = Math.min(240, Math.max(-240, event.deltaY * lines));
+    // A trackpad pinch arrives as a wheel with Control and small steps.
+    this._look(zoom(this._camera, Math.exp(delta * (event.ctrlKey ? 0.01 : 0.0015)), ...this._point(event.clientX, event.clientY), sphereOf(this._placement).radius));
+  };
+
+  private _onDoubleClick = (event: MouseEvent): void => {
+    if (!event.defaultPrevented) this.frame();
+  };
+
+  private _onPick = (event: MouseEvent): void => {
+    const canvas = this._canvas;
+    if (event.defaultPrevented || this._dragged || !this._scene || !this._placement || !canvas?.clientWidth) return;
+    const [x, y] = this._point(event.clientX, event.clientY);
+    const hit = this._scene.pick(x / this._aspect, y);
+    if (!hit) return;
+    const name = hit.mesh.name ?? '';
+    const detail: VoidModelViewerSelectDetail = { value: name, item: { name, index: hit.mesh.index, point: point(toFile(hit.point, this._axis)) } };
+    this._emit('void-select', detail);
+  };
+
+  private _onContextMenu = (event: MouseEvent): void => {
+    // The right button moves the part. The menu key still opens the menu.
+    if (this._rightPress) event.preventDefault();
+    this._rightPress = false;
+  };
+
+  private _onPointerDown = (event: PointerEvent): void => {
+    if (event.defaultPrevented || (event.button !== 0 && event.button !== 2)) return;
+    this._rightPress = event.button === 2;
+    this._panning = event.button === 2 || event.shiftKey;
+    this._pressAt = { x: event.clientX, y: event.clientY };
+    this._dragged = this._panning || this._pointers.size > 0;
+    this._pointers.set(event.pointerId, this._pressAt);
+    try {
+      this._canvas!.setPointerCapture(event.pointerId);
+    } catch {
+      // The pointer is already gone.
+    }
+    // A finger may be about to scroll the page: it focuses the view when it was not (see the end of the press).
+    if (event.pointerType !== 'touch') this._canvas!.focus({ preventScroll: true });
+  };
+
+  private _onPointerMove = (event: PointerEvent): void => {
+    const last = this._pointers.get(event.pointerId);
+    if (this._pressAt && last && Math.hypot(event.clientX - this._pressAt.x, event.clientY - this._pressAt.y) > CLICK_PX) this._dragged = true;
+    if (!last || !this._camera || !this._placement) return;
+    const now = { x: event.clientX, y: event.clientY };
+    const height = this._canvas!.clientHeight || 1;
+    let camera = this._camera;
+    if (this._pointers.size === 2) {
+      const other = [...this._pointers].find(([id]) => id !== event.pointerId)![1];
+      const apart = (p: { x: number; y: number }) => Math.max(1, Math.hypot(p.x - other.x, p.y - other.y));
+      camera = pan(camera, (now.x - last.x) / 2, (now.y - last.y) / 2, height);
+      camera = zoom(camera, apart(last) / apart(now), ...this._point((now.x + other.x) / 2, (now.y + other.y) / 2), sphereOf(this._placement).radius);
+    } else if (this._pointers.size === 1) {
+      const [dx, dy] = [now.x - last.x, now.y - last.y];
+      const turn = (2 * Math.PI) / height;
+      camera = this._panning ? pan(camera, dx, dy, height) : orbit(camera, dx * turn, dy * turn);
+    }
+    this._pointers.set(event.pointerId, now);
+    if (camera !== this._camera && (now.x !== last.x || now.y !== last.y)) this._look(camera);
+  };
+
+  private _onPointerEnd = (event: PointerEvent): void => {
+    if (!this._pointers.delete(event.pointerId)) return;
+    if (event.type === 'pointerup' && event.pointerType === 'touch') this._canvas?.focus({ preventScroll: true });
+  };
+}
+
+if (!customElements.get('void-model-viewer')) {
+  customElements.define('void-model-viewer', VoidModelViewer);
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'void-model-viewer': VoidModelViewer;
+  }
+}

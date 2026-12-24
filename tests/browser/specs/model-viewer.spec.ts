@@ -1,0 +1,498 @@
+// SPDX-License-Identifier: MIT
+//
+// `@voidable/model-viewer`: real files in real WebGL, the pointer, the wheel and the keys, and what it gives back.
+import { test, expect, type Page } from '../helpers/test';
+
+/** Firefox has no WebGL on a machine without a GPU unless it is told to draw in software, through EGL. */
+const softwareWebGL = (browserName: string) =>
+  browserName === 'firefox' && process.platform === 'linux'
+    ? { env: { ...process.env, MOZ_WEBGL_FORCE_EGL: '1' } as Record<string, string>, firefoxUserPrefs: { 'webgl.force-enabled': true } }
+    : {};
+test.use({
+  launchOptions: [async ({ browserName, launchOptions }, use) => { await use({ ...launchOptions, ...softwareWebGL(browserName) }); }, { scope: 'worker' }],
+});
+
+const cube = '#cube';
+const view = (id = 'cube') => `#${id} > canvas`;
+
+type ModelEvent = { type: string; id: string; format?: string; triangles?: number; size?: object; code?: string };
+type Camera = { target: number[]; distance: number; azimuth: number; polar: number };
+
+const events = (page: Page, id: string): Promise<ModelEvent[]> => page.evaluate((i) => (window as any).modelEvents.filter((e: any) => e.id === i), id);
+/** The public camera, as angles around the target. */
+const camera = (page: Page, id = 'cube'): Promise<Camera> =>
+  page.evaluate((i) => {
+    const { position: p, target: t } = (document.getElementById(i) as any).camera;
+    const away = [p.x - t.x, p.y - t.y, p.z - t.z];
+    const distance = Math.hypot(...away);
+    // Without the last digits, which the way through the position costs.
+    const tidy = (v: number) => Math.round(v * 1e6) / 1e6 + 0;
+    return { target: [t.x, t.y, t.z], distance: tidy(distance), azimuth: tidy(Math.atan2(away[1], away[0])), polar: tidy(Math.acos(away[2] / distance)) };
+  }, id);
+const draws = (page: Page): Promise<number> => page.evaluate(() => (window as any).gpu.draws);
+const frames = (page: Page, n = 3) => page.evaluate(async (count) => { for (let i = 0; i < count; i++) await new Promise((r) => requestAnimationFrame(r)); }, n);
+
+async function open(page: Page, query = ''): Promise<void> {
+  // Framing is animated otherwise; one test below looks at that.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(`/model-viewer${query}`);
+  await expect(page.locator(`${cube}[state="rendered"]`)).toHaveCount(1);
+}
+
+/** Adds a viewer with these attributes and waits for its first event. */
+async function add(page: Page, id: string, attributes: Record<string, string>): Promise<ModelEvent> {
+  await page.evaluate(([i, attrs]) => {
+    const el = document.createElement('void-model-viewer');
+    el.id = i as string;
+    for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, value);
+    document.getElementById('extra')!.append(el);
+  }, [id, attributes] as const);
+  await expect.poll(async () => (await events(page, id)).length).toBeGreaterThan(0);
+  return (await events(page, id))[0];
+}
+
+/** The share of the view that is drawn on, and the colours of the most saturated pixels. */
+const pixels = (page: Page, id: string) =>
+  page.evaluate(async (i) => {
+    const el = document.getElementById(i) as any;
+    const canvas = el.querySelector('canvas') as HTMLCanvasElement;
+    const copy = document.createElement('canvas');
+    copy.width = canvas.width;
+    copy.height = canvas.height;
+    const ctx = copy.getContext('2d')!;
+    // The drawing buffer is only there until the frame ends.
+    el.wireframe = !el.wireframe;
+    el.wireframe = !el.wireframe;
+    el.setAttribute('grid-cell', String(10 + Math.random() / 1e6));
+    await el.updateComplete;
+    await new Promise<void>((r) => requestAnimationFrame(() => { ctx.drawImage(canvas, 0, 0); r(); }));
+    const { data } = ctx.getImageData(0, 0, copy.width, copy.height);
+    let drawn = 0;
+    const seen = { blue: 0, orange: 0, green: 0, grey: 0 };
+    for (let p = 0; p < data.length; p += 4) {
+      const [r, g, b, a] = data.slice(p, p + 4);
+      if (a < 250) continue;
+      drawn++;
+      if (b > r + 60 && b > g + 30) seen.blue++;
+      else if (r > g + 40 && g > b + 30) seen.orange++;
+      else if (g > r + 40 && g > b + 10) seen.green++;
+      else if (Math.abs(r - g) < 12 && Math.abs(g - b) < 12) seen.grey++;
+    }
+    return { drawn: drawn / (data.length / 4), ...seen };
+  }, id);
+
+/** Presses at the middle of the view, moves by (dx, dy) and releases. */
+async function drag(page: Page, dx: number, dy: number, options: { button?: 'left' | 'right'; shift?: boolean } = {}): Promise<void> {
+  const box = (await page.locator(view()).boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  if (options.shift) await page.keyboard.down('Shift');
+  await page.mouse.move(x, y);
+  await page.mouse.down({ button: options.button });
+  await page.mouse.move(x + dx / 2, y + dy / 2);
+  await page.mouse.move(x + dx, y + dy);
+  await page.mouse.up({ button: options.button });
+  if (options.shift) await page.keyboard.up('Shift');
+}
+
+test('STL: the part, its size as text and its name', async ({ page }) => {
+  await open(page);
+  expect(await events(page, 'cube')).toEqual([{ type: 'void-load', id: 'cube', format: 'stl', triangles: 280, size: { x: 20, y: 20, z: 20 } }]);
+  await expect(page.locator(cube)).toHaveAttribute('data-size', '20x20x20');
+  const img = page.getByRole('img', { name: 'Calibration cube' });
+  await expect(img).toBeVisible();
+  await expect(img).toHaveAccessibleDescription('20 × 20 × 20 mm');
+  const shown = await pixels(page, 'cube');
+  expect(shown.drawn).toBeGreaterThan(0.1);
+  expect(shown.grey).toBeGreaterThan(5000);
+});
+
+test('3MF: two objects where the build items put them, in their own colours', async ({ page }) => {
+  await open(page);
+  expect(await add(page, 'dial', { src: '/models/dial.3mf' })).toEqual({ type: 'void-load', id: 'dial', format: '3mf', triangles: 204, size: { x: 40, y: 40, z: 9 } });
+  const shown = await pixels(page, 'dial');
+  expect(shown.blue).toBeGreaterThan(5000);
+  expect(shown.orange).toBeGreaterThan(300);
+});
+
+test('OBJ: up axis, unit and the colours of its MTL', async ({ page }) => {
+  await open(page);
+  expect(await add(page, 'clip', { src: '/models/clip.obj', mtl: '/models/clip.mtl', up: 'y', units: 'cm' })).toEqual({ type: 'void-load', id: 'clip', format: 'obj', triangles: 28, size: { x: 240, y: 160, z: 100 } });
+  await expect(page.locator('#clip')).toHaveAttribute('data-size', '240x160x100');
+  expect((await pixels(page, 'clip')).green).toBeGreaterThan(3000);
+});
+
+test('STEP is a format it does not read', async ({ page }) => {
+  await open(page);
+  await page.route('**/bracket.step', (route) => route.fulfill({ body: 'ISO-10303-21;\nHEADER;\nENDSEC;\nEND-ISO-10303-21;\n' }));
+  expect(await add(page, 'step', { src: '/models/bracket.step' })).toMatchObject({ type: 'void-error', code: 'UNSUPPORTED_FORMAT' });
+  await expect(page.locator('#step').getByRole('status')).toHaveText('This kind of file cannot be shown here.');
+});
+
+test('a file that is not a model says so, and the next one shows', async ({ page }) => {
+  await open(page);
+  expect(await add(page, 'bad', { src: '/models/clip.mtl', format: 'stl' })).toMatchObject({ type: 'void-error', code: 'PARSE_FAILED' });
+  await expect(page.locator('#bad').getByRole('status')).toHaveText('Could not read this model.');
+  expect(await add(page, 'zip', { src: '/models/clip.mtl', format: '3mf' })).toMatchObject({ type: 'void-error', code: 'PARSE_FAILED' });
+  await page.locator('#bad').evaluate((el) => { el.removeAttribute('format'); el.setAttribute('src', '/models/clip.obj'); });
+  await expect(page.locator('#bad[state="rendered"]')).toHaveCount(1);
+  await expect(page.locator('#bad').getByRole('status')).toHaveText('');
+});
+
+test('dragging turns the part; the right button and Shift move it', async ({ page }) => {
+  await open(page);
+  const start = await camera(page);
+  await drag(page, 80, 40);
+  const turned = await camera(page);
+  expect(turned.azimuth).toBeLessThan(start.azimuth);
+  expect(turned.polar).toBeLessThan(start.polar);
+  expect(turned.target).toEqual(start.target);
+
+  await drag(page, 60, 0, { button: 'right' });
+  const moved = await camera(page);
+  expect(moved.target).not.toEqual(turned.target);
+  expect([moved.azimuth, moved.polar]).toEqual([turned.azimuth, turned.polar]);
+
+  await drag(page, -60, 0, { shift: true });
+  const back = await camera(page);
+  back.target.forEach((v, i) => expect(v).toBeCloseTo(turned.target[i], 5));
+
+  await page.locator(view()).dblclick();
+  const framed = await camera(page);
+  expect(framed.target).toEqual(start.target);
+  expect(framed.azimuth).toBeCloseTo(turned.azimuth);
+  await page.getByRole('button', { name: 'Reset view' }).click();
+  expect(await camera(page)).toEqual(start);
+});
+
+test('the wheel scrolls the page until the view is in use, then zooms', async ({ page }) => {
+  await open(page);
+  const start = await camera(page);
+  const box = (await page.locator(view()).boundingBox())!;
+  await page.mouse.move(box.x + 100, box.y + 100);
+  await page.mouse.wheel(0, 40);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  expect(await camera(page)).toEqual(start);
+
+  await page.mouse.click(box.x + 100, box.y + 100);
+  const scrolled = await page.evaluate(() => scrollY);
+  await page.mouse.wheel(0, -100);
+  await expect.poll(async () => (await camera(page)).distance).toBeLessThan(start.distance);
+  expect((await camera(page)).target).not.toEqual(start.target);
+  await frames(page, 10);
+  expect(await page.evaluate(() => scrollY)).toBe(scrolled);
+});
+
+test('the keys, and an application that takes one', async ({ page }) => {
+  await open(page);
+  const canvas = page.locator(view());
+  await page.locator(cube).evaluate((el: HTMLElement) => el.focus());
+  await expect(canvas).toBeFocused();
+  const start = await camera(page);
+  const after = async (key: string) => { await canvas.press(key); return camera(page); };
+  expect((await after('ArrowRight')).azimuth).toBeLessThan(start.azimuth);
+  expect((await after('ArrowLeft')).azimuth).toBeCloseTo(start.azimuth);
+  expect((await after('ArrowDown')).polar).toBeLessThan(start.polar);
+  expect((await after('Shift+ArrowUp')).target).not.toEqual(start.target);
+  expect((await after('+')).distance).toBeLessThan(start.distance);
+  expect((await after('-')).distance).toBeCloseTo(start.distance);
+  expect(await after('Home')).toEqual(start);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+
+  await page.locator(cube).evaluate((el) => el.addEventListener('keydown', (e) => e.preventDefault(), { capture: true }));
+  expect(await after('ArrowRight')).toEqual(start);
+});
+
+test('another src takes the place of the part and leaves the camera', async ({ page }) => {
+  await open(page);
+  await drag(page, 50, 20);
+  const before = await camera(page);
+  await page.locator(cube).evaluate((el) => el.setAttribute('src', '/models/clip.obj'));
+  await expect.poll(async () => (await events(page, 'cube')).length).toBe(2);
+  expect((await events(page, 'cube'))[1]).toMatchObject({ type: 'void-load', format: 'obj' });
+  expect(await camera(page)).toEqual(before);
+  await expect(page.locator(cube)).toHaveAttribute('data-size', '24x16x10');
+});
+
+test('a file from the application, and one large enough for the worker', async ({ page }) => {
+  await open(page);
+  const workers: string[] = [];
+  page.on('worker', (w) => workers.push(w.url()));
+  await page.evaluate(async () => {
+    const el = document.getElementById('cube') as any;
+    el.model = new File([await (await fetch('/models/dial.3mf')).arrayBuffer()], 'dial.3mf');
+  });
+  await expect.poll(async () => (await events(page, 'cube')).at(-1)).toMatchObject({ format: '3mf' });
+  expect(workers).toEqual([]);
+  await page.evaluate(() => {
+    const count = 30_000;
+    const view = new DataView(new ArrayBuffer(84 + 50 * count));
+    view.setUint32(80, count, true);
+    for (let i = 0; i < count; i++) [i % 100, 0, 0, i % 100, 5, 0, i % 100, 0, 5].forEach((v, j) => view.setFloat32(96 + 50 * i + 4 * j, v, true));
+    (document.getElementById('cube') as any).model = view.buffer;
+  });
+  await expect.poll(async () => (await events(page, 'cube')).at(-1)).toMatchObject({ format: 'stl', triangles: 30_000, size: { x: 99, y: 5, z: 5 } });
+  expect(workers).toEqual([expect.stringContaining('/worker.js')]);
+});
+
+test('draws only when something changed', async ({ page }) => {
+  await open(page);
+  await frames(page, 5);
+  const idle = await draws(page);
+  await frames(page, 30);
+  expect(await draws(page)).toBe(idle);
+  await page.locator(view()).press('ArrowLeft');
+  await expect.poll(() => draws(page)).toBeGreaterThan(idle);
+});
+
+test('follows the theme of any ancestor, and wireframe and hide-* need no reload', async ({ page }) => {
+  await open(page);
+  const before = await draws(page);
+  await page.evaluate(() => document.querySelector('main')!.setAttribute('style', '--void-model-viewer-body-surface: rgb(20, 60, 230)'));
+  await expect.poll(() => draws(page)).toBeGreaterThan(before);
+  expect((await pixels(page, 'cube')).blue).toBeGreaterThan(5000);
+
+  const wire = page.getByRole('button', { name: 'Wireframe' });
+  await wire.click();
+  await expect(wire).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator(cube)).toHaveAttribute('wireframe', '');
+  expect((await pixels(page, 'cube')).blue).toBe(0);
+  await page.locator(cube).evaluate((el) => el.setAttribute('hide-dimensions', ''));
+  await expect(page.getByText('20 × 20 × 20 mm')).toBeHidden();
+  expect(await events(page, 'cube')).toHaveLength(1);
+});
+
+test('moves to a view over a few frames, unless motion is reduced', async ({ page }) => {
+  await open(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const start = await camera(page);
+  await drag(page, 90, 0);
+  const turned = await camera(page);
+  await page.getByRole('button', { name: 'Reset view' }).click();
+  await expect.poll(async () => (await camera(page)).azimuth).toBe(start.azimuth);
+  expect(turned.azimuth).not.toBe(start.azimuth);
+  await frames(page, 3);
+  const idle = await draws(page);
+  await frames(page, 10);
+  expect(await draws(page)).toBe(idle);
+});
+
+/** A box as an application's own kernel would hand it over. */
+const boxes = () => {
+  const box = (x: number, name: string, color?: string) => {
+    const corners = [0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => [x + (i & 1 ? 10 : 0), i & 2 ? 10 : 0, i & 4 ? 10 : 0]);
+    const indices = [0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5];
+    return { name, color, positions: new Float32Array(corners), indices: new Uint16Array(indices) };
+  };
+  return { units: 'mm', meshes: [box(0, 'Left', 'rgb(20, 60, 230)'), box(30, 'Right', 'rgb(240, 130, 20)')] };
+};
+const front = { position: { x: 20, y: -150, z: 5 }, target: { x: 20, y: 5, z: 5 }, up: { x: 0, y: 0, z: 1 }, fov: 30 };
+
+test('triangles from the application, replaced under a camera it set', async ({ page }) => {
+  await open(page);
+  await page.evaluate(([make, view]) => {
+    const el = document.getElementById('cube') as any;
+    el.camera = view;
+    el.model = new Function(`return (${make})()`)();
+  }, [boxes.toString(), front] as const);
+  await expect.poll(async () => (await events(page, 'cube')).at(-1)).toEqual({ type: 'void-load', id: 'cube', format: 'mesh', triangles: 24, size: { x: 40, y: 10, z: 10 } });
+  const shown = await pixels(page, 'cube');
+  expect(shown.blue).toBeGreaterThan(1000);
+  expect(shown.orange).toBeGreaterThan(1000);
+
+  const kept = await camera(page);
+  await page.locator(cube).evaluate((el: any) => { el.model = { units: 'cm', meshes: [{ positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 0, 1]) }] }; });
+  await expect.poll(async () => (await events(page, 'cube')).at(-1)).toMatchObject({ triangles: 1, size: { x: 10, y: 0, z: 10 } });
+  expect(await camera(page)).toEqual(kept);
+});
+
+test('a click names the mesh under it, a drag does not, and selection highlights', async ({ page }) => {
+  await open(page);
+  await page.evaluate(([make, view]) => {
+    const el = document.getElementById('cube') as any;
+    (window as any).picked = [];
+    document.addEventListener('void-select', (e) => (window as any).picked.push((e as CustomEvent).detail));
+    el.setAttribute('style', '--void-model-viewer-body-surface-selected: rgb(20, 160, 60)');
+    el.camera = view;
+    el.model = new Function(`return (${make})()`)();
+  }, [boxes.toString(), front] as const);
+  await expect.poll(async () => (await events(page, 'cube')).length).toBe(2);
+  const picked = () => page.evaluate(() => (window as any).picked);
+  const box = (await page.locator(view()).boundingBox())!;
+  const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  // The boxes are 15 mm to either side of the middle of the view, whose height shows 2 * 150 * tan(15deg) mm of their front.
+  const aside = (15 * box.height) / (2 * 150 * Math.tan(Math.PI / 12));
+  await page.mouse.click(middle.x + aside, middle.y);
+  expect(await picked()).toEqual([{ value: 'Right', item: { name: 'Right', index: 1, point: { x: expect.closeTo(35, 0), y: expect.closeTo(0, 3), z: expect.closeTo(5, 0) } } }]);
+  await page.mouse.click(middle.x, middle.y);
+  expect(await picked()).toHaveLength(1);
+
+  await page.locator(cube).evaluate((el: any) => { el.selection = ['Right']; });
+  const shown = await pixels(page, 'cube');
+  expect(shown.green).toBeGreaterThan(1000);
+  expect(shown.orange).toBe(0);
+  expect(shown.blue).toBeGreaterThan(1000);
+  await page.locator(cube).evaluate((el: any) => { el.selection = null; });
+  expect((await pixels(page, 'cube')).orange).toBeGreaterThan(1000);
+
+  await page.mouse.move(middle.x - aside, middle.y);
+  await page.mouse.down();
+  await page.mouse.move(middle.x - aside + 8, middle.y);
+  await page.mouse.move(middle.x - aside, middle.y);
+  await page.mouse.up();
+  expect(await picked()).toHaveLength(1);
+});
+
+test('two views follow each other, once a frame and without an echo', async ({ page }) => {
+  await open(page);
+  await add(page, 'other', { src: '/models/clip.obj', up: 'y' });
+  await page.evaluate(() => {
+    const [a, b] = ['cube', 'other'].map((id) => document.getElementById(id) as any);
+    const seen = ((window as any).seen = { cube: 0, other: 0, bubbled: 0 });
+    a.addEventListener('void-camera-change', (e: CustomEvent) => { seen.cube++; b.camera = e.detail.camera; });
+    b.addEventListener('void-camera-change', (e: CustomEvent) => { seen.other++; a.camera = e.detail.camera; });
+    document.addEventListener('void-camera-change', () => seen.bubbled++);
+  });
+  const seen = () => page.evaluate(() => (window as any).seen);
+  // Several moves in one frame are one event.
+  await page.evaluate(() => {
+    const canvas = document.querySelector('#cube > canvas')!;
+    for (let i = 0; i < 5; i++) canvas.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
+  });
+  await frames(page, 10);
+  expect(await seen()).toEqual({ cube: 1, other: 0, bubbled: 0 });
+  const both = await page.evaluate(() => ['cube', 'other'].map((id) => (document.getElementById(id) as any).camera));
+  for (const key of ['position', 'target', 'up'] as const) for (const axis of ['x', 'y', 'z']) expect(both[1][key][axis], `${key}.${axis}`).toBeCloseTo(both[0][key][axis], 6);
+
+  await page.locator(view('other')).press('+');
+  await frames(page, 10);
+  expect(await seen()).toEqual({ cube: 1, other: 1, bubbled: 0 });
+});
+
+test('a format the application registers', async ({ page }) => {
+  await open(page);
+  await page.route('**/part.tri', (route) => route.fulfill({ body: '0 0 0 4 0 0 0 0 2' }));
+  await page.evaluate(() => {
+    (customElements.get('void-model-viewer') as any).registerFormat({
+      name: 'tri',
+      extensions: ['tri'],
+      load: async (buffer: ArrayBuffer) => ({ units: 'cm', meshes: [{ name: 'Only', positions: new Float32Array(new TextDecoder().decode(buffer).split(' ').map(Number)) }] }),
+    });
+  });
+  expect(await add(page, 'tri', { src: '/part.tri' })).toEqual({ type: 'void-load', id: 'tri', format: 'tri', triangles: 1, size: { x: 40, y: 0, z: 20 } });
+});
+
+test('a lost context says so and comes back', async ({ page, browserName }) => {
+  await open(page);
+  await page.evaluate(() => {
+    const gl = document.querySelector<HTMLCanvasElement>('#cube > canvas')!.getContext('webgl2')!;
+    const ext = ((window as any).lose = gl.getExtension('WEBGL_lose_context')!);
+    ext.loseContext();
+  });
+  await expect(page.locator(`${cube}[state="error"]`)).toHaveCount(1);
+  expect((await events(page, 'cube')).at(-1)).toMatchObject({ type: 'void-error', code: 'CONTEXT_LOST' });
+  await expect(page.locator(cube).getByRole('status')).not.toHaveText('');
+  await page.evaluate(() => (window as any).lose.restoreContext());
+  await expect(page.locator(`${cube}[state="rendered"]`)).toHaveCount(1);
+  if (browserName !== 'webkit') expect((await pixels(page, 'cube')).grey).toBeGreaterThan(5000);
+});
+
+test('fifty viewers come and go without taking the context of the first', async ({ page }) => {
+  test.setTimeout(90_000);
+  await open(page);
+  await page.evaluate(async () => {
+    const extra = document.getElementById('extra')!;
+    for (let i = 0; i < 50; i++) {
+      const el = document.createElement('void-model-viewer');
+      el.setAttribute('src', '/models/calibration-cube.stl');
+      const loaded = new Promise((resolve, reject) => { el.addEventListener('void-load', resolve); el.addEventListener('void-error', (e) => reject(new Error((e as CustomEvent).detail.code))); });
+      extra.append(el);
+      await loaded;
+      el.remove();
+    }
+  });
+  await expect(page.locator(cube)).toHaveAttribute('state', 'rendered');
+  expect(await page.evaluate(() => document.querySelector<HTMLCanvasElement>('#cube > canvas')!.getContext('webgl2')!.isContextLost())).toBe(false);
+});
+
+test('taken out and put back, it shows the same part from the same place without loading', async ({ page }) => {
+  await open(page);
+  const requests: string[] = [];
+  page.on('request', (r) => requests.push(r.url()));
+  await drag(page, 40, 0);
+  const before = await camera(page);
+  await page.evaluate(async () => {
+    const el = document.getElementById('cube')!;
+    el.remove();
+    await new Promise((r) => setTimeout(r));
+    document.getElementById('extra')!.append(el);
+  });
+  await expect(page.locator(`${cube}[state="rendered"]`)).toHaveCount(1);
+  await expect(page.locator(view())).toHaveCount(1);
+  expect(await camera(page)).toEqual(before);
+  expect((await pixels(page, 'cube')).grey).toBeGreaterThan(5000);
+  expect(requests).toEqual([]);
+});
+
+test('has no axe violations in either scheme', async ({ page }) => {
+  for (const theme of ['dark', 'light']) {
+    await open(page, `?theme=${theme}`);
+    await add(page, 'gone', { src: '/models/none.stl' });
+    await page.addScriptTag({ url: '/build/axe.js' });
+    const violations = await page.evaluate(async () => {
+      const result = await (window as any).axe.run(document.querySelector('main'));
+      return result.violations.map((v: any) => `${v.id}: ${v.nodes.map((n: any) => n.target).join(' ')}`);
+    });
+    expect(violations).toEqual([]);
+  }
+});
+
+const touch = test.extend({
+  context: async ({ browser, browserName, playwright, baseURL }, use) => {
+    const options = { baseURL, hasTouch: true, viewport: { width: 1000, height: 800 }, ...(browserName === 'firefox' ? {} : { isMobile: true }) };
+    if (browserName === 'firefox') {
+      const webgl = softwareWebGL(browserName);
+      const own = await playwright.firefox.launch({ ...webgl, firefoxUserPrefs: { ...webgl.firefoxUserPrefs, 'ui.primaryPointerCapabilities': 1, 'ui.allPointerCapabilities': 1 } });
+      const context = await own.newContext(options);
+      await use(context);
+      await context.close();
+      await own.close();
+      return;
+    }
+    const context = await browser.newContext(options);
+    await use(context);
+    await context.close();
+  },
+});
+
+touch('coarse pointer: a tap above or below a button reaches it', async ({ page }) => {
+  await open(page);
+  const button = page.getByRole('button', { name: 'Reset view' });
+  const box = (await button.boundingBox())!;
+  for (const y of [box.y - 5, box.y + box.height + 5]) {
+    const hit = await page.evaluate(([x, top]) => document.elementFromPoint(x, top)?.closest('[data-action]')?.getAttribute('data-action'), [box.x + box.width / 2, y]);
+    expect(hit).toBe('reset');
+  }
+});
+
+touch('two fingers zoom and move; one scrolls the page past a view that is not in use', async ({ page }) => {
+  await open(page);
+  await expect(page.locator(view())).toHaveCSS('touch-action', 'pan-y');
+  const start = await camera(page);
+  // The events two fingers make: Playwright has no multi-touch in every engine.
+  await page.locator(view()).evaluate((canvas) => {
+    const box = canvas.getBoundingClientRect();
+    const send = (type: string, pointerId: number, x: number, y: number) =>
+      canvas.dispatchEvent(new PointerEvent(type, { pointerId, pointerType: 'touch', button: type === 'pointermove' ? -1 : 0, clientX: box.x + x, clientY: box.y + y, bubbles: true, cancelable: true }));
+    send('pointerdown', 11, 200, 200);
+    send('pointerdown', 12, 300, 200);
+    send('pointermove', 11, 150, 200);
+    send('pointermove', 12, 350, 200);
+    send('pointerup', 11, 150, 200);
+    send('pointerup', 12, 350, 200);
+  });
+  const after = await camera(page);
+  expect(after.distance).toBeCloseTo(start.distance / 2);
+  expect([after.azimuth, after.polar]).toEqual([start.azimuth, start.polar]);
+  await expect(page.locator(view())).toBeFocused();
+  await expect(page.locator(view())).toHaveCSS('touch-action', 'none');
+});
