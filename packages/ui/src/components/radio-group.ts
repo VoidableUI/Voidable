@@ -16,7 +16,9 @@ export class VoidRadioGroup extends NativeFormControl(VoidElement) {
   @property({ type: String }) label = '';
   /**
    * `value` of the selected radio. Set it to choose one; it follows the user's choice and is reflected
-   * to the attribute. The form's reset target stays the initial selection.
+   * to the attribute. The form's reset target stays the initial selection. It stays as it is while no radio
+   * has that value (the selected one was removed, or has not arrived): then none is checked, the form gets
+   * nothing and `required` is not met, and a radio with that value is checked as soon as it is there.
    */
   @property({ type: String, reflect: true }) value = '';
   @property({ type: String, reflect: true }) name = '';

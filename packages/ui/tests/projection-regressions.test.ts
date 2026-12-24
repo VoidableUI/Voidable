@@ -25,6 +25,7 @@ import '../src/components/checkbox.js';
 import '../src/components/radio-group.js';
 import '../src/components/checkbox-group.js';
 import '../src/components/tag.js';
+import '../src/components/field.js';
 import '../src/components/carousel.js';
 
 /** Waits for MutationObserver callbacks and any Lit updates they trigger. */
@@ -368,6 +369,74 @@ describe('void-radio-group projection', () => {
     expect(radio.parentElement?.classList.contains('void-radio-group-options')).toBe(true);
     expect(radio.name).toBe('g');
     expect(radio.checked).toBe(true);
+  });
+});
+
+describe('a framework that checks parentNode before it touches a node (Solid 2)', () => {
+  const cases: Array<[string, string, string]> = [
+    ['void-radio-group', 'void-radio', '.void-radio-group-options'],
+    ['void-checkbox-group', 'void-checkbox', '.void-checkbox-group-items'],
+    ['void-field', 'p', '.void-field-control'],
+    ['void-scroll-area', 'p', '.void-scroll-area-viewport'],
+  ];
+  for (const [tag, child, container] of cases) {
+    it(`${tag} is the parentNode of its projected children, and removing one works`, async () => {
+      const el = mount<LitElement>(`<${tag}><${child} id="a">A</${child}><${child} id="b">B</${child}></${tag}>`);
+      await settle(el);
+      const [a, b] = ['a', 'b'].map((id) => el.querySelector<HTMLElement>(`#${id}`)!);
+      expect(a.parentNode).toBe(el);
+      expect(a.parentElement).toBe(el.querySelector(container));
+      // What Solid 2 does for an item that left the list, and for one inserted before the next.
+      if (a.parentNode === el) a.remove();
+      const c = Object.assign(document.createElement(child), { id: 'c' });
+      if (b.parentNode === el) el.insertBefore(c, b);
+      await settle(el);
+      expect(a.parentNode).toBeNull();
+      expect(Array.from(el.querySelector(container)!.children, (n) => n.id)).toEqual(['c', 'b']);
+      expect(c.parentNode).toBe(el);
+      // Vue's removal: through the parent it reads from the node.
+      b.parentNode!.removeChild(b);
+      expect(b.isConnected).toBe(false);
+      // Anywhere else the node has its real parent.
+      document.body.appendChild(c);
+      expect(c.parentNode).toBe(document.body);
+    });
+  }
+
+  it('a morph sees the host as the real parent too', async () => {
+    const el = mount<LitElement & { voidBeforeMorph(): boolean }>('<void-scroll-area><p id="a">A</p></void-scroll-area>');
+    await settle(el);
+    const a = el.querySelector('#a')!;
+    el.voidBeforeMorph();
+    expect([a.parentNode, a.parentElement]).toEqual([el, el]);
+    await settle(el);
+    expect(a.parentNode).toBe(el);
+    expect(a.parentElement).toBe(el.querySelector('.void-scroll-area-viewport'));
+  });
+});
+
+describe('a group whose selected item is removed', () => {
+  it('void-radio-group keeps its value, and checks the radio that brings it back', async () => {
+    const el = mount<LitElement & { value: string }>('<void-radio-group name="g" value="b"><void-radio value="a">A</void-radio><void-radio value="b">B</void-radio></void-radio-group>');
+    await settle(el);
+    el.querySelector('[value=b]')!.remove();
+    await settle(el);
+    expect(el.value).toBe('b');
+    expect(el.querySelector('void-radio[checked]')).toBeNull();
+    expect(el.querySelector('[value=a]')!.getAttribute('tabindex')).toBe('0');
+    el.append(Object.assign(document.createElement('void-radio'), { value: 'b' }));
+    await settle(el);
+    expect(el.querySelector('void-radio[checked]')!.getAttribute('value')).toBe('b');
+  });
+
+  it('void-checkbox-group drops the value, in the property and the attribute', async () => {
+    const el = mount<LitElement & { value: string[] }>('<void-checkbox-group name="g"><void-checkbox value="a" checked>A</void-checkbox><void-checkbox value="b" checked>B</void-checkbox></void-checkbox-group>');
+    await settle(el);
+    expect(el.getAttribute('value')).toBe('["a","b"]');
+    el.querySelector('[value=b]')!.remove();
+    await settle(el);
+    expect(el.value).toEqual(['a']);
+    expect(el.getAttribute('value')).toBe('["a"]');
   });
 });
 

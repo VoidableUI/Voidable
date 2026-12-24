@@ -135,7 +135,8 @@ export class VoidNumberInput extends InternalsFormControl(VoidElement) {
         texts.push(spokenText(target, this));
         watch.observe(target, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['id', 'aria-label', 'aria-hidden', 'alt'] });
         // A label that is replaced rather than edited.
-        if (target.parentNode) watch.observe(target.parentNode, { childList: true });
+        const holder = target.parentElement ?? target.parentNode;
+        if (holder) watch.observe(holder, { childList: true });
       } else {
         // Not there yet: wait for it.
         watch.observe(root, { subtree: true, childList: true });

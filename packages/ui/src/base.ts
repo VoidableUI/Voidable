@@ -526,30 +526,43 @@ export class VoidElement extends LitElement {
   // into a container (see ProjectionController), forward the call to the node's
   // real parent instead of throwing NotFoundError.
 
-  override insertBefore<T extends Node>(node: T, child: Node | null): T {
+  /** Lets the projection place `node` when `child` (or, for null, the end of the content) is in a container. */
+  #place(node: Node, child: Node | null): boolean {
     const projection = this[PROJECTION_KEY];
-    if (projection && child && child.parentNode !== this && (projection.isProjected(child) || projection.isWrapEnd(child))) {
-      return projection.insertBefore(node, child);
+    if (!projection) return false;
+    if (!child) return projection.append(node);
+    if (!projection.isProjected(child) && !projection.isWrapEnd(child)) return false;
+    projection.insertBefore(node, child);
+    return true;
+  }
+
+  override insertBefore<T extends Node>(node: T, child: Node | null): T {
+    return this.#place(node, child) ? node : super.insertBefore(node, child);
+  }
+
+  // Only where the browser has it: frameworks look for it on the parent (Solid 2 moves connected nodes with it).
+  static {
+    type Move = (node: Node, child: Node | null) => void;
+    const native = typeof Element === 'undefined' ? undefined : (Element.prototype as { moveBefore?: Move }).moveBefore;
+    if (native) {
+      (this.prototype as { moveBefore?: Move }).moveBefore = function (this: VoidElement, node, child) {
+        if (!this.#place(node, child)) native.call(this, node, child);
+      };
     }
-    if (projection && !child && projection.append(node)) return node;
-    return super.insertBefore(node, child);
   }
 
   override removeChild<T extends Node>(child: T): T {
-    const projection = this[PROJECTION_KEY];
-    if (projection && child.parentNode !== this && projection.isProjected(child)) {
-      return child.parentNode!.removeChild(child);
-    }
-    return super.removeChild(child);
+    if (!this[PROJECTION_KEY]?.isProjected(child)) return super.removeChild(child);
+    (child as unknown as ChildNode).remove();
+    return child;
   }
 
   override replaceChild<T extends Node>(node: Node, child: T): T {
     const projection = this[PROJECTION_KEY];
-    if (projection && child.parentNode !== this && projection.isProjected(child)) {
-      projection.insertBefore(node, child);
-      return child.parentNode!.removeChild(child);
-    }
-    return super.replaceChild(node, child);
+    if (!projection?.isProjected(child)) return super.replaceChild(node, child);
+    projection.insertBefore(node, child);
+    (child as unknown as ChildNode).remove();
+    return child;
   }
 
   // Setting textContent or calling replaceChildren on a rendered host replaces the
