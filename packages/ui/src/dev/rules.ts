@@ -564,6 +564,10 @@ export function checkParts(table: DevTable, el: Element): DevWarning[] {
         ),
       );
     }
+    for (const name of count === 0 ? (part.a ?? []) : []) {
+      if (!el.hasAttribute(name)) continue;
+      out.push(warning('missing-part', el.localName, name, `${describe(el, name)}: ${name} does nothing without a <${part.t}>, and there is none. ${fix(q)}`, el));
+    }
     if (part.x && count > part.x) {
       out.push(
         warning(

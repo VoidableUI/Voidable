@@ -618,6 +618,9 @@ function writeParts(byTag, get) {
     if (seen.has(part.tag)) throw new Error(`cem/supplement.js parts: <${part.tag}> is listed twice`);
     seen.add(part.tag);
     if (!part.description) throw new Error(`cem/supplement.js parts: <${part.tag}> has no description`);
+    for (const name of part.neededBy ?? []) {
+      if (!byTag.get(owner)?.attributes?.some((a) => a.name === name)) throw new Error(`cem/supplement.js parts: <${part.tag}> is neededBy "${name}", which is not an attribute of <${owner}>`);
+    }
     const cssOnly = !byTag.has(part.tag);
     if (!cssOnly) {
       const decl = byTag.get(part.tag);
@@ -636,6 +639,7 @@ function writeParts(byTag, get) {
       ...(part.required ? { required: true } : {}),
       ...(part.max ? { max: part.max } : {}),
       ...(part.control ? { control: true } : {}),
+      ...(part.neededBy ? { neededBy: part.neededBy } : {}),
       ...(part.anywhere ? { anywhere: true } : {}),
       ...(part.children ? { children: part.children } : {}),
       ...(part.ordered ? { ordered: true } : {}),

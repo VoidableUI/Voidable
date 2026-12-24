@@ -238,9 +238,11 @@ export const attributeHints = {
  *                people write in it by habit (`<optgroup>`), with what to
  *                write instead.
  *   parts        { tag, description, required, max, attributes, control,
- *                  children, ordered, legacy, parts } in canonical order.
+ *                  neededBy, children, ordered, legacy, parts } in canonical order.
  *                `control`: the part wraps exactly one element (the focusable
- *                control that gets the ARIA). `anywhere`: the part may sit
+ *                control that gets the ARIA). `neededBy`: attributes of the
+ *                component that do nothing without this part (reported when
+ *                one is set and the part is missing). `anywhere`: the part may sit
  *                inside other components in its owner (an attach button in the
  *                composer of a dropzone). `parts`: the part's own parts (a
  *                second level; there is never a third).
@@ -719,6 +721,7 @@ export const parts = {
         tag: 'void-toast-close',
         max: 1,
         control: true,
+        neededBy: ['close-on-right-click'],
         description: 'Wraps the one control that dismisses the toast (a <button aria-label="Dismiss">); pressing it fires void-close and removes the toast. Without it only the timer closes the toast.',
       },
     ],
@@ -1364,7 +1367,7 @@ export const renamed = {
   },
   'void-toast-container': {
     attributes: { position: { to: 'placement' } },
-    events: { 'void-close': 'listen for void-close on the <void-toast> itself (it does not bubble; detail.reason is close-button, timeout or api)' },
+    events: { 'void-close': 'listen for void-close on the <void-toast> itself (it does not bubble; detail.reason is close-button, context-menu, timeout or api)' },
   },
   // Placement: `side` is the side of the anchor or the edge of the page, `align` the alignment along it,
   // `placement` a corner or region of the viewport; no attribute is called `position`.

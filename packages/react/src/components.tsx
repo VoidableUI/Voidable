@@ -651,7 +651,9 @@ export const ListItem = wrapWc<VoidListItem, {
 export const Toast = wrapWc<VoidToast, {
   color?: 'default' | 'error' | 'warning' | 'caution' | 'success' | 'info' | 'notice' | 'highlight';
   duration?: number;
-} & VoidEvents<{ Close: { reason: 'close-button' | 'timeout' | 'api' } }>>('void-toast', 'Toast');
+  /** A right-click on the toast closes it (reason `context-menu`); needs a `<ToastClose>`. */
+  closeOnRightClick?: boolean;
+} & VoidEvents<{ Close: { reason: 'close-button' | 'context-menu' | 'timeout' | 'api' } }>>('void-toast', 'Toast');
 
 export const ToastContainer = wrapWc<VoidToastContainer, {
   placement?: 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left' | 'top-center' | 'bottom-center' | 'inline';
