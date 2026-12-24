@@ -62,3 +62,172 @@ test('a NaN value keeps the other bars inside the plot, with no NaN attributes',
   expect(fit.bars).toBeGreaterThanOrEqual(2);
   expect(pageErrors).toEqual([]);
 });
+
+// The bar and line charts are drawn at their real width: one unit of the SVG is one CSS pixel.
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const YEAR = { labels: MONTHS, series: [{ name: 'Requests', values: [12000, 18000, 15500, 21000, 26000, 24500, 30100, 28000, 33000, 36500, 34000, 41000] }] };
+
+/** Adds a chart in a container of the given width and waits until it is drawn for it. */
+async function addSized(page: Page, tag: string, id: string, width: number, data: unknown = YEAR, style = ''): Promise<void> {
+  await page.evaluate(
+    async ([tag, id, width, data, style]) => {
+      const box = document.createElement('div');
+      box.id = `${id}-box`;
+      box.style.cssText = `width: ${width}px; ${style}`;
+      const el = document.createElement(tag) as any;
+      el.id = id;
+      el.setAttribute('aria-label', id);
+      el.style.setProperty('--void-anim-scale', '0');
+      box.append(el);
+      document.body.append(box);
+      el.data = data;
+    },
+    [tag, id, width, data, style] as const,
+  );
+  await drawnAt(page, id, width);
+}
+
+const drawnAt = async (page: Page, id: string, width: number) => {
+  await expect.poll(() => page.evaluate((id) => (document.querySelector(`#${id} svg`) as SVGSVGElement).viewBox.baseVal.width, id)).toBeCloseTo(width, 0);
+  await settle(page);
+};
+
+/** The scale text is drawn at, and the boxes of the axis labels against the SVG's. */
+const axis = (page: Page, id: string) =>
+  page.evaluate((id) => {
+    const svg = document.querySelector(`#${id} svg`) as SVGSVGElement;
+    const box = svg.getBoundingClientRect();
+    const measure = (axis: string) =>
+      [...svg.querySelectorAll<SVGTextElement>(`[class$="-${axis}-axis"] text`)].map((t) => {
+        const r = t.getBoundingClientRect();
+        const m = t.getScreenCTM()!;
+        return { text: t.textContent!, left: r.left - box.left, right: r.right - box.left, top: r.top - box.top, bottom: r.bottom - box.top, sx: m.a, sy: m.d, font: parseFloat(getComputedStyle(t).fontSize) };
+      });
+    const probe = document.createElement('span');
+    probe.style.fontSize = 'var(--void-text-xs)';
+    svg.parentElement!.parentElement!.append(probe);
+    const expected = parseFloat(getComputedStyle(probe).fontSize);
+    probe.remove();
+    return { width: box.width, height: box.height, expected, x: measure('x'), y: measure('y') };
+  }, id);
+
+function expectReadable(a: Awaited<ReturnType<typeof axis>>): void {
+  expect(a.x.length).toBeGreaterThan(1);
+  expect(a.y.length).toBeGreaterThan(1);
+  for (const t of [...a.x, ...a.y]) {
+    expect(t.sx, `${t.text}: horizontal scale`).toBeCloseTo(1, 2);
+    expect(t.sy, `${t.text}: vertical scale`).toBeCloseTo(1, 2);
+    expect(t.font).toBe(a.expected);
+    expect(t.left, `${t.text}: left edge`).toBeGreaterThanOrEqual(-0.5);
+    expect(t.right, `${t.text}: right edge`).toBeLessThanOrEqual(a.width + 0.5);
+    expect(t.top, `${t.text}: top edge`).toBeGreaterThanOrEqual(-0.5);
+    expect(t.bottom, `${t.text}: bottom edge`).toBeLessThanOrEqual(a.height + 0.5);
+  }
+  a.x.slice(1).forEach((t, i) => expect(t.left, `${a.x[i]!.text} and ${t.text}`).toBeGreaterThan(a.x[i]!.right));
+}
+
+for (const tag of ['void-bar-chart', 'void-line-chart']) {
+  for (const width of [320, 416, 900]) {
+    test(`${tag} at ${width}px draws its axis labels at their font size, inside the chart and apart`, async ({ page }) => {
+      await addSized(page, tag, 'c', width);
+      const a = await axis(page, 'c');
+      expectReadable(a);
+      expect(a.height).toBeCloseTo(220, 0);
+      if (width === 900) expect(a.x).toHaveLength(12);
+      else expect(a.x.length).toBeLessThan(12);
+    });
+  }
+
+  test(`${tag} follows its container and new labels`, async ({ page }) => {
+    await addSized(page, tag, 'c', 900);
+    await page.evaluate(() => (document.getElementById('c-box')!.style.width = '320px'));
+    await drawnAt(page, 'c', 320);
+    expectReadable(await axis(page, 'c'));
+
+    await page.evaluate(() => {
+      (document.getElementById('c') as any).data = { labels: ['First long label', 'Second long label', 'Third long label'], series: [{ name: 'A', values: [1, 2, 123] }] };
+    });
+    await settle(page);
+    await expect(page.locator('#c [class$="-x-axis"] text').first()).toHaveText('First long label');
+    expectReadable(await axis(page, 'c'));
+  });
+
+  test(`${tag} is drawn once it is shown, and again after it moved in the document`, async ({ page }) => {
+    await page.evaluate(
+      ([tag, data]) => {
+        document.body.insertAdjacentHTML('beforeend', `<div id="c-box" style="width: 416px; display: none"><${tag} id="c" aria-label="c" style="--void-anim-scale: 0"></${tag}></div>`);
+        (document.getElementById('c') as any).data = data;
+      },
+      [tag, YEAR] as const,
+    );
+    await settle(page);
+    await page.evaluate(() => (document.getElementById('c-box')!.style.display = ''));
+    await drawnAt(page, 'c', 416);
+    expectReadable(await axis(page, 'c'));
+
+    await page.evaluate(() => {
+      const box = document.createElement('div');
+      box.style.width = '360px';
+      document.body.append(box);
+      box.append(document.getElementById('c')!);
+    });
+    await drawnAt(page, 'c', 360);
+    expectReadable(await axis(page, 'c'));
+  });
+
+  test(`${tag} measures labels it was given while hidden`, async ({ page, pageErrors }) => {
+    await addSized(page, tag, 'c', 416);
+    await page.evaluate(() => {
+      document.getElementById('c-box')!.style.display = 'none';
+      (document.getElementById('c') as any).data = { labels: ['First long label', 'Second long label', 'Third long label'], series: [{ name: 'A', values: [1, 2, 123456] }] };
+    });
+    await settle(page);
+    await page.evaluate(() => (document.getElementById('c-box')!.style.display = ''));
+    await expect(async () => expectReadable(await axis(page, 'c'))).toPass({ timeout: 5000 });
+    expect(pageErrors).toEqual([]);
+  });
+
+  test(`${tag} keeps its text undistorted in a container lower than its height`, async ({ page }) => {
+    await addSized(page, tag, 'c', 416);
+    await page.evaluate(() => (document.getElementById('c')!.style.height = '150px'));
+    await expect.poll(async () => (await axis(page, 'c')).y[0]!.sy).toBeCloseTo(1, 2);
+    const a = await axis(page, 'c');
+    expect(a.height).toBeCloseTo(150, 0);
+    expectReadable(a);
+  });
+}
+
+test('many bars in a narrow chart keep a positive width', async ({ page }) => {
+  const values = Array.from({ length: 60 }, (_, i) => i + 1);
+  await addSized(page, 'void-bar-chart', 'c', 320, { labels: values.map((v) => `Day ${v}`), series: ['A', 'B', 'C'].map((name) => ({ name, values })) });
+  const widths = await page.locator('#c .void-bar-chart-bar').evaluateAll((bars) => bars.map((b) => Number(b.getAttribute('width'))));
+  expect(widths).toHaveLength(180);
+  expect(Math.min(...widths)).toBeGreaterThan(0);
+  expectReadable(await axis(page, 'c'));
+});
+
+test('hovering a 416px line chart picks the point under the mouse', async ({ page }) => {
+  await addSized(page, 'void-line-chart', 'c', 416);
+  // Values printed on the chart mark where each point is.
+  await page.evaluate(() => ((document.getElementById('c') as any).showValue = true));
+  await settle(page);
+  await page.locator('#c').scrollIntoViewIfNeeded();
+  const centres = await page.locator('#c .void-line-chart-values text').evaluateAll((els) =>
+    els.map((t) => {
+      const m = (t as SVGTextElement).getScreenCTM()!;
+      return { x: Number(t.getAttribute('x')) * m.a + m.e, y: 100 * m.d + m.f };
+    }),
+  );
+  expect(centres).toHaveLength(12);
+  for (const i of [0, 1, 5, 10, 11]) {
+    // A little off the point: still nearer to it than to its neighbours.
+    await page.mouse.move(centres[i]!.x + (i === 11 ? -8 : 8), centres[i]!.y);
+    await expect(page.locator('#c .void-line-chart-tooltip-label')).toHaveText(MONTHS[i]!);
+    const inside = await page.evaluate(() => {
+      const svg = document.querySelector('#c svg')!.getBoundingClientRect();
+      const tip = document.querySelector('#c .void-line-chart-tooltip-bg')!.getBoundingClientRect();
+      return tip.left >= svg.left - 1 && tip.right <= svg.right + 1;
+    });
+    expect(inside).toBe(true);
+  }
+});

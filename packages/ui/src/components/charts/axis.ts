@@ -1,0 +1,228 @@
+import type { ReactiveController, ReactiveControllerHost } from 'lit';
+
+/** The width a chart is drawn at until its own has been measured. */
+export const FALLBACK_WIDTH = 600;
+
+/** Space between a Y tick label and the plot, and the least space between two X labels. */
+export const LABEL_GAP = 8;
+
+/** Space kept between a label and the edge of the drawing (glyphs can reach past their advance width). */
+export const EDGE = 2;
+
+const TOP = 16;
+const RIGHT = 16;
+const BOTTOM = 32;
+/** The left margin until the tick labels have been measured, and the least it is after. */
+const LEFT_UNMEASURED = 40;
+const LEFT_MIN = 24;
+/** The least height one Y tick takes, so that the labels of a low chart do not touch. */
+const TICK_HEIGHT = 24;
+
+/** The drawing's size and the rectangle inside it that the axes enclose, in pixels. */
+export interface Plot {
+  width: number;
+  height: number;
+  top: number;
+  left: number;
+  innerWidth: number;
+  innerHeight: number;
+}
+
+/** Rendered widths of the axis labels, in the order of the labels. */
+export interface LabelWidths {
+  x: readonly number[];
+  y: readonly number[];
+}
+
+/** How many intervals the value axis is divided into (about): five, fewer where the chart is low. */
+export function tickCount(height: number): number {
+  return Math.max(1, Math.min(5, Math.floor((height - TOP - BOTTOM) / TICK_HEIGHT)));
+}
+
+/**
+ * The plot of a chart `width` by `height`. The left margin fits the widest Y tick label. The first and the
+ * last X label are centred on the ends of the plot (moved inwards by half a band with `bands`), so the margins
+ * also hold what of them reaches past it, up to an eighth of the width each: {@link placeLabels} moves a
+ * longer label inwards instead. Without `labels` (nothing measured yet) the margins are fixed.
+ */
+export function plotArea(width: number, height: number, labels: LabelWidths | null, bands = 0): Plot {
+  let left = LEFT_UNMEASURED;
+  let right = RIGHT;
+  if (labels) {
+    left = Math.max(LEFT_MIN, Math.ceil(Math.max(0, ...labels.y)) + LABEL_GAP + EDGE);
+    const inset = bands > 0 ? Math.max(0, width - left - right) / bands / 2 : 0;
+    const reach = (w = 0) => Math.ceil(Math.min(w / 2 + EDGE - inset, width / 8));
+    left = Math.max(left, reach(labels.x[0]));
+    right = Math.max(right, reach(labels.x[labels.x.length - 1]));
+  }
+  return {
+    width,
+    height,
+    top: TOP,
+    left,
+    innerWidth: Math.max(0, width - left - right),
+    innerHeight: Math.max(0, height - TOP - BOTTOM),
+  };
+}
+
+/**
+ * Which X labels are drawn, and where their centres go. Every label is drawn if they fit beside each other;
+ * otherwise every second, third, ... one, the smallest step at which none touches the next. A label that would
+ * leave the drawing is moved inwards. Empty labels take no space and are not counted, so labels the author has
+ * already thinned out stay as they are. Without `widths` every label is drawn on its centre.
+ */
+export function placeLabels(
+  labels: readonly string[],
+  centres: readonly number[],
+  widths: readonly number[] | null,
+  width: number,
+): Array<{ index: number; x: number }> {
+  const all = labels.flatMap((label, index) => (label === '' ? [] : [{ index, x: centres[index]! }]));
+  if (!widths) return all;
+  const placed = all.map(({ index, x }) => {
+    const half = widths[index]! / 2 + EDGE;
+    return { index, x: Math.max(half, Math.min(width - half, x)) };
+  });
+  for (let step = 1; step < placed.length; step++) {
+    const shown = placed.filter((_, i) => i % step === 0);
+    const fits = shown.every((label, i) => {
+      const prev = shown[i - 1];
+      return !prev || label.x - prev.x >= (widths[label.index]! + widths[prev.index]!) / 2 + LABEL_GAP;
+    });
+    if (fits) return shown;
+  }
+  return placed.slice(0, 1);
+}
+
+/**
+ * The width a text is drawn at, 0 without a layout. The box, because WebKit leaves the letter spacing out of
+ * the text length; the length first, because the box of a text that is not displayed is an error in some browsers.
+ */
+function textWidth(text: SVGTextElement): number {
+  return text.getComputedTextLength?.() ? text.getBBox().width : 0;
+}
+
+/**
+ * Keeps a chart's drawing at the size of its box, so that one unit of the SVG is one CSS pixel and text is as
+ * large as its `font-size` says, and measures the axis labels with the font the theme gives them.
+ *
+ * One `ResizeObserver` watches the rendered `<svg>`; a report is applied in the next animation frame, never in
+ * the callback (WebKit settles a height capped by the container in a second layout, and a drawing changed in
+ * between is logged as a "ResizeObserver loop"). The SVG's height does not depend on its width, so nothing
+ * around the chart moves when the drawing follows.
+ */
+export class ChartBox implements ReactiveController {
+  width = FALLBACK_WIDTH;
+  /** The box's height where a container keeps it lower than the chart's `height`. */
+  private _maxHeight = Infinity;
+  private _svg: SVGSVGElement | null = null;
+  private _observer: ResizeObserver | null = null;
+  /** Whether the box has been measured since the chart was connected. */
+  private _sized = false;
+  private _frame = 0;
+  private _x: readonly string[] = [];
+  private _y: readonly string[] = [];
+  /** The labels last measured; `widths` is null when they had no layout. */
+  private _measured: { key: string; widths: LabelWidths | null } | null = null;
+  private _awaitingFonts = false;
+
+  /** `prefix` is the class prefix of the axis groups, such as `void-bar-chart`. */
+  constructor(private readonly _host: ReactiveControllerHost & HTMLElement, private readonly _prefix: string) {
+    _host.addController(this);
+  }
+
+  /** The height to draw at for a chart whose `height` is `height`. */
+  height(height: number): number {
+    return Math.min(height, this._maxHeight);
+  }
+
+  /** The widths of these labels, or null until they have been measured (another render follows then). */
+  labels(x: readonly string[], y: readonly string[]): LabelWidths | null {
+    this._x = x;
+    this._y = y;
+    return this._measured?.key === this._key() ? this._measured.widths : null;
+  }
+
+  hostConnected(): void {
+    this._watch();
+  }
+
+  hostUpdated(): void {
+    this._watch();
+    if (this._sized && this._measured?.key !== this._key() && this._measure()) this._host.requestUpdate();
+  }
+
+  hostDisconnected(): void {
+    this._observer?.disconnect();
+    cancelAnimationFrame(this._frame);
+    this._svg = null;
+    this._sized = false;
+  }
+
+  private _key(): string {
+    return JSON.stringify([this._x, this._y]);
+  }
+
+  /** Observes the rendered SVG (the empty chart and the drawn one are different elements). */
+  private _watch(): void {
+    const svg = this._host.querySelector<SVGSVGElement>(':scope > svg');
+    if (svg === this._svg || typeof ResizeObserver === 'undefined') return;
+    this._observer?.disconnect();
+    this._svg = svg;
+    this._observer ??= new ResizeObserver((entries) => this._report(entries[entries.length - 1]!.contentRect));
+    if (svg) this._observer.observe(svg);
+  }
+
+  private _report(box: DOMRectReadOnly): void {
+    cancelAnimationFrame(this._frame);
+    // Not displayed: keep the last size.
+    if (box.width === 0 || box.height === 0) return;
+    this._frame = requestAnimationFrame(() => this._apply(box));
+  }
+
+  private _apply(box: DOMRectReadOnly): void {
+    const height = Number(this._svg?.getAttribute('height'));
+    this._sized = true;
+    this.width = box.width;
+    this._maxHeight = box.height < height - 0.5 ? box.height : Infinity;
+    // The font can differ at another width (a media query), and a chart that was hidden has no widths yet.
+    this._measure();
+    this._host.requestUpdate();
+  }
+
+  /** Measures the current labels in their axis groups; whether they have a layout. */
+  private _measure(): boolean {
+    const x = this._widths('x', this._x);
+    const y = this._widths('y', this._y);
+    const widths = x && y ? { x, y } : null;
+    this._measured = { key: this._key(), widths };
+    // Measured in a fallback font: once more with the real one.
+    const fonts = this._host.ownerDocument.fonts;
+    if (widths && fonts?.status === 'loading' && !this._awaitingFonts) {
+      this._awaitingFonts = true;
+      void fonts.ready.then(() => {
+        this._awaitingFonts = false;
+        if (this._svg && this._measure()) this._host.requestUpdate();
+      });
+    }
+    return !!widths;
+  }
+
+  private _widths(axis: 'x' | 'y', labels: readonly string[]): number[] | null {
+    const group = this._svg?.querySelector(`.${this._prefix}-${axis}-axis`);
+    if (!group) return null;
+    // All are added before the first is read: one layout, however many labels.
+    const probes = new Map<string, SVGTextElement>();
+    for (const label of labels) {
+      if (label === '' || probes.has(label)) continue;
+      const probe = this._host.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'text');
+      probe.textContent = label;
+      probes.set(label, probe);
+    }
+    group.append(...probes.values());
+    const widths = new Map([...probes].map(([label, probe]) => [label, textWidth(probe)]));
+    for (const probe of probes.values()) probe.remove();
+    const laidOut = widths.size === 0 || [...widths.values()].some((w) => w > 0);
+    return laidOut ? labels.map((label) => widths.get(label) ?? 0) : null;
+  }
+}

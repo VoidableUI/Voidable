@@ -4,6 +4,7 @@ import { VoidElement } from '../base.js';
 import { msg } from '../messages.js';
 import { property, state } from 'lit/decorators.js';
 import { LinearScale, BandScale } from './charts/scale.js';
+import { ChartBox, placeLabels, plotArea, tickCount } from './charts/axis.js';
 import { guard } from 'lit/directives/guard.js';
 import { useProjection } from '../projection.js';
 import { readChartInput, normalizeSeriesData, dataTable, seriesTable, chartLocale, type ChartSource } from './charts/data.js';
@@ -60,7 +61,11 @@ function niceStepLocal(raw: number): number {
  */
 export class VoidBarChart extends VoidElement {
 
-  /** Height of the chart in pixels. Defaults to 220. The width fills the container. */
+  /**
+   * Height of the chart in pixels. Defaults to 220. The width fills the container, and the chart is drawn at
+   * that width: its text has the same size in a narrow and a wide one, and where the labels along the
+   * horizontal axis do not fit beside each other only every second, third, ... one is drawn.
+   */
   @property({ type: Number, reflect: true }) height = 220;
   /** Print each bar's value above it (below it for a negative value), abbreviated above 1000 (`1.2k`). */
   @property({ type: Boolean, attribute: 'show-value', reflect: true }) showValue = false;
@@ -86,6 +91,7 @@ export class VoidBarChart extends VoidElement {
    */
   @property({ type: Number }) stagger: number | null = null;
 
+  private _box = new ChartBox(this, 'void-bar-chart');
   private _data: BarChartData = { series: [] };
 
   private _source: ChartSource = { text: null };
@@ -207,14 +213,12 @@ export class VoidBarChart extends VoidElement {
 
   render() {
     const { series, labels = [] } = this._data;
+    const width = this._box.width;
+    const height = this._box.height(this.height);
     if (series.length === 0) {
-      return html`<svg viewBox="0 0 600 ${this.height}" aria-hidden="true"></svg>`;
+      return html`<svg width="100%" height=${this.height} viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true"></svg>`;
     }
 
-    const topMargin = 16, rightMargin = 16, bottomMargin = 32, leftMargin = 40;
-    const width = 600;
-    const innerWidth = width - leftMargin - rightMargin;
-    const innerHeight = this.height - topMargin - bottomMargin;
     const numCategories = Math.max(...series.map(s => s.values.length));
     const allValues = series.flatMap(s => s.values).filter(Number.isFinite);
     const maxValue = Math.max(...allValues, 0);
@@ -222,14 +226,20 @@ export class VoidBarChart extends VoidElement {
     // Bars grow from zero: up for positive values, down for negative ones.
     const domainMin = minValue < 0 ? -niceStepLocal(-minValue * 1.1) : 0;
     const domainMax = maxValue > 0 || domainMin === 0 ? niceStepLocal(maxValue * 1.1) || 1 : 0;
+    const yTicks = new LinearScale([domainMin, domainMax], [0, 1]).ticks(tickCount(height));
+    const xLabels = labels.slice(0, numCategories);
+    const widths = this._box.labels(xLabels, yTicks.map(formatTick));
+    const { top: topMargin, left: leftMargin, innerWidth, innerHeight } = plotArea(width, height, widths, numCategories);
     const yScale = new LinearScale([domainMin, domainMax], [topMargin + innerHeight, topMargin]);
     const zeroY = yScale.scale(0);
     const xScale = new BandScale(numCategories, [leftMargin, leftMargin + innerWidth], 0.2);
-    const yTicks = yScale.ticks(5);
+    const shownLabels = placeLabels(xLabels, xLabels.map((_, i) => xScale.scale(i) + xScale.bandwidth / 2), widths?.x ?? null, width);
 
     return html`
       <svg
-        viewBox="0 0 600 ${this.height}"
+        width="100%"
+        height=${this.height}
+        viewBox="0 0 ${width} ${height}"
         preserveAspectRatio="none"
         aria-hidden="true"
         data-phase=${this._phase}
@@ -255,6 +265,8 @@ export class VoidBarChart extends VoidElement {
         ${series.map((s, si) => {
           const seriesColor = s.color ?? `var(--void-chart-series-${(si % 6) + 1})`;
           const subBandWidth = xScale.bandwidth / series.length;
+          // Two pixels between bars, less where many bars share a narrow chart.
+          const barWidth = Math.max(subBandWidth - 2, subBandWidth / 2);
           return svg`
             <g class="void-bar-chart-series" style=${styleProps({'--series-color': seriesColor})}>
               ${s.values.map((_, bi) => {
@@ -268,7 +280,7 @@ export class VoidBarChart extends VoidElement {
                   class="void-bar-chart-bar"
                   x=${barX}
                   y=${barY}
-                  width=${subBandWidth - 2}
+                  width=${barWidth}
                   height=${barH}
                   style=${styleProps({ '--series-color': barColor })}
                 ></rect>`;
@@ -295,10 +307,9 @@ export class VoidBarChart extends VoidElement {
           : nothing}
 
         <g class="void-bar-chart-x-axis">
-          ${labels.slice(0, numCategories).map((label, i) => {
-            const x = xScale.scale(i) + xScale.bandwidth / 2;
+          ${shownLabels.map(({ index, x }) => {
             const y = topMargin + innerHeight + 18;
-            return svg`<text x=${x} y=${y} text-anchor="middle">${label}</text>`;
+            return svg`<text x=${x} y=${y} text-anchor="middle">${xLabels[index]}</text>`;
           })}
         </g>
       </svg>
