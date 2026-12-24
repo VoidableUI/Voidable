@@ -13,8 +13,6 @@
 // say what a user needs. Those scenarios still run with that reader, as expected
 // failures, so a fix turns them red and the entry goes.
 export const KNOWN_ISSUES = {
-  'untracked:field-error-not-announced':
-    'The message of a <void-field> is a plain span: the control is described by it, but nothing announces it when it appears while the focus is elsewhere. It needs a polite live region that exists before the message does. Found by conformance/specs/dialogs-and-forms.spec.ts.',
   'untracked:pre-upgrade-fails-closed':
     'packages/theme/src/pre-upgrade.css hides content before its element is defined (closed overlays, inactive tab panels, closed collapsible bodies, option lists) with display: none and never reveals it, so when the script does not arrive that content cannot be reached. Modern Web Guidance asks for visibility: hidden with a delayed reveal. Found by conformance/specs/component-authoring.spec.ts.',
   'untracked:drawer-exit-transition':

@@ -223,7 +223,6 @@ test.describe('error announcement', () => {
   });
 
   test('accessible-error-announcement/f65e5911: the message of a field appears in a live region', async ({ page }) => {
-    expectedFailure('untracked:field-error-not-announced', 'the message is a plain span');
     // A live region announces what changes in it, so it has to be there before the message is.
     const region = page.locator('#f-email').locator('[aria-live="polite"], [role="status"], output');
     await expect(region).toHaveCount(1, { timeout: 1000 });

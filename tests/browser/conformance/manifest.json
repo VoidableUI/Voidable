@@ -912,14 +912,13 @@
       "id": "accessible-error-announcement/f65e5911",
       "guide": "accessibility/accessible-error-announcement",
       "text": "When a field becomes invalid as the user leaves it, its error text is announced through a polite live region.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/dialogs-and-forms.spec.ts",
           "id": "accessible-error-announcement/f65e5911"
         }
-      ],
-      "reason": "The message of a void-field describes its control but is not in a live region, so nothing announces it when it appears."
+      ]
     },
     {
       "id": "accessible-error-announcement/13ec625f",

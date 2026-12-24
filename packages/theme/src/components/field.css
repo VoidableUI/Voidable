@@ -31,6 +31,18 @@ void-field {
   color: var(--void-type-caption-color);
 }
 
+/* The live region around the error. It is there before the message is, so while
+   empty it leaves the flow (no gap) but is never display: none, which would take
+   it out of the accessibility tree and the message with it, unannounced. */
+.void-field-message {
+  display: flex;
+  flex-direction: column;
+}
+
+.void-field-message:empty {
+  position: absolute;
+}
+
 .void-field-error {
   font-size: var(--void-type-caption-size);
   line-height: var(--void-type-caption-leading);

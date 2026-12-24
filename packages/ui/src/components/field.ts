@@ -22,7 +22,8 @@ export class VoidField extends VoidElement {
   @property({ type: String, reflect: true }) label = '';
   /**
    * Validation message shown under the control in the error colour. While it is set the control inside
-   * is marked `aria-invalid` and described by the message.
+   * is marked `aria-invalid` and described by the message, and a message that appears or changes is
+   * announced politely, wherever the focus is.
    */
   @property({ type: String, reflect: true }) error = '';
   /**
@@ -153,11 +154,14 @@ export class VoidField extends VoidElement {
     control.removeAttribute('data-void-field-invalid');
   }
 
+  // The live region is always there: a screen reader announces what changes in one, not one that arrives with
+  // its text. The helper stays outside it, or clearing an error would read the helper out.
   render() {
     return html`
       ${this.label ? html`<label class="void-field-label" id="${this._uid}-label">${this.label}${this.required ? html`<span class="void-field-required" aria-hidden="true"> *</span>` : ''}</label>` : nothing}
       <div class="void-field-control"></div>
-      ${this.error ? html`<span class="void-field-error" id="${this._uid}-error">${this.error}</span>` : this.helper ? html`<span class="void-field-helper" id="${this._uid}-helper">${this.helper}</span>` : nothing}
+      <div class="void-field-message" aria-live="polite" aria-atomic="true">${this.error ? html`<span class="void-field-error" id="${this._uid}-error">${this.error}</span>` : nothing}</div>
+      ${!this.error && this.helper ? html`<span class="void-field-helper" id="${this._uid}-helper">${this.helper}</span>` : nothing}
     `;
   }
 }
