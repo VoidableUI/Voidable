@@ -32,6 +32,8 @@ const TAB = 8;
  * smooth scroll that is under way (in Firefox on every frame, so a busy log could not be scrolled at all).
  */
 const HOLD_MS = 150;
+/** How long a smooth scroll that was under way when the reader jumped to the end may still move the log. */
+const SETTLE_MS = 1000;
 /** Input in the body that may be the start of a scroll. */
 const SCROLL_INPUT = ['wheel', 'touchstart', 'touchmove', 'pointerdown', 'keydown'] as const;
 
@@ -149,6 +151,8 @@ export class VoidLogView extends VoidElement {
   private _lastTop = 0;
   /** The id of the line at the top of the canvas. Lines dropped during a scroll leave a gap above until it is over. */
   private _base = 0;
+  /** When the reader jumped to the end; 0 once they scroll again. */
+  private _jumped = 0;
   private _holdTimer: ReturnType<typeof setTimeout> | undefined;
   /** The log has been at its end since it began to follow, so a position above that is the reader's. */
   private _atEnd = false;
@@ -569,7 +573,10 @@ export class VoidLogView extends VoidElement {
   }
 
   private _onScrollInput = (e: Event): void => {
-    if ((e.target as Element).closest?.(BODY) === this._canvas?.parentElement) this._hold();
+    if ((e.target as Element).closest?.(BODY) === this._canvas?.parentElement) {
+      this._jumped = 0;
+      this._hold();
+    }
   };
 
   private _hold(): void {
@@ -597,7 +604,8 @@ export class VoidLogView extends VoidElement {
   private _heedScroll(body: HTMLElement): void {
     const top = body.scrollTop;
     const atEnd = body.scrollHeight - top - body.clientHeight <= 1;
-    if (this.follow && this._atEnd && top < this._lastTop && !atEnd) this._setFollow(false, 'scroll');
+    const settling = this._jumped > 0 && performance.now() - this._jumped < SETTLE_MS;
+    if (this.follow && this._atEnd && !settling && top < this._lastTop && !atEnd) this._setFollow(false, 'scroll');
     else if (!this.follow && this._paused && top > this._lastTop && atEnd) this._setFollow(true, 'scroll');
     this._lastTop = top;
   }
@@ -745,6 +753,7 @@ export class VoidLogView extends VoidElement {
       if (this._parts.one(LATEST)?.contains(this.ownerDocument.activeElement)) this._parts.one(BODY)?.focus({ preventScroll: true });
       this._reveal = false;
       this._release();
+      this._jumped = performance.now();
       this._setFollow(true, 'trigger');
       this._schedule();
     }

@@ -317,10 +317,14 @@ test.describe('copying', () => {
   test('the button copies the whole log, not only what is drawn', async ({ page, context, browserName }) => {
     if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await append(page, numbered(2000));
-    const value = page.evaluate(() => new Promise<string>((r) => document.getElementById('log')!.addEventListener('void-copy', (e) => r((e as CustomEvent).detail.value), { once: true })));
+    const value = page.evaluate(() => new Promise<string>((r) => document.getElementById('log')!.addEventListener('void-copy', (e) => {
+      // Read at once: the part is marked for two seconds only, which a busy machine may miss.
+      (window as any).__marked = document.querySelector('#log void-log-view-copy')!.hasAttribute('copied');
+      r((e as CustomEvent).detail.value);
+    }, { once: true })));
     await page.getByRole('button', { name: 'Copy log' }).click();
     expect(await value).toBe(numbered(2000).join('\n'));
-    await expect(page.locator('#log void-log-view-copy')).toHaveAttribute('copied', '');
+    expect(await page.evaluate(() => (window as any).__marked)).toBe(true);
     await expect(page.locator('#log [role="status"]')).toHaveText('Copied');
     if (browserName === 'chromium') expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(numbered(2000).join('\n'));
   });
