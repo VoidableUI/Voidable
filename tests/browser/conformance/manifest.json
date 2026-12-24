@@ -5829,7 +5829,7 @@
       "id": "persistent-top-layer-ui/16996b9b",
       "guide": "ui-behaviors/persistent-top-layer-ui",
       "text": "The script uses `moveBefore` to move the top-layer element to a new parent if the feature is supported.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/behaviors.spec.ts",
@@ -5839,8 +5839,7 @@
           "spec": "conformance/specs/behaviors.spec.ts",
           "id": "persistent-top-layer-ui/2dbd80e1"
         }
-      ],
-      "reason": "In Firefox, moveBefore on an open dialog or drawer takes its inner <dialog> out of the top layer, and the component does not show it as a modal again."
+      ]
     },
     {
       "id": "persistent-top-layer-ui/824c784f",

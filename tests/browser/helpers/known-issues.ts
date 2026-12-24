@@ -29,8 +29,6 @@ export const KNOWN_ISSUES = {
     'A <void-checkbox> that is both checked and indeterminate draws the tick while it exposes aria-checked="mixed"; a native checkbox draws the dash. Found by conformance/specs/components-a-to-m.spec.ts.',
   'untracked:copy-failure-silent':
     'When the browser refuses the clipboard, the copy button of <void-code> says and shows nothing (the code is the same in <void-log-view>), so the user believes the text was copied. Found by conformance/specs/components-a-to-m.spec.ts.',
-  'untracked:modal-lost-on-move-before':
-    'In Firefox, moving an open <void-dialog> or <void-drawer> with Element.moveBefore (an application, or a morph that uses it) leaves it open but no longer modal: Firefox drops the modal state of a <dialog> in the shadow root of the moved host, and the component does nothing on a move (connectedMoveCallback in packages/ui/src/base.ts is empty), so the page behind it can be focused and used. Found by conformance/specs/behaviors.spec.ts.',
   'untracked:drawer-exit-transition':
     'In Firefox and WebKit a <void-drawer> closes at once: on the first frame after open = false the panel is already off-screen and the ::backdrop at opacity 0, with no slide or fade running. Chromium slides it out. Found by overlay-reshow.spec.ts; it happens without any move, so it is not caused by the reshow path.',
   'untracked:voiceover-dialog-description':

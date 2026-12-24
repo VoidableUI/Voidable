@@ -40,8 +40,10 @@ import { REGISTRY_KEY } from './top-modal.js';
  *   events they do not bubble, so a tooltip or select closing inside a dialog is
  *   never mistaken for the dialog closing.
  * - **Morph resilience**: if the surface was taken out of the document and put
- *   back (a morph without `Element.moveBefore`), or rebuilt by recovery, an open
- *   overlay is shown again with focus kept where it was.
+ *   back (a morph without `Element.moveBefore`), rebuilt by recovery, or dropped
+ *   from the top layer by a move (`moveBefore` in Firefox, for a surface in a
+ *   shadow root), an open overlay is shown again with focus kept where it was,
+ *   below the overlays that were above it.
  *
  * Document listeners exist only while at least one overlay is open, and all
  * shared state lives on the document (not in module scope).
@@ -284,6 +286,9 @@ class OverlayRegistry {
   /** The user got here with a press (mouse, touch, pen) and not a key. Set as an overlay opens, then by input while one is open. */
   pressed = false;
 
+  /** An open overlay is being shown again: the focus changes that causes are not the user leaving an overlay. */
+  reshowing = false;
+
   constructor(private readonly _doc: Document) {}
 
   /**
@@ -510,6 +515,7 @@ class OverlayRegistry {
 
   /** Focus moving out of non-modal overlays closes them (down to the one that holds focus). */
   private _onFocusin = (e: FocusEvent): void => {
+    if (this.reshowing) return;
     const hostTarget = e.target as Node | null;
     const path = e.composedPath?.() ?? [];
     const target = (path[0] ?? hostTarget) as Node | null;
@@ -775,6 +781,22 @@ export class OverlayController implements ReactiveController {
     this._sync();
   }
 
+  /**
+   * The host, or an element around it, was moved with `Element.moveBefore`. An open surface that lost the top layer
+   * (Firefox, in a shadow root) is shown again. One that kept it is styled anew by Chromium, which would run the
+   * entry transition once more: it gets the mark of a reshow.
+   */
+  hostMoved(): void {
+    const surface = this._surface;
+    if (!this._active || !surface) return;
+    if (!isShown(surface, this._modal)) {
+      this._sync();
+      return;
+    }
+    this._markReshow(surface);
+    this._settleReshow(surface);
+  }
+
   private _sync(): void {
     const host = this.host;
     if (!host.isConnected) return;
@@ -940,23 +962,59 @@ export class OverlayController implements ReactiveController {
     }
   }
 
-  /** The surface lost its shown state while open (taken out of the document by a morph, or rebuilt). */
+  /** The surface lost its shown state while open (taken out of the document by a morph, moved, or rebuilt). */
   private _reshow(surface: HTMLElement): void {
     const doc = this.host.ownerDocument;
     const focused = doc.activeElement as HTMLElement | null;
-    const keep = focused && this.inSurface(focused) ? focused : null;
+    const registry = this._registry;
+    // Shown again, the surface goes to the top of the top layer: what was above it has to follow.
+    const above = registry.stack
+      .slice(registry.stack.indexOf(this) + 1)
+      .filter(c => c._surface && isShown(c._surface, c._modal));
+    const keep = focused && [this, ...above].some(c => c.inSurface(focused)) ? focused : null;
     const api = projectionApi.current;
     const parked = this._modal && !keep && !!api?.isFocusParked(this.host);
-    this._markReshow(surface);
-    this._show(surface, true);
-    this._settleReshow(surface);
-    if (keep && doc.activeElement !== keep && keep.isConnected) this._registry.focus(keep, { preventScroll: true });
+    const refocus = (): void => {
+      if (keep && doc.activeElement !== keep && keep.isConnected) registry.focus(keep, { preventScroll: true });
+    };
+    // So that a field does not take the blur for the user leaving it (and commit, or close its list).
+    if (keep) api?.parkFocus(keep);
+    const nested = registry.reshowing;
+    registry.reshowing = true;
+    try {
+      this._markReshow(surface);
+      this._show(surface, true);
+      this._settleReshow(surface);
+      refocus();
+      for (const c of above) {
+        c._raise();
+        refocus();
+      }
+    } finally {
+      registry.reshowing = nested;
+    }
+    if (keep) api?.restoreParkedFocus(doc);
     // showModal() focused the first control; a morph holds the focus of the one the user was in.
     const first = parked ? (doc.activeElement as HTMLElement | null) : null;
     if (first && first !== doc.body) {
       first.blur();
       if (!api!.restoreParkedFocus(doc)) this._registry.focus(first, { preventScroll: true });
     }
+  }
+
+  /** Puts the shown surface back on top of the top layer, which only hiding and showing it does. */
+  private _raise(): void {
+    const surface = this._surface;
+    if (!surface) return;
+    this._markReshow(surface);
+    this._reshowing = true;
+    try {
+      this._hide(surface);
+    } finally {
+      this._reshowing = false;
+    }
+    this._show(surface, true);
+    this._settleReshow(surface);
   }
 
   /**
