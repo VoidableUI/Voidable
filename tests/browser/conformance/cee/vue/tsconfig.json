@@ -1,0 +1,13 @@
+{
+  "extends": "../../../tsconfig.json",
+  "compilerOptions": {
+    "types": [
+      "@voidable/ui/types/vue"
+    ]
+  },
+  "include": [
+    "*.ts",
+    "*.vue",
+    "../data.ts"
+  ]
+}

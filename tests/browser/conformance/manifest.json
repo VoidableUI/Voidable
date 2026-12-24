@@ -1,0 +1,3055 @@
+{
+  "guides": {
+    "accessibility/accessibility": {
+      "status": "pending"
+    },
+    "accessibility/accessible-error-announcement": {
+      "status": "mapped"
+    },
+    "accessibility/accessible-generated-content": {
+      "status": "n/a",
+      "reason": "Labelling content an AI model generated: written by the application."
+    },
+    "accessibility/respect-os-text-scale": {
+      "status": "mapped"
+    },
+    "built-in-ai/language-detection": {
+      "status": "n/a",
+      "reason": "Built-in AI APIs of the browser: an application feature, not a component."
+    },
+    "built-in-ai/language-model": {
+      "status": "n/a",
+      "reason": "Built-in AI APIs of the browser: an application feature, not a component."
+    },
+    "built-in-ai/summarizer": {
+      "status": "n/a",
+      "reason": "Built-in AI APIs of the browser: an application feature, not a component."
+    },
+    "built-in-ai/translator": {
+      "status": "n/a",
+      "reason": "Built-in AI APIs of the browser: an application feature, not a component."
+    },
+    "css/animate-to-intrinsic-sizes": {
+      "status": "n/a",
+      "reason": "A CSS authoring technique for application stylesheets."
+    },
+    "css/atrule-support-conditionals": {
+      "status": "n/a",
+      "reason": "A CSS authoring technique for application stylesheets."
+    },
+    "css/calculate-with-intrinsic-sizes": {
+      "status": "n/a",
+      "reason": "A CSS authoring technique for application stylesheets."
+    },
+    "css/child-state-based-styling": {
+      "status": "n/a",
+      "reason": "A CSS authoring technique for application stylesheets."
+    },
+    "css/content-based-styling": {
+      "status": "n/a",
+      "reason": "A CSS authoring technique for application stylesheets."
+    },
+    "css/css": {
+      "status": "n/a",
+      "reason": "A CSS authoring technique for application stylesheets."
+    },
+    "css/css-layout": {
+      "status": "n/a",
+      "reason": "A CSS authoring technique for application stylesheets."
+    },
+    "css/design-token-reactivity": {
+      "status": "pending"
+    },
+    "css/dynamic-sibling-styling": {
+      "status": "n/a",
+      "reason": "A CSS authoring technique for application stylesheets."
+    },
+    "css/fluid-scaling": {
+      "status": "n/a",
+      "reason": "A CSS authoring technique for application stylesheets."
+    },
+    "css/individual-transform-properties": {
+      "status": "n/a",
+      "reason": "A CSS authoring technique for application stylesheets."
+    },
+    "css/overflow-clipping-control": {
+      "status": "n/a",
+      "reason": "A CSS authoring technique for application stylesheets."
+    },
+    "css/reduce-style-repetition": {
+      "status": "pending"
+    },
+    "css/responsive-design": {
+      "status": "n/a",
+      "reason": "A CSS authoring technique for application stylesheets."
+    },
+    "css/selector-atrule-combinations": {
+      "status": "n/a",
+      "reason": "A CSS authoring technique for application stylesheets."
+    },
+    "css/size-aware-styling": {
+      "status": "n/a",
+      "reason": "A CSS authoring technique for application stylesheets."
+    },
+    "css/style-parent-with-has": {
+      "status": "n/a",
+      "reason": "A CSS authoring technique for application stylesheets."
+    },
+    "css/usage-aware-component-variations": {
+      "status": "n/a",
+      "reason": "A CSS authoring technique for application stylesheets."
+    },
+    "forms/animated-select-picker": {
+      "status": "pending"
+    },
+    "forms/autofill-address-form": {
+      "status": "n/a",
+      "reason": "A form the application writes, not a control."
+    },
+    "forms/autofill-highlight-inputs": {
+      "status": "n/a",
+      "reason": "A form the application writes, not a control."
+    },
+    "forms/autofill-payment-form": {
+      "status": "n/a",
+      "reason": "A form the application writes, not a control."
+    },
+    "forms/autofill-sign-in-form": {
+      "status": "n/a",
+      "reason": "A form the application writes, not a control."
+    },
+    "forms/autofill-sign-up-form": {
+      "status": "n/a",
+      "reason": "A form the application writes, not a control."
+    },
+    "forms/brand-consistent-forms": {
+      "status": "pending"
+    },
+    "forms/branded-select-styling": {
+      "status": "pending"
+    },
+    "forms/button-group": {
+      "status": "pending"
+    },
+    "forms/custom-select-picker-layouts": {
+      "status": "n/a",
+      "reason": "Layouts of a select the application styles itself."
+    },
+    "forms/form-fields-automatically-fit-contents": {
+      "status": "pending"
+    },
+    "forms/forms": {
+      "status": "pending"
+    },
+    "forms/ime-safe-enter-submit": {
+      "status": "mapped"
+    },
+    "forms/rating": {
+      "status": "n/a",
+      "reason": "No void-* element is a rating control."
+    },
+    "forms/required-field-feedback": {
+      "status": "pending"
+    },
+    "forms/rich-media-picker": {
+      "status": "n/a",
+      "reason": "No void-* element is a media picker."
+    },
+    "forms/select-menu-interaction": {
+      "status": "pending"
+    },
+    "forms/slider": {
+      "status": "pending"
+    },
+    "forms/sms-otp-form": {
+      "status": "n/a",
+      "reason": "A form the application writes, not a control."
+    },
+    "forms/switch": {
+      "status": "pending"
+    },
+    "forms/validate-input-after-interaction": {
+      "status": "pending"
+    },
+    "html/accessible-web-components": {
+      "status": "mapped"
+    },
+    "html/custom-elements": {
+      "status": "mapped"
+    },
+    "html/form-associated-custom-elements": {
+      "status": "mapped"
+    },
+    "html/html": {
+      "status": "n/a",
+      "reason": "Markup of a whole document (head, landmarks, links): written by the application."
+    },
+    "html/prerendering-custom-elements": {
+      "status": "pending"
+    },
+    "html/shadow-dom": {
+      "status": "pending"
+    },
+    "html/styling-web-components": {
+      "status": "pending"
+    },
+    "html/web-components": {
+      "status": "mapped"
+    },
+    "js/calculate-event-differentials": {
+      "status": "n/a",
+      "reason": "JavaScript of an application (dates, events, timers), not of its components."
+    },
+    "js/capture-location-agnostic-data": {
+      "status": "n/a",
+      "reason": "JavaScript of an application (dates, events, timers), not of its components."
+    },
+    "js/coordinate-global-events": {
+      "status": "n/a",
+      "reason": "JavaScript of an application (dates, events, timers), not of its components."
+    },
+    "js/js": {
+      "status": "n/a",
+      "reason": "JavaScript of an application (dates, events, timers), not of its components."
+    },
+    "js/sort-high-precision-timestamps": {
+      "status": "n/a",
+      "reason": "JavaScript of an application (dates, events, timers), not of its components."
+    },
+    "js/support-global-calendar-systems": {
+      "status": "n/a",
+      "reason": "JavaScript of an application (dates, events, timers), not of its components."
+    },
+    "performance/avoid-redundant-large-asset-downloads": {
+      "status": "n/a",
+      "reason": "Loading, scheduling and measuring a page: decided by the application."
+    },
+    "performance/batch-analytics-events": {
+      "status": "n/a",
+      "reason": "Loading, scheduling and measuring a page: decided by the application."
+    },
+    "performance/break-up-long-tasks": {
+      "status": "n/a",
+      "reason": "Loading, scheduling and measuring a page: decided by the application."
+    },
+    "performance/calculate-total-foreground-time": {
+      "status": "n/a",
+      "reason": "Loading, scheduling and measuring a page: decided by the application."
+    },
+    "performance/conditional-async-dependencies": {
+      "status": "n/a",
+      "reason": "Loading, scheduling and measuring a page: decided by the application."
+    },
+    "performance/custom-ml-model-inference": {
+      "status": "n/a",
+      "reason": "Loading, scheduling and measuring a page: decided by the application."
+    },
+    "performance/data-parallel-computation": {
+      "status": "n/a",
+      "reason": "Loading, scheduling and measuring a page: decided by the application."
+    },
+    "performance/defer-rendering-heavy-content": {
+      "status": "n/a",
+      "reason": "Loading, scheduling and measuring a page: decided by the application."
+    },
+    "performance/defer-work-until-scroll-ends": {
+      "status": "n/a",
+      "reason": "Loading, scheduling and measuring a page: decided by the application."
+    },
+    "performance/deliver-optimized-decorative-images": {
+      "status": "n/a",
+      "reason": "Loading, scheduling and measuring a page: decided by the application."
+    },
+    "performance/deprioritize-background-fetches": {
+      "status": "n/a",
+      "reason": "Loading, scheduling and measuring a page: decided by the application."
+    },
+    "performance/detect-initial-visibility-state": {
+      "status": "n/a",
+      "reason": "Loading, scheduling and measuring a page: decided by the application."
+    },
+    "performance/efficient-background-processing": {
+      "status": "n/a",
+      "reason": "Loading, scheduling and measuring a page: decided by the application."
+    },
+    "performance/faster-spa-view-transitions": {
+      "status": "n/a",
+      "reason": "Loading, scheduling and measuring a page: decided by the application."
+    },
+    "performance/flicker-free-client-side-ab-testing": {
+      "status": "n/a",
+      "reason": "Loading, scheduling and measuring a page: decided by the application."
+    },
+    "performance/full-session-analytics": {
+      "status": "n/a",
+      "reason": "Loading, scheduling and measuring a page: decided by the application."
+    },
+    "performance/identify-heavy-scripts": {
+      "status": "n/a",
+      "reason": "Loading, scheduling and measuring a page: decided by the application."
+    },
+    "performance/identify-inp-causes": {
+      "status": "n/a",
+      "reason": "Loading, scheduling and measuring a page: decided by the application."
+    },
+    "performance/improve-next-page-load-performance": {
+      "status": "n/a",
+      "reason": "Loading, scheduling and measuring a page: decided by the application."
+    },
+    "performance/interaction-paint-timing": {
+      "status": "n/a",
+      "reason": "Loading, scheduling and measuring a page: decided by the application."
+    },
+    "performance/interactions-in-complex-layouts": {
+      "status": "n/a",
+      "reason": "Loading, scheduling and measuring a page: decided by the application."
+    },
+    "performance/large-scene-rendering": {
+      "status": "n/a",
+      "reason": "Loading, scheduling and measuring a page: decided by the application."
+    },
+    "performance/lazy-load-video-and-audio": {
+      "status": "n/a",
+      "reason": "Loading, scheduling and measuring a page: decided by the application."
+    },
+    "performance/load-shared-resources-declaratively": {
+      "status": "n/a",
+      "reason": "Loading, scheduling and measuring a page: decided by the application."
+    },
+    "performance/optimize-image-priority": {
+      "status": "n/a",
+      "reason": "Loading, scheduling and measuring a page: decided by the application."
+    },
+    "performance/optimize-preload-priority": {
+      "status": "n/a",
+      "reason": "Loading, scheduling and measuring a page: decided by the application."
+    },
+    "performance/optimize-script-priority": {
+      "status": "n/a",
+      "reason": "Loading, scheduling and measuring a page: decided by the application."
+    },
+    "performance/out-of-order-html-streaming": {
+      "status": "n/a",
+      "reason": "Loading, scheduling and measuring a page: decided by the application."
+    },
+    "performance/performance": {
+      "status": "n/a",
+      "reason": "Loading, scheduling and measuring a page: decided by the application."
+    },
+    "performance/resolution-optimized-pseudo-elements": {
+      "status": "n/a",
+      "reason": "Loading, scheduling and measuring a page: decided by the application."
+    },
+    "performance/schedule-tasks-by-priority": {
+      "status": "n/a",
+      "reason": "Loading, scheduling and measuring a page: decided by the application."
+    },
+    "performance/share-web-fonts-across-origins": {
+      "status": "n/a",
+      "reason": "Loading, scheduling and measuring a page: decided by the application."
+    },
+    "privacy/privacy": {
+      "status": "n/a",
+      "reason": "Privacy practice of a site: decided by the application."
+    },
+    "pwa/install-web-app": {
+      "status": "n/a",
+      "reason": "Installing and moving web apps: an application feature."
+    },
+    "pwa/migrate-web-app-origin": {
+      "status": "n/a",
+      "reason": "Installing and moving web apps: an application feature."
+    },
+    "security/client-side-encryption": {
+      "status": "n/a",
+      "reason": "Security of an application or its server (sign-in, passkeys, cryptography, origins)."
+    },
+    "security/digital-signatures": {
+      "status": "n/a",
+      "reason": "Security of an application or its server (sign-in, passkeys, cryptography, origins)."
+    },
+    "security/local-network-access": {
+      "status": "n/a",
+      "reason": "Security of an application or its server (sign-in, passkeys, cryptography, origins)."
+    },
+    "security/passkey-authentication": {
+      "status": "n/a",
+      "reason": "Security of an application or its server (sign-in, passkeys, cryptography, origins)."
+    },
+    "security/passkey-conditional-create": {
+      "status": "n/a",
+      "reason": "Security of an application or its server (sign-in, passkeys, cryptography, origins)."
+    },
+    "security/passkey-management": {
+      "status": "n/a",
+      "reason": "Security of an application or its server (sign-in, passkeys, cryptography, origins)."
+    },
+    "security/passkey-reauthentication": {
+      "status": "n/a",
+      "reason": "Security of an application or its server (sign-in, passkeys, cryptography, origins)."
+    },
+    "security/passkey-registration": {
+      "status": "n/a",
+      "reason": "Security of an application or its server (sign-in, passkeys, cryptography, origins)."
+    },
+    "security/passkeys": {
+      "status": "n/a",
+      "reason": "Security of an application or its server (sign-in, passkeys, cryptography, origins)."
+    },
+    "security/quick-sign-ins": {
+      "status": "n/a",
+      "reason": "Security of an application or its server (sign-in, passkeys, cryptography, origins)."
+    },
+    "security/restrict-outbound-connections": {
+      "status": "n/a",
+      "reason": "Security of an application or its server (sign-in, passkeys, cryptography, origins)."
+    },
+    "security/sanitize-untrusted-html": {
+      "status": "pending"
+    },
+    "security/secure-external-subresources": {
+      "status": "n/a",
+      "reason": "Security of an application or its server (sign-in, passkeys, cryptography, origins)."
+    },
+    "security/security": {
+      "status": "n/a",
+      "reason": "Security of an application or its server (sign-in, passkeys, cryptography, origins)."
+    },
+    "security/trusted-types": {
+      "status": "pending"
+    },
+    "security/validate-origins": {
+      "status": "n/a",
+      "reason": "Security of an application or its server (sign-in, passkeys, cryptography, origins)."
+    },
+    "security/verify-email-ownership": {
+      "status": "n/a",
+      "reason": "Security of an application or its server (sign-in, passkeys, cryptography, origins)."
+    },
+    "ui-atoms/carousel-slide-effects": {
+      "status": "n/a",
+      "reason": "A page-level scroll or drawing effect; no void-* element offers it."
+    },
+    "ui-atoms/component-specific-light-dark-theme": {
+      "status": "pending"
+    },
+    "ui-atoms/icons": {
+      "status": "pending"
+    },
+    "ui-atoms/position-aware-tooltips": {
+      "status": "pending"
+    },
+    "ui-atoms/pull-to-reveal": {
+      "status": "n/a",
+      "reason": "A page-level scroll or drawing effect; no void-* element offers it."
+    },
+    "ui-atoms/responsive-table": {
+      "status": "pending"
+    },
+    "ui-atoms/scroll-position-aware-elements": {
+      "status": "n/a",
+      "reason": "A page-level scroll or drawing effect; no void-* element offers it."
+    },
+    "ui-atoms/scroll-progress-indicator": {
+      "status": "n/a",
+      "reason": "A page-level scroll or drawing effect; no void-* element offers it."
+    },
+    "ui-atoms/scrollability-affordance-hints": {
+      "status": "pending"
+    },
+    "ui-atoms/shrinking-header-on-scroll": {
+      "status": "n/a",
+      "reason": "A page-level scroll or drawing effect; no void-* element offers it."
+    },
+    "ui-atoms/single-line-overflow": {
+      "status": "pending"
+    },
+    "ui-atoms/state-aware-sticky-headers": {
+      "status": "n/a",
+      "reason": "A page-level scroll or drawing effect; no void-* element offers it."
+    },
+    "ui-atoms/viewport-aware-dropdowns": {
+      "status": "pending"
+    },
+    "ui-behaviors/2d-panning": {
+      "status": "n/a",
+      "reason": "A page-level scroll, transition or drawing effect; no void-* element offers it."
+    },
+    "ui-behaviors/anchor-positioning-tab-underline": {
+      "status": "pending"
+    },
+    "ui-behaviors/animate-element-entry-exit": {
+      "status": "pending"
+    },
+    "ui-behaviors/animate-to-from-top-layer": {
+      "status": "pending"
+    },
+    "ui-behaviors/carousel-snap-highlights": {
+      "status": "n/a",
+      "reason": "A page-level scroll, transition or drawing effect; no void-* element offers it."
+    },
+    "ui-behaviors/consistent-cross-document-transitions": {
+      "status": "n/a",
+      "reason": "A page-level scroll, transition or drawing effect; no void-* element offers it."
+    },
+    "ui-behaviors/cross-document-transitions": {
+      "status": "n/a",
+      "reason": "A page-level scroll, transition or drawing effect; no void-* element offers it."
+    },
+    "ui-behaviors/custom-button-actions": {
+      "status": "n/a",
+      "reason": "A page-level scroll, transition or drawing effect; no void-* element offers it."
+    },
+    "ui-behaviors/declarative-dialog-popover-control": {
+      "status": "pending"
+    },
+    "ui-behaviors/directional-navigation-transitions": {
+      "status": "n/a",
+      "reason": "A page-level scroll, transition or drawing effect; no void-* element offers it."
+    },
+    "ui-behaviors/drag": {
+      "status": "n/a",
+      "reason": "A page-level scroll, transition or drawing effect; no void-* element offers it."
+    },
+    "ui-behaviors/drag-and-drop": {
+      "status": "pending"
+    },
+    "ui-behaviors/dynamic-sibling-animations": {
+      "status": "n/a",
+      "reason": "A page-level scroll, transition or drawing effect; no void-* element offers it."
+    },
+    "ui-behaviors/dynamic-sort": {
+      "status": "n/a",
+      "reason": "A page-level scroll, transition or drawing effect; no void-* element offers it."
+    },
+    "ui-behaviors/group-element-transitions": {
+      "status": "n/a",
+      "reason": "A page-level scroll, transition or drawing effect; no void-* element offers it."
+    },
+    "ui-behaviors/highlight-text-ranges": {
+      "status": "n/a",
+      "reason": "A page-level scroll, transition or drawing effect; no void-* element offers it."
+    },
+    "ui-behaviors/interactive-content-reveal": {
+      "status": "n/a",
+      "reason": "A page-level scroll, transition or drawing effect; no void-* element offers it."
+    },
+    "ui-behaviors/interest-triggered-action-previews": {
+      "status": "n/a",
+      "reason": "A page-level scroll, transition or drawing effect; no void-* element offers it."
+    },
+    "ui-behaviors/light-dismiss-a-dialog": {
+      "status": "mapped"
+    },
+    "ui-behaviors/motion": {
+      "status": "pending"
+    },
+    "ui-behaviors/move-dom-element-without-losing-state": {
+      "status": "pending"
+    },
+    "ui-behaviors/parallax-scroll-effects": {
+      "status": "n/a",
+      "reason": "A page-level scroll, transition or drawing effect; no void-* element offers it."
+    },
+    "ui-behaviors/persistent-top-layer-ui": {
+      "status": "pending"
+    },
+    "ui-behaviors/physics-based-easing": {
+      "status": "n/a",
+      "reason": "A page-level scroll, transition or drawing effect; no void-* element offers it."
+    },
+    "ui-behaviors/platform-controls-dismiss-dialog": {
+      "status": "mapped"
+    },
+    "ui-behaviors/prevent-page-scroll-under-modal-dialog": {
+      "status": "mapped"
+    },
+    "ui-behaviors/same-document-transitions": {
+      "status": "n/a",
+      "reason": "A page-level scroll, transition or drawing effect; no void-* element offers it."
+    },
+    "ui-behaviors/scoped-component-transitions": {
+      "status": "n/a",
+      "reason": "A page-level scroll, transition or drawing effect; no void-* element offers it."
+    },
+    "ui-behaviors/scroll-completion-effects": {
+      "status": "n/a",
+      "reason": "A page-level scroll, transition or drawing effect; no void-* element offers it."
+    },
+    "ui-behaviors/scroll-entry-exit-effects": {
+      "status": "n/a",
+      "reason": "A page-level scroll, transition or drawing effect; no void-* element offers it."
+    },
+    "ui-behaviors/scroll-snap-realtime-feedback": {
+      "status": "n/a",
+      "reason": "A page-level scroll, transition or drawing effect; no void-* element offers it."
+    },
+    "ui-behaviors/scroll-snap-state-sync": {
+      "status": "n/a",
+      "reason": "A page-level scroll, transition or drawing effect; no void-* element offers it."
+    },
+    "ui-behaviors/scroll-target-on-load": {
+      "status": "n/a",
+      "reason": "A page-level scroll, transition or drawing effect; no void-* element offers it."
+    },
+    "ui-behaviors/scrollytelling": {
+      "status": "n/a",
+      "reason": "A page-level scroll, transition or drawing effect; no void-* element offers it."
+    },
+    "ui-behaviors/search-hidden-content": {
+      "status": "pending"
+    },
+    "ui-behaviors/sortable-table": {
+      "status": "pending"
+    },
+    "ui-behaviors/spatial-navigation": {
+      "status": "n/a",
+      "reason": "A page-level scroll, transition or drawing effect; no void-* element offers it."
+    },
+    "ui-behaviors/swipe-to-remove": {
+      "status": "pending"
+    },
+    "ui-behaviors/swipe-to-reveal": {
+      "status": "n/a",
+      "reason": "A page-level scroll, transition or drawing effect; no void-* element offers it."
+    },
+    "ui-components/accordion": {
+      "status": "pending"
+    },
+    "ui-components/app-menus": {
+      "status": "pending"
+    },
+    "ui-components/breadcrumbs": {
+      "status": "pending"
+    },
+    "ui-components/card": {
+      "status": "pending"
+    },
+    "ui-components/carousel": {
+      "status": "pending"
+    },
+    "ui-components/checkbox": {
+      "status": "pending"
+    },
+    "ui-components/context-menu": {
+      "status": "n/a",
+      "reason": "No void-* element opens a menu on a secondary click."
+    },
+    "ui-components/copy-button": {
+      "status": "pending"
+    },
+    "ui-components/dark-mode-toggle": {
+      "status": "n/a",
+      "reason": "No void-* element switches the colour scheme; the application sets data-theme."
+    },
+    "ui-components/dialog": {
+      "status": "mapped"
+    },
+    "ui-components/hovercard": {
+      "status": "pending"
+    },
+    "ui-components/menu": {
+      "status": "pending"
+    },
+    "ui-components/navbar": {
+      "status": "pending"
+    },
+    "ui-components/navigation-drawer": {
+      "status": "pending"
+    },
+    "ui-components/persistent-app-tours": {
+      "status": "n/a",
+      "reason": "No void-* element is a tour."
+    },
+    "ui-components/persistent-toast-notifications": {
+      "status": "pending"
+    },
+    "ui-components/progress": {
+      "status": "pending"
+    },
+    "ui-components/progress-ring": {
+      "status": "pending"
+    },
+    "ui-components/scrollspy": {
+      "status": "n/a",
+      "reason": "No void-* element follows the scroll position of a page."
+    },
+    "ui-components/skeleton": {
+      "status": "pending"
+    },
+    "ui-components/spinner": {
+      "status": "pending"
+    },
+    "ui-components/stack-drill-down": {
+      "status": "n/a",
+      "reason": "No void-* element is a stack of views with history."
+    },
+    "ui-components/tabs": {
+      "status": "pending"
+    },
+    "ui-components/toolbar": {
+      "status": "pending"
+    },
+    "ui-components/tooltip": {
+      "status": "pending"
+    },
+    "user-experience/content-first-noise-reduction": {
+      "status": "n/a",
+      "reason": "Design advice for a whole product, not for a component."
+    },
+    "user-experience/form-factor-adaptation": {
+      "status": "n/a",
+      "reason": "Design advice for a whole product, not for a component."
+    },
+    "user-experience/natural-interactions": {
+      "status": "n/a",
+      "reason": "Design advice for a whole product, not for a component."
+    },
+    "visual-design/adapt-scrollbar-to-contrast-preferences": {
+      "status": "n/a",
+      "reason": "A visual effect or typographic technique of a page; no void-* element offers it."
+    },
+    "visual-design/apply-webgl-shaders": {
+      "status": "n/a",
+      "reason": "A visual effect or typographic technique of a page; no void-* element offers it."
+    },
+    "visual-design/browser-ui-theming": {
+      "status": "n/a",
+      "reason": "A visual effect or typographic technique of a page; no void-* element offers it."
+    },
+    "visual-design/color": {
+      "status": "pending"
+    },
+    "visual-design/complex-shapes": {
+      "status": "n/a",
+      "reason": "A visual effect or typographic technique of a page; no void-* element offers it."
+    },
+    "visual-design/contrast-color": {
+      "status": "n/a",
+      "reason": "A visual effect or typographic technique of a page; no void-* element offers it."
+    },
+    "visual-design/custom-text-decorations": {
+      "status": "n/a",
+      "reason": "A visual effect or typographic technique of a page; no void-* element offers it."
+    },
+    "visual-design/customize-scrollbar-color-and-thickness": {
+      "status": "n/a",
+      "reason": "A visual effect or typographic technique of a page; no void-* element offers it."
+    },
+    "visual-design/dark-mode": {
+      "status": "pending"
+    },
+    "visual-design/element-shape": {
+      "status": "n/a",
+      "reason": "A visual effect or typographic technique of a page; no void-* element offers it."
+    },
+    "visual-design/equal-width-text-lines": {
+      "status": "n/a",
+      "reason": "A visual effect or typographic technique of a page; no void-* element offers it."
+    },
+    "visual-design/export-html-media-from-canvas": {
+      "status": "n/a",
+      "reason": "A visual effect or typographic technique of a page; no void-* element offers it."
+    },
+    "visual-design/expose-canvas-content-to-browser-features": {
+      "status": "n/a",
+      "reason": "A visual effect or typographic technique of a page; no void-* element offers it."
+    },
+    "visual-design/improve-text-layout-and-legibility": {
+      "status": "n/a",
+      "reason": "A visual effect or typographic technique of a page; no void-* element offers it."
+    },
+    "visual-design/interactive-content-in-3d-scenes": {
+      "status": "n/a",
+      "reason": "A visual effect or typographic technique of a page; no void-* element offers it."
+    },
+    "visual-design/precise-text-alignment": {
+      "status": "n/a",
+      "reason": "A visual effect or typographic technique of a page; no void-* element offers it."
+    },
+    "visual-design/shaped-cutouts": {
+      "status": "n/a",
+      "reason": "A visual effect or typographic technique of a page; no void-* element offers it."
+    },
+    "visual-design/teaser": {
+      "status": "n/a",
+      "reason": "A visual effect or typographic technique of a page; no void-* element offers it."
+    },
+    "visual-design/typography": {
+      "status": "pending"
+    },
+    "visual-design/visual-effects": {
+      "status": "n/a",
+      "reason": "A visual effect or typographic technique of a page; no void-* element offers it."
+    },
+    "visual-design/visually-stable-font-fallbacks": {
+      "status": "n/a",
+      "reason": "A visual effect or typographic technique of a page; no void-* element offers it."
+    },
+    "visual-design/visually-stable-mixed-fonts": {
+      "status": "n/a",
+      "reason": "A visual effect or typographic technique of a page; no void-* element offers it."
+    },
+    "visual-design/visually-texture-content": {
+      "status": "n/a",
+      "reason": "A visual effect or typographic technique of a page; no void-* element offers it."
+    },
+    "wasm/cpp-on-the-web": {
+      "status": "n/a",
+      "reason": "Compiling C++ for the web: not part of a component library."
+    },
+    "webmcp/agentic-forms": {
+      "status": "n/a",
+      "reason": "Tools a page offers to agents: the application registers them."
+    },
+    "webmcp/agentic-javascript-tools": {
+      "status": "n/a",
+      "reason": "Tools a page offers to agents: the application registers them."
+    },
+    "webmcp/webmcp": {
+      "status": "n/a",
+      "reason": "Tools a page offers to agents: the application registers them."
+    }
+  },
+  "recommendations": [
+    {
+      "id": "accessible-error-announcement/f08f13ae",
+      "guide": "accessibility/accessible-error-announcement",
+      "text": "The `aria-invalid` attribute is set to `false` on page load, even for required empty fields.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "accessible-error-announcement/f08f13ae"
+        }
+      ]
+    },
+    {
+      "id": "accessible-error-announcement/298ab335",
+      "guide": "accessibility/accessible-error-announcement",
+      "text": "Tabbing through a field without typing (focus then blur) should NOT trigger `aria-invalid=\"true\"` (unless the browser implementation of `:user-invalid` triggers here, which it typically doesn't for empty required fields until interaction happens).",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "accessible-error-announcement/298ab335"
+        }
+      ]
+    },
+    {
+      "id": "accessible-error-announcement/4000e9f3",
+      "guide": "accessibility/accessible-error-announcement",
+      "text": "Typing an invalid value (e.g., \"bad-email\") and blurring MUST set `aria-invalid=\"true\"`.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "accessible-error-announcement/4000e9f3"
+        }
+      ]
+    },
+    {
+      "id": "accessible-error-announcement/f6b735da",
+      "guide": "accessibility/accessible-error-announcement",
+      "text": "Correcting the value to a valid format MUST remove the `aria-invalid` attribute (or set it to `false`) immediately (on input).",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "accessible-error-announcement/f6b735da"
+        }
+      ]
+    },
+    {
+      "id": "accessible-error-announcement/b9d9e73f",
+      "guide": "accessibility/accessible-error-announcement",
+      "text": "When constraint validation blocks submission, `aria-invalid=\"true\"` is set on every invalid field, not only the first field the browser focuses.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "accessible-error-announcement/b9d9e73f"
+        }
+      ]
+    },
+    {
+      "id": "accessible-error-announcement/b771de23",
+      "guide": "accessibility/accessible-error-announcement",
+      "text": "The visual error message visibility must match the `aria-invalid` state.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "accessible-error-announcement/b771de23"
+        }
+      ]
+    },
+    {
+      "id": "accessible-error-announcement/17d8acd0",
+      "guide": "accessibility/accessible-error-announcement",
+      "text": "While a field has `aria-invalid=\"true\"`, its accessible description includes its visible error text.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "accessible-error-announcement/17d8acd0"
+        }
+      ]
+    },
+    {
+      "id": "accessible-error-announcement/b9717675",
+      "guide": "accessibility/accessible-error-announcement",
+      "text": "On page load, no field's accessible description includes its error text.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "accessible-error-announcement/b9717675"
+        }
+      ]
+    },
+    {
+      "id": "accessible-error-announcement/f65e5911",
+      "guide": "accessibility/accessible-error-announcement",
+      "text": "When a field becomes invalid as the user leaves it, its error text is announced through a polite live region.",
+      "status": "failing",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "accessible-error-announcement/f65e5911"
+        }
+      ],
+      "reason": "The message of a void-field describes its control but is not in a live region, so nothing announces it when it appears."
+    },
+    {
+      "id": "accessible-error-announcement/13ec625f",
+      "guide": "accessibility/accessible-error-announcement",
+      "text": "Submitting the form with an empty required field sets `aria-invalid=\"true\"` on that field.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "accessible-error-announcement/13ec625f"
+        }
+      ]
+    },
+    {
+      "id": "accessible-error-announcement/d52b5f38",
+      "guide": "accessibility/accessible-error-announcement",
+      "text": "After a submit attempt with an invalid field, focus is on the first invalid field or on an error summary.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-input"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-textarea"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-switch"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-combobox"
+        }
+      ]
+    },
+    {
+      "id": "accessible-error-announcement/9e730932",
+      "guide": "accessibility/accessible-error-announcement",
+      "text": "When a corrected field is edited back to an invalid value, it has `aria-invalid=\"true\"` before it loses focus.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "accessible-error-announcement/9e730932"
+        }
+      ]
+    },
+    {
+      "id": "respect-os-text-scale/f023fa91",
+      "guide": "accessibility/respect-os-text-scale",
+      "text": "The implementation MUST opt into operating system text scaling using the `<meta name=\"text-scale\" content=\"scale\">` element in the document `<head>`.",
+      "status": "n/a",
+      "reason": "A tag in the head of the page: written by the application."
+    },
+    {
+      "id": "respect-os-text-scale/726cd3a9",
+      "guide": "accessibility/respect-os-text-scale",
+      "text": "Font sizes MUST include relative units (`rem` or `em`) rather than relying exclusively on viewport units such as `vw`. Spacing (margins and padding) that is coupled to text size SHOULD use relative units so it adapts to the scaled root font size without causing text clipping or overlap. Line heights MUST be unitless so they scale proportionally with each element’s computed font size.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "respect-os-text-scale/726cd3a9"
+        }
+      ]
+    },
+    {
+      "id": "respect-os-text-scale/7ad858b2",
+      "guide": "accessibility/respect-os-text-scale",
+      "text": "Text MUST be resizable to at least 200% of its default size without loss of content or functionality. Responsive layouts MUST reflow at a 320 CSS-pixel viewport width without two-dimensional scrolling, except where essential. Where breakpoints respond to available space for text, implementations SHOULD prefer content-driven layouts, container queries, or `em`-based media queries over fixed pixel thresholds. For fluid typography, keeping the maximum font size no more than 2.5 times the minimum is a recommended rule of thumb.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "respect-os-text-scale/7ad858b2"
+        }
+      ]
+    },
+    {
+      "id": "respect-os-text-scale/b2ce0933",
+      "guide": "accessibility/respect-os-text-scale",
+      "text": "Text-containing components and containers MUST be able to grow to accommodate scaled text. Implementations MUST avoid fixed `height` or `block-size` values and restrictive `max-height` or `max-block-size` values that can cause clipping or overflow. Prefer content-driven sizing; use `min-height` or `min-block-size` only when a minimum size is needed.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "respect-os-text-scale/b2ce0933"
+        }
+      ]
+    },
+    {
+      "id": "respect-os-text-scale/181ca1cd",
+      "guide": "accessibility/respect-os-text-scale",
+      "text": "Text within scaled containers MUST be allowed to wrap naturally (avoiding restrictive inline-axis clipping, fixed widths, or `nowrap` on text blocks) to ensure content remains readable when enlarged.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "respect-os-text-scale/181ca1cd"
+        }
+      ]
+    },
+    {
+      "id": "respect-os-text-scale/a130ed5a",
+      "guide": "accessibility/respect-os-text-scale",
+      "text": "When the `<meta name=\"text-scale\" content=\"scale\">` element is present, the CSS stylesheet MUST NOT explicitly set `font-size` on either `:root` or `html`, including values expressed in absolute units, relative units, or calculated values, so the browser can apply operating system text scaling without being overridden or applied twice.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "respect-os-text-scale/a130ed5a"
+        }
+      ]
+    },
+    {
+      "id": "ime-safe-enter-submit/fc7484b4",
+      "guide": "forms/ime-safe-enter-submit",
+      "text": "Pressing `Enter` key without `Shift` on a textarea when composition is NOT active MUST submit the form or call the send logic.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/compose-input.spec.ts",
+          "title": "submits draft inside a form on Send click and Enter"
+        }
+      ]
+    },
+    {
+      "id": "ime-safe-enter-submit/66689969",
+      "guide": "forms/ime-safe-enter-submit",
+      "text": "Pressing `Enter` key on a textarea when composition IS active (`isComposing` is true), or when the browser signals an IME-consumed keystroke (`event.keyCode === 229`), MUST NOT submit the form or send the message.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "ime-safe-enter-submit/66689969"
+        },
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "title": "sending with Enter › Enter during a composition (isComposing) does not send"
+        }
+      ]
+    },
+    {
+      "id": "ime-safe-enter-submit/6c90cf09",
+      "guide": "forms/ime-safe-enter-submit",
+      "text": "Pressing `Shift+Enter` key on a textarea MUST NOT submit the form and should instead allow normal newline insertion.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "ime-safe-enter-submit/6c90cf09"
+        }
+      ]
+    },
+    {
+      "id": "ime-safe-enter-submit/b20e7924",
+      "guide": "forms/ime-safe-enter-submit",
+      "text": "The interface MUST include a semantic, visible submit button (e.g. `<button type=\"submit\">` or similar) to provide a non-keyboard path for submission.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/compose-input.spec.ts",
+          "title": "submits draft inside a form on Send click and Enter"
+        }
+      ]
+    },
+    {
+      "id": "accessible-web-components/8ac07660",
+      "guide": "html/accessible-web-components",
+      "text": "When the custom element hosts its own semantics (rather than wrapping an internal native interactive element), it exposes its default semantic role via `ElementInternals` and must never set a `role` attribute on the host element.",
+      "status": "n/a",
+      "reason": "Deliberate departure: role and state are written as attributes on the host, so that they can be read, selected and server-rendered in light DOM (#52)."
+    },
+    {
+      "id": "accessible-web-components/0996512d",
+      "guide": "html/accessible-web-components",
+      "text": "When the custom element hosts a state (checked, pressed, or expanded) rather than wrapping an internal native interactive element, its initial value is exposed in the accessibility tree via `ElementInternals` (for example `internals.ariaChecked`) without a matching `aria-*` attribute on the host.",
+      "status": "n/a",
+      "reason": "Deliberate departure: role and state are written as attributes on the host, so that they can be read, selected and server-rendered in light DOM (#52)."
+    },
+    {
+      "id": "accessible-web-components/bf70aa9d",
+      "guide": "html/accessible-web-components",
+      "text": "When the custom element is an interactive control whose role and state live on the host, the host element is in the tab order (`this.tabIndex = 0` set in `connectedCallback` when no `tabindex` attribute exists, not in the constructor) and is the element that receives focus, so the role and state from the lines above are announced on focus; static non-interactive custom elements do not set `tabindex` on the host.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/component-authoring.spec.ts",
+          "id": "accessible-web-components/bf70aa9d"
+        }
+      ]
+    },
+    {
+      "id": "accessible-web-components/cdfb831e",
+      "guide": "html/accessible-web-components",
+      "text": "When the custom element has a toggleable state, clicking the control toggles its state in the accessibility tree.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/component-authoring.spec.ts",
+          "id": "accessible-web-components/cdfb831e"
+        }
+      ]
+    },
+    {
+      "id": "accessible-web-components/6ec2dc71",
+      "guide": "html/accessible-web-components",
+      "text": "When the custom element has a toggleable state, pressing `Space` while the control has focus toggles its state in the accessibility tree.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/component-authoring.spec.ts",
+          "id": "accessible-web-components/6ec2dc71"
+        }
+      ]
+    },
+    {
+      "id": "accessible-web-components/4ed4b49d",
+      "guide": "html/accessible-web-components",
+      "text": "No `aria-*` state attribute is added to the host when the state changes.",
+      "status": "n/a",
+      "reason": "Deliberate departure: role and state are written as attributes on the host, so that they can be read, selected and server-rendered in light DOM (#52)."
+    },
+    {
+      "id": "accessible-web-components/8b4fbf68",
+      "guide": "html/accessible-web-components",
+      "text": "When the custom element is an interactive control or has a role that requires an accessible name, it has a non-empty accessible name. When the name comes from `aria-labelledby`, the referenced `id` is in the same tree as the attribute; when the label crosses a shadow boundary, it uses `ariaLabelledByElements` pointing outward to the Light DOM or an ancestor tree, never into the host's own shadow root.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/component-authoring.spec.ts",
+          "id": "accessible-web-components/8b4fbf68"
+        }
+      ]
+    },
+    {
+      "id": "custom-elements/ec36db91",
+      "guide": "html/custom-elements",
+      "text": "Autonomous custom elements are registered via `customElements.define()` with a hyphenated kebab-case tag name and upgrade without constructor errors, matching `:defined`.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/component-authoring.spec.ts",
+          "id": "custom-elements/ec36db91"
+        }
+      ]
+    },
+    {
+      "id": "custom-elements/0d77bd40",
+      "guide": "html/custom-elements",
+      "text": "The stylesheet includes a `:not(:defined)` rule scoped to the custom element's tag name or a specific subtree via `:has(:not(:defined))` (not `body`, `*`, or a page-wide wrapper). If it hides the element, it uses `visibility: hidden` and fails open by revealing the element after a delay via CSS `animation` (for example animating `visibility: hidden` to `visibility: visible`); `opacity: 0` alone, which leaves focusable descendants in the tab order, or `visibility: hidden` or `display: none` with no delayed reveal, does not pass.",
+      "status": "failing",
+      "tests": [
+        {
+          "spec": "conformance/specs/component-authoring.spec.ts",
+          "id": "custom-elements/0d77bd40"
+        }
+      ],
+      "reason": "The theme hides closed overlays, inactive tab panels and closed collapsible bodies before the upgrade with display: none and has no delayed reveal, so that content cannot be reached if the script never arrives."
+    },
+    {
+      "id": "custom-elements/455b2813",
+      "guide": "html/custom-elements",
+      "text": "A custom element with observed attributes reads any initial attribute values already present in markup upon upgrade and renders the corresponding initial state in the DOM.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/component-authoring.spec.ts",
+          "id": "custom-elements/455b2813"
+        }
+      ]
+    },
+    {
+      "id": "custom-elements/0262a400",
+      "guide": "html/custom-elements",
+      "text": "Calling `setAttribute()` on an observed attribute triggers `attributeChangedCallback` and re-renders the component. `observedAttributes` is a static field or static getter present when `customElements.define()` runs, and setting a reflected property does not recurse.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/component-authoring.spec.ts",
+          "id": "custom-elements/0262a400"
+        }
+      ]
+    },
+    {
+      "id": "custom-elements/f627c555",
+      "guide": "html/custom-elements",
+      "text": "When the custom element reflects a numeric property, reading the property returns a `number`, not a string (for example `el.count === 3` after `count=\"3\"`).",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/component-authoring.spec.ts",
+          "id": "custom-elements/f627c555"
+        }
+      ]
+    },
+    {
+      "id": "custom-elements/e86e7102",
+      "guide": "html/custom-elements",
+      "text": "When the custom element reflects a boolean property, setting the property to `false` removes the attribute rather than writing `\"false\"`.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/component-authoring.spec.ts",
+          "id": "custom-elements/e86e7102"
+        }
+      ]
+    },
+    {
+      "id": "custom-elements/f3def1c2",
+      "guide": "html/custom-elements",
+      "text": "Changing either a reflected property or its attribute updates the other and the rendered output.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/component-authoring.spec.ts",
+          "id": "custom-elements/f3def1c2"
+        }
+      ]
+    },
+    {
+      "id": "form-associated-custom-elements/8da396f4",
+      "guide": "html/form-associated-custom-elements",
+      "text": "The custom element class sets `static formAssociated = true` on its constructor and participates in the form via `ElementInternals` without rendering a hidden `<input>` element in the light DOM or shadow DOM.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/component-authoring.spec.ts",
+          "id": "form-associated-custom-elements/8da396f4"
+        }
+      ],
+      "note": "Text fields, checkboxes, radios, sliders and selects are not form-associated: they render one visible native control in light DOM, and that control takes part in the form. The test covers the form-associated ones."
+    },
+    {
+      "id": "form-associated-custom-elements/5a6f1c7f",
+      "guide": "html/form-associated-custom-elements",
+      "text": "When the custom element is `required` and has an empty value, it matches `:invalid` and `form.checkValidity()` returns `false`.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-input"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-textarea"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-select"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-checkbox"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-switch"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-checkbox-group"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-radio-group"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-number-input"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-date-picker"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-pin-input"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-tags-input"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-toggle-group"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-combobox"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-multiselect"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-action-input"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-file-upload"
+        }
+      ]
+    },
+    {
+      "id": "form-associated-custom-elements/004287d3",
+      "guide": "html/form-associated-custom-elements",
+      "text": "When the custom element is `required` and has an empty value, `form.reportValidity()` returns `false` and moves focus into the component (to the `setValidity()` anchor, or to an internal control via `delegatesFocus`).",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/component-authoring.spec.ts",
+          "id": "form-associated-custom-elements/004287d3"
+        }
+      ]
+    },
+    {
+      "id": "form-associated-custom-elements/96f1f357",
+      "guide": "html/form-associated-custom-elements",
+      "text": "When the custom element is `required` and has an empty value, clicking the form's submit button does not fire the form's `submit` event.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-input"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-textarea"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-select"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-checkbox"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-switch"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-checkbox-group"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-radio-group"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-number-input"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-date-picker"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-pin-input"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-tags-input"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-toggle-group"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-combobox"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-multiselect"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-action-input"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "required controls block submission until filled › void-file-upload"
+        }
+      ]
+    },
+    {
+      "id": "form-associated-custom-elements/730a03a9",
+      "guide": "html/form-associated-custom-elements",
+      "text": "Selecting or setting a non-empty value on the custom element updates its `value` property and clears validity errors via `ElementInternals.setValidity({})` so the host matches `:valid` and `form.checkValidity()` returns `true`.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/component-authoring.spec.ts",
+          "id": "form-associated-custom-elements/730a03a9"
+        }
+      ]
+    },
+    {
+      "id": "form-associated-custom-elements/39f945fa",
+      "guide": "html/form-associated-custom-elements",
+      "text": "Submitting the owning `<form>` includes the custom element's current value (set via `ElementInternals.setFormValue()`) in `FormData` under the element's `name` attribute.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "form with every value-bearing control › submits exactly what the user entered, by the submit button"
+        },
+        {
+          "spec": "specs/forms.spec.ts",
+          "title": "form with every value-bearing control › a real GET submission carries the same values to the server"
+        }
+      ]
+    },
+    {
+      "id": "form-associated-custom-elements/f5f21048",
+      "guide": "html/form-associated-custom-elements",
+      "text": "Resetting the owning `<form>` invokes `formResetCallback()` on the custom element, resetting its `value` to its initial empty or default state and re-evaluating validity.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/component-authoring.spec.ts",
+          "id": "form-associated-custom-elements/f5f21048"
+        }
+      ]
+    },
+    {
+      "id": "form-associated-custom-elements/f2c38008",
+      "guide": "html/form-associated-custom-elements",
+      "text": "When the custom element is disabled, by its own `disabled` attribute or a disabled ancestor `<fieldset>`, its internal controls leave the tab order and clicking them does not change `value`. Re-enabling the ancestor `<fieldset>` re-enables the element unless it has its own `disabled` attribute.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/component-authoring.spec.ts",
+          "id": "form-associated-custom-elements/f2c38008"
+        }
+      ]
+    },
+    {
+      "id": "form-associated-custom-elements/9fbf76af",
+      "guide": "html/form-associated-custom-elements",
+      "text": "Invoking `formStateRestoreCallback(state)` on the custom element restores its `value` from the provided form state.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/component-authoring.spec.ts",
+          "id": "form-associated-custom-elements/9fbf76af"
+        }
+      ]
+    },
+    {
+      "id": "web-components/26bd4648",
+      "guide": "html/web-components",
+      "text": "Every custom element encapsulates stateful behavior, lifecycle logic, or a reusable JavaScript API rather than purely presentational styling or a re-implementation of a native HTML element (such as `<button>` or `<details>`).",
+      "status": "n/a",
+      "reason": "Deliberate departure: a design system also ships its buttons, dividers and badges as elements, so that every framework gets the same markup."
+    },
+    {
+      "id": "web-components/5adddbce",
+      "guide": "html/web-components",
+      "text": "Custom element tag names are lowercase kebab-case strings containing at least one hyphen.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/component-authoring.spec.ts",
+          "id": "web-components/5adddbce"
+        }
+      ]
+    },
+    {
+      "id": "web-components/94d32a81",
+      "guide": "html/web-components",
+      "text": "Any explicit custom element constructor calls `super()` before accessing `this`, so instantiating or upgrading the element succeeds without throwing a `ReferenceError`.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/component-authoring.spec.ts",
+          "id": "web-components/94d32a81"
+        }
+      ]
+    },
+    {
+      "id": "web-components/274967cb",
+      "guide": "html/web-components",
+      "text": "Interactive controls inside shadow roots use native semantic HTML elements (such as `<button>`, `<input>`, `<select>`, or `<a href>`) rather than non-semantic `<div>` or `<span>` elements with click handlers or `tabindex`.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/component-authoring.spec.ts",
+          "id": "web-components/274967cb"
+        }
+      ]
+    },
+    {
+      "id": "web-components/3da8a3c5",
+      "guide": "html/web-components",
+      "text": "Interactive controls inside shadow roots provide an accessible name or description via text content, `aria-label`, or `<label>`, or via `aria-labelledby` or `aria-describedby` attributes where every referenced `id` resolves to a target element within the same document or shadow root rather than across a shadow boundary.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/component-authoring.spec.ts",
+          "id": "web-components/3da8a3c5"
+        }
+      ]
+    },
+    {
+      "id": "web-components/05779107",
+      "guide": "html/web-components",
+      "text": "Shadow roots are attached with `mode: 'open'` (or `shadowrootmode=\"open\"` for Declarative Shadow DOM) so `element.shadowRoot` is accessible.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/component-authoring.spec.ts",
+          "id": "web-components/05779107"
+        }
+      ]
+    },
+    {
+      "id": "web-components/ea686874",
+      "guide": "html/web-components",
+      "text": "Custom elements are defined as autonomous custom elements extending `HTMLElement` rather than customized built-in elements using the `is=\"...\"` attribute.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/component-authoring.spec.ts",
+          "id": "web-components/ea686874"
+        }
+      ]
+    },
+    {
+      "id": "light-dismiss-a-dialog/fbb379a3",
+      "guide": "ui-behaviors/light-dismiss-a-dialog",
+      "text": "The `<dialog>` element must have the `closedby=\"any\"` attribute.",
+      "status": "n/a",
+      "reason": "Deliberate departure: the library closes on a press on the backdrop itself, so that void-close can be cancelled and says why it fired, in every supported browser."
+    },
+    {
+      "id": "light-dismiss-a-dialog/d2a0b491",
+      "guide": "ui-behaviors/light-dismiss-a-dialog",
+      "text": "The `<dialog>` element should have an accessible name using `aria-labelledby`, `aria-label`, or similar.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/overlays.spec.ts",
+          "title": "dialog › the dialog is a named modal in the accessibility tree while open"
+        }
+      ]
+    },
+    {
+      "id": "light-dismiss-a-dialog/0edf4371",
+      "guide": "ui-behaviors/light-dismiss-a-dialog",
+      "text": "The dialog must be opened with the `showModal()` method when the trigger button or link is clicked.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "dialog/be223522"
+        }
+      ]
+    },
+    {
+      "id": "light-dismiss-a-dialog/a9646e7f",
+      "guide": "ui-behaviors/light-dismiss-a-dialog",
+      "text": "Clicking the backdrop (the area outside the dialog content) must close the dialog.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/overlays.spec.ts",
+          "title": "dialog › closing by backdrop click fires void-close exactly once, with its reason"
+        }
+      ]
+    },
+    {
+      "id": "light-dismiss-a-dialog/b0d6a22a",
+      "guide": "ui-behaviors/light-dismiss-a-dialog",
+      "text": "Pressing the `Esc` key must close the dialog.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/overlays.spec.ts",
+          "title": "dialog › closing by Escape fires void-close exactly once, with its reason"
+        }
+      ]
+    },
+    {
+      "id": "light-dismiss-a-dialog/56a0d986",
+      "guide": "ui-behaviors/light-dismiss-a-dialog",
+      "text": "Clicking the close or cancel button inside the dialog must close the dialog.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/overlays.spec.ts",
+          "title": "dialog › closing by close button fires void-close exactly once, with its reason"
+        }
+      ]
+    },
+    {
+      "id": "light-dismiss-a-dialog/c4cd061f",
+      "guide": "ui-behaviors/light-dismiss-a-dialog",
+      "text": "Clicking inside the dialog content (but not on the backdrop) should NOT close the dialog.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "light-dismiss-a-dialog/c4cd061f"
+        }
+      ]
+    },
+    {
+      "id": "light-dismiss-a-dialog/6188ca1d",
+      "guide": "ui-behaviors/light-dismiss-a-dialog",
+      "text": "The implementation should include a fallback mechanism for light-dismiss in browsers where the `closedby` attribute is not supported.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/overlays.spec.ts",
+          "title": "dialog › closing by backdrop click fires void-close exactly once, with its reason"
+        }
+      ],
+      "note": "The library's own handling is the only mechanism and runs in every engine."
+    },
+    {
+      "id": "platform-controls-dismiss-dialog/b1acaa55",
+      "guide": "ui-behaviors/platform-controls-dismiss-dialog",
+      "text": "The modal dialog should be a `<dialog>` element.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "dialog/be223522"
+        }
+      ]
+    },
+    {
+      "id": "platform-controls-dismiss-dialog/d2a0b491",
+      "guide": "ui-behaviors/platform-controls-dismiss-dialog",
+      "text": "The `<dialog>` element should have an accessible name using `aria-labelledby`, `aria-label`, or similar.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/overlays.spec.ts",
+          "title": "dialog › the dialog is a named modal in the accessibility tree while open"
+        }
+      ]
+    },
+    {
+      "id": "platform-controls-dismiss-dialog/5e454215",
+      "guide": "ui-behaviors/platform-controls-dismiss-dialog",
+      "text": "It `<dialog>` element should either have no `closedby` attribute or a `closedby` attribute set to `any`.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "platform-controls-dismiss-dialog/5e454215"
+        }
+      ]
+    },
+    {
+      "id": "platform-controls-dismiss-dialog/a5faf495",
+      "guide": "ui-behaviors/platform-controls-dismiss-dialog",
+      "text": "The `<dialog>` element is imperatively opened with `showModal()` with JavaScript or, if supported, declaratively opened with the `show-modal` invoker command.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "dialog/be223522"
+        }
+      ]
+    },
+    {
+      "id": "platform-controls-dismiss-dialog/ea4b60ce",
+      "guide": "ui-behaviors/platform-controls-dismiss-dialog",
+      "text": "There must be a close control visible, to provide people with a clear way of closing the modal dialog.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/overlays.spec.ts",
+          "title": "dialog › opens and closes by every route, three times each"
+        }
+      ]
+    },
+    {
+      "id": "platform-controls-dismiss-dialog/5c7d13fc",
+      "guide": "ui-behaviors/platform-controls-dismiss-dialog",
+      "text": "No fallback mechanism is provided for dismissing with the <kbd>Esc</kbd> key.",
+      "status": "n/a",
+      "reason": "Deliberate departure: the overlay stack handles Escape, so that it closes only the topmost layer and an application can rebind the key."
+    },
+    {
+      "id": "platform-controls-dismiss-dialog/309c3369",
+      "guide": "ui-behaviors/platform-controls-dismiss-dialog",
+      "text": "No fallback mechanism is provided for the mobile back button/gesture.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/swipe-dismiss.spec.ts",
+          "title": "CloseWatcher on non-modal overlays › a dialog's native cancel goes through void-close, also with a tooltip open inside it"
+        }
+      ],
+      "note": "A dialog closes on Back through the native dialog's own close request; the test sends that request."
+    },
+    {
+      "id": "platform-controls-dismiss-dialog/51632a04",
+      "guide": "ui-behaviors/platform-controls-dismiss-dialog",
+      "text": "No fallback mechanism is provided for light dismiss when using `closedby=any`.",
+      "status": "n/a",
+      "reason": "closedby is not used, see light-dismiss-a-dialog/fbb379a3."
+    },
+    {
+      "id": "prevent-page-scroll-under-modal-dialog/5ff0c385",
+      "guide": "ui-behaviors/prevent-page-scroll-under-modal-dialog",
+      "text": "The `<dialog>` element is opened as a modal using `showModal()` so that it renders in the top layer with a `::backdrop` pseudo-element.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "dialog/be223522"
+        }
+      ]
+    },
+    {
+      "id": "prevent-page-scroll-under-modal-dialog/021a9f09",
+      "guide": "ui-behaviors/prevent-page-scroll-under-modal-dialog",
+      "text": "When open as a modal, the `<dialog>` element has a computed `overscroll-behavior` (`overscroll-behavior-x` and `overscroll-behavior-y`) of `contain` or `none` to prevent scroll chaining from the dialog to the underlying page (including when its content does not overflow, in browsers that support `overscroll-behavior` on non-scrollable scroll containers).",
+      "status": "n/a",
+      "reason": "Deliberate departure: the page is held by one counted lock on <html> while any modal is open, which also works where overscroll-behavior does not; the test of dialog/cc2ad50a shows that the wheel does not reach the page."
+    },
+    {
+      "id": "prevent-page-scroll-under-modal-dialog/c18dc5e2",
+      "guide": "ui-behaviors/prevent-page-scroll-under-modal-dialog",
+      "text": "When open as a modal, the `<dialog>` element is a scroll container (its computed `overflow-x` and `overflow-y` are `auto`, `scroll`, or `hidden`, and not `visible` or `clip`).",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "prevent-page-scroll-under-modal-dialog/c18dc5e2"
+        }
+      ]
+    },
+    {
+      "id": "prevent-page-scroll-under-modal-dialog/097b0ea4",
+      "guide": "ui-behaviors/prevent-page-scroll-under-modal-dialog",
+      "text": "The `dialog::backdrop` pseudo-element establishes a scroll container by having a computed `overflow` (`overflow-x` and `overflow-y`) of `hidden` or `auto`, and not `visible` or `clip`.",
+      "status": "n/a",
+      "reason": "Deliberate departure: the page is held by one counted lock on <html> while any modal is open, which also works where overscroll-behavior does not; the test of dialog/cc2ad50a shows that the wheel does not reach the page."
+    },
+    {
+      "id": "prevent-page-scroll-under-modal-dialog/e50b8ec2",
+      "guide": "ui-behaviors/prevent-page-scroll-under-modal-dialog",
+      "text": "The `dialog::backdrop` pseudo-element has a computed `overscroll-behavior` (`overscroll-behavior-x` and `overscroll-behavior-y`) of `contain` or `none` so scroll gestures over the backdrop do not chain to the underlying page in browsers that support `overscroll-behavior` on non-scrollable scroll containers.",
+      "status": "n/a",
+      "reason": "Deliberate departure: the page is held by one counted lock on <html> while any modal is open, which also works where overscroll-behavior does not; the test of dialog/cc2ad50a shows that the wheel does not reach the page."
+    },
+    {
+      "id": "prevent-page-scroll-under-modal-dialog/4c393169",
+      "guide": "ui-behaviors/prevent-page-scroll-under-modal-dialog",
+      "text": "While the modal `<dialog>` is open, the `<html>` and `<body>` elements are not scroll-locked via `overflow: hidden` or `position: fixed`.",
+      "status": "n/a",
+      "reason": "Deliberate departure: the page is held by one counted lock on <html> while any modal is open, which also works where overscroll-behavior does not; the test of dialog/cc2ad50a shows that the wheel does not reach the page."
+    },
+    {
+      "id": "dialog/11b0ab6c",
+      "guide": "ui-components/dialog",
+      "text": "The overlay is a `<dialog>` with a non-empty accessible name (`aria-labelledby` or `aria-label`).",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/overlays.spec.ts",
+          "title": "dialog › the dialog is a named modal in the accessibility tree while open"
+        }
+      ]
+    },
+    {
+      "id": "dialog/be223522",
+      "guide": "ui-components/dialog",
+      "text": "A modal dialog is opened with `showModal()` or `command=\"show-modal\"`, and `:modal` matches while it is open.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "dialog/be223522"
+        }
+      ]
+    },
+    {
+      "id": "dialog/1a780cc2",
+      "guide": "ui-components/dialog",
+      "text": "Focus returns to the invoking element when a modal dialog closes.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/overlays.spec.ts",
+          "title": "dialog › closing returns focus to the element that opened it"
+        }
+      ]
+    },
+    {
+      "id": "dialog/de89acd5",
+      "guide": "ui-components/dialog",
+      "text": "Pressing `Esc` closes an open modal dialog unless `closedby=\"none\"` is set.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/overlays.spec.ts",
+          "title": "dialog › closing by Escape fires void-close exactly once, with its reason"
+        },
+        {
+          "spec": "specs/overlays.spec.ts",
+          "title": "dialog › hide-close ignores Escape and the backdrop and has no close button"
+        }
+      ],
+      "note": "hide-close is the library's form of closedby=\"none\"."
+    },
+    {
+      "id": "dialog/b554cb7c",
+      "guide": "ui-components/dialog",
+      "text": "A backdrop-click fallback, if present, does not close the dialog when a press starts inside the dialog and ends on the backdrop.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "dialog/b554cb7c"
+        }
+      ]
+    },
+    {
+      "id": "dialog/84e88fe2",
+      "guide": "ui-components/dialog",
+      "text": "While the dialog has unsaved changes, it has `closedby=\"none\"`.",
+      "status": "n/a",
+      "reason": "Only the application knows about unsaved changes: it cancels void-close, which dialog/c82740e5 covers, instead of setting closedby."
+    },
+    {
+      "id": "dialog/c82740e5",
+      "guide": "ui-components/dialog",
+      "text": "While the dialog has unsaved changes, a cancel request leaves it open until the user confirms discarding them.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/overlay-stress.spec.ts",
+          "title": "a close the page cancels › dialog: stays open when void-close is cancelled, by every route, and still closes through the API"
+        }
+      ]
+    },
+    {
+      "id": "dialog/2de2a207",
+      "guide": "ui-components/dialog",
+      "text": "While a modal dialog is open, content outside it is not focusable.",
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/overlays.spec.ts",
+          "title": "dialog › Tab and Shift+Tab never reach the page behind the open dialog"
+        }
+      ]
+    },
+    {
+      "id": "dialog/4f505e45",
+      "guide": "ui-components/dialog",
+      "text": "No `<dialog>` has `role=\"dialog\"` or `aria-modal`.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "dialog/4f505e45"
+        }
+      ]
+    },
+    {
+      "id": "dialog/cc2ad50a",
+      "guide": "ui-components/dialog",
+      "text": "While a modal dialog is open, scrolling over its backdrop or inside it does not scroll the page behind it in browsers that support `overscroll-behavior` on non-scrollable scroll containers.",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/dialogs-and-forms.spec.ts",
+          "id": "dialog/cc2ad50a"
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "cee/react/2912c3e4",
+      "app": "react",
+      "text": "can display a Custom Element with no children",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/react/2912c3e4"
+        }
+      ]
+    },
+    {
+      "id": "cee/react/fbaba58e",
+      "app": "react",
+      "text": "can display a Custom Element with children in a Shadow Root",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/react/fbaba58e"
+        }
+      ]
+    },
+    {
+      "id": "cee/react/4fc164c0",
+      "app": "react",
+      "text": "can display a Custom Element with children in a Shadow Root and pass in Light DOM children",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/react/4fc164c0"
+        }
+      ]
+    },
+    {
+      "id": "cee/react/181fa25e",
+      "app": "react",
+      "text": "can display a Custom Element with children in the Shadow DOM and handle hiding and showing the element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/react/181fa25e"
+        }
+      ]
+    },
+    {
+      "id": "cee/react/b3a3262b",
+      "app": "react",
+      "text": "will pass boolean data as either an attribute or a property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/react/b3a3262b"
+        }
+      ]
+    },
+    {
+      "id": "cee/react/124a369a",
+      "app": "react",
+      "text": "will pass numeric data as either an attribute or a property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/react/124a369a"
+        }
+      ]
+    },
+    {
+      "id": "cee/react/66a02e57",
+      "app": "react",
+      "text": "will pass string data as either an attribute or a property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/react/66a02e57"
+        }
+      ]
+    },
+    {
+      "id": "cee/react/fe9fafa0",
+      "app": "react",
+      "text": "can imperatively listen to a DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/react/fe9fafa0"
+        }
+      ]
+    },
+    {
+      "id": "cee/react/2f302e78",
+      "app": "react",
+      "text": "will pass array data as a property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/react/2f302e78"
+        }
+      ]
+    },
+    {
+      "id": "cee/react/ef8c49de",
+      "app": "react",
+      "text": "will pass object data as a property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/react/ef8c49de"
+        }
+      ]
+    },
+    {
+      "id": "cee/react/78a5af5b",
+      "app": "react",
+      "text": "will pass object data to a camelCase-named property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/react/78a5af5b"
+        }
+      ],
+      "note": "No void-* element has an object property with a camelCase name: the test passes a number to maxRows of void-textarea."
+    },
+    {
+      "id": "cee/react/e2a04516",
+      "app": "react",
+      "text": "can declaratively listen to a lowercase DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/react/e2a04516"
+        }
+      ]
+    },
+    {
+      "id": "cee/react/5da5e2fc",
+      "app": "react",
+      "text": "can declaratively listen to a kebab-case DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/react/5da5e2fc"
+        }
+      ]
+    },
+    {
+      "id": "cee/react/ed177d24",
+      "app": "react",
+      "text": "can declaratively listen to a camelCase DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/react/ed177d24"
+        }
+      ]
+    },
+    {
+      "id": "cee/react/7caab812",
+      "app": "react",
+      "text": "can declaratively listen to a CAPScase DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/react/7caab812"
+        }
+      ]
+    },
+    {
+      "id": "cee/react/2606f73a",
+      "app": "react",
+      "text": "can declaratively listen to a PascalCase DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/react/2606f73a"
+        }
+      ]
+    },
+    {
+      "id": "cee/react-wrappers/2912c3e4",
+      "app": "react-wrappers",
+      "text": "can display a Custom Element with no children",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/react-wrappers/2912c3e4"
+        }
+      ]
+    },
+    {
+      "id": "cee/react-wrappers/fbaba58e",
+      "app": "react-wrappers",
+      "text": "can display a Custom Element with children in a Shadow Root",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/react-wrappers/fbaba58e"
+        }
+      ]
+    },
+    {
+      "id": "cee/react-wrappers/4fc164c0",
+      "app": "react-wrappers",
+      "text": "can display a Custom Element with children in a Shadow Root and pass in Light DOM children",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/react-wrappers/4fc164c0"
+        }
+      ]
+    },
+    {
+      "id": "cee/react-wrappers/181fa25e",
+      "app": "react-wrappers",
+      "text": "can display a Custom Element with children in the Shadow DOM and handle hiding and showing the element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/react-wrappers/181fa25e"
+        }
+      ]
+    },
+    {
+      "id": "cee/react-wrappers/b3a3262b",
+      "app": "react-wrappers",
+      "text": "will pass boolean data as either an attribute or a property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/react-wrappers/b3a3262b"
+        }
+      ]
+    },
+    {
+      "id": "cee/react-wrappers/124a369a",
+      "app": "react-wrappers",
+      "text": "will pass numeric data as either an attribute or a property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/react-wrappers/124a369a"
+        }
+      ]
+    },
+    {
+      "id": "cee/react-wrappers/66a02e57",
+      "app": "react-wrappers",
+      "text": "will pass string data as either an attribute or a property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/react-wrappers/66a02e57"
+        }
+      ]
+    },
+    {
+      "id": "cee/react-wrappers/fe9fafa0",
+      "app": "react-wrappers",
+      "text": "can imperatively listen to a DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/react-wrappers/fe9fafa0"
+        }
+      ]
+    },
+    {
+      "id": "cee/react-wrappers/2f302e78",
+      "app": "react-wrappers",
+      "text": "will pass array data as a property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/react-wrappers/2f302e78"
+        }
+      ]
+    },
+    {
+      "id": "cee/react-wrappers/ef8c49de",
+      "app": "react-wrappers",
+      "text": "will pass object data as a property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/react-wrappers/ef8c49de"
+        }
+      ]
+    },
+    {
+      "id": "cee/react-wrappers/78a5af5b",
+      "app": "react-wrappers",
+      "text": "will pass object data to a camelCase-named property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/react-wrappers/78a5af5b"
+        }
+      ],
+      "note": "No void-* element has an object property with a camelCase name: the test passes a number to maxRows of void-textarea."
+    },
+    {
+      "id": "cee/react-wrappers/e2a04516",
+      "app": "react-wrappers",
+      "text": "can declaratively listen to a lowercase DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/react-wrappers/e2a04516"
+        }
+      ],
+      "note": "The event is the native click, which React listens to itself."
+    },
+    {
+      "id": "cee/react-wrappers/5da5e2fc",
+      "app": "react-wrappers",
+      "text": "can declaratively listen to a kebab-case DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/react-wrappers/5da5e2fc"
+        }
+      ]
+    },
+    {
+      "id": "cee/react-wrappers/ed177d24",
+      "app": "react-wrappers",
+      "text": "can declaratively listen to a camelCase DOM event dispatched by a Custom Element",
+      "status": "n/a",
+      "reason": "No void-* element dispatches an event with this spelling, and the wrappers take only React's own events and the void-* events of their element."
+    },
+    {
+      "id": "cee/react-wrappers/7caab812",
+      "app": "react-wrappers",
+      "text": "can declaratively listen to a CAPScase DOM event dispatched by a Custom Element",
+      "status": "n/a",
+      "reason": "No void-* element dispatches an event with this spelling, and the wrappers take only React's own events and the void-* events of their element."
+    },
+    {
+      "id": "cee/react-wrappers/2606f73a",
+      "app": "react-wrappers",
+      "text": "can declaratively listen to a PascalCase DOM event dispatched by a Custom Element",
+      "status": "n/a",
+      "reason": "No void-* element dispatches an event with this spelling, and the wrappers take only React's own events and the void-* events of their element."
+    },
+    {
+      "id": "cee/vue/2912c3e4",
+      "app": "vue",
+      "text": "can display a Custom Element with no children",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/vue/2912c3e4"
+        }
+      ]
+    },
+    {
+      "id": "cee/vue/fbaba58e",
+      "app": "vue",
+      "text": "can display a Custom Element with children in a Shadow Root",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/vue/fbaba58e"
+        }
+      ]
+    },
+    {
+      "id": "cee/vue/4fc164c0",
+      "app": "vue",
+      "text": "can display a Custom Element with children in a Shadow Root and pass in Light DOM children",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/vue/4fc164c0"
+        }
+      ]
+    },
+    {
+      "id": "cee/vue/181fa25e",
+      "app": "vue",
+      "text": "can display a Custom Element with children in the Shadow DOM and handle hiding and showing the element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/vue/181fa25e"
+        }
+      ]
+    },
+    {
+      "id": "cee/vue/b3a3262b",
+      "app": "vue",
+      "text": "will pass boolean data as either an attribute or a property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/vue/b3a3262b"
+        }
+      ]
+    },
+    {
+      "id": "cee/vue/124a369a",
+      "app": "vue",
+      "text": "will pass numeric data as either an attribute or a property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/vue/124a369a"
+        }
+      ]
+    },
+    {
+      "id": "cee/vue/66a02e57",
+      "app": "vue",
+      "text": "will pass string data as either an attribute or a property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/vue/66a02e57"
+        }
+      ]
+    },
+    {
+      "id": "cee/vue/fe9fafa0",
+      "app": "vue",
+      "text": "can imperatively listen to a DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/vue/fe9fafa0"
+        }
+      ]
+    },
+    {
+      "id": "cee/vue/2f302e78",
+      "app": "vue",
+      "text": "will pass array data as a property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/vue/2f302e78"
+        }
+      ]
+    },
+    {
+      "id": "cee/vue/ef8c49de",
+      "app": "vue",
+      "text": "will pass object data as a property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/vue/ef8c49de"
+        }
+      ]
+    },
+    {
+      "id": "cee/vue/78a5af5b",
+      "app": "vue",
+      "text": "will pass object data to a camelCase-named property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/vue/78a5af5b"
+        }
+      ],
+      "note": "No void-* element has an object property with a camelCase name: the test passes a number to maxRows of void-textarea."
+    },
+    {
+      "id": "cee/vue/e2a04516",
+      "app": "vue",
+      "text": "can declaratively listen to a lowercase DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/vue/e2a04516"
+        }
+      ]
+    },
+    {
+      "id": "cee/vue/5da5e2fc",
+      "app": "vue",
+      "text": "can declaratively listen to a kebab-case DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/vue/5da5e2fc"
+        }
+      ]
+    },
+    {
+      "id": "cee/vue/ed177d24",
+      "app": "vue",
+      "text": "can declaratively listen to a camelCase DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/vue/ed177d24"
+        }
+      ]
+    },
+    {
+      "id": "cee/vue/7caab812",
+      "app": "vue",
+      "text": "can declaratively listen to a CAPScase DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/vue/7caab812"
+        }
+      ]
+    },
+    {
+      "id": "cee/vue/2606f73a",
+      "app": "vue",
+      "text": "can declaratively listen to a PascalCase DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/vue/2606f73a"
+        }
+      ]
+    },
+    {
+      "id": "cee/svelte/2912c3e4",
+      "app": "svelte",
+      "text": "can display a Custom Element with no children",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/svelte/2912c3e4"
+        }
+      ]
+    },
+    {
+      "id": "cee/svelte/fbaba58e",
+      "app": "svelte",
+      "text": "can display a Custom Element with children in a Shadow Root",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/svelte/fbaba58e"
+        }
+      ]
+    },
+    {
+      "id": "cee/svelte/4fc164c0",
+      "app": "svelte",
+      "text": "can display a Custom Element with children in a Shadow Root and pass in Light DOM children",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/svelte/4fc164c0"
+        }
+      ]
+    },
+    {
+      "id": "cee/svelte/181fa25e",
+      "app": "svelte",
+      "text": "can display a Custom Element with children in the Shadow DOM and handle hiding and showing the element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/svelte/181fa25e"
+        }
+      ]
+    },
+    {
+      "id": "cee/svelte/b3a3262b",
+      "app": "svelte",
+      "text": "will pass boolean data as either an attribute or a property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/svelte/b3a3262b"
+        }
+      ]
+    },
+    {
+      "id": "cee/svelte/124a369a",
+      "app": "svelte",
+      "text": "will pass numeric data as either an attribute or a property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/svelte/124a369a"
+        }
+      ]
+    },
+    {
+      "id": "cee/svelte/66a02e57",
+      "app": "svelte",
+      "text": "will pass string data as either an attribute or a property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/svelte/66a02e57"
+        }
+      ]
+    },
+    {
+      "id": "cee/svelte/fe9fafa0",
+      "app": "svelte",
+      "text": "can imperatively listen to a DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/svelte/fe9fafa0"
+        }
+      ]
+    },
+    {
+      "id": "cee/svelte/2f302e78",
+      "app": "svelte",
+      "text": "will pass array data as a property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/svelte/2f302e78"
+        }
+      ]
+    },
+    {
+      "id": "cee/svelte/ef8c49de",
+      "app": "svelte",
+      "text": "will pass object data as a property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/svelte/ef8c49de"
+        }
+      ]
+    },
+    {
+      "id": "cee/svelte/78a5af5b",
+      "app": "svelte",
+      "text": "will pass object data to a camelCase-named property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/svelte/78a5af5b"
+        }
+      ],
+      "note": "No void-* element has an object property with a camelCase name: the test passes a number to maxRows of void-textarea."
+    },
+    {
+      "id": "cee/svelte/e2a04516",
+      "app": "svelte",
+      "text": "can declaratively listen to a lowercase DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/svelte/e2a04516"
+        }
+      ]
+    },
+    {
+      "id": "cee/svelte/5da5e2fc",
+      "app": "svelte",
+      "text": "can declaratively listen to a kebab-case DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/svelte/5da5e2fc"
+        }
+      ]
+    },
+    {
+      "id": "cee/svelte/ed177d24",
+      "app": "svelte",
+      "text": "can declaratively listen to a camelCase DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/svelte/ed177d24"
+        }
+      ]
+    },
+    {
+      "id": "cee/svelte/7caab812",
+      "app": "svelte",
+      "text": "can declaratively listen to a CAPScase DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/svelte/7caab812"
+        }
+      ]
+    },
+    {
+      "id": "cee/svelte/2606f73a",
+      "app": "svelte",
+      "text": "can declaratively listen to a PascalCase DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/svelte/2606f73a"
+        }
+      ]
+    },
+    {
+      "id": "cee/solid/2912c3e4",
+      "app": "solid",
+      "text": "can display a Custom Element with no children",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/solid/2912c3e4"
+        }
+      ]
+    },
+    {
+      "id": "cee/solid/fbaba58e",
+      "app": "solid",
+      "text": "can display a Custom Element with children in a Shadow Root",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/solid/fbaba58e"
+        }
+      ]
+    },
+    {
+      "id": "cee/solid/4fc164c0",
+      "app": "solid",
+      "text": "can display a Custom Element with children in a Shadow Root and pass in Light DOM children",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/solid/4fc164c0"
+        }
+      ]
+    },
+    {
+      "id": "cee/solid/181fa25e",
+      "app": "solid",
+      "text": "can display a Custom Element with children in the Shadow DOM and handle hiding and showing the element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/solid/181fa25e"
+        }
+      ]
+    },
+    {
+      "id": "cee/solid/b3a3262b",
+      "app": "solid",
+      "text": "will pass boolean data as either an attribute or a property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/solid/b3a3262b"
+        }
+      ]
+    },
+    {
+      "id": "cee/solid/124a369a",
+      "app": "solid",
+      "text": "will pass numeric data as either an attribute or a property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/solid/124a369a"
+        }
+      ]
+    },
+    {
+      "id": "cee/solid/66a02e57",
+      "app": "solid",
+      "text": "will pass string data as either an attribute or a property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/solid/66a02e57"
+        }
+      ]
+    },
+    {
+      "id": "cee/solid/fe9fafa0",
+      "app": "solid",
+      "text": "can imperatively listen to a DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/solid/fe9fafa0"
+        }
+      ]
+    },
+    {
+      "id": "cee/solid/2f302e78",
+      "app": "solid",
+      "text": "will pass array data as a property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/solid/2f302e78"
+        }
+      ]
+    },
+    {
+      "id": "cee/solid/ef8c49de",
+      "app": "solid",
+      "text": "will pass object data as a property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/solid/ef8c49de"
+        }
+      ]
+    },
+    {
+      "id": "cee/solid/78a5af5b",
+      "app": "solid",
+      "text": "will pass object data to a camelCase-named property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/solid/78a5af5b"
+        }
+      ],
+      "note": "No void-* element has an object property with a camelCase name: the test passes a number to maxRows of void-textarea."
+    },
+    {
+      "id": "cee/solid/e2a04516",
+      "app": "solid",
+      "text": "can declaratively listen to a lowercase DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/solid/e2a04516"
+        }
+      ]
+    },
+    {
+      "id": "cee/solid/5da5e2fc",
+      "app": "solid",
+      "text": "can declaratively listen to a kebab-case DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/solid/5da5e2fc"
+        }
+      ]
+    },
+    {
+      "id": "cee/solid/ed177d24",
+      "app": "solid",
+      "text": "can declaratively listen to a camelCase DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/solid/ed177d24"
+        }
+      ]
+    },
+    {
+      "id": "cee/solid/7caab812",
+      "app": "solid",
+      "text": "can declaratively listen to a CAPScase DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/solid/7caab812"
+        }
+      ]
+    },
+    {
+      "id": "cee/solid/2606f73a",
+      "app": "solid",
+      "text": "can declaratively listen to a PascalCase DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/solid/2606f73a"
+        }
+      ]
+    },
+    {
+      "id": "cee/angular/2912c3e4",
+      "app": "angular",
+      "text": "can display a Custom Element with no children",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/angular/2912c3e4"
+        }
+      ]
+    },
+    {
+      "id": "cee/angular/fbaba58e",
+      "app": "angular",
+      "text": "can display a Custom Element with children in a Shadow Root",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/angular/fbaba58e"
+        }
+      ]
+    },
+    {
+      "id": "cee/angular/4fc164c0",
+      "app": "angular",
+      "text": "can display a Custom Element with children in a Shadow Root and pass in Light DOM children",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/angular/4fc164c0"
+        }
+      ]
+    },
+    {
+      "id": "cee/angular/159b50ca",
+      "app": "angular",
+      "text": "can display a Custom Element with children in a Shadow Root and handle hiding and showing the element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/angular/159b50ca"
+        }
+      ]
+    },
+    {
+      "id": "cee/angular/b3a3262b",
+      "app": "angular",
+      "text": "will pass boolean data as either an attribute or a property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/angular/b3a3262b"
+        }
+      ]
+    },
+    {
+      "id": "cee/angular/124a369a",
+      "app": "angular",
+      "text": "will pass numeric data as either an attribute or a property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/angular/124a369a"
+        }
+      ]
+    },
+    {
+      "id": "cee/angular/66a02e57",
+      "app": "angular",
+      "text": "will pass string data as either an attribute or a property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/angular/66a02e57"
+        }
+      ]
+    },
+    {
+      "id": "cee/angular/fe9fafa0",
+      "app": "angular",
+      "text": "can imperatively listen to a DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/angular/fe9fafa0"
+        }
+      ]
+    },
+    {
+      "id": "cee/angular/2f302e78",
+      "app": "angular",
+      "text": "will pass array data as a property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/angular/2f302e78"
+        }
+      ]
+    },
+    {
+      "id": "cee/angular/ef8c49de",
+      "app": "angular",
+      "text": "will pass object data as a property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/angular/ef8c49de"
+        }
+      ]
+    },
+    {
+      "id": "cee/angular/78a5af5b",
+      "app": "angular",
+      "text": "will pass object data to a camelCase-named property",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/angular/78a5af5b"
+        }
+      ],
+      "note": "No void-* element has an object property with a camelCase name: the test passes a number to maxRows of void-textarea."
+    },
+    {
+      "id": "cee/angular/e2a04516",
+      "app": "angular",
+      "text": "can declaratively listen to a lowercase DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/angular/e2a04516"
+        }
+      ]
+    },
+    {
+      "id": "cee/angular/5da5e2fc",
+      "app": "angular",
+      "text": "can declaratively listen to a kebab-case DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/angular/5da5e2fc"
+        }
+      ]
+    },
+    {
+      "id": "cee/angular/ed177d24",
+      "app": "angular",
+      "text": "can declaratively listen to a camelCase DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/angular/ed177d24"
+        }
+      ]
+    },
+    {
+      "id": "cee/angular/7caab812",
+      "app": "angular",
+      "text": "can declaratively listen to a CAPScase DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/angular/7caab812"
+        }
+      ]
+    },
+    {
+      "id": "cee/angular/2606f73a",
+      "app": "angular",
+      "text": "can declaratively listen to a PascalCase DOM event dispatched by a Custom Element",
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/custom-elements-everywhere.spec.ts",
+          "id": "cee/angular/2606f73a"
+        }
+      ]
+    }
+  ]
+}

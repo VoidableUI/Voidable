@@ -102,6 +102,7 @@ export default defineConfig({
             { label: '3D models', slug: 'guides/model-viewer' },
             { label: 'A2UI surfaces', slug: 'guides/a2ui' },
             { label: 'A2UI conformance', slug: 'guides/a2ui-conformance' },
+            { label: 'Web platform conformance', slug: 'guides/web-platform-conformance' },
             { label: 'API conventions', slug: 'guides/conventions' },
             { label: 'Upgrading to 0.8', slug: 'guides/upgrading' },
             { label: 'Road to 1.0', slug: 'guides/road-to-1-0' },

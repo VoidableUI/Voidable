@@ -1,0 +1,882 @@
+{
+  "accessibility/accessibility": {
+    "recommendations": 37,
+    "hash": "b6247d54"
+  },
+  "accessibility/accessible-error-announcement": {
+    "recommendations": 12,
+    "hash": "26b79103"
+  },
+  "accessibility/accessible-generated-content": {
+    "recommendations": 3,
+    "hash": "d8b544dd"
+  },
+  "accessibility/respect-os-text-scale": {
+    "recommendations": 6,
+    "hash": "9399a643"
+  },
+  "built-in-ai/language-detection": {
+    "recommendations": 4,
+    "hash": "029af0cb"
+  },
+  "built-in-ai/language-model": {
+    "recommendations": 20,
+    "hash": "9ffc4c98"
+  },
+  "built-in-ai/summarizer": {
+    "recommendations": 5,
+    "hash": "1c9485e7"
+  },
+  "built-in-ai/translator": {
+    "recommendations": 7,
+    "hash": "795bd52b"
+  },
+  "css/animate-to-intrinsic-sizes": {
+    "recommendations": 10,
+    "hash": "855195ee"
+  },
+  "css/atrule-support-conditionals": {
+    "recommendations": 3,
+    "hash": "336af5d0"
+  },
+  "css/calculate-with-intrinsic-sizes": {
+    "recommendations": 10,
+    "hash": "6000fe3a"
+  },
+  "css/child-state-based-styling": {
+    "recommendations": 6,
+    "hash": "4a2ac49b"
+  },
+  "css/content-based-styling": {
+    "recommendations": 6,
+    "hash": "b5b1ab9e"
+  },
+  "css/css": {
+    "recommendations": 8,
+    "hash": "953ddde0"
+  },
+  "css/css-layout": {
+    "recommendations": 41,
+    "hash": "775e8e3b"
+  },
+  "css/design-token-reactivity": {
+    "recommendations": 6,
+    "hash": "a44f6b4a"
+  },
+  "css/dynamic-sibling-styling": {
+    "recommendations": 9,
+    "hash": "5254dbcf"
+  },
+  "css/fluid-scaling": {
+    "recommendations": 7,
+    "hash": "cbe827b7"
+  },
+  "css/individual-transform-properties": {
+    "recommendations": 9,
+    "hash": "73d18b1e"
+  },
+  "css/overflow-clipping-control": {
+    "recommendations": 5,
+    "hash": "cf9cd8ae"
+  },
+  "css/reduce-style-repetition": {
+    "recommendations": 5,
+    "hash": "664962e5"
+  },
+  "css/responsive-design": {
+    "recommendations": 3,
+    "hash": "57180ea1"
+  },
+  "css/selector-atrule-combinations": {
+    "recommendations": 3,
+    "hash": "2bd2603c"
+  },
+  "css/size-aware-styling": {
+    "recommendations": 4,
+    "hash": "400b1985"
+  },
+  "css/style-parent-with-has": {
+    "recommendations": 4,
+    "hash": "954d3968"
+  },
+  "css/usage-aware-component-variations": {
+    "recommendations": 6,
+    "hash": "5e227766"
+  },
+  "forms/animated-select-picker": {
+    "recommendations": 10,
+    "hash": "bd32aade"
+  },
+  "forms/autofill-address-form": {
+    "recommendations": 7,
+    "hash": "4a816ca9"
+  },
+  "forms/autofill-highlight-inputs": {
+    "recommendations": 9,
+    "hash": "97d51698"
+  },
+  "forms/autofill-payment-form": {
+    "recommendations": 15,
+    "hash": "ddd5a1ff"
+  },
+  "forms/autofill-sign-in-form": {
+    "recommendations": 11,
+    "hash": "3415cc60"
+  },
+  "forms/autofill-sign-up-form": {
+    "recommendations": 12,
+    "hash": "0c07bcfb"
+  },
+  "forms/brand-consistent-forms": {
+    "recommendations": 12,
+    "hash": "f3e5902f"
+  },
+  "forms/branded-select-styling": {
+    "recommendations": 10,
+    "hash": "6e237601"
+  },
+  "forms/button-group": {
+    "recommendations": 11,
+    "hash": "bcf1d585"
+  },
+  "forms/custom-select-picker-layouts": {
+    "recommendations": 8,
+    "hash": "395a7a1f"
+  },
+  "forms/form-fields-automatically-fit-contents": {
+    "recommendations": 10,
+    "hash": "6c1f2122"
+  },
+  "forms/forms": {
+    "recommendations": 70,
+    "hash": "ee280c23"
+  },
+  "forms/ime-safe-enter-submit": {
+    "recommendations": 4,
+    "hash": "99350adc"
+  },
+  "forms/rating": {
+    "recommendations": 29,
+    "hash": "2717e994"
+  },
+  "forms/required-field-feedback": {
+    "recommendations": 11,
+    "hash": "8d06a8d1"
+  },
+  "forms/rich-media-picker": {
+    "recommendations": 13,
+    "hash": "04e01b03"
+  },
+  "forms/select-menu-interaction": {
+    "recommendations": 8,
+    "hash": "ce106b79"
+  },
+  "forms/slider": {
+    "recommendations": 12,
+    "hash": "603c3622"
+  },
+  "forms/sms-otp-form": {
+    "recommendations": 8,
+    "hash": "685099fd"
+  },
+  "forms/switch": {
+    "recommendations": 8,
+    "hash": "7fd925aa"
+  },
+  "forms/validate-input-after-interaction": {
+    "recommendations": 11,
+    "hash": "1662b3ec"
+  },
+  "html/accessible-web-components": {
+    "recommendations": 7,
+    "hash": "929871b2"
+  },
+  "html/custom-elements": {
+    "recommendations": 7,
+    "hash": "d5be7712"
+  },
+  "html/form-associated-custom-elements": {
+    "recommendations": 9,
+    "hash": "3ff567fa"
+  },
+  "html/html": {
+    "recommendations": 30,
+    "hash": "0b073a89"
+  },
+  "html/prerendering-custom-elements": {
+    "recommendations": 5,
+    "hash": "51983f01"
+  },
+  "html/shadow-dom": {
+    "recommendations": 6,
+    "hash": "6bcc04ed"
+  },
+  "html/styling-web-components": {
+    "recommendations": 5,
+    "hash": "8aa3e0ef"
+  },
+  "html/web-components": {
+    "recommendations": 7,
+    "hash": "c7ef3671"
+  },
+  "js/calculate-event-differentials": {
+    "recommendations": 12,
+    "hash": "ce52a050"
+  },
+  "js/capture-location-agnostic-data": {
+    "recommendations": 9,
+    "hash": "8288336b"
+  },
+  "js/coordinate-global-events": {
+    "recommendations": 12,
+    "hash": "9142b831"
+  },
+  "js/js": {
+    "recommendations": 20,
+    "hash": "a95869b5"
+  },
+  "js/sort-high-precision-timestamps": {
+    "recommendations": 8,
+    "hash": "58177e53"
+  },
+  "js/support-global-calendar-systems": {
+    "recommendations": 15,
+    "hash": "68c15890"
+  },
+  "performance/avoid-redundant-large-asset-downloads": {
+    "recommendations": 10,
+    "hash": "1065798c"
+  },
+  "performance/batch-analytics-events": {
+    "recommendations": 7,
+    "hash": "2c62c8ad"
+  },
+  "performance/break-up-long-tasks": {
+    "recommendations": 6,
+    "hash": "556a71ba"
+  },
+  "performance/calculate-total-foreground-time": {
+    "recommendations": 3,
+    "hash": "188afa9e"
+  },
+  "performance/conditional-async-dependencies": {
+    "recommendations": 4,
+    "hash": "f3591645"
+  },
+  "performance/custom-ml-model-inference": {
+    "recommendations": 13,
+    "hash": "c85ba05a"
+  },
+  "performance/data-parallel-computation": {
+    "recommendations": 12,
+    "hash": "043995ea"
+  },
+  "performance/defer-rendering-heavy-content": {
+    "recommendations": 5,
+    "hash": "2a192ae9"
+  },
+  "performance/defer-work-until-scroll-ends": {
+    "recommendations": 6,
+    "hash": "58ea0ddc"
+  },
+  "performance/deliver-optimized-decorative-images": {
+    "recommendations": 3,
+    "hash": "e8f72da9"
+  },
+  "performance/deprioritize-background-fetches": {
+    "recommendations": 3,
+    "hash": "054f87e9"
+  },
+  "performance/detect-initial-visibility-state": {
+    "recommendations": 5,
+    "hash": "f816fcde"
+  },
+  "performance/efficient-background-processing": {
+    "recommendations": 6,
+    "hash": "eb56a8cc"
+  },
+  "performance/faster-spa-view-transitions": {
+    "recommendations": 6,
+    "hash": "7ea86d29"
+  },
+  "performance/flicker-free-client-side-ab-testing": {
+    "recommendations": 10,
+    "hash": "fda126a8"
+  },
+  "performance/full-session-analytics": {
+    "recommendations": 5,
+    "hash": "14369e35"
+  },
+  "performance/identify-heavy-scripts": {
+    "recommendations": 2,
+    "hash": "bc66241e"
+  },
+  "performance/identify-inp-causes": {
+    "recommendations": 4,
+    "hash": "4ae93f1e"
+  },
+  "performance/improve-next-page-load-performance": {
+    "recommendations": 13,
+    "hash": "f8398455"
+  },
+  "performance/interaction-paint-timing": {
+    "recommendations": 7,
+    "hash": "d335cf94"
+  },
+  "performance/interactions-in-complex-layouts": {
+    "recommendations": 5,
+    "hash": "ec146b3b"
+  },
+  "performance/large-scene-rendering": {
+    "recommendations": 10,
+    "hash": "76dcc5e2"
+  },
+  "performance/lazy-load-video-and-audio": {
+    "recommendations": 6,
+    "hash": "b6b6faae"
+  },
+  "performance/load-shared-resources-declaratively": {
+    "recommendations": 6,
+    "hash": "f6bda9b8"
+  },
+  "performance/optimize-image-priority": {
+    "recommendations": 7,
+    "hash": "a398e84d"
+  },
+  "performance/optimize-preload-priority": {
+    "recommendations": 6,
+    "hash": "b2c33848"
+  },
+  "performance/optimize-script-priority": {
+    "recommendations": 5,
+    "hash": "3ef27ff3"
+  },
+  "performance/out-of-order-html-streaming": {
+    "recommendations": 6,
+    "hash": "17125e4c"
+  },
+  "performance/performance": {
+    "recommendations": 50,
+    "hash": "358d5205"
+  },
+  "performance/resolution-optimized-pseudo-elements": {
+    "recommendations": 4,
+    "hash": "aef8c322"
+  },
+  "performance/schedule-tasks-by-priority": {
+    "recommendations": 5,
+    "hash": "62378dd7"
+  },
+  "performance/share-web-fonts-across-origins": {
+    "recommendations": 5,
+    "hash": "d4a17a50"
+  },
+  "privacy/privacy": {
+    "recommendations": 18,
+    "hash": "a37ca38e"
+  },
+  "pwa/install-web-app": {
+    "recommendations": 11,
+    "hash": "e0c1bb3f"
+  },
+  "pwa/migrate-web-app-origin": {
+    "recommendations": 4,
+    "hash": "93e188d3"
+  },
+  "security/client-side-encryption": {
+    "recommendations": 8,
+    "hash": "555878e6"
+  },
+  "security/digital-signatures": {
+    "recommendations": 8,
+    "hash": "3ad7b3dc"
+  },
+  "security/local-network-access": {
+    "recommendations": 5,
+    "hash": "96bd6b53"
+  },
+  "security/passkey-authentication": {
+    "recommendations": 8,
+    "hash": "5c4db0a6"
+  },
+  "security/passkey-conditional-create": {
+    "recommendations": 5,
+    "hash": "0ebeec07"
+  },
+  "security/passkey-management": {
+    "recommendations": 6,
+    "hash": "a03cb49f"
+  },
+  "security/passkey-reauthentication": {
+    "recommendations": 7,
+    "hash": "69b77639"
+  },
+  "security/passkey-registration": {
+    "recommendations": 6,
+    "hash": "226d3cc4"
+  },
+  "security/passkeys": {
+    "recommendations": 9,
+    "hash": "37d64780"
+  },
+  "security/quick-sign-ins": {
+    "recommendations": 7,
+    "hash": "fa0b8b4b"
+  },
+  "security/restrict-outbound-connections": {
+    "recommendations": 5,
+    "hash": "f5d768f3"
+  },
+  "security/sanitize-untrusted-html": {
+    "recommendations": 5,
+    "hash": "1589be1a"
+  },
+  "security/secure-external-subresources": {
+    "recommendations": 6,
+    "hash": "3ccee357"
+  },
+  "security/security": {
+    "recommendations": 23,
+    "hash": "dc147102"
+  },
+  "security/trusted-types": {
+    "recommendations": 5,
+    "hash": "3ddb8b1d"
+  },
+  "security/validate-origins": {
+    "recommendations": 8,
+    "hash": "e9cf598c"
+  },
+  "security/verify-email-ownership": {
+    "recommendations": 9,
+    "hash": "ba9ddd5c"
+  },
+  "ui-atoms/carousel-slide-effects": {
+    "recommendations": 5,
+    "hash": "00e926c2"
+  },
+  "ui-atoms/component-specific-light-dark-theme": {
+    "recommendations": 12,
+    "hash": "87ab6188"
+  },
+  "ui-atoms/icons": {
+    "recommendations": 13,
+    "hash": "5e787423"
+  },
+  "ui-atoms/position-aware-tooltips": {
+    "recommendations": 10,
+    "hash": "92a9ae85"
+  },
+  "ui-atoms/pull-to-reveal": {
+    "recommendations": 9,
+    "hash": "74018d3a"
+  },
+  "ui-atoms/responsive-table": {
+    "recommendations": 8,
+    "hash": "7f215e11"
+  },
+  "ui-atoms/scroll-position-aware-elements": {
+    "recommendations": 7,
+    "hash": "3a83482d"
+  },
+  "ui-atoms/scroll-progress-indicator": {
+    "recommendations": 8,
+    "hash": "2be30a51"
+  },
+  "ui-atoms/scrollability-affordance-hints": {
+    "recommendations": 12,
+    "hash": "b6505d66"
+  },
+  "ui-atoms/shrinking-header-on-scroll": {
+    "recommendations": 7,
+    "hash": "493b56a4"
+  },
+  "ui-atoms/single-line-overflow": {
+    "recommendations": 11,
+    "hash": "1ab687f0"
+  },
+  "ui-atoms/state-aware-sticky-headers": {
+    "recommendations": 9,
+    "hash": "87e5cdab"
+  },
+  "ui-atoms/viewport-aware-dropdowns": {
+    "recommendations": 8,
+    "hash": "20c0515a"
+  },
+  "ui-behaviors/2d-panning": {
+    "recommendations": 7,
+    "hash": "fcce35bd"
+  },
+  "ui-behaviors/anchor-positioning-tab-underline": {
+    "recommendations": 14,
+    "hash": "b027e600"
+  },
+  "ui-behaviors/animate-element-entry-exit": {
+    "recommendations": 9,
+    "hash": "1982dca3"
+  },
+  "ui-behaviors/animate-to-from-top-layer": {
+    "recommendations": 7,
+    "hash": "115333c6"
+  },
+  "ui-behaviors/carousel-snap-highlights": {
+    "recommendations": 12,
+    "hash": "eafe6fc0"
+  },
+  "ui-behaviors/consistent-cross-document-transitions": {
+    "recommendations": 6,
+    "hash": "b1ac5848"
+  },
+  "ui-behaviors/cross-document-transitions": {
+    "recommendations": 5,
+    "hash": "953a3f4a"
+  },
+  "ui-behaviors/custom-button-actions": {
+    "recommendations": 10,
+    "hash": "e5419e4d"
+  },
+  "ui-behaviors/declarative-dialog-popover-control": {
+    "recommendations": 14,
+    "hash": "352a0ac4"
+  },
+  "ui-behaviors/directional-navigation-transitions": {
+    "recommendations": 12,
+    "hash": "c0dc42d9"
+  },
+  "ui-behaviors/drag": {
+    "recommendations": 16,
+    "hash": "e48c4b91"
+  },
+  "ui-behaviors/drag-and-drop": {
+    "recommendations": 16,
+    "hash": "ead0847f"
+  },
+  "ui-behaviors/dynamic-sibling-animations": {
+    "recommendations": 7,
+    "hash": "08bc0d9f"
+  },
+  "ui-behaviors/dynamic-sort": {
+    "recommendations": 8,
+    "hash": "886de233"
+  },
+  "ui-behaviors/group-element-transitions": {
+    "recommendations": 14,
+    "hash": "d939e0f2"
+  },
+  "ui-behaviors/highlight-text-ranges": {
+    "recommendations": 14,
+    "hash": "4d153e2b"
+  },
+  "ui-behaviors/interactive-content-reveal": {
+    "recommendations": 16,
+    "hash": "4982c202"
+  },
+  "ui-behaviors/interest-triggered-action-previews": {
+    "recommendations": 5,
+    "hash": "19a84983"
+  },
+  "ui-behaviors/light-dismiss-a-dialog": {
+    "recommendations": 8,
+    "hash": "597edb66"
+  },
+  "ui-behaviors/motion": {
+    "recommendations": 8,
+    "hash": "13378441"
+  },
+  "ui-behaviors/move-dom-element-without-losing-state": {
+    "recommendations": 4,
+    "hash": "260ee28d"
+  },
+  "ui-behaviors/parallax-scroll-effects": {
+    "recommendations": 7,
+    "hash": "340ac03b"
+  },
+  "ui-behaviors/persistent-top-layer-ui": {
+    "recommendations": 4,
+    "hash": "62ca7a82"
+  },
+  "ui-behaviors/physics-based-easing": {
+    "recommendations": 7,
+    "hash": "f0925efb"
+  },
+  "ui-behaviors/platform-controls-dismiss-dialog": {
+    "recommendations": 8,
+    "hash": "d32b78a5"
+  },
+  "ui-behaviors/prevent-page-scroll-under-modal-dialog": {
+    "recommendations": 6,
+    "hash": "2dd2b3fb"
+  },
+  "ui-behaviors/same-document-transitions": {
+    "recommendations": 10,
+    "hash": "fa477df6"
+  },
+  "ui-behaviors/scoped-component-transitions": {
+    "recommendations": 7,
+    "hash": "d3487963"
+  },
+  "ui-behaviors/scroll-completion-effects": {
+    "recommendations": 5,
+    "hash": "30670b49"
+  },
+  "ui-behaviors/scroll-entry-exit-effects": {
+    "recommendations": 6,
+    "hash": "c8590191"
+  },
+  "ui-behaviors/scroll-snap-realtime-feedback": {
+    "recommendations": 12,
+    "hash": "c12d58c6"
+  },
+  "ui-behaviors/scroll-snap-state-sync": {
+    "recommendations": 12,
+    "hash": "1cb775be"
+  },
+  "ui-behaviors/scroll-target-on-load": {
+    "recommendations": 8,
+    "hash": "524c3654"
+  },
+  "ui-behaviors/scrollytelling": {
+    "recommendations": 6,
+    "hash": "625978cd"
+  },
+  "ui-behaviors/search-hidden-content": {
+    "recommendations": 7,
+    "hash": "913ca377"
+  },
+  "ui-behaviors/sortable-table": {
+    "recommendations": 12,
+    "hash": "95699c20"
+  },
+  "ui-behaviors/spatial-navigation": {
+    "recommendations": 9,
+    "hash": "658c2cf6"
+  },
+  "ui-behaviors/swipe-to-remove": {
+    "recommendations": 30,
+    "hash": "3901274d"
+  },
+  "ui-behaviors/swipe-to-reveal": {
+    "recommendations": 10,
+    "hash": "54b4c4a5"
+  },
+  "ui-components/accordion": {
+    "recommendations": 12,
+    "hash": "5cc008ed"
+  },
+  "ui-components/app-menus": {
+    "recommendations": 14,
+    "hash": "fce7c239"
+  },
+  "ui-components/breadcrumbs": {
+    "recommendations": 9,
+    "hash": "872e002c"
+  },
+  "ui-components/card": {
+    "recommendations": 13,
+    "hash": "a0a2e065"
+  },
+  "ui-components/carousel": {
+    "recommendations": 40,
+    "hash": "2fd2f1dd"
+  },
+  "ui-components/checkbox": {
+    "recommendations": 10,
+    "hash": "2b194c9e"
+  },
+  "ui-components/context-menu": {
+    "recommendations": 17,
+    "hash": "0ca2d74d"
+  },
+  "ui-components/copy-button": {
+    "recommendations": 12,
+    "hash": "5aeb7cc0"
+  },
+  "ui-components/dark-mode-toggle": {
+    "recommendations": 7,
+    "hash": "0d2d2ab5"
+  },
+  "ui-components/dialog": {
+    "recommendations": 10,
+    "hash": "24c45df4"
+  },
+  "ui-components/hovercard": {
+    "recommendations": 7,
+    "hash": "360fdcdc"
+  },
+  "ui-components/menu": {
+    "recommendations": 25,
+    "hash": "c023cb95"
+  },
+  "ui-components/navbar": {
+    "recommendations": 11,
+    "hash": "4e10f1ac"
+  },
+  "ui-components/navigation-drawer": {
+    "recommendations": 20,
+    "hash": "262c7c25"
+  },
+  "ui-components/persistent-app-tours": {
+    "recommendations": 8,
+    "hash": "1d8f5aa4"
+  },
+  "ui-components/persistent-toast-notifications": {
+    "recommendations": 10,
+    "hash": "c3bb9a87"
+  },
+  "ui-components/progress": {
+    "recommendations": 8,
+    "hash": "575d943d"
+  },
+  "ui-components/progress-ring": {
+    "recommendations": 12,
+    "hash": "d0757aef"
+  },
+  "ui-components/scrollspy": {
+    "recommendations": 8,
+    "hash": "2508c284"
+  },
+  "ui-components/skeleton": {
+    "recommendations": 19,
+    "hash": "0145a7f1"
+  },
+  "ui-components/spinner": {
+    "recommendations": 12,
+    "hash": "4fd1fd65"
+  },
+  "ui-components/stack-drill-down": {
+    "recommendations": 35,
+    "hash": "b37c04ef"
+  },
+  "ui-components/tabs": {
+    "recommendations": 34,
+    "hash": "b4ba1f9a"
+  },
+  "ui-components/toolbar": {
+    "recommendations": 14,
+    "hash": "c675abf4"
+  },
+  "ui-components/tooltip": {
+    "recommendations": 14,
+    "hash": "2e62f052"
+  },
+  "user-experience/content-first-noise-reduction": {
+    "recommendations": 9,
+    "hash": "274ed1f4"
+  },
+  "user-experience/form-factor-adaptation": {
+    "recommendations": 14,
+    "hash": "277d0d3c"
+  },
+  "user-experience/natural-interactions": {
+    "recommendations": 9,
+    "hash": "ecb111ab"
+  },
+  "visual-design/adapt-scrollbar-to-contrast-preferences": {
+    "recommendations": 4,
+    "hash": "daa5bf11"
+  },
+  "visual-design/apply-webgl-shaders": {
+    "recommendations": 10,
+    "hash": "a3107aec"
+  },
+  "visual-design/browser-ui-theming": {
+    "recommendations": 6,
+    "hash": "55ed12ae"
+  },
+  "visual-design/color": {
+    "recommendations": 8,
+    "hash": "e1f5b0b7"
+  },
+  "visual-design/complex-shapes": {
+    "recommendations": 5,
+    "hash": "9c4d5e15"
+  },
+  "visual-design/contrast-color": {
+    "recommendations": 8,
+    "hash": "ad4ba6f8"
+  },
+  "visual-design/custom-text-decorations": {
+    "recommendations": 8,
+    "hash": "277e4f8c"
+  },
+  "visual-design/customize-scrollbar-color-and-thickness": {
+    "recommendations": 8,
+    "hash": "d1f9f446"
+  },
+  "visual-design/dark-mode": {
+    "recommendations": 15,
+    "hash": "87d805c4"
+  },
+  "visual-design/element-shape": {
+    "recommendations": 27,
+    "hash": "cc1fbbe6"
+  },
+  "visual-design/equal-width-text-lines": {
+    "recommendations": 6,
+    "hash": "1e01540a"
+  },
+  "visual-design/export-html-media-from-canvas": {
+    "recommendations": 7,
+    "hash": "435143e2"
+  },
+  "visual-design/expose-canvas-content-to-browser-features": {
+    "recommendations": 8,
+    "hash": "471b775a"
+  },
+  "visual-design/improve-text-layout-and-legibility": {
+    "recommendations": 5,
+    "hash": "e4092596"
+  },
+  "visual-design/interactive-content-in-3d-scenes": {
+    "recommendations": 11,
+    "hash": "9a695bf4"
+  },
+  "visual-design/precise-text-alignment": {
+    "recommendations": 6,
+    "hash": "d61eb013"
+  },
+  "visual-design/shaped-cutouts": {
+    "recommendations": 6,
+    "hash": "35d327c1"
+  },
+  "visual-design/teaser": {
+    "recommendations": 5,
+    "hash": "45b30cea"
+  },
+  "visual-design/typography": {
+    "recommendations": 11,
+    "hash": "8dffa338"
+  },
+  "visual-design/visual-effects": {
+    "recommendations": 6,
+    "hash": "8327b665"
+  },
+  "visual-design/visually-stable-font-fallbacks": {
+    "recommendations": 4,
+    "hash": "ebbb2817"
+  },
+  "visual-design/visually-stable-mixed-fonts": {
+    "recommendations": 4,
+    "hash": "f3969ccc"
+  },
+  "visual-design/visually-texture-content": {
+    "recommendations": 5,
+    "hash": "6e0396d5"
+  },
+  "wasm/cpp-on-the-web": {
+    "recommendations": 8,
+    "hash": "29a56f2b"
+  },
+  "webmcp/agentic-forms": {
+    "recommendations": 7,
+    "hash": "38c2d040"
+  },
+  "webmcp/agentic-javascript-tools": {
+    "recommendations": 7,
+    "hash": "1804713b"
+  },
+  "webmcp/webmcp": {
+    "recommendations": 8,
+    "hash": "80e79098"
+  }
+}
