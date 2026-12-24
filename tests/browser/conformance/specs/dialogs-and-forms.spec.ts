@@ -272,15 +272,29 @@ test.describe('text scaling', () => {
   });
 
   test('respect-os-text-scale/7ad858b2: at 200% no text is lost, and at 320px the page does not scroll sideways', async ({ page }) => {
-    const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    /** When the page scrolls sideways: by how much, and every element that crosses its right edge. */
+    const overflow = () =>
+      page.evaluate(() => {
+        const { scrollWidth, clientWidth } = document.documentElement;
+        if (scrollWidth <= clientWidth) return [];
+        const crossing = [...document.querySelectorAll('body *')].filter((el) => el.checkVisibility() && el.getBoundingClientRect().right > clientWidth);
+        return [
+          `the page is ${scrollWidth - clientWidth}px too wide`,
+          ...crossing.map((el) => `${el.localName}${el.id && `#${el.id}`}.${el.getAttribute('class') ?? ''} ends at ${el.getBoundingClientRect().right.toFixed(1)}px`),
+        ];
+      });
     // Every form control (the kitchen page has a wrapper of a fixed width, wider than 320px).
     await page.setViewportSize({ width: 320, height: 800 });
     await load(page, '/form');
-    expect(await overflow()).toBeLessThanOrEqual(0);
+    expect(await overflow()).toEqual([]);
+    // How wide a text field is by itself depends on the font of the machine. Ask for far more than fits:
+    // no control may hold the page at the width of its field.
+    await page.evaluate(() => document.querySelectorAll<HTMLInputElement>('#f input').forEach((input) => { input.size = 60; }));
+    expect(await overflow()).toEqual([]);
     await page.setViewportSize({ width: 1280, height: 800 });
     await load(page, '/kitchen');
     await scale(page, 200);
-    expect(await overflow()).toBeLessThanOrEqual(0);
+    expect(await overflow()).toEqual([]);
     expect(await clipped(page)).toEqual([]);
   });
 
