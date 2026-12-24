@@ -27,6 +27,7 @@ registerMessages('fr', {
   'carousel.slide': ({ index, count }) => `${index} sur ${count}`,
   'carousel.goTo': ({ index }) => `Aller à la diapositive ${index}`,
   'carousel.indicators': 'Indicateurs de diapositives',
+  'carousel.status': ({ index, count }) => `Diapositive ${index} sur ${count}`,
   'chart.bar': 'Graphique à barres',
   'chart.line': 'Graphique en courbes',
   'chart.donut': 'Graphique en anneau',
