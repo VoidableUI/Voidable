@@ -1052,7 +1052,7 @@
       "id": "ime-safe-enter-submit/66689969",
       "guide": "forms/ime-safe-enter-submit",
       "text": "Pressing `Enter` key on a textarea when composition IS active (`isComposing` is true), or when the browser signals an IME-consumed keystroke (`event.keyCode === 229`), MUST NOT submit the form or send the message.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/dialogs-and-forms.spec.ts",
@@ -1062,8 +1062,7 @@
           "spec": "conformance/specs/dialogs-and-forms.spec.ts",
           "title": "sending with Enter › Enter during a composition (isComposing) does not send"
         }
-      ],
-      "reason": "void-compose-input does not send while isComposing is true, but does on an Enter with keyCode 229, which is what Safari sends when Enter ends a composition."
+      ]
     },
     {
       "id": "ime-safe-enter-submit/6c90cf09",

@@ -169,6 +169,12 @@ interface Parked {
   scroll: Array<[Element, number, number]>;
 }
 
+/**
+ * The real parent of a node. A projected node answers `parentNode` with its host (see `_project`), so this
+ * file never reads that property on a node that may be the consumer's.
+ */
+const parentOf = (n: Node | null | undefined): ParentNode | null => (n ? Reflect.get(Node.prototype, 'parentNode', n) : null);
+
 const isElement = (n: Node): n is Element => n.nodeType === Node.ELEMENT_NODE;
 const isComment = (n: Node): n is Comment => n.nodeType === Node.COMMENT_NODE;
 const isStaleLooking = (n: Node): boolean =>
@@ -289,14 +295,14 @@ function restoreKeptFocus(doc: Document): void {
  * state where the platform allows: `Element.moveBefore` (Chromium 133+) moves a
  * connected node without removing it from the document; elsewhere the node is
  * re-inserted and the focused element (and its text selection) is restored.
- * Bypasses VoidElement's own `insertBefore` override.
+ * Bypasses VoidElement's own `insertBefore` and `moveBefore` overrides.
  */
 function moveNode(parent: Node, node: Node, ref: Node | null): void {
-  if (node.parentNode === parent && node.nextSibling === ref && node !== ref) return;
-  const movable = parent as MovableParent;
-  if (typeof movable.moveBefore === 'function' && node.isConnected && parent.isConnected && !isSelectPart(parent, node)) {
+  if (parentOf(node) === parent && node.nextSibling === ref && node !== ref) return;
+  const move = (Element.prototype as unknown as MovableParent).moveBefore;
+  if (typeof move === 'function' && node.isConnected && parent.isConnected && !isSelectPart(parent, node)) {
     try {
-      movable.moveBefore(node, ref);
+      move.call(parent, node, ref);
       repaintMediaControls(node);
       return;
     } catch {
@@ -467,7 +473,8 @@ const COPY_KEY = Symbol.for('@voidable/ui:serialized-copy');
  *    on the host whose reference node has been projected into a container, and
  *    makes the `textContent` setter and `replaceChildren` replace only consumer
  *    content, so frameworks that keep treating the host as the parent of their
- *    children (React, Solid, Vue) keep working.
+ *    children (React, Solid, Vue) keep working. For the same reason a projected
+ *    node answers `parentNode` with the host.
  * 6. Morphing: {@link unproject} (behind `VoidElement.voidBeforeMorph()`, the
  *    supported pre-morph hook for adapters) puts the host back into its
  *    server-markup shape so a DOM morph never sees chrome. The chrome is parked (in
@@ -485,9 +492,8 @@ const COPY_KEY = Symbol.for('@voidable/ui:serialized-copy');
  *    container contents are lifted back onto the host and the stale chrome dropped.
  *
  * Consequences for consumers: after projection, `host.children` lists the rendered
- * chrome rather than the consumer's children, and `child.parentNode === host` no
- * longer holds for projected children. Use `child.closest('void-…')` or keep your
- * own references.
+ * chrome rather than the consumer's children. `child.parentNode` is still the host
+ * (frameworks depend on it), while `child.parentElement` is the container.
  */
 export class ProjectionController implements ReactiveController {
   private readonly _host: ProjectionHost;
@@ -664,6 +670,34 @@ export class ProjectionController implements ReactiveController {
     return this._placed.get(node)?.name;
   }
 
+  private _parentProperty: PropertyDescriptor | null = null;
+
+  /**
+   * Records that `node` belongs to `region`. A node that a container takes gets a `parentNode` of its own, which
+   * is the host for as long as one of this controller's containers holds the node, and the real parent anywhere
+   * else. The host is where the consumer put the node, and frameworks compare: Solid 2 removes, reorders or
+   * replaces a node only while `node.parentNode` is the element it rendered it into, and otherwise leaves it
+   * without a DOM call anything could observe. `parentElement`, `closest()` and selectors see the real tree.
+   */
+  private _project(node: Node, region: ProjectionRegion): void {
+    this._placed.set(node, region);
+    if (typeof region.target !== 'function') return;
+    Object.defineProperty(node, 'parentNode', (this._parentProperty ??= this._answerWithHost()));
+  }
+
+  /** One property for all nodes of this controller: a list may have thousands. */
+  private _answerWithHost(): PropertyDescriptor {
+    const held = (parent: ParentNode | null) => this._containers.has(parent as Element) || this._wrappers.has(parent as Element);
+    const host = this._host;
+    return {
+      configurable: true,
+      get(this: Node) {
+        const parent = parentOf(this);
+        return held(parent) ? host : parent;
+      },
+    };
+  }
+
   /** For nodes of `keepsPlace` regions: the host child each one stood before (null: it was the last). */
   private _next = new WeakMap<Node, Node | null>();
 
@@ -671,7 +705,7 @@ export class ProjectionController implements ReactiveController {
   private _homeOf(node: Node): Node | null {
     let ref = this._next.get(node) ?? null;
     // A sibling that is away too, or was replaced since, stood before the next one.
-    for (let i = 0; ref && ref.parentNode !== this._host; i++) ref = i < 100 ? this._next.get(ref) ?? null : null;
+    for (let i = 0; ref && parentOf(ref) !== this._host; i++) ref = i < 100 ? this._next.get(ref) ?? null : null;
     return ref;
   }
 
@@ -698,14 +732,14 @@ export class ProjectionController implements ReactiveController {
   isProjected(node: Node): boolean {
     const region = this._placed.get(node);
     if (!region || typeof region.target !== 'function') return false;
-    const parent = node.parentNode;
+    const parent = parentOf(node);
     if (!parent || parent === this._host) return false;
     const container = region.target();
     return parent === container || (this._wrappers.has(parent as Element) && parent.parentNode === container);
   }
 
   /**
-   * `host.insertBefore(element, null)` (or appendChild) on a rendered host:
+   * `host.insertBefore(element, null)` (or `moveBefore`) on a rendered host:
    * places the element at the end of its region right away, as the next
    * mutation pass would, so a framework that goes on to read `nextSibling` of
    * the items in that region (Solid reorders keyed lists so) sees it where it
@@ -727,8 +761,8 @@ export class ProjectionController implements ReactiveController {
       return node;
     }
     if (this.isWrapEnd(ref)) {
-      const wrapper = ref.parentNode as Element;
-      const container = wrapper.parentNode;
+      const wrapper = parentOf(ref) as Element;
+      const container = parentOf(wrapper);
       const item = Array.from(wrapper.childNodes).find(n => this._wrapperOf.get(n) === wrapper);
       const region = item
         ? this._placed.get(item)
@@ -745,7 +779,7 @@ export class ProjectionController implements ReactiveController {
         if (own !== wrapper) moveNode(container, own, at);
         this._anchorAfter.set(ref, own);
         moveNode(own, node, this._wrapEnd(own));
-        this._placed.set(node, region);
+        this._project(node, region);
         if (isElement(node)) this._sawElement = true;
         this._observeContainer(own);
       } else {
@@ -758,9 +792,9 @@ export class ProjectionController implements ReactiveController {
     if (home) this._next.set(node, ref);
     if (region?.wrap && region === this._placed.get(ref)) {
       this._place(node, region, ref);
-    } else if (region && region === this._placed.get(ref) && ref.parentNode) {
-      moveNode(ref.parentNode, node, ref);
-      this._placed.set(node, region);
+    } else if (region && region === this._placed.get(ref) && parentOf(ref)) {
+      moveNode(parentOf(ref)!, node, ref);
+      this._project(node, region);
       if (isElement(node)) this._sawElement = true;
     } else if (!region || !this._place(node, region, null)) {
       moveNode(this._host, node, home ? this._homeOf(node) : null);
@@ -789,7 +823,7 @@ export class ProjectionController implements ReactiveController {
       else if (zone !== 'lit') doomed.push(n);
     }
     for (const n of doomed) {
-      if (!nodes.includes(n)) n.parentNode?.removeChild(n);
+      if (!nodes.includes(n)) parentOf(n)?.removeChild(n);
     }
     // All consumer content is new: route it as a fresh render would (the first
     // element of an overlay becomes its trigger again).
@@ -914,7 +948,7 @@ export class ProjectionController implements ReactiveController {
     // still here.
     const ref = this._regions.some(r => !r.keepsPlace)
       ? host.firstChild
-      : parked.anchor && parked.anchor.parentNode === host
+      : parked.anchor && parentOf(parked.anchor) === host
         ? parked.anchor
         : this._placement === 'end'
           ? null
@@ -1046,7 +1080,7 @@ export class ProjectionController implements ReactiveController {
       el => this._chromeAll.has(el) || this._containers.has(el) || this._wrappers.has(el)
     );
     for (const el of recycled) {
-      const parent = el.parentNode;
+      const parent = parentOf(el);
       if (!parent) continue;
       const copy = el.cloneNode(false) as Element;
       copy.removeAttribute(CHROME_ATTR);
@@ -1134,12 +1168,12 @@ export class ProjectionController implements ReactiveController {
     const host = this._host;
     const validRef = ref && ref !== node && this._placed.get(ref) === region ? ref : null;
     if (region.target === 'before') {
-      const before = validRef && validRef.parentNode === host && !this._isAfterEnd(validRef) ? validRef : this._start;
+      const before = validRef && parentOf(validRef) === host && !this._isAfterEnd(validRef) ? validRef : this._start;
       moveNode(host, node, before);
     } else if (region.target === 'after') {
-      if (node.parentNode === host && this._isAfterEnd(node)) {
+      if (parentOf(node) === host && this._isAfterEnd(node)) {
         // Already after the chrome, where the consumer put it.
-      } else if (validRef && validRef.parentNode === host && this._isAfterEnd(validRef)) {
+      } else if (validRef && parentOf(validRef) === host && this._isAfterEnd(validRef)) {
         moveNode(host, node, validRef);
       } else {
         moveNode(host, node, null);
@@ -1147,7 +1181,7 @@ export class ProjectionController implements ReactiveController {
     } else {
       const container = region.target();
       if (!container) return false;
-      if (region.keepsPlace && node.parentNode === host) this._next.set(node, node.nextSibling);
+      if (region.keepsPlace && parentOf(node) === host) this._next.set(node, node.nextSibling);
       if (!container.hasAttribute(CONTAINER_ATTR)) container.setAttribute(CONTAINER_ATTR, region.name);
       this._containers.add(container);
       if (region.wrap) {
@@ -1156,16 +1190,16 @@ export class ProjectionController implements ReactiveController {
         // node a framework moved out (appendChild onto the host, to reorder) left
         // an empty wrapper behind at its old position.
         const refWrapper = validRef ? this._wrapperOf.get(validRef) : undefined;
-        const before = refWrapper && refWrapper.parentNode === container && validRef!.parentNode === refWrapper ? refWrapper : null;
+        const before = refWrapper && refWrapper.parentNode === container && parentOf(validRef) === refWrapper ? refWrapper : null;
         moveNode(container, wrapper, before);
         moveNode(wrapper, node, this._wrapEnd(wrapper));
         this._observeContainer(wrapper);
       } else {
-        moveNode(container, node, validRef && validRef.parentNode === container ? validRef : null);
+        moveNode(container, node, validRef && parentOf(validRef) === container ? validRef : null);
       }
       this._observeContainer(container);
     }
-    this._placed.set(node, region);
+    this._project(node, region);
     if (isElement(node)) this._sawElement = true;
     return true;
   }
@@ -1201,7 +1235,7 @@ export class ProjectionController implements ReactiveController {
         }
         continue;
       }
-      this._placed.set(n, region);
+      this._project(n, region);
       if (isElement(n)) this._sawElement = true;
     }
   }
@@ -1218,7 +1252,7 @@ export class ProjectionController implements ReactiveController {
     // an item across two moves) still marks the position it read. Likewise when
     // a framework inserted other items next to `node` in its wrapper (Svelte:
     // anchor.before): the old wrapper keeps those in place until normalised.
-    if (wrapper && (node.parentNode === wrapper || Array.from(wrapper.childNodes).some(c => c !== node && !isWrapEnd(c)))) {
+    if (wrapper && (parentOf(node) === wrapper || Array.from(wrapper.childNodes).some(c => c !== node && !isWrapEnd(c)))) {
       wrapper = undefined;
     }
     if (!wrapper) {
@@ -1265,7 +1299,7 @@ export class ProjectionController implements ReactiveController {
           const own = this._wrapperFor(child, region);
           moveNode(container, own, after ? wrapper.nextSibling : wrapper);
           moveNode(own, child, this._wrapEnd(own));
-          this._placed.set(child, region);
+          this._project(child, region);
           if (isElement(child)) this._sawElement = true;
           this._observeContainer(own);
         }
@@ -1398,7 +1432,7 @@ export class ProjectionController implements ReactiveController {
         if (!container.hasAttribute(CONTAINER_ATTR)) container.setAttribute(CONTAINER_ATTR, b.region.name);
         this._containers.add(container);
         for (const n of b.nodes) {
-          this._placed.set(n, b.region);
+          this._project(n, b.region);
           if (isElement(n)) this._sawElement = true;
         }
         this._observeContainer(container);
@@ -1407,7 +1441,7 @@ export class ProjectionController implements ReactiveController {
         if (nodeZone === 'before' && beforeRegion && !this._initialPass && isAnchor(node)) {
           // Framework anchors (comments, whitespace) placed next to a trigger stay there.
           flush();
-          this._placed.set(node, beforeRegion);
+          this._project(node, beforeRegion);
           continue;
         }
         // A node that was projected before (moved back onto the host by the consumer,
@@ -1417,7 +1451,7 @@ export class ProjectionController implements ReactiveController {
         const ref = nodeZone === 'before' ? firstOf.get(region) ?? null : nextPlaced.get(node)?.get(region) ?? null;
         const batchable =
           typeof region.target === 'function' && !region.wrap && !region.accepts &&
-          (ref === null || ref.parentNode === host) && !(active && node.contains(active));
+          (ref === null || parentOf(ref) === host) && !(active && node.contains(active));
         if (batchable) {
           if (batch && batch.region !== region) flush();
           (batch ??= { region, nodes: [] }).nodes.push(node);

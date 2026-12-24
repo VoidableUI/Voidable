@@ -60,6 +60,15 @@ In a browser without `ElementInternals` (and in happy-dom), the form-associated 
 
 A control with no `name` submits nothing, as a native one does.
 
+### When the items of a group change
+
+A list of radios or checkboxes may follow a search or a filter. What happens to the choice when its item is removed:
+
+- **`void-radio-group` keeps its `value`.** While no radio has it, none is checked, the form submits nothing for the group and `required` is not met. The first enabled radio takes the tab stop. When a radio with that value is there again, it is checked, unless the user has chosen another one meanwhile. To clear the choice with its item, set `value` to an empty string.
+- **`void-checkbox-group` drops it.** Its `value` is the list of the checked boxes that are there. A box rendered again starts from its own `checked` attribute.
+
+Neither fires `void-change`: that event is for a choice the user makes. Items added later take the group's `name`, and radios its `required` too.
+
 ## Reset
 
 `form.reset()` and a `type="reset"` button put every control back to the state it had when it first rendered, as they do for native inputs. A later `el.value = …` from script does not move that target. Resetting does not fire `void-change`.

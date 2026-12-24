@@ -1,6 +1,6 @@
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 import { projectionApi } from './projection-api.js';
-import { actionFor } from './keys.js';
+import { actionFor, isImeKey } from './keys.js';
 
 /**
  * The shared overlay model behind every Void UI component that opens something
@@ -477,7 +477,7 @@ class OverlayRegistry {
    */
   private _onKeydown = (e: KeyboardEvent): void => {
     this.pressed = false;
-    if (e.defaultPrevented || e.isComposing) return;
+    if (e.defaultPrevented || isImeKey(e)) return;
     const top = this.top();
     if (!top) return;
     if (actionFor(top.host, e) !== 'close') {
@@ -540,8 +540,9 @@ class OverlayRegistry {
 const CONTROLLER_KEY = Symbol.for('@voidable/ui:overlay-controller');
 type ControlledHost = HTMLElement & { [CONTROLLER_KEY]?: OverlayController };
 
-function closestController(node: Node | null): OverlayController | undefined {
-  for (let n: Node | null = node; n; n = n.parentNode) {
+function closestController(node: Element | null): OverlayController | undefined {
+  // Not `parentNode`: a part lent to a lightbox answers that with the image it belongs to.
+  for (let n = node; n; n = n.parentElement) {
     const c = (n as ControlledHost)[CONTROLLER_KEY];
     if (c) return c;
   }
@@ -1120,7 +1121,7 @@ export class OverlayController implements ReactiveController {
       if (same && canFocus(same)) return same;
     }
     if (opener?.isConnected) {
-      for (let c = closestController(opener); c; c = closestController(c.host.parentNode)) {
+      for (let c = closestController(opener); c; c = closestController(c.host.parentElement)) {
         if (c === this) continue;
         const t = c._o.trigger?.();
         if (t && canFocus(t)) return t;

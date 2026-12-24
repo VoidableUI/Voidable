@@ -159,6 +159,8 @@ Parts are ordinary children, so every framework renders them directly. React has
 
 Before a morph (Turbo, LiveView, Livewire), the component copies what it wrote on its parts (generated ids, roles, `aria-*`, `active`) onto the server's version of the same parts, matched by id or by position, so the morph keeps them instead of stripping them. The usual [state rule](/guides/server-rendered/) still applies: a reflected attribute the server changes wins, client state it did not touch is kept.
 
+A field, a scroll area, a radio group and a checkbox group hold your children in an element they render. A framework may add, remove, reorder and replace those children at any time, as in a plain element: `child.parentNode` is the component they were written in, which frameworks compare before they remove a node, while `child.parentElement` is the element that holds them on the page.
+
 ## Components and their parts
 
 The machine-readable form of this table is the `voidParts` entry of each component in `custom-elements.json` (and `components.json`). The typings, the React wrappers, the development warnings, `voidable check`, `voidable ref` and the generated agent skill all come from it.

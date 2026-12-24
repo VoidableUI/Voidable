@@ -8,7 +8,7 @@ import { OverlayController, type OverlayCloseReason } from '../overlay.js';
 import { PartsController } from '../parts.js';
 import { ProjectionController } from '../projection.js';
 import { actionFor, edgeEnabled, stepEnabled } from '../keyboard.js';
-import { keysConverter, type KeyOverrides } from '../keys.js';
+import { isImeKey, keysConverter, type KeyOverrides } from '../keys.js';
 import { composeInputKeys, composeInputSendKeys, composeInputSuggestionsKeys } from '../keymaps/fields.js';
 import { VoidOption } from './option.js';
 
@@ -794,7 +794,7 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
   }
 
   private _onKeydown(e: KeyboardEvent): void {
-    if (this.formDisabled || this.disabled || e.isComposing) return;
+    if (this.formDisabled || this.disabled || isImeKey(e)) return;
     const suggestions = this._suggestions();
     const open = this.open && !!suggestions;
     if (open) {

@@ -44,6 +44,8 @@ export class VoidCheckboxGroup extends NativeFormControl(VoidElement) {
       this._syncNames();
       this._syncFormAttr();
       this._syncRequiredValidity();
+      // The value is what the boxes that are left say: reflect it.
+      this.requestUpdate();
     },
   });
   /** Values asked for while no checkbox exists yet (an attribute parsed ahead of its children), applied when they arrive. */
@@ -53,7 +55,7 @@ export class VoidCheckboxGroup extends NativeFormControl(VoidElement) {
 
   /**
    * The values of the checked checkboxes, as a list. The `value` attribute is the same list as a JSON array
-   * (`value='["a","b"]'`), kept in step as the boxes change; setting it checks those boxes.
+   * (`value='["a","b"]'`), kept in step as the boxes change; setting it checks those boxes. A checkbox that is removed takes its value with it.
    * @default []
    */
   @property({ converter: valueList, reflect: true })

@@ -75,8 +75,8 @@ describe('ProjectionController', () => {
       el.append(p, text);
       document.body.appendChild(el);
       await settle(el);
-      expect(p.parentNode).toBe(body(el));
-      expect(text.parentNode).toBe(body(el));
+      expect(p.parentElement).toBe(body(el));
+      expect(text.parentElement).toBe(body(el));
       expect(Array.from(body(el).childNodes)).toEqual([p, text]);
     });
 
@@ -150,7 +150,7 @@ describe('ProjectionController', () => {
       await settle(el);
       el.open = true;
       await settle(el);
-      expect(el.querySelector('#a')!.parentNode).toBe(body(el));
+      expect(el.querySelector('#a')!.parentElement).toBe(body(el));
       expect(el.querySelector('#f')!.parentNode).toBe(el);
     });
 
@@ -162,7 +162,7 @@ describe('ProjectionController', () => {
       el.appendChild(p);
       el.variant = true; // render and mutation in the same tick
       await settle(el);
-      expect(p.parentNode).toBe(body(el));
+      expect(p.parentElement).toBe(body(el));
     });
   });
 
@@ -176,7 +176,7 @@ describe('ProjectionController', () => {
       const p = document.createElement('p');
       el.appendChild(p);
       await settle(el);
-      expect(p.parentNode).toBe(body(el));
+      expect(p.parentElement).toBe(body(el));
       expect(el.changes).toBe(1);
     });
 
@@ -210,7 +210,7 @@ describe('ProjectionController', () => {
       const x = el.querySelector('#x')!;
       el.appendChild(x);
       await settle(el);
-      expect(x.parentNode).toBe(body(el));
+      expect(x.parentElement).toBe(body(el));
       expect(Array.from(body(el).children).map(c => c.id)).toEqual(['y', 'x']);
     });
   });
@@ -246,7 +246,7 @@ describe('ProjectionController', () => {
       expect(p.parentNode).toBe(el);
       document.body.appendChild(el);
       await settle(el);
-      expect(p.parentNode).toBe(body(el));
+      expect(p.parentElement).toBe(body(el));
       expect(el.changes).toBe(1);
     });
 
@@ -272,7 +272,7 @@ describe('ProjectionController', () => {
       await settle(el);
       button.click();
       expect(clicks).toBe(1);
-      expect(button.parentNode).toBe(body(el));
+      expect(button.parentElement).toBe(body(el));
     });
   });
 

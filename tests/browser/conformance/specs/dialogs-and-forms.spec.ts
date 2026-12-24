@@ -115,7 +115,6 @@ test.describe('sending with Enter', () => {
   });
 
   test('ime-safe-enter-submit/66689969: an Enter the input method consumed (keyCode 229) does not send', async ({ page }) => {
-    expectedFailure('untracked:compose-ime-keycode-229', 'the Enter that ends a composition in Safari sends the draft');
     await page.locator('#c textarea').fill('にほん');
     // Safari ends the composition first, so isComposing is already false.
     await imeEnter(page, { isComposing: false, keyCode: 229 });

@@ -3,6 +3,7 @@ import { live } from 'lit/directives/live.js';
 import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
 import { NativeFormControl } from '../form-control.js';
+import { isImeKey } from '../keys.js';
 import { dropReflectedValue, valueReflection } from '../secret-value.js';
 import { useProjection } from '../projection.js';
 
@@ -139,7 +140,7 @@ export class VoidInput extends NativeFormControl(VoidElement) {
    * than one blocking field, and an enabled void-button[type=submit].
    */
   private _onKeydown(e: KeyboardEvent): void {
-    if (e.key !== 'Enter' || e.defaultPrevented || e.isComposing) return;
+    if (e.key !== 'Enter' || e.defaultPrevented || isImeKey(e)) return;
     const input = e.target as HTMLInputElement;
     const form = input.form;
     if (!form) return;
