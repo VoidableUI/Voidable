@@ -12,6 +12,9 @@ import { msg } from '../messages.js';
 const TAKES_ARROWS =
   'input, textarea, select, audio, video, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="combobox"], [role="listbox"], [role="slider"], [role="spinbutton"]';
 
+/** Keys a browser scrolls with when the focused element has no use for them. */
+const SCROLL_KEYS = /^(Arrow|Home$|End$|Page)/;
+
 /**
  * Previous-slide control of a `<void-carousel>`: a button the theme draws as an arrow over the slides. Write it
  * as an empty element with an `aria-label` ("Previous slide"); any content you put inside replaces the arrow.
@@ -146,6 +149,8 @@ export class VoidCarousel extends VoidElement {
   private _shown = 0;
   /** A smooth scroll to `index` is under way, so the slides it passes are not the current one. */
   private _gliding = false;
+  /** The content cannot be scrolled just now: a field on a slide is handling a key. */
+  private _held = false;
 
   /** The visually hidden status that says which slide is shown. */
   private _live: HTMLElement | null = null;
@@ -509,9 +514,31 @@ export class VoidCarousel extends VoidElement {
     if (this.autoplay) this._startAutoplay();
   };
 
+  /**
+   * Keeps the slides where they are while a field handles a key: at the end of its text WebKit scrolls with an arrow
+   * key instead. The key itself is not cancelled, because only the browser knows whether the field has a use for it.
+   */
+  private _holdStill(content: HTMLElement): void {
+    if (this._held) return;
+    this._held = true;
+    const { overflow } = content.style;
+    content.style.overflow = 'hidden';
+    // The browser acts on the key as soon as its listeners have run, before any timer.
+    setTimeout(() => {
+      this._held = false;
+      content.style.overflow = overflow;
+      if (!content.getAttribute('style')) content.removeAttribute('style');
+      // A glide that was under way may have been cut short.
+      if (this._gliding) this._scrollToIndex(true);
+    });
+  }
+
   private _onKeydown = (e: KeyboardEvent): void => {
     const field = (e.composedPath()[0] as Element).closest(TAKES_ARROWS);
-    if (field && this.contains(field)) return;
+    if (field && this.contains(field)) {
+      if (!e.defaultPrevented && SCROLL_KEYS.test(e.key) && this._track?.contains(field)) this._holdStill(this._track);
+      return;
+    }
     const action = actionFor(this, e, this.orientation === 'horizontal' ? carouselKeys : carouselVerticalKeys);
 
     if (action === 'previous') {

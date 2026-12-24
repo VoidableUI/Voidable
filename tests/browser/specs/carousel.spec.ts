@@ -185,6 +185,86 @@ test('narrower slides: the last one can be current though it cannot reach the st
   await expect(page.locator('#car')).toHaveJSProperty('index', 3);
 });
 
+/** Records everything the hidden status says in `window.said`. */
+const listen = (page: Page) =>
+  page.locator('#car > [role="status"]').evaluate((status) => {
+    const said: string[] = ((window as any).said = []);
+    new MutationObserver(() => status.textContent && said.push(status.textContent)).observe(status, { childList: true, characterData: true, subtree: true });
+  });
+const said = (page: Page) => page.evaluate(() => (window as any).said as string[]);
+/** Nothing says that no more will come: waits until the slides have stood still for a while. */
+const atRest = (page: Page) =>
+  page.locator('void-carousel-content').evaluate(async (el) => {
+    for (let still = 0, last = NaN; still < 20; last = el.scrollLeft + el.scrollTop) {
+      await new Promise(requestAnimationFrame);
+      still = el.scrollLeft + el.scrollTop === last ? still + 1 : 0;
+    }
+  });
+
+test('a scroll, a control and a set index are each announced once, by the status alone', async ({ page }) => {
+  await mount(page, carousel());
+  await listen(page);
+  await overSlides(page);
+  await page.mouse.wheel(300, 0);
+  await expectAt(page, 1);
+  await atRest(page);
+  expect(await said(page)).toEqual(['Slide 2 of 4']);
+  await page.getByRole('button', { name: 'Next slide' }).click();
+  await expectAt(page, 2);
+  await atRest(page);
+  await setIndex(page, 0);
+  await expectAt(page, 0);
+  await atRest(page);
+  expect(await said(page)).toEqual(['Slide 2 of 4', 'Slide 3 of 4', 'Slide 1 of 4']);
+  // The focusable group of slides is no live region, or its slides would be read out too.
+  expect(await page.locator('#car [aria-live], #car [role="status"]').evaluateAll((els) => els.map((el) => el.getAttribute('data-void-announcer')))).toEqual(['carousel']);
+});
+
+test('autoplay glides from slide to slide in silence, and a scroll during it is announced', async ({ page }) => {
+  await mount(page, carousel('autoplay loop interval="1000"'));
+  await listen(page);
+  await expect.poll(async () => (await changes(page)).map((c) => c.value), { timeout: 15_000 }).toEqual([1, 2, 3, 0]);
+  expect(await said(page)).toEqual([]);
+  // The pointer over the slides holds autoplay, so only the wheel moves them.
+  await overSlides(page);
+  await atRest(page);
+  const from = await page.locator('#car').evaluate((el: any) => el.index as number);
+  await page.mouse.wheel(300, 0);
+  await expectAt(page, from + 1);
+  await atRest(page);
+  expect(await said(page)).toEqual([`Slide ${from + 2} of 4`]);
+});
+
+for (const [name, attrs, keys] of [['horizontal', '', ['ArrowRight', 'ArrowLeft']], ['vertical', VERTICAL, ['ArrowDown', 'ArrowUp']]] as const)
+  test(`a text field on a slide of a ${name} carousel keeps its arrow keys, also at the ends of its text`, async ({ page }) => {
+    const fields = '<input aria-label="Field" value="ab"><textarea aria-label="Field" rows="1">ab</textarea><div role="textbox" aria-label="Field" contenteditable="true">ab</div>';
+    await mount(page, carousel(`${attrs} index="1"`, slides(3, (i) => (i === 2 ? fields : ''))));
+    for (const field of await page.getByRole('textbox', { name: 'Field' }).all()) {
+      await field.focus();
+      // Two characters: from the third press on, the field has no use for the key.
+      for (const key of keys) for (let i = 0; i < 4; i++) await page.keyboard.press(key);
+      await atRest(page);
+      await expectAt(page, 1);
+    }
+    expect(await changes(page)).toEqual([]);
+    // The slides can be scrolled again.
+    expect(await page.locator('void-carousel-content').getAttribute('style')).toBeNull();
+    await page.locator('void-carousel-content').focus();
+    await page.keyboard.press(keys[0]);
+    await expectAt(page, 2);
+  });
+
+test('a key in a field does not cut a glide short', async ({ page }) => {
+  await mount(page, carousel('', slides(4, (i) => `<input aria-label="Field ${i}" value="abc">`)));
+  await page.getByRole('textbox', { name: 'Field 1' }).evaluate((el) => el.focus());
+  await setIndex(page, 2);
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await page.keyboard.press('ArrowRight');
+  await expectAt(page, 2);
+  await atRest(page);
+  await expectAt(page, 2);
+});
+
 test.describe('touch', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'only Chromium can be sent a real touch drag');
   test.use({ hasTouch: true });
@@ -201,12 +281,17 @@ test.describe('touch', () => {
     return up;
   }
 
-  test('a swipe goes to the next slide and back', async ({ page }) => {
+  test('a swipe goes to the next slide and back, each announced once', async ({ page }) => {
     await mount(page, carousel());
+    await listen(page);
     await swipe(page, -190);
     await expectAt(page, 1);
+    await atRest(page);
+    expect(await said(page)).toEqual(['Slide 2 of 4']);
     await swipe(page, 190);
     await expectAt(page, 0);
+    await atRest(page);
+    expect(await said(page)).toEqual(['Slide 2 of 4', 'Slide 1 of 4']);
   });
 
   test('a swipe goes up in a vertical carousel', async ({ page }) => {
