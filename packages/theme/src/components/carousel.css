@@ -7,28 +7,38 @@ void-carousel {
   --_void-carousel-dot: 0.5rem;
 }
 
-/* ── Slides: the content part is the window, the items slide inside it ── */
+/* ── Slides: the content part is a scroller that snaps to a slide, so it can be swiped, and works without the
+   script. Its scrollbar is hidden: the arrows and dots say where you are. ── */
 
 void-carousel-content {
   display: flex;
-  overflow: hidden;
   order: -1;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  touch-action: manipulation;
+}
+
+/* Safari before 18.2 */
+void-carousel-content::-webkit-scrollbar { display: none; }
+
+void-carousel-content:focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: var(--void-focus-ring-offset);
 }
 
 void-carousel-item {
   flex: 0 0 100%;
   min-width: 0;
   overflow: hidden;
-  transition: transform var(--void-duration-slow) var(--void-ease-in-out);
+  scroll-snap-align: start;
+  /* One swipe, one slide */
+  scroll-snap-stop: always;
 }
 
-void-carousel[orientation="horizontal"] void-carousel-item {
-  transform: translateX(calc(var(--_void-dir, 1) * var(--void-carousel-offset, 0) * -100%));
-}
-
-/* The items lay out from the right in RTL, so the slide runs the other way and the arrows mirror. */
-void-carousel:dir(rtl) { --_void-dir: -1; }
-
+/* The arrows mirror in RTL. */
 void-carousel:not([orientation="vertical"]):dir(rtl) :is(void-carousel-previous, void-carousel-next):empty::before {
   scale: -1 1;
 }
@@ -42,12 +52,15 @@ void-carousel[orientation="vertical"] void-carousel-content {
   flex: 1;
   min-height: 0;
   flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: auto contain;
+  scroll-snap-type: y mandatory;
 }
 
 void-carousel[orientation="vertical"] void-carousel-item {
   min-height: 0;
   height: 100%;
-  transform: translateY(calc(var(--void-carousel-offset, 0) * -100%));
 }
 
 /* ── Previous / next: the parts are the buttons; the arrow is drawn when they are empty ── */
@@ -126,6 +139,8 @@ void-carousel-next[aria-disabled="true"] {
 void-carousel[orientation="vertical"] void-carousel-previous,
 void-carousel[orientation="vertical"] void-carousel-next {
   position: static;
+  /* Under a coarse pointer they are positioned: without this they would lie over the slides. */
+  inset: auto;
   transform: none;
   align-self: center;
 }

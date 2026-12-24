@@ -10,7 +10,7 @@ const meta: Meta = {
   parameters: {
     docs: {
       description: {
-        component: 'Scrollable image or content galleries for product photo viewers, onboarding flows, and featured content sliders. Supports autoplay, looping, and keyboard navigation.',
+        component: 'Scrollable image or content galleries for product photo viewers, onboarding flows, and featured content sliders. The slides can be swiped or scrolled, and snap into place; the arrows, dots and arrow keys move them too. Supports autoplay and looping.',
       },
     },
   },

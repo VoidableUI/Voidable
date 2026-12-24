@@ -928,7 +928,7 @@ export const parts = {
         required: true,
         max: 1,
         children: 'parts',
-        description: 'The window the slides move in.',
+        description: 'The window the slides scroll in; it snaps to a slide.',
         parts: [
           {
             tag: 'void-carousel-item',

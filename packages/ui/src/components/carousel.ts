@@ -68,8 +68,12 @@ if (!customElements.get('void-carousel-next')) {
  * Its regions are parts, in this order: the `<void-carousel-content>` holding the `<void-carousel-item>`s (the
  * slides), then the optional controls: `<void-carousel-previous>` and `<void-carousel-next>` (arrows) and
  * `<void-carousel-indicators>` (a row of dots). A control is shown when you write it and absent when you do not.
- * The component moves nothing: the content and the items are CSS-only parts the theme slides with a custom
- * property, and the dots are the only nodes it creates, inside your empty `<void-carousel-indicators>`.
+ * The component moves no node: the content and the items are CSS-only parts, and the dots are the only nodes it
+ * creates, inside your empty `<void-carousel-indicators>`.
+ *
+ * The theme makes the content a scroller that snaps to a slide, so slides can be swiped, scrolled with a wheel or
+ * trackpad, and reached without the script. `index` follows the scroll position and `void-change` fires as a new
+ * slide takes over the window; the arrows, dots and keys scroll it. Scrolling stops at both ends, also with `loop`.
  *
  * @fires {CustomEvent<{ value: number; index: number; previous: number }>} void-change - The shown slide changed;
  * `value` and `index` are both the new slide's index.
@@ -82,17 +86,17 @@ export class VoidCarousel extends VoidElement {
 
   /**
    * Zero-based index of the slide being shown. Set it to jump to a slide; the arrows, indicators and
-   * arrow keys update it and fire `void-change`.
+   * arrow keys, and scrolling or swiping the slides, update it and fire `void-change`.
    */
   @property({ type: Number, reflect: true }) index = 0;
   /**
    * Wrap around: Next on the last slide goes to the first, and Previous on the first goes to the last.
-   * Without it the arrows stop at the ends.
+   * Without it the arrows stop at the ends. A swipe always stops at the ends.
    */
   @property({ type: Boolean, reflect: true }) loop = false;
   /**
    * Advance to the next slide every `interval` milliseconds. It pauses while the pointer is over the
-   * carousel.
+   * carousel or a finger is on it.
    */
   @property({ type: Boolean, reflect: true }) autoplay = false;
   /** Milliseconds between slides when `autoplay` is on. Defaults to 5000. */
@@ -121,8 +125,21 @@ export class VoidCarousel extends VoidElement {
     onChange: () => this._wire(),
   });
 
-  /** The name this wrote on the indicators, so one the author wrote is told apart from it. */
-  private _indicatorsName: string | null = null;
+  /** The names this wrote on the content and the indicators, so one the author wrote is told apart from it. */
+  private readonly _names = new WeakMap<Element, string>();
+
+  /** Reports the size of the content, first when it is laid out: the slide is put in place there, before the paint. */
+  private _resize: ResizeObserver | null = null;
+  /** The content the observer watches. */
+  private _track: HTMLElement | null = null;
+  /** Length of the window along the slides when they were last put in place; 0 before that. */
+  private _length = 0;
+  /** The slides last put in place, to tell a slide added, removed or moved. */
+  private _placed: HTMLElement[] = [];
+  /** The slide the content shows or is on its way to; an `index` that differs was set by the application. */
+  private _shown = 0;
+  /** A smooth scroll to `index` is under way, so the slides it passes are not the current one. */
+  private _gliding = false;
 
   /** The slides, in document order. */
   private get _slides(): HTMLElement[] {
@@ -133,9 +150,18 @@ export class VoidCarousel extends VoidElement {
   private _wire(): void {
     const slides = this._slides;
     const count = slides.length;
+    // The last slide was removed while it was shown: the browser is at the new last one.
+    if (count && count < this._placed.length && this.index >= count) this.index = count - 1;
     const content = this._parts.one('void-carousel-content');
-    // APG: never a live region while the slides rotate on their own, or every change is read out unasked.
-    if (content) this._parts.set(content, 'aria-live', this.autoplay ? 'off' : 'polite');
+    if (content) {
+      // APG: never a live region while the slides rotate on their own, or every change is read out unasked.
+      this._parts.set(content, 'aria-live', this.autoplay ? 'off' : 'polite');
+      // A scroller is a tab stop, so the slides can be reached from the keyboard also without arrows and dots.
+      // Browsers differ in whether they make it one by themselves.
+      this._parts.provide(content, 'tabindex', '0');
+      this._parts.provide(content, 'role', 'group');
+      this._name(content, msg(this, 'carousel.slides'));
+    }
     slides.forEach((slide, i) => {
       this._parts.provide(slide, 'role', 'group');
       this._parts.provide(slide, 'aria-roledescription', 'slide');
@@ -159,7 +185,20 @@ export class VoidCarousel extends VoidElement {
       this._parts.set(next, 'aria-disabled', atEnd ? 'true' : null);
     }
     this._syncDots(count);
-    this.setHostStyle('--void-carousel-offset', String(this.index));
+    this._watch(content);
+    if (slides.length !== this._placed.length || slides.some((slide, i) => slide !== this._placed[i])) {
+      // The browser keeps the slide it was at in view; `index` is what counts.
+      this._placed = slides;
+      this._scrollToIndex(false);
+    }
+  }
+
+  /** Names a part, unless the author did. */
+  private _name(part: HTMLElement, name: string): void {
+    const current = part.getAttribute('aria-label');
+    if (part.hasAttribute('aria-labelledby') || (current !== null && current !== this._names.get(part))) return;
+    this._parts.set(part, 'aria-label', name);
+    this._names.set(part, name);
   }
 
   /** One dot (`<button role="tab">`) per slide inside the author's empty indicators part. */
@@ -167,12 +206,7 @@ export class VoidCarousel extends VoidElement {
     const indicators = this._parts.one('void-carousel-indicators');
     if (!indicators) return;
     this._parts.provide(indicators, 'role', 'tablist');
-    const name = msg(this, 'carousel.indicators');
-    const named = indicators.getAttribute('aria-label');
-    if (named === null || named === this._indicatorsName) {
-      this._parts.set(indicators, 'aria-label', name);
-      this._indicatorsName = name;
-    }
+    this._name(indicators, msg(this, 'carousel.indicators'));
     const dots = Array.from(indicators.children).filter((c): c is HTMLButtonElement => c.localName === 'button');
     while (dots.length > count) dots.pop()!.remove();
     while (dots.length < count) {
@@ -191,6 +225,111 @@ export class VoidCarousel extends VoidElement {
     });
   }
 
+  private _watch(content: HTMLElement | null): void {
+    if (content === this._track || typeof ResizeObserver === 'undefined') return;
+    this._resize ??= new ResizeObserver(() => {
+      const length = this._lengthOf(this._track);
+      if (length === this._length) return;
+      this._length = length;
+      this._scrollToIndex(false);
+    });
+    this._resize.disconnect();
+    this._track = content;
+    this._length = 0;
+    if (content) this._resize.observe(content);
+  }
+
+  private _lengthOf(content: HTMLElement | null): number {
+    return (this.orientation === 'vertical' ? content?.clientHeight : content?.clientWidth) ?? 0;
+  }
+
+  /** Where the content is scrolled to, and where it has to be for each slide. */
+  private _measure(content: HTMLElement): { at: number; stops: number[]; rtl: boolean } {
+    const vertical = this.orientation === 'vertical';
+    const rtl = !vertical && getComputedStyle(content).direction === 'rtl';
+    const at = Math.abs(vertical ? content.scrollTop : content.scrollLeft);
+    const max = vertical ? content.scrollHeight - content.clientHeight : content.scrollWidth - content.clientWidth;
+    const box = content.getBoundingClientRect();
+    // An ancestor may be scaled (a dialog opening): rects are scaled with it, scroll offsets are not.
+    const scale = (vertical ? box.height / content.offsetHeight : box.width / content.offsetWidth) || 1;
+    const stops = this._slides.map(slide => {
+      const r = slide.getBoundingClientRect();
+      const start = vertical ? r.top - box.top : rtl ? box.right - r.right : r.left - box.left;
+      return Math.max(0, Math.min(max, start / scale + at));
+    });
+    return { at, stops, rtl };
+  }
+
+  /** Scrolls the content, and nothing else (`scrollIntoView` would scroll the page too), to the slide at `index`. */
+  private _scrollToIndex(smooth: boolean): void {
+    this._shown = this.index;
+    this._gliding = false;
+    const content = this._track;
+    // Not laid out yet, or hidden: the observer puts the slide in place when it is.
+    if (!content || !this._length) return;
+    const { at, stops, rtl } = this._measure(content);
+    const stop = stops[this.index];
+    if (stop === undefined) return;
+    const still =
+      !smooth ||
+      parseFloat(getComputedStyle(content).getPropertyValue('--void-anim-scale')) === 0 ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this._gliding = !still && Math.abs(stop - at) > 1;
+    // Also when it is there already: that ends a glide to another slide that has not moved yet.
+    const behavior = still ? 'instant' : 'smooth';
+    content.scrollTo(this.orientation === 'vertical' ? { top: stop, behavior } : { left: rtl ? -stop : stop, behavior });
+  }
+
+  /** The content was scrolled, by the user, the browser (focus moved to a link on another slide) or a glide. */
+  private _onScroll = (e: Event): void => {
+    const content = this._track;
+    // After a resize the position belongs to the old size; the observer puts the slide back in place.
+    if (!content || e.target !== content || !this._length || this._lengthOf(content) !== this._length) return;
+    // An index the application has just set, and not yet scrolled to, stands.
+    if (this.index !== this._shown) return;
+    const { at, stops } = this._measure(content);
+    if (Math.abs(at - (stops[this.index] ?? NaN)) <= 1) {
+      this._gliding = false;
+      return;
+    }
+    if (this._gliding || !stops.length) return;
+    let nearest = 0;
+    // At the end several narrow slides can share the last stop: the last of them is the one reached.
+    stops.forEach((stop, i) => {
+      if (Math.abs(stop - at) <= Math.abs(stops[nearest]! - at)) nearest = i;
+    });
+    if (nearest === this.index) return;
+    this._shown = nearest;
+    this._change(nearest);
+    // The next slide gets its whole interval.
+    if (this._autoplayTimer) {
+      this._stopAutoplay();
+      this._startAutoplay();
+    }
+  };
+
+  /** The user takes over from a glide: from here on the slide in the window is the current one. */
+  private _takeOver = (e: Event): void => {
+    if (!this._track?.contains(e.target as Node)) return;
+    if (e.type === 'wheel') {
+      const { deltaX, deltaY, shiftKey } = e as WheelEvent;
+      const sideways = shiftKey || Math.abs(deltaX) > Math.abs(deltaY);
+      // A wheel turned the other way scrolls the page.
+      if (sideways === (this.orientation === 'vertical')) return;
+    }
+    this._gliding = false;
+  };
+
+  private _onTouchStart = (e: Event): void => {
+    this._takeOver(e);
+    // Never move a slide away under a finger.
+    this._stopAutoplay();
+  };
+
+  private _onTouchEnd = (e: Event): void => {
+    if (this.autoplay && !(e as TouchEvent).touches?.length) this._startAutoplay();
+  };
+
   connectedCallback(): void {
     super.connectedCallback();
     this.setHostAttribute('role', 'region');
@@ -199,6 +338,13 @@ export class VoidCarousel extends VoidElement {
     this.addEventListener('mouseleave', this._onMouseLeave);
     this.addEventListener('keydown', this._onKeydown);
     this.addEventListener('click', this._onClick);
+    // `scroll` does not bubble.
+    this.addEventListener('scroll', this._onScroll, { capture: true, passive: true });
+    this.addEventListener('wheel', this._takeOver, { passive: true });
+    this.addEventListener('focusin', this._takeOver);
+    this.addEventListener('touchstart', this._onTouchStart, { passive: true });
+    this.addEventListener('touchend', this._onTouchEnd);
+    this.addEventListener('touchcancel', this._onTouchEnd);
     this._dots ??= new MutationObserver(records => {
       if (records.some(r => (r.target as Element).localName === 'void-carousel-indicators')) this._parts.requestSync();
     });
@@ -212,12 +358,28 @@ export class VoidCarousel extends VoidElement {
     this.removeEventListener('mouseleave', this._onMouseLeave);
     this.removeEventListener('keydown', this._onKeydown);
     this.removeEventListener('click', this._onClick);
+    this.removeEventListener('scroll', this._onScroll, true);
+    this.removeEventListener('wheel', this._takeOver);
+    this.removeEventListener('focusin', this._takeOver);
+    this.removeEventListener('touchstart', this._onTouchStart);
+    this.removeEventListener('touchend', this._onTouchEnd);
+    this.removeEventListener('touchcancel', this._onTouchEnd);
+    // Content taken out of the document loses its scroll position, so reconnecting starts over.
+    this._watch(null);
+    this._placed = [];
+    this._gliding = false;
     this._dots?.disconnect();
   }
 
   protected override updated(changed: Map<string, unknown>): void {
     super.updated(changed);
     this._parts.sync();
+    if (changed.has('orientation')) {
+      this._length = this._lengthOf(this._track);
+      this._scrollToIndex(false);
+    } else if (this.index !== this._shown) {
+      this._scrollToIndex(true);
+    }
 
     if (changed.has('autoplay') || changed.has('interval')) {
       this._stopAutoplay();
@@ -229,16 +391,18 @@ export class VoidCarousel extends VoidElement {
     const count = this._slides.length;
     if (count === 0) return;
 
-    const previous = this.index;
-
     if (this.loop) {
       index = ((index % count) + count) % count;
     } else {
       index = Math.max(0, Math.min(index, count - 1));
     }
 
-    if (index === previous) return;
+    if (index !== this.index) this._change(index);
+  }
 
+  /** Makes a slide the current one and says so. */
+  private _change(index: number): void {
+    const previous = this.index;
     this.index = index;
     this._parts.sync();
 
@@ -299,6 +463,9 @@ export class VoidCarousel extends VoidElement {
     } else if (action === 'next') {
       e.preventDefault();
       this._next();
+    } else if (e.target === this._track) {
+      // A key the browser scrolls with (Page Down).
+      this._gliding = false;
     }
   };
 }

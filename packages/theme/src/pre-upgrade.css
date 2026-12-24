@@ -117,7 +117,7 @@ void-deck:not(:defined):not(:has(> void-deck-item[active])) > void-deck-item:not
 }
 
 /* ── Carousel ──────────────────────────────────────────────────────────────
-   The content part is a clipped row and the items are 100% wide (carousel.css),
+   The content part is a scrolling row and the items are 100% wide (carousel.css),
    the arrows are absolutely placed and the indicators part reserves the height
    of a dot, so the carousel is laid out before upgrade as it is after. */
 

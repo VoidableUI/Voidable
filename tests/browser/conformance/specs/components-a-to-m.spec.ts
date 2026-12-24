@@ -142,6 +142,21 @@ test.describe('carousel', () => {
         return Math.min(r.right, box.right) - Math.max(r.left, box.left) > 1 && Math.min(r.bottom, box.bottom) - Math.max(r.top, box.top) > 1 ? [i + 1] : [];
       });
     });
+  /** Presses `selector` and returns where the slides were scrolled to in every frame until they stopped, in slides. */
+  const glide = (page: Page, selector: string) =>
+    page.evaluate(async (s) => {
+      const track = document.querySelector('void-carousel-content')!;
+      const at = () => track.scrollLeft / track.clientWidth;
+      const positions = [at()];
+      document.querySelector<HTMLElement>(s)!.click();
+      for (let still = 0; still < 10;) {
+        await new Promise((r) => requestAnimationFrame(r));
+        still = at() === positions.at(-1) ? still + 1 : 0;
+        positions.push(at());
+      }
+      return positions;
+    }, selector);
+  const between = (positions: number[]) => positions.filter((p) => Math.abs(p - Math.round(p)) > 0.01);
   const expectSlide = (page: Page, n: number) => expect.poll(() => inView(page)).toEqual([n]);
 
   test('carousel/f8976968: with loop, Next and Previous go through every slide and wrap, and never turn off', async ({ page }) => {
@@ -173,13 +188,15 @@ test.describe('carousel', () => {
 
   test('carousel/eda1e1cb: Next while the last slide is still sliding in ends on the first', async ({ page }) => {
     await mount(page, carousel('loop'));
-    const moving = await page.evaluate(() => {
+    const moving = await page.evaluate(async () => {
+      const track = document.querySelector('void-carousel-content')!;
       document.querySelector<HTMLElement>('void-carousel-indicators > button:last-child')!.click();
-      const running = document.querySelector('void-carousel-item')!.getAnimations().length;
+      while (track.scrollLeft === 0) await new Promise((r) => requestAnimationFrame(r));
+      const at = track.scrollLeft / track.clientWidth;
       document.querySelector<HTMLElement>('void-carousel-next')!.click();
-      return running;
+      return at;
     });
-    expect(moving).toBeGreaterThan(0);
+    expect(moving).toBeLessThan(2);
     await expectSlide(page, 1);
   });
 
@@ -200,40 +217,30 @@ test.describe('carousel', () => {
     const marked = await page.evaluate(() => {
       const dots = [...document.querySelectorAll<HTMLElement>('void-carousel-indicators > button')];
       dots[2].click();
-      return { sliding: document.querySelector('void-carousel-item')!.getAnimations().length > 0, marked: dots.map((d) => d.getAttribute('aria-selected')) };
+      return { at: document.querySelector('void-carousel-content')!.scrollLeft, marked: dots.map((d) => d.getAttribute('aria-selected')) };
     });
-    expect(marked).toEqual({ sliding: true, marked: ['false', 'false', 'true'] });
+    expect(marked).toEqual({ at: 0, marked: ['false', 'false', 'true'] });
     await expectSlide(page, 3);
   });
 
   test('carousel/89093150: going from the first slide to the last passes the one in between', async ({ page }) => {
     await mount(page, carousel());
-    const halfway = await page.evaluate(() => {
-      document.querySelector<HTMLElement>('void-carousel-indicators > button:last-child')!.click();
-      const items = [...document.querySelectorAll('void-carousel-item')];
-      for (const a of items.flatMap((el) => el.getAnimations())) {
-        a.pause();
-        a.currentTime = Number(a.effect!.getComputedTiming().duration) / 2;
-      }
-      const box = document.querySelector('void-carousel-content')!.getBoundingClientRect();
-      return items.map((el) => (el.getBoundingClientRect().left - box.left) / box.width);
-    });
-    // Slide 1 is on its way out to the left, slide 3 comes in from the right, slide 2 is between them.
-    expect(halfway[0]).toBeLessThan(0);
-    expect(halfway[2]).toBeGreaterThan(0);
-    expect(halfway[1] - halfway[0]).toBeCloseTo(1, 1);
-    expect(halfway[2] - halfway[1]).toBeCloseTo(1, 1);
+    const positions = await glide(page, 'void-carousel-indicators > button:last-child');
+    // Always onwards, with slide 2 in the window on the way.
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    expect(positions.filter((p) => p > 0.5 && p < 1.5), JSON.stringify(positions)).not.toEqual([]);
+    expect(positions.at(-1)).toBeCloseTo(2, 1);
   });
 
   test('carousel/8c5f063e: slides glide, and with reduced motion they change at once', async ({ page }) => {
     await mount(page, carousel());
-    const go = (selector: string) => page.evaluate((s) => {
-      document.querySelector<HTMLElement>(s)!.click();
-      return document.querySelector('void-carousel-item')!.getAnimations().filter((a) => Number(a.effect!.getComputedTiming().duration) > 1).length;
-    }, selector);
-    expect(await go('void-carousel-next')).toBeGreaterThan(0);
+    const gliding = await glide(page, 'void-carousel-next');
+    expect(between(gliding)).not.toEqual([]);
+    expect(gliding.at(-1)).toBeCloseTo(1, 1);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    expect(await go('void-carousel-previous')).toBe(0);
+    const jumping = await glide(page, 'void-carousel-previous');
+    expect(between(jumping)).toEqual([]);
+    expect(jumping.at(-1)).toBe(0);
   });
 
   test('carousel/0c220346: slides do not advance by themselves and nothing runs on every frame', async ({ page }) => {
@@ -265,10 +272,10 @@ test.describe('carousel', () => {
     await context.close();
   });
 
-  test('carousel/d92ddf25: arrows and dots show a ring when focused with the keyboard, and Tab goes through and out', async ({ page }) => {
+  test('carousel/d92ddf25: slides, arrows and dots show a ring when focused with the keyboard, and Tab goes through and out', async ({ page }) => {
     await mount(page, carousel('loop'));
     await page.locator('#before').focus();
-    for (const control of [previous(page), next(page), dots(page).nth(0), dots(page).nth(1), dots(page).nth(2)]) {
+    for (const control of [page.locator('void-carousel-content'), previous(page), next(page), dots(page).nth(0), dots(page).nth(1), dots(page).nth(2)]) {
       await page.keyboard.press('Tab');
       await expect(control).toBeFocused();
       await expectRing(control, (await control.getAttribute('aria-label'))!);
@@ -338,11 +345,38 @@ test.describe('carousel', () => {
     await expect.poll(live, { timeout: 1000 }).not.toBe(second);
   });
 
-  test('carousel/77f517de: the slides can be scrolled by touch, and without a script', async ({ page }) => {
-    expectedFailure('untracked:carousel-not-scrollable', 'the slides are cut off by overflow: hidden and only move by script');
+  test('carousel/058a5702: the slides are in a scroller that snaps, along the direction of the carousel', async ({ page }) => {
+    for (const [attrs, axis] of [['', 'x'], ['orientation="vertical" style="height: 200px"', 'y']]) {
+      await mount(page, carousel(attrs));
+      const track = await page.locator('void-carousel-content').evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return { x: cs.overflowX, y: cs.overflowY, snap: cs.scrollSnapType, chainX: cs.overscrollBehaviorX, chainY: cs.overscrollBehaviorY, bar: cs.scrollbarWidth, touch: cs.touchAction };
+      });
+      expect(track).toEqual({
+        x: axis === 'x' ? 'auto' : 'hidden', y: axis === 'y' ? 'auto' : 'hidden', snap: `${axis} mandatory`,
+        chainX: axis === 'x' ? 'contain' : 'auto', chainY: axis === 'y' ? 'contain' : 'auto', bar: 'none', touch: 'manipulation',
+      });
+      for (const slide of await page.locator('void-carousel-item').all()) expect(await slide.evaluate((el) => getComputedStyle(el).scrollSnapAlign)).toBe('start');
+    }
+  });
+
+  test('carousel/77f517de: the slides can be scrolled, also without a script', async ({ page, browser, baseURL }) => {
+    const scroll = async (page: Page) => {
+      const track = page.locator('void-carousel-content').first();
+      await track.scrollIntoViewIfNeeded();
+      const box = (await track.boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.wheel(box.width * 0.75, 0);
+      await expectSlide(page, 2);
+    };
     await mount(page, carousel());
-    const track = page.locator('void-carousel-content');
-    expect(['auto', 'scroll']).toContain(await track.evaluate((el) => getComputedStyle(el).overflowX));
+    await scroll(page);
+    await expect(page.locator('#car')).toHaveJSProperty('index', 1);
+    const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+    const plain = await context.newPage();
+    await plain.goto('/kitchen');
+    await scroll(plain);
+    await context.close();
   });
 
   test('carousel/9e980e83: tapping an arrow or a dot quickly does not zoom the page', async ({ page }) => {

@@ -375,3 +375,11 @@ Nothing breaks. `<void-combobox manual>` lists options only for what was typed: 
 ## Log view
 
 Nothing breaks. [`<void-log-view>`](/components/log-view/) is new: a live log that stays responsive at 100,000 lines. Add lines with `append()`; `follow` keeps it at the end, the parts add search, a copy button and a way back to the end, and ANSI colours are drawn with the theme's inks. For a block of text that does not grow, `<void-code>` is still the element.
+
+## Carousel slides scroll
+
+The slides of [`<void-carousel>`](/components/carousel/) are now a scroller that snaps to a slide, not a row moved by a transform. They can be swiped on a touch screen and scrolled with a wheel or trackpad, every slide can be reached before the script arrives, and focus that moves to a link on another slide brings that slide into view. `index` follows, and `void-change` fires for a swipe or a scroll as it does for the arrows and dots. A swipe stops at both ends, also with `loop`.
+
+- **Breaking:** the custom property `--void-carousel-offset` is gone. CSS that moved the slides with it should set the size of `void-carousel-item` instead; the content scrolls to it.
+- `<void-carousel-content>` is a tab stop with the role `group` and the name "Slides" (message `carousel.slides`; add it to a locale of your own). Your own `role`, `aria-label` or `tabindex` on it stays.
+- In a vertical carousel on a touch screen the arrows stand above and below the slides again; they lay over them.
