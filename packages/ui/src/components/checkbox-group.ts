@@ -100,6 +100,8 @@ export class VoidCheckboxGroup extends NativeFormControl(VoidElement) {
     for (const box of boxes) {
       const input = box.querySelector<HTMLInputElement>('input[type="checkbox"]');
       input?.setCustomValidity(box === anchor ? msg(this, 'checkboxGroup.required') : '');
+      // A checkbox not upgraded yet syncs itself when it renders.
+      box._syncValidity?.();
     }
   }
 

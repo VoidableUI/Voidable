@@ -236,6 +236,8 @@ export const attributeHints = {
  *                mixed with other content.
  *   ordered      the parts must appear in the order they are listed.
  *   transparent  non-part elements allowed between the component and its parts.
+ *   also         elements that are not parts but are allowed beside them where
+ *                only parts are (`children: 'parts'`): the avatar of a tree item.
  *   skeleton     the correct markup in one line, quoted in every warning.
  *   legacy       the implicit forms this component replaced: removed
  *                attributes (`attributes`, also written as `voidHints`),
@@ -866,6 +868,7 @@ export const parts = {
   'void-tree-item': {
     children: 'parts',
     ordered: true,
+    also: ['void-avatar'],
     skeleton:
       '<void-tree-item value="src" open><void-tree-item-label>src</void-tree-item-label><void-tree-item-meta>3</void-tree-item-meta><void-tree-group><void-tree-item value="src/app.ts"><void-tree-item-label>app.ts</void-tree-item-label></void-tree-item></void-tree-group></void-tree-item>',
     parts: [

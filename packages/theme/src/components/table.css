@@ -296,7 +296,7 @@ void-table[sticky-column] thead th:first-child {
    keeps position: sticky, which is a containing block too, and a stacked row
    keeps its own placement. The row's hover fill (hoverable) is the feedback;
    the cell adds none. */
-:where(void-table :is(td, th):has(> void-row-text :is(a[href], button))) {
+:where(void-table :is(td, th):has(> :is(void-row-text, void-identity) :is(a[href], button))) {
   position: relative;
 }
 

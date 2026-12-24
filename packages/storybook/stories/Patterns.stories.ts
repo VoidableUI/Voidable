@@ -647,6 +647,36 @@ export const EmptyState: Story = {
     `),
 };
 
+// Who or what a line is about: an avatar, a name and a caption, in three sizes.
+export const Identity: Story = {
+  render: () =>
+    inPage(html`
+      <void-section>
+        <void-section-head><h2>Sizes</h2></void-section-head>
+        <void-stack>
+          <void-identity size="sm"><void-avatar initials="AO" aria-hidden="true"></void-avatar><void-row-text><span>Ada Okafor</span><span data-void-type="caption">size="sm"</span></void-row-text></void-identity>
+          <void-identity><void-avatar initials="AO" aria-hidden="true"></void-avatar><void-row-text><span>Ada Okafor</span><span data-void-type="caption">size="md", the default</span></void-row-text></void-identity>
+          <void-identity size="lg"><void-avatar initials="AO" aria-hidden="true"></void-avatar><void-row-text><span>Ada Okafor</span><span data-void-type="caption">size="lg"</span></void-row-text></void-identity>
+          <void-identity><void-avatar initials="AO" size="sm" aria-hidden="true"></void-avatar><void-row-text><span>Ada Okafor</span><span data-void-type="caption">size="sm" on the avatar alone</span></void-row-text></void-identity>
+        </void-stack>
+      </void-section>
+      <void-section>
+        <void-section-head><h2>History</h2></void-section-head>
+        <void-rows>
+          <void-row><void-identity><void-avatar initials="AO" aria-hidden="true"></void-avatar><void-row-text><a href="#ada">Ada Okafor</a><span data-void-type="caption">Changed the role of Runa Kvist to editor</span></void-row-text></void-identity><span data-void-type="caption">10:42</span></void-row>
+          <void-row><void-identity><void-avatar initials="NB" aria-hidden="true"></void-avatar><void-row-text><span>Night build</span><span data-void-type="caption">Published the nightly report</span></void-row-text></void-identity><span data-void-type="caption">02:00</span></void-row>
+        </void-rows>
+      </void-section>
+      <void-section>
+        <void-section-head><h2>Add people</h2></void-section-head>
+        <void-list>
+          <void-list-item interactive><void-identity><void-avatar initials="RK" aria-hidden="true"></void-avatar><void-row-text><span>Runa Kvist</span><span data-void-type="caption">runa@meridian.example</span></void-row-text></void-identity></void-list-item>
+          <void-list-item interactive selected><void-identity><void-avatar initials="AO" aria-hidden="true"></void-avatar><void-row-text><span>Ada Okafor</span><span data-void-type="caption">ada@meridian.example</span></void-row-text></void-identity></void-list-item>
+        </void-list>
+      </void-section>
+    `),
+};
+
 export const ReactionBar: Story = {
   render: () =>
     inPage(html`

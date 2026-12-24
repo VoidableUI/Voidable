@@ -2901,7 +2901,7 @@
           "id": "accessible-error-announcement/f6b735da"
         }
       ],
-      "note": "On the text controls; select-menu-interaction/27d5eee1 has the ones that lack it."
+      "note": "On the text controls; select-menu-interaction/27d5eee1 has the select and the checkbox."
     },
     {
       "id": "required-field-feedback/f80468f1",
@@ -3035,14 +3035,13 @@
       "id": "select-menu-interaction/27d5eee1",
       "guide": "forms/select-menu-interaction",
       "text": "The select has `aria-invalid=\"true\"` while its error state is shown, and doesn't have `aria-invalid=\"true\"` before the error appears or after it clears.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/form-controls-and-security.spec.ts",
           "id": "select-menu-interaction/27d5eee1"
         }
-      ],
-      "reason": "After a blocked submit a required void-select, void-number-input or void-checkbox gets no aria-invalid; only the text controls and the form-associated controls do."
+      ]
     },
     {
       "id": "select-menu-interaction/cd572c0d",

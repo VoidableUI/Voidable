@@ -200,6 +200,14 @@ describe('@voidable/ui/dev', () => {
     expect(checkParts(table, document.body.firstElementChild!).map((w) => w.kind)).toEqual(['unknown-child']);
   });
 
+  it('takes an avatar beside the parts of a tree item, and nothing else that is not a part', () => {
+    const item = (extra: string) => `<void-tree-item value="a">${extra}<void-tree-item-label>Ada</void-tree-item-label></void-tree-item>`;
+    document.body.innerHTML = item('<void-avatar initials="A" aria-hidden="true"></void-avatar>');
+    expect(checkParts(table, document.body.firstElementChild!)).toEqual([]);
+    document.body.innerHTML = item('<void-badge>1</void-badge>');
+    expect(checkParts(table, document.body.firstElementChild!).map((w) => w.kind)).toEqual(['unknown-child']);
+  });
+
   it('does not take what a picker renders beside its content part (between the projection markers) for a stray child', () => {
     document.body.innerHTML =
       '<void-combobox><!--void-projection--><input><span>error</span><!--/void-projection--><void-combobox-content><void-option value="a">A</void-option></void-combobox-content></void-combobox>' +
