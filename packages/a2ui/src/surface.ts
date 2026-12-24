@@ -4,7 +4,6 @@ import {
   getValue,
   isComponentNode,
   MessageProcessor,
-  NodeResolver,
   peekValue,
   RELAXED_VALIDATION,
   STRICT_VALIDATION,
@@ -27,6 +26,7 @@ import { basicCatalog as v09BasicCatalog, OpenUrlApi as OpenUrlApiV09 } from '@a
 import { basicCatalog as v10BasicCatalog, OpenUrlApi as OpenUrlApiV10 } from '@a2ui/web_core/v1_0';
 import { LitElement, nothing } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
+import { allowCycles, CycleSafeResolver } from './cycles.js';
 import { componentOf, takeCallContext, trackCalls } from './faults.js';
 import { a2uiMsg, type A2uiMessageKey } from './messages.js';
 import { componentAttrs, defaultRenderers } from './renderers.js';
@@ -118,12 +118,12 @@ export function createVoidA2uiProcessor(
     withOpenUrl(v09BasicCatalog, OpenUrlApiV09, openUrl),
   ]) as unknown as Catalog<ComponentApi>[]).map(trackCalls);
 
-  return new MessageProcessor<ComponentApi>(effectiveCatalogs, undefined, {
+  return allowCycles(new MessageProcessor<ComponentApi>(effectiveCatalogs, undefined, {
     version,
     validationConfig: strict ? PROGRESSIVE_STRICT_VALIDATION : RELAXED_VALIDATION,
     reportErrorsOnly: !strict,
     ...rest,
-  });
+  }));
 }
 
 /** A function refused its arguments, which it does when a binding has no value. */
@@ -227,7 +227,7 @@ export class VoidA2uiSurface extends LitElement {
   private _ownedWith: Pick<VoidA2uiSurface, 'strict' | 'catalogs'> = { strict: false, catalogs: undefined };
   private _activeProcessor: MessageProcessor<ComponentApi> | null = null;
   private _boundSurface: SurfaceModel<ComponentApi, FunctionImplementation> | null = null;
-  private _resolver: NodeResolver<ComponentApi, FunctionImplementation> | null = null;
+  private _resolver: CycleSafeResolver | null = null;
   private _disposeEffect: (() => void) | null = null;
   private _subs: Subscription[] = [];
   private _surfaceErrorSub: Subscription | null = null;
@@ -254,6 +254,8 @@ export class VoidA2uiSurface extends LitElement {
   private readonly _contexts = new WeakMap<object, string>();
   /** Errors of components still being built, which are not in the tree yet. */
   private _unplaced: { detail: VoidA2uiErrorDetail; context: DataContext }[] = [];
+  /** Cycles met while components changed, which happens one at a time: the next one may open the cycle again. */
+  private _cycles: A2uiErrorPayload[] = [];
   private readonly _uid = `void-a2ui-${Math.random().toString(36).slice(2, 10)}`;
 
   constructor() {
@@ -373,7 +375,10 @@ export class VoidA2uiSurface extends LitElement {
       });
     } finally {
       this._applying = nested;
-      if (!nested) this._sendHeld();
+      if (!nested) {
+        this._sendHeld();
+        this._reportCycles();
+      }
     }
     this._syncTargetSurface(notifyUpdate);
     if (notifyUpdate) this.requestUpdate();
@@ -509,6 +514,10 @@ export class VoidA2uiSurface extends LitElement {
         this._awaitingData = true;
         return;
       }
+      if (err.code === 'CYCLIC_REFERENCE' && !this._binding) {
+        if (this._cycles.push(err) === 1 && !this._applying) queueMicrotask(() => this._reportCycles());
+        return;
+      }
       this._reportSurfaceError(surface, err);
     });
 
@@ -544,6 +553,15 @@ export class VoidA2uiSurface extends LitElement {
     if (this._unplaced.push({ detail, context }) === 1 && !this._binding) queueMicrotask(() => this._placeErrors());
   }
 
+  /** Report the cycles met, unless the components that came after left none. */
+  private _reportCycles(): void {
+    const cycles = this._cycles;
+    this._cycles = [];
+    const surface = this._boundSurface;
+    if (!surface || !this._resolver?.drawsCycle) return;
+    for (const err of cycles) this._reportSurfaceError(surface, err);
+  }
+
   /** Report the errors of components that were being built, now that they are in the tree. */
   private _placeErrors(): void {
     if (this._unplaced.length === 0) return;
@@ -567,10 +585,7 @@ export class VoidA2uiSurface extends LitElement {
     this._disposeEffect?.();
     this._resolver?.dispose();
     this._binding = true;
-    const resolver = new NodeResolver<ComponentApi, FunctionImplementation>(
-      surface,
-      surface.defaultCatalog,
-    );
+    const resolver = new CycleSafeResolver(surface);
     this._resolver = resolver;
 
     let firstRun = true;
@@ -606,6 +621,7 @@ export class VoidA2uiSurface extends LitElement {
     this._dataSub?.unsubscribe();
     this._dataSub = null;
     this._awaitingData = false;
+    this._cycles = [];
     this._boundSurface = null;
     this._modalOpen.clear();
   }
