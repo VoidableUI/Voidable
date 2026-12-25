@@ -488,6 +488,8 @@ How each kind of control gets there:
 | Checkbox and radio (a table's row checkbox too) | The same, across the whole control including its label. In a checkbox or radio group the area grows by half the gap between rows at most, so a row never takes the next row's taps. |
 | Close buttons of dialog, drawer, toast, alert, banner; the remove button of a tag or chip | A 44px `::after` on the button. |
 | Toggle group, pagination, carousel dots | A 44px `::after` across the row, and along it by half the gap between neighbours at most: a tap between two controls goes to the nearer one. |
+| Emoji picker, `<void-reaction-bar>` | A 44px area on each emoji, reaction and button, which lies under the neighbours: a press anywhere on a drawn control is that control's, and the space between two goes to either. |
+| Reaction beside others, outside a `<void-reaction-bar>` | A 44px area on the first. One that follows another reaction grows only towards its end and downwards, never over the one before it. |
 | Tabs | A tab is as wide as its label and the row scrolls, which would cut off anything outside it, so the row takes the missing height as padding above the tabs (the tabs sit on the rule) and gives it back as a negative margin: nothing moves, and the tab's `::after` fills that space. |
 | Breadcrumb links, calendar previous and next, carousel arrows, table sort buttons | A 44px `::after` (on `::before` for the sort button, whose `::after` is its arrow). |
 | Slider | The input is 44px tall, with padding around the 4px track (the background is clipped to the content box) and a negative margin that gives the padding back, so the track is drawn where it was. |
@@ -499,6 +501,7 @@ Not covered, and why:
 - **Segmented control, number input steppers and calendar days.** Their parts sit in a box that scrolls or clips (the segments scroll sideways, the stepper is inside the field's rounded border) or touch their neighbours (the days of a month), so no area can reach past the drawn box without taking a neighbour's taps. They keep their drawn size. Where this matters in your application, use the density step below.
 - **The separator of a resizable sidebar.** The sidebar clips anything past its edge, and inwards are the controls of its rows, so the area grows over the sidebar's own inline padding only: never less than the 8px strip, never more than `--void-hit-target`. The width can also be changed from the keyboard (arrow keys, Home, End).
 - **The separator of a splitter.** Other controls lie on both sides of the line, so the area is 24px across in total (WCAG 2.5.8), centred on the line and never more than `--void-hit-target`, and only where the main pointer is coarse (`@media (pointer: coarse)`: a phone or a tablet). Where the main pointer is fine, on a touch laptop too, it is the line plus `--void-space-1` (4px) on each side. Keep controls at least 12px from the line. The sizes can also be changed from the keyboard (arrow keys, Home, End).
+- **Small buttons and toggles close together in a row of your own.** An area grows evenly round its button, and the later of two neighbours lies over the earlier one. In a flex row of your own the theme cannot know the gap, so where two 28px icon buttons are less than 8px apart (4px for 36px ones) the second takes presses on the edge of the first. Put them in a [`<void-toolbar>`](/components/toolbar/) (toggles also in a `<void-toggle-group>`), which knows its gap and stops each area halfway, or leave that much space between them.
 - **Text fields.** `<void-input>`, `<void-select>` and friends are 36px tall at the default density, and a field is not a small target the way a button is: the whole field is its hit area.
 - **Links inside prose.** They are your elements, not the library's, so the library does nothing to them. For a row of links (a footer, a list of results) a one-line rule gives them the same area:
 
@@ -506,7 +509,7 @@ Not covered, and why:
 @media (any-pointer: coarse) { footer a { display: inline-block; padding-block: 0.75rem; margin-block: -0.75rem; } }
 ```
 
-When two controls are closer than a finger, a tap between them goes to the nearer one, never to the farther: where the library cannot give both 44px it gives each half the gap.
+When two controls in one of the groups above are closer than a finger, a press on a drawn control always reaches that control. In a toolbar, toggle group, pagination, checkbox or radio group or carousel a tap between two goes to the nearer one; between two emoji or two reactions it goes to either.
 
 ### Bigger controls on touch
 

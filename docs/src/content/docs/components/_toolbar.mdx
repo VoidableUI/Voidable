@@ -26,6 +26,10 @@ export const formatting = `
 
 Buttons wrapped in a `void-popover-trigger`, `void-dropdown-menu-trigger` or `void-tooltip-trigger`, and the toggles of a `void-toggle-group`, count as items too: inside a toolbar the group leaves its arrow keys to the toolbar, so they move across its toggles and on to the controls beside it, and the group still keeps its value. Disabled and hidden controls are skipped. The controls inside an open popover or menu keep their own keys.
 
+## Touch targets
+
+Small buttons and toggles that sit close together belong in a toolbar for one more reason: on a device with a coarse pointer the area that takes a tap is larger than the drawn button, and the toolbar stops each area halfway to its neighbour. In a flex row of your own, icon buttons a few pixels apart take presses on each other's edges. See [Touch targets](/getting-started/theming/#touch-targets).
+
 ## Keyboard
 
 | Key | Action |

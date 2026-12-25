@@ -351,6 +351,122 @@ coarse.describe('coarse pointer', () => {
     }
   });
 
+  // Small controls closer together than their areas: the space between two may go to either, the drawn box of each is
+  // its own, all of it. A later control lies over an earlier one, so an area that is only centred takes the earlier
+  // one's edge.
+  coarse.describe('small controls close together: a press anywhere on a drawn box reaches that control', () => {
+    const reaction = (i: number, attrs = '') => `<void-reaction size="sm" value="r${i}" aria-label="r${i}" ${attrs}>*</void-reaction>`;
+    const many = (attrs = '') => Array.from({ length: 12 }, (_, i) => reaction(i, attrs)).join('');
+    const tip = (i: number) =>
+      `<void-tooltip><void-tooltip-trigger>${reaction(i, 'variant="filled" pressed')}</void-tooltip-trigger><void-tooltip-content>Ada</void-tooltip-content></void-tooltip>`;
+    const add = '<void-popover><void-popover-trigger><void-button size="sm" variant="filled" aria-label="Add">+</void-button></void-popover-trigger><void-popover-content>Pick</void-popover-content></void-popover>';
+    const PICKER = 'quick=\'["a","b","c","d","e","f","g","h","i","j"]\'';
+    const EMOJI = '.void-emoji-picker-quick-btn, .void-emoji-picker-cell, .void-emoji-picker-tone, .void-emoji-picker-tab, .void-emoji-picker-search';
+    // The width makes each row wrap, so neighbours are tested both ways.
+    const row = (gap: number, dir: string, html: string) => `<div dir="${dir}" style="display: flex; flex-wrap: wrap; gap: ${gap}px; inline-size: 150px">${html}</div>`;
+    const CASES: Array<[string, string, string]> = [
+      ['emoji picker', `<void-emoji-picker ${PICKER} style="inline-size: 260px"></void-emoji-picker>`, EMOJI],
+      ['small emoji picker', `<void-emoji-picker size="sm" ${PICKER} style="inline-size: 260px"></void-emoji-picker>`, EMOJI],
+      ['emoji picker at a low density', `<div data-void-theme style="--void-density: 0.75"><void-emoji-picker ${PICKER} style="inline-size: 230px"></void-emoji-picker></div>`, EMOJI],
+      ['reactions 4px apart', row(4, 'ltr', many()), 'void-reaction'],
+      ['reactions 4px apart, rtl', row(4, 'rtl', many()), 'void-reaction'],
+      ['reactions that touch', row(0, 'ltr', many()), 'void-reaction'],
+      ['reaction bar', `<void-reaction-bar style="inline-size: 150px">${many()}</void-reaction-bar>`, 'void-reaction'],
+      ['reaction bar, rtl', `<void-reaction-bar dir="rtl" style="inline-size: 150px">${many()}</void-reaction-bar>`, 'void-reaction'],
+      ['reaction bar with filled reactions, tooltips and an add button', `<void-reaction-bar style="inline-size: 150px">${many('variant="filled" pressed')}${tip(20)}${tip(21)}${tip(22)}${add}</void-reaction-bar>`, 'void-reaction, void-popover-trigger > void-button'],
+      ['toolbar of small buttons', `<void-toolbar label="Tools" style="inline-size: 150px">${Array.from({ length: 12 }, (_, i) => `<void-button size="sm" variant="ghost" aria-label="b${i}">*</void-button>`).join('')}</void-toolbar>`, 'void-button'],
+    ];
+
+    async function mount(page: Page, html: string): Promise<void> {
+      await page.evaluate(async (h) => {
+        document.body.innerHTML = `<div id="case" style="position: absolute; inset: 60px auto auto 60px">${h}</div>`;
+        await (window as any).__settle(document.body);
+      }, html);
+      await settle(page);
+    }
+
+    /** The points of each drawn box, a pixel apart, that hit-testing gives to something else. */
+    const stolen = (page: Page, selector: string) =>
+      page.locator('#case').evaluate((root, sel) => {
+        const missed: string[] = [];
+        let count = 0;
+        for (const [i, el] of [...root.querySelectorAll(sel)].entries()) {
+          const r = el.getBoundingClientRect();
+          // What scrolls: a cell cut off by the edge of the grid is not all there to press.
+          const grid = el.closest('.void-emoji-picker-grid')?.getBoundingClientRect();
+          if (grid && (r.top < grid.top || r.bottom > grid.bottom)) continue;
+          count++;
+          // Rounded corners belong to nobody: inset by the radius along one axis at a time.
+          const cs = getComputedStyle(el);
+          const radius = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, r.width / 2, r.height / 2);
+          for (let x = 0.75; x < r.width - 0.5; x++) {
+            for (let y = 0.75; y < r.height - 0.5; y++) {
+              const dx = Math.max(radius - x, x - (r.width - radius), 0);
+              const dy = Math.max(radius - y, y - (r.height - radius), 0);
+              if (Math.hypot(dx, dy) > radius - 1 && dx > 0 && dy > 0) continue;
+              const hit = document.elementFromPoint(r.left + x, r.top + y);
+              if (hit !== el && !el.contains(hit)) missed.push(`${i} at ${x},${y} of ${r.width}x${r.height}: ${hit?.localName}.${hit?.className} ${hit?.getAttribute('aria-label') ?? ''}`);
+            }
+          }
+        }
+        return { count, missed: missed.length, first: missed.slice(0, 5) };
+      }, selector);
+
+    for (const [name, html, selector] of CASES) {
+      coarse(name, async ({ page }) => {
+        await mount(page, html);
+        const at = await stolen(page, selector);
+        expect(at.count).toBeGreaterThan(9);
+        expect(at, 'at rest').toEqual({ count: at.count, missed: 0, first: [] });
+        // Under the pointer a control may be drawn in another way, translucent for one, which changes what lies over what.
+        const boxes = await page.locator('#case').evaluate((root, sel) => [...root.querySelectorAll(sel)].slice(0, 40).map((el) => {
+          const r = el.getBoundingClientRect();
+          return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+        }), selector);
+        for (const i of [1, Math.floor(boxes.length / 2), boxes.length - 1]) {
+          await page.mouse.move(boxes[i].x, boxes[i].y);
+          await settle(page);
+          expect(await stolen(page, selector), `with the pointer on number ${i}`).toEqual({ count: at.count, missed: 0, first: [] });
+        }
+      });
+    }
+
+    /** The size of the area round the centre of an element that hit-testing gives to it. */
+    const area = (page: Page, selector: string) =>
+      page.locator(selector).first().evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const [cx, cy] = [r.left + r.width / 2, r.top + r.height / 2];
+        const run = (dx: number, dy: number) => {
+          let n = 0;
+          while (n < 60 && el.contains(document.elementFromPoint(cx + dx * (n + 0.5), cy + dy * (n + 0.5)))) n++;
+          return n;
+        };
+        return { width: run(-1, 0) + run(1, 0), height: run(0, -1) + run(0, 1) };
+      });
+
+    coarse('with free space round it each keeps an area of 44px', async ({ page }) => {
+      const free = (html: string) => `<div style="padding: 40px">${html}</div>`;
+      for (const [name, html, selector] of [
+        ['a reaction', free(reaction(1)), 'void-reaction'],
+        ['a reaction in a bar', free(`<void-reaction-bar>${reaction(1)}</void-reaction-bar>`), 'void-reaction'],
+        ['the last of a bar with room between', free(`<void-reaction-bar style="gap: 40px">${reaction(1)}${reaction(2)}</void-reaction-bar>`), 'void-reaction:last-child'],
+        ['a small icon button', free('<void-button size="sm" aria-label="Add">+</void-button>'), 'void-button'],
+        ['a button after another with room between', free('<div style="display: flex; gap: 40px"><void-button size="sm" aria-label="A">+</void-button><void-button id="second" size="sm" aria-label="B">+</void-button></div>'), '#second'],
+      ]) {
+        await mount(page, html);
+        const a = await area(page, `#case ${selector}`);
+        expect(a.width, `${name}: ${JSON.stringify(a)}`).toBeGreaterThanOrEqual(43);
+        expect(a.height, `${name}: ${JSON.stringify(a)}`).toBeGreaterThanOrEqual(43);
+      }
+    });
+
+    coarse('the emoji of a wide picker have an area of 44px where there is room', async ({ page }) => {
+      await mount(page, '<void-emoji-picker style="inline-size: 640px"></void-emoji-picker>');
+      const a = await area(page, '#case .void-emoji-picker-row:nth-child(2) .void-emoji-picker-gridcell:nth-child(2) > button');
+      expect(a.width, JSON.stringify(a)).toBeGreaterThanOrEqual(43);
+    });
+  });
+
   coarse('a tap in the gutter of a commentable diff line asks for a comment on it', async ({ page }) => {
     await page.evaluate(() => {
       (window as any).__comments = [];

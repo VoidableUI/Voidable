@@ -177,7 +177,13 @@ void-emoji-picker[size="lg"] {
   font-size: var(--void-type-caption-size);
 }
 
+/* Touch targets: the emoji are closer together than their 44px areas, and a
+   later area lies over an earlier button. So the picker is a stacking context
+   of its own, in which a second box, the size of the button, lifts each button
+   over the areas of its neighbours: a press on a button is that button's, and
+   only the space between two is shared. */
 @media (any-pointer: coarse) {
+  void-emoji-picker { isolation: isolate; }
   .void-emoji-picker-quick-btn,
   .void-emoji-picker-cell,
   .void-emoji-picker-tone {
@@ -189,5 +195,17 @@ void-emoji-picker[size="lg"] {
     content: ""; position: absolute; inset: 50% auto auto 50%; translate: -50% -50%;
     min-inline-size: var(--void-hit-target);
     min-block-size: var(--void-hit-target);
+  }
+  .void-emoji-picker-quick-btn::before,
+  .void-emoji-picker-cell::before,
+  .void-emoji-picker-tone::before {
+    content: ""; position: absolute; z-index: 1;
+    inset: calc(-1 * var(--void-control-border-width));
+  }
+  /* The areas reach over the search field and the tabs at a low density. */
+  .void-emoji-picker-search,
+  .void-emoji-picker-tab {
+    position: relative;
+    z-index: 1;
   }
 }
