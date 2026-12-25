@@ -7364,14 +7364,13 @@
       "id": "checkbox/ccd33b7e",
       "guide": "ui-components/checkbox",
       "text": "Custom-styled checkboxes style the `:indeterminate` pseudo-class with a dash icon that is visually distinct from both the unchecked and `:checked` states.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/components-a-to-m.spec.ts",
           "id": "checkbox/ccd33b7e"
         }
-      ],
-      "reason": "A box that is both checked and indeterminate shows the tick, while it is exposed as mixed."
+      ]
     },
     {
       "id": "checkbox/6521deac",

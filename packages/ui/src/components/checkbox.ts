@@ -28,8 +28,9 @@ export class VoidCheckbox extends NativeFormControl(VoidElement) {
    */
   @property({ type: Boolean, reflect: true }) disabled = false;
   /**
-   * Show the mixed state (a dash) for a parent box whose children are partly checked. It is purely
-   * visual and cleared when the user toggles the box.
+   * Show the mixed state (a dash) for a parent box whose children are partly checked. The dash is
+   * drawn whether or not the box is also `checked`, as on a native checkbox. It does not change what
+   * the form submits, and is cleared when the user toggles the box.
    */
   @property({ type: Boolean, reflect: true }) indeterminate = false;
   /**
@@ -90,8 +91,8 @@ export class VoidCheckbox extends NativeFormControl(VoidElement) {
     return html`
       <input type="checkbox" .checked=${this.checked} .indeterminate=${this.indeterminate} ?disabled=${this.formDisabled} ?required=${this.required} name=${this.name} value=${this.value} form=${this.formAttr ?? nothing} tabindex="-1" aria-hidden="true" inert @invalid=${this._onNativeInvalid} @focus=${this._onNativeFocus} />
       <span class="void-checkbox-box">
-        ${this.checked ? html`<svg aria-hidden="true" viewBox="0 0 12 12" fill="none"><path d="M2.5 6l2.5 2.5 4.5-5" stroke="currentColor" stroke-width="var(--void-icon-stroke-width)" stroke-linecap="round" stroke-linejoin="round"/></svg>` : ''}
-        ${this.indeterminate && !this.checked ? html`<svg aria-hidden="true" viewBox="0 0 12 12" fill="none"><path d="M3 6h6" stroke="currentColor" stroke-width="var(--void-icon-stroke-width)" stroke-linecap="round"/></svg>` : ''}
+        ${this.checked && !this.indeterminate ? html`<svg aria-hidden="true" viewBox="0 0 12 12" fill="none"><path d="M2.5 6l2.5 2.5 4.5-5" stroke="currentColor" stroke-width="var(--void-icon-stroke-width)" stroke-linecap="round" stroke-linejoin="round"/></svg>` : ''}
+        ${this.indeterminate ? html`<svg aria-hidden="true" viewBox="0 0 12 12" fill="none"><path d="M3 6h6" stroke="currentColor" stroke-width="var(--void-icon-stroke-width)" stroke-linecap="round"/></svg>` : ''}
       </span>
     `;
   }

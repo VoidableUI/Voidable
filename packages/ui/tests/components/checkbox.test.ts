@@ -80,6 +80,22 @@ describe('VoidCheckbox', () => {
       expect(el.getAttribute('aria-checked')).toBe('mixed');
     });
 
+    it('draws the dash, not the tick, when it is both checked and indeterminate', async () => {
+      const mark = () => [...el.querySelectorAll('.void-checkbox-box path')].map((p) => p.getAttribute('d'));
+      el.indeterminate = true;
+      await el.updateComplete;
+      const dash = mark();
+      expect(dash).toHaveLength(1);
+      el.checked = true;
+      await el.updateComplete;
+      expect(mark()).toEqual(dash);
+      expect(el.getAttribute('aria-checked')).toBe('mixed');
+      el.indeterminate = false;
+      await el.updateComplete;
+      expect(mark()).toHaveLength(1);
+      expect(mark()).not.toEqual(dash);
+    });
+
     it('sets aria-disabled when disabled changes', async () => {
       el.disabled = true;
       await el.updateComplete;
