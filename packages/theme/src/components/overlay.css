@@ -282,7 +282,8 @@ void-drawer[open][data-void-reshow]::part(surface)::backdrop {
   void-combobox-content,
   void-multiselect-content,
   void-compose-input-suggestions,
-  .void-date-picker-dropdown
+  .void-date-picker-dropdown,
+  .void-file-chip-whole-name
 )[data-void-entered]:popover-open {
   transition-duration: 0s;
 }
