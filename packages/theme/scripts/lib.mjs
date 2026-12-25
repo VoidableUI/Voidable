@@ -33,6 +33,18 @@ export const voidLayers = () =>
     .filter((s) => s.startsWith('components.void.'));
 
 export const read = (f) => fs.readFileSync(f, 'utf8');
+
+/**
+ * Writes a generated file under src/. The @voidable/ui build reads src/ while the theme
+ * builds, so an unchanged file is left alone and a changed one is renamed into place: a
+ * reader sees the old file or the new one, never a truncated one.
+ */
+export function writeSource(file, text) {
+  if (fs.existsSync(file) && read(file) === text) return;
+  const tmp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, text);
+  fs.renameSync(tmp, file);
+}
 export const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '');
 
 /** `[{ file, layer }]` for every `@import './x.css' layer(l)` in src/core.css, in order. */

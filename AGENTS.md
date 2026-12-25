@@ -226,6 +226,8 @@ Photographs for stories and docs live in `docs/public/media/` (Storybook serves 
 
 Tasks live as shell scripts in `.mise/tasks/` with `#MISE` directives (not inline in `mise.toml`).
 
+`mise run ci` runs its tasks in parallel, so a generated file has one writer: the task that writes it (`build`, or `voidable:binary` for the Go tool's embedded data and binary), which every reader names in `depends` (or in `wait_for` when it also works without the file). A `test`, `typecheck` or `lint` task never regenerates a file another task reads. A file that must be written while others may read it is written beside itself and renamed into place (`writeSource` in `packages/theme/scripts/lib.mjs`).
+
 Task script pattern:
 ```bash
 #!/usr/bin/env bash
@@ -266,7 +268,8 @@ set -euo pipefail
 | `mise run release:dry-run` | Build, pack and verify every package at the planned version; publishes nothing |
 | `mise run release:test` | Unit tests for the release scripts (bump rules, plan, version lint, binary packaging, `install.sh`, the workflow's job graph) |
 | `mise run release:binaries` | Build the `voidable` binaries for all six targets into `release-artifacts/binaries` (needs `VERSION`; `release:dry-run` does it for you) |
-| `mise run voidable:ci` | Lint, test and build the Go CLI in `tools/voidable` (installs the pinned Go on demand; `VOIDABLE_SKIP_GO=1` skips it and `lint:markup`) |
+| `mise run voidable:binary` | Build `tools/voidable/build/voidable` and the data it embeds (installs the pinned Go on demand); the only root task that writes them |
+| `mise run voidable:ci` | Lint and test the Go CLI in `tools/voidable`, after `voidable:binary` (`VOIDABLE_SKIP_GO=1` skips the lint and tests, and `lint:markup`) |
 | `mise run lint:markup` | `voidable check` over docs, stories, examples, adapter templates and the CSS of the theme and the add-on packages; open product decisions are in `.voidable/markup-allowlist.txt` |
 | `mise run evals:setup` | Prepare the agent evals (library, voidable CLI, Blade and HEEx fixtures, Chromium) |
 | `mise run evals -- <cmd>` | Agent evals CLI: `run`, `report`, `estimate`, `calibrate`, `list`, `contract` (live runs cost money; not in `ci`) |

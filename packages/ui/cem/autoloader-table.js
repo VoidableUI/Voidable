@@ -8,9 +8,11 @@
 // module, which is what lets a bundler give each component its own chunk. It is
 // a build artefact and is not committed.
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+// Renamed into place: the theme's token export reads src/ while this package builds.
+import { writeSource } from '../../theme/scripts/lib.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const manifest = JSON.parse(readFileSync(resolve(root, 'dist/custom-elements.json'), 'utf8'));
@@ -31,7 +33,7 @@ if (tags.size === 0) throw new Error('custom-elements.json contains no component
 const sorted = [...tags].sort(([a], [b]) => a.localeCompare(b));
 const names = [...new Set(sorted.map(([, name]) => name))].sort();
 
-writeFileSync(
+writeSource(
   resolve(root, 'src/autoloader-table.generated.ts'),
   `// Generated from custom-elements.json by packages/ui/cem/autoloader-table.js. Do not edit.
 import type { ModuleLoader } from './autoloader-core.js';
