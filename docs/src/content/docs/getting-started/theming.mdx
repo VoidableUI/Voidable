@@ -497,6 +497,7 @@ How each kind of control gets there:
 Not covered, and why:
 
 - **Segmented control, number input steppers and calendar days.** Their parts sit in a box that scrolls or clips (the segments scroll sideways, the stepper is inside the field's rounded border) or touch their neighbours (the days of a month), so no area can reach past the drawn box without taking a neighbour's taps. They keep their drawn size. Where this matters in your application, use the density step below.
+- **The separator of a resizable sidebar.** The sidebar clips anything past its edge, and inwards are the controls of its rows, so the area grows over the sidebar's own inline padding only: never less than the 8px strip, never more than `--void-hit-target`. The width can also be changed from the keyboard (arrow keys, Home, End).
 - **Text fields.** `<void-input>`, `<void-select>` and friends are 36px tall at the default density, and a field is not a small target the way a button is: the whole field is its hit area.
 - **Links inside prose.** They are your elements, not the library's, so the library does nothing to them. For a row of links (a footer, a list of results) a one-line rule gives them the same area:
 

@@ -129,15 +129,17 @@ void-sidebar-separator:focus-visible {
   outline-offset: calc(-1 * var(--void-focus-ring-width));
 }
 
-/* A finger needs the full hit target. It cannot reach past the edge (the sidebar clips it, and beyond is the
-   page), so the area grows inwards from the edge. */
+/* The exception to the 44px hit target: past the edge the sidebar clips the area, and inwards lie other controls
+   (a button at the end of a row), which it must never cover. So it grows over the sidebar's own padding only, up
+   to the hit target; with less padding than the strip is wide, the strip is the area. The width can also be
+   changed from the keyboard. */
 @media (any-pointer: coarse) {
   void-sidebar-separator::after {
     content: '';
     position: absolute;
     inset-block: 0;
     inset-inline-end: 0;
-    min-inline-size: var(--void-hit-target);
+    min-inline-size: min(var(--void-hit-target), var(--_void-sidebar-padding-edge, 0px));
   }
 
   void-sidebar[side="end"] > void-sidebar-separator::after {

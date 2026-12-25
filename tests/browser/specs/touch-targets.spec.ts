@@ -133,8 +133,6 @@ const GROWN: Array<[string, string, Side[]]> = [
   ['carousel next', '#car-next', ['bottom', 'top']],
   ['table sort', '#tbl th[data-sort] > button', ['bottom']],
   ['table row checkbox', '#row-cb', ['bottom', 'top']],
-  // The sidebar clips what lies past its edge, so the separator's area grows inwards only.
-  ['sidebar separator', '#sb-sep', ['left']],
 ];
 
 /** Controls whose own box reaches the minimum (a pseudo-element could not grow them: their neighbours touch). */
@@ -185,6 +183,149 @@ coarse.describe('coarse pointer', () => {
       expect(hit).toBe(true);
     });
   }
+
+  // The one exception to the 44px rule. The sidebar clips what lies past its edge, and inwards are the controls of
+  // its rows, so the separator's area grows over the sidebar's own inline padding and never over its content: a
+  // strip that took 44px made the button at the end of a row unreachable, for a mouse on a touch laptop too. The
+  // width can be changed from the keyboard as well.
+  coarse.describe('sidebar separator: its area never covers the content of the sidebar', () => {
+    const SEPARATOR = '<void-sidebar-separator></void-sidebar-separator>';
+    // A button at both ends: the separator lies at the end of a row, or at its start with side="end".
+    const star = (i: number, end: string) =>
+      `<button type="button" class="${end}" aria-label="${end} ${i}" style="inline-size: 24px; block-size: 24px; padding: 0; border: 0; border-radius: 0">*</button>`;
+    const rows = Array.from({ length: 40 }, (_, i) =>
+      `<div class="row" style="display: flex; align-items: center; padding: 4px 8px">${star(i, 'first')}<a href="#r${i}" style="flex: 1">Row ${i}</a>${star(i, 'last')}</div>`).join('');
+    type SidebarSide = 'start' | 'end';
+    const bar = (side: SidebarSide, style: string) =>
+      `<void-sidebar id="case-sb" resizable side="${side}" width="240px" min-width="180px" max-width="480px" aria-label="Case" style="${style}"><div>${rows}</div>${SEPARATOR}</void-sidebar>`;
+    const plain = (side: SidebarSide, dir: string, style: string) =>
+      `<div dir="${dir}" style="display: flex; height: 600px">${side === 'end' ? `<main style="flex: 1">Content</main>${bar(side, style)}` : `${bar(side, style)}<main style="flex: 1">Content</main>`}</div>`;
+    const LAYOUTS: Record<string, (side: SidebarSide, dir: string) => string> = {
+      'full-width rows, no padding': (side, dir) => plain(side, dir, 'overflow-y: auto'),
+      'a shell': (side, dir) =>
+        `<void-shell nav="side" dir="${dir}">${side === 'end' ? `<main>Content</main>${bar(side, '')}` : `${bar(side, '')}<main>Content</main>`}</void-shell>`,
+    };
+
+    async function mount(page: Page, html: string): Promise<void> {
+      await page.evaluate(async (h) => {
+        document.body.innerHTML = `<div id="case" style="position: absolute; inset: 0 0 auto">${h}</div>`;
+        document.body.style.cssText = 'margin: 0; padding: 0';
+        await (window as any).__settle(document.body);
+      }, html);
+      await settle(page);
+    }
+
+    /** Whether the inner edge is the right one. */
+    const atRight = (side: SidebarSide, dir: string) => (side === 'end') === (dir === 'rtl');
+    const width = (page: Page) => page.locator('#case-sb').evaluate((el) => el.getBoundingClientRect().width);
+
+    /** How far the separator's area reaches in from the inner edge of the sidebar's padding box, in whole pixels. */
+    const reach = (page: Page, right: boolean) =>
+      page.locator('#case-sb').evaluate((el, onRight) => {
+        const s = el.getBoundingClientRect();
+        const edge = s.left + el.clientLeft + (onRight ? el.clientWidth : 0);
+        let n = 0;
+        while (n < 100 && document.elementFromPoint(onRight ? edge - n - 0.5 : edge + n + 0.5, s.top + 200)?.localName === 'void-sidebar-separator') n++;
+        return n;
+      }, right);
+
+    for (const [name, html] of Object.entries(LAYOUTS)) {
+      for (const side of ['start', 'end'] as const) {
+        for (const dir of ['ltr', 'rtl']) {
+          coarse(`${name}, side="${side}", ${dir}: a press anywhere on the buttons at the ends of a row reaches them`, async ({ page }) => {
+            await mount(page, html(side, dir));
+            const sidebar = page.locator('#case-sb');
+            expect(await sidebar.evaluate((el) => el.scrollHeight - el.clientHeight), 'the sidebar scrolls').toBeGreaterThan(200);
+            for (const [part, end] of [0, 0.5, 1].flatMap((p) => [[p, 'first'], [p, 'last']] as Array<[number, string]>)) {
+              const box = await sidebar.evaluate((el, [p, which]) => {
+                el.scrollTop = (el.scrollHeight - el.clientHeight) * Number(p);
+                const s = el.getBoundingClientRect();
+                const star = [...el.querySelectorAll(`.${which}`)].find((b) => b.getBoundingClientRect().top > s.top + 250)!;
+                el.querySelector('#star')?.removeAttribute('id');
+                star.id = 'star';
+                const r = star.getBoundingClientRect();
+                const missed: string[] = [];
+                // Whole pixels: Chromium and WebKit round a half one up, into the neighbour.
+                for (let x = 0; x < r.width; x++) {
+                  for (let y = 0; y < r.height; y++) {
+                    const hit = document.elementFromPoint(r.left + x, r.top + y);
+                    if (hit !== star) missed.push(`${x},${y}: ${hit?.localName}`);
+                  }
+                }
+                return { x: r.x, y: r.y, width: r.width, height: r.height, missed: missed.length, first: missed[0] };
+              }, [part, end]);
+              expect(box.missed, `${end} button, scrolled to ${part}: ${JSON.stringify(box)}`).toBe(0);
+              for (const [x, y] of [[1, 1], [box.width - 1, 1], [box.width / 2, box.height / 2], [1, box.height - 1], [box.width - 1, box.height - 1]]) {
+                expect(await tapAt(page, '#star', { x: box.x + x, y: box.y + y }), `at ${x},${y} landed on ${await landedOn(page)}`).toBe(true);
+              }
+            }
+            expect(await width(page), 'no press resized it').toBe(240);
+          });
+        }
+      }
+    }
+
+    coarse('it is the padding, no narrower than the 8px strip and no wider than the hit target', async ({ page }) => {
+      for (const side of ['start', 'end'] as const) {
+        for (const dir of ['ltr', 'rtl']) {
+          for (const [padding, expected] of [[0, 8], [4, 8], [20, 20], [60, 44]]) {
+            // The other side's padding is different, so measuring the wrong one shows.
+            const inner = side === 'end' ? 'start' : 'end';
+            await mount(page, plain(side, dir, `overflow-y: auto; padding-inline: 30px; padding-inline-${inner}: ${padding}px`));
+            const n = await reach(page, atRight(side, dir));
+            expect(Math.abs(n - expected), `${side} ${dir}, padding ${padding}px: reaches ${n}px`).toBeLessThanOrEqual(1);
+          }
+        }
+      }
+    });
+
+    for (const side of ['start', 'end'] as const) {
+      for (const dir of ['ltr', 'rtl']) {
+        coarse(`side="${side}", ${dir}: a drag by mouse and by touch, and the keys, still resize`, async ({ page, browserName }) => {
+          await mount(page, plain(side, dir, 'overflow-y: auto; padding-inline: 20px'));
+          const right = atRight(side, dir);
+          const out = right ? 1 : -1;
+          const separator = page.locator('void-sidebar-separator');
+          // A point in the grown part of the area: past the 8px strip, still over the padding.
+          const grab = async () => {
+            const b = (await separator.boundingBox())!;
+            return { x: right ? b.x + b.width - 16 : b.x + 16, y: b.y + 300 };
+          };
+
+          let from = await grab();
+          await page.mouse.move(from.x, from.y);
+          await page.mouse.down();
+          await page.mouse.move(from.x + 60 * out, from.y, { steps: 5 });
+          await page.mouse.up();
+          expect(await width(page), 'mouse').toBe(300);
+
+          from = await grab();
+          if (browserName === 'chromium') {
+            const cdp = await page.context().newCDPSession(page);
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+            for (let i = 1; i <= 5; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: from.x + 8 * i * out, y: from.y }] });
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+          } else {
+            // Playwright has no touch drag outside Chromium: the pointer events of one, sent to what is under the finger.
+            await page.evaluate(({ x, y, dx }) => {
+              const target = document.elementFromPoint(x, y)!;
+              const fire = (type: string, at: number) =>
+                target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, pointerId: 9, pointerType: 'touch', isPrimary: true, clientX: at, clientY: y }));
+              fire('pointerdown', x);
+              for (let i = 1; i <= 5; i++) fire('pointermove', x + (dx * i) / 5);
+              fire('pointerup', x + dx);
+            }, { ...from, dx: 40 * out });
+          }
+          await expect.poll(() => width(page), 'touch').toBe(340);
+
+          await separator.press(right ? 'ArrowRight' : 'ArrowLeft');
+          await expect.poll(() => width(page), 'arrow key').toBe(350);
+          await separator.press('Enter');
+          await expect.poll(() => width(page), 'Enter').toBe(240);
+        });
+      }
+    }
+  });
 
   coarse('a tap in the gutter of a commentable diff line asks for a comment on it', async ({ page }) => {
     await page.evaluate(() => {
