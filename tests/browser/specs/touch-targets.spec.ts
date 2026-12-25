@@ -399,8 +399,10 @@ coarse.describe('coarse pointer', () => {
           // Rounded corners belong to nobody: inset by the radius along one axis at a time.
           const cs = getComputedStyle(el);
           const radius = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, r.width / 2, r.height / 2);
-          for (let x = 0.75; x < r.width - 0.5; x++) {
-            for (let y = 0.75; y < r.height - 0.5; y++) {
+          // Not the last pixel before the far edges: hit-testing rounds up there, so of two boxes that touch the second
+          // gets it, plain boxes without any area too.
+          for (let x = 0.75; x < r.width - 1; x++) {
+            for (let y = 0.75; y < r.height - 1; y++) {
               const dx = Math.max(radius - x, x - (r.width - radius), 0);
               const dy = Math.max(radius - y, y - (r.height - radius), 0);
               if (Math.hypot(dx, dy) > radius - 1 && dx > 0 && dy > 0) continue;
