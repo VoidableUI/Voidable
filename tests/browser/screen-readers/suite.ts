@@ -15,9 +15,17 @@ import { prepareReading, runScenario, type TranscriptEntry } from './runner';
 import { axTree, formatTrace, installTrace, readTrace } from './trace';
 
 // Capture everything spoken, including announcements nobody asked for (a toast
-// arriving): `true` instead of the Guidepup default `"initial"`.
-voiceOverTest.use({ voiceOverStartOptions: { capture: true } });
-nvdaTest.use({ nvdaStartOptions: { capture: true } });
+// arriving): `true` instead of the Guidepup default `"initial"`, which takes one
+// sample after each command. Given to `use()` inside each describe block, never at
+// the top of this file: a worker loads this module once, and a top-level `use()`
+// belongs to the spec file that was loading at that moment, so every later spec
+// file in the same worker ran with the default.
+const START_OPTIONS = { capture: true } as const;
+
+/** Fails a scenario that would run without full capture: it would miss speech and look like a silent reader. */
+function assertFullCapture(options: { capture?: unknown }): void {
+  if (options.capture !== true) throw new Error(`the screen reader was started with capture ${JSON.stringify(options.capture)} instead of true: most speech would be missed (see START_OPTIONS in suite.ts)`);
+}
 
 const safe = (s: string) => s.replace(/[^a-z0-9-]+/gi, '-');
 
@@ -69,6 +77,7 @@ async function play(reader: Reader, navigateToWebContent: () => Promise<void>, p
     await testInfo.attach('spoken-phrases.json', { body, contentType: 'application/json' });
     const full = (await reader.log()).map((p, i) => `${String(i + 1).padStart(3)}  ${p}`).join('\n');
     await testInfo.attach('spoken-phrase-log.txt', { body: full || '(nothing was spoken)', contentType: 'text/plain' });
+    reader.close?.();
   }
 }
 
@@ -77,8 +86,10 @@ export function screenReaderSuite(title: string, scenarios: Scenario[]): void {
   // screen reader gets its own registration.
   if (process.platform === 'win32') {
     nvdaTest.describe(title, () => {
+      nvdaTest.use({ nvdaStartOptions: START_OPTIONS });
       for (const scenario of scenarios) {
-        nvdaTest(scenario.id, async ({ page, nvda }, testInfo) => {
+        nvdaTest(scenario.id, async ({ page, nvda, nvdaStartOptions }, testInfo) => {
+          assertFullCapture(nvdaStartOptions);
           // A scenario whose tree test is a known defect says nothing new with a screen reader.
           nvdaTest.skip(!!scenario.knownIssue, `known defect, see the tree test: ${scenario.knownIssue?.key}`);
           nvdaTest.skip(!!scenario.readers && !scenario.readers.includes('NVDA'), 'not run with NVDA');
@@ -88,8 +99,10 @@ export function screenReaderSuite(title: string, scenarios: Scenario[]): void {
     });
   } else {
     voiceOverTest.describe(title, () => {
+      voiceOverTest.use({ voiceOverStartOptions: START_OPTIONS });
       for (const scenario of scenarios) {
-        voiceOverTest(scenario.id, async ({ page, voiceOver }, testInfo) => {
+        voiceOverTest(scenario.id, async ({ page, voiceOver, voiceOverStartOptions }, testInfo) => {
+          assertFullCapture(voiceOverStartOptions);
           voiceOverTest.skip(!!scenario.knownIssue, `known defect, see the tree test: ${scenario.knownIssue?.key}`);
           voiceOverTest.skip(!!scenario.readers && !scenario.readers.includes('VoiceOver'), 'not run with VoiceOver');
           await play(voiceOverReader(voiceOver), () => voiceOver.navigateToWebContent(), page, scenario, testInfo);

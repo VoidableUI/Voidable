@@ -74,7 +74,7 @@ These are real, current findings, not a complete audit.
 - Radio (NVDA): the checked radio is spoken as "not checked", without its position in the group. Cause not found.
 - Accordion (NVDA): a collapsed trigger is spoken as "expanded". Cause not found.
 - Multiselect (VoiceOver): nothing is said about the selection after Enter. Cause not found.
-- Dropdown menu (VoiceOver): the first item is not spoken when the menu opens. Cause not found.
+- Dropdown menu (VoiceOver): when the menu opens, VoiceOver begins with the first item and about 0.1 s later reads the menu button again, so the item is cut short. This is VoiceOver behaviour rather than a component defect: a menu button in plain HTML is read the same way. The arrow keys read each item in full.
 
 **From the selector and state contract.** The table below is generated from the same data as the contract that the project's evals are written against. Each row is a place where an element has no stable name or role, or its state cannot be read reliably.
 

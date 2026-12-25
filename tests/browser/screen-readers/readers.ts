@@ -6,6 +6,7 @@
 // types are imported from Guidepup, so this file loads anywhere.
 import type { NVDAPlaywright, VoiceOverPlaywright } from '@guidepup/playwright';
 import type { Nav } from './facts';
+import { recordSpeech, SpeechLog, type SpeechRecorder } from './speech-log';
 
 export interface Reader {
   readonly name: 'VoiceOver' | 'NVDA';
@@ -21,8 +22,13 @@ export interface Reader {
   type(text: string): Promise<void>;
   /** One step of table cell navigation from where the cursor is. */
   cell(direction: 'right' | 'down'): Promise<void>;
-  /** Everything spoken since the screen reader started, in order. Only grows. */
+  /**
+   * Everything spoken since the screen reader started, in order. Only grows; with VoiceOver also between commands
+   * (speech-log.ts). NVDA's has what was said during each command and the second after its last phrase.
+   */
   log(): Promise<string[]>;
+  /** Ends what the reader runs beside Guidepup. Call it before the screen reader stops. */
+  close?(): void;
   /** The screen reader's own version string, for the results file. */
   version(): string;
   /**
@@ -47,8 +53,9 @@ export interface Reader {
   focusMode?(): Promise<void>;
 }
 
-export function voiceOverReader(vo: VoiceOverPlaywright): Reader {
+export function voiceOverReader(vo: VoiceOverPlaywright, recorder: SpeechRecorder = recordSpeech((line) => console.log(`[sr VoiceOver] ${line}`))): Reader {
   let inTable = false;
+  const speech = new SpeechLog();
   return {
     name: 'VoiceOver',
     async move(by) {
@@ -82,7 +89,12 @@ export function voiceOverReader(vo: VoiceOverPlaywright): Reader {
       if (direction === 'right') await vo.next();
       else await vo.perform(vo.keyboardCommands.moveDown);
     },
-    log: () => vo.spokenPhraseLog(),
+    async log() {
+      // Guidepup's log first: it waits for the command that is running.
+      const commands = await vo.spokenPhraseLog();
+      return speech.add(commands, recorder.take());
+    },
+    close: () => recorder.stop(),
     version: () => {
       try {
         return String(vo.version);
