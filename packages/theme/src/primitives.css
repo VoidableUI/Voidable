@@ -217,7 +217,8 @@
    2.75rem and every control's hit area grows to it without its drawn
    size changing; with only fine pointers it is 0px and nothing happens.
    The component rules that use it sit inside @media (any-pointer: coarse),
-   so a fine pointer pays nothing. Set it to 0px to turn the growth
+   so a fine pointer pays nothing (the splitter's separator, which grows
+   less, follows the main pointer alone). Set it to 0px to turn the growth
    off, or to another length for another minimum:
 
      :root { --void-hit-target: 0px; }

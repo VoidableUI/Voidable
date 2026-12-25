@@ -95,13 +95,17 @@ void-splitter[disabled] > void-splitter-separator {
   pointer-events: none;
 }
 
-@media (any-pointer: coarse) {
+/* The exception to the 44px hit target: other controls lie on both sides of the line, and the area must not cover
+   them. So it is 24px across (WCAG 2.5.8), centred on the line, never more than the hit target and never less than
+   the area above. It follows the main pointer, not any pointer: with a mouse on a touch laptop nothing grows. The
+   sizes can also be changed from the keyboard. */
+@media (pointer: coarse) {
   void-splitter-separator::before {
-    inset-inline: calc(-1 * var(--void-hit-target) / 2);
+    inset-inline: min(-1 * var(--void-space-1), (100% - min(24px, var(--void-hit-target))) / 2);
   }
 
   void-splitter[orientation='vertical'] > void-splitter-separator::before {
     inset-inline: 0;
-    inset-block: calc(-1 * var(--void-hit-target) / 2);
+    inset-block: min(-1 * var(--void-space-1), (100% - min(24px, var(--void-hit-target))) / 2);
   }
 }

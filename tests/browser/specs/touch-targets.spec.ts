@@ -32,6 +32,25 @@ const coarse = base.extend({
   },
 });
 
+/**
+ * A fine main pointer together with a touch screen (a laptop). Chromium takes it as a launch setting and Firefox as
+ * preferences; Playwright's WebKit has neither, so there the source test in packages/theme/test/hit-target.test.mjs
+ * is what says that the splitter follows the main pointer.
+ */
+const hybrid = base.extend({
+  context: async ({ browserName, playwright, baseURL }, use) => {
+    base.skip(browserName === 'webkit', 'WebKit cannot emulate a fine main pointer together with a touch screen');
+    // Blink: 2 is coarse, 4 is fine. Gecko: 1 is coarse, 2 is fine, 4 is hover.
+    const own = browserName === 'firefox'
+      ? await playwright.firefox.launch({ firefoxUserPrefs: { 'ui.primaryPointerCapabilities': 6, 'ui.allPointerCapabilities': 7 } })
+      : await playwright.chromium.launch({ executablePath: process.env.VOID_CHROMIUM_PATH || undefined, args: ['--blink-settings=availablePointerTypes=6,primaryPointerType=4'] });
+    const context = await own.newContext({ baseURL, viewport: { width: 1000, height: 800 } });
+    await use(context);
+    await context.close();
+    await own.close();
+  },
+});
+
 /** Records, for each click, whether it landed on the element held in `__target`. */
 async function arm(page: Page): Promise<void> {
   await page.evaluate(() => {
@@ -94,6 +113,35 @@ async function landedOn(page: Page): Promise<string> {
 
 async function matches(page: Page, query: string): Promise<boolean> {
   return page.evaluate((q) => matchMedia(q).matches, query);
+}
+
+async function mount(page: Page, html: string): Promise<void> {
+  await page.evaluate(async (h) => {
+    document.body.innerHTML = `<div id="case" style="position: absolute; inset: 0 0 auto">${h}</div>`;
+    document.body.style.cssText = 'margin: 0; padding: 0';
+    await (window as any).__settle(document.body);
+  }, html);
+  await settle(page);
+}
+
+/** Drags with one finger from a point. */
+async function touchDrag(page: Page, browserName: string, from: { x: number; y: number }, by: { x: number; y: number }): Promise<void> {
+  if (browserName === 'chromium') {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+    for (let i = 1; i <= 5; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: from.x + (by.x * i) / 5, y: from.y + (by.y * i) / 5 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    return;
+  }
+  // Playwright has no touch drag outside Chromium: the pointer events of one, sent to what is under the finger.
+  await page.evaluate(({ from, by }) => {
+    const target = document.elementFromPoint(from.x, from.y)!;
+    const fire = (type: string, part: number) =>
+      target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, pointerId: 9, pointerType: 'touch', isPrimary: true, clientX: from.x + by.x * part, clientY: from.y + by.y * part }));
+    fire('pointerdown', 0);
+    for (let i = 1; i <= 5; i++) fire('pointermove', i / 5);
+    fire('pointerup', 1);
+  }, { from, by });
 }
 
 /** Controls whose hit area grows past the drawn box: [name, selector, the sides to tap just outside]. */
@@ -184,7 +232,7 @@ coarse.describe('coarse pointer', () => {
     });
   }
 
-  // The one exception to the 44px rule. The sidebar clips what lies past its edge, and inwards are the controls of
+  // An exception to the 44px rule (the splitter's separator, below, is the other). The sidebar clips what lies past its edge, and inwards are the controls of
   // its rows, so the separator's area grows over the sidebar's own inline padding and never over its content: a
   // strip that took 44px made the button at the end of a row unreachable, for a mouse on a touch laptop too. The
   // width can be changed from the keyboard as well.
@@ -205,15 +253,6 @@ coarse.describe('coarse pointer', () => {
       'a shell': (side, dir) =>
         `<void-shell nav="side" dir="${dir}">${side === 'end' ? `<main>Content</main>${bar(side, '')}` : `${bar(side, '')}<main>Content</main>`}</void-shell>`,
     };
-
-    async function mount(page: Page, html: string): Promise<void> {
-      await page.evaluate(async (h) => {
-        document.body.innerHTML = `<div id="case" style="position: absolute; inset: 0 0 auto">${h}</div>`;
-        document.body.style.cssText = 'margin: 0; padding: 0';
-        await (window as any).__settle(document.body);
-      }, html);
-      await settle(page);
-    }
 
     /** Whether the inner edge is the right one. */
     const atRight = (side: SidebarSide, dir: string) => (side === 'end') === (dir === 'rtl');
@@ -300,22 +339,7 @@ coarse.describe('coarse pointer', () => {
           expect(await width(page), 'mouse').toBe(300);
 
           from = await grab();
-          if (browserName === 'chromium') {
-            const cdp = await page.context().newCDPSession(page);
-            await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
-            for (let i = 1; i <= 5; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: from.x + 8 * i * out, y: from.y }] });
-            await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-          } else {
-            // Playwright has no touch drag outside Chromium: the pointer events of one, sent to what is under the finger.
-            await page.evaluate(({ x, y, dx }) => {
-              const target = document.elementFromPoint(x, y)!;
-              const fire = (type: string, at: number) =>
-                target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, pointerId: 9, pointerType: 'touch', isPrimary: true, clientX: at, clientY: y }));
-              fire('pointerdown', x);
-              for (let i = 1; i <= 5; i++) fire('pointermove', x + (dx * i) / 5);
-              fire('pointerup', x + dx);
-            }, { ...from, dx: 40 * out });
-          }
+          await touchDrag(page, browserName, from, { x: 40 * out, y: 0 });
           await expect.poll(() => width(page), 'touch').toBe(340);
 
           await separator.press(right ? 'ArrowRight' : 'ArrowLeft');
@@ -623,3 +647,138 @@ base.describe('fine pointer', () => {
     }
   });
 });
+
+// The other exception to the 44px rule. Controls lie on both sides of a splitter's separator, so its area is 24px
+// across where the main pointer is a finger, and the line plus --void-space-1 on each side where it is not, touch
+// screen or not. 44px took nearly all of a 24px button beside the line.
+const POINTERS = [
+  { name: 'coarse main pointer', run: coarse, main: 'coarse', any: true, across: 24, clear: 12 },
+  { name: 'fine main pointer and a touch screen', run: hybrid, main: 'fine', any: true, across: 9, clear: 4 },
+  { name: 'fine pointer only', run: base, main: 'fine', any: false, across: 9, clear: 4 },
+] as const;
+
+for (const { name, run, main, any, across, clear } of POINTERS) {
+  run.describe(`splitter separator, ${name}`, () => {
+    run.beforeEach(async ({ page }) => {
+      await load(page, '/touch-targets');
+      expect(await matches(page, `(pointer: ${main})`), 'the engine reports the main pointer').toBe(true);
+      expect(await matches(page, '(any-pointer: coarse)'), 'the engine reports whether there is a touch screen').toBe(any);
+      await arm(page);
+    });
+
+    type Orientation = 'horizontal' | 'vertical';
+    // 401px split in half: the 1px line lies on whole pixels, 200 to 201.
+    const splitter = (orientation: Orientation, dir: string) => {
+      // Nothing here is positioned: positioned content of the second pane would lie over the area and hide its size.
+      const pane = (id: string, edge: 'start' | 'end') =>
+        `<void-splitter-item size="50"><div style="display: flex; flex-direction: ${orientation === 'vertical' ? 'column' : 'row'}; align-items: center; justify-content: ${edge}; box-sizing: border-box; block-size: 100%; padding: ${clear}px"><button type="button" id="${id}" aria-label="${id}" style="flex: none; inline-size: 24px; block-size: 24px; padding: 0; border: 0; border-radius: 0">*</button></div></void-splitter-item>`;
+      const size = orientation === 'vertical' ? 'width: 200px; height: 401px' : 'width: 401px; height: 200px';
+      return `<div dir="${dir}" style="padding: 40px"><void-splitter id="case-sp" orientation="${orientation}" style="${size}">${pane('before', 'end')}<void-splitter-separator></void-splitter-separator>${pane('after', 'start')}</void-splitter></div>`;
+    };
+
+    /** How many pixels the area reaches past the line on each side, along the axis of the split. */
+    const reach = (page: Page, orientation: Orientation) =>
+      page.locator('#case-sp > void-splitter-separator').evaluate((el, vertical) => {
+        const r = el.getBoundingClientRect();
+        const count = (step: 1 | -1) => {
+          let n = 0;
+          for (; n < 100; n++) {
+            // Whole pixels: Chromium and WebKit round a half one up, into the neighbour.
+            const at = step === 1 ? (vertical ? r.bottom : r.right) + n : (vertical ? r.top : r.left) - 1 - n;
+            // Away from the middle of the line, where the grip is, and from the buttons.
+            const hit = vertical ? document.elementFromPoint(r.left + 20, at) : document.elementFromPoint(at, r.top + 20);
+            if (hit !== el) break;
+          }
+          return n;
+        };
+        return { line: vertical ? r.height : r.width, before: count(-1), after: count(1) };
+      }, orientation === 'vertical');
+
+    /** The size of the first pane along the split. */
+    const first = (page: Page, orientation: Orientation) =>
+      page.locator('#case-sp > void-splitter-item').first().evaluate((el, vertical) => el.getBoundingClientRect()[vertical ? 'height' : 'width'], orientation === 'vertical');
+
+    for (const orientation of ['horizontal', 'vertical'] as const) {
+      for (const dir of ['ltr', 'rtl']) {
+        run(`${orientation}, ${dir}: the area is ${across}px across, centred on the line`, async ({ page }) => {
+          await mount(page, splitter(orientation, dir));
+          const r = await reach(page, orientation);
+          expect(r.line).toBe(1);
+          // Half a pixel on each side of 24px: engines round it their own way.
+          expect(Math.abs(r.before - (across - 1) / 2), JSON.stringify(r)).toBeLessThanOrEqual(0.5);
+          expect(Math.abs(r.after - (across - 1) / 2), JSON.stringify(r)).toBeLessThanOrEqual(0.5);
+        });
+
+        run(`${orientation}, ${dir}: a press anywhere on a button ${clear}px from the line reaches it`, async ({ page }) => {
+          await mount(page, splitter(orientation, dir));
+          for (const id of ['before', 'after']) {
+            const box = await page.locator(`#${id}`).evaluate((el) => {
+              const r = el.getBoundingClientRect();
+              const missed: string[] = [];
+              for (let x = 0; x < r.width; x++) {
+                for (let y = 0; y < r.height; y++) {
+                  const hit = document.elementFromPoint(r.left + x, r.top + y);
+                  if (hit !== el) missed.push(`${x},${y}: ${hit?.localName}`);
+                }
+              }
+              return { x: r.x, y: r.y, width: r.width, height: r.height, missed: missed.length, first: missed[0] };
+            });
+            expect(box.missed, `${id}: ${JSON.stringify(box)}`).toBe(0);
+            for (const [x, y] of [[1, 1], [23, 1], [12, 12], [1, 23], [23, 23]]) {
+              expect(await tapAt(page, `#${id}`, { x: box.x + x, y: box.y + y }), `${id} at ${x},${y} landed on ${await landedOn(page)}`).toBe(true);
+            }
+          }
+          expect(await first(page, orientation), 'no press resized it').toBe(200);
+        });
+
+        run(`${orientation}, ${dir}: a drag by mouse and by touch, and the keys, still resize`, async ({ page, browserName }) => {
+          await mount(page, splitter(orientation, dir));
+          const vertical = orientation === 'vertical';
+          const out = !vertical && dir === 'rtl' ? -1 : 1;
+          const separator = page.locator('#case-sp > void-splitter-separator');
+          // A point in the area beside the line, near its outer end.
+          const grab = async () => {
+            const b = (await separator.boundingBox())!;
+            const off = 0.5 + (clear - 2) * out;
+            return vertical ? { x: b.x + 20, y: b.y + off } : { x: b.x + off, y: b.y + 20 };
+          };
+          const by = (n: number) => (vertical ? { x: 0, y: n * out } : { x: n * out, y: 0 });
+          const near = (size: number, what: string) => expect.poll(async () => Math.abs((await first(page, orientation)) - size), what).toBeLessThanOrEqual(1);
+
+          const from = await grab();
+          await page.mouse.move(from.x, from.y);
+          await page.mouse.down();
+          await page.mouse.move(from.x + by(60).x, from.y + by(60).y, { steps: 5 });
+          await page.mouse.up();
+          await near(260, 'mouse');
+
+          await touchDrag(page, browserName, await grab(), by(40));
+          await near(300, 'touch');
+
+          const before = await first(page, orientation);
+          await separator.press(vertical ? 'ArrowDown' : out === 1 ? 'ArrowRight' : 'ArrowLeft');
+          await expect.poll(() => first(page, orientation), 'arrow key').toBeGreaterThan(before);
+        });
+      }
+    }
+
+    run('--void-hit-target caps it, and off leaves the line plus 4px on each side', async ({ page }) => {
+      const grows = main === 'coarse';
+      for (const orientation of ['horizontal', 'vertical'] as const) {
+        await mount(page, splitter(orientation, 'ltr'));
+        for (const [value, expected] of [['0px', 9], ['17px', grows ? 17 : 9], ['56px', across], ['off', 9]] as const) {
+          await page.evaluate((v) => {
+            const root = document.documentElement;
+            root.toggleAttribute('data-hit-target', false);
+            root.style.removeProperty('--void-hit-target');
+            if (v === 'off') root.setAttribute('data-hit-target', 'off');
+            else root.style.setProperty('--void-hit-target', v);
+          }, value);
+          const r = await reach(page, orientation);
+          expect(Math.abs(r.before - (expected - 1) / 2), `${orientation}, ${value}: ${JSON.stringify(r)}`).toBeLessThanOrEqual(0.5);
+          expect(Math.abs(r.after - (expected - 1) / 2), `${orientation}, ${value}: ${JSON.stringify(r)}`).toBeLessThanOrEqual(0.5);
+        }
+      }
+    });
+  });
+}
