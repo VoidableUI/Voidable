@@ -3,7 +3,7 @@
 // Form association in a real browser: every value-bearing control, inside
 // and outside a <fieldset>, filled by real pointer and keyboard input, and
 // the exact FormData the browser builds on submit.
-import { test, expect, expectedFailure, load, settle, type Page } from '../helpers/test';
+import { test, expect, load, settle, type Page } from '../helpers/test';
 
 type Entries = [string, string][];
 // Only the data: a custom element cannot be a form's submitter, so e.submitter is null for void-button.
@@ -467,7 +467,7 @@ test.describe("the browser's own validation is exposed as aria-invalid", () => {
   });
 });
 
-test.describe('a blocked submit is exposed on checkboxes, radio groups and selects', () => {
+test.describe('a blocked submit is exposed on checkboxes, radio groups, selects and number inputs', () => {
   const mount = async (page: Page, html: string) => {
     await load(page, '/blank');
     await page.evaluate((html) => {
@@ -502,6 +502,12 @@ test.describe('a blocked submit is exposed on checkboxes, radio groups and selec
       tag: 'void-select', on: '#c select', focus: '#c select',
       html: `<void-select id="c" aria-label="C"><select name="c" required>${OPTIONS}</select></void-select>`,
       choose: (page: Page) => page.locator('#c select').selectOption('a'),
+    },
+    {
+      tag: 'void-number-input', on: '#c input', focus: '#c input',
+      html: '<void-number-input id="c" name="c" aria-label="C" required></void-number-input>',
+      // Committed with the change event, as when the user leaves the field.
+      choose: async (page: Page) => { await page.locator('#c input').fill('4'); await page.locator('#c input').blur(); },
     },
   ];
 
@@ -538,7 +544,7 @@ test.describe('a blocked submit is exposed on checkboxes, radio groups and selec
       await submit(page);
       await invalid(page, c.on);
       await run(page, `document.addEventListener('void-change', () => {
-        window.seen = (el.querySelector('select') ?? el).getAttribute('aria-invalid');
+        window.seen = (el.querySelector('select, [role=spinbutton]') ?? el).getAttribute('aria-invalid');
       })`);
       await c.choose(page);
       expect(await page.evaluate(() => (window as any).seen)).toBeNull();
@@ -576,13 +582,13 @@ test.describe('a blocked submit is exposed on checkboxes, radio groups and selec
       await invalid(page, c.on);
       await setError('');
       await unmarked(page, c.on);
-      expect(await page.locator(c.on).evaluate((el) => el.getAttributeNames().filter((n) => n.startsWith('data-void-')))).toEqual([]);
+      expect(await page.locator(c.on).evaluate((el) => el.getAttributeNames().filter((n) => /^data-void-.*invalid$/.test(n)))).toEqual([]);
     });
 
     test(`${c.tag}: an aria-invalid somebody else wrote stays`, async ({ page }) => {
       await mount(page, c.html);
       const write = (value: string | null) =>
-        run(page, `const t = el.querySelector('select') ?? el; ${value === null ? "t.removeAttribute('aria-invalid')" : `t.setAttribute('aria-invalid', '${value}')`}`);
+        run(page, `const t = el.querySelector('select, [role=spinbutton]') ?? el; ${value === null ? "t.removeAttribute('aria-invalid')" : `t.setAttribute('aria-invalid', '${value}')`}`);
       // Written before the check: not overwritten, and not taken away with a valid choice.
       await write('false');
       await submit(page);
@@ -621,12 +627,46 @@ test.describe('a blocked submit is exposed on checkboxes, radio groups and selec
     await expect(page.locator('#root [aria-invalid]')).toHaveCount(0);
   });
 
-  test('a required number input is exposed as invalid', async ({ page }) => {
-    expectedFailure('untracked:number-input-validation-not-exposed', 'the spinbutton has no aria-invalid');
-    await mount(page, '<void-number-input id="c" name="c" aria-label="C" required></void-number-input>');
+  test('a required number input is marked on its spinbutton, and follows the typed text', async ({ page }) => {
+    await mount(page, CASES[3]!.html);
+    const field = page.getByRole('spinbutton', { name: 'C' });
     await submit(page);
-    await settle(page);
-    expect(await page.getByRole('spinbutton', { name: 'C' }).getAttribute('aria-invalid')).toBe('true');
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('#root [aria-invalid]')).toHaveCount(1);
+    // Before the value is committed.
+    await field.focus();
+    await page.keyboard.type('x');
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+    await page.keyboard.press('Backspace');
+    await page.keyboard.type('4');
+    await expect(field).not.toHaveAttribute('aria-invalid');
+    await page.keyboard.press('Backspace');
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+    await page.getByRole('button', { name: 'Increase C' }).click();
+    await expect(field).not.toHaveAttribute('aria-invalid');
+    await run(page, 'el.value = null');
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  test('a required number input is marked when the user empties it and leaves', async ({ page }) => {
+    await mount(page, CASES[3]!.html.replace('required', 'required value="4"'));
+    await page.locator('#c input').fill('');
+    await unmarked(page, '#c input');
+    await page.locator('#c input').blur();
+    await invalid(page, '#c input');
+  });
+
+  test('a number input rebuilt or stripped by a morph is marked again', async ({ page }) => {
+    await mount(page, CASES[3]!.html);
+    await submit(page);
+    await invalid(page, '#c input');
+    await run(page, `const i = el.querySelector('input'); i.removeAttribute('aria-invalid'); i.removeAttribute('data-void-invalid');`);
+    await invalid(page, '#c input');
+    // A morph without the pre-morph hook drops what the component rendered; it renders a new field.
+    await run(page, 'el.replaceChildren(); el.requestUpdate()');
+    await invalid(page, '#c input');
+    await page.locator('#c input').fill('4');
+    await unmarked(page, '#c input');
   });
 
   test("a select's own error gives the author's aria-invalid back", async ({ page }) => {
@@ -639,12 +679,12 @@ test.describe('a blocked submit is exposed on checkboxes, radio groups and selec
   test('a cancelled reset leaves the state alone', async ({ page }) => {
     await mount(page, CASES.map((c) => c.html.replace('id="c"', `id="${c.tag}"`).replace('name="c"', `name="${c.tag}"`)).join(''));
     await submit(page);
-    await expect(page.locator('#root [aria-invalid="true"]')).toHaveCount(3);
+    await expect(page.locator('#root [aria-invalid="true"]')).toHaveCount(CASES.length);
     await page.evaluate(() => document.querySelector('form')!.addEventListener('reset', (e) => e.preventDefault()));
     await page.locator('#reset').click();
     await page.evaluate(() => new Promise((r) => setTimeout(r, 0)));
     await settle(page);
-    await expect(page.locator('#root [aria-invalid="true"]')).toHaveCount(3);
+    await expect(page.locator('#root [aria-invalid="true"]')).toHaveCount(CASES.length);
   });
 
   test('a morph to the server markup keeps the state, and an aria-invalid the server sends is its own', async ({ page }) => {

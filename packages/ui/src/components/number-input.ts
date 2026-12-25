@@ -161,6 +161,11 @@ export class VoidNumberInput extends InternalsFormControl(VoidElement) {
     this.value = state === null || state === undefined || state === '' ? null : Number(state);
   }
 
+  /** The host has no role: the spinbutton inside carries `aria-invalid`. */
+  protected override formInvalidTarget(): Element | null {
+    return this._input;
+  }
+
   /**
    * Submits the committed value, or the typed text if it parses (clamped):
    * a submit triggered while the field still has focus (requestSubmit from a

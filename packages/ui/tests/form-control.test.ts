@@ -1043,6 +1043,27 @@ describe('the browser\'s validation on hosts and on the author\'s select', () =>
     expect(select.hasAttribute('data-void-invalid')).toBe(false);
   });
 
+  it('marks the spinbutton of a number input, not its host', async () => {
+    installFakeInternals();
+    const form = await mount('<void-number-input name="n" required></void-number-input>');
+    const host = form.querySelector('void-number-input')!;
+    const field = host.querySelector('input')!;
+    field.dispatchEvent(new Event('blur'));
+    expect(field.hasAttribute('aria-invalid')).toBe(false);
+    host.dispatchEvent(new Event('invalid'));
+    expect(field.getAttribute('aria-invalid')).toBe('true');
+    expect(host.hasAttribute('aria-invalid')).toBe(false);
+    field.value = '4';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(field.hasAttribute('aria-invalid')).toBe(false);
+    field.value = '';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(field.getAttribute('aria-invalid')).toBe('true');
+    host.formResetCallback();
+    await settle(form);
+    expect(field.hasAttribute('aria-invalid')).toBe(false);
+  });
+
   it('a void-field error on a switch outlives the switch\'s own validation', async () => {
     installFakeInternals();
     const form = await mount('<void-field label="S" error="Needed"><void-switch name="s" required></void-switch></void-field>');

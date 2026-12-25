@@ -83,11 +83,11 @@ Neither fires `void-change`: that event is for a choice the user makes. Items ad
 
 The text controls (`void-input`, `void-textarea`, `void-action-input`, `void-compose-input`) pass the browser's verdict on to assistive technology: `aria-invalid="true"` is set on the native control when the user leaves it after typing something invalid, and when a submit is blocked. An empty required field is not marked when the page loads or when the user only tabs through it. Once a field has been marked, the attribute follows every keystroke, so a corrected value clears it at once; `form.reset()` starts over. It is only the state: to show a message, set `error` as described [below](#labelling).
 
-`void-checkbox`, `void-radio-group` and `void-select` do the same after a blocked submit, on the element a screen reader reads: the checkbox itself, the radio group (the `radio` role does not support `aria-invalid`, so the radios never carry it) and your own `<select>`. Choosing a valid value clears it at once, and so does `form.reset()`. Three things to know:
+`void-checkbox`, `void-radio-group`, `void-select` and `void-number-input` do the same after a blocked submit, on the element a screen reader reads: the checkbox itself, the radio group (the `radio` role does not support `aria-invalid`, so the radios never carry it), your own `<select>` and the number input's inner `spinbutton`. A `void-number-input` is also marked when the user empties it and leaves. Choosing or typing a valid value clears it at once, and so does `form.reset()`. Three things to know:
 
 - Radios outside a `void-radio-group` have no element that could carry the state. Put required radios in a group.
 - A required `void-checkbox-group` marks the box the browser stops at, the first enabled one, until any box is checked: `aria-invalid` is not meant for the `group` role.
-- An `aria-invalid` you write yourself on the `<select>`, the checkbox or the radio group stands: the browser's verdict neither replaces nor removes it. Only an `error`, on the `void-field` or on the `void-select`, goes over it, and your value is back when the error is cleared.
+- An `aria-invalid` you write yourself on the `<select>`, the checkbox, the radio group or the inner `spinbutton` stands: the browser's verdict neither replaces nor removes it. Only an `error`, on the `void-field` or on the `void-select`, goes over it, and your value is back when the error is cleared.
 
 `<void-button type="submit">` submits through `form.requestSubmit()`, so validation runs and `submit` events fire. `void-button` is not form-associated (its form is the one it sits in, so it is not in `form.elements`), which keeps server-rendering frameworks patching its label while it has focus.
 
