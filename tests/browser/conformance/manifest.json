@@ -8707,14 +8707,13 @@
       "id": "skeleton/7987c39c",
       "guide": "ui-components/skeleton",
       "text": "Under `forced-colors: active`, the skeleton placeholders (not the container) set `forced-color-adjust: none` and are filled with a system color.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/components-n-to-z.spec.ts",
           "id": "skeleton/7987c39c"
         }
-      ],
-      "reason": "The fill of void-skeleton is replaced by the page colour in forced colours, so nothing is seen."
+      ]
     },
     {
       "id": "skeleton/84672ade",
