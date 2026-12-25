@@ -934,14 +934,13 @@
       "id": "accessibility/d572bbaf",
       "guide": "accessibility/accessibility",
       "text": "The implementation MUST disambiguate identical-looking interactive controls in a view (such as multiple \"Edit\" or \"Delete\" buttons) using visually hidden text, `aria-label`, `aria-labelledby`, or `aria-describedby`.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/accessibility-and-forms.spec.ts",
           "id": "accessibility/d572bbaf"
         }
-      ],
-      "reason": "The remove buttons of all removable void-tag elements have the same name, \"Remove\", so they cannot be told apart without seeing them."
+      ]
     },
     {
       "id": "accessibility/9cf0996c",

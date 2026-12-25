@@ -49,8 +49,6 @@ export const KNOWN_ISSUES = {
     '<void-status-dot> draws online, away and offline as the same circle in three colours. The state has a name for a screen reader, but somebody who cannot tell the colours apart does not get it (WCAG 1.4.1). Found by conformance/specs/atoms-and-visual-design.spec.ts.',
   'untracked:unnamed-svg-exposed':
     'The mark of a completed step (stepper.ts), the check of a checkbox (checkbox.ts) and the icons of the number input buttons and of the action input button are <svg> without aria-hidden="true". The one in the stepper is in the accessibility tree as an image without a name. Found by conformance/specs/accessibility-and-forms.spec.ts.',
-  'untracked:tag-remove-name':
-    'The remove button of every removable <void-tag> is named "Remove" (tag.ts), so in a row of tags a screen reader user cannot tell which one a button removes. <void-tags-input> names the tag in its buttons. Found by conformance/specs/accessibility-and-forms.spec.ts.',
   'untracked:targets-under-24px':
     'With a mouse, some targets are smaller than 24 by 24 pixels and too close to their neighbours: the dots of a carousel, breadcrumb and sidebar links, and the compact field of the colour picker (the target-size entries of axe-baseline.json). With a touch screen the hit area is 44px, except along a row of dots. Found by conformance/specs/accessibility-and-forms.spec.ts.',
   'untracked:autocorrect-not-forwarded':

@@ -25,8 +25,8 @@ const placeholder = { attribute: 'placeholder' };
 export const messageMeta = {
   close: { tags: ['void-dialog', 'void-drawer', 'void-image', 'void-lightbox', 'void-player'], purpose: 'Name of the close button of a dialog, a drawer or a lightbox.', override: null },
   dismiss: { tags: ['void-toast'], purpose: 'Name of the close button that `toast()` writes into a toast it builds.', override: null },
-  remove: { tags: ['void-tag'], purpose: 'Name of the remove button of a removable tag.', override: null },
-  removeItem: { tags: ['void-multiselect', 'void-tags-input', 'void-file-upload', 'void-file-chip'], purpose: 'Name of the button that removes one chosen option, tag or file.', override: null },
+  remove: { tags: ['void-tag'], purpose: 'Name of the remove button of a removable tag that has no text.', override: null },
+  removeItem: { tags: ['void-tag', 'void-multiselect', 'void-tags-input', 'void-file-upload', 'void-file-chip'], purpose: 'Name of the button that removes one chosen option, tag or file.', override: null },
   valueMissing: { tags: FORM_CONTROLS, purpose: 'Validation message of a required control with no value.', override: null },
   'checkboxGroup.required': { tags: ['void-checkbox-group'], purpose: 'Validation message of a required checkbox group with nothing checked.', override: null },
   'breadcrumbs.label': { tags: ['void-breadcrumbs'], purpose: 'Name of the breadcrumb landmark.', override: name },
