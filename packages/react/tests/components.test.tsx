@@ -124,13 +124,14 @@ describe('hide-* booleans (no attribute defaults to true, #23)', () => {
 
 describe('native input attributes', () => {
   it('forwards autocomplete, minlength and inputMode to the native input', async () => {
-    const c = await render(<Input type="password" autocomplete="current-password" minlength={8} inputMode="text" spellcheck={false} />);
+    const c = await render(<Input type="password" autocomplete="current-password" minlength={8} inputMode="text" autocorrect="off" spellcheck={false} />);
     const el = c.querySelector('void-input') as HTMLElement & { updateComplete: Promise<boolean> };
     await el.updateComplete;
     const native = el.querySelector('input')!;
     expect(native.getAttribute('autocomplete')).toBe('current-password');
     expect(native.getAttribute('minlength')).toBe('8');
     expect(native.getAttribute('inputmode')).toBe('text');
+    expect(native.getAttribute('autocorrect')).toBe('off');
     expect(native.getAttribute('spellcheck')).toBe('false');
   });
 });

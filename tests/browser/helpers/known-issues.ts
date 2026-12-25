@@ -51,8 +51,6 @@ export const KNOWN_ISSUES = {
     'The mark of a completed step (stepper.ts), the check of a checkbox (checkbox.ts) and the icons of the number input buttons and of the action input button are <svg> without aria-hidden="true". The one in the stepper is in the accessibility tree as an image without a name. Found by conformance/specs/accessibility-and-forms.spec.ts.',
   'untracked:targets-under-24px':
     'With a mouse, some targets are smaller than 24 by 24 pixels and too close to their neighbours: the dots of a carousel, breadcrumb and sidebar links, and the compact field of the colour picker (the target-size entries of axe-baseline.json). With a touch screen the hit area is 44px, except along a row of dots. Found by conformance/specs/accessibility-and-forms.spec.ts.',
-  'untracked:autocorrect-not-forwarded':
-    'The text fields forward autocapitalize, spellcheck, inputmode and enterkeyhint to the native control, but not autocorrect, so a user name field cannot turn correction off on iOS and macOS. Found by conformance/specs/accessibility-and-forms.spec.ts.',
   'untracked:native-invalid-not-drawn':
     'When the browser finds a field invalid (required, type, pattern) and the user leaves it, aria-invalid becomes true but the theme draws nothing: a screen reader user is told and a sighted user is not. Only the error attribute has a style. Found by conformance/specs/accessibility-and-forms.spec.ts.',
   'untracked:field-text-under-16px':

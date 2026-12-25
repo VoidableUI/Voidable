@@ -2347,7 +2347,7 @@
       "id": "forms/924af082",
       "guide": "forms/forms",
       "text": "The implementation MUST set `autocorrect=\"off\"` (and `autocapitalize=\"none\"`, `spellcheck=\"false\"`) on identifier fields such as usernames, emails, URLs, codes, and search inputs.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/accessibility-and-forms.spec.ts",
@@ -2357,8 +2357,7 @@
           "spec": "conformance/specs/accessibility-and-forms.spec.ts",
           "id": "forms/f2ba7e17"
         }
-      ],
-      "reason": "The text fields pass autocapitalize and spellcheck on to the native field, but not autocorrect."
+      ]
     },
     {
       "id": "forms/9e4e7488",

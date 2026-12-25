@@ -293,9 +293,13 @@ test.describe('text fields', () => {
   });
 
   test('forms/924af082: autocorrect="off" reaches the native field', async ({ page }) => {
-    expectedFailure('untracked:autocorrect-not-forwarded', 'the attribute stays on the host');
     await mount(page, FIELDS.map((t) => `<void-${t} aria-label="${t}" autocorrect="off"></void-${t}>`).join(''));
-    for (const tag of FIELDS) await expect(native(page, tag), tag).toHaveAttribute('autocorrect', 'off', { timeout: 1000 });
+    for (const tag of FIELDS) await expect(native(page, tag), tag).toHaveAttribute('autocorrect', 'off');
+    // The native property is a boolean, and a framework that sets properties passes the string: it must not become "on".
+    for (const [value, written] of [['on', 'on'], [false, 'off'], [true, 'on'], ['off', 'off']] as const) {
+      await page.evaluate(([tags, v]) => { for (const t of tags) (document.querySelector(`void-${t}`) as any).autocorrect = v; }, [FIELDS, value] as const);
+      for (const tag of FIELDS) await expect(native(page, tag), `${tag} ${value}`).toHaveAttribute('autocorrect', written);
+    }
   });
 
   test('forms/3cb6cb2e: required, minlength, maxlength and pattern are native constraints', async ({ page }) => {
