@@ -38,9 +38,11 @@
 // tools/voidable/.../rules.json), the one place that declares them.
 // It is a build artefact and is not committed.
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+// Renamed into place: the theme's token export reads src/ while this package builds.
+import { writeSource } from '../../theme/scripts/lib.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const manifest = JSON.parse(readFileSync(resolve(root, 'dist/custom-elements.json'), 'utf8'));
@@ -157,7 +159,7 @@ for (const tag of styled) {
 
 const sorted = Object.fromEntries(Object.entries(tags).sort(([x], [y]) => x.localeCompare(y)));
 
-writeFileSync(
+writeSource(
   resolve(root, 'src/dev/table.generated.ts'),
   `// Generated from custom-elements.json by packages/ui/cem/dev-table.js. Do not edit.
 import type { DevTable } from './types.js';

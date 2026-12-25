@@ -3,6 +3,12 @@
 #MISE depends=["build"]
 set -euo pipefail
 
+# The one root task that writes the Go embed directory
+# (tools/voidable/internal/infra/embedded/data/manifest) and build/voidable.
+# Tasks that need either depend on this one and never build them again: the
+# tasks of `mise run ci` run in parallel, and a second writer truncates the
+# files while another task reads them.
+
 cd tools/voidable
 # Install only what tools/voidable/mise.toml adds, explicitly, because CI runs
 # with MISE_TASK_RUN_AUTO_INSTALL=false.

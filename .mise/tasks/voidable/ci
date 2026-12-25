@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-#MISE description="tools/voidable: golangci-lint, go vet, go test, build (installs the pinned Go on demand; VOIDABLE_SKIP_GO=1 skips)"
-#MISE depends=["build"]
+#MISE description="tools/voidable: build, golangci-lint, go vet, go test (installs the pinned Go on demand; VOIDABLE_SKIP_GO=1 skips the lint and tests)"
+#MISE depends=["voidable:binary"]
 set -euo pipefail
 
 if [[ "${VOIDABLE_SKIP_GO:-}" == "1" ]]; then
@@ -13,5 +13,7 @@ cd tools/voidable
 # the root toolchain (erlang, ruby, php), and do it explicitly because CI runs
 # with MISE_TASK_RUN_AUTO_INSTALL=false.
 mise install go "aqua:golangci/golangci-lint"
-# `build` already built @voidable/ui; reuse its manifest instead of rebuilding.
-VOIDABLE_SKIP_UI_BUILD=1 mise run ci
+# `voidable:binary` already wrote the embedded data and the binary. Not this
+# directory's own `ci` task, which writes both again while lint:reference reads them.
+mise run lint:go
+mise run test:unit

@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
 #MISE description="Prepare the agent evals: build the library and the voidable CLI, install the Blade fixture, warm the HEEx fixture, check Chromium and ActionView"
-#MISE depends=["build"]
+#MISE depends=["voidable:binary"]
 set -euo pipefail
 
 root="$(pwd)"
 
-# The voidable binary gives the agents ref/check/snippet/skill and scores markup.
-(cd tools/voidable && mise install go "aqua:golangci/golangci-lint" >/dev/null && VOIDABLE_SKIP_UI_BUILD=1 mise run build:go)
+# The voidable binary (voidable:binary) gives the agents ref/check/snippet/skill and scores markup.
 
 # Blade: Illuminate View, pinned in evals/fixtures/blade/composer.json.
 (cd evals/fixtures/blade && composer install --no-interaction --no-progress --quiet)

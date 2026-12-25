@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 #MISE description="Lint all packages (ESLint with lit-a11y)"
 #MISE depends=["install"]
+#MISE wait_for=["build"]
 set -euo pipefail
 
+# wait_for: the build rewrites the generated tables in packages/ui/src, which ESLint reads.
 pnpm exec eslint .
