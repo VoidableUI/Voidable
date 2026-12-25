@@ -4,7 +4,7 @@
 // dist. Every piece of state has a setter on window.api so a test can play
 // the part of the application, and every wrapper event is logged to
 // window.events.
-import { StrictMode, useState } from 'react';
+import { createElement, StrictMode, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import {
@@ -42,6 +42,7 @@ declare global {
     unmount: () => void;
     mountTheme: () => void;
     mountImages: () => void;
+    mountPlainFields: () => void;
   }
 }
 
@@ -187,4 +188,22 @@ function Images() {
 window.mountImages = () => {
   root = createRoot(document.getElementById('app')!);
   flushSync(() => root!.render(<StrictMode><Images /></StrictMode>));
+};
+
+/** The text controls as plain elements, without the wrappers: React sets the properties of a custom element itself. */
+function PlainFields() {
+  const [spellcheck, setSpellcheck] = useState<unknown>('false');
+  Object.assign(window.api, { setSpellcheck });
+  const props = spellcheck === undefined ? {} : { spellcheck };
+  return (
+    <>
+      {['void-input', 'void-textarea', 'void-action-input', 'void-compose-input'].map((tag) =>
+        createElement(tag, { key: tag, 'aria-label': tag, ...props }),
+      )}
+    </>
+  );
+}
+window.mountPlainFields = () => {
+  root = createRoot(document.getElementById('app')!);
+  flushSync(() => root!.render(<StrictMode><PlainFields /></StrictMode>));
 };
