@@ -43,6 +43,7 @@ export const keyMaps: Record<string, KeyMap> = {
   'void-dropdown-menu-item': activateKeys,
   'void-editable': editableKeys,
   'void-emoji-picker': emojiPickerKeys,
+  'void-file-chip': overlayKeys,
   'void-file-upload': activateKeys,
   'void-hamburger': activateKeys,
   'void-hover-card': overlayKeys,

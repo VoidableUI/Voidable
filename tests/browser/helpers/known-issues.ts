@@ -43,8 +43,6 @@ export const KNOWN_ISSUES = {
     'In forced colours the fill of <void-skeleton> is replaced by the page colour and nothing else is drawn, so placeholders are invisible (packages/theme/src/components/skeleton.css, forced-colors.css). Found by conformance/specs/components-n-to-z.spec.ts.',
   'untracked:tabs-scroll-hint-fallback':
     'A row of tabs that scrolls hides its scrollbar (scrollbar-width: none) and shows that it scrolls only through a fade driven by a scroll timeline (packages/theme/src/components/tabs.css). In a browser without scroll-driven animations nothing says that there are more tabs. Found by conformance/specs/atoms-and-visual-design.spec.ts.',
-  'untracked:file-chip-name-hover-only':
-    'A <void-file-chip> cuts a long name to one line and gives the whole name only in a title attribute, which appears on hover and never on keyboard focus, so somebody who uses a keyboard cannot read it. Found by conformance/specs/atoms-and-visual-design.spec.ts.',
   'untracked:status-dot-colour-only':
     '<void-status-dot> draws online, away and offline as the same circle in three colours. The state has a name for a screen reader, but somebody who cannot tell the colours apart does not get it (WCAG 1.4.1). Found by conformance/specs/atoms-and-visual-design.spec.ts.',
   'untracked:targets-under-24px':

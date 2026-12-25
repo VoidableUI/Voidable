@@ -25,6 +25,17 @@ import { FileChip } from '@voidable/ui-react';
 
 Write the size in `bytes`; the chip shows it in the units of the page's language. The icon follows the MIME `type`, or the extension of the name when there is none. An SVG always gets the icon, even with a `thumbnail`.
 
+## Long names
+
+A name that does not fit is shortened before its extension. The whole of it appears in a tooltip while the link or a button of the chip has keyboard focus, and on hover. Escape hides it. Tab to this one:
+
+export const long = `
+<void-file-chip name="quarterly-report-of-the-northern-region-with-all-appendices.pdf" bytes="1843200" type="application/pdf" href="/media/CREDITS.txt"></void-file-chip>`;
+
+<Example html={long} />
+
+A chip with no link and no button takes no focus, so its whole name is shown on hover only. Where names are long, give the chip more room with `--void-file-chip-width`.
+
 ## Uploading, failed, ready
 
 There is no state attribute. The chip is **uploading** while `progress` is set (0 to 100, or empty while the amount is unknown), **failed** while `error` holds a message, and **ready** otherwise.

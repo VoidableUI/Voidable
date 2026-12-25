@@ -5,8 +5,9 @@
    Modal surfaces (dialog, drawer) are native <dialog> elements
    opened with showModal(); non-modal surfaces (popover, dropdown
    menu, navigation menu panel, hover card, tooltip, select-like
-   panels, date-picker popup) are popover="manual" elements. The
-   component sets on each anchored surface:
+   panels, date-picker popup, the whole name of a file chip) are
+   popover="manual" elements. The component sets on each anchored
+   surface:
 
      data-void-side / data-void-align   requested placement
      data-void-position="anchor"        placed by CSS anchor positioning
@@ -39,7 +40,8 @@ void-tooltip-content,
 void-combobox-content,
 void-multiselect-content,
 void-compose-input-suggestions,
-.void-date-picker-dropdown {
+.void-date-picker-dropdown,
+.void-file-chip-whole-name {
   --void-overlay-gap: var(--void-space-2);
   position: fixed;
   inset: auto;
@@ -105,7 +107,8 @@ void-compose-input-suggestions,
   void-combobox-content,
   void-multiselect-content,
   void-compose-input-suggestions,
-  .void-date-picker-dropdown
+  .void-date-picker-dropdown,
+  .void-file-chip-whole-name
 ):popover-open {
   opacity: 1;
 }
@@ -119,7 +122,8 @@ void-compose-input-suggestions,
   void-combobox-content,
   void-multiselect-content,
   void-compose-input-suggestions,
-  .void-date-picker-dropdown
+  .void-date-picker-dropdown,
+  .void-file-chip-whole-name
 ) {
   opacity: 0;
   transition:
@@ -138,7 +142,8 @@ void-compose-input-suggestions,
   void-combobox-content,
   void-multiselect-content,
   void-compose-input-suggestions,
-  .void-date-picker-dropdown
+  .void-date-picker-dropdown,
+  .void-file-chip-whole-name
 ):not([popover]):not([hidden]) {
   opacity: 1;
 }
@@ -153,7 +158,8 @@ void-compose-input-suggestions,
     void-combobox-content,
     void-multiselect-content,
     void-compose-input-suggestions,
-    .void-date-picker-dropdown
+    .void-date-picker-dropdown,
+    .void-file-chip-whole-name
   ):popover-open {
     opacity: 0;
   }
@@ -253,6 +259,7 @@ void-drawer[data-void-swiping]::part(surface)::backdrop {
   void-multiselect-content,
   void-compose-input-suggestions,
   .void-date-picker-dropdown,
+  .void-file-chip-whole-name,
   .void-lightbox-viewer
 )[data-void-reshow],
 .void-lightbox-viewer[data-void-reshow]::backdrop,
@@ -285,7 +292,8 @@ void-drawer[open][data-void-reshow]::part(surface)::backdrop {
   void-combobox-content,
   void-multiselect-content,
   void-compose-input-suggestions,
-  .void-date-picker-dropdown {
+  .void-date-picker-dropdown,
+  .void-file-chip-whole-name {
     border: 1px solid CanvasText;
   }
 

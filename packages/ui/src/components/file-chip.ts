@@ -4,6 +4,9 @@ import { VoidElement } from '../base.js';
 import { useProjection } from '../projection.js';
 import { styleProps } from '../style-props.js';
 import { ExpiryController } from '../expiry.js';
+import { keysConverter, type KeyOverrides } from '../keys.js';
+import { overlayKeys } from '../keymaps/overlay.js';
+import { OverlayController } from '../overlay.js';
 import { fileKind, formatBytes, isSvg } from '../files.js';
 import { localeOf, msg, nameHost } from '../messages.js';
 
@@ -27,6 +30,9 @@ const progressConverter = {
  * otherwise; a ready chip with an `href` is a download link. The chip only reports what the user asked for
  * (`void-remove`, `void-retry`): the application uploads, removes the chip and changes its attributes.
  *
+ * A name too long for the chip is shortened. The whole of it appears in a tooltip while the link or a button of the
+ * chip has keyboard focus (Escape hides it), and on pointer hover.
+ *
  * An SVG is never drawn as a thumbnail, it gets the image icon.
  *
  * @fires {CustomEvent<{ value: string }>} void-remove - The remove button was pressed. The chip stays until you remove it.
@@ -34,6 +40,11 @@ const progressConverter = {
  * @fires {CustomEvent<{ reason: 'expires'; src: string }>} void-expire - The link in `href` is about to expire (30 seconds before `expires`): set a fresh `href` and `expires`. At most once per `href`. Does not bubble.
  */
 export class VoidFileChip extends VoidElement {
+  /** Key bindings for this element's actions, as JSON (`{"close":["Escape"]}`); `[]` switches an action off. See the keyboard guide. */
+  @property({ attribute: 'keys', converter: keysConverter }) keys: KeyOverrides | null = null;
+  /** @internal The actions of this element and their default keys. */
+  static readonly keyMap = overlayKeys;
+
   /** Id of the file among the others, sent back in `void-remove` and `void-retry`. */
   @property({ type: String, reflect: true }) value = '';
   /** File name. The end of a long name (the extension) stays visible. */
@@ -61,6 +72,8 @@ export class VoidFileChip extends VoidElement {
 
   /** The thumbnail that could not be loaded: the icon is drawn instead. */
   @state() private _brokenThumbnail = '';
+  /** The shortened name is shown whole, over the chip. */
+  @state() private _wholeName = false;
   /** What the live region of a chip in a tray says. */
   private _said = '';
   private _hadFocus = false;
@@ -73,9 +86,45 @@ export class VoidFileChip extends VoidElement {
     },
   });
 
+  protected readonly _overlay: OverlayController = new OverlayController(this, {
+    kind: 'tooltip',
+    events: false,
+    surface: () => this.querySelector<HTMLElement>('.void-file-chip-whole-name'),
+    isOpen: () => this._wholeName,
+    setOpen: (open) => {
+      this._wholeName = open;
+    },
+    anchor: () => this,
+    hostStyle: (property, value) => this.setHostStyle(property, value),
+    placement: () => ({ side: 'top', align: 'start' }),
+  });
+
   override connectedCallback(): void {
     super.connectedCallback();
     this._syncRole();
+    this.addEventListener('focusin', this._onFocusIn);
+    this.addEventListener('focusout', this._onFocusOut);
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.removeEventListener('focusin', this._onFocusIn);
+    this.removeEventListener('focusout', this._onFocusOut);
+  }
+
+  /** Keyboard focus only, as for a tooltip: a click is no request to read the name. */
+  private _onFocusIn = (e: FocusEvent): void => {
+    if ((e.target as Element).matches(':focus-visible') && this._isCut()) this._overlay.requestOpen('focus');
+  };
+
+  private _onFocusOut = (e: FocusEvent): void => {
+    if (!this.contains(e.relatedTarget as Node | null)) this._overlay.requestClose('blur');
+  };
+
+  /** Whether the theme had to shorten the name. */
+  private _isCut(): boolean {
+    const stem = this.querySelector('.void-file-chip-stem');
+    return !!stem && stem.scrollWidth > stem.clientWidth;
   }
 
   private get _inTray(): boolean {
@@ -104,6 +153,8 @@ export class VoidFileChip extends VoidElement {
     this._syncRole();
     // Pressing Retry takes the Retry button away: focus stays on the chip rather than falling to the page.
     if (this._hadFocus && !this.contains(this.ownerDocument.activeElement)) this.querySelector<HTMLElement>('a[href], button')?.focus();
+    // The focused link or button is gone (not every browser says so), or the name fits now.
+    if (this._wholeName && (!this.contains((this.getRootNode() as Document | ShadowRoot).activeElement) || !this._isCut())) this._overlay.requestClose('blur');
   }
 
   private get _uploading(): boolean {
@@ -112,12 +163,14 @@ export class VoidFileChip extends VoidElement {
 
   render() {
     const uploading = this._uploading;
+    // The browser's own tooltip, for the pointer; not a second one over ours.
+    const hint = this._wholeName ? nothing : this.name;
     return html`
       ${this._renderMedia()}
       <span class="void-file-chip-text">
         ${this.href && !uploading && !this.error
-          ? html`<a class="void-file-chip-name" href=${this.href} download=${this.name} aria-label=${msg(this, 'fileChip.download', { name: this.name })} title=${this.name}>${this._renderName()}</a>`
-          : html`<span class="void-file-chip-name" title=${this.name}>${this._renderName()}</span>`}
+          ? html`<a class="void-file-chip-name" href=${this.href} download=${this.name} aria-label=${msg(this, 'fileChip.download', { name: this.name })} title=${hint}>${this._renderName()}</a>`
+          : html`<span class="void-file-chip-name" title=${hint}>${this._renderName()}</span>`}
         ${this._renderDetail(uploading)}
       </span>
       ${this.error && !this.hideRetry
@@ -128,6 +181,7 @@ export class VoidFileChip extends VoidElement {
         : nothing}
       ${uploading ? this._renderProgress() : nothing}
       ${this._inTray ? html`<span class="void-file-chip-status" role="status">${this._said}</span>` : nothing}
+      ${this._wholeName ? this._renderWholeName() : nothing}
     `;
   }
 
@@ -144,6 +198,11 @@ export class VoidFileChip extends VoidElement {
     const dot = this.name.lastIndexOf('.');
     const cut = dot > 0 && this.name.length - dot <= 8 ? dot : this.name.length;
     return html`<span class="void-file-chip-stem">${this.name.slice(0, cut)}</span>${cut < this.name.length ? html`<span class="void-file-chip-extension">${this.name.slice(cut)}</span>` : nothing}`;
+  }
+
+  private _renderWholeName() {
+    // eslint-disable-next-line lit-a11y/accessible-name -- a tooltip is named by its content, here an expression
+    return html`<span class="void-file-chip-whole-name" role="tooltip" popover="manual">${this.name}</span>`;
   }
 
   private _renderDetail(uploading: boolean) {

@@ -416,7 +416,6 @@ test.describe('text on one line', () => {
   });
 
   test('single-line-overflow/c6c1bcca: a cut file name shown on hover is also shown on keyboard focus', async ({ page }) => {
-    expectedFailure('untracked:file-chip-name-hover-only', 'the whole name is only in a title attribute');
     await mount(page, LONG);
     await page.keyboard.press('Tab');
     await expect(page.locator('.void-file-chip-name')).toBeFocused();
@@ -427,6 +426,18 @@ test.describe('text on one line', () => {
       return tip || stem.scrollWidth <= stem.clientWidth;
     }, NAME);
     await expect.poll(readable, { timeout: 1500 }).toBe(true);
+  });
+
+  test('single-line-overflow/1910f353: a file name counts as cut when it does not fit, however long it is', async ({ page }) => {
+    // The same name in a box it fits and in one it does not.
+    await mount(page, `<void-file-chip id="fits" name="a-name-of-some-length.pdf" href="#f" style="--void-file-chip-width: 40rem"></void-file-chip>
+      <void-file-chip id="cut" name="a-name-of-some-length.pdf" href="#f" style="--void-file-chip-width: 9rem"></void-file-chip>`);
+    await page.keyboard.press('Tab');
+    await page.locator('#fits a').focus();
+    await settle(page);
+    await expect(page.locator('[role="tooltip"]')).toHaveCount(0);
+    await page.locator('#cut a').focus();
+    await expect(page.locator('#cut [role="tooltip"]')).toBeVisible();
   });
 });
 

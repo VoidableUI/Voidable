@@ -101,6 +101,24 @@ void-file-chip[removable] {
   color: var(--void-color-text-secondary);
 }
 
+/* The whole of a shortened name, while the chip has keyboard focus. It looks like
+   a tooltip and takes its tokens; placement and layer are shared (overlay.css). */
+.void-file-chip-whole-name {
+  /* Clear of the chip's focus ring, and of the edge of the screen. */
+  --void-overlay-gap: var(--void-space-2);
+  margin-inline-end: var(--void-overlay-gap);
+  max-inline-size: min(100vw - 2 * var(--void-overlay-gap), var(--void-measure));
+  padding: var(--void-space-1) var(--void-space-2);
+  border: var(--void-float-border-width) solid var(--void-tooltip-border, var(--void-float-border));
+  border-radius: var(--void-radius-sm);
+  background: var(--void-tooltip-surface, var(--void-float-surface));
+  color: var(--void-tooltip-ink, var(--void-color-text));
+  font-size: var(--void-text-xs);
+  line-height: var(--void-leading-normal);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* ── Download ── */
 a.void-file-chip-name::before {
   content: "";
