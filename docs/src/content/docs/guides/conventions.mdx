@@ -122,7 +122,7 @@ There is no attribute called `position`: it meant four different things. `start`
 A setting that is a number is a number: the bar chart's `stagger` is the delay in milliseconds between bars (`stagger="0"` animates them together; absent, the theme's delay).
 *Why*: `attr="false"` meaning false on five components and true on thirty is a guess that fails silently; a `hide-` attribute is guessable and is reported when misspelt.
 
-**`spellcheck` is the native attribute**, an enumerated one: `spellcheck="false"` turns spell checking off, `spellcheck` or `spellcheck="true"` turns it on, absent leaves the browser's default. Text controls forward it to their native field as written.
+**`spellcheck` is the native attribute**, an enumerated one: `spellcheck="false"` turns spell checking off, `spellcheck` or `spellcheck="true"` turns it on, absent leaves the browser's default. Text controls forward it to their native field as written. As a property it takes the native booleans and the same words, so a framework that sets `el.spellcheck = "false"` turns it off too.
 
 ## Variants and options
 

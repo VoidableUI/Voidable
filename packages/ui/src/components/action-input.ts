@@ -3,6 +3,7 @@ import { live } from 'lit/directives/live.js';
 import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
 import { nativeAutocorrect, type Autocorrect } from '../autocorrect.js';
+import { writeSpellcheck, type Spellcheck } from '../spellcheck.js';
 import { NativeFormControl } from '../form-control.js';
 import { dropReflectedValue, valueReflection } from '../secret-value.js';
 import { useProjection } from '../projection.js';
@@ -67,6 +68,17 @@ export class VoidActionInput extends NativeFormControl(VoidElement) {
    * forwarded to the native control: the native enumerated attribute, not a boolean.
    */
   @property({ type: String, attribute: 'spellcheck' }) protected spellcheckAttr: string | null = null;
+
+  /**
+   * The native property, which also takes the words of the attribute: the string `"false"` is false.
+   * @type {boolean | 'true' | 'false' | ''}
+   */
+  override get spellcheck(): Spellcheck {
+    return super.spellcheck;
+  }
+  override set spellcheck(value: Spellcheck) {
+    writeSpellcheck(this, value);
+  }
   /** Size step: `sm`, `md` (default) or `lg`. */
   @property({ type: String, reflect: true }) size: 'sm' | 'md' | 'lg' = 'md';
   /**
