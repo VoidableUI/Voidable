@@ -347,7 +347,11 @@ test.describe('scroll hints', () => {
   });
 
   test('scrollability-affordance-hints/88c6cb0c: without scroll-driven animations a row of tabs still shows that it scrolls', async ({ page }) => {
-    expectedFailure('untracked:tabs-scroll-hint-fallback', 'the row hides its scrollbar and has no fade');
+    // Such a browser says so to scripts and to stylesheets.
+    await page.addInitScript(() => {
+      const supports = CSS.supports.bind(CSS) as (...args: string[]) => boolean;
+      CSS.supports = (...args: string[]) => !args[0].includes('animation-timeline') && supports(...args);
+    });
     await page.route('**/build/theme.css', async (route) => {
       const response = await route.fetch();
       await route.fulfill({ response, body: (await response.text()).replaceAll('(animation-timeline: scroll())', '(animation-timeline: none-of-these())') });

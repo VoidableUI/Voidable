@@ -9,6 +9,10 @@ const LIST = 'void-tabs-list';
 const TRIGGER = 'void-tabs-trigger';
 const CONTENT = 'void-tabs-content';
 
+/** Whether the theme can fade the ends of the row from its scroll position alone, with no script. */
+const hasScrollTimeline = (): boolean =>
+  typeof CSS !== 'undefined' && !!CSS.supports?.('animation-timeline: scroll()');
+
 /**
  * Tabbed section navigation for settings pages, detail views, and parallel content categories.
  *
@@ -78,6 +82,9 @@ export class VoidTabs extends VoidElement {
   private _onScrollEnd = (): void => {
     this._scrollGoal = null;
   };
+  /** Without scroll-driven animations: the row whose edges are reported, and what watches it and its tabs for size. */
+  private _edgeRow: HTMLElement | null = null;
+  private _edgeObserver: ResizeObserver | null = null;
 
   connectedCallback(): void {
     super.connectedCallback();
@@ -92,6 +99,7 @@ export class VoidTabs extends VoidElement {
     // A row taken out of the document loses its scroll position, so reconnecting starts over.
     this._rowObserver?.disconnect();
     this._revealedRow = this._revealedValue = this._scrollGoal = null;
+    this._watchEdges(null, []);
   }
 
   protected override updated(changed: Map<string, unknown>): void {
@@ -170,7 +178,35 @@ export class VoidTabs extends VoidElement {
     }
     if (!list || !triggerIds.has(this.value)) this._revealedValue = null;
     else if (list !== this._revealedRow || this.value !== this._revealedValue) this._requestReveal(list);
+    this._watchEdges(list, triggers);
   }
+
+  /**
+   * Where the browser has no scroll-driven animations, keeps `data-overflow-start` and `data-overflow-end` on the
+   * row (as `<void-table>` does), from which the theme draws the fade. Elsewhere it does nothing at all.
+   */
+  private _watchEdges(list: HTMLElement | null, triggers: HTMLElement[]): void {
+    this._edgeObserver?.disconnect();
+    if (list !== this._edgeRow) {
+      this._edgeRow?.removeEventListener('scroll', this._syncEdges);
+      this._edgeRow = null;
+    }
+    if (!list || typeof ResizeObserver === 'undefined' || hasScrollTimeline()) return;
+    if (!this._edgeRow) list.addEventListener('scroll', this._syncEdges, { passive: true });
+    this._edgeRow = list;
+    // It reports every element once when it starts to watch it, after layout: that is the first measurement.
+    this._edgeObserver ??= new ResizeObserver(() => this._syncEdges());
+    for (const el of [list, ...triggers]) this._edgeObserver.observe(el);
+  }
+
+  private _syncEdges = (): void => {
+    const list = this._edgeRow;
+    if (!list) return;
+    const max = list.scrollWidth - list.clientWidth;
+    const position = Math.abs(list.scrollLeft);
+    this._parts.set(list, 'data-overflow-start', max > 1 && position > 1);
+    this._parts.set(list, 'data-overflow-end', position < max - 1);
+  };
 
   /**
    * Reveals the selected tab after the next layout. A ResizeObserver reports there, before the paint, so measuring
