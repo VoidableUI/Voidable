@@ -188,6 +188,31 @@ void-lightbox-content > :only-child:is(iframe, embed, object, canvas) {
   }
 }
 
+/* WebKit only: the lightbox fades in through a filter, as a dialog does and
+   for the same reason (see overlay.css): while its opacity is animated, a
+   scroller inside that is scrolled can jump back to the top at the next
+   click. The transition is set on the class alone, so that the one of
+   overlay.css for a lightbox shown again ([data-void-reshow]) still wins. */
+@supports (hanging-punctuation: first) {
+  .void-lightbox-viewer {
+    transition: filter var(--void-duration-normal) var(--void-ease-out),
+                opacity var(--void-duration-normal) var(--void-ease-out),
+                overlay var(--void-duration-normal) allow-discrete,
+                display var(--void-duration-normal) allow-discrete;
+  }
+
+  :is(void-image, void-lightbox, void-player)[open] > .void-lightbox-viewer[open] {
+    filter: opacity(1);
+  }
+
+  @starting-style {
+    :is(void-image, void-lightbox, void-player)[open] > .void-lightbox-viewer[open] {
+      opacity: 1;
+      filter: opacity(0);
+    }
+  }
+}
+
 .void-lightbox-viewer-bar {
   display: flex;
   align-items: center;
