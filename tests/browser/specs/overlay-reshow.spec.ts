@@ -38,7 +38,7 @@ async function install(page: Page, c: Case): Promise<void> {
       return { opacity: Number(cs.opacity), translate: cs.translate, scale: cs.scale, backdrop: Number(bd.opacity) };
     };
     // The entry and exit transitions of the surface and its ::backdrop (shadow trees included), not of what is inside.
-    const MOTION = new Set(['opacity', 'translate', 'scale', 'display', 'overlay']);
+    const MOTION = new Set(['opacity', 'filter', 'translate', 'scale', 'display', 'overlay']);
     const running = () => {
       const s = find();
       const all = new Set([...document.getAnimations(), ...(s ? s.getAnimations({ subtree: true }) : [])]);

@@ -79,16 +79,22 @@ test('rows scrolled out of the list do not stretch the dialog', async ({ page })
 // The jump the next tests look for shows in WebKit in about one run in twenty, so its cause is checked
 // as well: a modal that animates the opacity of its panel or backdrop as it opens, which makes WebKit
 // lose the position of a scroller inside that is scrolled meanwhile. It still has to fade in.
-for (const tag of ['void-dialog', 'void-drawer'] as const) {
+const MODALS = [
+  { tag: 'void-dialog', path: '/overlays', host: '#dlg' },
+  { tag: 'void-drawer', path: '/overlays', host: '#drw' },
+  // Its caption, with a list that scrolls in it, jumped in about one run in six.
+  { tag: 'void-lightbox', path: '/lightbox', host: '#solo' },
+] as const;
+for (const { tag, path, host } of MODALS) {
   test(`${tag}: WebKit fades it in without animating opacity`, async ({ page, browserName }) => {
     test.skip(browserName !== 'webkit', 'only WebKit loses the scroll position');
-    await load(page, '/overlays');
+    await load(page, path);
     await page.evaluate(() => document.documentElement.style.setProperty('--void-anim-scale', '2'));
-    const frames = await page.locator(tag === 'void-dialog' ? '#dlg' : '#drw').evaluate(async (host) => {
-      const el = host as HTMLElement & { open: boolean; updateComplete: Promise<unknown> };
+    const frames = await page.locator(host).evaluate(async (node) => {
+      const el = node as HTMLElement & { open: boolean; updateComplete: Promise<unknown> };
       el.open = true;
       await el.updateComplete;
-      const surface = el.shadowRoot!.querySelector('dialog')!;
+      const surface = (el.shadowRoot ?? el).querySelector('dialog')!;
       const out: { panel: string; backdrop: string; look: string }[] = [];
       do {
         await new Promise((r) => requestAnimationFrame(r));
