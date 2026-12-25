@@ -1109,14 +1109,13 @@
       "id": "accessibility/e95c77b3",
       "guide": "accessibility/accessibility",
       "text": "The implementation MUST give every inline `<svg>` element either `aria-hidden=\"true\"` (when decorative) or `role=\"img\"` with an accessible name such as a nested `<title>` element (when informative).",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/accessibility-and-forms.spec.ts",
           "id": "accessibility/e95c77b3"
         }
-      ],
-      "reason": "The marks of the stepper and the checkbox and the icons of the number and action inputs are neither hidden nor named; the one in the stepper is exposed as an image without a name."
+      ]
     },
     {
       "id": "accessibility/5e7cec28",

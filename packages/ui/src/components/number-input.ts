@@ -374,7 +374,7 @@ export class VoidNumberInput extends InternalsFormControl(VoidElement) {
         @pointerleave=${() => this._stopRepeat()}
         @click=${(e: MouseEvent) => this._onStepperClick(e, -1)}
       >
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="var(--void-icon-stroke-width)" stroke-linecap="round" stroke-linejoin="round" width="1em" height="1em">
+        <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="var(--void-icon-stroke-width)" stroke-linecap="round" stroke-linejoin="round" width="1em" height="1em">
           <line x1="3" y1="8" x2="13" y2="8"/>
         </svg>
       </button>
@@ -391,7 +391,7 @@ export class VoidNumberInput extends InternalsFormControl(VoidElement) {
         @pointerleave=${() => this._stopRepeat()}
         @click=${(e: MouseEvent) => this._onStepperClick(e, 1)}
       >
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="var(--void-icon-stroke-width)" stroke-linecap="round" stroke-linejoin="round" width="1em" height="1em">
+        <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="var(--void-icon-stroke-width)" stroke-linecap="round" stroke-linejoin="round" width="1em" height="1em">
           <line x1="8" y1="3" x2="8" y2="13"/>
           <line x1="3" y1="8" x2="13" y2="8"/>
         </svg>
