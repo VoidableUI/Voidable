@@ -13,8 +13,6 @@
 // say what a user needs. Those scenarios still run with that reader, as expected
 // failures, so a fix turns them red and the entry goes.
 export const KNOWN_ISSUES = {
-  'untracked:number-input-validation-not-exposed':
-    'After a blocked submit a required void-number-input without a value has no aria-invalid="true" on its spinbutton: the control inside it is what assistive technology reads, and only a host with a role is marked. Found by specs/forms.spec.ts.',
   'untracked:slider-track-contrast':
     'The unfilled part of the track of void-slider is drawn with --void-color-border, the faint divider colour, well under 3:1 against the page, so a user with low vision cannot see where the range ends. Found by conformance/specs/form-controls-and-security.spec.ts.',
   'untracked:pre-upgrade-fails-closed':

@@ -156,6 +156,11 @@ export declare class VoidFormControl {
   protected formCaptureDefault(): void;
   /** Hook: validity of the host itself, or null when always valid. */
   protected formValidity(): FormValidityResult | null;
+  /**
+   * Hook: the element assistive technology reads as the control, which carries `aria-invalid` when the host submits
+   * for itself. Defaults to the host when it has a role.
+   */
+  protected formInvalidTarget(): Element | null;
   /** Push the current value, validity and ARIA state to the form now. */
   protected formSync(): void;
 }
@@ -227,7 +232,7 @@ function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
     #syncKey: string | undefined = undefined;
     /** Like :user-invalid — only expose aria-invalid after interaction or a failed submit. */
     [interacted] = false;
-    /** `aria-invalid` on the host. */
+    /** `aria-invalid` on the host, or on what formInvalidTarget() names. */
     [invalidMark] = new InvalidMark(() => this[interacted] && this[hostInvalid]());
     #ancestorObserver: MutationObserver | null = null;
     /** The validation anchor of the current invalid state, which focus on the host is passed on to. */
@@ -351,6 +356,10 @@ function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
       return null;
     }
 
+    protected formInvalidTarget(): Element | null {
+      return this.hasAttribute('role') ? this : null;
+    }
+
     /** Whether the host is invalid now. */
     [hostInvalid](): boolean {
       return !this.formDisabled && this.formValidity() !== null;
@@ -411,6 +420,10 @@ function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
         ? submission.map((v: string | File) => (typeof v === 'string' ? v : [v.name, v.size, v.lastModified]))
         : submission;
 
+      // A native control inside has the verdict in (a), which exposes it itself. Not behind the key below: the
+      // target can be another element than last time (chrome rebuilt after a morph).
+      if (submission !== undefined) this[invalidMark].sync(this.formInvalidTarget(), this[interacted]);
+
       const key = JSON.stringify([
         this.name, entries, state, disabled, required, this[interacted],
         validity ? [validity.flags, validity.message] : null,
@@ -439,11 +452,7 @@ function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
         }
       }
       // Only hosts that carry a role are what assistive tech reads.
-      if (this.hasAttribute('role')) {
-        this.#setAria('aria-required', required ? 'true' : null);
-        // A native control inside has the verdict in (a), which exposes it itself.
-        if (submission !== undefined) this[invalidMark].sync(this, this[interacted]);
-      }
+      if (this.hasAttribute('role')) this.#setAria('aria-required', required ? 'true' : null);
     }
 
     #anchor(validity: FormValidityResult): HTMLElement | undefined {
