@@ -6547,98 +6547,98 @@
       "guide": "ui-components/app-menus",
       "text": "The top-level triggers are direct children of a container with `role=\"menubar\"` and an accessible name, and no `[popover]` element has `role=\"menubar\"`.",
       "status": "n/a",
-      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation; that it has the menubar role is a defect, see navbar/46e4c170."
+      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation, with links and disclosure buttons."
     },
     {
       "id": "app-menus/a19a4fc5",
       "guide": "ui-components/app-menus",
       "text": "The top-level triggers have an accessible name that includes their visible text labels, along with `role=\"menuitem\"`",
       "status": "n/a",
-      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation; that it has the menubar role is a defect, see navbar/46e4c170."
+      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation, with links and disclosure buttons."
     },
     {
       "id": "app-menus/55b83567",
       "guide": "ui-components/app-menus",
       "text": "Exactly one top-level trigger in the menubar is in the `Tab` order (`tabindex=\"0\"`) and every other top-level trigger has `tabindex=\"-1\"`.",
       "status": "n/a",
-      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation; that it has the menubar role is a defect, see navbar/46e4c170."
+      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation, with links and disclosure buttons."
     },
     {
       "id": "app-menus/00b4e70b",
       "guide": "ui-components/app-menus",
       "text": "Each top-level trigger is a `<button type=\"button\">` with `aria-haspopup=\"menu\"`, `commandfor`, and `command=\"toggle-popover\"`, immediately followed by its `popover=\"auto\"` menu, which contains an element with `focusgroup=\"menu nomemory\"` labeled by the trigger via `aria-labelledby`.",
       "status": "n/a",
-      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation; that it has the menubar role is a defect, see navbar/46e4c170."
+      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation, with links and disclosure buttons."
     },
     {
       "id": "app-menus/e13b6c37",
       "guide": "ui-components/app-menus",
       "text": "Focusing a top-level trigger previews its menu and sets `aria-expanded=\"true\"` without moving focus into the menu, and blurring a trigger that is only previewing closes that menu and sets `aria-expanded=\"false\"`.",
       "status": "n/a",
-      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation; that it has the menubar role is a defect, see navbar/46e4c170."
+      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation, with links and disclosure buttons."
     },
     {
       "id": "app-menus/fc21fdfd",
       "guide": "ui-components/app-menus",
       "text": "Focus returning to a trigger because the window regained focus does not preview or reopen its menu.",
       "status": "n/a",
-      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation; that it has the menubar role is a defect, see navbar/46e4c170."
+      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation, with links and disclosure buttons."
     },
     {
       "id": "app-menus/20b08e01",
       "guide": "ui-components/app-menus",
       "text": "Pressing `Enter` or `Space` on a previewed top-level trigger closes that preview and sets `aria-expanded=\"false\"` without moving focus from the trigger.",
       "status": "n/a",
-      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation; that it has the menubar role is a defect, see navbar/46e4c170."
+      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation, with links and disclosure buttons."
     },
     {
       "id": "app-menus/f5883ce2",
       "guide": "ui-components/app-menus",
       "text": "Pressing `ArrowDown` on a previewed top-level trigger converts it to open and moves focus to the first enabled item in the same turn.",
       "status": "n/a",
-      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation; that it has the menubar role is a defect, see navbar/46e4c170."
+      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation, with links and disclosure buttons."
     },
     {
       "id": "app-menus/739d6039",
       "guide": "ui-components/app-menus",
       "text": "On a top-level trigger, `Home` and `End` open its menu if needed and move focus to the first or last enabled item.",
       "status": "n/a",
-      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation; that it has the menubar role is a defect, see navbar/46e4c170."
+      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation, with links and disclosure buttons."
     },
     {
       "id": "app-menus/96fd5ecb",
       "guide": "ui-components/app-menus",
       "text": "From a focused top-level trigger, `ArrowRight` and `ArrowLeft` move focus to the next and previous top-level trigger (wrapping at either end), move `tabindex=\"0\"` to it, and preview its menu with focus staying on the trigger.",
       "status": "n/a",
-      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation; that it has the menubar role is a defect, see navbar/46e4c170."
+      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation, with links and disclosure buttons."
     },
     {
       "id": "app-menus/20f567f8",
       "guide": "ui-components/app-menus",
       "text": "From inside an open top-level menu, `ArrowRight` and `ArrowLeft` close the current menu and preview the next or previous top-level menu (wrapping at either end) with focus on its trigger and no item focused.",
       "status": "n/a",
-      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation; that it has the menubar role is a defect, see navbar/46e4c170."
+      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation, with links and disclosure buttons."
     },
     {
       "id": "app-menus/eb8e5898",
       "guide": "ui-components/app-menus",
       "text": "Pressing `ArrowRight` on a submenu item without a child submenu closes the open hierarchy and previews the next top-level menu with focus on its trigger.",
       "status": "n/a",
-      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation; that it has the menubar role is a defect, see navbar/46e4c170."
+      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation, with links and disclosure buttons."
     },
     {
       "id": "app-menus/d82beed7",
       "guide": "ui-components/app-menus",
       "text": "While a top-level menu is open, moving the pointer over a different top-level trigger closes the open menu and previews the hovered one with focus on that trigger and no `:focus-visible` match; with no menu open, hovering a trigger does nothing.",
       "status": "n/a",
-      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation; that it has the menubar role is a defect, see navbar/46e4c170."
+      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation, with links and disclosure buttons."
     },
     {
       "id": "app-menus/99d99a04",
       "guide": "ui-components/app-menus",
       "text": "Pressing `Tab` from a top-level trigger or from inside an open menu closes all open menus and leaves the menubar instead of stepping through every trigger or command.",
       "status": "n/a",
-      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation; that it has the menubar role is a defect, see navbar/46e4c170."
+      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation, with links and disclosure buttons."
     },
     {
       "id": "breadcrumbs/f24eb178",
@@ -7975,14 +7975,13 @@
       "id": "navbar/46e4c170",
       "guide": "ui-components/navbar",
       "text": "The navigation tree does not use `focusgroup`, `role=\"menu\"`, `role=\"menuitem\"`, `role=\"menubar\"` or `aria-haspopup=\"menu\"`.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/components-n-to-z.spec.ts",
           "id": "navbar/46e4c170"
         }
-      ],
-      "reason": "void-nav-menu gives the roles menubar, menuitem and menu to site navigation, so its links are not announced as links and its panels as menus without items."
+      ]
     },
     {
       "id": "navbar/280c1f4a",
@@ -8066,14 +8065,14 @@
       "id": "navbar/d2c329c8",
       "guide": "ui-components/navbar",
       "text": "On wide layouts, each nested submenu is a `popover=\"auto\"` opened by its trigger's `popovertarget` and positioned relative to the trigger with CSS Anchor Positioning.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/components-n-to-z.spec.ts",
           "id": "navbar/d2c329c8"
         }
       ],
-      "reason": "The panel of a void-nav-menu item is absolutely positioned and not a popover, and it never flips: the panel of an item near the end of the bar runs off the screen."
+      "note": "The panel is a popover=\"manual\" that the component opens, so that hover, Escape and outside presses go through the shared overlay stack."
     },
     {
       "id": "navbar/c0235d41",

@@ -335,15 +335,15 @@
   },
   "void-nav-menu": {
     "group": "navigation",
-    "children": "Takes `void-nav-menu-item` children."
+    "children": "Takes `void-nav-menu-item` children. It is a `navigation` landmark (a `group` inside a `<nav>` or another navigation landmark), so name it with `aria-label` when the page has more than one. Its links are announced as links and its buttons as buttons that expand a panel; it is not an application menu."
   },
   "void-nav-menu-item": {
     "group": "navigation",
     "events": {
-      "void-open": "Fires on the item when it opens its panel. `detail.reason` is `hover` or `trigger`. Does not bubble.",
-      "void-close": "Fires on the item when it closes its panel. `detail.reason` is `hover`, `trigger`, `escape`, `outside` or `blur`. Does not bubble."
+      "void-open": "Fires on the item when it opens its panel. `detail.reason` is `hover`, `trigger` or `api`. Does not bubble.",
+      "void-close": "Fires on the item when it closes its panel. `detail.reason` is `hover`, `trigger`, `escape`, `outside`, `blur`, `parent` or `api`. Cancelable when the user closed it. Does not bubble."
     },
-    "children": "Two parts: `void-nav-menu-trigger`, wrapping the one control (a `<button>` that opens a panel, or an `<a href>` that navigates), and for a panel `void-nav-menu-content` with the links. Hover, click, Enter and Space open the panel; a link trigger just navigates."
+    "children": "Two parts: `void-nav-menu-trigger`, wrapping the one control (a `<button>` that opens a panel, or an `<a href>` that navigates), and for a panel `void-nav-menu-content` with the links. Hover, click, Enter and Space open the panel, which is placed under its entry (beside it in a vertical menu) and flips to stay on the screen; a link trigger just navigates."
   },
   "void-pagination": {
     "group": "navigation",

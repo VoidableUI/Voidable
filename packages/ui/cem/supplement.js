@@ -759,7 +759,7 @@ export const parts = {
         required: true,
         children: 'parts',
         ordered: true,
-        description: 'One entry of the menu bar: a trigger, and for a dropdown a content panel after it.',
+        description: 'One entry of the navigation: a trigger, and for a dropdown a content panel after it.',
         legacy: {
           attributes: { href: 'write the link as <void-nav-menu-trigger><a href="...">Label</a></void-nav-menu-trigger>' },
           children: 'put the label in <void-nav-menu-trigger> around a <button> (or an <a href>), and the dropdown in <void-nav-menu-content>',
@@ -771,9 +771,9 @@ export const parts = {
             max: 1,
             control: true,
             description:
-              'Wraps the one element that is the entry: a <button> that opens a dropdown, or an <a href> that navigates; that element gets the menubar ARIA.',
+              'Wraps the one element that is the entry: a <button> that opens a dropdown, or an <a href> that navigates; a button gets aria-expanded and aria-controls.',
           },
-          { tag: 'void-nav-menu-content', max: 1, description: 'The dropdown panel (role="menu"), shown on hover, click or Enter on the trigger.' },
+          { tag: 'void-nav-menu-content', max: 1, description: 'The dropdown panel with the links, shown in the top layer on hover, click or Enter on the trigger.' },
         ],
       },
     ],

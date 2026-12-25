@@ -48,6 +48,7 @@ void-menu:not(:defined) {
 void-popover:not(:defined) > void-popover-content,
 void-hover-card:not(:defined) > void-hover-card-content,
 void-dropdown-menu:not(:defined) > void-dropdown-menu-content,
+void-nav-menu-item:not(:defined) > void-nav-menu-content,
 void-tooltip:not(:defined) > void-tooltip-content,
 void-multiselect:not(:defined) > void-multiselect-content,
 void-combobox:not(:defined) > void-combobox-content,

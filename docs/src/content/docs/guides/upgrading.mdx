@@ -379,3 +379,9 @@ Nothing breaks. [`<void-log-view>`](/components/log-view/) is new: a live log th
 ## Carousel announcements and keys
 
 Nothing breaks. `<void-carousel>` says "Slide 2 of 5" to a screen reader when another slide is shown, through a visually hidden status it adds. The status is empty on load and silent while `autoplay` moves the slides. Before, `<void-carousel-content>` was the live region and nothing was announced; it has no `aria-live` any more. If you added a status of your own to say it, remove it. Arrow keys pressed in a field, an editor or a media player on a slide stay with it instead of changing the slide. A locale of your own can add the message `carousel.status`.
+
+## Navigation menu
+
+**Breaking:** `<void-nav-menu>` is site navigation and no longer has the roles of an application menu. The host is a `navigation` landmark (a `group` inside a `<nav>` or another navigation landmark; a role you write is kept) instead of a `menubar`, its links are links and its buttons are buttons with `aria-expanded` and `aria-controls`, without `menuitem` and `aria-haspopup`, and a panel has no `menu` role. Tests that look for `menubar`, `menuitem` or `menu` in it look for `navigation`, `link` and `button` now. Name the menu with `aria-label` when the page has more than one navigation landmark.
+
+A panel is now an [overlay](/components/overlays/): it is shown in the top layer, flips at the edges of the window and is `display: none` while closed. Remove CSS of your own that positions `<void-nav-menu-content>` (`top`, `left`, `inset`). `void-open` and `void-close` also fire when `open` is set from script (reason `api`), and a `void-close` the user caused can be cancelled. A panel stays open when the pointer leaves it while focus is inside.
