@@ -4,7 +4,10 @@
 // void-button wraps and stays inside its card, while a short label keeps the control height.
 // Both stylesheet orders (the A2UI rules sit in the theme's components layer either way), both
 // schemes, both directions, at three widths.
+import { createRequire } from 'node:module';
 import { test, expect, settle, type Locator, type Page } from '../helpers/test';
+
+const require = createRequire(import.meta.url);
 
 const ORDERS = ['theme-first', 'a2ui-first'] as const;
 const SCHEMES = ['dark', 'light'] as const;
@@ -188,3 +191,65 @@ test('an app opts a longText TextField into submit on Enter through the renderer
   expect((await submits(page))[0]).toMatchObject({ surfaceId: 'hooked', sourceComponentId: 'message', value: 'one\ntwo' });
   await expect(message).toHaveValue('one\ntwo');
 });
+
+// Muted text: a caption, a Markdown caption and the notice for a refused password field are drawn
+// in the theme's muted ink at 4.5:1; a caption that labels a button takes the button's ink.
+for (const scheme of SCHEMES) {
+  test(`captions and notices are muted and readable (${scheme})`, async ({ page }) => {
+    await open(page, 'theme-first', scheme, 'ltr', 1280);
+    await page.evaluate(() => {
+      const button = (id: string, variant: string) => [
+        { id, component: 'Button', child: `${id}Text`, variant, action: { event: { name: 'pick' } } },
+        { id: `${id}Text`, component: 'Text', variant: 'caption', text: `Caption in a ${variant} button` },
+      ];
+      const surface = document.createElement('void-a2ui-surface') as any;
+      surface.id = 'muted';
+      document.querySelector('main')!.append(surface);
+      surface.payload = [{ version: '1.0', createSurface: {
+        surfaceId: 'muted',
+        catalogId: 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json',
+        components: [
+          { id: 'root', component: 'Card', child: 'col' },
+          { id: 'col', component: 'Column', children: ['body', 'caption', 'list', 'secret', 'primary', 'default'] },
+          { id: 'body', component: 'Text', text: 'Body text' },
+          { id: 'caption', component: 'Text', variant: 'caption', text: 'Updated a moment ago' },
+          { id: 'list', component: 'Text', variant: 'caption', text: '- One note\n- Another note' },
+          { id: 'secret', component: 'TextField', variant: 'obscured', label: 'Password', value: '' },
+          ...button('primary', 'primary'),
+          ...button('default', 'default'),
+        ],
+      } }];
+    });
+    const surface = page.locator('#muted');
+    await expect(surface.locator('.void-a2ui-notice')).toBeVisible();
+    await expect(surface.locator('void-button .void-a2ui-caption')).toHaveCount(2);
+    await settle(page);
+
+    const colors = await surface.evaluate((el) => {
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--void-color-text-muted)';
+      el.append(probe);
+      const muted = getComputedStyle(probe).color;
+      probe.remove();
+      const color = (e: Element) => getComputedStyle(e).color;
+      return {
+        muted,
+        body: color(el.querySelector('p.void-a2ui-text')!),
+        texts: [...el.querySelectorAll('.void-a2ui-caption, .void-a2ui-notice')].filter((e) => !e.closest('void-button')).map(color),
+        buttons: [...el.querySelectorAll('void-button .void-a2ui-caption')].map((e) => [color(e), color(e.parentElement!)]),
+      };
+    });
+    expect(colors.muted).not.toBe(colors.body);
+    expect(colors.texts).toEqual([colors.muted, colors.muted, colors.muted]);
+    for (const [caption, button] of colors.buttons) expect(caption).toBe(button);
+
+    await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
+    const contrast = await page.evaluate(async () => {
+      const r = await (window as any).axe.run('#muted', { runOnly: ['color-contrast'] });
+      const targets = (list: any[]) => list.flatMap((v) => v.nodes.map((n: any) => n.target.join(' ')));
+      return { bad: targets([...r.violations, ...r.incomplete]), checked: targets(r.passes).length };
+    });
+    expect(contrast.bad).toEqual([]);
+    expect(contrast.checked).toBeGreaterThanOrEqual(6);
+  });
+}
