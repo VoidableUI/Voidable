@@ -82,7 +82,7 @@ test('rows scrolled out of the list do not stretch the dialog', async ({ page })
 const MODALS = [
   { tag: 'void-dialog', path: '/overlays', host: '#dlg' },
   { tag: 'void-drawer', path: '/overlays', host: '#drw' },
-  // Its caption, with a list that scrolls in it, jumped in about one run in six.
+  // Its caption, with a list that scrolls in it, jumped in about one run in four (scrolled late in the fade).
   { tag: 'void-lightbox', path: '/lightbox', host: '#solo' },
 ] as const;
 for (const { tag, path, host } of MODALS) {
