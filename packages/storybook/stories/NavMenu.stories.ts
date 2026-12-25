@@ -11,7 +11,7 @@ const meta: Meta = {
   parameters: {
     docs: {
       description: {
-        component: 'Horizontal navigation bar with dropdown sub-menus for site headers, application nav bars, and mega-menu layouts.',
+        component: 'Horizontal navigation bar with dropdown sub-menus for site headers, application nav bars, and mega-menu layouts. A navigation landmark of links, and of buttons that show and hide a panel of links; a panel flips to stay on the screen.',
       },
     },
   },
@@ -26,7 +26,7 @@ export const Default: Story = {
     orientation: 'horizontal',
   },
   render: (args) => html`
-    <void-nav-menu orientation=${args.orientation}>
+    <void-nav-menu orientation=${args.orientation} aria-label="Main">
       <void-nav-menu-item>
         <void-nav-menu-trigger><button type="button">Products</button></void-nav-menu-trigger>
         <void-nav-menu-content>
@@ -63,7 +63,7 @@ export const Default: Story = {
 
 export const WithActiveItem: Story = {
   render: () => html`
-    <void-nav-menu>
+    <void-nav-menu aria-label="Main">
       <void-nav-menu-item>
         <void-nav-menu-trigger><button type="button">Products</button></void-nav-menu-trigger>
         <void-nav-menu-content>
@@ -90,7 +90,7 @@ export const WithActiveItem: Story = {
 
 export const Vertical: Story = {
   render: () => html`
-    <void-nav-menu orientation="vertical" width="8rem">
+    <void-nav-menu orientation="vertical" width="8rem" aria-label="Main">
       <void-nav-menu-item current><void-nav-menu-trigger><a href="/dashboard">Dashboard</a></void-nav-menu-trigger></void-nav-menu-item>
       <void-nav-menu-item>
         <void-nav-menu-trigger><button type="button">Settings</button></void-nav-menu-trigger>
@@ -109,7 +109,7 @@ export const Vertical: Story = {
 
 export const MegaMenu: Story = {
   render: () => html`
-    <void-nav-menu>
+    <void-nav-menu aria-label="Main">
       <void-nav-menu-item>
         <void-nav-menu-trigger><button type="button">Products</button></void-nav-menu-trigger>
         <void-nav-menu-content>
@@ -145,5 +145,26 @@ export const MegaMenu: Story = {
       <void-nav-menu-item><void-nav-menu-trigger><a href="/docs">Docs</a></void-nav-menu-trigger></void-nav-menu-item>
       <void-nav-menu-item><void-nav-menu-trigger><a href="/blog">Blog</a></void-nav-menu-trigger></void-nav-menu-item>
     </void-nav-menu>
+  `,
+};
+
+/** The last entry is at the edge of the window: its panel lines up with the other edge of the entry instead of running off the screen. */
+export const AtTheEndOfTheBar: Story = {
+  render: () => html`
+    <div style="display: flex; justify-content: flex-end;">
+      <void-nav-menu aria-label="Account">
+        <void-nav-menu-item><void-nav-menu-trigger><a href="/docs">Docs</a></void-nav-menu-trigger></void-nav-menu-item>
+        <void-nav-menu-item>
+          <void-nav-menu-trigger><button type="button">Account</button></void-nav-menu-trigger>
+          <void-nav-menu-content>
+            <div style="display: flex; flex-direction: column; gap: var(--void-space-1);">
+              <a href="#" style="padding: var(--void-space-2); color: var(--void-color-text); text-decoration: none;">Profile</a>
+              <a href="#" style="padding: var(--void-space-2); color: var(--void-color-text); text-decoration: none;">Billing</a>
+              <a href="#" style="padding: var(--void-space-2); color: var(--void-color-text); text-decoration: none;">Sign out</a>
+            </div>
+          </void-nav-menu-content>
+        </void-nav-menu-item>
+      </void-nav-menu>
+    </div>
   `,
 };

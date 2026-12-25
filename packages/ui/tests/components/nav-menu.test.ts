@@ -45,10 +45,32 @@ describe('VoidNavMenu', () => {
   });
 
   describe('ARIA', () => {
-    it('sets role="menubar" when connected', () => {
+    it('is a navigation landmark', () => {
       const el = createMenu();
       document.body.appendChild(el);
-      expect(el.getAttribute('role')).toBe('menubar');
+      expect(el.getAttribute('role')).toBe('navigation');
+      el.remove();
+    });
+
+    it('is a group inside another navigation landmark, and a landmark again when moved out', () => {
+      for (const outer of ['<nav></nav>', '<div role="navigation"></div>']) {
+        const host = document.createElement('div');
+        host.innerHTML = outer;
+        document.body.appendChild(host);
+        const el = createMenu();
+        host.firstElementChild!.appendChild(el);
+        expect(el.getAttribute('role')).toBe('group');
+        host.appendChild(el);
+        expect(el.getAttribute('role')).toBe('navigation');
+        host.remove();
+      }
+    });
+
+    it('keeps a role the author wrote', () => {
+      const el = createMenu();
+      el.setAttribute('role', 'list');
+      document.body.appendChild(el);
+      expect(el.getAttribute('role')).toBe('list');
       el.remove();
     });
   });
@@ -249,18 +271,19 @@ describe('VoidNavMenuItem', () => {
       expect(el.querySelector('.void-nav-menu-trigger, .void-nav-menu-content')).toBeNull();
     });
 
-    it('gives the control the menubar ARIA and links it to the panel', async () => {
+    it('gives the control the disclosure ARIA and links it to the panel', async () => {
       const el = dropdownItem();
       document.body.appendChild(el);
       await el.updateComplete;
       const control = el.querySelector('button')!;
       const content = el.querySelector('void-nav-menu-content')!;
-      expect(control.getAttribute('role')).toBe('menuitem');
-      expect(control.getAttribute('aria-haspopup')).toBe('true');
+      expect(el.hasAttribute('role')).toBe(false);
+      expect(control.hasAttribute('role')).toBe(false);
+      expect(control.hasAttribute('aria-haspopup')).toBe(false);
       expect(control.getAttribute('aria-expanded')).toBe('false');
       expect(content.id).not.toBe('');
       expect(control.getAttribute('aria-controls')).toBe(content.id);
-      expect(content.getAttribute('role')).toBe('menu');
+      expect(content.hasAttribute('role')).toBe(false);
       el.open = true;
       await el.updateComplete;
       expect(control.getAttribute('aria-expanded')).toBe('true');
@@ -273,8 +296,7 @@ describe('VoidNavMenuItem', () => {
       document.body.appendChild(el);
       await el.updateComplete;
       const link = el.querySelector('a')!;
-      expect(link.getAttribute('role')).toBe('menuitem');
-      expect(link.hasAttribute('aria-haspopup')).toBe(false);
+      expect(link.hasAttribute('role')).toBe(false);
       expect(link.hasAttribute('aria-expanded')).toBe(false);
       expect(link.getAttribute('aria-current')).toBe('page');
       link.click();
@@ -283,7 +305,7 @@ describe('VoidNavMenuItem', () => {
 
     it('never replaces an id or a role the author wrote', async () => {
       const el = createItem();
-      el.innerHTML = '<void-nav-menu-trigger><button role="menuitem">P</button></void-nav-menu-trigger><void-nav-menu-content id="mine" role="group">x</void-nav-menu-content>';
+      el.innerHTML = '<void-nav-menu-trigger><button>P</button></void-nav-menu-trigger><void-nav-menu-content id="mine" role="group">x</void-nav-menu-content>';
       document.body.appendChild(el);
       await el.updateComplete;
       const content = el.querySelector('void-nav-menu-content')!;
@@ -298,15 +320,15 @@ describe('VoidNavMenuItem', () => {
       document.body.appendChild(el);
       await el.updateComplete;
       const control = el.querySelector('button')!;
-      expect(control.hasAttribute('aria-haspopup')).toBe(false);
+      expect(control.hasAttribute('aria-expanded')).toBe(false);
       const content = document.createElement('void-nav-menu-content');
       content.textContent = 'x';
       el.appendChild(content);
       await new Promise(r => setTimeout(r, 0));
-      expect(control.getAttribute('aria-haspopup')).toBe('true');
+      expect(control.getAttribute('aria-expanded')).toBe('false');
       content.remove();
       await new Promise(r => setTimeout(r, 0));
-      expect(control.hasAttribute('aria-haspopup')).toBe(false);
+      expect(control.hasAttribute('aria-expanded')).toBe(false);
       expect(control.hasAttribute('aria-controls')).toBe(false);
     });
 
@@ -375,6 +397,31 @@ describe('VoidNavMenuItem', () => {
       expect(el.open).toBe(false);
     });
 
+    it('stays open when the pointer leaves while focus is in the panel', async () => {
+      const { el, button } = await mountItem();
+      button.click();
+      await el.updateComplete;
+      el.querySelector<HTMLElement>('void-nav-menu-content a')!.focus();
+      el.dispatchEvent(new MouseEvent('mouseleave'));
+      await new Promise(r => setTimeout(r, 400));
+      expect(el.open).toBe(true);
+    });
+
+    it('a cancelled void-close keeps the panel open', async () => {
+      const { el, button } = await mountItem();
+      button.click();
+      await el.updateComplete;
+      const reasons: string[] = [];
+      el.addEventListener('void-close', e => {
+        reasons.push((e as CustomEvent<{ reason: string }>).detail.reason);
+        e.preventDefault();
+      });
+      button.click();
+      await el.updateComplete;
+      expect(reasons).toEqual(['trigger']);
+      expect(el.open).toBe(true);
+    });
+
     it('opens on hover after the delay and closes after leaving', async () => {
       const { el } = await mountItem();
       el.dispatchEvent(new MouseEvent('mouseenter'));
@@ -391,7 +438,8 @@ describe('VoidNavMenuItem', () => {
       await el.updateComplete;
       const outside = document.createElement('button');
       document.body.appendChild(outside);
-      button.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: outside }));
+      button.focus();
+      outside.focus();
       expect(el.open).toBe(false);
     });
   });
@@ -422,7 +470,41 @@ describe('VoidNavMenuItem', () => {
       inner.focus();
       inner.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       expect(item.open).toBe(false);
+      await item.updateComplete;
       expect(document.activeElement).toBe(a);
+    });
+
+    it('the close action of the menu decides which key closes a panel', async () => {
+      const menu = createMenu();
+      menu.setAttribute('keys', '{"close":["q"]}');
+      menu.append(dropdownItem());
+      document.body.appendChild(menu);
+      const item = menu.querySelector<VoidNavMenuItem>('void-nav-menu-item')!;
+      const button = item.querySelector('button')!;
+      button.click();
+      await item.updateComplete;
+      button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      expect(item.open).toBe(true);
+      button.dispatchEvent(new KeyboardEvent('keydown', { key: 'q', bubbles: true, cancelable: true }));
+      expect(item.open).toBe(false);
+    });
+
+    it('opening an item of a menu nested in a panel keeps that panel open', async () => {
+      const outer = dropdownItem('Outer');
+      const inner = createMenu();
+      inner.append(dropdownItem('Inner'));
+      outer.querySelector('void-nav-menu-content')!.append(inner);
+      const menu = createMenu();
+      menu.append(outer);
+      document.body.appendChild(menu);
+      await outer.updateComplete;
+      outer.querySelector('button')!.click();
+      await outer.updateComplete;
+      const nested = inner.querySelector<VoidNavMenuItem>('void-nav-menu-item')!;
+      nested.querySelector('button')!.click();
+      await nested.updateComplete;
+      expect(nested.open).toBe(true);
+      expect(outer.open).toBe(true);
     });
 
     it('opening one item closes the others', async () => {
@@ -432,8 +514,10 @@ describe('VoidNavMenuItem', () => {
       await menu.updateComplete;
       const [x, y] = Array.from(menu.querySelectorAll<VoidNavMenuItem>('void-nav-menu-item'));
       x!.querySelector('button')!.click();
+      await x!.updateComplete;
       expect(x!.open).toBe(true);
       y!.querySelector('button')!.click();
+      await y!.updateComplete;
       expect(y!.open).toBe(true);
       expect(x!.open).toBe(false);
     });

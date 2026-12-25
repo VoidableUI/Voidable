@@ -37,10 +37,6 @@ export const KNOWN_ISSUES = {
     'Not confirmed as a component defect: after Enter chooses an option in a multiselect, VoiceOver says only "You are currently on a selectable (null), inside of a list box." and nothing about the selection; NVDA says "selected". Hiding the placeholder and chips (aria-hidden) did not change it. A plain-HTML reference with the same trigger children is silent on the first Enter as well, and speaks on the next one, so VoiceOver reports a choice late or not at all there too.',
   'untracked:voiceover-separator-value':
     'Not confirmed as a component defect: on the separator of a resizable sidebar VoiceOver says "vertical splitter Resize sidebar" and not its width. The separator has role, name, aria-valuenow, aria-valuemin and aria-valuemax, and NVDA reads the value ("240, Resize sidebar, separator").',
-  'untracked:nav-menu-menubar-roles':
-    '<void-nav-menu> gives site navigation the roles of an application menu: the host is a menubar, a link in it a menuitem (so it is no longer announced as a link), and a panel a menu that holds plain links and no items (packages/ui/src/components/nav-menu.ts). Found by conformance/specs/components-n-to-z.spec.ts.',
-  'untracked:nav-menu-panel-off-screen':
-    'The panel of a <void-nav-menu-item> is absolutely positioned at the start edge of its item (packages/theme/src/components/nav-menu.css) instead of being an overlay that flips, so the panel of an item near the end of the bar runs off the screen and makes the page scroll sideways. Found by conformance/specs/components-n-to-z.spec.ts.',
   'untracked:drawer-covers-phone':
     'A left, right, start or end <void-drawer> of the default size is 24rem wide with a max-width of 100vw (packages/theme/src/components/drawer.css), so on a phone up to 384px wide it covers the whole screen and no backdrop is left to press. Found by conformance/specs/components-n-to-z.spec.ts.',
   'untracked:skeleton-forced-colors':
@@ -51,8 +47,6 @@ export const KNOWN_ISSUES = {
     'A <void-file-chip> cuts a long name to one line and gives the whole name only in a title attribute, which appears on hover and never on keyboard focus, so somebody who uses a keyboard cannot read it. Found by conformance/specs/atoms-and-visual-design.spec.ts.',
   'untracked:status-dot-colour-only':
     '<void-status-dot> draws online, away and offline as the same circle in three colours. The state has a name for a screen reader, but somebody who cannot tell the colours apart does not get it (WCAG 1.4.1). Found by conformance/specs/atoms-and-visual-design.spec.ts.',
-  'untracked:tag-remove-name':
-    'The remove button of every removable <void-tag> is named "Remove" (tag.ts), so in a row of tags a screen reader user cannot tell which one a button removes. <void-tags-input> names the tag in its buttons. Found by conformance/specs/accessibility-and-forms.spec.ts.',
   'untracked:targets-under-24px':
     'With a mouse, some targets are smaller than 24 by 24 pixels and too close to their neighbours: the dots of a carousel, breadcrumb and sidebar links, and the compact field of the colour picker (the target-size entries of axe-baseline.json). With a touch screen the hit area is 44px, except along a row of dots. Found by conformance/specs/accessibility-and-forms.spec.ts.',
   'untracked:autocorrect-not-forwarded':

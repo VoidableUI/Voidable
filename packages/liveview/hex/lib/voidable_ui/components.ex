@@ -2697,7 +2697,10 @@ defmodule VoidableUI.Components do
   # NavMenu (static — container)
   # ---------------------------------------------------------------------------
 
-  @doc "Renders a `<void-nav-menu>` navigation menu container."
+  @doc """
+  Renders a `<void-nav-menu>`: site navigation as links and buttons that show a panel of links. It is a
+  navigation landmark; name it with `aria-label` when the page has more than one.
+  """
   attr :orientation, :string, default: nil
   attr :width, :string, default: nil
   attr :rest, :global

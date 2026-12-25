@@ -3,13 +3,19 @@ import { VoidElement } from '../base.js';
 import { actionFor } from '../keyboard.js';
 import { keysConverter, type KeyOverrides } from '../keys.js';
 import { navMenuKeys, navMenuVerticalKeys } from '../keymaps/nav-menu.js';
+import { OverlayController, type OverlayAlign, type OverlayCloseReason, type OverlaySide } from '../overlay.js';
 import { PartsController, triggerControl } from '../parts.js';
 
 /**
  * Horizontal navigation bar with dropdown sub-menus for site headers, application nav bars, and mega-menu layouts.
  *
- * A row of `<void-nav-menu-item>`s. Arrow keys move between the items' triggers, Escape closes an open panel and
- * returns focus to its trigger.
+ * A row of `<void-nav-menu-item>`s: links, and buttons that show and hide a panel of links (disclosure navigation,
+ * not an application menu, so a link in it is announced as a link). Tab reaches every entry, arrow keys move between
+ * them too, and Escape closes an open panel and returns focus to its trigger.
+ *
+ * The menu is a `navigation` landmark. Inside a `<nav>`, an element with `role="navigation"` or a `<void-nav-bar>`
+ * that is the landmark it is a `group`, so landmarks never nest; a role you write on it is kept. Name it with
+ * `aria-label` when the page has more than one navigation landmark.
  */
 export class VoidNavMenu extends VoidElement {
   /** Key bindings for this element's actions, as JSON (`{"close":[]}`); `[]` switches an action off. See the keyboard guide. */
@@ -27,7 +33,7 @@ export class VoidNavMenu extends VoidElement {
 
   connectedCallback(): void {
     super.connectedCallback();
-    this.setHostAttribute('role', 'menubar');
+    this._syncRole();
     this.addEventListener('keydown', this._handleKeydown);
     // void-open does not bubble: the menu hears its items' in the capture phase.
     this.addEventListener('void-open', this._handleItemOpen as EventListener, true);
@@ -50,13 +56,24 @@ export class VoidNavMenu extends VoidElement {
     }
   }
 
+  /** `navigation`, or `group` where a landmark already encloses the menu; a role the author wrote is kept. */
+  private _syncRole(): void {
+    const current = this.getAttribute('role');
+    if (current !== null && current !== this._writtenRole) return;
+    this._writtenRole = this.parentElement?.closest('nav, [role="navigation"]') ? 'group' : 'navigation';
+    this.setHostAttribute('role', this._writtenRole);
+  }
+
+  private _writtenRole: string | null = null;
+
   private _handleItemOpen = (e: CustomEvent<{ reason: string }>): void => {
     const target = e.target as VoidNavMenuItem;
     if (!(target instanceof VoidNavMenuItem)) return;
     // Opening another item by hovering it moved the pointer away from this one; a press on it was outside.
     const reason = e.detail?.reason === 'hover' ? 'hover' : 'outside';
     for (const item of this._getItems()) {
-      if (item !== target && item.open) item._closeDropdown(reason);
+      // An item of a menu nested in a panel opens inside that panel, which stays.
+      if (!item.contains(target)) item._close(reason);
     }
   };
 
@@ -66,27 +83,17 @@ export class VoidNavMenu extends VoidElement {
 
     const action = actionFor(this, e, this.orientation === 'horizontal' ? navMenuKeys : navMenuVerticalKeys);
 
-    if (action === 'next' || action === 'previous') {
-      const triggers = items.map(item => item._control()).filter((c): c is HTMLElement => !!c);
-      const idx = triggers.indexOf(document.activeElement as HTMLElement);
-      // Only from a trigger: arrow keys inside an open panel are the panel's own.
-      if (idx < 0) return;
-      e.preventDefault();
-      if (action === 'next') {
-        (triggers[idx + 1] ?? triggers[0])?.focus();
-      } else {
-        (triggers[idx - 1] ?? triggers[triggers.length - 1])?.focus();
-      }
-      return;
-    }
-
-    if (action === 'close') {
-      for (const item of items) {
-        if (item.open) {
-          item._closeDropdown('escape');
-          item._control()?.focus();
-        }
-      }
+    // `close` is handled by the overlay stack, so that Escape closes only what is topmost.
+    if (action !== 'next' && action !== 'previous') return;
+    const triggers = items.map(item => item._control()).filter((c): c is HTMLElement => !!c);
+    const idx = triggers.indexOf(document.activeElement as HTMLElement);
+    // Only from a trigger: arrow keys inside an open panel are the panel's own.
+    if (idx < 0) return;
+    e.preventDefault();
+    if (action === 'next') {
+      (triggers[idx + 1] ?? triggers[0])?.focus();
+    } else {
+      (triggers[idx - 1] ?? triggers[triggers.length - 1])?.focus();
     }
   };
 
@@ -108,17 +115,21 @@ if (!customElements.get('void-nav-menu')) {
  *
  * Hovering the item opens its panel after a short delay; a click, Enter or Space on a button trigger opens it
  * too (the browser turns Enter and Space on a button into one `click`, so each key activates exactly once). A
- * link trigger always navigates. The panel closes when the pointer leaves, on Escape, on a press outside or when
- * focus leaves the item.
+ * link trigger always navigates. The panel closes when the pointer leaves (unless focus is in it), on Escape, on a
+ * press outside or when focus leaves the item. Opening it does not move focus: Tab goes from the trigger into it.
  *
- * @fires {CustomEvent<{ reason: 'hover' | 'trigger' }>} void-open - The panel opened. Does not bubble.
- * @fires {CustomEvent<{ reason: 'hover' | 'trigger' | 'escape' | 'outside' | 'blur' }>} void-close - The panel
- * closed. Does not bubble.
+ * The panel is shown in the top layer and placed with CSS anchor positioning: under its entry, or beside it in a
+ * vertical menu, on the opposite side or edge where there is no room. The trigger's control gets `aria-expanded` and
+ * `aria-controls`.
+ *
+ * @fires {CustomEvent<{ reason: 'hover' | 'trigger' | 'api' }>} void-open - The panel opened. Does not bubble.
+ * @fires {CustomEvent<{ reason: 'hover' | 'trigger' | 'escape' | 'outside' | 'blur' | 'parent' | 'api' }>} void-close -
+ * The panel is closing. Cancelable when the user caused it (every reason but `parent` and `api`). Does not bubble.
  */
 export class VoidNavMenuItem extends VoidElement {
   /**
    * Whether the item's panel is showing. A click or Enter on the trigger toggles it, firing `void-open` or
-   * `void-close`.
+   * `void-close`; set it to drive the panel from script.
    */
   @property({ type: Boolean, reflect: true }) open = false;
   /** Dim the item and stop it opening or navigating. */
@@ -136,7 +147,29 @@ export class VoidNavMenuItem extends VoidElement {
 
   protected readonly _parts = new PartsController(this, {
     tags: ['void-nav-menu-trigger', 'void-nav-menu-content'],
-    onChange: () => this._wire(),
+    onChange: () => {
+      this._wire();
+      this.requestUpdate();
+    },
+  });
+
+  protected readonly _overlay = new OverlayController(this, {
+    kind: 'dialog',
+    surface: () => this._content(),
+    isOpen: () => this.open,
+    setOpen: open => {
+      this.open = open;
+    },
+    trigger: () => this._control(),
+    anchor: () => this,
+    hostStyle: (p, v) => this.setHostStyle(p, v),
+    placement: () => this._placement(),
+    // A disclosure: the panel follows its trigger in the tab order, and focus stays where it is.
+    initialFocus: () => false,
+    entryOnce: true,
+    keyHost: () => this._menu(),
+    attr: (el, name, value) => this._parts.set(el, name, value),
+    style: (el, p, v) => this._parts.style(el, p, v),
   });
 
   /** The control inside the trigger part. @internal */
@@ -148,6 +181,18 @@ export class VoidNavMenuItem extends VoidElement {
     return this._parts.one('void-nav-menu-content');
   }
 
+  private _menu(): VoidNavMenu | null {
+    return this.closest<VoidNavMenu>('void-nav-menu');
+  }
+
+  /** Under the entry; in a vertical menu beside it, or under it where neither side has room for the panel. */
+  private _placement(): { side: OverlaySide; align: OverlayAlign } {
+    if (this._menu()?.orientation !== 'vertical') return { side: 'bottom', align: 'start' };
+    const entry = this.getBoundingClientRect();
+    const room = Math.max(entry.left, this.ownerDocument.documentElement.clientWidth - entry.right);
+    return { side: (this._content()?.offsetWidth ?? 0) <= room ? 'right' : 'bottom', align: 'start' };
+  }
+
   private get _hasContent(): boolean {
     return !!this._content();
   }
@@ -157,14 +202,12 @@ export class VoidNavMenuItem extends VoidElement {
     return !!control?.matches('a[href]');
   }
 
-  /** Writes the menubar ARIA on the control and links it to the panel. Idempotent. */
+  /** Writes the disclosure ARIA on the control and links it to the panel. Idempotent. */
   private _wire(): void {
     const control = this._control();
     const content = this._content();
     if (control) {
-      this._parts.provide(control, 'role', 'menuitem');
       if (content) {
-        this._parts.set(control, 'aria-haspopup', 'true');
         this._parts.set(control, 'aria-expanded', String(this.open));
         this._parts.set(control, 'aria-controls', this._parts.id(content, 'void-nav-menu-content'));
       }
@@ -175,17 +218,17 @@ export class VoidNavMenuItem extends VoidElement {
         else this._parts.set(control, 'tabindex', '-1');
       }
     }
-    if (content) this._parts.provide(content, 'role', 'menu');
+    if (content) {
+      this._parts.set(content, 'popover', 'manual');
+      this._parts.id(content, 'void-nav-menu-content');
+    }
   }
 
   connectedCallback(): void {
     super.connectedCallback();
-    this.setHostAttribute('role', 'none');
     this.addEventListener('mouseenter', this._onMouseEnter);
     this.addEventListener('mouseleave', this._onMouseLeave);
     this.addEventListener('click', this._onClick);
-    this.addEventListener('focusout', this._onFocusOut);
-    document.addEventListener('mousedown', this._onOutsideClick);
   }
 
   disconnectedCallback(): void {
@@ -195,12 +238,11 @@ export class VoidNavMenuItem extends VoidElement {
     this.removeEventListener('mouseenter', this._onMouseEnter);
     this.removeEventListener('mouseleave', this._onMouseLeave);
     this.removeEventListener('click', this._onClick);
-    this.removeEventListener('focusout', this._onFocusOut);
-    document.removeEventListener('mousedown', this._onOutsideClick);
   }
 
-  protected override updated(changed: Map<string, unknown>): void {
-    super.updated(changed);
+  /** Before the overlay shows or hides the panel, so that its state and the control's ARIA change together. */
+  protected override willUpdate(changed: Map<string, unknown>): void {
+    super.willUpdate(changed);
     if (changed.has('open') || changed.has('disabled') || changed.has('current')) this._parts.sync();
   }
 
@@ -213,56 +255,40 @@ export class VoidNavMenuItem extends VoidElement {
     clearTimeout(this._openTimerId);
     if (!this.open) {
       this._openedByHover = false;
-      this._openDropdown('trigger');
+      this._overlay.requestOpen('trigger');
     } else if (this._openedByHover) {
       // The hover already opened it: the click pins it open.
       this._openedByHover = false;
     } else {
-      this._closeDropdown('trigger');
+      this._overlay.requestClose('trigger');
     }
   };
 
   private _onMouseEnter = (): void => {
     if (this.disabled || !this._hasContent) return;
     clearTimeout(this._closeTimerId);
+    clearTimeout(this._openTimerId);
     this._openTimerId = setTimeout(() => {
-      if (!this.open) this._openedByHover = true;
-      this._openDropdown('hover');
+      if (this.open) return;
+      this._openedByHover = true;
+      this._overlay.requestOpen('hover');
     }, 150);
   };
 
   private _onMouseLeave = (): void => {
     if (!this._hasContent) return;
     clearTimeout(this._openTimerId);
+    clearTimeout(this._closeTimerId);
     this._closeTimerId = setTimeout(() => {
-      this._closeDropdown('hover');
+      // The pointer left, the keyboard did not: closing would drop the focus inside.
+      if (this._overlay.inSurface(this.ownerDocument.activeElement)) return;
+      this._overlay.requestClose('hover');
     }, 300);
   };
 
-  private _onFocusOut = (e: FocusEvent): void => {
-    const to = e.relatedTarget as Node | null;
-    if (this.open && to && !this.contains(to)) this._closeDropdown('blur');
-  };
-
-  private _onOutsideClick = (e: MouseEvent): void => {
-    if (this.open && !this.contains(e.target as Node)) {
-      this._closeDropdown('outside');
-    }
-  };
-
-  private _openDropdown(reason: 'hover' | 'trigger'): void {
-    if (!this.open) {
-      this.open = true;
-      this.dispatchEvent(new CustomEvent('void-open', { bubbles: false, detail: { reason } }));
-    }
-  }
-
-  /** @internal Closes the panel for `reason` (the menu calls it for Escape and when another item opens). */
-  _closeDropdown(reason: 'hover' | 'trigger' | 'escape' | 'outside' | 'blur'): void {
-    if (this.open) {
-      this.open = false;
-      this.dispatchEvent(new CustomEvent('void-close', { bubbles: false, detail: { reason } }));
-    }
+  /** @internal Closes the panel for `reason` (the menu calls it when another item opens). */
+  _close(reason: OverlayCloseReason): void {
+    this._overlay.requestClose(reason);
   }
 }
 

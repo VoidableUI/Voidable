@@ -65,8 +65,8 @@ How to find every Voidable element and read its state the way a user, an agent d
 | `void-menu-item` | menuitem | text content | value (reflected)<br>disabled (reflected)<br>aria-disabled | — |
 | `void-multiselect` | inner | void-field label or aria-label / aria-labelledby on the host (moved onto it), on the inner combobox | value (reflected, a JSON array of the chosen values)<br>open (reflected)<br>aria-expanded and aria-activedescendant on the inner combobox<br>role="listbox" + aria-multiselectable on the void-multiselect-content part<br>role="option" on the void-option children, aria-selected="true" on the chosen ones, active on the highlighted one | — |
 | `void-nav-bar` | navigation | optional aria-label; name each when the page has more than one navigation landmark | sticky (reflected)<br>hide-border (reflected)<br>variant (reflected) | no role is added inside a <nav> or an element with a role, or around a <nav>, so landmarks never nest; a role the author writes is kept |
-| `void-nav-menu` | menubar | none | — | — |
-| `void-nav-menu-item` | none | the control in its void-nav-menu-trigger part (a button or a link) | open (reflected)<br>current (reflected)<br>aria-expanded, aria-haspopup and aria-controls on a button trigger<br>aria-current="page" on a link trigger when current | — |
+| `void-nav-menu` | navigation | optional aria-label; name each when the page has more than one navigation landmark | — | role="group" inside a <nav> or another navigation landmark, so landmarks never nest; a role the author writes is kept |
+| `void-nav-menu-item` | inner | the control in its void-nav-menu-trigger part (a button or a link) | open (reflected)<br>current (reflected)<br>aria-expanded and aria-controls on the control of an entry with a panel<br>aria-current="page" on a link trigger when current | — |
 | `void-number-input` | inner | void-field label or aria-label / aria-labelledby on the host (moved onto it), else the label attribute, on the inner role="spinbutton" input; its two buttons are "Decrease <name>" and "Increase <name>", or "Decrease" and "Increase" when the field has no name | value (reflected; absent when the field is empty)<br>aria-valuenow on the inner spinbutton (absent when empty) | — |
 | `void-option` | — | text content | role="option", written by the picker whose content part holds it<br>selected (reflected)<br>aria-selected="true" when chosen<br>active (highlighted)<br>disabled (reflected)<br>aria-disabled | selected is the initial choice: the current choice is aria-selected, not the attribute |
 | `void-option-group` | group | its void-option-group-label part (aria-labelledby) | hidden while none of its options is shown (a combobox filtered by the typed text, or an empty group), written by the picker | — |
@@ -94,7 +94,7 @@ How to find every Voidable element and read its state the way a user, an agent d
 | `void-switch` | switch | text content | checked (reflected)<br>aria-checked | — |
 | `void-table` | — | a <caption> in the native <table>, or aria-label or label on the void-table (copied onto the table); voidable check reports a table with neither. The native <table> inside carries the table, row and cell roles | striped (reflected)<br>hoverable (reflected)<br>compact (reflected)<br>bordered (reflected)<br>sort and sort-direction (reflected): aria-sort on the sortable th (data-sort), whose content is a button<br>filter (reflected): rows that do not match get hidden; a polite live region says "N of M rows"<br>selectable (reflected), value (reflected, a JSON array of the selected row values; data-value on the row, else its index): aria-selected on the tr, the select-all checkbox is checked, mixed or unchecked for the rows shown<br>manual (reflected): rows are never reordered or hidden by the table | a wide table overflows unless the author wraps it (void-scroll-area) |
 | `void-tabs` | inner | each void-tabs-trigger part is a role="tab" named by its text; each void-tabs-content part is a tabpanel labelled by its tab | value (reflected)<br>aria-selected and active on the void-tabs-trigger parts<br>active on the visible void-tabs-content part | the tablist has no accessible name unless the author gives the void-tabs-list part an aria-label |
-| `void-tag` | — | text content | removable (reflected)<br>role="listitem" inside a void-list or a role="list" parent | — |
+| `void-tag` | — | text content | removable (reflected): a button "Remove <text>", or "Remove" for a tag without text<br>role="listitem" inside a void-list or a role="list" parent | — |
 | `void-tags-input` | inner | void-field label or aria-label / aria-labelledby on the host (moved onto it), on the inner entry input | value (reflected, a JSON array of the tags) | — |
 | `void-textarea` | inner | void-field label or aria-label / aria-labelledby on the host (moved onto it), on the inner textarea | value (reflected)<br>error (reflected) -> aria-invalid on the inner textarea<br>aria-invalid on the inner textarea also after an edited value the browser finds invalid loses focus, or a blocked submit | — |
 | `void-toast` | group | text content (its void-toast-title and void-toast-description parts); it is not a live region: the container announces it, assertively for error and warning | color (reflected)<br>a void-toast-close part makes it dismissible<br>close-on-right-click (reflected): with a close part, a right-click also dismisses it | no attribute says whether it is still showing; it is removed from the DOM after duration |
@@ -115,7 +115,7 @@ Every control with a `value` reflects it to the `value` attribute whenever it ch
 - Withheld while it is a secret (3): `void-action-input`, `void-input`, `void-pin-input`. A `type="password"` field and a `mask`ed PIN input keep their text out of the attribute (readable by every script, devtools panel, DOM snapshot and session recorder); there the attribute stays the initial value.
 - Excluded, `void-file-upload`: the value is a list of File objects the browser only lets a user choose: it has no string form, a file name is private to the page and would leak into the markup, and scripts cannot assign it. The void-change detail carries the files.
 
-## Gaps (34)
+## Gaps (35)
 
 - `void-accordion`: no group role or name; the items are only found by their trigger buttons
 - `void-action-input`: host has no role; void-action is its only signal for the action
@@ -144,6 +144,7 @@ Every control with a `value` reflects it to the `value` attribute whenever it ch
 - `void-indicator`: the name does not include the count
 - `void-list-item`: interactive items stay role="listitem": "selected" has no ARIA equivalent
 - `void-nav-bar`: no role is added inside a <nav> or an element with a role, or around a <nav>, so landmarks never nest; a role the author writes is kept
+- `void-nav-menu`: role="group" inside a <nav> or another navigation landmark, so landmarks never nest; a role the author writes is kept
 - `void-option`: selected is the initial choice: the current choice is aria-selected, not the attribute
 - `void-scroll-area`: a scrollable region with no role, name or tabindex: keyboard users cannot scroll it (axe scrollable-region-focusable when it overflows)
 - `void-sidebar`: no responsive behaviour and no aria-expanded/aria-controls link to a toggle: collapsing is a width change only

@@ -138,12 +138,18 @@ test.describe('structure', () => {
 
 test.describe('names and announcements', () => {
   test('accessibility/d572bbaf: the remove buttons of two tags have different names', async ({ page }) => {
-    expectedFailure('untracked:tag-remove-name', 'both are named "Remove"');
     await mount(page, '<void-tag removable>Design</void-tag> <void-tag removable>Research</void-tag>');
     const buttons = page.locator('void-tag').getByRole('button');
     await expect(buttons).toHaveCount(2);
     const describe = (el: Element) => (el as any).ariaLabel + (el.getAttribute('aria-labelledby') ?? '') + (el.getAttribute('aria-describedby') ?? '');
     expect(await buttons.first().evaluate(describe)).not.toBe(await buttons.last().evaluate(describe));
+    await expect(buttons.first()).toHaveAccessibleName('Remove Design');
+    await expect(buttons.last()).toHaveAccessibleName('Remove Research');
+    // The name follows text a framework edits in place.
+    await page.locator('void-tag').first().evaluate((el) => {
+      [...el.childNodes].find((n): n is Text => n instanceof Text && n.data === 'Design')!.data = 'Sales';
+    });
+    await expect(buttons.first()).toHaveAccessibleName('Remove Sales');
   });
 
   test('accessibility/f7978754: a visible label names a text field, whatever its placeholder says', async ({ page }) => {

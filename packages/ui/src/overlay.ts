@@ -6,7 +6,7 @@ import { REGISTRY_KEY } from './top-modal.js';
 /**
  * The shared overlay model behind every Void UI component that opens something
  * on top of the page: dialog, drawer, popover, hover-card, dropdown-menu,
- * tooltip, the combobox / multiselect / date-picker panels and the toast
+ * nav-menu, tooltip, the combobox / multiselect / date-picker panels and the toast
  * container.
  *
  * The platform does the heavy lifting:
@@ -102,6 +102,16 @@ export interface OverlayOptions {
   placement?: () => { side: OverlaySide; align: OverlayAlign };
   /** Whether Escape, outside presses and the close button may close it (default: always). */
   closable?: () => boolean;
+  /**
+   * The element whose key actions (`keys`, `configureKeys`) say which key closes the overlay, when that is not the
+   * host: an entry of a navigation menu is closed by its menu's `close`. Default: the host.
+   */
+  keyHost?: () => HTMLElement | null | undefined;
+  /**
+   * Play the entry transition once. WebKit starts it again when it ends on a surface with position-try fallbacks,
+   * which shows as a flicker; the surface is then marked as one shown again while open (`data-void-reshow`).
+   */
+  entryOnce?: boolean;
   /**
    * What receives focus when the overlay opens. Return `null` to use the default
    * for the kind, `false` to leave focus where it is.
@@ -485,7 +495,7 @@ class OverlayRegistry {
     if (e.defaultPrevented || isImeKey(e)) return;
     const top = this.top();
     if (!top) return;
-    if (actionFor(top.host, e) !== 'close') {
+    if (actionFor(top.keyHost, e) !== 'close') {
       // Escape with `close` unbound: the browser's own close request (a modal's `<dialog>`, a non-modal overlay's
       // CloseWatcher) must not close it either.
       if (e.key === 'Escape' && notTransient(top)) e.preventDefault();
@@ -686,6 +696,11 @@ export class OverlayController implements ReactiveController {
 
   get anchorElement(): Element | null {
     return this._anchorEl;
+  }
+
+  /** The element whose key actions decide which key closes the overlay. */
+  get keyHost(): HTMLElement {
+    return this._o.keyHost?.() ?? this.host;
   }
 
   private get _registry(): OverlayRegistry {
@@ -934,6 +949,10 @@ export class OverlayController implements ReactiveController {
       surface.removeEventListener('transitioncancel', done);
       if (!this._active || !matchesSafe(surface, ':popover-open')) return;
       const view = surface.ownerDocument.defaultView;
+      if (this._o.entryOnce && e.type === 'transitionend') {
+        this._markReshow(surface);
+        this._settleReshow(surface);
+      }
       if (!view || view.getComputedStyle(surface).opacity !== '0') return;
       const mode = surface.getAttribute('data-void-position');
       if (mode !== 'anchor') return;
@@ -1366,7 +1385,7 @@ export class OverlayController implements ReactiveController {
       | { report?: (w: { kind: string; tag: string; subject: string; message: string; element?: Element }) => void }
       | undefined;
     if (!dev?.report) return;
-    const s = surface.getBoundingClientRect();
+    const s = placedRect(surface);
     const a = anchor.getBoundingClientRect();
     if (!s.width || !s.height || !a.width || !a.height) return;
     const horizontal = side === 'top' || side === 'bottom';
@@ -1386,7 +1405,7 @@ export class OverlayController implements ReactiveController {
   }
 
   private _overflows(surface: HTMLElement): boolean {
-    const r = surface.getBoundingClientRect();
+    const r = placedRect(surface);
     const root = surface.ownerDocument.documentElement;
     const w = root.clientWidth;
     const h = root.clientHeight;
@@ -1418,11 +1437,13 @@ export class OverlayController implements ReactiveController {
     const style = getComputedStyle(surface);
     const gap = parseLength(style.getPropertyValue('--void-overlay-gap'), surface);
     const rtl = getComputedStyle(anchor).direction === 'rtl';
+    // `left` and `right` are sides in the reading direction, as the CSS placement has them.
+    const mirrored: OverlaySide = rtl && side === 'left' ? 'right' : rtl && side === 'right' ? 'left' : side;
     const placed = placeOverlay(
       rect,
       { width: surface.offsetWidth, height: surface.offsetHeight },
       { width: root.clientWidth, height: root.clientHeight },
-      side,
+      mirrored,
       align,
       gap,
       rtl
@@ -1431,6 +1452,15 @@ export class OverlayController implements ReactiveController {
     this._css(surface, '--void-overlay-y', `${placed.y}px`);
     this._attr(surface, 'data-void-placed', placed.side);
   }
+}
+
+/** Where `surface` is placed: its box without the `translate` it may be sliding in with (px lengths). */
+function placedRect(surface: HTMLElement): DOMRect {
+  const r = surface.getBoundingClientRect();
+  const [x = 0, y = 0] = (getComputedStyle(surface).translate || '')
+    .split(' ')
+    .map(v => (v.endsWith('px') ? parseFloat(v) : 0));
+  return new DOMRect(r.x - x, r.y - y, r.width, r.height);
 }
 
 /** @internal Test hook: forces the JavaScript positioner in `doc` (as if anchor positioning were missing). */
