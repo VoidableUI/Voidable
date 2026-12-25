@@ -256,6 +256,22 @@
     box-shadow: 0 0 0 1px Canvas;
   }
 
+  /* A placeholder is a fill and nothing else, which forced colours repaint to
+     Canvas. It holds no text, so it opts out. */
+  void-skeleton {
+    background: GrayText;
+    forced-color-adjust: none;
+  }
+
+  /* The arc and the track are two colours of one border, which forced colours
+     repaint to the same one, so a turning ring looks still. Only the arc is
+     drawn: the text colour is the one that contrasts with Canvas in every
+     palette. */
+  void-spinner::before {
+    border-color: Canvas;
+    border-top-color: CanvasText;
+  }
+
   void-slider input[type="range"] {
     border: 1px solid ButtonText;
     background: linear-gradient(

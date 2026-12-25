@@ -942,6 +942,44 @@ test.describe('forced colours', () => {
         expect(problems).toEqual([]);
       });
 
+      test('a placeholder is seen and a spinner is seen to turn', async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'forced-colors emulation is Chromium-only in Playwright');
+        await load(page, '/blank?theme=none');
+        await page.evaluate(() => {
+          document.getElementById('root')!.innerHTML = `
+            <void-skeleton id="text"></void-skeleton>
+            <void-skeleton id="circular" shape="circular"></void-skeleton>
+            <void-skeleton id="rectangular" shape="rectangular"></void-skeleton>
+            <void-spinner id="sm" size="sm"></void-spinner><void-spinner id="md"></void-spinner><void-spinner id="lg" size="lg"></void-spinner>`;
+        });
+        await settle(page);
+        /** A picture of a box with its endless animation held at a share of one turn. */
+        const at = async (id: string, share: number) => {
+          const clip = (await page.locator(`#${id}`).boundingBox())!;
+          await page.locator(`#${id}`).evaluate((el, part) => {
+            for (const a of el.getAnimations({ subtree: true })) {
+              a.pause();
+              a.currentTime = Number(a.effect!.getComputedTiming().duration) * part;
+            }
+          }, share);
+          // Not animations: 'disabled', which would put an endless animation back to its start.
+          return { clip, shot: await page.screenshot({ clip }) };
+        };
+
+        for (const id of ['text', 'circular', 'rectangular']) {
+          const { clip, shot } = await at(id, 0);
+          await page.locator(`#${id}`).evaluate((el) => (el.style.visibility = 'hidden'));
+          const seen = await changed(page, shot, await page.screenshot({ clip }));
+          expect(seen, `${id}: pixels of the placeholder that stand out from the page`).toBeGreaterThan(clip.width * clip.height * 0.7);
+        }
+        for (const id of ['sm', 'md', 'lg']) {
+          const start = await at(id, 0);
+          const half = await at(id, 0.5);
+          // The arc is a quarter of the ring: half a turn later it has left one side and is on the other.
+          expect(await changed(page, start.shot, half.shot), `${id}: pixels that differ after half a turn`).toBeGreaterThan(start.clip.width);
+        }
+      });
+
       test('the current page, a chosen option and a focused selected day are marked', async ({ page, browserName }) => {
         test.skip(browserName !== 'chromium', 'forced-colors emulation is Chromium-only in Playwright');
         await load(page, '/blank?theme=none');
