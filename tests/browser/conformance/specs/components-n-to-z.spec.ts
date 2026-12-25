@@ -310,7 +310,6 @@ test.describe('skeleton', () => {
 
   test('skeleton/7987c39c: placeholders are visible in forced colours', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'forced-colors emulation is Chromium-only in Playwright');
-    expectedFailure('untracked:skeleton-forced-colors', 'the fill of a skeleton is replaced by the page colour');
     await page.emulateMedia({ forcedColors: 'active' });
     await mount(page, '<void-skeleton id="s"></void-skeleton>');
     const drawn = await page.locator('#s').evaluate((el) => {
