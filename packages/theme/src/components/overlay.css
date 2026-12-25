@@ -262,6 +262,24 @@ void-drawer[open][data-void-reshow]::part(surface)::backdrop {
   transition: none;
 }
 
+/* Entering (the controller marks the surface once its entry transition runs, until
+   it closes). WebKit starts the entry of a surface with position-try fallbacks again
+   when it ends: with no duration nothing starts, and the one that runs keeps its own.
+   :popover-open leaves the exit its duration, whatever closes the surface. */
+:is(
+  void-popover-content,
+  void-dropdown-menu-content,
+  void-hover-card-content,
+  void-nav-menu-content,
+  void-tooltip-content,
+  void-combobox-content,
+  void-multiselect-content,
+  void-compose-input-suggestions,
+  .void-date-picker-dropdown
+)[data-void-entered]:popover-open {
+  transition-duration: 0s;
+}
+
 /* Reduced motion: durations already scale to zero (primitives); also
    drop movement so nothing slides or scales in. */
 @media (prefers-reduced-motion: reduce) {
