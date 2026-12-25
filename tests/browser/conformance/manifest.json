@@ -4684,14 +4684,14 @@
       "guide": "ui-atoms/scrollability-affordance-hints",
       "text": "Scroll state is detected with CSS scroll-state container queries or scroll-driven animations.",
       "status": "n/a",
-      "reason": "Tabs use a scroll-driven animation. A table keeps its visible scrollbar and marks its edges from one passive scroll listener, which works in every supported browser."
+      "reason": "Tabs use a scroll-driven animation, and one passive scroll listener only in a browser without them. A table keeps its visible scrollbar and marks its edges from one passive scroll listener, which works in every supported browser."
     },
     {
       "id": "scrollability-affordance-hints/fb0a28b4",
       "guide": "ui-atoms/scrollability-affordance-hints",
       "text": "No `scroll` event listeners are used to show or hide the hints.",
       "status": "n/a",
-      "reason": "Tabs use a scroll-driven animation. A table keeps its visible scrollbar and marks its edges from one passive scroll listener, which works in every supported browser."
+      "reason": "Tabs use a scroll-driven animation, and one passive scroll listener only in a browser without them. A table keeps its visible scrollbar and marks its edges from one passive scroll listener, which works in every supported browser."
     },
     {
       "id": "scrollability-affordance-hints/e6fe0611",
@@ -4710,27 +4710,27 @@
       "id": "scrollability-affordance-hints/88c6cb0c",
       "guide": "ui-atoms/scrollability-affordance-hints",
       "text": "When the scroller's scrollbar is hidden and scroll-driven animations are unsupported, the hints still appear and disappear as described above.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/atoms-and-visual-design.spec.ts",
           "id": "scrollability-affordance-hints/88c6cb0c"
         }
       ],
-      "reason": "A row of tabs hides its scrollbar and its fade needs scroll-driven animations: without them nothing says that there are more tabs."
+      "note": "Without scroll-driven animations the tabs mark the edges that have more beyond them from one passive scroll listener, and the same fade is drawn from the marks."
     },
     {
       "id": "scrollability-affordance-hints/353dff30",
       "guide": "ui-atoms/scrollability-affordance-hints",
       "text": "When the scroller's scrollbar is hidden and both scroll-driven animations and scroll-state container queries are unsupported, a CSS fallback or an IntersectionObserver-powered fallback is used.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/atoms-and-visual-design.spec.ts",
           "id": "scrollability-affordance-hints/88c6cb0c"
         }
       ],
-      "reason": "A row of tabs has no fallback for its fade: without scroll-driven animations nothing says that there are more tabs."
+      "note": "Without scroll-driven animations the tabs mark the edges that have more beyond them from one passive scroll listener, and the same fade is drawn from the marks."
     },
     {
       "id": "single-line-overflow/4814940b",
