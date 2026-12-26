@@ -477,7 +477,11 @@ function ownChildren(owner: Element, transparent: readonly string[] | undefined)
         else if (data === '/void-projection') chrome = false;
         continue;
       }
-      if (chrome) continue;
+      if (chrome) {
+        // A container for the author's children (the actions of a file chip): those are.
+        if (n.nodeType === 1 && (n as Element).hasAttribute('data-void-projection')) walk(n as Element);
+        continue;
+      }
       // The live region a component adds for its announcements is not the author's either.
       if (n.nodeType === 1 && (n as Element).hasAttribute('data-void-announcer')) continue;
       if (n.nodeType === 1 && transparent?.includes((n as Element).localName)) walk(n as Element);

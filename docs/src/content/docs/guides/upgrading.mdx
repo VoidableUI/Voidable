@@ -338,6 +338,8 @@ The lightbox of `<void-image>` looks different: it is a dark, translucent layer 
 
 `<void-file-chip progress-text="Finishing…">` shows your own words in place of the percentage while the file uploads. React: `progressText`, HEEx: `progress_text`. The chip's `error` is now shown whole: a long message wraps, and the chip grows in height.
 
+`<void-file-chip-actions>` inside a chip holds your own controls, such as [a button that opens a menu](/components/file-chip/#an-options-menu). Pressing them does not download the file. React: `FileChipActions`. Anything else written inside a chip is now reported by `voidable check` and the development warnings.
+
 `<void-compose-input allow-empty>` lets a message be files alone: while it is set, an empty composer sends, and `void-submit` carries `detail.value === ''`. Set it while the application holds files ready to send. React: `allowEmpty`, HEEx: `allow_empty`.
 
 `<void-file-upload>` takes `max-files` too: with `multiple`, the files beyond it are refused with reason `count`. A locale of your own that overrides `fileUpload.rejectCount` now gets `limit` as well as `name`.

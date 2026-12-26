@@ -132,6 +132,48 @@ describe('VoidFileChip', () => {
     expect([detail(), bar()!.hasAttribute('aria-valuetext')]).toEqual(['100%', false]);
   });
 
+  it('holds the author\'s actions between Retry and remove, and keeps them through every state and a morph', async () => {
+    const chip = await mount<VoidFileChip>(
+      '<void-file-chip name="a.txt" href="/a" error="No" removable><void-file-chip-actions><button id="act">Options</button></void-file-chip-actions></void-file-chip>',
+    );
+    const act = document.getElementById('act')!;
+    const order = () => Array.from(chip.querySelectorAll('a, button'), (el) => el.id || el.className);
+    expect(order()).toEqual(['void-file-chip-retry', 'act', 'void-file-chip-remove']);
+    act.focus();
+    for (const change of [{ error: '', progress: 5 as const }, { progress: null }, { href: '/b' }, { removable: false }]) {
+      Object.assign(chip, change);
+      await chip.updateComplete;
+      expect(document.getElementById('act')).toBe(act);
+      expect(document.activeElement).toBe(act);
+    }
+    expect(order()).toEqual(['void-file-chip-name', 'act']);
+    // What a server renders again is the chip with the part as its child.
+    chip.voidBeforeMorph();
+    expect(chip.innerHTML).toBe('<void-file-chip-actions><button id="act">Options</button></void-file-chip-actions>');
+    await chip.updateComplete;
+    await new Promise((r) => setTimeout(r));
+    expect(order()).toEqual(['void-file-chip-name', 'act']);
+    // Actions added late, and taken away.
+    chip.querySelector('void-file-chip-actions')!.remove();
+    chip.removable = true;
+    await chip.updateComplete;
+    expect(order()).toEqual(['void-file-chip-name', 'void-file-chip-remove']);
+    chip.insertAdjacentHTML('beforeend', '<void-file-chip-actions><button id="late">Options</button></void-file-chip-actions>');
+    await new Promise((r) => setTimeout(r));
+    expect(order()).toEqual(['void-file-chip-name', 'late', 'void-file-chip-remove']);
+  });
+
+  it('gives focus to the actions when Retry goes away and the chip has no control of its own left', async () => {
+    const chip = await mount<VoidFileChip>(
+      '<void-file-chip name="a.txt" error="No"><void-file-chip-actions><button disabled>Off</button><button id="act">Options</button></void-file-chip-actions></void-file-chip>',
+    );
+    chip.querySelector<HTMLElement>('.void-file-chip-retry')!.focus();
+    chip.error = '';
+    chip.progress = 0;
+    await chip.updateComplete;
+    expect(document.activeElement?.id).toBe('act');
+  });
+
   it('links only while ready, and hides Retry on request', async () => {
     const chip = await mount<VoidFileChip>('<void-file-chip name="a.txt" href="/a" progress="5"></void-file-chip>');
     expect(chip.querySelector('a')).toBeNull();

@@ -101,7 +101,7 @@
       "void-retry": "Fires when Retry is pressed on a chip with an `error`, with `detail.value`. Clear `error` and set `progress` as you start again. It bubbles.",
       "void-expire": "Fires 30 seconds before `expires`, at most once per `href`: `detail.reason` is `expires` and `detail.src` the `href` it is about. Set a fresh `href` and `expires`; the chip takes them in place. It does not bubble."
     },
-    "children": "None: the name, size, icon and buttons come from the attributes."
+    "children": "Optionally one `void-file-chip-actions` with your own controls, such as a button that opens a menu. The name, size, icon and the chip's own buttons come from the attributes."
   },
   "void-image": {
     "group": "data-display",

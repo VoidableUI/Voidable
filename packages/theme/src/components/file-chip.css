@@ -1,6 +1,7 @@
 /* One file: a thumbnail or type icon, the name over the size, and the
    buttons. The name of a ready chip with an href is a link stretched over the
-   chip, so the whole of it downloads the file; the remove button lies above. */
+   chip, so the whole of it downloads the file; the author's actions
+   (void-file-chip-actions) and the remove button lie above. */
 /* @tokens void-file-chip
    --void-file-chip-surface   Fill of the chip.
    --void-file-chip-border    Edge colour.
@@ -27,7 +28,7 @@ void-file-chip {
   vertical-align: top;
 }
 
-void-file-chip[removable] {
+void-file-chip:is([removable], :has(void-file-chip-actions)) {
   padding-inline-end: var(--void-space-1h);
 }
 
@@ -147,6 +148,45 @@ void-file-chip:has(> .void-file-chip-text > a.void-file-chip-name:focus-visible)
 
 void-file-chip[removable] .void-file-chip-text:has(> a.void-file-chip-name)::after {
   inset-inline-end: calc(var(--void-control-height-sm) + var(--void-space-2));
+}
+
+/* ── Actions ──
+   The author's own controls. Where the component puts them is no box, so a chip
+   without actions has nothing there. */
+.void-file-chip-end {
+  display: contents;
+}
+
+void-file-chip-actions {
+  position: relative; /* over the link */
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--void-space-1);
+  margin-inline-start: auto;
+}
+
+/* Small, unless one says size="lg". */
+void-file-chip-actions void-button:not([size="lg"], [popover] *) {
+  --_void-button-height: var(--void-button-height, var(--void-control-height-sm));
+  --_void-button-padding: var(--void-button-padding, calc(var(--void-control-padding-sm) * 1.25));
+  --_void-button-font-size: var(--void-button-font-size, var(--void-control-text-sm));
+}
+
+/* The width of the actions is the author's, so the arrow takes a column of the
+   text rather than a place measured from the end. It stands as close to them as
+   it does to the remove button. */
+void-file-chip:has(void-file-chip-actions) .void-file-chip-text:has(> a.void-file-chip-name) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--void-space-2);
+  padding-inline-end: 0;
+}
+
+void-file-chip:has(void-file-chip-actions) .void-file-chip-text:has(> a.void-file-chip-name)::after {
+  position: static;
+  grid-area: 1 / 2 / span 2;
+  align-self: center;
+  margin-inline-end: calc(var(--void-space-1h) * -1);
 }
 
 /* ── Buttons ── */
@@ -281,6 +321,52 @@ void-file-chip[error]:not([error=""]) {
     min-block-size: var(--void-hit-target);
   }
   /* Side by side, each keeps to its half of the gap. */
-  .void-file-chip-retry:has(+ .void-file-chip-remove)::after { inset: 50% 0 auto auto; translate: 0 -50%; }
-  .void-file-chip-retry + .void-file-chip-remove::after { inset: 50% auto auto 0; translate: 0 -50%; }
+  .void-file-chip-retry:has(~ .void-file-chip-remove, ~ * > void-file-chip-actions)::after {
+    inset-inline: auto calc(var(--void-space-2) / -2);
+    translate: 0 -50%;
+  }
+  :is(.void-file-chip-retry ~ .void-file-chip-remove, .void-file-chip-end:has(> void-file-chip-actions) + .void-file-chip-remove)::after {
+    inset-inline: calc(var(--void-space-2) / -2) auto;
+    translate: 0 -50%;
+  }
+  /* The author's buttons too: --_void-hit-start and -end say how far an area
+     reaches past the button. Half the gap towards a neighbour, and as far away
+     from it as makes the whole width; the same on both sides without one. */
+  void-file-chip-actions > * {
+    --_void-near-start: calc(var(--void-space-1) / -2);
+    --_void-near-end: calc(var(--void-space-1) / -2);
+    --_void-hit-start: min(0px, (100% - var(--void-hit-target)) / 2);
+    --_void-hit-end: var(--_void-hit-start);
+  }
+  void-file-chip-actions > :first-child { --_void-near-start: calc(var(--void-space-2) / -2); }
+  void-file-chip-actions > :last-child { --_void-near-end: calc(var(--void-space-2) / -2); }
+  /* A neighbour before it. */
+  void-file-chip-actions > * + *,
+  .void-file-chip-retry ~ * > void-file-chip-actions > * {
+    --_void-hit-start: var(--_void-near-start);
+    --_void-hit-end: min(0px, 100% - var(--void-hit-target) - var(--_void-near-start));
+  }
+  /* A neighbour after it. */
+  void-file-chip-actions > :not(:last-child),
+  void-file-chip[removable] void-file-chip-actions > * {
+    --_void-hit-start: min(0px, 100% - var(--void-hit-target) - var(--_void-near-end));
+    --_void-hit-end: var(--_void-near-end);
+  }
+  /* One on each side. */
+  void-file-chip-actions > * + :not(:last-child),
+  void-file-chip[removable] void-file-chip-actions > * + *,
+  .void-file-chip-retry ~ * > void-file-chip-actions > :not(:last-child),
+  void-file-chip[removable] .void-file-chip-retry ~ * > void-file-chip-actions > * {
+    --_void-hit-start: var(--_void-near-start);
+    --_void-hit-end: var(--_void-near-end);
+  }
+  void-file-chip-actions void-button:not([popover] *)::after,
+  void-file-chip-actions void-button:not([popover] *) > :is(a, button)::after {
+    inset-block: min(0px, (100% - var(--void-hit-target)) / 2);
+    inset-inline: var(--_void-hit-start) var(--_void-hit-end);
+    translate: none;
+    inline-size: auto;
+    min-inline-size: 0;
+    min-block-size: 0;
+  }
 }
