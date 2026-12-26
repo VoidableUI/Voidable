@@ -216,7 +216,7 @@ Consumers toggle shape globally (`<html data-shape="sharp">`) or locally on any 
 
 `packages/storybook/stories/reference/` holds six realistic screens (application overview, data table with toolbar, form, settings, a page that opens on a photograph with navigation and a glass panel over it, and a chat application with a sidebar of conversations, a channel bar and a composer) built only from components, patterns and type roles, shown in Storybook under Reference/Screens. No screen has CSS of its own. Besides these six it holds `empty`, `form-dialog`, `sheet` (every component), `states` and `overlays`, all photographed by `mise run shots` (see Visual Review). Judge any theme change by looking at them at 1440x900 and 390x844, in dark and light, under the Void, Dune and Console themes and the Loft skin.
 
-Photographs for stories and docs live in `docs/public/media/` (Storybook serves the same directory at `media/`). Only freely licensed images, never hot-linked, each listed in `docs/public/media/CREDITS.txt`.
+Photographs and clips for stories and docs live in `docs/public/media/` (Storybook serves the same directory at `media/`). Only freely licensed files, never hot-linked, each listed in `docs/public/media/CREDITS.txt`. A live docs example may only point to site files that exist: `Example.astro` fails the docs build otherwise (`docs/src/lib/live-files.mjs`), so the snippets of the `voidable` tool use `/media/...` too.
 
 ## Tooling
 

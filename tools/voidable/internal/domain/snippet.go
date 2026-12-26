@@ -3,6 +3,7 @@ package domain
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"strings"
 	"unicode"
 )
@@ -138,14 +139,79 @@ func (r snippetRenderer) firstEvent() (*Event, string) {
 	return ev, access
 }
 
+// node writes n on lines of its own at depth: an element that holds only
+// elements puts each on its own line, and one that holds text is written by
+// inline, so that no white space is added to or taken from the text.
 func (r snippetRenderer) node(b *strings.Builder, n *Node, depth int, isRoot bool) {
 	ind := strings.Repeat("  ", depth)
 	if n.Tag == "" {
 		if t := strings.TrimSpace(n.Text); t != "" {
-			b.WriteString(ind + t + "\n")
+			b.WriteString(ind + textEscaper.Replace(t) + "\n")
 		}
 		return
 	}
+	hasElement, hasText := false, false
+	for _, c := range n.Children {
+		if c.Tag != "" {
+			hasElement = true
+		} else if strings.TrimSpace(c.Text) != "" {
+			hasText = true
+		}
+	}
+	b.WriteString(ind)
+	if hasText || !hasElement || keepsSpace(n.Tag) {
+		r.inline(b, n, isRoot, false)
+		b.WriteString("\n")
+		return
+	}
+	name := r.open(b, n, isRoot)
+	b.WriteString(">\n")
+	for _, c := range n.Children {
+		r.node(b, c, depth+1, false)
+	}
+	b.WriteString(ind + "</" + name + ">\n")
+}
+
+// inline writes n and its content without adding white space. Text is written
+// as it is in the example; only a run of white space with a line break in it,
+// which is there for the layout of the example's file, becomes one space (none
+// at the ends of the element), because JSX drops such a run. In a <pre> or a
+// <textarea> (verbatim) nothing changes.
+func (r snippetRenderer) inline(b *strings.Builder, n *Node, isRoot, verbatim bool) {
+	name := r.open(b, n, isRoot)
+	verbatim = verbatim || keepsSpace(n.Tag)
+	var content strings.Builder
+	for i, c := range n.Children {
+		if c.Tag != "" {
+			r.inline(&content, c, false, verbatim)
+			continue
+		}
+		t := c.Text
+		if !verbatim {
+			t = layoutSpace.ReplaceAllString(t, "\n")
+			if i == 0 {
+				t = strings.TrimPrefix(t, "\n")
+			}
+			if i == len(n.Children)-1 {
+				t = strings.TrimSuffix(t, "\n")
+			}
+			t = strings.ReplaceAll(t, "\n", " ")
+		}
+		content.WriteString(textEscaper.Replace(t))
+	}
+	switch {
+	case content.Len() == 0 && (r.lang == LangJSX || r.lang == LangHEEx):
+		b.WriteString(" />")
+	case content.Len() == 0 && isVoidHTML(n.Tag):
+		b.WriteString(">")
+	default:
+		b.WriteString(">" + content.String() + "</" + name + ">")
+	}
+}
+
+// open writes the start of n's tag, up to its attributes, and returns the
+// name to close it with.
+func (r snippetRenderer) open(b *strings.Builder, n *Node, isRoot bool) string {
 	name := n.Tag
 	el, isVoid := r.lib.cat.Element(n.Tag)
 	if r.lang == LangHEEx && isVoid && !el.CSSOnly {
@@ -154,41 +220,25 @@ func (r snippetRenderer) node(b *strings.Builder, n *Node, depth int, isRoot boo
 	if r.lang == LangBlade && isVoid && !el.CSSOnly {
 		name = "x-voidable::" + strings.TrimPrefix(n.Tag, "void-")
 	}
-	b.WriteString(ind + "<" + name)
+	b.WriteString("<" + name)
 	for _, a := range n.Attrs {
 		b.WriteString(" " + r.attr(el, a))
 	}
 	if isRoot {
 		b.WriteString(r.rootEventAttrs())
 	}
-	textOnly := true
-	for _, c := range n.Children {
-		if c.Tag != "" {
-			textOnly = false
-		}
-	}
-	switch {
-	case len(n.Children) == 0 && (r.lang == LangJSX || r.lang == LangHEEx):
-		b.WriteString(" />\n")
-	case len(n.Children) == 0 && isVoidHTML(n.Tag):
-		b.WriteString(">\n")
-	case len(n.Children) == 0:
-		b.WriteString("></" + name + ">\n")
-	case textOnly:
-		var t []string
-		for _, c := range n.Children {
-			if s := strings.TrimSpace(c.Text); s != "" {
-				t = append(t, s)
-			}
-		}
-		b.WriteString(">" + strings.Join(t, " ") + "</" + name + ">\n")
-	default:
-		b.WriteString(">\n")
-		for _, c := range n.Children {
-			r.node(b, c, depth+1, false)
-		}
-		b.WriteString(ind + "</" + name + ">\n")
-	}
+	return name
+}
+
+// layoutSpace is a run of white space with a line break in it.
+var layoutSpace = regexp.MustCompile(`[ \t]*[\r\n]\s*`)
+
+// textEscaper writes parsed text as markup again.
+var textEscaper = strings.NewReplacer("&", "&amp;", "<", "&lt;")
+
+// keepsSpace says whether white space in the element is content in plain HTML.
+func keepsSpace(tag string) bool {
+	return tag == "pre" || tag == "textarea"
 }
 
 func (r snippetRenderer) attr(el *Element, a NodeAttr) string {

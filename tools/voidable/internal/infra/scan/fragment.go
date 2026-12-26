@@ -15,7 +15,8 @@ import (
 type Fragments struct{}
 
 // ParseFragment parses an HTML fragment in a <template> context so that
-// table parts and custom elements are kept as written.
+// table parts and custom elements are kept as written. White space is kept too,
+// as text nodes: whether it means anything is for the renderer to decide.
 func (Fragments) ParseFragment(_ context.Context, src string) ([]*domain.Node, error) {
 	ctx := &html.Node{Type: html.ElementNode, Data: "template", DataAtom: atom.Template}
 	nodes, err := html.ParseFragment(strings.NewReader(src), ctx)
@@ -34,9 +35,6 @@ func (Fragments) ParseFragment(_ context.Context, src string) ([]*domain.Node, e
 func convert(n *html.Node, src string) *domain.Node {
 	switch n.Type {
 	case html.TextNode:
-		if strings.TrimSpace(n.Data) == "" {
-			return nil
-		}
 		return &domain.Node{Text: n.Data}
 	case html.ElementNode:
 		d := &domain.Node{Tag: n.Data}
