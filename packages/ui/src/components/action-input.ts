@@ -5,7 +5,7 @@ import { VoidElement } from '../base.js';
 import { nativeAutocorrect, type Autocorrect } from '../autocorrect.js';
 import { writeSpellcheck, type Spellcheck } from '../spellcheck.js';
 import { NativeFormControl } from '../form-control.js';
-import { dropReflectedValue, valueReflection } from '../secret-value.js';
+import { SecretValue, dropReflectedValue } from '../secret-value.js';
 import { useProjection } from '../projection.js';
 import { msg } from '../messages.js';
 
@@ -18,10 +18,13 @@ export class VoidActionInput extends NativeFormControl(VoidElement) {
 
   /** While focus is inside, a morph does not apply the server's value over what the user is typing. */
   static override editState = ['value'];
+  /** Keeps a hidden value out of the page. Before `value`, whose first change it handles. */
+  readonly #secret = new SecretValue(this, () => this.type === 'password');
   /**
    * The text in the field. Reflected to the `value` attribute as it changes, and setting the attribute
    * sets it; the form's reset target stays the value the field started with. A `type="password"` field
-   * does not reflect: its attribute is only ever the initial value.
+   * does not reflect, and writes its value to no attribute inside it either. A `value` attribute in the
+   * markup of a password field stays there, readable by every script on the page: set the property instead.
    */
   @property({ type: String, reflect: true }) value = '';
   /**
@@ -127,13 +130,26 @@ export class VoidActionInput extends NativeFormControl(VoidElement) {
   }
 
   override requestUpdate(name?: PropertyKey, oldValue?: unknown, options?: PropertyDeclaration): void {
-    super.requestUpdate(name, oldValue, valueReflection(this.type === 'password', name, options, () => VoidActionInput.getPropertyOptions('value')));
+    super.requestUpdate(name, oldValue, name === 'value' ? this.#secret.options(options) : options);
+  }
+
+  protected override update(changed: PropertyValues): void {
+    this.#secret.reflect(changed, (oldValue, options) => super.requestUpdate('value', oldValue, options));
+    super.update(changed);
   }
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
-    // A field turned into a password field takes back the value it reflected as text.
-    if (this.type === 'password' && changed.get('type') !== undefined) dropReflectedValue(this);
+    // A field turned into a password field takes back what it wrote as text: the reflected value and the reset target.
+    if (this.type === 'password' && changed.get('type') !== undefined) {
+      dropReflectedValue(this);
+      this.formRewriteNativeDefault();
+    }
+  }
+
+  /** Also after the text is shown again (a reveal button): the reset target is still the secret. */
+  protected override formKeepsDefault(): boolean {
+    return this.#secret.known;
   }
 
   protected formWriteNativeDefault(state: unknown): void {
