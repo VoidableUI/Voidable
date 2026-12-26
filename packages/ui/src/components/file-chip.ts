@@ -11,11 +11,22 @@ const ACTIONS = 'void-file-chip-actions';
 
 /** Letters and digits of the right-to-left scripts (Hebrew, Arabic, Syriac, Thaana, N'Ko and their presentation forms). */
 const RTL = '\\u0590-\\u08ff\\ufb1d-\\ufdff\\ufe70-\\ufefc';
+const RTL_CHAR = new RegExp(`[${RTL}]`, 'u');
+const RTL_START = new RegExp(`^[^\\p{L}${RTL}]*[${RTL}]`, 'u');
+
 /**
  * A right-to-left name that ends in left-to-right words (`תקציב Q3`): what comes before those words, and the words.
  * An extension after them continues them. Not when they begin in a bracket: then the extension stands on its own.
+ * Each step reads the name once: a name comes from anyone, and one pattern for all of it backtracks for seconds.
  */
-const LTR_END = new RegExp(`^([^\\p{L}]*[${RTL}](?:.*[${RTL}])?[^\\p{L}([{]*)((?![${RTL}])\\p{L}[^${RTL}]*)$`, 'su');
+function splitLtrEnd(stem: string): [start: string, tail: string] {
+  if (!RTL_START.test(stem)) return [stem, ''];
+  const end = stem.split(RTL_CHAR).at(-1)!;
+  const gap = /^[^\p{L}([{]*(?=\p{L})/u.exec(end);
+  if (!gap) return [stem, ''];
+  const at = stem.length - end.length + gap[0].length;
+  return [stem.slice(0, at), stem.slice(at)];
+}
 
 /** `progress=""` is an upload of unknown length; a missing attribute is no upload. */
 const progressConverter = {
@@ -182,7 +193,7 @@ export class VoidFileChip extends VoidElement {
     const cut = dot > 0 && this.name.length - dot <= 8 ? dot : this.name.length;
     const stem = this.name.slice(0, cut);
     const extension = this.name.slice(cut);
-    const [, start = stem, tail = ''] = (extension && LTR_END.exec(stem)) || [];
+    const [start, tail] = extension ? splitLtrEnd(stem) : [stem, ''];
     return html`<span class="void-file-chip-stem">${start}</span>${tail ? html`<span class="void-file-chip-stem void-file-chip-tail">${tail}</span>` : nothing}${extension ? html`<span class="void-file-chip-extension">${extension}</span>` : nothing}`;
   }
 

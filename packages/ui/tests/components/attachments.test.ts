@@ -113,6 +113,14 @@ describe('VoidFileChip', () => {
     }
   });
 
+  it('draws a very long name of right-to-left digits without delay', async () => {
+    // A pattern that backtracks takes minutes for these.
+    for (const stem of ['\u0661'.repeat(20_000), `${'\u0661 '.repeat(10_000)}(`]) {
+      const chip = await mount<VoidFileChip>(`<void-file-chip name="${stem}.pdf"></void-file-chip>`);
+      expect([...chip.querySelector('.void-file-chip-name')!.children].map((el) => el.textContent)).toEqual([stem, '.pdf']);
+    }
+  });
+
   it('reads progress="" as unknown, and no attribute as no upload', async () => {
     const chip = await mount<VoidFileChip>('<void-file-chip name="a.txt" bytes="10" progress=""></void-file-chip>');
     expect(chip.progress).toBe('');
