@@ -1,13 +1,13 @@
 import { html, nothing } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
-import { useProjection } from '../projection.js';
+import { ProjectionController } from '../projection.js';
 import { styleProps } from '../style-props.js';
 import { ExpiryController } from '../expiry.js';
 import { fileKind, formatBytes, isSvg } from '../files.js';
 import { localeOf, msg, nameHost } from '../messages.js';
 
-useProjection();
+const ACTIONS = 'void-file-chip-actions';
 
 /** `progress=""` is an upload of unknown length; a missing attribute is no upload. */
 const progressConverter = {
@@ -28,6 +28,9 @@ const progressConverter = {
  * (`void-remove`, `void-retry`): the application uploads, removes the chip and changes its attributes.
  *
  * An SVG is never drawn as a thumbnail, it gets the image icon.
+ *
+ * Your own controls (a button that opens a menu) go in a `<void-file-chip-actions>` inside it, drawn before the remove
+ * button. Pressing them does not download the file.
  *
  * @fires {CustomEvent<{ value: string }>} void-remove - The remove button was pressed. The chip stays until you remove it.
  * @fires {CustomEvent<{ value: string }>} void-retry - The Retry button of a failed chip was pressed.
@@ -58,6 +61,18 @@ export class VoidFileChip extends VoidElement {
   @property({ type: String, reflect: true }) href = '';
   /** When the link in `href` stops working, as an ISO 8601 date-time with a zone (`2026-12-14T10:00:00Z`). */
   @property({ type: String, reflect: true }) expires = '';
+
+  /** The author's actions stand between Retry and the remove button, so that Tab reaches them in the order they are drawn. */
+  protected readonly _projection = new ProjectionController(this, {
+    placement: 'end',
+    regions: [
+      {
+        name: 'actions',
+        accepts: (node) => (node as Element).localName === ACTIONS,
+        target: () => this.querySelector(':scope > .void-file-chip-end'),
+      },
+    ],
+  });
 
   /** The thumbnail that could not be loaded: the icon is drawn instead. */
   @state() private _brokenThumbnail = '';
@@ -103,7 +118,17 @@ export class VoidFileChip extends VoidElement {
     super.updated(changed);
     this._syncRole();
     // Pressing Retry takes the Retry button away: focus stays on the chip rather than falling to the page.
-    if (this._hadFocus && !this.contains(this.ownerDocument.activeElement)) this.querySelector<HTMLElement>('a[href], button')?.focus();
+    if (this._hadFocus && !this.contains(this.ownerDocument.activeElement)) this._takeFocus();
+  }
+
+  /** The chip's own link or button first, else the first of the author's actions that takes focus. */
+  private _takeFocus(): void {
+    const own = this.querySelector<HTMLElement>('a.void-file-chip-name, .void-file-chip-retry, .void-file-chip-remove');
+    const actions = this.querySelectorAll<HTMLElement>(`${ACTIONS} :is(a[href], button, [tabindex])`);
+    for (const el of own ? [own] : actions) {
+      el.focus();
+      if (this.contains(this.ownerDocument.activeElement)) return;
+    }
   }
 
   private get _uploading(): boolean {
@@ -123,6 +148,7 @@ export class VoidFileChip extends VoidElement {
       ${this.error && !this.hideRetry
         ? html`<button type="button" class="void-file-chip-retry" aria-label=${msg(this, 'fileChip.retryFile', { name: this.name })} @click=${this._retry}>${msg(this, 'fileChip.retry')}</button>`
         : nothing}
+      <span class="void-file-chip-end"></span>
       ${this.removable
         ? html`<button type="button" class="void-file-chip-remove" aria-label=${msg(this, 'removeItem', { name: this.name })} @click=${this._remove}></button>`
         : nothing}

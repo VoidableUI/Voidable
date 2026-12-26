@@ -1499,6 +1499,9 @@ defmodule VoidableUI.Components do
 
   `progress` is 0 to 100 while uploading, `""` while the amount is unknown and `nil` otherwise; `progress_text` is
   shown in place of the percentage meanwhile. `error` marks the upload as failed.
+
+  An optional `<void-file-chip-actions>` as its child holds your own controls, such as a button that opens a
+  `<.dropdown_menu>`. They stand in the chip before the remove button, and pressing them does not download the file.
   """
   attr :id, :string, default: nil
   attr :value, :string, default: nil
@@ -1515,6 +1518,7 @@ defmodule VoidableUI.Components do
   attr :expires, :string, default: nil
   attr :events, :any, default: nil, doc: @events_doc
   attr :rest, :global
+  slot :inner_block
 
   def file_chip(assigns) do
     ~H"""
@@ -1535,7 +1539,7 @@ defmodule VoidableUI.Components do
       phx-hook={void_hook(@events)}
       data-void-events={void_events(@events, "void-remove,void-retry,void-expire")}
       {@rest}
-    />
+    >{render_slot(@inner_block)}</void-file-chip>
     """
   end
 

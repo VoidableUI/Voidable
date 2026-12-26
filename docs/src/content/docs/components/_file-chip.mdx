@@ -25,6 +25,46 @@ import { FileChip } from '@voidable/ui-react';
 
 Write the size in `bytes`; the chip shows it in the units of the page's language. The icon follows the MIME `type`, or the extension of the name when there is none. An SVG always gets the icon, even with a `thumbnail`.
 
+## An options menu
+
+Put your own controls in a `<void-file-chip-actions>` inside the chip: a button with a menu, or one or two icon buttons. They stand at the end of the chip, before the remove button. Pressing them, or an item of a menu they open, does not download the file; pressing the rest of the chip still does.
+
+export const menu = `
+<void-file-chip name="report.pdf" bytes="1843200" type="application/pdf" href="/media/CREDITS.txt">
+  <void-file-chip-actions>
+    <void-dropdown-menu align="end">
+      <void-dropdown-menu-trigger><void-button variant="ghost" size="sm" aria-label="Options for report.pdf"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.25"></circle><circle cx="8" cy="8" r="1.25"></circle><circle cx="13" cy="8" r="1.25"></circle></svg></void-button></void-dropdown-menu-trigger>
+      <void-dropdown-menu-content>
+        <void-dropdown-menu-item value="rename">Rename</void-dropdown-menu-item>
+        <void-dropdown-menu-item value="copy-link">Copy link</void-dropdown-menu-item>
+        <void-dropdown-menu-separator></void-dropdown-menu-separator>
+        <void-dropdown-menu-item value="delete" destructive>Delete</void-dropdown-menu-item>
+      </void-dropdown-menu-content>
+    </void-dropdown-menu>
+  </void-file-chip-actions>
+</void-file-chip>`;
+
+export const menuJsx = `
+import {
+  Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, FileChip, FileChipActions,
+} from '@voidable/ui-react';
+
+<FileChip name="report.pdf" bytes={1843200} type="application/pdf" href={file.url}>
+  <FileChipActions>
+    <DropdownMenu align="end" onVoidSelect={(e) => run(e.detail.value, file)}>
+      <DropdownMenuTrigger><Button variant="ghost" size="sm" aria-label="Options for report.pdf"><DotsIcon /></Button></DropdownMenuTrigger>
+      <DropdownMenuContent>
+        <DropdownMenuItem value="rename">Rename</DropdownMenuItem>
+        <DropdownMenuItem value="delete" destructive>Delete</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  </FileChipActions>
+</FileChip>`;
+
+<Example html={menu} jsx={menuJsx} />
+
+A long name is shortened to make room; the actions keep their size. Give every icon button an `aria-label` that names the file. Tab goes from the link to Retry, the actions and the remove button. The part stays through every state of the chip, so an open menu stays open while the chip's `progress` or `href` changes.
+
 ## Uploading, failed, ready
 
 There is no state attribute. The chip is **uploading** while `progress` is set (0 to 100, or empty while the amount is unknown), **failed** while `error` holds a message, and **ready** otherwise.
