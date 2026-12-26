@@ -255,6 +255,7 @@ set -euo pipefail
 | `mise run lint` | ESLint with lit-a11y (WCAG checks on Lit templates) |
 | `mise run theme:build` | Build `packages/theme/dist/` (layered single file, minified copy, per-component files, exports) |
 | `mise run lint:theme` | Check the cascade-layer structure, that nothing global leaks outside the base, that `!important` is justified, and that the built output is layered and complete |
+| `mise run lint:docs-styles` | Fail when the docs site does not load a stylesheet of the theme (component, pattern, theme or skin), or loads one outside a cascade layer; `docs/src/styles/voidable-docs.css` imports the theme's `core.css`, and lists only the themes and skins |
 | `mise run lint:tokens` | Ensure no raw values (colors, sizes, control heights, tracking, text case, backdrop blurs, scrim colours, text shadows) in component CSS; values live in primitives.css, knobs.css and tokens.css |
 | `mise run lint:undefined-tokens` | Fail if a `--void-*` token is referenced (in the theme, the components, the docs, the stories or the examples) but neither defined in theme CSS nor set from TypeScript |
 | `mise run lint:component-tokens` | Fail on a component token that is documented but unread, read but undocumented, outside the naming grammar or declared by the stylesheet, in the theme and in the add-on packages, and on a skin file that is anything but one rule of token assignments |

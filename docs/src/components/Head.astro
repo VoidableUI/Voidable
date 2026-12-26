@@ -2,6 +2,10 @@
 import Default from '@astrojs/starlight/components/Head.astro';
 ---
 
+{/* The order of the cascade layers, before every stylesheet: Astro may inline a small one (an add-on's, with the
+    theme's layers in it) ahead of the main file, and the first statement a browser reads decides. Starlight's layers
+    are the lowest, so its reset never beats the theme; mise run lint:docs-styles checks this line. */}
+<style is:inline>@layer starlight, theme, base, components, utilities;</style>
 <Default><slot /></Default>
 <script>
 import '@voidable/ui';
