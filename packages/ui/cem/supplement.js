@@ -216,6 +216,8 @@ export const attributeHints = {
     download: 'write href with the address; the chip is then a download link',
     'progress-label': 'write progress-text="Finishing…" for the text shown while progress is set',
     'status-text': 'write progress-text for the text shown while uploading, error for why it failed',
+    actions: 'write the buttons inside the chip: <void-file-chip-actions>...</void-file-chip-actions>',
+    menu: 'write a button that opens a dropdown menu, inside the chip: <void-file-chip-actions>...</void-file-chip-actions>',
   },
 };
 
@@ -457,6 +459,22 @@ export const parts = {
         max: 1,
         control: true,
         description: 'Wraps the one control that dismisses the alert (a <button aria-label="Dismiss">); pressing it fires void-close and removes the alert. Without it the alert cannot be dismissed.',
+      },
+    ],
+  },
+  'void-file-chip': {
+    children: 'parts',
+    skeleton:
+      '<void-file-chip name="report.pdf" href="/files/report.pdf"><void-file-chip-actions><void-button variant="ghost" size="sm" aria-label="Options for report.pdf">...</void-button></void-file-chip-actions></void-file-chip>',
+    legacy: {
+      children: 'put your own buttons in <void-file-chip-actions>; the name, size and icon come from attributes',
+    },
+    parts: [
+      {
+        tag: 'void-file-chip-actions',
+        max: 1,
+        description:
+          'Your own controls, at the end of the chip before the remove button: one or two icon buttons, or one that opens a dropdown menu. Pressing them does not download the file. Buttons in it are small.',
       },
     ],
   },

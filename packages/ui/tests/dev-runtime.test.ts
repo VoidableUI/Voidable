@@ -346,6 +346,19 @@ describe('the generated table', () => {
     expect(problems().map((w) => `${w.kind}:${w.tag}:${w.subject}`)).toEqual(['wrong-parent:void-option-group:void-option-group']);
   });
 
+  it('knows the actions of a file chip, before and after they are in their place, and reports what is beside them', async () => {
+    const actions = '<void-file-chip-actions><button type="button">Options</button></void-file-chip-actions>';
+    document.body.innerHTML = `<void-file-chip name="a.pdf">${actions}</void-file-chip>`;
+    await settled();
+    expect(seen.filter((w) => w.kind !== 'undefined-element')).toEqual([]);
+
+    document.body.innerHTML = `<void-file-chip name="a.pdf" menu>${actions}${actions}<button type="button">Loose</button></void-file-chip>`;
+    await settled();
+    const kinds = seen.map((w) => `${w.kind}:${w.tag}:${w.subject}`);
+    expect(kinds).toEqual(expect.arrayContaining(['unknown-attribute:void-file-chip:menu', 'part-misuse:void-file-chip:void-file-chip-actions', 'unknown-child:void-file-chip:button']));
+    expect(seen.find((w) => w.kind === 'unknown-child')!.message).toContain('put your own buttons in <void-file-chip-actions>');
+  });
+
   it('is silent about a correct code block and a correct diff (#109)', async () => {
     document.body.innerHTML =
       '<void-code line-numbers wrap><void-code-title>app.js</void-code-title><void-code-copy><button type="button"></button></void-code-copy><pre><code><void-code-line number="40">a</void-code-line><void-code-line>b</void-code-line></code></pre></void-code>' +

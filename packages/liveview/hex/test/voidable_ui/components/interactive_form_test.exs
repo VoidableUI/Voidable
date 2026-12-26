@@ -1175,6 +1175,9 @@ defmodule VoidableUI.Components.InteractiveFormTest do
             <VoidableUI.Components.file_chip value="a" name="a.png" bytes={1200} progress={40} removable />
             <VoidableUI.Components.file_chip value="b" name="b.png" progress="" progress_text="Finishing…" />
             <VoidableUI.Components.file_chip value="c" name="c.png" error="Failed" hide_retry />
+            <VoidableUI.Components.file_chip value="d" name="d.png">
+              <void-file-chip-actions><button>Options</button></void-file-chip-actions>
+            </VoidableUI.Components.file_chip>
           </VoidableUI.Components.attachment_tray>
         </VoidableUI.Components.dropzone>
         """)
@@ -1183,6 +1186,7 @@ defmodule VoidableUI.Components.InteractiveFormTest do
       assert html =~ ~s(void-file-chip value="a" name="a.png" bytes="1200" progress="40" removable>)
       assert html =~ ~s(void-file-chip value="b" name="b.png" progress="" progress-text="Finishing…">)
       assert html =~ ~s(void-file-chip value="c" name="c.png" error="Failed" hide-retry>)
+      assert html =~ ~r{name="d.png">\s*<void-file-chip-actions><button>Options</button></void-file-chip-actions>\s*</void-file-chip>}
     end
 
     test "lightbox writes its parts and nothing the caller did not set" do

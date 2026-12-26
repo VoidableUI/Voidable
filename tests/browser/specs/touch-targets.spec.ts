@@ -144,6 +144,62 @@ async function touchDrag(page: Page, browserName: string, from: { x: number; y: 
   }, { from, by });
 }
 
+coarse.describe('the actions of a file chip', () => {
+  const act = (n: string) => `<void-button size="sm" variant="ghost" aria-label="${n}"><svg viewBox="0 0 16 16" width="16" height="16"></svg></void-button>`;
+  const menu = `<void-dropdown-menu><void-dropdown-menu-trigger>${act('c')}</void-dropdown-menu-trigger><void-dropdown-menu-content><void-dropdown-menu-item>Rename</void-dropdown-menu-item></void-dropdown-menu-content></void-dropdown-menu>`;
+  const CASES: Array<[string, string, string]> = [
+    ['one', 'href="#f"', menu],
+    ['one and remove', 'href="#f" removable', menu],
+    ['three', 'href="#f"', act('a') + act('b') + menu],
+    ['two between Retry and remove', 'error="No" removable', act('a') + menu],
+    ['one between Retry and remove', 'error="No" removable', menu],
+  ];
+  for (const dir of ['ltr', 'rtl']) {
+    for (const [name, attrs, inner] of CASES) {
+      coarse(`${name}, ${dir}: each has 44px, or half the gap where it has a neighbour`, async ({ page }) => {
+        await load(page, '/touch-targets');
+        await mount(page, `<div dir="${dir}" style="padding: 40px"><void-file-chip name="a.txt" ${attrs}><void-file-chip-actions>${inner}</void-file-chip-actions></void-file-chip></div>`);
+        const found = await page.locator('void-file-chip').evaluate((chip) => {
+          const all = [...chip.querySelectorAll('.void-file-chip-retry, void-button, .void-file-chip-remove')]
+            .map((el) => ({ el, r: el.getBoundingClientRect() }))
+            .sort((a, b) => a.r.left - b.r.left);
+          return all.map(({ el, r }, i) => {
+            const y = r.top + r.height / 2;
+            const x = r.left + r.width / 2;
+            const mine = (px: number, py: number) => {
+              const hit = document.elementFromPoint(px, py);
+              return hit === el || el.contains(hit);
+            };
+            const reach = (dx: number, dy: number) => {
+              let n = 0;
+              while (n < 80 && mine(x + dx * (n + 0.5), y + dy * (n + 0.5))) n += 0.5;
+              return n;
+            };
+            const [left, right] = [all[i - 1], all[i + 1]];
+            return {
+              name: el.getAttribute('aria-label'),
+              own: r.width,
+              width: reach(-1, 0) + reach(1, 0),
+              height: reach(0, -1) + reach(0, 1),
+              // How far the area goes past the middle of the gap, on either side.
+              over: Math.max(left ? (left.r.right + r.left) / 2 - (x - reach(-1, 0)) : 0, right ? x + reach(1, 0) - (r.right + right.r.left) / 2 : 0),
+              gaps: (left ? (r.left - left.r.right) / 2 : 0) + (right ? (right.r.left - r.right) / 2 : 0),
+              between: !!left && !!right,
+            };
+          });
+        });
+        for (const c of found) {
+          const at = JSON.stringify(found);
+          expect(c.height, at).toBeGreaterThanOrEqual(43);
+          expect(c.over, at).toBeLessThanOrEqual(1);
+          // Hit-testing rounds at both edges of an area, a pixel each, and the steps are half a pixel.
+          expect(c.width, at).toBeGreaterThanOrEqual((c.between ? Math.min(44, c.own + c.gaps) : 44) - 3);
+        }
+      });
+    }
+  }
+});
+
 /** Controls whose hit area grows past the drawn box: [name, selector, the sides to tap just outside]. */
 const GROWN: Array<[string, string, Side[]]> = [
   ['button', '#b-md', ['bottom', 'top']],
