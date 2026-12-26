@@ -38,7 +38,7 @@ export function contractMarkdown() {
     '',
     `- Changed by a user step and by a property set, in Chromium (${typed.length}): ${typed.join(', ')}.`,
     `- Only a property and an attribute set, in Chromium (${scripted.length}): ${scripted.join(', ')}; their value is configuration or is set by script, not changed by the user.`,
-    `- Withheld while it is a secret (${secret.length}): ${secret.join(', ')}. A \`type="password"\` field and a \`mask\`ed PIN input keep their text out of the attribute (readable by every script, devtools panel, DOM snapshot and session recorder); there the attribute stays the initial value.`,
+    `- Withheld while it is a secret (${secret.length}): ${secret.join(', ')}. A \`type="password"\` field and a \`mask\`ed PIN input keep their text out of the attribute (readable by every script, devtools panel, DOM snapshot and session recorder); there it holds only what the markup wrote.`,
     ...entries.filter(([, v]) => v.excluded).map(([t, v]) => `- Excluded, \`${t}\`: ${v.excluded}`),
   );
   L.push('', `## Gaps (${gaps.length})`, '', ...gaps, '');
