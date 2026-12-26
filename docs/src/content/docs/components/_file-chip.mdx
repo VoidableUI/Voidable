@@ -25,6 +25,8 @@ import { FileChip } from '@voidable/ui-react';
 
 Write the size in `bytes`; the chip shows it in the units of the page's language. The icon follows the MIME `type`, or the extension of the name when there is none. An SVG always gets the icon, even with a `thumbnail`.
 
+In a right-to-left page the name and the line under it are written in the direction of their own text: `report.pdf` keeps its order, and an Arabic or Hebrew name reads from the right with its extension last.
+
 ## An options menu
 
 Put your own controls in a `<void-file-chip-actions>` inside the chip: a button with a menu, or one or two icon buttons. They stand at the end of the chip, before the remove button. Pressing them, or an item of a menu they open, does not download the file; pressing the rest of the chip still does.

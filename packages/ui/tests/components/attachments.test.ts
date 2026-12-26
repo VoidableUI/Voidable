@@ -90,6 +90,29 @@ describe('VoidFileChip', () => {
     expect([tray.firstElementChild!.getAttribute('role'), tray.firstElementChild!.getAttribute('aria-label')]).toEqual(['listitem', null]);
   });
 
+  it('writes the name and the line under it in the direction of their own text, in pieces that add up to the name', async () => {
+    const pieces: [string, string[]][] = [
+      ['report.pdf', ['report', '.pdf']],
+      ['README', ['README']],
+      ['', ['']],
+      ['תקציב.pdf', ['תקציב', '.pdf']],
+      ['תקציב 2026.pdf', ['תקציב 2026', '.pdf']],
+      // Latin words at the end are a piece of their own: the extension is read after them.
+      ['תקציב Q3.pdf', ['תקציב ', 'Q3', '.pdf']],
+      ['תקציב (Q3).pdf', ['תקציב (Q3)', '.pdf']],
+      ['תקציב Q3', ['תקציב Q3']],
+      ['report תקציב.pdf', ['report תקציב', '.pdf']],
+      ['report תקציב Q3.pdf', ['report תקציב Q3', '.pdf']],
+    ];
+    for (const [text, expected] of pieces) {
+      const chip = await mount<VoidFileChip>(`<void-file-chip name="${text}" bytes="10"></void-file-chip>`);
+      const name = chip.querySelector('.void-file-chip-name')!;
+      expect(name.getAttribute('dir')).toBe('auto');
+      expect([...name.children].map((el) => el.textContent)).toEqual(expected);
+      expect(chip.querySelector('.void-file-chip-detail')!.getAttribute('dir')).toBe('auto');
+    }
+  });
+
   it('reads progress="" as unknown, and no attribute as no upload', async () => {
     const chip = await mount<VoidFileChip>('<void-file-chip name="a.txt" bytes="10" progress=""></void-file-chip>');
     expect(chip.progress).toBe('');

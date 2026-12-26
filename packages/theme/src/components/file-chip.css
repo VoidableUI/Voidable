@@ -93,6 +93,12 @@ void-file-chip:is([removable], :has(void-file-chip-actions)) {
   flex: none;
 }
 
+/* Left-to-right words that end a right-to-left name: shortened before what
+   precedes them, as one text is. */
+.void-file-chip-tail {
+  flex-shrink: 9999;
+}
+
 .void-file-chip-detail {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -100,6 +106,30 @@ void-file-chip:is([removable], :has(void-file-chip-actions)) {
   font-size: var(--void-text-xs);
   font-variant-numeric: tabular-nums;
   color: var(--void-color-text-secondary);
+}
+
+/* The name and the line under it are written in the direction of their own text
+   (dir="auto") and stand at the start of the chip whichever that is. In a
+   left-to-right chip both keep the direction of the chip. */
+void-file-chip:dir(ltr) :is(.void-file-chip-name, .void-file-chip-detail) {
+  direction: ltr;
+}
+
+void-file-chip:dir(rtl) .void-file-chip-name:dir(ltr) {
+  justify-content: flex-end;
+}
+
+void-file-chip:dir(rtl) .void-file-chip-detail:dir(ltr) {
+  text-align: end;
+}
+
+/* Words from left to right stand to the left of their extension. */
+void-file-chip:dir(rtl) :is(.void-file-chip-tail, .void-file-chip-tail + .void-file-chip-extension) {
+  direction: ltr;
+}
+
+void-file-chip:dir(rtl) .void-file-chip-tail {
+  order: 1;
 }
 
 /* ── Download ── */
