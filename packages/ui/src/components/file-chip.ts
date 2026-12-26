@@ -9,6 +9,25 @@ import { localeOf, msg, nameHost } from '../messages.js';
 
 const ACTIONS = 'void-file-chip-actions';
 
+/** Letters and digits of the right-to-left scripts (Hebrew, Arabic, Syriac, Thaana, N'Ko and their presentation forms). */
+const RTL = '\\u0590-\\u08ff\\ufb1d-\\ufdff\\ufe70-\\ufefc';
+const RTL_CHAR = new RegExp(`[${RTL}]`, 'u');
+const RTL_START = new RegExp(`^[^\\p{L}${RTL}]*[${RTL}]`, 'u');
+
+/**
+ * A right-to-left name that ends in left-to-right words (`תקציב Q3`): what comes before those words, and the words.
+ * An extension after them continues them. Not when they begin in a bracket: then the extension stands on its own.
+ * Each step reads the name once: a name comes from anyone, and one pattern for all of it backtracks for seconds.
+ */
+function splitLtrEnd(stem: string): [start: string, tail: string] {
+  if (!RTL_START.test(stem)) return [stem, ''];
+  const end = stem.split(RTL_CHAR).at(-1)!;
+  const gap = /^[^\p{L}([{]*(?=\p{L})/u.exec(end);
+  if (!gap) return [stem, ''];
+  const at = stem.length - end.length + gap[0].length;
+  return [stem.slice(0, at), stem.slice(at)];
+}
+
 /** `progress=""` is an upload of unknown length; a missing attribute is no upload. */
 const progressConverter = {
   fromAttribute(value: string | null): number | '' | null {
@@ -141,8 +160,8 @@ export class VoidFileChip extends VoidElement {
       ${this._renderMedia()}
       <span class="void-file-chip-text">
         ${this.href && !uploading && !this.error
-          ? html`<a class="void-file-chip-name" href=${this.href} download=${this.name} aria-label=${msg(this, 'fileChip.download', { name: this.name })} title=${this.name}>${this._renderName()}</a>`
-          : html`<span class="void-file-chip-name" title=${this.name}>${this._renderName()}</span>`}
+          ? html`<a class="void-file-chip-name" dir="auto" href=${this.href} download=${this.name} aria-label=${msg(this, 'fileChip.download', { name: this.name })} title=${this.name}>${this._renderName()}</a>`
+          : html`<span class="void-file-chip-name" dir="auto" title=${this.name}>${this._renderName()}</span>`}
         ${this._renderDetail(uploading)}
       </span>
       ${this.error && !this.hideRetry
@@ -165,22 +184,28 @@ export class VoidFileChip extends VoidElement {
     return html`<span class="void-file-chip-media" data-kind=${fileKind(this.type, this.name)} aria-hidden="true"></span>`;
   }
 
-  /** The name in two pieces, so that the theme can shorten the first and keep the extension. */
+  /**
+   * The name in two pieces, so that the theme can shorten the first and keep the extension. Left-to-right words at the
+   * end of a right-to-left name are a piece of their own, because the extension is read after them.
+   */
   private _renderName() {
     const dot = this.name.lastIndexOf('.');
     const cut = dot > 0 && this.name.length - dot <= 8 ? dot : this.name.length;
-    return html`<span class="void-file-chip-stem">${this.name.slice(0, cut)}</span>${cut < this.name.length ? html`<span class="void-file-chip-extension">${this.name.slice(cut)}</span>` : nothing}`;
+    const stem = this.name.slice(0, cut);
+    const extension = this.name.slice(cut);
+    const [start, tail] = extension ? splitLtrEnd(stem) : [stem, ''];
+    return html`<span class="void-file-chip-stem">${start}</span>${tail ? html`<span class="void-file-chip-stem void-file-chip-tail">${tail}</span>` : nothing}${extension ? html`<span class="void-file-chip-extension">${extension}</span>` : nothing}`;
   }
 
   private _renderDetail(uploading: boolean) {
-    if (this.error) return html`<span class="void-file-chip-detail void-file-chip-error">${this.error}</span>`;
+    if (this.error) return html`<span class="void-file-chip-detail void-file-chip-error" dir="auto">${this.error}</span>`;
     let text = '';
     if (uploading) {
       text = this.progressText || (this.progress === '' ? msg(this, 'fileChip.uploading') : this._percent());
     } else if (this.bytes !== null && !Number.isNaN(this.bytes)) {
       text = formatBytes(this.bytes, localeOf(this));
     }
-    return text ? html`<span class="void-file-chip-detail">${text}</span>` : nothing;
+    return text ? html`<span class="void-file-chip-detail" dir="auto">${text}</span>` : nothing;
   }
 
   private get _amount(): number {
