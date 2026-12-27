@@ -56,6 +56,17 @@ test('the publishing jobs keep the needs they had', () => {
   assert.deepEqual(J['pages-deploy'].needs, ['plan', 'pages-build']);
 });
 
+test('Pages deploys only after the check, made in the same job, that no newer version is released', () => {
+  const steps = J['pages-deploy'].text.split(/^(?= {6}- )/m).slice(1);
+  const check = steps.findIndex((s) => s.includes('run: scripts/release/pages-check.sh'));
+  const deploy = steps.findIndex((s) => s.includes('uses: actions/deploy-pages@'));
+  assert.ok(check >= 0 && check < deploy);
+  assert.match(steps[check], /\n {8}id: check\n/);
+  assert.ok(steps[check].includes("TAG: ${{ needs.plan.outputs.release == 'true' && needs.plan.outputs.tag || needs.plan.outputs.previous_tag }}"));
+  assert.doesNotMatch(steps[check], /continue-on-error/);
+  assert.match(steps[deploy], /\n {8}if: steps\.check\.outputs\.deploy == 'true'\n/);
+});
+
 test('no job but the binary jobs depends, directly or not, on a binary job', () => {
   for (const name of Object.keys(J)) {
     if (BINARY_JOBS.includes(name)) continue;

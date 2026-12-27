@@ -8,6 +8,10 @@
 # Notes come from the conventional commits since PREVIOUS_TAG (for the first
 # unified release, the newest legacy per-package tag). Re-running updates the
 # existing release instead of failing. Needs GH_TOKEN with contents: write.
+#
+# Only the highest vX.Y.Z on the remote is marked as the latest release, which
+# docs/public/install.sh downloads from. It is always said explicitly: left to
+# itself, GitHub can pick an older version whose run is repeated.
 set -euo pipefail
 
 VERSION="${VERSION:?set VERSION}"
@@ -28,11 +32,16 @@ if [ "$DRY_RUN" = "true" ]; then
   exit 0
 fi
 
+highest="$(scripts/release/highest-version.sh)"
+latest=false
+[ "$VERSION" != "$highest" ] || latest=true
+
 if gh release view "$TAG" >/dev/null 2>&1; then
-  gh release edit "$TAG" --title "$TAG" --notes-file "$notes"
+  gh release edit "$TAG" --latest="$latest" --title "$TAG" --notes-file "$notes"
   [ "$#" -eq 0 ] || gh release upload "$TAG" "$@" --clobber
-  echo "updated  GitHub release $TAG"
+  result="updated  GitHub release $TAG"
 else
-  gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$notes" "$@"
-  echo "created  GitHub release $TAG"
+  gh release create "$TAG" --verify-tag --latest="$latest" --title "$TAG" --notes-file "$notes" "$@"
+  result="created  GitHub release $TAG"
 fi
+echo "$result (latest: $latest, highest version: v$highest)"
