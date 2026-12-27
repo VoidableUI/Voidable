@@ -132,11 +132,14 @@ defmodule VoidableUI.Components.InteractiveUITest do
 
       html =
         rendered_to_string(~H"""
-        <VoidableUI.Components.alert color="red" variant="outlined">Err</VoidableUI.Components.alert>
+        <VoidableUI.Components.alert color="red" variant="outlined" close_on_right_click>
+          Err
+        </VoidableUI.Components.alert>
         """)
 
       assert html =~ ~s(color="red")
       assert html =~ ~s(variant="outlined")
+      assert html =~ " close-on-right-click"
     end
 
     test "omits nil-default attributes when not set" do
@@ -149,6 +152,7 @@ defmodule VoidableUI.Components.InteractiveUITest do
 
       refute html =~ "color="
       refute html =~ "variant="
+      refute html =~ "close-on-right-click"
     end
 
     test "renders the close part the author writes and has no dismissible attribute" do

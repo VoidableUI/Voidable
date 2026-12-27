@@ -1,7 +1,7 @@
 import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
 import { PartsController } from '../parts.js';
-import { closeControlPressed, removeWithFocus } from '../dismiss.js';
+import { RightClickDismiss, closeControlPressed, removeWithFocus } from '../dismiss.js';
 
 /**
  * Inline contextual message for form validation feedback, permission warnings, and system status notices.
@@ -15,8 +15,9 @@ import { closeControlPressed, removeWithFocus } from '../dismiss.js';
  * `<button type="button" aria-label="Dismiss">`); pressing it fires `void-close` and, unless that is cancelled, removes the alert (focus inside
  * it moves on to the next focusable element). Without a close part the alert cannot be dismissed.
  *
- * @fires {CustomEvent<{ reason: 'close-button' }>} void-close - The close control was pressed. Cancelable: `preventDefault()`
- *   keeps the alert; otherwise it removes itself afterwards. Does not bubble.
+ * @fires {CustomEvent<{ reason: 'close-button' | 'context-menu' }>} void-close - The close control was pressed, or the
+ *   alert was right-clicked (`close-on-right-click`). Cancelable: `preventDefault()` keeps the alert;
+ *   otherwise it removes itself afterwards. Does not bubble.
  */
 export class VoidAlert extends VoidElement {
   /**
@@ -29,11 +30,20 @@ export class VoidAlert extends VoidElement {
    * message.
    */
   @property({ type: String, reflect: true }) variant: 'subtle' | 'filled' = 'subtle';
+  /**
+   * A right-click on the alert (or a long press, where the browser sends `contextmenu` for one) closes it instead of
+   * opening the browser's menu. Off by default. Needs a `<void-alert-close>` part: an alert without one ignores it. The
+   * browser's menu still opens on selected text of the alert and on its links, buttons and fields.
+   */
+  @property({ type: Boolean, reflect: true, attribute: 'close-on-right-click' })
+  closeOnRightClick = false;
 
   protected readonly _parts = new PartsController(this, {
     tags: ['void-alert-title', 'void-alert-description', 'void-alert-actions', 'void-alert-close'],
     onChange: () => undefined,
   });
+
+  protected readonly _rightClick = new RightClickDismiss(this, () => this._parts.one('void-alert-close'), () => this._close('context-menu'));
 
   connectedCallback(): void {
     super.connectedCallback();
@@ -67,9 +77,14 @@ export class VoidAlert extends VoidElement {
 
   private _onClick = (e: Event): void => {
     if (!closeControlPressed(this._parts.one('void-alert-close'), e)) return;
-    const go = this.dispatchEvent(new CustomEvent('void-close', { bubbles: false, cancelable: true, detail: { reason: 'close-button' } }));
-    if (go) removeWithFocus(this);
+    this._close('close-button');
   };
+
+  /** Fires `void-close`; unless a listener cancels it, the alert removes itself. */
+  private _close(reason: 'close-button' | 'context-menu'): void {
+    const go = this.dispatchEvent(new CustomEvent('void-close', { bubbles: false, cancelable: true, detail: { reason } }));
+    if (go) removeWithFocus(this);
+  }
 }
 
 if (!customElements.get('void-alert')) {
