@@ -126,6 +126,51 @@ test.describe('void-lightbox', () => {
     await expect(page.locator('#a > #a-header')).toHaveCount(1);
   });
 
+  for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    test(`the count, Download and Close keep their place from a picture to a document and back, and Tab follows what is seen, at ${size.width}px`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.getByRole('button', { name: 'View image: Settings page' }).click();
+      await opened(page, 'a');
+      const box = async (selector: string) => (await viewer(page, 'a').locator(selector).boundingBox())!;
+      const places = async () => ({
+        count: await box('.void-lightbox-viewer-count'),
+        download: await box('.void-lightbox-viewer-download'),
+        close: await box('.void-lightbox-viewer-close'),
+      });
+      const picture = await places();
+      const zoom = await box('.void-lightbox-viewer-zoom');
+      if (size.width > 640) {
+        // In the bar, before the count.
+        expect(zoom.x + zoom.width).toBeLessThanOrEqual(picture.count.x);
+        expect(zoom.y).toBeCloseTo(picture.close.y, 0);
+      } else {
+        // Below the picture, in the middle of the window.
+        expect(zoom.x + zoom.width / 2).toBeCloseTo(size.width / 2, 0);
+        expect(zoom.y).toBeGreaterThan(size.height / 2);
+      }
+
+      // Back from Close, which has the focus, to the first button of the bar.
+      const xs: number[] = [];
+      for (const name of ['Close', 'Download image', 'Zoom in', 'Fit to window', 'Zoom out']) {
+        if (name !== 'Close') await page.keyboard.press('Shift+Tab');
+        const control = viewer(page, 'a').locator(`[aria-label="${name}"]`);
+        await expect(control).toBeFocused();
+        xs.push((await control.boundingBox())!.x);
+      }
+      if (size.width > 640) expect(xs).toEqual([...xs].sort((a, b) => b - a));
+
+      await page.keyboard.press('ArrowRight');
+      await expect(viewer(page, 'a').locator('#doc-content')).toBeVisible();
+      await expect(viewer(page, 'a').locator('.void-lightbox-viewer-zoom')).toHaveCount(0);
+      await settle(page);
+      expect(await places()).toEqual(picture);
+      await page.keyboard.press('ArrowLeft');
+      await expect(viewer(page, 'a').locator('.void-lightbox-viewer-zoom')).toBeVisible();
+      await settle(page);
+      expect(await places()).toEqual(picture);
+    });
+  }
+
   test('opened from a document, it browses back to the image before it, and focus returns to the document\'s button', async ({ page }) => {
     await page.locator('#wide-open').click();
     await opened(page, 'wide');

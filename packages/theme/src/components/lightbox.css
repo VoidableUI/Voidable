@@ -403,7 +403,8 @@ void-lightbox-content > :only-child:is(iframe, embed, object, canvas) {
 .void-lightbox-viewer-previous::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 3.5L5.5 8l4.5 4.5'/%3E%3C/svg%3E"); }
 .void-lightbox-viewer-next::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3.5L10.5 8 6 12.5'/%3E%3C/svg%3E"); }
 
-/* The zoom of a picture stands in the bar, before Download and Close. (Its
+/* The zoom of a picture stands in the bar, before the count: only a picture
+   has it, and the count, Download and Close keep their place without it. (Its
    buttons are selected with :where() above, so that they do not raise the
    weight of the rules all buttons share over the icons.) */
 .void-lightbox-viewer-zoom {

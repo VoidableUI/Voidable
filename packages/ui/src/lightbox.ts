@@ -476,7 +476,6 @@ export abstract class LightboxElement extends VoidElement {
       <div class="void-lightbox-viewer-bar">
         ${slot('header')}
         <span class="void-lightbox-viewer-title" aria-hidden="true" ?hidden=${shown._has('header')}>${this.open ? shown._name() : ''}</span>
-        ${gallery.length > 1 ? html`<span class="void-lightbox-viewer-count" aria-hidden="true">${n(index + 1)} / ${n(gallery.length)}</span>` : nothing}
         ${shown._isPicture()
           ? html`<div class="void-lightbox-viewer-zoom">
               ${zoomButton('zoom-out', 'image.zoomOut', !zoom.enlarged, () => zoom.step(-1))}
@@ -484,6 +483,7 @@ export abstract class LightboxElement extends VoidElement {
               ${zoomButton('zoom-in', 'image.zoomIn', zoom.atMost, () => zoom.step(1))}
             </div>`
           : nothing}
+        ${gallery.length > 1 ? html`<span class="void-lightbox-viewer-count" aria-hidden="true">${n(index + 1)} / ${n(gallery.length)}</span>` : nothing}
         ${download
           ? html`<a
               class="void-lightbox-viewer-download"
