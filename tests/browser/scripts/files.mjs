@@ -6,6 +6,7 @@
 //   tone.wav          20 seconds of a quiet tone
 //   clip.webm         pages/media/clip.webm
 //   diagram.svg       a small SVG
+//   moving.gif        an animation: a red frame, then a blue one, 200 ms each
 //
 // Any other query (a signature, an expiry) is ignored, as a server that accepts it would. `status=403` answers with
 // that status, `delay=<ms>` waits first. Byte ranges are answered as a file server does: media elements need them to seek.
@@ -58,6 +59,32 @@ function wav(seconds, rate = 8000) {
   return b;
 }
 
+function gif(size = 8) {
+  // Uncompressed LZW: 3-bit codes, with a clear code after every two pixels so that they stay 3 bits wide.
+  const frame = (colour) => {
+    const codes = [];
+    for (let i = 0; i < (size * size) / 2; i++) codes.push(4, colour, colour);
+    codes.push(5);
+    const bytes = [];
+    let bits = 0;
+    let held = 0;
+    for (const code of codes) {
+      held |= code << bits;
+      bits += 3;
+      while (bits >= 8) {
+        bytes.push(held & 255);
+        held >>= 8;
+        bits -= 8;
+      }
+    }
+    if (bits) bytes.push(held);
+    return [0x21, 0xf9, 4, 4, 20, 0, 0, 0, 0x2c, 0, 0, 0, 0, size, 0, size, 0, 0, 2, bytes.length, ...bytes, 0];
+  };
+  const palette = [255, 0, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255];
+  const loop = [0x21, 0xff, 11, ...Buffer.from('NETSCAPE2.0'), 3, 1, 0, 0, 0];
+  return Buffer.from([...Buffer.from('GIF89a'), size, 0, size, 0, 0x91, 0, 0, ...palette, ...loop, ...frame(0), ...frame(1), 0x3b]);
+}
+
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><circle cx="32" cy="32" r="30" fill="teal"/></svg>';
 const cache = new Map();
 
@@ -69,6 +96,7 @@ function body(name, query) {
   }
   if (name === 'tone.wav') return [wav(20), 'audio/wav'];
   if (name === 'clip.webm') return [readFileSync(join(media, 'clip.webm')), 'video/webm'];
+  if (name === 'moving.gif') return [gif(), 'image/gif'];
   if (name === 'diagram.svg') return [Buffer.from(SVG), 'image/svg+xml'];
   return null;
 }

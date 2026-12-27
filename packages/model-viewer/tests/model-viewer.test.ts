@@ -161,6 +161,29 @@ describe('<void-model-viewer>', () => {
     expect(el.wireframe).toBe(true);
   });
 
+  it('waits with loading="lazy", keeps its line, and starts when it no longer is', async () => {
+    const get = vi.fn(async () => new Response('', { status: 404 }));
+    vi.stubGlobal('fetch', get);
+    const el = await mount('<void-model-viewer src="/a.stl" loading="lazy"></void-model-viewer>');
+    expect(el.state).toBe('waiting');
+    expect(el.querySelector('[data-void-model-viewer="size"]')!.hasAttribute('hidden')).toBe(false);
+    expect(get).not.toHaveBeenCalled();
+    await expect(el.toBlob()).rejects.toMatchObject({ name: 'InvalidStateError', message: expect.stringContaining('loading="lazy"') });
+    el.loading = 'eager';
+    await settled();
+    expect(get).toHaveBeenCalledOnce();
+    expect(el.state).toBe('error');
+    expect(el.getAttribute('loading')).toBe('eager');
+  });
+
+  it('writes no loading attribute, and gives no picture of nothing', async () => {
+    const el = await mount('<void-model-viewer></void-model-viewer>');
+    expect(el.loading).toBe('eager');
+    expect(el.hasAttribute('loading')).toBe(false);
+    await expect(el.toBlob()).rejects.toMatchObject({ name: 'InvalidStateError' });
+    await expect(el.toBlob({ width: Number.NaN })).rejects.toBeInstanceOf(RangeError);
+  });
+
   it('carries its nodes and the caption id into a morph', async () => {
     const markup = '<void-model-viewer><void-model-viewer-caption>Bracket</void-model-viewer-caption></void-model-viewer>';
     const el = await mount(markup);

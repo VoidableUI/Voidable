@@ -49,6 +49,26 @@ export const Search: Story = {
   },
 };
 
+const pictures = [
+  { value: 'em_01', label: ':sun:', src: 'media/emoji/sun.svg', keywords: ['weather', 'bright'] },
+  { value: 'em_02', label: ':sprout:', src: 'media/emoji/sprout.svg', keywords: ['plant', 'grow'] },
+  { value: 'em_03', label: ':robot:', src: 'media/emoji/robot.svg', keywords: ['bot'] },
+  { value: 'em_04', label: ':ghost:', src: 'media/emoji/ghost.svg', keywords: ['boo'] },
+];
+
+/** `custom` adds pictures to the catalog, in a tab of their own. The search and `quick` find them. */
+export const CustomPictures: Story = {
+  render: (args) => html`
+    <void-emoji-picker quick='["👍","🎉","em_03"]' .custom=${pictures} size=${args.size || 'md'}></void-emoji-picker>
+  `,
+  play: async ({ canvasElement }) => {
+    const picker = canvasElement.querySelector('void-emoji-picker') as HTMLElement & { ready: Promise<void>; updateComplete: Promise<unknown> };
+    await picker.ready;
+    await picker.updateComplete;
+    picker.querySelector<HTMLElement>('.void-emoji-picker-tab:last-child')!.click();
+  },
+};
+
 export const InsidePopover: Story = {
   render: () => html`
     <void-popover close-on-select>

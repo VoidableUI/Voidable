@@ -412,6 +412,29 @@ describe('Reaction and EmojiPicker', () => {
     });
     expect(selected?.value).toBe('👍');
   });
+
+  it('passes custom pictures to EmojiPicker and delivers void-input under manual', async () => {
+    const typed: string[] = [];
+    const c = await render(
+      <EmojiPicker
+        manual
+        custom={[{ value: 'id-1', label: ':party:', src: '/party.png' }]}
+        onVoidInput={(e) => typed.push(e.detail.value)}
+        onVoidLoadMore={() => {}}
+      />,
+    );
+    const el = c.querySelector('void-emoji-picker') as HTMLElement & { ready: Promise<void>; updateComplete: Promise<boolean> };
+    await el.ready;
+    await el.updateComplete;
+    await act(async () => {
+      const input = el.querySelector('input')!;
+      input.value = 'zzz';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await el.updateComplete;
+    });
+    expect(typed).toEqual(['zzz']);
+    expect(el.querySelector('.void-emoji-picker-cell img')?.getAttribute('src')).toBe('/party.png');
+  });
 });
 
 describe('LogView', () => {

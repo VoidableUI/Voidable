@@ -137,6 +137,15 @@ export const attributeHints = {
     filter: 'write manual, answer void-input (detail.value is the typed text) with new <void-option>s, and set loading until they are there',
     busy: 'write loading (with manual), while the options for the typed text are on their way',
   },
+  'void-emoji-picker': {
+    src: 'put the image address in the entries: custom=\'[{"value":"id-1","label":":party:","src":"/party.png"}]\'',
+    images: 'put the image address in the entries: custom=\'[{"value":"id-1","label":":party:","src":"/party.png"}]\'',
+    'custom-emojis': 'put the image address in the entries: custom=\'[{"value":"id-1","label":":party:","src":"/party.png"}]\'',
+    'custom-emoji': 'put the image address in the entries: custom=\'[{"value":"id-1","label":":party:","src":"/party.png"}]\'',
+    remote: 'write manual, answer void-input (detail.value is the typed text) by setting custom, and append to custom on void-load-more',
+    async: 'write manual, answer void-input (detail.value is the typed text) by setting custom, and append to custom on void-load-more',
+    'server-side': 'write manual, answer void-input (detail.value is the typed text) by setting custom, and append to custom on void-load-more',
+  },
   'void-textarea': { label: 'wrap the control in <void-field label="...">' },
   'void-compose-input': { label: 'wrap the control in <void-field label="...">' },
   'void-select': {
