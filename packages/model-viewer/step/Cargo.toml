@@ -1,0 +1,85 @@
+[package]
+name = "voidable-step"
+description = "The STEP reader of @voidable/model-viewer"
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+step-engine = { path = "engine" }
+serde_json = "1"
+
+[workspace]
+members = ["engine"]
+exclude = [".solidcore", "foldhash"]
+
+# hashbrown's default hasher is under the Zlib licence, and this package takes MIT, BSD and Apache-2.0 only.
+[patch.crates-io]
+foldhash = { path = "foldhash" }
+
+[profile.release]
+opt-level = "s"
+lto = "off"
+codegen-units = 32
+panic = "abort"
+strip = true
+
+# See engine/src/lib.rs.
+[profile.release.package.solidcore]
+hint-mostly-unused = true
+[profile.release.package.solidcore-kernel]
+hint-mostly-unused = true
+[profile.release.package.solidcore-sweep]
+hint-mostly-unused = true
+[profile.release.package.solidcore-blend]
+hint-mostly-unused = true
+[profile.release.package.solidcore-offset]
+hint-mostly-unused = true
+[profile.release.package.solidcore-deform]
+hint-mostly-unused = true
+[profile.release.package.solidcore-forms]
+hint-mostly-unused = true
+[profile.release.package.solidcore-hlr]
+hint-mostly-unused = true
+[profile.release.package.solidcore-develop]
+hint-mostly-unused = true
+[profile.release.package.solidcore-threads]
+hint-mostly-unused = true
+[profile.release.package.solidcore-faceted]
+hint-mostly-unused = true
+[profile.release.package.solidcore-meshfit]
+hint-mostly-unused = true
+[profile.release.package.solidcore-local]
+hint-mostly-unused = true
+[profile.release.package.solidcore-ops]
+hint-mostly-unused = true
+[profile.release.package.solidcore-convert]
+hint-mostly-unused = true
+[profile.release.package.solidcore-step]
+hint-mostly-unused = true
+[profile.release.package.solidcore-tess]
+hint-mostly-unused = true
+[profile.release.package.solidcore-nurbs]
+hint-mostly-unused = true
+[profile.release.package.solidcore-numerics]
+hint-mostly-unused = true
+[profile.release.package.solidcore-record]
+hint-mostly-unused = true
+[profile.release.package.solidcore-failure]
+hint-mostly-unused = true
+[profile.release.package.solidcore-par]
+hint-mostly-unused = true
+[profile.release.package.solidcore-weld-values]
+hint-mostly-unused = true
+[profile.release.package.cad-geom]
+hint-mostly-unused = true
+[profile.release.package.cad-mesh]
+hint-mostly-unused = true
+[profile.release.package.cad-values]
+hint-mostly-unused = true
+[profile.release.package.cad-refusals]
+hint-mostly-unused = true
