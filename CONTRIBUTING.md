@@ -16,6 +16,8 @@ mise run storybook # develop components in Storybook
 mise run docs      # docs dev server
 ```
 
+The first build downloads the STEP reader of `@voidable/model-viewer` (7 MB of WebAssembly, too large to commit) from a GitHub release and checks its SHA-256. It stays in `packages/model-viewer/step/.reader`, so later builds need no network.
+
 Run `mise tasks` for the complete list. Run `mise run ci` before opening a pull request.
 
 ## Browser tests

@@ -1,13 +1,14 @@
 {
   "name": "@voidable/model-viewer",
   "version": "0.0.0",
-  "description": "<void-model-viewer>: a 3D viewer for STL, 3MF and OBJ parts for Voidable UI",
+  "description": "<void-model-viewer>: a 3D viewer for STL, 3MF, OBJ and STEP parts for Voidable UI",
   "keywords": [
     "3d",
     "cad",
     "stl",
     "3mf",
     "obj",
+    "step",
     "voidable",
     "web-components",
     "lit",
@@ -20,12 +21,13 @@
   },
   "type": "module",
   "sideEffects": true,
-  "license": "MIT",
+  "license": "MIT AND Apache-2.0",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./step.wasm.gz": "./dist/step.wasm.gz",
     "./llms.txt": "./llms.txt"
   },
   "files": [
@@ -34,7 +36,7 @@
     "README.md"
   ],
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node scripts/fetch-step.mjs",
     "samples": "node scripts/samples.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
@@ -44,6 +46,7 @@
     "lit": "^3.3.0"
   },
   "devDependencies": {
+    "@types/node": "^25.6.0",
     "@types/three": "^0.188.0",
     "@vitest/coverage-v8": "4.1.5",
     "@voidable/ui": "workspace:*",

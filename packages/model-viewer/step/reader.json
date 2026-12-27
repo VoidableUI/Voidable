@@ -1,0 +1,7 @@
+{
+  "release": "step-reader-6",
+  "files": {
+    "step.wasm.gz": "b4b41c5695e68c18eae5ccf9fc83ea88a36b3d929a4656f3a8b729cc6d3c3487",
+    "THIRD-PARTY.txt": "d0716c1929e4a67384cac82b4e51986929479116a0dcff83c3593ad308b20fae"
+  }
+}

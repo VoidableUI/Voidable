@@ -11,7 +11,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'A 3D view of an STL, 3MF or OBJ part, from the opt-in `@voidable/model-viewer` package.',
+          'A 3D view of an STL, 3MF, OBJ or STEP part, from the opt-in `@voidable/model-viewer` package.',
       },
     },
   },
@@ -43,6 +43,23 @@ export const ObjWithMaterials: Story = {
   render: () => html`
     <void-model-viewer src="media/models/clip.obj" mtl="media/models/clip.mtl" up="y" aria-label="Clip" style="max-width: 40rem"></void-model-viewer>
   `,
+};
+
+/** An assembly: each part has its own name and colour. The STEP reader loads with the first STEP file. */
+export const Step: Story = {
+  render: () => html`
+    <void-model-viewer src="media/models/fixture.step" aria-label="Plate with two pins" style="max-width: 40rem"></void-model-viewer>
+  `,
+};
+
+/** A solid with a face the reader cannot make sense of: the rest is drawn, and the view says that something is missing. */
+export const StepWithMissingFaces: Story = {
+  render: () => html`<void-model-viewer aria-label="Plate with two pins" style="max-width: 40rem"></void-model-viewer>`,
+  play: async ({ canvasElement }) => {
+    const file = await (await fetch('media/models/fixture.step')).text();
+    // The top of the plate, on a surface the file does not hold.
+    canvasElement.querySelector('void-model-viewer')!.model = new File([file.replace(/(ADVANCED_FACE\('',\([^)]*\),)#\d+/, '$1#99999')], 'broken.step');
+  },
 };
 
 export const Wireframe: Story = {

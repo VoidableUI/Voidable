@@ -138,6 +138,10 @@ void-model-viewer[state='error'] > [data-void-model-viewer='problem'] {
   color: var(--void-color-error);
 }
 
+void-model-viewer[data-incomplete] > [data-void-model-viewer='problem'] {
+  color: var(--void-color-warning);
+}
+
 /* A view that waits, or has a poster, measures the same before and after the
    part is drawn: the line of the dimensions is there from the start, and what
    the component has to say goes in it. */

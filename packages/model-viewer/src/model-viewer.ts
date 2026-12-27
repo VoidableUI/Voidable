@@ -51,6 +51,8 @@ export interface VoidModelViewerLoadDetail {
   triangles: number;
   /** The bounding box in millimetres, along the file's own axes. */
   size: { x: number; y: number; z: number };
+  /** What could not be read and is missing from the view, for example faces of a STEP file. Empty when nothing is. */
+  warnings: readonly string[];
 }
 
 export interface VoidModelViewerErrorDetail {
@@ -85,9 +87,10 @@ export interface VoidModelViewerPictureOptions {
 const round = (value: number): number => Math.round(value * 1000) / 1000;
 
 /**
- * A 3D view of a part from an STL, 3MF or OBJ file, on a build plate, with its dimensions as text. Drag to turn it,
+ * A 3D view of a part from an STL, 3MF, OBJ or STEP file, on a build plate, with its dimensions as text. Drag to turn it,
  * drag with the right button or Shift to move it, and scroll to zoom once the view has the focus. A new `src` (or
- * `model`) replaces the part and leaves the camera where it is, so a design can be watched as it changes.
+ * `model`) replaces the part and leaves the camera where it is, so a design can be watched as it changes. When
+ * some of a file cannot be read, the view says so and `void-load` lists it in `warnings`.
  *
  * Optional parts: `<void-model-viewer-caption>` names the view and shows below it, and
  * `<void-model-viewer-actions>` holds your own buttons; one with `data-action="reset"`, `"frame"` or
@@ -466,7 +469,7 @@ export class VoidModelViewer extends VoidElement {
     if (!this._shown || !this._placement) return null;
     const { model, format } = this._shown;
     const [x, y, z] = [0, 1, 2].map((i) => round((model.max[i]! - model.min[i]!) * this._placement!.scale));
-    return { format, triangles: model.triangles, size: { x: x!, y: y!, z: z! } };
+    return { format, triangles: model.triangles, size: { x: x!, y: y!, z: z! }, warnings: model.warnings };
   }
 
   private _fail(code: VoidModelErrorCode, message: string): void {
@@ -715,7 +718,11 @@ export class VoidModelViewer extends VoidElement {
 
     this.setHostAttribute('state', this._state);
     this._setDrawn(canvas);
-    write(problem, this._problem ? modelViewerMsg(this, this._problem) : this._slow ? modelViewerMsg(this, 'loading') : '');
+    // A part with a hole in it must not pass for the whole.
+    const incomplete = !this._problem && !!this._shown?.model.warnings.length;
+    this.setHostAttribute('data-incomplete', incomplete);
+    const message = this._problem ?? (this._slow ? 'loading' : incomplete ? 'incomplete' : null);
+    write(problem, message ? modelViewerMsg(this, message) : '');
 
     const shown = this._detail();
     const box = shown && [shown.size.x, shown.size.y, shown.size.z];

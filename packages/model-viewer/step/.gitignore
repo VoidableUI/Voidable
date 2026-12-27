@@ -3,3 +3,4 @@ target/
 step.wasm
 step.wasm.gz
 checksums.txt
+.reader/
