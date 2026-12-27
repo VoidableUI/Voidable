@@ -148,7 +148,7 @@ The highest bump wins. Docs-only pushes release nothing but redeploy the docs si
 
 ### When a release fails partway
 
-Fix the cause, then either use **Re-run failed jobs** on the failed run, or run the **Release** workflow manually on `master` with *dry run* unticked. The tag is created before anything is published, so the commit resolves to the same version again, and every step skips what is already on its registry. If `master` has moved on since, run the workflow from the release tag instead (*Use workflow from*: `v0.8.0`), which resumes exactly that release; the next push to `master` then releases the newer commits as the next version. Do not delete a published tag: a version number is never reused.
+Fix the cause, then either use **Re-run failed jobs** on the failed run, or run the **Release** workflow manually on `master` with *dry run* unticked. The tag is created before anything is published, so the commit resolves to the same version again, and every step skips what is already on its registry. If `master` has moved on since, run the workflow from the release tag instead (*Use workflow from*: `v0.8.0`), which resumes exactly that release; the next push to `master` then releases the newer commits as the next version. Repeating the run of an older version is safe: only the highest version is marked as the latest GitHub release and deploys the docs, and the older run says in its summary that it skipped the deploy. Do not delete a published tag: a version number is never reused.
 
 ### Breaking changes
 
