@@ -6,7 +6,11 @@
 //
 // Projects: chromium, firefox and webkit run every spec except the
 // performance budgets; `perf` runs those on Chromium alone, after the others,
-// so timings are not taken while other workers compete for the CPU.
+// so timings are not taken while other workers compete for the CPU. CI runs it
+// in a job of its own (`--project=perf --no-deps`) and each engine in two shards.
+// Name the project when sharding (`--project=chromium --shard=1/2`): Playwright
+// does not shard a project another one depends on, so without it the first
+// shard runs everything.
 //
 // VOID_BROWSERS (comma list, default "chromium,firefox,webkit") selects the
 // engines. Locally, an engine that is not installed, or (WebKit on a distro

@@ -137,3 +137,32 @@ test('ci.yml has a breaking-change job that sees full history', () => {
   assert.match(job, /\.mise\/tasks\/check\/breaking "\$range"/);
   assert.doesNotMatch(job, /continue-on-error/);
 });
+
+test('the browser jobs run every Playwright project exactly once, and `browser` needs them', () => {
+  const ci = readFileSync(join(dirname(file), 'ci.yml'), 'utf8');
+  const job = ci.slice(ci.indexOf('\n  browser-engine:\n'), ci.indexOf('\n  browser:\n'));
+  const entries = [...job.matchAll(/- browser: (\S+)\n +label: (.+)\n +args: (.+)\n +artifact: (\S+)\n/g)]
+    .map(([, browser, label, args, artifact]) => ({ browser, label, args, artifact }));
+  assert.equal(entries.length, job.match(/- browser: /g).length, 'every matrix entry was read');
+
+  // The shards of each project, as the fractions "1/n" to "n/n"; the whole project is "1/1".
+  const shards = {};
+  for (const { browser, args } of entries) {
+    // Without a project, or for perf without --no-deps, Playwright also runs the projects perf depends on.
+    const m = /^--project=(chromium|firefox|webkit|perf)(?: --shard=(\d+\/\d+))?( --no-deps)?$/.exec(args);
+    assert.ok(m, `"${args}" names one project`);
+    assert.equal(browser, m[1] === 'perf' ? 'chromium' : m[1], `"${args}" runs on the browser the job installs`);
+    assert.equal(Boolean(m[3]), m[1] === 'perf', `--no-deps is for perf: "${args}"`);
+    (shards[m[1]] ??= []).push(m[2] ?? '1/1');
+  }
+  assert.deepEqual(Object.keys(shards).sort(), ['chromium', 'firefox', 'perf', 'webkit']);
+  for (const [project, got] of Object.entries(shards)) {
+    assert.deepEqual(got.sort(), got.map((_, i) => `${i + 1}/${got.length}`), `the shards of ${project} are complete`);
+  }
+
+  for (const key of ['label', 'artifact']) assert.equal(new Set(entries.map((e) => e[key])).size, entries.length, `each ${key} is unique`);
+  assert.match(job, /run: mise run test:browser -- \$\{\{ matrix\.args \}\}\n/);
+  assert.match(job, /name: browser-test-results-\$\{\{ matrix\.artifact \}\}\n/);
+  assert.match(ci, /\n {2}browser:\n {4}needs: \[browser-engine\]\n {4}if: always\(\)\n/);
+  assert.match(ci, /"\$\{\{ needs\.browser-engine\.result \}\}" != "success"/);
+});

@@ -20,7 +20,7 @@ Run `mise tasks` for the complete list. Run `mise run ci` before opening a pull 
 
 ## Browser tests
 
-`tests/browser` is a [Playwright](https://playwright.dev) suite that loads the built packages into Chromium, Firefox and WebKit and drives them with real input. CI runs it as its own `browser` job; `mise run ci` does not, because it would need browsers.
+`tests/browser` is a [Playwright](https://playwright.dev) suite that loads the built packages into Chromium, Firefox and WebKit and drives them with real input. CI runs it in parallel jobs, two shards per engine (`browser (chromium 1/2)` and so on) and one for the performance budgets (`browser (perf)`), and the `browser` job passes when all of them do; `mise run ci` does not run it, because it would need browsers. To run one of those jobs locally, name the project: `VOID_BROWSERS=chromium mise run test:browser -- --project=chromium --shard=1/2`, or `--project=perf --no-deps`. Without `--project`, the first Chromium shard runs every test and the second none, because `perf` depends on `chromium` and Playwright does not shard a project another one depends on.
 
 ```bash
 mise run test:browser:install                 # once: download the browsers (add -- --with-deps on Debian/Ubuntu)

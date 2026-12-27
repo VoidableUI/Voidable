@@ -82,10 +82,16 @@ jobs:
 
   # Real-browser suite (tests/browser): Chromium, Firefox and WebKit against
   # the built packages. Kept out of `mise run ci`, which needs no browsers.
-  # Split per engine via VOID_BROWSERS (`chromium` also runs `perf`), and
-  # Firefox and WebKit, the slower engines, further into two Playwright shards
-  # each (`--shard=1/2`, `--shard=2/2`), so a slow runner does not take either
-  # past its timeout.
+  # Split per engine via VOID_BROWSERS, and each engine further into two
+  # Playwright shards, so a slow runner does not take one past its timeout. The
+  # performance budgets (the `perf` project, Chromium) have a job of their own,
+  # where nothing else competes for the CPU.
+  #
+  # Every entry names its project. `perf` depends on the other projects, and
+  # Playwright does not shard a project that another one depends on: with
+  # VOID_BROWSERS=chromium, `--shard=1/2` alone runs every test and `2/2` none.
+  # `--no-deps` keeps the `perf` job from running the Chromium suite first.
+  # scripts/release/workflow.test.mjs checks that the entries cover every project.
   browser-engine:
     name: browser (${{ matrix.label }})
     runs-on: ubuntu-24.04
@@ -95,25 +101,33 @@ jobs:
       matrix:
         include:
           - browser: chromium
-            label: chromium
-            shard: ""
-            artifact_suffix: ""
+            label: chromium 1/2
+            args: --project=chromium --shard=1/2
+            artifact: chromium-1-of-2
+          - browser: chromium
+            label: chromium 2/2
+            args: --project=chromium --shard=2/2
+            artifact: chromium-2-of-2
+          - browser: chromium
+            label: perf
+            args: --project=perf --no-deps
+            artifact: perf
           - browser: firefox
             label: firefox 1/2
-            shard: "1/2"
-            artifact_suffix: "-1-of-2"
+            args: --project=firefox --shard=1/2
+            artifact: firefox-1-of-2
           - browser: firefox
             label: firefox 2/2
-            shard: "2/2"
-            artifact_suffix: "-2-of-2"
+            args: --project=firefox --shard=2/2
+            artifact: firefox-2-of-2
           - browser: webkit
             label: webkit 1/2
-            shard: "1/2"
-            artifact_suffix: "-1-of-2"
+            args: --project=webkit --shard=1/2
+            artifact: webkit-1-of-2
           - browser: webkit
             label: webkit 2/2
-            shard: "2/2"
-            artifact_suffix: "-2-of-2"
+            args: --project=webkit --shard=2/2
+            artifact: webkit-2-of-2
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -136,29 +150,23 @@ jobs:
           MISE_TASK_RUN_AUTO_INSTALL: "false"
 
       - name: Run the browser suite
-        run: |
-          if [[ -n "$SHARD" ]]; then
-            mise run test:browser -- --shard="$SHARD"
-          else
-            mise run test:browser
-          fi
+        run: mise run test:browser -- ${{ matrix.args }}
         env:
           VOID_BROWSERS: ${{ matrix.browser }}
-          SHARD: ${{ matrix.shard }}
           MISE_TASK_RUN_AUTO_INSTALL: "false"
 
       - name: Upload traces and screenshots
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: browser-test-results-${{ matrix.browser }}${{ matrix.artifact_suffix }}
+          name: browser-test-results-${{ matrix.artifact }}
           path: |
             tests/browser/test-results/
             tests/browser/playwright-report/
           retention-days: 14
 
   # Preserves the single `browser` status check required by master branch protection
-  # while running the browser engines (and the Firefox and WebKit shards) in parallel.
+  # while running the shards of each engine and the performance budgets in parallel.
   browser:
     needs: [browser-engine]
     if: always()
