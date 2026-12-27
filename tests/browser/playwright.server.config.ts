@@ -10,6 +10,7 @@
 // ready when its readyPath answers) and a project whose specs live in
 // server/<app>/ and whose baseURL points at it.
 import { defineConfig, devices } from '@playwright/test';
+import { blockOtherHosts } from './helpers/other-hosts';
 import { apps as known } from './server/apps.mjs';
 
 const apps: Record<string, { port: number; readyPath: string }> = known;
@@ -52,7 +53,8 @@ export default defineConfig({
       ...devices['Desktop Chrome'],
       viewport: { width: 1280, height: 900 },
       baseURL: `http://127.0.0.1:${apps[n].port}`,
-      ...(chromiumPath ? { launchOptions: { executablePath: chromiumPath } } : {}),
+      // Every other host is unreachable, and a page that asks for one fails its test (server/shared.ts).
+      launchOptions: { args: blockOtherHosts, ...(chromiumPath ? { executablePath: chromiumPath } : {}) },
     },
   })),
 });

@@ -2,9 +2,11 @@
 //
 // The `test` every spec imports. It adds:
 //   - a check that the page logged no uncaught error and no console.error,
+//   - a check that no page asked another host for anything,
 //   - `expectedFailure()`, the one way to mark known-broken behaviour,
 //   - small helpers for loading a page and waiting for components to settle.
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
+import { expectNoOtherHosts, watchOtherHosts } from './other-hosts';
 import { KNOWN_ISSUES, type KnownIssue } from './known-issues';
 
 export { expect };
@@ -13,6 +15,8 @@ export type { Locator, Page };
 type Fixtures = {
   /** Console errors and uncaught exceptions seen so far in this test. */
   pageErrors: string[];
+  /** Fails the test when a page asks another host for anything. */
+  otherHosts: string[];
   /** Set to true in a test that provokes errors on purpose. */
   allowPageErrors: { value: boolean };
 };
@@ -21,6 +25,14 @@ export const test = base.extend<Fixtures>({
   allowPageErrors: async ({}, use) => {
     await use({ value: false });
   },
+  otherHosts: [
+    async ({ context }, use) => {
+      const seen = watchOtherHosts(context);
+      await use(seen);
+      expectNoOtherHosts(seen);
+    },
+    { auto: true },
+  ],
   pageErrors: [
     async ({ page, allowPageErrors }, use, testInfo) => {
       const errors: string[] = [];

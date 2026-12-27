@@ -302,6 +302,7 @@ set -euo pipefail
 
 - Specs are in `tests/browser/specs/`, pages in `tests/browser/pages/`, helpers in `tests/browser/helpers/`. Bundles are built from `packages/*/dist`, so run `mise run build` (the task does) after changing a package.
 - Never wait with sleeps or timeouts. Use `settle(page)` (every `updateComplete` plus two frames), `expect` retries, `expect.poll` or component events.
+- Pages load nothing from another host: `helpers/other-hosts.ts` fails the test of a page that asks one for anything, in this suite and the server suites (whose Chromium cannot reach other hosts at all). Serve the file from the page or the app; never allow the request or ignore its console error.
 - A `muted` video on a test page has `preload="none"` unless a test needs its data, and then it stays well inside the first screen. WebKit on Linux stops a muted video that leaves the viewport while it loads (a layout shift is enough); if it does not come back into view, `load` never fires and `page.goto` hangs.
 - A failing test that shows a real defect is not fixed by changing the test. Mark it with `expectedFailure('#n', detail)` (key in `helpers/known-issues.ts`, `untracked:` when no issue exists yet), keep the assertion of the correct behaviour, and report it.
 - When a fix makes an expected failure pass, remove its marker in the same change. `VOID_RUN_EXPECTED=1` runs every expected failure as an ordinary test, to see how each still fails.
