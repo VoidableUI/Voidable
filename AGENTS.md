@@ -267,7 +267,7 @@ set -euo pipefail
 | `mise run lint:versions` | Fail when a manifest holds a real version or a file hand-types a Voidable package version |
 | `mise run release:plan` | Print whether HEAD releases, the unified version and why |
 | `mise run release:dry-run` | Build, pack and verify every package at the planned version; publishes nothing |
-| `mise run release:test` | Unit tests for the release scripts (bump rules, plan, version lint, binary packaging, `install.sh`, the workflow's job graph) |
+| `mise run release:test` | Unit tests for the release scripts (bump rules, plan, version lint, binary packaging, `install.sh`, the Hex package checks, the workflow's job graph) |
 | `mise run release:binaries` | Build the `voidable` binaries for all six targets into `release-artifacts/binaries` (needs `VERSION`; `release:dry-run` does it for you) |
 | `mise run voidable:binary` | Build `tools/voidable/build/voidable` and the data it embeds (installs the pinned Go on demand); the only root task that writes them |
 | `mise run voidable:ci` | Lint and test the Go CLI in `tools/voidable`, after `voidable:binary` (`VOIDABLE_SKIP_GO=1` skips the lint and tests, and `lint:markup`) |
