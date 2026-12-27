@@ -441,7 +441,9 @@ export const Avatar = wrapWc<VoidAvatar, {
 export const Alert = wrapWc<VoidAlert, {
   color?: 'default' | 'error' | 'warning' | 'caution' | 'success' | 'info' | 'notice' | 'highlight';
   variant?: 'subtle' | 'filled';
-} & VoidEvents<{ Close: { reason: 'close-button' } }>>('void-alert', 'Alert');
+  /** A right-click on the alert closes it (reason `context-menu`); needs an `<AlertClose>`. */
+  closeOnRightClick?: boolean;
+} & VoidEvents<{ Close: { reason: 'close-button' | 'context-menu' } }>>('void-alert', 'Alert');
 
 export const Tag = wrapWc<VoidTag, {
   color?: 'default' | 'error' | 'warning' | 'caution' | 'success' | 'info' | 'notice' | 'highlight';
@@ -724,7 +726,9 @@ export const Tooltip = wrapWc<VoidTooltip, {
 export const Banner = wrapWc<VoidBanner, {
   color?: 'default' | 'error' | 'warning' | 'caution' | 'success' | 'info' | 'notice' | 'highlight';
   variant?: 'subtle' | 'filled';
-} & VoidEvents<{ Close: { reason: 'close-button' } }>>('void-banner', 'Banner');
+  /** A right-click on the banner closes it (reason `context-menu`); needs a `<BannerClose>`. */
+  closeOnRightClick?: boolean;
+} & VoidEvents<{ Close: { reason: 'close-button' | 'context-menu' } }>>('void-banner', 'Banner');
 
 export const ScrollArea = wrapWc<VoidScrollArea, {
   maxHeight?: string;

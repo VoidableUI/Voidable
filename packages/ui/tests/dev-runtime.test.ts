@@ -103,6 +103,18 @@ describe('@voidable/ui/dev', () => {
     expect(warning.message).toContain('does nothing without a <void-toast-close>');
   });
 
+  it.each(['alert', 'banner'])('reports close-on-right-click on a void-%s with no close part, and not on one that has it', async (name) => {
+    const description = `<void-${name}-description>Saved</void-${name}-description>`;
+    document.body.innerHTML = `<void-${name} close-on-right-click>${description}<void-${name}-close><button type="button" aria-label="Dismiss">x</button></void-${name}-close></void-${name}>`;
+    await settled();
+    expect(seen.filter((w) => w.tag === `void-${name}` && w.kind !== 'undefined-element')).toEqual([]);
+    document.body.innerHTML = `<void-${name} close-on-right-click>${description}</void-${name}>`;
+    await settled();
+    const warning = seen.find((w) => w.tag === `void-${name}` && w.subject === 'close-on-right-click')!;
+    expect(warning.kind).toBe('missing-part');
+    expect(warning.message).toContain(`does nothing without a <void-${name}-close>`);
+  });
+
   it('reports the old dismissible alert with the close part to write', async () => {
     document.body.innerHTML = '<void-alert dismissible><void-alert-description>text</void-alert-description></void-alert>';
     await settled();

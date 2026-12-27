@@ -285,11 +285,16 @@ defmodule VoidableUI.Components do
 
   Write its parts as children: an optional `<void-alert-title>`, the `<void-alert-description>`, an optional `<void-alert-actions>` (buttons or links, small by default) and an optional
   `<void-alert-close>` wrapping the one control that dismisses it (without it the alert cannot be dismissed).
-  With `events`, pressing that control pushes `void-close`.
+  With `events`, closing it pushes `void-close`.
   """
   attr :id, :string, default: nil
   attr :color, :string, default: nil
   attr :variant, :string, default: nil
+
+  attr :close_on_right_click, :boolean,
+    default: false,
+    doc: "a right-click on the alert closes it; needs a `<void-alert-close>`"
+
   attr :events, :any, default: nil, doc: @events_doc
   attr :rest, :global
   slot :inner_block, required: true
@@ -300,6 +305,7 @@ defmodule VoidableUI.Components do
       id={@id || auto_id("void-alert", @rest)}
       color={@color}
       variant={@variant}
+      close-on-right-click={@close_on_right_click}
       phx-hook={void_hook(@events)}
       data-void-events={void_events(@events, "void-close")}
       {@rest}
@@ -1110,6 +1116,11 @@ defmodule VoidableUI.Components do
   """
   attr :color, :string, default: nil
   attr :variant, :string, default: nil
+
+  attr :close_on_right_click, :boolean,
+    default: false,
+    doc: "a right-click on the banner closes it; needs a `<void-banner-close>`"
+
   attr :rest, :global
   slot :inner_block, required: true
 
@@ -1118,6 +1129,7 @@ defmodule VoidableUI.Components do
     <void-banner
       color={@color}
       variant={@variant}
+      close-on-right-click={@close_on_right_click}
       {@rest}
     >
       {render_slot(@inner_block)}

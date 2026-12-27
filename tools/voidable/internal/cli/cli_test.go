@@ -172,6 +172,8 @@ func TestCheckFixtures(t *testing.T) {
 			`parts.html:57:38: [unknown-child] <void-dropdown-menu> is not a part of <void-tabs-list>`,
 			`parts.html:57:86: [invalid-parent] <void-tabs-trigger> is not valid inside <void-dropdown-menu-trigger>; it belongs in <void-tabs-list>`,
 			`parts.html:57:86: [nested-control] <void-tabs-trigger> is the control of <void-dropdown-menu-trigger>, so one element`,
+			`parts.html:58:1: [missing-part] close-on-right-click on <void-alert> does nothing without a <void-alert-close>, and there is none`,
+			`parts.html:59:1: [missing-part] close-on-right-click on <void-banner> does nothing without a <void-banner-close>, and there is none`,
 		}, nil},
 		{"skin.css", []string{
 			`skin.css:3:3: [unknown-token] unknown token --void-mine-heavy; a working value of the skin is named --_void-mine-*`,

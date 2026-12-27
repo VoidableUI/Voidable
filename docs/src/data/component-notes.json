@@ -481,16 +481,16 @@
   "void-alert": {
     "group": "feedback",
     "events": {
-      "void-close": "Fires when the user presses the control in the `void-alert-close` part, with `detail.reason` `close-button`, just before the alert removes itself from the page. Cancelable: `preventDefault()` keeps the alert. Does not bubble."
+      "void-close": "Fires when the alert is dismissed, just before it removes itself from the page. `detail.reason` is `close-button` (the control in its `void-alert-close` part) or `context-menu` (a right-click, with `close-on-right-click`). Cancelable: `preventDefault()` keeps the alert. Does not bubble."
     },
-    "children": "Explicit parts, in this order: `void-alert-title` (optional, short), `void-alert-description` (the message, with any inline markup, such as a link), `void-alert-actions` (optional buttons or links such as Retry, small by default, in a row below the text at the trailing edge, before the close part so Tab reads title, actions, close) and `void-alert-close` (optional; wraps the one control that dismisses the alert, and without it the alert cannot be dismissed)."
+    "children": "Explicit parts, in this order: `void-alert-title` (optional, short), `void-alert-description` (the message, with any inline markup, such as a link), `void-alert-actions` (optional buttons or links such as Retry, small by default, in a row below the text at the trailing edge, before the close part so Tab reads title, actions, close) and `void-alert-close` (optional; wraps the one control that dismisses the alert, and without it the alert cannot be dismissed). With `close-on-right-click`, a right-click on an alert that has a close part closes it too; the browser's menu still opens on text the user selected in the alert and on its links, buttons and fields."
   },
   "void-banner": {
     "group": "feedback",
     "events": {
-      "void-close": "Fires on the banner when the user presses the control in the `void-banner-close` part (`detail.reason` is `close-button`), just before it removes itself from the page. Does not bubble; `preventDefault()` keeps the banner."
+      "void-close": "Fires on the banner when it is dismissed, just before it removes itself from the page. `detail.reason` is `close-button` (the control in its `void-banner-close` part) or `context-menu` (a right-click, with `close-on-right-click`). Does not bubble; `preventDefault()` keeps the banner."
     },
-    "children": "Explicit parts, in this order: `void-banner-title` (optional, short), `void-banner-description` (the message, with any inline markup such as a link), `void-banner-actions` (optional buttons) and `void-banner-close` (optional; wraps the one control that dismisses the banner, and without it the banner cannot be dismissed)."
+    "children": "Explicit parts, in this order: `void-banner-title` (optional, short), `void-banner-description` (the message, with any inline markup such as a link), `void-banner-actions` (optional buttons) and `void-banner-close` (optional; wraps the one control that dismisses the banner, and without it the banner cannot be dismissed). With `close-on-right-click`, a right-click on a banner that has a close part closes it too; the browser's menu still opens on text the user selected in the banner and on its links, buttons and fields."
   },
   "void-error-fallback": {
     "group": "feedback",
