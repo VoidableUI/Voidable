@@ -336,6 +336,8 @@ The lightbox of `<void-image>` looks different: it is a dark, translucent layer 
 
 **Breaking:** `--void-image-scrim` is now `--void-lightbox-scrim`, one setting for the lightbox of both. The lightbox's own elements are classed `void-lightbox-viewer-*` where they were `void-image-viewer-*`; they are not API, but a stylesheet or a test that named them needs the new names.
 
+Pictures in the lightbox can be [enlarged](/components/image/#zoom): it has Zoom out, Fit to window and Zoom in buttons while it shows a `<void-image>`, and takes a pinch, a double tap or double click, Ctrl + wheel and the keys `+`, `-` and `0`. While a picture is enlarged the arrow keys move it instead of browsing. On a narrow window the buttons are below the picture, which is a little less tall when it is alone. A locale of your own can add the messages `image.zoomIn`, `image.zoomOut`, `image.fit`, `image.zoom` and `image.fitted`.
+
 `<void-file-chip progress-text="Finishing…">` shows your own words in place of the percentage while the file uploads. React: `progressText`, HEEx: `progress_text`. The chip's `error` is now shown whole: a long message wraps, and the chip grows in height.
 
 `<void-file-chip-actions>` inside a chip holds your own controls, such as [a button that opens a menu](/components/file-chip/#an-options-menu). Pressing them does not download the file. React: `FileChipActions`. Anything else written inside a chip is now reported by `voidable check` and the development warnings.

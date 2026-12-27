@@ -194,6 +194,8 @@ export const attributeHints = {
     title: 'write <void-image-header>...</void-image-header> after the <img>; without one the lightbox shows the alt of the image',
     download: 'the lightbox has a Download link already; write download-src="..." when the file is saved from another address than src',
     href: 'write lightbox to open the image large; download-src="..." is the address of the Download link in it',
+    zoom: 'write lightbox: every picture can be enlarged in the lightbox',
+    zoomable: 'write lightbox: every picture can be enlarged in the lightbox',
   },
   'void-lightbox': {
     src: 'put what is shown in <void-lightbox-content> (an <iframe src="...">, or the application\'s own viewer); download-src="..." is the address of the Download link',

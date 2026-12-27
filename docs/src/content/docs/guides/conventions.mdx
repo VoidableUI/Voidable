@@ -168,6 +168,8 @@ The vocabulary:
 | `search` | Move to the search field (a shortcut: no default key) |
 | `selectAll` | Select every row shown (a shortcut: no default key) |
 | `seekBack`, `seekForward` | Move a media element's position back or forward |
+| `zoomIn`, `zoomOut`, `zoomFit` | Enlarge the picture of a lightbox, make it smaller, show it whole |
+| `panLeft`, `panRight`, `panUp`, `panDown` | Move an enlarged picture |
 | `reset` | Put an authored value back (a resized sidebar's width) |
 
 *Why*: one action name on every component lets `configureKeys('*', { close: [] })` mean the same everywhere, and lets the manifest, the reference and the checker list the keys from the code that reads them.

@@ -567,7 +567,7 @@ coarse.describe('coarse pointer', () => {
     expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(41.9);
     await page.evaluate(() => ((document.getElementById('image') as any).open = true));
     await settle(page);
-    for (const part of ['download', 'close']) {
+    for (const part of ['zoom-in', 'fit', 'zoom-out', 'download', 'close']) {
       const selector = `#image .void-lightbox-viewer-${part}`;
       expect(await tapAt(page, selector, outside(await rect(page, selector), 'bottom', 2)), part).toBe(true);
     }

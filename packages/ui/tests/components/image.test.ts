@@ -144,3 +144,54 @@ describe('VoidImage header and caption', () => {
     expect(written('b')).toBe('void-image-caption img');
   });
 });
+
+describe('VoidImage zoom', () => {
+  const names = (el: Element) => Array.from(el.querySelectorAll('.void-lightbox-viewer-zoom > button'), (b) => [b.getAttribute('aria-label'), b.getAttribute('aria-disabled')]);
+  /** happy-dom lays nothing out: the picture gets a size, and the stage a larger one. */
+  function sized(el: Element): HTMLImageElement {
+    const rect = (width: number, height: number) => () => new DOMRect(0, 0, width, height);
+    const stage = el.querySelector('.void-lightbox-viewer-stage')!;
+    const img = stage.querySelector('img')!;
+    img.getBoundingClientRect = rect(100, 600);
+    stage.getBoundingClientRect = rect(390, 600);
+    return img;
+  }
+  const press = async (el: VoidImage, key: string) => {
+    const e = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, composed: true });
+    el.querySelector('.void-lightbox-viewer-close')!.dispatchEvent(e);
+    await el.updateComplete;
+    return e.defaultPrevented;
+  };
+
+  it('has three buttons, off while the picture is fitted, and writes only private properties on the picture', async () => {
+    const el = await mount();
+    const img = sized(el);
+    expect(names(el)).toEqual([['Zoom out', 'true'], ['Fit to window', 'true'], ['Zoom in', null]]);
+    el.querySelector<HTMLElement>('.void-lightbox-viewer-zoom-in')!.click();
+    await el.updateComplete;
+    expect(names(el)).toEqual([['Zoom out', null], ['Fit to window', null], ['Zoom in', null]]);
+    expect(el.querySelector('.void-lightbox-viewer-status')!.textContent).toBe('Zoom 150%');
+    expect(Array.from(img.style).every((name) => name.startsWith('--_void-zoom'))).toBe(true);
+    expect(img.style.getPropertyValue('--_void-zoom')).toBe('1.5');
+    el.querySelector<HTMLElement>('.void-lightbox-viewer-fit')!.click();
+    await el.updateComplete;
+    expect(img.style.length).toBe(0);
+    expect(el.querySelector('.void-lightbox-viewer')!.hasAttribute('data-void-enlarged')).toBe(false);
+  });
+
+  it('takes the arrows only while enlarged, and starts over when it is opened again', async () => {
+    const el = await mount();
+    const img = sized(el);
+    expect(await press(el, 'ArrowDown')).toBe(false);
+    expect(await press(el, '+')).toBe(true);
+    expect(await press(el, 'ArrowDown')).toBe(true);
+    expect(img.style.getPropertyValue('--_void-zoom-translate')).toBe('0px -120px');
+    el.open = false;
+    await el.updateComplete;
+    el.open = true;
+    await el.updateComplete;
+    expect(names(el)[1]).toEqual(['Fit to window', 'true']);
+    expect(el.querySelector('.void-lightbox-viewer-status')!.textContent).toBe('');
+    expect(await press(el, 'ArrowDown')).toBe(false);
+  });
+});

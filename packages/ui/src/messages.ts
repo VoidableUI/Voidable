@@ -137,6 +137,12 @@ export interface MessageParameters {
   'image.download': undefined;
   'image.previous': undefined;
   'image.next': undefined;
+  'image.zoomIn': undefined;
+  'image.zoomOut': undefined;
+  'image.fit': undefined;
+  /** Announced when the picture in the lightbox is enlarged (100 is the whole picture in the window), and when it is fitted again. */
+  'image.zoom': { percent: number };
+  'image.fitted': undefined;
   /** Announced when the lightbox moves to another image. */
   'image.position': { index: number; count: number };
   /** A lightbox that shows more than pictures: its name when the element on show has none, and its buttons. */
@@ -348,6 +354,11 @@ const english: { [K in MessageKey]: Message<K> } = {
   'image.download': 'Download image',
   'image.previous': 'Previous image',
   'image.next': 'Next image',
+  'image.zoomIn': 'Zoom in',
+  'image.zoomOut': 'Zoom out',
+  'image.fit': 'Fit to window',
+  'image.zoom': ({ percent }) => `Zoom ${percent}%`,
+  'image.fitted': 'Fitted to window',
   'image.position': ({ index, count }) => `Image ${index} of ${count}`,
   'player.open': ({ label }) => (label ? `Expand video: ${label}` : 'Expand video'),
   'player.viewer': 'Video viewer',

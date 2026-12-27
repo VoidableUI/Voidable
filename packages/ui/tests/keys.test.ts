@@ -312,6 +312,7 @@ describe('the key maps', () => {
       'previousMonth', 'nextMonth', 'previousYear', 'nextYear', 'selectAll',
       'previousColumn', 'nextColumn', 'previousRow', 'nextRow', 'startOfRow', 'endOfRow', 'expand', 'collapse',
       'seekBack', 'seekForward', 'reset', 'search',
+      'zoomIn', 'zoomOut', 'zoomFit', 'panLeft', 'panRight', 'panUp', 'panDown',
     ]);
     for (const [tag, map] of Object.entries(keyMaps)) {
       for (const action of Object.keys(map)) expect(vocabulary.has(action), `${tag}: "${action}" is not in the vocabulary`).toBe(true);

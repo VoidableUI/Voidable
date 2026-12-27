@@ -3,7 +3,8 @@ import { property, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
 import { VoidElement } from './base.js';
 import { actionFor, keysConverter, type KeyOverrides } from './keys.js';
-import { lightboxKeys } from './keymaps/lightbox.js';
+import { browseKeys, panKeys, zoomKeys } from './keymaps/lightbox.js';
+import { LightboxZoom } from './lightbox-zoom.js';
 import { localeOf, msg } from './messages.js';
 import { OverflowWatcher } from './overflow.js';
 import { OverlayController, type OverlayCloseReason, type OverlayOpenReason } from './overlay.js';
@@ -28,6 +29,8 @@ const SLOTS: Record<LightboxPart, string> = {
   caption: ':scope > .void-lightbox-viewer-body > .void-lightbox-viewer-foot > .void-lightbox-viewer-caption',
   content: ':scope > .void-lightbox-viewer-body > .void-lightbox-viewer-stage > .void-lightbox-viewer-content',
 };
+/** The picture the viewer draws itself. */
+const LARGE = ':scope > .void-lightbox-viewer-body > .void-lightbox-viewer-stage > img';
 const ALL_PARTS: readonly LightboxPart[] = ['header', 'caption', 'content'];
 /** Elements that use the arrow keys themselves. */
 const TAKES_ARROWS = 'input, textarea, select, audio, video';
@@ -108,6 +111,16 @@ export abstract class LightboxElement extends VoidElement {
   private _removals: MutationObserver | null = null;
   /** Where the pointer went down in the lightbox. */
   private _pressed: EventTarget | null = null;
+
+  /** The zoom of the picture on show, whichever element of the gallery it is. */
+  private readonly _zoom: LightboxZoom = new LightboxZoom({
+    dialog: () => this._dialog,
+    picture: (): HTMLImageElement | null => (this.open && (this._shown ?? this)._isPicture() ? (this._dialog?.querySelector<HTMLImageElement>(LARGE) ?? null) : null),
+    zoomed: (scale, say) => {
+      if (say) this._said = scale > 1 ? msg(this, 'image.zoom', { percent: Math.round(scale * 100) }) : msg(this, 'image.fitted');
+      this.requestUpdate();
+    },
+  });
 
   protected readonly _overlay = new OverlayController(this, {
     kind: 'modal',
@@ -204,6 +217,7 @@ export abstract class LightboxElement extends VoidElement {
     this.removeEventListener('void-open', this._onOwnOpen);
     this.removeEventListener('void-close', this._onOwnClose);
     this._removals?.disconnect();
+    this._zoom.watchPage(false);
     // A move connects again in the same task. Taken out for good, it hands back what it borrowed, or gets back its own.
     queueMicrotask(() => {
       if (this.isConnected) return;
@@ -261,6 +275,7 @@ export abstract class LightboxElement extends VoidElement {
     if (last === next) return;
     const active = (this.getRootNode() as Document | ShadowRoot).activeElement;
     if (last && active && ALL_PARTS.some((name) => this._slot(name)?.contains(active))) this._focusClose();
+    this._zoom.reset();
     this._shown = next;
     if (next) this._lastShown = next;
     last?._onLeave?.();
@@ -332,6 +347,8 @@ export abstract class LightboxElement extends VoidElement {
       const slot = this._shown ? slots[i] : undefined;
       watcher.watch(slot ?? null, slot?.firstElementChild ?? null);
     });
+    this._zoom.update();
+    this._zoom.watchPage(this.open && this.isConnected);
     this._watchRemovals();
     this._keepFocus();
   }
@@ -363,13 +380,13 @@ export abstract class LightboxElement extends VoidElement {
 
   /**
    * A press beside the picture. The dialog fills the window, so it has no outside of its own. One that went down
-   * elsewhere (text of the caption selected with the pointer ending beside it) is none.
+   * elsewhere (text of the caption selected with the pointer ending beside it) is none, nor is a drag or a pinch.
    */
   private _onStageClick = (e: Event): void => {
     const target = e.target as Element;
     const pressed = this._pressed;
     this._pressed = null;
-    if (!target.matches('.void-lightbox-viewer-stage, .void-lightbox-viewer-body, .void-lightbox-viewer-foot') || (pressed && pressed !== target)) return;
+    if (!target.matches('.void-lightbox-viewer-stage, .void-lightbox-viewer-body, .void-lightbox-viewer-foot') || (pressed && pressed !== target) || this._zoom.gesture) return;
     if (target.closest('.void-lightbox-viewer') === this._dialog) this._overlay.requestClose('outside');
   };
 
@@ -380,13 +397,32 @@ export abstract class LightboxElement extends VoidElement {
     if (target.closest('dialog') !== this._dialog) return;
     // The content is the application's: a zoomed document or a wide table scrolls with the arrows.
     if (this._slot('content')?.contains(target)) return;
+    if (this._zoomKey(e, target)) return e.preventDefault();
     // Only the lightbox's own actions: a player's seeking keys are its media element's.
-    const action = actionFor(this, e, lightboxKeys);
+    const action = actionFor(this, e, browseKeys);
     if (action !== 'next' && action !== 'previous') return;
     if (this._gallery().length < 2) return;
     e.preventDefault();
     this._step(action === 'next' ? 1 : -1);
   };
+
+  /** The keys of a picture: the zoom, and while it is enlarged the arrows, which move it instead of browsing. */
+  private _zoomKey(e: KeyboardEvent, target: Element): boolean {
+    if (!(this._shown ?? this)._isPicture()) return false;
+    const zoom = this._zoom;
+    switch (actionFor(this, e, zoomKeys)) {
+      case 'zoomIn': zoom.step(1); return true;
+      case 'zoomOut': zoom.step(-1); return true;
+      case 'zoomFit': zoom.fit(); return true;
+    }
+    const pan = zoom.enlarged ? actionFor(this, e, panKeys) : undefined;
+    if (!pan) return false;
+    // A long header or caption that has the focus scrolls.
+    const upright = pan === 'panUp' || pan === 'panDown';
+    if (upright && this._scrolling.some((watcher, i) => watcher.overflowing && this._slots[i]?.contains(target))) return false;
+    zoom.pan(pan === 'panRight' ? 1 : pan === 'panLeft' ? -1 : 0, pan === 'panDown' ? 1 : pan === 'panUp' ? -1 : 0);
+    return true;
+  }
 
   private _step(by: 1 | -1): void {
     const gallery = this._gallery();
@@ -426,6 +462,9 @@ export abstract class LightboxElement extends VoidElement {
       ></div>`;
     };
     const download = shown._download();
+    const zoom = this._zoom;
+    const zoomButton = (part: string, label: 'image.zoomOut' | 'image.fit' | 'image.zoomIn', off: boolean, press: () => void) =>
+      html`<button type="button" class=${`void-lightbox-viewer-${part}`} aria-label=${msg(this, label)} aria-disabled=${off ? 'true' : nothing} @click=${press}></button>`;
     return html`<dialog
       class="void-lightbox-viewer"
       data-void-surface="media"
@@ -438,6 +477,13 @@ export abstract class LightboxElement extends VoidElement {
         ${slot('header')}
         <span class="void-lightbox-viewer-title" aria-hidden="true" ?hidden=${shown._has('header')}>${this.open ? shown._name() : ''}</span>
         ${gallery.length > 1 ? html`<span class="void-lightbox-viewer-count" aria-hidden="true">${n(index + 1)} / ${n(gallery.length)}</span>` : nothing}
+        ${shown._isPicture()
+          ? html`<div class="void-lightbox-viewer-zoom">
+              ${zoomButton('zoom-out', 'image.zoomOut', !zoom.enlarged, () => zoom.step(-1))}
+              ${zoomButton('fit', 'image.fit', !zoom.enlarged, () => zoom.fit())}
+              ${zoomButton('zoom-in', 'image.zoomIn', zoom.atMost, () => zoom.step(1))}
+            </div>`
+          : nothing}
         ${download
           ? html`<a
               class="void-lightbox-viewer-download"

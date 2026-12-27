@@ -132,6 +132,23 @@ void-image:dir(rtl) { --_void-dir: -1; }
   object-fit: contain;
   border-radius: var(--void-image-radius, var(--void-container-radius)); /* the viewer may be another element's */
   box-shadow: var(--void-float-shadow);
+  scale: var(--_void-zoom, none);
+  translate: var(--_void-zoom-translate, none);
+}
+
+/* Enlarged: its fitted size, scaled and moved from the middle of the stage. */
+.void-lightbox-viewer[data-void-enlarged] .void-lightbox-viewer-stage > img {
+  inline-size: var(--_void-zoom-width);
+  block-size: var(--_void-zoom-height);
+  max-inline-size: none;
+  max-block-size: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.void-lightbox-viewer[data-void-zoom-animate] .void-lightbox-viewer-stage > img {
+  transition: scale var(--void-duration-normal) var(--void-ease-out),
+              translate var(--void-duration-normal) var(--void-ease-out);
 }
 
 @media (any-pointer: coarse) {
