@@ -698,14 +698,16 @@ test('thirty lazy viewers: only those near the viewport load and have a context'
   expect(files.size).toBe(first);
   expect(await live(page)).toBe(first);
 
-  // Through the whole list and back: what is out of sight gives its context back, all but one that is kept for the next.
+  // Through the whole list and back: what is out of sight has no context.
   for (let i = 0; i < 30; i += 3) {
     await page.locator('#list > void-model-viewer').nth(i).evaluate((el) => el.scrollIntoView());
     const shown = await settledList();
-    expect(await live(page)).toBeLessThanOrEqual(shown + 1);
+    expect(await live(page)).toBe(shown);
   }
   await page.evaluate(() => scrollTo(0, 0));
   await settledList();
+  // The views take over each other's: a browser that has to drop one could take that of a view in sight.
+  expect(await page.evaluate(() => (window as any).madeContexts())).toBeLessThan(16);
   // Read once each, also those shown twice.
   expect(files.size).toBe(30);
   expect(await page.evaluate(() => (window as any).loads)).toBe(30);

@@ -37,13 +37,12 @@ const RESTORE_MS = 1000;
 const MAX_RENEWALS = 5;
 const RENEWALS_FORGOTTEN_MS = 60_000;
 
-/** `empty` without a model to show. */
 /** How far outside the viewport (or a scroller) a view with `loading="lazy"` starts. */
 const NEAR = '200px';
 /** Pixels each way of a picture of a view that has no size on the page. */
 const PICTURE_PX = 512;
 
-/** `waiting`: there is a model, and `loading="lazy"` leaves it until the view is near the viewport. */
+/** `empty`: no model to show. `waiting`: there is one, and `loading="lazy"` leaves it until the view is near the viewport. */
 export type VoidModelViewerState = 'empty' | 'waiting' | 'loading' | 'rendered' | 'error';
 
 export interface VoidModelViewerLoadDetail {

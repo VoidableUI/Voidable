@@ -27,7 +27,9 @@
     if (args[0] === 'webgl2' && context) contexts.add(context);
     return context;
   };
-  window.liveContexts = () => [...contexts].filter((gl) => !gl.isContextLost()).length;
+  // Those of views that show a part: one kept for the next view has its canvas out of the page.
+  window.liveContexts = () => [...contexts].filter((gl) => gl.canvas.isConnected && !gl.isContextLost()).length;
+  window.madeContexts = () => contexts.size;
   window.loads = 0;
   const load = window.fetch;
   window.fetch = (...args) => { if (String(args[0]).includes('/models/')) window.loads++; return load(...args); };
