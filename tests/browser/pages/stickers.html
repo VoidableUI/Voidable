@@ -1,0 +1,34 @@
+<main style="max-width: 24rem; padding: 1rem; display: grid; gap: 2rem">
+  <h1>Stickers</h1>
+  <void-sticker-picker id="local"></void-sticker-picker>
+  <void-sticker-picker id="paged" aria-label="Paged stickers" manual>
+    <void-sticker-picker-empty>Nothing here yet. <button type="button">Upload</button></void-sticker-picker-empty>
+  </void-sticker-picker>
+  <void-popover id="pop" close-on-select>
+    <void-popover-trigger><void-button id="open">Pick</void-button></void-popover-trigger>
+    <void-popover-content>
+      <void-tabs value="emoji">
+        <void-tabs-list aria-label="Kind">
+          <void-tabs-trigger value="emoji">Emoji</void-tabs-trigger>
+          <void-tabs-trigger value="stickers">Stickers</void-tabs-trigger>
+        </void-tabs-list>
+        <void-tabs-content value="emoji"><void-emoji-picker></void-emoji-picker></void-tabs-content>
+        <void-tabs-content value="stickers"><void-sticker-picker id="inside"></void-sticker-picker></void-tabs-content>
+      </void-tabs>
+    </void-popover-content>
+  </void-popover>
+</main>
+<script>
+  // Opaque values, labels that say nothing about them, and an image each, wide, square or tall.
+  window.sticker = (i, more) => ({ value: `s-${i}`, label: `Sticker ${i}`, src: `/files/image.png?w=${100 + (i % 3) * 60}&h=160&n=${i}`, ...more });
+  window.stickers = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => sticker(from + i));
+  window.log = [];
+  for (const id of ['local', 'paged', 'inside']) {
+    const el = document.getElementById(id);
+    for (const type of ['void-select', 'void-input', 'void-load-more']) {
+      el.addEventListener(type, (e) => window.log.push([id, type, e.detail.value]));
+    }
+  }
+  document.getElementById('local').stickers = stickers(1, 30).map((s, i) => (i < 5 ? { ...s, category: 'Cats', keywords: ['kitten'] } : s));
+  document.getElementById('inside').stickers = stickers(1, 9);
+</script>

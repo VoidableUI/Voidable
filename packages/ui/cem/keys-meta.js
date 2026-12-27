@@ -52,6 +52,20 @@ export const keysMeta = {
     essential: ['activate'],
     browser: [['Tab, Shift + Tab', 'Moves between the quick-reactions row, search box, skin-tone group, category tabs, and the emoji grid.']],
   },
+  'void-sticker-picker': {
+    intro: 'Pattern: 2D grid (`role="grid"`) with one tab stop in the grid (`roving tabindex`), and an optional search input and category tabs above.',
+    actions: {
+      previousColumn: 'Moves focus to the previous sticker in the row (wraps to the previous row). In right-to-left pages the default is Right Arrow.',
+      nextColumn: 'Moves focus to the next sticker in the row (wraps to the next row). In right-to-left pages the default is Left Arrow.',
+      previousRow: 'Moves focus one row up in the grid.',
+      nextRow: 'Moves focus one row down in the grid.',
+      startOfRow: 'Moves focus to the first sticker in the current row.',
+      endOfRow: 'Moves focus to the last sticker in the current row.',
+      activate: 'Selects the focused sticker and fires `void-select`.',
+    },
+    essential: ['activate'],
+    browser: [['Tab, Shift + Tab', 'Moves between the search box, category tabs, and the sticker grid.']],
+  },
   'void-hamburger': {
     actions: { activate: 'Opens or closes the navigation it controls.' },
     essential: ['activate'],

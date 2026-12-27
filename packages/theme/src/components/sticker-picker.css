@@ -1,0 +1,111 @@
+void-sticker-picker {
+  --_void-sticker-size: var(--void-space-24);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--void-space-2);
+  min-width: 0;
+  font-family: var(--void-font-sans);
+  color: var(--void-color-text);
+}
+
+void-sticker-picker[size="sm"] {
+  --_void-sticker-size: var(--void-space-16);
+}
+
+void-sticker-picker[size="lg"] {
+  --_void-sticker-size: var(--void-space-32);
+}
+
+/* A little over three rows, so that the cut one says there is more. */
+.void-sticker-picker-grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--void-space-1);
+  max-block-size: calc(3.5 * (var(--_void-sticker-size) + var(--void-space-3)));
+  overflow-y: auto;
+  padding-block: var(--void-space-1);
+}
+
+/* The rows keep their height: only the grid scrolls. */
+.void-sticker-picker-row {
+  display: grid;
+  flex-shrink: 0;
+  grid-template-columns: repeat(var(--_void-sticker-columns, 3), minmax(0, 1fr));
+  gap: var(--void-space-1);
+}
+
+.void-sticker-picker-gridcell {
+  display: flex;
+  justify-content: center;
+}
+
+.void-sticker-picker-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: var(--void-space-1);
+  border: var(--void-control-border-width) solid transparent;
+  border-radius: var(--void-control-radius);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  user-select: none;
+  transition: background var(--void-duration-fast) var(--void-ease-in-out);
+}
+
+.void-sticker-picker-cell:hover {
+  background: var(--void-color-bg-hover);
+}
+
+/* Inside the cell: the grid scrolls, and would cut a ring around it. */
+.void-sticker-picker-cell:focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: calc(-1 * var(--void-focus-ring-width));
+}
+
+/* The box is there before the picture is, and is the same whatever its proportions: nothing moves while it loads.
+   It shrinks with a column too narrow for it. */
+.void-sticker-picker-picture,
+.void-sticker-picker-name {
+  inline-size: var(--_void-sticker-size);
+  max-inline-size: 100%;
+  aspect-ratio: 1;
+}
+
+/* Out of sight: drawn no more, so an animation does not run. */
+.void-sticker-picker-picture[data-away] {
+  visibility: hidden;
+}
+
+/* A picture that failed to load: its label, on as many lines as the box has room for. */
+.void-sticker-picker-name {
+  display: grid;
+  place-content: center;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-align: center;
+  color: var(--void-color-text-secondary);
+  font-size: var(--void-type-caption-size);
+  line-height: var(--void-leading-normal);
+}
+
+void-sticker-picker-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--void-space-3);
+  padding: var(--void-space-6) var(--void-space-4);
+  text-align: center;
+  color: var(--void-color-text-secondary);
+  font-size: var(--void-type-body-size);
+}
+
+/* Touch targets: a tiny preview in a narrow column still has an area of its own. */
+@media (any-pointer: coarse) {
+  .void-sticker-picker-cell {
+    min-block-size: var(--void-hit-target);
+  }
+}

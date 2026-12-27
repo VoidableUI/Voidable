@@ -174,6 +174,12 @@ export const messageMeta = {
   'emojiPicker.tone.medium': { tags: ['void-emoji-picker'], purpose: 'Name of the medium skin tone option of the skin-tone choice.', override: null },
   'emojiPicker.tone.medium-dark': { tags: ['void-emoji-picker'], purpose: 'Name of the medium-dark skin tone option of the skin-tone choice.', override: null },
   'emojiPicker.tone.dark': { tags: ['void-emoji-picker'], purpose: 'Name of the dark skin tone option of the skin-tone choice.', override: null },
+  'stickerPicker.label': { tags: ['void-sticker-picker'], purpose: 'Name of the sticker picker region.', override: name },
+  'stickerPicker.search': { tags: ['void-sticker-picker'], purpose: 'Placeholder and accessible name of the sticker search box.', override: placeholder },
+  'stickerPicker.empty': { tags: ['void-sticker-picker'], purpose: 'Text shown while there are no stickers at all and the author wrote no empty part.', override: { part: 'void-sticker-picker-empty' } },
+  'stickerPicker.noResults': { tags: ['void-sticker-picker'], purpose: 'Text shown when no sticker matches the search.', override: null },
+  'stickerPicker.categories': { tags: ['void-sticker-picker'], purpose: 'Name of the category tab list.', override: null },
+  'stickerPicker.all': { tags: ['void-sticker-picker'], purpose: 'Label of the tab with the stickers of every category.', override: null },
   'splitter.handle': { tags: ['void-splitter'], purpose: 'Accessible name of a splitter separator handle.', override: { attribute: 'aria-label', on: 'void-splitter-separator' } },
   'sidebar.resize': { tags: ['void-sidebar'], purpose: 'Accessible name of the separator that resizes a sidebar.', override: { attribute: 'aria-label', on: 'void-sidebar-separator' } },
 };

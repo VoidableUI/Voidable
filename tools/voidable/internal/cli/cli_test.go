@@ -174,6 +174,8 @@ func TestCheckFixtures(t *testing.T) {
 			`parts.html:57:86: [nested-control] <void-tabs-trigger> is the control of <void-dropdown-menu-trigger>, so one element`,
 			`parts.html:58:1: [missing-part] close-on-right-click on <void-alert> does nothing without a <void-alert-close>, and there is none`,
 			`parts.html:59:1: [missing-part] close-on-right-click on <void-banner> does nothing without a <void-banner-close>, and there is none`,
+			`parts.html:60:22: [unknown-attribute] unknown attribute src on <void-sticker-picker>; put the pictures in stickers`,
+			`parts.html:60:1: [part-misuse] <void-sticker-picker> has 2 <void-sticker-picker-empty> parts; it takes at most 1`,
 		}, nil},
 		{"skin.css", []string{
 			`skin.css:3:3: [unknown-token] unknown token --void-mine-heavy; a working value of the skin is named --_void-mine-*`,
@@ -350,7 +352,7 @@ func TestRefAndGen(t *testing.T) {
 		{[]string{"ref", "void-button", "--format", "json"}, []string{`"tag": "void-button"`, `"values": [`}},
 		{[]string{"ref", "void-tabs"}, []string{"keys (rebind or switch off", "next: Right Arrow (Left Arrow in right-to-left text)"}},
 		{[]string{"ref", "void-dialog", "--format", "markdown"}, []string{"| Action | Default keys | What it does |", "| `close` (essential) | Escape |"}},
-		{[]string{"ref", "--size"}, []string{"text     index", "251 elements"}},
+		{[]string{"ref", "--size"}, []string{"text     index", "253 elements"}},
 		{[]string{"gen", "snippet", "void-dialog", "--lang", "jsx"}, []string{`<void-dialog size="sm" onvoid-close=`, `<void-dialog-title>Delete project</void-dialog-title>`, `<void-button color="error" variant="filled">Delete</void-button>`}},
 		{[]string{"gen", "snippet", "void-dropdown-menu", "--lang", "erb"}, []string{`data-action="void-select->my-controller#handle"`}},
 		{[]string{"gen", "heex"}, []string{"defmodule VoidableUI.Components do", "def status_dot(assigns) do"}},

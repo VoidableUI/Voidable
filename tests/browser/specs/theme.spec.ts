@@ -565,6 +565,7 @@ test.describe('forced colours', () => {
     </void-list>
     <void-list dividers aria-label="Orders"><void-list-item>One</void-list-item><void-list-item selected>Two</void-list-item></void-list>
     <void-emoji-picker></void-emoji-picker>
+    <void-sticker-picker stickers='[{"value":"s","label":"S","src":"data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7","category":"C"}]'></void-sticker-picker>
     <void-calendar value="2026-11-10"></void-calendar>
     <void-pagination id="pages" total="20" value="6"></void-pagination>
     <void-pagination id="page-links" total="20" value="6" href-template="#p{page}"></void-pagination>
@@ -580,6 +581,7 @@ test.describe('forced colours', () => {
     ['segment', 'void-segmented-control-item[aria-checked="true"]'],
     ['calendar day', '.void-calendar-day.selected'],
     ['emoji tab', '.void-emoji-picker-tab[aria-selected="true"]'],
+    ['sticker tab', '.void-sticker-picker-tab[aria-selected="true"]'],
     // Not the checked skin tone: its label is a colour emoji, not text. Its state and focus ring are checked below.
     ['current page', '#pages [aria-current="page"]'],
     ['current page link', '#page-links [aria-current="page"]'],
@@ -658,6 +660,7 @@ test.describe('forced colours', () => {
     <void-segmented-control id="seg-item-off" value="b" aria-label="One unavailable"><void-segmented-control-item value="a">List</void-segmented-control-item><void-segmented-control-item value="b" aria-disabled="true">Board</void-segmented-control-item></void-segmented-control>
     <void-calendar value="2026-11-10"></void-calendar>
     <void-emoji-picker></void-emoji-picker>
+    <void-sticker-picker stickers='[{"value":"s","label":"S","src":"data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7","category":"C"}]'></void-sticker-picker>
     <void-list aria-label="People"><void-list-item interactive>Grace</void-list-item><void-list-item interactive selected tabindex="0">Ada</void-list-item></void-list>
     <void-tabs value="a"><void-tabs-list aria-label="T"><void-tabs-trigger value="a">One</void-tabs-trigger><void-tabs-trigger value="b">Two</void-tabs-trigger></void-tabs-list><void-tabs-content value="a">1</void-tabs-content><void-tabs-content value="b">2</void-tabs-content></void-tabs>
     <void-nav-links aria-label="Sections"><a href="#a" aria-current="page">Overview</a><a href="#b">Settings</a></void-nav-links>
@@ -679,6 +682,7 @@ test.describe('forced colours', () => {
     ['unavailable segment', '#seg-item-off [aria-checked="true"]'],
     ['calendar day', '.void-calendar-day.selected'],
     ['emoji tab', '.void-emoji-picker-tab[aria-selected="true"]'],
+    ['sticker tab', '.void-sticker-picker-tab[aria-selected="true"]'],
     ['emoji skin tone', '.void-emoji-picker-tone[aria-checked="true"]'],
     ['list item', 'void-list-item[selected]'],
     ['tab', 'void-tabs-trigger[aria-selected="true"]'],

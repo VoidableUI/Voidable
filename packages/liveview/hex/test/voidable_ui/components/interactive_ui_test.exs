@@ -1021,6 +1021,33 @@ defmodule VoidableUI.Components.InteractiveUITest do
     end
   end
 
+  describe "sticker_picker" do
+    test "writes stickers as JSON, renders its children, and bridges the paging events only under manual" do
+      assigns = %{stickers: [%{value: "id-1", label: "Party", src: "/party.gif"}]}
+
+      html =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.sticker_picker id="s" stickers={@stickers} manual events>
+          <p>Nothing yet</p>
+        </VoidableUI.Components.sticker_picker>
+        """)
+
+      [json] = Regex.run(~r/ stickers="([^"]*)"/, html, capture: :all_but_first)
+
+      assert json |> String.replace("&quot;", "\"") |> Jason.decode!() == [
+               %{"value" => "id-1", "label" => "Party", "src" => "/party.gif"}
+             ]
+
+      assert html =~ "<p>Nothing yet</p>"
+      assert html =~ "void-input,void-load-more"
+
+      html = rendered_to_string(~H"<VoidableUI.Components.sticker_picker id=\"s\" events />")
+      refute html =~ "stickers="
+      refute html =~ "manual"
+      refute html =~ "void-load-more"
+    end
+  end
+
   describe "the event bridge is opt-in" do
     test "no hook and no event list without events, so phx-click on the element is LiveView's alone" do
       assigns = %{}

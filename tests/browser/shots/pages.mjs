@@ -34,6 +34,26 @@ const open = (id) => async (page) => {
   }, id);
 };
 
+/** Pictures that load when they come into sight: scroll to each grid, wait for its pictures, scroll back. */
+async function loadLazyPictures(page) {
+  // None in a base older than the component (shots:compare).
+  for (const grid of await page.locator('.void-sticker-picker-grid').all()) {
+    await grid.scrollIntoViewIfNeeded();
+    await grid.evaluate(async (el) => {
+      const images = () => [...el.querySelectorAll('img')];
+      // A picture that cannot load has no width until its label takes its place.
+      const pending = () => images().filter((img) => !img.complete || !img.naturalWidth);
+      const end = performance.now() + 10_000;
+      while (pending().length) {
+        if (performance.now() > end) throw new Error(`pictures not loaded: ${pending().map((img) => img.dataset.src ?? img.src).join(', ')}`);
+        await new Promise((ok) => requestAnimationFrame(ok));
+      }
+      await Promise.all(images().map((img) => img.decode()));
+    });
+  }
+  await page.evaluate(() => scrollTo(0, 0));
+}
+
 /** @type {Array<{id:string,title:string,group:'screens'|'sheet'|'overlays',files:string[],nav?:string|null|false,overlay?:boolean,smoke?:boolean,setup?:(page:Page)=>Promise<void>}>} */
 export const PAGES = [
   { id: 'overview', title: 'Dashboard: figures, table, alert', group: 'screens', files: ['overview'], nav: 'overview', smoke: true },
@@ -51,7 +71,7 @@ export const PAGES = [
   { id: 'chat', title: 'Chat: tinted sidebar, channel bar with quiet actions, composer', group: 'screens', files: ['chat'], nav: false },
   { id: 'empty', title: 'Empty states', group: 'screens', files: ['empty'], nav: null },
   { id: 'live', title: 'Imagery: bar over a photograph, glass panel', group: 'screens', files: ['live'], nav: 'live', overlay: true },
-  { id: 'sheet', title: 'Component sheet: variants, sizes, eight colours', group: 'sheet', files: ['sheet'], nav: false, smoke: true },
+  { id: 'sheet', title: 'Component sheet: variants, sizes, eight colours', group: 'sheet', files: ['sheet'], nav: false, smoke: true, setup: loadLazyPictures },
   { id: 'states', title: 'Interaction states: hover, focus, pressed, disabled, invalid', group: 'sheet', files: ['states'], nav: false },
   { id: 'ov-dialog', title: 'Overlay: dialog', group: 'overlays', files: ['overlays'], nav: false, setup: async (page) => click(page, '#ov-dialog-trigger') },
   { id: 'ov-drawer', title: 'Overlay: drawer', group: 'overlays', files: ['overlays'], nav: false, setup: async (page) => click(page, '#ov-drawer-trigger') },

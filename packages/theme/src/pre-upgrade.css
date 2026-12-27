@@ -56,6 +56,11 @@ void-compose-input:not(:defined) > void-compose-input-suggestions {
   display: none;
 }
 
+/* Whether there are stickers is known once the picker reads them. */
+void-sticker-picker:not(:defined) > void-sticker-picker-empty {
+  display: none;
+}
+
 /* The separator of a sidebar is only a control once the sidebar is resizable and expanded. */
 void-sidebar:not(:defined):not([resizable]) > void-sidebar-separator,
 void-sidebar:not(:defined)[collapsed] > void-sidebar-separator {

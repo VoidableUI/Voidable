@@ -156,6 +156,12 @@ registerMessages('fr', {
   'emojiPicker.tone.medium': 'Peau légèrement mate',
   'emojiPicker.tone.medium-dark': 'Peau mate',
   'emojiPicker.tone.dark': 'Peau foncée',
+  'stickerPicker.label': 'Sélecteur d’autocollants',
+  'stickerPicker.search': 'Rechercher un autocollant',
+  'stickerPicker.empty': 'Aucun autocollant pour l’instant',
+  'stickerPicker.noResults': 'Aucun autocollant trouvé',
+  'stickerPicker.categories': 'Catégories',
+  'stickerPicker.all': 'Tous',
   'splitter.handle': 'Redimensionner les panneaux',
   'sidebar.resize': 'Redimensionner la barre latérale',
 });

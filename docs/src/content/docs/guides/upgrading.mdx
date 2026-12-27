@@ -391,3 +391,9 @@ A panel is now an [overlay](/components/overlays/): it is shown in the top layer
 ## Pictures in the emoji picker
 
 Nothing breaks. `<void-emoji-picker>` takes `custom`: pictures (`{ value, label, src }`) added to the built-in catalog in a tab of their own, found by the search and by `quick`. An entry of `emojis` takes `src` too. For a set too large to send at once, `manual` has the application answer `void-input` and `void-load-more`. See [Emoji Picker](/components/emoji-picker/#your-own-pictures). React: `custom` and `manual`; HEEx: the same. A locale of your own can add the message `emojiPicker.cat.custom`.
+
+## Sticker picker
+
+Nothing breaks. [`<void-sticker-picker>`](/components/sticker-picker/) is a new component: a searchable grid of larger pictures your application supplies, with category tabs, the keyboard movement and `manual` paging of the emoji picker, and a `<void-sticker-picker-empty>` part for an empty set. Only the pictures in sight load and play. React: `StickerPicker` and `StickerPickerEmpty`, HEEx: `<.sticker_picker>`. A locale of your own can add the `stickerPicker.*` messages.
+
+A page that loads the theme's stylesheets one by one, from source, needs `components/picker-grid.css` beside `components/emoji-picker.css`; the built per-component files hold both.

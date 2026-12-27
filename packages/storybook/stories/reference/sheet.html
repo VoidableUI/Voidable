@@ -605,6 +605,16 @@
       </void-section>
 
       <void-section>
+        <void-section-head><h2>Stickers</h2></void-section-head>
+        <void-split>
+          <void-sticker-picker aria-label="Stickers" stickers='[{"value": "st_01", "label": "Hello", "src": "media/stickers/hello.svg", "category": "Greetings", "keywords": ["hi", "wave"]}, {"value": "st_02", "label": "Cat", "src": "media/stickers/cat.svg", "category": "Animals", "keywords": ["kitty"]}, {"value": "st_03", "label": "Coffee", "src": "media/stickers/coffee.svg", "still": "media/stickers/coffee-still.svg", "category": "Food", "keywords": ["tea", "break"]}, {"value": "st_04", "label": "Rocket", "src": "media/stickers/rocket.svg", "keywords": ["launch", "ship"]}, {"value": "st_05", "label": "Party", "src": "media/stickers/party.svg", "category": "Greetings", "keywords": ["congratulations", "hooray"]}, {"value": "st_06", "label": "Heart", "src": "media/stickers/heart.svg", "keywords": ["love"]}, {"value": "st_07", "label": "A picture that is gone", "src": "data:image/png;base64,AAAA"}]'></void-sticker-picker>
+          <void-sticker-picker aria-label="No stickers">
+            <void-sticker-picker-empty>No stickers yet. Upload a picture to add the first one.<void-button size="sm">Upload</void-button></void-sticker-picker-empty>
+          </void-sticker-picker>
+        </void-split>
+      </void-section>
+
+      <void-section>
         <void-section-head><h2>Attachments</h2></void-section-head>
         <void-dropzone accept="image/*,.pdf" multiple paste>
           <void-attachment-tray>
