@@ -1,0 +1,12 @@
+[package]
+name = "step-engine"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "MIT"
+
+[dependencies]
+solidcore-step = { path = "../.solidcore/solidcore/crates/solidcore-step" }
+solidcore-tess = { path = "../.solidcore/solidcore/crates/solidcore-tess" }
+solidcore-ops = { path = "../.solidcore/solidcore/crates/solidcore-ops" }
+solidcore-record = { path = "../.solidcore/solidcore/crates/solidcore-record" }
