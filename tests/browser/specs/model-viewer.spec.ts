@@ -577,10 +577,247 @@ test('taken out and put back, it shows the same part from the same place without
   expect(requests).toEqual([]);
 });
 
+type Picture = { type: string; width: number; height: number; corner: number[]; seen: number; grey: number };
+/** Calls `toBlob` and decodes what it gives: its size, its first pixel and how much of the part is in it. */
+const picture = (page: Page, id: string, options: object = {}): Promise<Picture> =>
+  page.evaluate(async ([i, o]) => {
+    const blob: Blob = await (document.getElementById(i as string) as any).toBlob(o);
+    const image = await createImageBitmap(blob);
+    const copy = document.createElement('canvas');
+    [copy.width, copy.height] = [image.width, image.height];
+    const ctx = copy.getContext('2d')!;
+    ctx.drawImage(image, 0, 0);
+    const { data } = ctx.getImageData(0, 0, copy.width, copy.height);
+    let [seen, grey] = [0, 0];
+    for (let p = 0; p < data.length; p += 4) {
+      if (data[p + 3] > 250) seen++;
+      if (data[p + 3] > 250 && data[p] > 60 && data[p] < 200 && Math.abs(data[p] - data[p + 1]) < 12) grey++;
+    }
+    return { type: blob.type, width: image.width, height: image.height, corner: [...data.slice(0, 4)], seen: seen / (data.length / 4), grey: grey / (data.length / 4) };
+  }, [id, options] as const);
+const refusal = (page: Page, id: string, options: object = {}): Promise<string> =>
+  page.evaluate(([i, o]) => (document.getElementById(i as string) as any).toBlob(o).then(() => 'a picture', (e: Error) => `${e.name}: ${e.message}`), [id, options] as const);
+
+test('a picture of the view: its size, its kind and what is behind the part', async ({ page, browserName }) => {
+  await open(page, '?theme=light');
+  const own = await page.locator(view()).evaluate((c: HTMLCanvasElement) => [c.width, c.height]);
+  const plain = await picture(page, 'cube');
+  // WebKit writes no WebP on every platform.
+  if (browserName === 'webkit') expect(['image/webp', 'image/png']).toContain(plain.type);
+  else expect(plain.type).toBe('image/webp');
+  expect([plain.width, plain.height]).toEqual(own);
+  expect(plain.grey).toBeGreaterThan(0.05);
+  // The page is white, and so is the picture around the part.
+  expect(plain.seen).toBe(1);
+  expect(Math.min(...plain.corner)).toBeGreaterThan(240);
+
+  const clear = await picture(page, 'cube', { type: 'image/png', width: 320, height: 240, background: 'transparent' });
+  expect(clear).toMatchObject({ type: 'image/png', width: 320, height: 240, corner: [0, 0, 0, 0] });
+  expect(clear.grey).toBeGreaterThan(0.05);
+  expect(await picture(page, 'cube', { type: 'image/png', width: 64, background: 'rgb(255, 0, 0)' })).toMatchObject({ width: 64, height: Math.round((64 * own[1]) / own[0]), corner: [255, 0, 0, 255] });
+  expect((await picture(page, 'cube', { type: 'image/none' })).type).toBe('image/png');
+
+  // The view is as it was, without a frame of anything else.
+  expect(await page.locator(view()).evaluate((c: HTMLCanvasElement) => [c.width, c.height])).toEqual(own);
+  expect((await pixels(page, 'cube')).grey).toBeGreaterThan(5000);
+});
+
+test('a picture shows what was set just before it, and where the camera is going', async ({ page }) => {
+  await open(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const same = await page.evaluate(async () => {
+    const el = document.getElementById('cube') as any;
+    const png = async () => [...new Uint8Array(await (await el.toBlob({ type: 'image/png', width: 200, height: 200 })).arrayBuffer())].join();
+    const home = await png();
+    el.camera = { position: { x: 60, y: 60, z: 90 } };
+    const moved = await png();
+    el.reset();
+    const reset = await png();
+    el.wireframe = true;
+    return { moved: moved === home, reset: reset === home, wireframe: (await png()) === home };
+  });
+  expect(same).toEqual({ moved: false, reset: true, wireframe: false });
+});
+
+test('a picture of a view that is not in sight, or not drawn on the page at all', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    for (const [id, style] of [['far', 'margin-block-start: 5000px'], ['none', 'display: none']]) {
+      const el = Object.assign(document.createElement('void-model-viewer'), { id, src: '/models/dial.3mf' });
+      el.setAttribute('style', style);
+      document.getElementById('extra')!.append(el);
+    }
+    document.getElementById('extra')!.append(Object.assign(document.createElement('void-model-viewer'), { id: 'hidden', hidden: true, src: '/models/calibration-cube.stl' }));
+  });
+  for (const id of ['far', 'none', 'hidden']) await expect(page.locator(`#${id}`)).toHaveAttribute('state', 'rendered');
+  await expect(page.locator('#hidden')).toBeHidden();
+  expect((await picture(page, 'far', { width: 300, height: 300, background: 'transparent' })).seen).toBeGreaterThan(0.1);
+  expect(await picture(page, 'none')).toMatchObject({ width: 512, height: 512 });
+  expect((await picture(page, 'hidden', { width: 200 })).grey).toBeGreaterThan(0.05);
+});
+
+test('no picture: nothing loaded, not a size, too large, a lost context', async ({ page }) => {
+  await open(page);
+  await add(page, 'bad', { src: '/models/none.stl' });
+  await page.evaluate(() => {
+    const empty = Object.assign(document.createElement('void-model-viewer'), { id: 'empty' });
+    document.getElementById('extra')!.append(empty);
+  });
+  expect(await refusal(page, 'empty')).toMatch(/^InvalidStateError: .*there is no model/);
+  expect(await refusal(page, 'bad')).toMatch(/^InvalidStateError: .*could not be shown/);
+  expect(await page.evaluate(() => { const el = document.getElementById('empty') as any; el.src = '/models/dial.3mf'; return el.toBlob().catch((e: Error) => e.message); })).toContain('still loading');
+  expect(await refusal(page, 'cube', { width: 0 })).toMatch(/^RangeError/);
+  expect(await refusal(page, 'cube', { width: 200_000, height: 10 })).toMatch(/^RangeError: .*more than this browser can draw/);
+  expect(await refusal(page, 'cube', { background: 'nonsense' })).toMatch(/^TypeError/);
+  expect((await pixels(page, 'cube')).grey).toBeGreaterThan(5000);
+  await page.evaluate(() => document.querySelector<HTMLCanvasElement>('#cube > canvas')!.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext());
+  expect(await refusal(page, 'cube')).toMatch(/^InvalidStateError: .*WebGL context/);
+});
+
+const lazy = (page: Page) => page.goto('/model-viewer-lazy');
+const states = (page: Page): Promise<string[]> => page.evaluate(() => [...document.querySelectorAll('#list > void-model-viewer')].map((el) => el.getAttribute('state')!));
+/** Which of the list are within 200px of the viewport, and which have a context that works. */
+const near = (page: Page): Promise<boolean[]> => page.evaluate(() => [...document.querySelectorAll('#list > void-model-viewer')].map((el) => { const b = el.getBoundingClientRect(); return b.bottom > -200 && b.top < innerHeight + 200; }));
+const live = (page: Page): Promise<number> => page.evaluate(() => (window as any).liveContexts());
+
+test('thirty lazy viewers: only those near the viewport load and have a context', async ({ page }) => {
+  test.setTimeout(90_000);
+  const files = new Set<string>();
+  page.on('request', (r) => { if (r.url().includes('/models/')) files.add(new URL(r.url()).search); });
+  await lazy(page);
+  const settledList = async () => {
+    await expect.poll(async () => {
+      const [state, close] = [await states(page), await near(page)];
+      return state.every((s, i) => s === (close[i] ? 'rendered' : 'waiting'));
+    }, { timeout: 20_000 }).toBe(true);
+    return (await near(page)).filter(Boolean).length;
+  };
+  const first = await settledList();
+  expect(first).toBeGreaterThan(0);
+  expect(first).toBeLessThan(10);
+  expect(files.size).toBe(first);
+  expect(await live(page)).toBe(first);
+
+  // Through the whole list and back: what is out of sight has no context.
+  for (let i = 0; i < 30; i += 3) {
+    await page.locator('#list > void-model-viewer').nth(i).evaluate((el) => el.scrollIntoView());
+    const shown = await settledList();
+    expect(await live(page)).toBe(shown);
+  }
+  await page.evaluate(() => scrollTo(0, 0));
+  await settledList();
+  // The views take over each other's: a browser that has to drop one could take that of a view in sight.
+  expect(await page.evaluate(() => (window as any).madeContexts())).toBeLessThan(16);
+  // Read once each, also those shown twice.
+  expect(files.size).toBe(30);
+  expect(await page.evaluate(() => (window as any).loads)).toBe(30);
+  expect(await page.evaluate(() => (window as any).lostEvents)).toBe(0);
+});
+
+test('lazy: no three.js, no file and no context until it is near; eager loads at once', async ({ page }) => {
+  const urls: string[] = [];
+  page.on('request', (r) => urls.push(r.url()));
+  await page.goto('/model-viewer-lazy?only=far');
+  await expect(page.locator('#far')).toHaveAttribute('state', 'waiting');
+  await frames(page, 10);
+  expect(urls.filter((u) => /\/models\/|scene/.test(u))).toEqual([]);
+  expect(await live(page)).toBe(0);
+  expect(await refusal(page, 'far')).toMatch(/^InvalidStateError: .*loading="lazy"/);
+  await page.locator('#far').evaluate((el) => el.setAttribute('loading', 'eager'));
+  await expect(page.locator('#far')).toHaveAttribute('state', 'rendered');
+  await page.locator('#far').evaluate((el) => el.setAttribute('loading', 'lazy'));
+  await expect(page.locator('#far')).toHaveAttribute('state', 'waiting');
+});
+
+test('lazy: it comes back with its camera, and what cannot be shown is tried once', async ({ page }) => {
+  await page.goto('/model-viewer-lazy?only=far');
+  await page.locator('#far').scrollIntoViewIfNeeded();
+  await expect(page.locator('#far')).toHaveAttribute('state', 'rendered');
+  await page.locator(view('far')).press('ArrowLeft');
+  const before = await camera(page, 'far');
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(page.locator('#far')).toHaveAttribute('state', 'waiting');
+  await page.evaluate(() => document.getElementById('far')!.scrollIntoView());
+  await expect(page.locator('#far')).toHaveAttribute('state', 'rendered');
+  expect(await camera(page, 'far')).toEqual(before);
+  await page.locator('#far').evaluate((el) => el.setAttribute('src', '/models/none.stl'));
+  await expect(page.locator('#far')).toHaveAttribute('state', 'error');
+  await page.evaluate(() => scrollTo(0, 0));
+  await frames(page, 10);
+  await expect(page.locator('#far')).toHaveAttribute('state', 'error');
+});
+
+test('lazy in a dialog: loads when it opens and gives the context back when it closes', async ({ page }) => {
+  await page.goto('/model-viewer-lazy?only=dialog');
+  await expect(page.locator('#inside')).toHaveAttribute('state', 'waiting');
+  await page.getByRole('button', { name: 'Show in 3D' }).click();
+  await expect(page.locator('#inside')).toHaveAttribute('state', 'rendered');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#inside')).toHaveAttribute('state', 'waiting');
+});
+
+test('the poster shows until the part is drawn and when it fails, in the same place', async ({ page }) => {
+  await page.goto('/model-viewer-lazy?only=poster');
+  const el = page.locator('#poster');
+  const image = el.getByRole('img', { name: 'Cube, a still' });
+  const box = () => el.evaluate((e) => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; });
+  await expect(el).toHaveAttribute('state', 'empty');
+  await expect(image).toBeVisible();
+  // Nothing to press or to read behind it.
+  await expect(el.getByRole('img')).toHaveCount(1);
+  const [before, still] = [await box(), await image.boundingBox()];
+
+  let go!: () => void;
+  const asked = new Promise<void>((r) => { go = r; });
+  await page.route('**/slow.stl', async (route) => { await asked; await route.fulfill({ path: `${import.meta.dirname}/../../../docs/public/media/models/calibration-cube.stl` }); });
+  await el.evaluate((e) => e.setAttribute('src', '/slow.stl'));
+  await expect(el.getByRole('status')).toHaveText('Loading model…');
+  await expect(image).toBeVisible();
+  expect(await box()).toEqual(before);
+  go();
+  await expect(el).toHaveAttribute('state', 'rendered');
+  await expect(image).toBeHidden();
+  expect(await box()).toEqual(before);
+  expect(await page.locator(view('poster')).boundingBox()).toEqual(still);
+  expect((await pixels(page, 'poster')).drawn).toBeGreaterThan(0.1);
+
+  // Another part takes its place without the poster in between; a file that is none brings the poster back.
+  await page.locator(view('poster')).focus();
+  await el.evaluate((e) => {
+    (window as any).flashed = false;
+    new MutationObserver(() => { if (!e.hasAttribute('data-drawn')) (window as any).flashed = true; }).observe(e, { attributes: true });
+    e.setAttribute('src', '/models/dial.3mf');
+  });
+  await expect(el).toHaveAttribute('data-size', '40x40x9');
+  expect(await page.evaluate(() => (window as any).flashed)).toBe(false);
+  await expect(page.locator(view('poster'))).toBeFocused();
+  await el.evaluate((e) => e.setAttribute('src', '/models/none.stl'));
+  await expect(el.getByRole('status')).toHaveText('Could not load this model.');
+  await expect(image).toBeVisible();
+  expect(await box()).toEqual(before);
+  await el.evaluate((e) => e.setAttribute('src', '/models/calibration-cube.stl'));
+  await expect(el).toHaveAttribute('state', 'rendered');
+  await expect(page.locator(view('poster'))).toBeFocused();
+});
+
+test('a poster and a lazy view measure the same before the script has loaded', async ({ page }) => {
+  await page.goto('/model-viewer-lazy?only=poster&script=later');
+  const boxes = () => page.evaluate(() => ['poster', 'far'].map((id) => { const b = document.getElementById(id)!.getBoundingClientRect(); return [b.width, b.height]; }));
+  const before = await boxes();
+  expect(before[0][1]).toBeGreaterThan(300);
+  await page.evaluate(() => (window as any).loadViewer());
+  await expect(page.locator('#far')).toHaveAttribute('state', 'waiting');
+  expect(await boxes()).toEqual(before);
+  await page.locator('#far').evaluate((el) => el.scrollIntoView());
+  await expect(page.locator('#far')).toHaveAttribute('state', 'rendered');
+  expect(await boxes()).toEqual(before);
+});
+
 test('has no axe violations in either scheme', async ({ page }) => {
   for (const theme of ['dark', 'light']) {
     await open(page, `?theme=${theme}`);
     await add(page, 'gone', { src: '/models/none.stl' });
+    await page.evaluate(() => { document.getElementById('gone')!.insertAdjacentHTML('beforeend', '<void-model-viewer-poster><img src="/models/none.png" alt="Bracket"></void-model-viewer-poster>'); });
     await page.addScriptTag({ url: '/build/axe.js' });
     const violations = await page.evaluate(async () => {
       const result = await (window as any).axe.run(document.querySelector('main'));

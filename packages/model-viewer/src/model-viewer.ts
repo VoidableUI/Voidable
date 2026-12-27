@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: MIT
 import { VoidElement } from '@voidable/ui/base';
 import { actionFor, keysConverter, type KeyMap, type KeyOverrides } from '@voidable/ui/keys';
-import { between, frame, fromCamera, HOME, orbit, pan, point, same, toCamera, zoom, type CameraState, type Point, type Sphere, type VoidModelViewerCamera } from './camera.js';
+import { between, frame, fromCamera, HOME, orbit, pan, point, same, toCamera, widen, zoom, type CameraState, type Point, type Sphere, type VoidModelViewerCamera } from './camera.js';
 import { ModelError, unitScale, type VoidModelErrorCode } from './format.js';
 import { modelViewerKeys, type ModelViewerAction } from './keymap.js';
 import { isMeshData, measure, place, sphereOf, toFile, type ParsedModel, type Placement, type UpAxis, type VoidModelMeshData } from './mesh.js';
 import { langOf, modelViewerMsg } from './messages.js';
 import { findFormat, registerFormat, type VoidModelFormat } from './registry.js';
 import type { ModelScene } from './scene.js';
-import { readColors, watchTheme } from './theme.js';
+import { readColors, resolveColors, watchTheme } from './theme.js';
 
 const CAPTION = 'void-model-viewer-caption';
+const POSTER = 'void-model-viewer-poster';
 const ACTIONS = 'void-model-viewer-actions';
 /** Marks the nodes the component writes itself, in the order they stand before the author's parts. */
 const OWN = 'data-void-model-viewer';
@@ -36,8 +37,13 @@ const RESTORE_MS = 1000;
 const MAX_RENEWALS = 5;
 const RENEWALS_FORGOTTEN_MS = 60_000;
 
-/** `empty` without a model to show. */
-export type VoidModelViewerState = 'empty' | 'loading' | 'rendered' | 'error';
+/** How far outside the viewport (or a scroller) a view with `loading="lazy"` starts. */
+const NEAR = '200px';
+/** Pixels each way of a picture of a view that has no size on the page. */
+const PICTURE_PX = 512;
+
+/** `empty`: no model to show. `waiting`: there is one, and `loading="lazy"` leaves it until the view is near the viewport. */
+export type VoidModelViewerState = 'empty' | 'waiting' | 'loading' | 'rendered' | 'error';
 
 export interface VoidModelViewerLoadDetail {
   /** The name of the format, or `mesh` for mesh data. */
@@ -63,6 +69,19 @@ export interface VoidModelViewerSelectDetail {
   item: { name: string; index: number; point: Point };
 }
 
+/** What `toBlob()` makes. */
+export interface VoidModelViewerPictureOptions {
+  /** `image/webp` (the default), `image/png` or `image/jpeg`. A browser that cannot write it makes a PNG. */
+  type?: string;
+  /** 0 to 1, for WebP and JPEG. */
+  quality?: number;
+  /** Pixels. With one of the two, the other follows from the shape of the view; with neither, the view's own pixels. */
+  width?: number;
+  height?: number;
+  /** A CSS colour behind the part, or `transparent`. Otherwise what is behind it on the page. */
+  background?: string;
+}
+
 const round = (value: number): number => Math.round(value * 1000) / 1000;
 
 /**
@@ -72,10 +91,10 @@ const round = (value: number): number => Math.round(value * 1000) / 1000;
  *
  * Optional parts: `<void-model-viewer-caption>` names the view and shows below it, and
  * `<void-model-viewer-actions>` holds your own buttons; one with `data-action="reset"`, `"frame"` or
- * `"wireframe"` does that to this view.
+ * `"wireframe"` does that to this view. `<void-model-viewer-poster>` holds your `<img>`, shown while no part is.
  *
  * three.js is imported when the first model is shown. `VoidModelViewer.registerFormat` adds a file format, and
- * `model` also takes triangles an application already has.
+ * `model` also takes triangles an application already has. `toBlob` gives a picture of the view.
  *
  * @fires {CustomEvent<VoidModelViewerLoadDetail>} void-load - A model is shown.
  * @fires {CustomEvent<VoidModelViewerErrorDetail>} void-error - A model cannot be shown.
@@ -89,6 +108,7 @@ export class VoidModelViewer extends VoidElement {
     format: { type: String },
     mtl: { type: String },
     crossOrigin: { type: String, attribute: 'crossorigin' },
+    loading: { type: String, reflect: true, useDefault: true },
     units: { type: String },
     up: { type: String },
     wireframe: { type: Boolean, reflect: true },
@@ -120,6 +140,11 @@ export class VoidModelViewer extends VoidElement {
   declare mtl: string | null;
   /** `use-credentials` sends cookies to another origin. */
   declare crossOrigin: string | null;
+  /**
+   * `lazy` loads nothing, three.js included, until the view is near the viewport, and gives its WebGL context back
+   * when it is far from it again; `eager` (the default) loads at once.
+   */
+  declare loading: string;
   /** The unit an STL or OBJ is written in: `mm`, `cm`, `m`, `in`, `um` or `ft`. */
   declare units: string;
   /** The axis of the file that points up: `z` or `y`. */
@@ -140,6 +165,13 @@ export class VoidModelViewer extends VoidElement {
   private _state: VoidModelViewerState = 'empty';
   private _problem: VoidModelErrorCode | null = null;
   private _slow = false;
+  /** Whether a part is on the canvas: the poster shows until then. */
+  private _drawn = false;
+  /** The view had the focus when the poster took its place. */
+  private _refocus = false;
+  /** Tells a lazy view whether it is near the viewport. */
+  private _sight: IntersectionObserver | null = null;
+  private _near = false;
   private _load: AbortController | null = null;
   private _shown: { model: ParsedModel; format: string } | null = null;
   private _placement: Placement | null = null;
@@ -175,13 +207,14 @@ export class VoidModelViewer extends VoidElement {
   constructor() {
     super();
     this.src = this.model = this.format = this.mtl = this.crossOrigin = this.selection = this.keys = null;
+    this.loading = 'eager';
     this.units = 'mm';
     this.up = 'z';
     this.wireframe = this.hideGrid = this.hideDimensions = false;
     this.gridCell = 10;
   }
 
-  /** `empty`, `loading`, `rendered` or `error`; written as the `state` attribute. */
+  /** `empty`, `waiting`, `loading`, `rendered` or `error`; written as the `state` attribute. */
   get state(): VoidModelViewerState {
     return this._state;
   }
@@ -215,6 +248,7 @@ export class VoidModelViewer extends VoidElement {
     this._observer.observe(this, { subtree: true, childList: true });
     this._stopTheme = watchTheme(this, () => this._schedule());
     this._schedule();
+    if (this.hasUpdated) this._watchSight();
     // Back in the page after a removal, which freed the view.
     if (this.hasUpdated && !this._scene) this._start();
   }
@@ -225,6 +259,7 @@ export class VoidModelViewer extends VoidElement {
     this._observer?.disconnect();
     this._stopTheme?.();
     this._stopTheme = null;
+    this._stopSight();
     // A move within the page disconnects and connects at once: only a removal frees the view.
     queueMicrotask(() => {
       if (!this.isConnected) this._release();
@@ -233,6 +268,7 @@ export class VoidModelViewer extends VoidElement {
 
   protected override updated(changed: Map<string, unknown>): void {
     super.updated(changed);
+    if (this._lazy !== !!this._sight) this._watchSight();
     if (['src', 'model', 'format', 'mtl'].some((name) => changed.has(name))) {
       this._shown = null;
       this._start();
@@ -258,6 +294,47 @@ export class VoidModelViewer extends VoidElement {
     if (this._camera) this._fit(this._camera);
   }
 
+  /**
+   * A still picture of the view, by default as WebP with what is behind the part on the page. The view does not have
+   * to be in sight, but a part has to be shown (after `void-load`): otherwise, or when the context is lost, it
+   * rejects with an `InvalidStateError`. A camera on its way (`reset()`) is taken where it ends.
+   */
+  async toBlob({ type = 'image/webp', quality, width, height, background }: VoidModelViewerPictureOptions = {}): Promise<Blob> {
+    const name = `<${this.localName}> toBlob()`;
+    for (const side of [width, height]) {
+      if (side !== undefined && !(Number.isFinite(side) && side >= 1)) throw new RangeError(`${name}: width and height are pixels, 1 or more; got ${side}.`);
+    }
+    if (background !== undefined && !CSS.supports('color', background)) throw new TypeError(`${name}: background is a CSS colour; got "${background}".`);
+    // What was set just before counts.
+    await this.updateComplete;
+    const scene = this._scene;
+    if (this._problem === 'CONTEXT_LOST' || scene?.lost) throw new DOMException(`${name}: the browser took the WebGL context away. Try again after the next void-load.`, 'InvalidStateError');
+    if (this._state !== 'rendered' || !scene || !this._camera || !this._placement) {
+      const why = {
+        empty: 'there is no model. Set src or model and wait for void-load.',
+        waiting: 'the model is not loaded, because loading="lazy" waits until the view is near the viewport. Leave it out to load now.',
+        loading: 'the model is still loading. Wait for void-load.',
+        error: 'the model could not be shown. void-error says why.',
+        rendered: 'the element is not in the page.',
+      }[this._state];
+      throw new DOMException(`${name}: ${why}`, 'InvalidStateError');
+    }
+    const canvas = this._canvas!;
+    const laidOut = canvas.clientWidth > 0 && canvas.clientHeight > 0;
+    const shape = laidOut ? this._aspect : 1;
+    const w = Math.max(1, Math.round(width ?? (height ? height * shape : laidOut ? canvas.width : PICTURE_PX)));
+    const h = Math.max(1, Math.round(height ?? (width ? width / shape : laidOut ? canvas.height : PICTURE_PX)));
+    this._colour();
+    const now = this._camera;
+    const camera = this._move?.to ?? now;
+    const behind = resolveColors(canvas, background === undefined ? ['var(--void-color-bg, transparent)', getComputedStyle(this).backgroundColor] : [background]);
+    const picture = scene.picture(this._fitted ? frame(camera, sphereOf(this._placement), w / h) : widen(camera, shape, w / h), w, h, behind, now);
+    if (!picture) throw new RangeError(`${name}: ${w} × ${h} pixels is more than this browser can draw.`);
+    const blob = await new Promise<Blob | null>((resolve) => picture.toBlob(resolve, type, quality));
+    if (!blob) throw new DOMException(`${name}: the browser could not write the picture.`, 'EncodingError');
+    return blob;
+  }
+
   // ── Loading ───────────────────────────────────────────────────────────────
 
   /** Shows what there is: the model already read (after a reconnection), or the one to load. */
@@ -268,6 +345,10 @@ export class VoidModelViewer extends VoidElement {
     if (!this.model && !this.src) {
       this._clear();
       this._enter('empty', null);
+      return;
+    }
+    if (this._lazy && !this._near) {
+      this._wait();
       return;
     }
     this._enter('loading', null);
@@ -294,6 +375,45 @@ export class VoidModelViewer extends VoidElement {
         }
       }
     })();
+  }
+
+  private get _lazy(): boolean {
+    return this.loading === 'lazy';
+  }
+
+  /** Follows whether a lazy view is near the viewport; an eager one does not wait. */
+  private _watchSight(): void {
+    this._stopSight();
+    if (!this._lazy) {
+      if (this._state === 'waiting') this._start();
+      return;
+    }
+    // `scrollMargin` also reaches into a scroller. Together with `rootMargin` it would count twice on the page.
+    const options: IntersectionObserverInit & { scrollMargin?: string } = 'scrollMargin' in IntersectionObserver.prototype ? { scrollMargin: NEAR } : { rootMargin: NEAR };
+    this._sight = new IntersectionObserver((entries) => {
+      this._near = entries.at(-1)!.isIntersecting;
+      if (!this._near) this._leave();
+      else if (this._state === 'waiting') this._start();
+    }, options);
+    this._sight.observe(this);
+  }
+
+  private _stopSight(): void {
+    this._sight?.disconnect();
+    this._sight = null;
+    this._near = false;
+  }
+
+  /** Out of sight, a lazy view keeps its model and its camera. What cannot be shown is not tried again. */
+  private _leave(): void {
+    if (this._state === 'empty' || this._state === 'waiting') return;
+    if (this._state === 'error' && this._problem !== 'CONTEXT_LOST') this._release();
+    else this._wait();
+  }
+
+  private _wait(): void {
+    this._release();
+    this._enter('waiting', null);
   }
 
   private async _read(signal: AbortSignal): Promise<{ model: ParsedModel; format: string }> {
@@ -594,19 +714,37 @@ export class VoidModelViewer extends VoidElement {
     if (canvas !== this._canvas) this._adopt(canvas);
 
     this.setHostAttribute('state', this._state);
+    this._setDrawn(canvas);
     write(problem, this._problem ? modelViewerMsg(this, this._problem) : this._slow ? modelViewerMsg(this, 'loading') : '');
 
     const shown = this._detail();
     const box = shown && [shown.size.x, shown.size.y, shown.size.z];
     this.setHostAttribute('data-size', box ? box.join('x') : null);
     write(size, box ? `${box.map((v) => this._number(v)).join(' × ')} mm` : '');
-    set(size, 'hidden', box && !this.hideDimensions ? null : '');
+    // Without a part there is nothing to say, but where the element promises to keep its height the line stays.
+    const kept = this._lazy || !!this.querySelector(`:scope > ${POSTER}`);
+    set(size, 'hidden', (box || kept) && !this.hideDimensions ? null : '');
     if (!size.id) size.id = this._id('size');
     set(canvas, 'aria-describedby', box ? size.id : null);
     this._name(canvas, set);
 
     for (const button of this.querySelectorAll(`:scope > ${ACTIONS} [data-action="wireframe"]`)) set(button, 'aria-pressed', String(this.wireframe));
     this._observer?.takeRecords();
+  }
+
+  /**
+   * Whether a part is on the canvas, which is when the poster goes. One that is replaced stays until the next is
+   * drawn. The theme hides the canvas behind a poster, and with it goes the focus: it comes back with the part.
+   */
+  private _setDrawn(canvas: HTMLCanvasElement): void {
+    const drawn = this._state === 'rendered' || (this._state === 'loading' && this._drawn && !!this._scene);
+    if (drawn === this._drawn) return;
+    if (!drawn) this._refocus = canvas.matches(':focus') && !!this.querySelector(`:scope > ${POSTER}`);
+    this._drawn = drawn;
+    this.setHostAttribute('data-drawn', drawn);
+    const { activeElement, body } = this.ownerDocument;
+    if (drawn && this._refocus && (!activeElement || activeElement === body)) canvas.focus({ preventScroll: true });
+    if (drawn) this._refocus = false;
   }
 
   /** The author's `aria-label` or `aria-labelledby` (which the base class moves here), else the caption, else "3D model". */
