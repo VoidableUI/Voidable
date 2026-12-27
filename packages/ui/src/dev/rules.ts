@@ -620,6 +620,34 @@ export function checkControl(table: DevTable, el: Element): DevWarning | undefin
   return undefined;
 }
 
+/** The part spec of `el` in whichever component it is a part of. */
+function partSpec(table: DevTable, el: Element) {
+  for (const owner of table[el.localName]?.p ?? []) {
+    const spec = table[owner]?.q?.n.find((p) => p.t === el.localName);
+    if (spec) return { owner, spec };
+  }
+  return undefined;
+}
+
+/**
+ * One element that is the trigger of two components (a `<void-collapsible-trigger>` as the control of a
+ * `<void-popover-trigger>`): both write its `aria-expanded` and `aria-controls`, and one press acts on both.
+ */
+export function checkShared(table: DevTable, el: Element): DevWarning | undefined {
+  const outer = partSpec(table, el);
+  const control = el.firstElementChild;
+  if (!outer?.spec.o || !control) return undefined;
+  const inner = partSpec(table, control);
+  if (!inner?.spec.u) return undefined;
+  return warning(
+    'nested-control',
+    el.localName,
+    control.localName,
+    `${describe(control)} is the control of <${el.localName}>, so one element is the trigger of both a <${inner.owner}> and a <${outer.owner}>: it can say which is open (aria-expanded, aria-controls) for one only, and a press acts on both. Instead ${inner.spec.u}.`,
+    el,
+  );
+}
+
 /**
  * A component that enhances a native control the author writes inside it
  * (`<void-select>` around a `<select>`) without one: usually the old form,

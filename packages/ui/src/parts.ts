@@ -1,4 +1,5 @@
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
+import { REPAIR_LIMIT, REPAIR_WINDOW, gaveUp, mayRepair, type Repairs } from './repair.js';
 
 /**
  * Explicit parts (#52): every region of a component is an element the author
@@ -34,6 +35,10 @@ import type { ReactiveController, ReactiveControllerHost } from 'lit';
  *     overwrites what the author or the server wrote (`id`, `role` for a title);
  *   - {@link token} adds one token to a list attribute (`aria-describedby`)
  *     and leaves the author's other tokens alone.
+ *   An owned attribute something else changes is put back, a bounded number of
+ *   times (repair.ts): a script, or a second component wired to the same
+ *   element, that changes it every time wins, until the parent has a new value
+ *   to write.
  *   When an element stops being a part (removed, or moved out of the parent),
  *   what the parent wrote on it is taken off again.
  * - **Morphs.** The adapters call the parent's `voidBeforeMorph(incoming)`, which
@@ -99,6 +104,8 @@ export class PartsController implements ReactiveController, MorphParticipant {
   private readonly _attrs = new Map<Element, Map<string, Owned>>();
   /** Owned inline style properties per element. */
   private readonly _styles = new Map<Element, Map<string, string>>();
+  /** Repairs per element and owned attribute (the key of {@link _attrs}), once there was one. */
+  private _repairs: WeakMap<Element, Repairs> | null = null;
   /** Attribute names the observer watches: every name ever owned. */
   private readonly _names = new Set<string>();
   private _syncing = false;
@@ -168,18 +175,46 @@ export class PartsController implements ReactiveController, MorphParticipant {
     }
   }
 
+  /** Whether the parent may put `key` back on `el` once more; false once whoever keeps changing it has won. */
+  private _mayRepair(el: Element, key: string): boolean {
+    const all = (this._repairs ??= new WeakMap());
+    let repairs = all.get(el);
+    if (!repairs) all.set(el, (repairs = new Map()));
+    const host = this.host.localName;
+    return mayRepair(
+      repairs,
+      key,
+      el,
+      () =>
+        `something keeps changing this attribute, which <${host}> manages; ` +
+        `after ${REPAIR_LIMIT} repairs within ${REPAIR_WINDOW} ms <${host}> no longer puts it back. ` +
+        `Either a script changes it (a MutationObserver, a sanitiser): leave the attribute alone; ` +
+        `or the element is the trigger of two components: give each a control of its own.`,
+      key.split(' ')[0],
+    );
+  }
+
+  /** Whether the parent gave up on `key` of `el`. */
+  private _gaveUp(el: Element, key: string): boolean {
+    return gaveUp(this._repairs?.get(el), key);
+  }
+
   /**
    * Controls `name` on `el`: writes `value` (`true` for an empty value), or
    * removes it for `null` / `false` / `undefined`.
    */
   set(el: Element, name: string, value: string | boolean | null | undefined): void {
     const next = value === true ? '' : value === false || value === null || value === undefined ? null : String(value);
+    const before = this._attrs.get(el)?.get(name);
     this._own(el, name, { value: next, mode: 'set' });
-    if (next === null) {
-      if (el.hasAttribute(name)) el.removeAttribute(name);
-    } else if (el.getAttribute(name) !== next) {
-      el.setAttribute(name, next);
-    }
+    const same = before?.mode === 'set' && before.value === next;
+    // A new value of its own re-arms repairing an attribute the parent gave up on.
+    if (!same) this._repairs?.get(el)?.delete(name);
+    if (el.getAttribute(name) === next) return;
+    // The value it wrote before is gone: someone else changed it.
+    if (same && !this._mayRepair(el, name)) return;
+    if (next === null) el.removeAttribute(name);
+    else el.setAttribute(name, next);
   }
 
   /**
@@ -198,6 +233,11 @@ export class PartsController implements ReactiveController, MorphParticipant {
     if (current !== null) {
       this._own(el, name, owned!);
       return current;
+    }
+    // Something removed it. Counted whatever the new value is: a generated id differs every time.
+    if (owned?.mode === 'provide' && !this._mayRepair(el, name)) {
+      this._own(el, name, owned);
+      return owned.value!;
     }
     this._own(el, name, { value, mode: 'provide' });
     el.setAttribute(name, value);
@@ -223,8 +263,9 @@ export class PartsController implements ReactiveController, MorphParticipant {
     const list = tokens(el.getAttribute(name));
     const has = list.includes(token);
     if (on) {
+      const again = this._attrs.get(el)?.has(key);
       this._own(el, key, { value: token, mode: 'token' });
-      if (!has) el.setAttribute(name, [...list, token].join(' '));
+      if (!has && (!again || this._mayRepair(el, key))) el.setAttribute(name, [...list, token].join(' '));
     } else {
       this._attrs.get(el)?.delete(key);
       if (has) {
@@ -268,6 +309,7 @@ export class PartsController implements ReactiveController, MorphParticipant {
     if (attrs) {
       for (const [key, owned] of attrs) this._drop(el, key, owned);
       this._attrs.delete(el);
+      this._repairs?.delete(el);
     }
     const styles = this._styles.get(el);
     if (styles) {
@@ -391,12 +433,13 @@ export class PartsController implements ReactiveController, MorphParticipant {
     if (!map) return false;
     const owned = map.get(name);
     if (owned) {
+      if (this._gaveUp(el, name)) return false;
       const now = el.getAttribute(name);
       if (owned.mode === 'provide') return now === null;
       return now !== owned.value;
     }
     for (const [key, o] of map) {
-      if (o.mode === 'token' && key.startsWith(`${name} `) && !tokens(el.getAttribute(name)).includes(o.value!)) return true;
+      if (o.mode === 'token' && key.startsWith(`${name} `) && !tokens(el.getAttribute(name)).includes(o.value!) && !this._gaveUp(el, key)) return true;
     }
     return false;
   }
@@ -444,6 +487,8 @@ export class PartsController implements ReactiveController, MorphParticipant {
       const attrs = this._attrs.get(el);
       if (attrs) {
         for (const [key, owned] of attrs) {
+          // Given up on: whoever keeps changing it decides.
+          if (this._gaveUp(el, key)) continue;
           if (owned.mode === 'token') {
             const name = key.slice(0, key.indexOf(' '));
             const list = tokens(target.getAttribute(name));

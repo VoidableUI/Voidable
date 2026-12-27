@@ -7,7 +7,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { VoidDevError, check, configure, reset, settled, warnings, type DevWarning } from '../src/dev/index.js';
-import { checkAttributes, checkEvent, checkParts } from '../src/dev/rules.js';
+import { checkAttributes, checkEvent, checkParts, checkShared } from '../src/dev/rules.js';
 import { styled, table } from '../src/dev/table.generated.js';
 
 const tick = () => new Promise<void>((r) => setTimeout(r, 0));
@@ -420,5 +420,29 @@ describe('zero cost in production', () => {
     };
     walk(resolve(dist, 'index.js'));
     expect([...seenFiles].some((f) => /dev/.test(f.replace(dist, '')))).toBe(false);
+  });
+});
+
+describe('one element as the trigger of two components', () => {
+  const shared = (html: string, tag: string) => {
+    document.body.innerHTML = html;
+    return checkShared(table, document.querySelector(tag)!);
+  };
+
+  it('is reported on the wrapping trigger part, with where to put the other component', () => {
+    const w = shared(
+      '<void-collapsible><void-popover><void-popover-trigger><void-collapsible-trigger>x</void-collapsible-trigger></void-popover-trigger><void-popover-content>p</void-popover-content></void-popover><void-collapsible-content>c</void-collapsible-content></void-collapsible>',
+      'void-popover-trigger',
+    )!;
+    expect(w.kind).toBe('nested-control');
+    expect(w.subject).toBe('void-collapsible-trigger');
+    expect(w.message).toContain('the trigger of both a <void-collapsible> and a <void-popover>');
+    expect(w.message).toContain('in <void-collapsible-actions> after it');
+  });
+
+  it('is not reported for a trigger part that opens nothing, or for a control of its own', () => {
+    expect(shared('<void-tooltip><void-tooltip-trigger><void-tabs-trigger value="a">A</void-tabs-trigger></void-tooltip-trigger></void-tooltip>', 'void-tooltip-trigger')).toBeUndefined();
+    expect(shared('<void-popover><void-popover-trigger><button>A</button></void-popover-trigger></void-popover>', 'void-popover-trigger')).toBeUndefined();
+    expect(shared('<void-popover><void-popover-trigger></void-popover-trigger></void-popover>', 'void-popover-trigger')).toBeUndefined();
   });
 });
