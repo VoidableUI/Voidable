@@ -22,12 +22,18 @@ on:
         description: Publish the result as the release step-reader-<run number> (from master only)
         type: boolean
         default: false
+      variant:
+        description: Compiler settings to try instead of those of Cargo.toml (measured, never published)
+        type: choice
+        default: committed
+        options: [committed, one-codegen-unit, thin-lto, fat-lto, fat-lto-opt-z]
 
 permissions:
   contents: read
 
 concurrency:
-  group: step-reader
+  # One group per variant: of the runs that wait in a group, GitHub keeps only the newest.
+  group: step-reader-${{ inputs.variant }}
   cancel-in-progress: false
 
 jobs:
@@ -48,6 +54,13 @@ jobs:
           echo "::error::Only a build of master is published. Run this without publish, or on master."
           exit 1
 
+      # The sources a release names must give its file, so what is published is built with their settings.
+      - name: Publish the committed settings only
+        if: inputs.publish && inputs.variant != 'committed'
+        run: |
+          echo "::error::A variant is not published. Put its settings in packages/model-viewer/step/Cargo.toml first."
+          exit 1
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -57,6 +70,21 @@ jobs:
           cache: false
           install_args: node
 
+      # Cargo reads these before the profile in Cargo.toml.
+      - name: Settings of the variant
+        env:
+          VARIANT: ${{ inputs.variant }}
+        run: |
+          case "$VARIANT" in
+            committed) ;;
+            one-codegen-unit) echo "CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1" ;;
+            thin-lto) printf '%s\n' CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 CARGO_PROFILE_RELEASE_LTO=thin ;;
+            fat-lto) printf '%s\n' CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 CARGO_PROFILE_RELEASE_LTO=fat ;;
+            fat-lto-opt-z) printf '%s\n' CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 CARGO_PROFILE_RELEASE_LTO=fat CARGO_PROFILE_RELEASE_OPT_LEVEL=z ;;
+            *) echo "unknown variant: $VARIANT" >&2; exit 1 ;;
+          esac >> "$GITHUB_ENV"
+
+      # Its log ends with the size of the module, its SHA-256 and the time it takes to read two files.
       - name: Build and test the reader
         run: mise run model-viewer:step
 
@@ -76,7 +104,7 @@ jobs:
   publish:
     name: Publish
     needs: [build]
-    if: inputs.publish && github.ref == 'refs/heads/master'
+    if: inputs.publish && inputs.variant == 'committed' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:

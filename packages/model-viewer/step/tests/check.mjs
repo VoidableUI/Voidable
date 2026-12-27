@@ -89,6 +89,15 @@ test('answers with an error when the file is broken', () => {
   assert.equal(typeof parse('ISO-10303-21;\nHEADER;\nnonsense').error, 'string');
 });
 
+// Not a limit: machines differ. It is there to compare builds made on the same kind of machine.
+test('how long it takes', (t) => {
+  for (const file of ['fixture.step', 'nist_ftc_11_asme1_rb.stp']) {
+    const text = read(file).toString('latin1');
+    const times = Array.from({ length: 5 }, () => { const start = performance.now(); parse(text); return performance.now() - start; });
+    t.diagnostic(`${file}: ${Math.min(...times).toFixed(0)} ms at best of ${times.length}`);
+  }
+});
+
 test('comes with the licences of what is in it, and with matching checksums', () => {
   const notices = read('../THIRD-PARTY.txt').toString();
   assert.ok(notices.includes(JSON.parse(read('../pins.json')).solidcore.commit));

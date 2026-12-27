@@ -151,7 +151,7 @@ describe('step-reader.yml', () => {
   test('is started by hand only, and no other workflow names it or shares its group', () => {
     assert.match(top, /\non:\n {2}workflow_dispatch:\n {4}inputs:\n {6}publish:\n(?: {8}.*\n)*? {8}default: false\n/);
     assert.doesNotMatch(code, /^ {2}(push|pull_request|schedule|workflow_call|workflow_run|release):/m);
-    assert.match(top, /\n {2}group: step-reader\n/);
+    assert.match(top, /\n {2}group: step-reader-\$\{\{ inputs\.variant \}\}\n/);
     for (const file of readdirSync(workflows).filter((name) => name !== 'step-reader.yml')) {
       assert.doesNotMatch(readFileSync(join(workflows, file), 'utf8'), /step-reader|model-viewer:step/, file);
     }
@@ -161,10 +161,17 @@ describe('step-reader.yml', () => {
     assert.match(top, /\npermissions:\n {2}contents: read\n/);
     assert.doesNotMatch(top + build, /: write/);
     assert.match(build, /mise run model-viewer:step/);
-    assert.match(publish, /needs: \[build\]\n {4}if: inputs\.publish && github\.ref == 'refs\/heads\/master'\n/);
+    assert.match(publish, /needs: \[build\]\n {4}if: inputs\.publish && inputs\.variant == 'committed' && github\.ref == 'refs\/heads\/master'\n/);
     assert.match(publish, /contents: write/);
     assert.deepEqual([...publish.matchAll(/ run: (.*)/g)].map((m) => m[1]), Array(2).fill('scripts/release/step-reader.sh step-reader'));
     assert.doesNotMatch(publish, /mise|cargo|npm/);
+  });
+
+  test('knows the settings of every variant it offers, and refuses to publish one', () => {
+    const offered = top.match(/options: \[(.*)\]/)[1].split(', ');
+    assert.deepEqual([...build.matchAll(/^ {12}([\w-]+)\) /gm)].map((m) => m[1]), offered);
+    assert.equal(offered[0], 'committed');
+    assert.match(build, /if: inputs\.publish && inputs\.variant != 'committed'\n {8}run: \|\n.*\n {10}exit 1\n/);
   });
 
   test('pins every action to a commit, and installs tools without a cache', () => {
