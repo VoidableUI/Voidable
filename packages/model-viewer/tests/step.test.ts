@@ -62,6 +62,13 @@ describe('STEP', () => {
     expect(Math.abs(volume(model.meshes[0]) / 5128.27 - 1)).toBeLessThan(0.005);
   });
 
+  // Beside the pin the file has a construction solid that no product uses and that cannot be read whole.
+  it('says nothing about a solid it does not draw', async () => {
+    const model = await parseStep(module, bufferOf(read('../step/tests/construction.step')));
+    expect(model.meshes.map((m) => m.name)).toEqual(['Pin']);
+    expect(model.warnings).toEqual([]);
+  });
+
   it('is in the unit the file names', async () => {
     expect(fixture).toContain('.MILLI.');
     const { min, max } = measure(await parseStep(module, bufferOf(fixture.replaceAll('.MILLI.', '.CENTI.'))));
