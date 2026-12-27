@@ -250,7 +250,11 @@ export const attributeHints = {
  *   parts        { tag, description, required, max, attributes, control,
  *                  neededBy, children, ordered, legacy, parts } in canonical order.
  *                `control`: the part wraps exactly one element (the focusable
- *                control that gets the ARIA). `neededBy`: attributes of the
+ *                control that gets the ARIA). `opens`, on such a part: the control
+ *                opens the component (aria-expanded, aria-controls). `sole`, on a part
+ *                that is itself such a control (a heading that opens a panel, a tab): it
+ *                cannot also be the control of a part that `opens`, and the text says
+ *                what to write instead. `neededBy`: attributes of the
  *                component that do nothing without this part (reported when
  *                one is set and the part is missing). `anywhere`: the part may sit
  *                inside other components in its owner (an attach button in the
@@ -277,7 +281,7 @@ const modalParts = (tag, noun) => ({
   ],
 });
 
-const anchoredParts = (tag, verb, control, content, legacy) => ({
+const anchoredParts = (tag, verb, control, content, legacy, opens = false) => ({
   children: 'parts',
   ordered: true,
   skeleton: `<${tag}><${tag}-trigger>${control}</${tag}-trigger><${tag}-content>${content}</${tag}-content></${tag}>`,
@@ -288,6 +292,7 @@ const anchoredParts = (tag, verb, control, content, legacy) => ({
       required: true,
       max: 1,
       control: true,
+      ...(opens ? { opens } : {}),
       description: `Wraps the one element that ${verb} (a <void-button>, a <button>, a link); that element gets the ARIA.`,
     },
     { tag: `${tag}-content`, required: true, max: 1, description: 'Shown in the top layer next to the trigger.' },
@@ -324,7 +329,7 @@ export const parts = {
   'void-drawer': modalParts('void-drawer', 'drawer'),
   'void-popover': anchoredParts('void-popover', 'toggles the popover', '<void-button>Details</void-button>', '...', {
     children: 'wrap the button in <void-popover-trigger> and the panel content in <void-popover-content>',
-  }),
+  }, true),
   'void-hover-card': anchoredParts('void-hover-card', 'shows the card on hover and focus', '<a href="/users/ada">@ada</a>', '...', {
     children: 'wrap the link in <void-hover-card-trigger> and the card content in <void-hover-card-content>',
   }),
@@ -344,6 +349,7 @@ export const parts = {
         required: true,
         max: 1,
         control: true,
+        opens: true,
         description: 'Wraps the one element that opens the menu (a <void-button>, a <button>); that element gets the menu-button ARIA.',
       },
       {
@@ -383,6 +389,7 @@ export const parts = {
           {
             tag: 'void-tabs-trigger',
             required: true,
+            sole: 'write the <void-tabs-trigger> straight in <void-tabs-list>, and the other component, with a button of its own, beside the tabs or in a <void-tabs-content>',
             description: 'One tab; its text is the label. Selects the content with the same value.',
             attributes: [
               { name: 'value', type: 'string', description: 'Key of the tab: the `value` of the <void-tabs-content> it shows, and of <void-tabs> while it is selected.' },
@@ -559,7 +566,7 @@ export const parts = {
     skeleton:
       '<void-diff line-numbers><void-diff-title>src/app.js</void-diff-title><void-diff-hunk><void-diff-header>@@ -1,2 +1,2 @@</void-diff-header><void-diff-line old="1" new="1">const a = 1;</void-diff-line><void-diff-line kind="del" old="2">const b = <del>2</del>;</void-diff-line><void-diff-line kind="add" new="2">const b = <ins>3</ins>;</void-diff-line></void-diff-hunk></void-diff>',
     parts: [
-      { tag: 'void-diff-title', max: 1, description: 'The file name (or any heading of the diff), shown above the hunks; names the diff for assistive technology. With `collapsible` it is the button that shows and hides the lines.' },
+      { tag: 'void-diff-title', max: 1, sole: 'write the <void-diff-title> straight in <void-diff>, and the other component, with a button of its own, in <void-diff-actions> after it', description: 'The file name (or any heading of the diff), shown above the hunks; names the diff for assistive technology. With `collapsible` it is the button that shows and hides the lines.' },
       {
         tag: 'void-diff-actions',
         max: 1,
@@ -655,7 +662,13 @@ export const parts = {
           children: 'put the heading text in <void-accordion-trigger> and the content in <void-accordion-content>',
         },
         parts: [
-          { tag: 'void-accordion-trigger', required: true, max: 1, description: 'Heading text of the item; becomes the button that opens and closes it.' },
+          {
+            tag: 'void-accordion-trigger',
+            required: true,
+            max: 1,
+            sole: 'write the <void-accordion-trigger> straight in <void-accordion-item>, and the other component, with a button of its own, in <void-accordion-content>',
+            description: 'Heading text of the item; becomes the button that opens and closes it.',
+          },
           { tag: 'void-accordion-content', required: true, max: 1, description: 'Content shown while the item is open.' },
         ],
       },
@@ -673,7 +686,13 @@ export const parts = {
       children: 'put the heading text in <void-collapsible-trigger> and the content in <void-collapsible-content>',
     },
     parts: [
-      { tag: 'void-collapsible-trigger', required: true, max: 1, description: 'Heading text of the panel; becomes the button that opens and closes it.' },
+      {
+        tag: 'void-collapsible-trigger',
+        required: true,
+        max: 1,
+        sole: 'write the <void-collapsible-trigger> straight in <void-collapsible>, and the other component, with a button of its own, in <void-collapsible-actions> after it',
+        description: 'Heading text of the panel; becomes the button that opens and closes it.',
+      },
       {
         tag: 'void-collapsible-actions',
         max: 1,
@@ -788,6 +807,7 @@ export const parts = {
             required: true,
             max: 1,
             control: true,
+            opens: true,
             description:
               'Wraps the one element that is the entry: a <button> that opens a dropdown, or an <a href> that navigates; a button gets aria-expanded and aria-controls.',
           },

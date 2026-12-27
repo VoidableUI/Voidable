@@ -35,6 +35,12 @@ type Part struct {
 	CSSOnly     bool   `json:"cssOnly,omitempty"`
 	// Control: the part wraps exactly one element, the control that gets the ARIA.
 	Control bool `json:"control,omitempty"`
+	// Opens: that control opens the component (aria-expanded, aria-controls).
+	Opens bool `json:"opens,omitempty"`
+	// Sole marks a part that is itself such a control (a heading that opens a
+	// panel, a tab), so it cannot also be the control of a part that Opens. It
+	// says what to write instead.
+	Sole string `json:"sole,omitempty"`
 	// NeededBy are attributes of the owner that do nothing without the part.
 	NeededBy []string `json:"neededBy,omitempty"`
 	// Anywhere: the part may sit inside other components in its owner, not

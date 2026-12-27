@@ -65,6 +65,8 @@ type partJSON struct {
 	Max         int            `json:"max"`
 	CSSOnly     bool           `json:"cssOnly"`
 	Control     bool           `json:"control"`
+	Opens       bool           `json:"opens"`
+	Sole        string         `json:"sole"`
 	NeededBy    []string       `json:"neededBy"`
 	Anywhere    bool           `json:"anywhere"`
 	Children    string         `json:"children"`
@@ -219,7 +221,7 @@ func convertParts(children string, ordered bool, transparent []string, legacy *d
 	}
 	p := &domain.Parts{Children: children, Ordered: ordered, Transparent: transparent, Skeleton: skeleton, Legacy: legacy}
 	for _, x := range list {
-		part := domain.Part{Tag: x.Tag, Description: oneLine(x.Description), Required: x.Required, Max: x.Max, CSSOnly: x.CSSOnly, Control: x.Control, NeededBy: x.NeededBy, Anywhere: x.Anywhere}
+		part := domain.Part{Tag: x.Tag, Description: oneLine(x.Description), Required: x.Required, Max: x.Max, CSSOnly: x.CSSOnly, Control: x.Control, Opens: x.Opens, Sole: x.Sole, NeededBy: x.NeededBy, Anywhere: x.Anywhere}
 		if len(x.Parts) > 0 {
 			part.Own = convertParts(x.Children, x.Ordered, x.Transparent, x.Legacy, skeleton, x.Parts)
 		}
