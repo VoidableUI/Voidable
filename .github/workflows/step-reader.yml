@@ -2,7 +2,7 @@
 #
 # Builds the STEP reader of @voidable/model-viewer (packages/model-viewer/step:
 # Rust, compiled to WebAssembly) and, when asked to, keeps it as a GitHub
-# release of its own, step-reader-<run number>. The module is about 10 MB, so
+# release of its own, step-reader-<run number>. The module is about 7 MB compressed, so
 # it is never committed; a package that uses it pins its SHA-256.
 #
 # Started by hand only (Actions, STEP reader, Run workflow). Nothing waits for
@@ -26,7 +26,7 @@ on:
         description: Compiler settings to try instead of those of Cargo.toml (measured, never published)
         type: choice
         default: committed
-        options: [committed, one-codegen-unit, thin-lto, fat-lto, fat-lto-opt-z]
+        options: [committed, opt-z, thin-lto, fat-lto, fat-lto-opt-z]
 
 permissions:
   contents: read
@@ -77,10 +77,10 @@ jobs:
         run: |
           case "$VARIANT" in
             committed) ;;
-            one-codegen-unit) echo "CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1" ;;
-            thin-lto) printf '%s\n' CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 CARGO_PROFILE_RELEASE_LTO=thin ;;
-            fat-lto) printf '%s\n' CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 CARGO_PROFILE_RELEASE_LTO=fat ;;
-            fat-lto-opt-z) printf '%s\n' CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 CARGO_PROFILE_RELEASE_LTO=fat CARGO_PROFILE_RELEASE_OPT_LEVEL=z ;;
+            opt-z) echo "CARGO_PROFILE_RELEASE_OPT_LEVEL=z" ;;
+            thin-lto) echo "CARGO_PROFILE_RELEASE_LTO=thin" ;;
+            fat-lto) echo "CARGO_PROFILE_RELEASE_LTO=fat" ;;
+            fat-lto-opt-z) printf '%s\n' CARGO_PROFILE_RELEASE_LTO=fat CARGO_PROFILE_RELEASE_OPT_LEVEL=z ;;
             *) echo "unknown variant: $VARIANT" >&2; exit 1 ;;
           esac >> "$GITHUB_ENV"
 
