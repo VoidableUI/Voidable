@@ -19,6 +19,11 @@ void-scroll-area[orientation="both"] .void-scroll-area-viewport {
   overflow: auto;
 }
 
+/* A scrollbar that takes no room of its own stays below the last line. */
+.void-scroll-area-viewport[data-overlay-scrollbar] {
+  padding-block-end: var(--void-scrollbar-room);
+}
+
 .void-scroll-area-viewport::-webkit-scrollbar {
   width: 6px;
   height: 6px;
