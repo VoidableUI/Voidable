@@ -68,7 +68,7 @@ export { VoidToggleGroup } from './components/toggle-group.js';
 export { VoidToolbar } from './components/toolbar.js';
 export { VoidReaction } from './components/reaction.js';
 export { VoidEmojiPicker } from './components/emoji-picker.js';
-export type { EmojiCategory, EmojiEntry } from './emoji-data.js';
+export type { CustomEmojiEntry, EmojiCategory, EmojiEntry } from './emoji-data.js';
 export type { EmojiSkinTone } from './emoji-tones.js';
 export { VoidSegmentedControl, VoidSegmentedControlItem } from './components/segmented-control.js';
 export { VoidSplitter } from './components/splitter.js';

@@ -224,6 +224,7 @@ export interface MessageParameters {
   'emojiPicker.cat.objects': undefined;
   'emojiPicker.cat.symbols': undefined;
   'emojiPicker.cat.flags': undefined;
+  'emojiPicker.cat.custom': undefined;
   'emojiPicker.skinTone': undefined;
   'emojiPicker.tone.default': undefined;
   'emojiPicker.tone.light': undefined;
@@ -403,6 +404,7 @@ const english: { [K in MessageKey]: Message<K> } = {
   'emojiPicker.cat.objects': 'Objects',
   'emojiPicker.cat.symbols': 'Symbols',
   'emojiPicker.cat.flags': 'Flags',
+  'emojiPicker.cat.custom': 'Custom',
   'emojiPicker.skinTone': 'Skin tone',
   'emojiPicker.tone.default': 'Default skin tone',
   'emojiPicker.tone.light': 'Light skin tone',

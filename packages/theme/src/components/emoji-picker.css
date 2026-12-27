@@ -177,6 +177,40 @@ void-emoji-picker[size="lg"] {
   font-size: var(--void-type-caption-size);
 }
 
+/* A picture takes the box of a glyph, which emoji fonts draw about 1.2em wide,
+   so nothing moves while it loads. Under reduced motion a canvas with its first frame lies on
+   the same spot; the picture itself, which may move, stays out of sight. */
+.void-emoji-picker-picture {
+  display: grid;
+  flex-shrink: 0;
+  inline-size: 1.2em;
+  block-size: 1.2em;
+}
+
+.void-emoji-picker-picture > * {
+  grid-area: 1 / 1;
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  object-fit: contain;
+}
+
+.void-emoji-picker-picture > canvas:not([hidden]) + img {
+  visibility: hidden;
+}
+
+/* A picture that failed to load: its label, cut to the cell (the whole of it is
+   the button's name and tooltip). */
+.void-emoji-picker-name {
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--void-color-text-secondary);
+  font-size: var(--void-text-2xs);
+}
+
 /* Touch targets: the emoji are closer together than their 44px areas, and a
    later area lies over an earlier button. So the picker is a stacking context
    of its own, in which a second box, the size of the button, lifts each button

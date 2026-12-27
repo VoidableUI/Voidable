@@ -590,7 +590,9 @@
     "group": "forms",
     "events": {
       "void-select": "Fires when an emoji is chosen from the quick strip or grid (`bubbles`, `composed`): `detail.value` (in the chosen skin tone when the emoji takes one), `detail.item`, `detail.label`.",
-      "void-skin-tone-change": "Fires when the user picks another skin tone (`bubbles`, `composed`): `detail.value` is the new `skin-tone`, already applied. Save it to restore the preference with `skin-tone`."
+      "void-skin-tone-change": "Fires when the user picks another skin tone (`bubbles`, `composed`): `detail.value` is the new `skin-tone`, already applied. Save it to restore the preference with `skin-tone`.",
+      "void-input": "With `manual` only: fires per keystroke in the search box (`bubbles`, `composed`). `detail.value` is the text (`''` when it was emptied). Answer it by replacing `custom` with the entries for that text.",
+      "void-load-more": "With `manual` only: fires once when the user nears the end of the custom entries, and again only after entries were added. `detail.value` is the text in the search box. Append the next page to `custom`. Does not bubble."
     },
     "children": "None. Compose inside `<void-popover close-on-select>` for an anchored popup."
   },

@@ -166,6 +166,7 @@ export const messageMeta = {
   'emojiPicker.cat.objects': { tags: ['void-emoji-picker'], purpose: 'Label of the Objects category tab.', override: null },
   'emojiPicker.cat.symbols': { tags: ['void-emoji-picker'], purpose: 'Label of the Symbols category tab.', override: null },
   'emojiPicker.cat.flags': { tags: ['void-emoji-picker'], purpose: 'Label of the Flags category tab.', override: null },
+  'emojiPicker.cat.custom': { tags: ['void-emoji-picker'], purpose: 'Label of the tab of `custom` entries that name no `category`.', override: null },
   'emojiPicker.skinTone': { tags: ['void-emoji-picker'], purpose: 'Name of the skin-tone choice (a radio group).', override: null },
   'emojiPicker.tone.default': { tags: ['void-emoji-picker'], purpose: 'Name of the default skin tone option of the skin-tone choice.', override: null },
   'emojiPicker.tone.light': { tags: ['void-emoji-picker'], purpose: 'Name of the light skin tone option of the skin-tone choice.', override: null },
