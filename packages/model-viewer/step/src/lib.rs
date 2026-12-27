@@ -211,9 +211,13 @@ fn read_text(text: &str, careful: bool, skipped: &HashSet<u64>) -> Result<Model,
     let mut vertices = 0;
 
     let solids = if careful { one_by_one(&ex, &items, skipped) } else { engine::solids(&ex) };
-    model.notes.extend(skipped.iter().map(|item| format!("#{item} is left out: it cannot be read")));
-    let mut bodies: Vec<Body> = solids.solids.into_iter().map(Body::from).collect();
-    for failure in solids.failures {
+    // Exporters leave construction solids behind that no product uses. They are not drawn, so nothing is noted about them.
+    let placed = |item: u64| items.places.contains_key(&item);
+    let only_placed = solids.solids.iter().map(|s| s.item).chain(solids.failures.iter().map(|f| f.item)).any(placed);
+    let drawn = |item: u64| !only_placed || placed(item);
+    model.notes.extend(skipped.iter().filter(|item| drawn(**item)).map(|item| format!("#{item} is left out: it cannot be read")));
+    let mut bodies: Vec<Body> = solids.solids.into_iter().filter(|s| drawn(s.item)).map(Body::from).collect();
+    for failure in solids.failures.into_iter().filter(|f| drawn(f.item)) {
         // What can be read of it: a part with a hole in it says more than no part.
         CURRENT.set(failure.item);
         let faces = engine::faces(&ex, failure.item, items.context(failure.item)).unwrap_or_default();
@@ -221,10 +225,6 @@ fn read_text(text: &str, careful: bool, skipped: &HashSet<u64>) -> Result<Model,
         let shells: Vec<_> = faces.into_iter().filter_map(|(face, read)| Some((read.ok()?, vec![face]))).collect();
         model.notes.push(format!("#{} is shown with {} of its {all} faces: {}", failure.item, shells.len(), failure.message));
         bodies.push(Body { item: failure.item, name: String::new(), shells });
-    }
-    // Exporters leave construction solids behind that no product uses.
-    if bodies.iter().any(|b| items.places.contains_key(&b.item)) {
-        bodies.retain(|b| items.places.contains_key(&b.item));
     }
 
     for body in &bodies {
