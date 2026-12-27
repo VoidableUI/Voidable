@@ -3198,9 +3198,11 @@ defmodule VoidableUI.Components do
     """
   end
 
-  @doc "Renders an inline `<void-emoji-picker>` (compose inside `<.popover close_on_select>` for a popup)."
+  @doc "Renders an inline `<void-emoji-picker>` (compose inside `<.popover close_on_select>` for a popup). `custom` adds pictures to the catalog. With `manual`, answer `void-input` with the custom entries for the typed text, and append the next page of them on `void-load-more`."
   attr :id, :string, default: nil
   attr :quick, :any, default: nil
+  attr :custom, :any, default: nil, doc: "A list of maps (or its JSON): `value` (an id, what `void-select` returns), `label`, `src`, and optionally `still`, `keywords` and `category`."
+  attr :manual, :boolean, default: false, doc: "The application searches and pages the `custom` entries (`void-input` per keystroke, `void-load-more` near their end); they are shown unfiltered."
   attr :hide_search, :boolean, default: false
   attr :hide_skin_tone, :boolean, default: false
   attr :skin_tone, :string, default: nil, doc: "default, light, medium-light, medium, medium-dark or dark"
@@ -3215,6 +3217,8 @@ defmodule VoidableUI.Components do
     <void-emoji-picker
       id={@id || (@events && auto_id("void-emoji-picker", @rest))}
       quick={is_list(@quick) && Jason.encode!(@quick) || @quick}
+      custom={is_list(@custom) && Jason.encode!(@custom) || @custom}
+      manual={@manual}
       hide-search={@hide_search}
       hide-skin-tone={@hide_skin_tone}
       skin-tone={@skin_tone}
@@ -3222,7 +3226,7 @@ defmodule VoidableUI.Components do
       placeholder={@placeholder}
       size={@size}
       phx-hook={void_hook(@events)}
-      data-void-events={void_events(@events, "void-select,void-skin-tone-change")}
+      data-void-events={void_events(@events, if(@manual, do: "void-select,void-skin-tone-change,void-input,void-load-more", else: "void-select,void-skin-tone-change"))}
       {@rest}
     />
     """

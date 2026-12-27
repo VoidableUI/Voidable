@@ -148,6 +148,7 @@ registerMessages('fr', {
   'emojiPicker.cat.objects': 'Objets',
   'emojiPicker.cat.symbols': 'Symboles',
   'emojiPicker.cat.flags': 'Drapeaux',
+  'emojiPicker.cat.custom': 'Personnalisés',
   'emojiPicker.skinTone': 'Teint',
   'emojiPicker.tone.default': 'Teint par défaut',
   'emojiPicker.tone.light': 'Peau claire',

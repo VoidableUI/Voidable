@@ -108,6 +108,7 @@ export type {
   GaugeData,
   GaugeZone,
   EmojiCategory,
+  CustomEmojiEntry,
   EmojiEntry,
   EmojiSkinTone,
 } from './components.js';

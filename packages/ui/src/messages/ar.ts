@@ -205,6 +205,7 @@ registerMessages('ar', {
   'emojiPicker.cat.objects': 'أدوات',
   'emojiPicker.cat.symbols': 'رموز',
   'emojiPicker.cat.flags': 'أعلام',
+  'emojiPicker.cat.custom': 'مخصصة',
   'emojiPicker.skinTone': 'لون البشرة',
   'emojiPicker.tone.default': 'لون البشرة الافتراضي',
   'emojiPicker.tone.light': 'بشرة فاتحة',

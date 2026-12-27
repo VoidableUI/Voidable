@@ -111,11 +111,12 @@ import type {
   GaugeData,
   GaugeZone,
   EmojiCategory,
+  CustomEmojiEntry,
   EmojiEntry,
   EmojiSkinTone,
 } from '@voidable/ui';
 
-export type { BarChartData, LineChartData, DonutChartData, GaugeData, GaugeZone, EmojiCategory, EmojiEntry, EmojiSkinTone };
+export type { BarChartData, LineChartData, DonutChartData, GaugeData, GaugeZone, CustomEmojiEntry, EmojiCategory, EmojiEntry, EmojiSkinTone };
 
 // ---------------------------------------------------------------------------
 // Types
@@ -1477,6 +1478,8 @@ export const Reaction = wrapWc<VoidReaction, {
 export const EmojiPicker = wrapWc<VoidEmojiPicker, {
   quick?: string[];
   emojis?: EmojiEntry[] | null;
+  custom?: CustomEmojiEntry[];
+  manual?: boolean;
   hideSearch?: boolean;
   hideSkinTone?: boolean;
   skinTone?: EmojiSkinTone;
@@ -1487,4 +1490,6 @@ export const EmojiPicker = wrapWc<VoidEmojiPicker, {
 } & VoidEvents<{
   Select: { value: string; item: HTMLElement; label: string };
   SkinToneChange: { value: EmojiSkinTone };
+  Input: { value: string };
+  LoadMore: { value: string };
 }>>('void-emoji-picker', 'EmojiPicker');

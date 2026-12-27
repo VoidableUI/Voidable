@@ -996,6 +996,31 @@ defmodule VoidableUI.Components.InteractiveUITest do
     end
   end
 
+  describe "emoji_picker" do
+    test "writes custom entries as JSON, and bridges the paging events only under manual" do
+      assigns = %{custom: [%{value: "id-1", label: ":party:", src: "/party.png"}]}
+
+      html =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.emoji_picker id="p" custom={@custom} manual events />
+        """)
+
+      [json] = Regex.run(~r/ custom="([^"]*)"/, html, capture: :all_but_first)
+
+      assert json |> String.replace("&quot;", "\"") |> Jason.decode!() == [
+               %{"value" => "id-1", "label" => ":party:", "src" => "/party.png"}
+             ]
+
+      assert html =~ " manual"
+      assert html =~ "void-input,void-load-more"
+
+      html = rendered_to_string(~H"<VoidableUI.Components.emoji_picker id=\"p\" events />")
+      refute html =~ "custom="
+      refute html =~ "manual"
+      refute html =~ "void-load-more"
+    end
+  end
+
   describe "the event bridge is opt-in" do
     test "no hook and no event list without events, so phx-click on the element is LiveView's alone" do
       assigns = %{}
