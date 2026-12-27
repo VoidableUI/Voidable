@@ -1,4 +1,5 @@
 import type { KeyMap } from '../keys.js';
+import { lightboxKeys } from './lightbox.js';
 
 /**
  * A wrapped `<audio>` or `<video>`: the arrows seek by `seek-step` seconds while the focus is on the media element.
@@ -8,7 +9,5 @@ import type { KeyMap } from '../keys.js';
 export const playerKeys = {
   seekBack: ['ArrowLeft'],
   seekForward: ['ArrowRight'],
-  next: ['ArrowInlineEnd'],
-  previous: ['ArrowInlineStart'],
-  close: ['Escape'],
+  ...lightboxKeys,
 } satisfies KeyMap;

@@ -54,6 +54,12 @@ async function loadLazyPictures(page) {
   await page.evaluate(() => scrollTo(0, 0));
 }
 
+/** The picture of an open lightbox, enlarged: fitted, `+` does nothing in a base that has no zoom (shots:compare). */
+const enlarged = (id) => async (page) => {
+  await open(id)(page);
+  for (let i = 0; i < 3; i++) await page.keyboard.press('+');
+};
+
 /** @type {Array<{id:string,title:string,group:'screens'|'sheet'|'overlays',files:string[],nav?:string|null|false,overlay?:boolean,smoke?:boolean,setup?:(page:Page)=>Promise<void>}>} */
 export const PAGES = [
   { id: 'overview', title: 'Dashboard: figures, table, alert', group: 'screens', files: ['overview'], nav: 'overview', smoke: true },
@@ -78,6 +84,9 @@ export const PAGES = [
   { id: 'ov-image', title: 'Overlay: image lightbox', group: 'overlays', files: ['lightbox'], nav: false, setup: open('ov-image') },
   { id: 'ov-image-parts', title: 'Overlay: image lightbox, gallery with header and caption', group: 'overlays', files: ['lightbox'], nav: false, setup: open('ov-image-parts') },
   { id: 'ov-image-alone', title: 'Overlay: image lightbox, one image', group: 'overlays', files: ['lightbox'], nav: false, setup: open('ov-image-alone') },
+  { id: 'ov-image-tall', title: 'Overlay: image lightbox, a long screenshot in a gallery', group: 'overlays', files: ['lightbox'], nav: false, setup: open('ov-image-tall') },
+  { id: 'ov-image-tall-zoom', title: 'Overlay: image lightbox, the long screenshot enlarged', group: 'overlays', files: ['lightbox'], nav: false, setup: enlarged('ov-image-tall') },
+  { id: 'ov-image-zoom', title: 'Overlay: image lightbox, enlarged, with header and caption', group: 'overlays', files: ['lightbox'], nav: false, setup: enlarged('ov-image-parts') },
   { id: 'ov-image-long', title: 'Overlay: image lightbox, one image with a long caption', group: 'overlays', files: ['lightbox'], nav: false, setup: open('ov-image-long') },
   { id: 'ov-lightbox', title: 'Overlay: lightbox of a document, in a gallery with images', group: 'overlays', files: ['lightbox'], nav: false, setup: open('ov-lightbox') },
   { id: 'ov-player', title: 'Overlay: lightbox of a video', group: 'overlays', files: ['lightbox'], nav: false, setup: open('ov-player') },

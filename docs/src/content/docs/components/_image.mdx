@@ -41,9 +41,36 @@ export const gallery = `
 
 <Example html={gallery} />
 
-Left and Right move between the images (in a right-to-left page they swap), and stop at the first and the last. Escape, the close button and a press beside the picture close it, and focus returns to the image it was opened from.
+Left and Right move between the images (in a right-to-left page they swap), and stop at the first and the last. While a picture is [enlarged](#zoom) they move it instead. Escape, the close button and a press beside the picture close it, and focus returns to the image it was opened from.
 
 To open it from code, set `open`. `void-show` and `void-hide` fire on each image when a lightbox starts and stops showing it, with `detail.reason` `browse` when the user moved to it or away from it (see [loading content only when it is seen](/components/lightbox/#loading-it-only-when-it-is-seen)).
+
+## Zoom
+
+The lightbox opens with the whole picture in the window. A long screenshot is small then, above all on a phone; every picture can be enlarged, up to twice the size of its file or twice the width of the window, whichever is more, and at least four times.
+
+| | Enlarge | Move the enlarged picture | Show it whole again |
+| --- | --- | --- | --- |
+| Touch | Pinch, or tap twice | One finger, or a single tap: that point comes to the middle | Tap twice |
+| Mouse, trackpad | Double-click, <kbd>Ctrl</kbd> + wheel, or pinch on a trackpad | Drag, the wheel, or a single click: that point comes to the middle | Double-click |
+| Buttons | Zoom in, Zoom out | | Fit to window |
+| Keys | <kbd>+</kbd> (or <kbd>=</kbd>), <kbd>-</kbd> | The arrow keys | <kbd>0</kbd> |
+
+Nothing needs a gesture: the buttons, a single press and the keys do all of it. The picture stops at its edges, and a drag or a pinch never closes the lightbox. Browsing, closing and opening again start with the whole picture. The new size is announced ("Zoom 225%", against the whole picture in the window), and a server morph, a turned phone or a resized window keeps the place.
+
+The keys are actions of the element's key map (`zoomIn`, `zoomOut`, `zoomFit`, `panLeft`, `panRight`, `panUp`, `panDown`), so `keys` and `configureKeys("void-image", …)` change them or switch them off:
+
+```html
+<void-image lightbox keys='{"zoomIn":["+","z"],"zoomFit":[]}'>
+  <img src="/files/log.png" width="800" height="6400" alt="The log of the flight">
+</void-image>
+```
+
+While a picture is shown, two fingers on it enlarge the picture and not the page. On the bar and the caption they zoom the page as everywhere, where the browser and the page's `viewport` allow it, and while the page is zoomed the picture leaves all fingers to it.
+
+An application with a pinch of its own on the window (one that changes the size of its text, for example) should respect `touch-action`: leave a pinch alone when the element under either finger, or one of its ancestors, has a computed `touch-action` that rules out `pinch-zoom`. The place of the picture has `touch-action: none` while a picture is shown, fitted or enlarged; the bar, the header and the caption keep the normal one. The zoom works from pointer events alone, so it also works where the page's own zoom is switched off.
+
+A `srcset` is asked for a larger file when the enlarged picture needs one. Content in a [`<void-lightbox>`](/components/lightbox/) and videos have no zoom of the lightbox's: what is in them brings its own.
 
 ## Header and caption
 
