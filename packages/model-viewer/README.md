@@ -28,7 +28,7 @@ The styles are part of `@voidable/theme`. three.js is a dependency of this packa
 </void-model-viewer>
 ```
 
-Give the element a caption or an `aria-label`: it names the view. Both parts are optional. The buttons are yours; one with `data-action="reset"`, `"frame"` or `"wireframe"` does that to its view.
+Give the element a caption or an `aria-label`: it names the view. Both parts are optional, and so is a [poster](#poster). The buttons are yours; one with `data-action="reset"`, `"frame"` or `"wireframe"` does that to its view.
 
 For a file the application already has, set the `model` property to an `ArrayBuffer`, `Blob` or `File`:
 
@@ -49,12 +49,14 @@ A new `src` or `model` replaces the part and keeps the camera. To load a file ag
 | `hide-grid` | off | Leaves out the build plate |
 | `hide-dimensions` | off | Leaves out the dimensions |
 | `grid-cell` | `10` | Size of the plate's cells in millimetres |
+| `loading` | `eager` | `lazy` loads nothing until the view is near the viewport ([many models on one page](#many-models-on-one-page)) |
 | `crossorigin` | | `use-credentials` sends cookies to another origin |
 | `keys` | | Rebinds or turns off key actions (JSON) |
-| `state` | | Written by the element: `empty`, `loading`, `rendered` or `error` |
+| `state` | | Written by the element: `empty`, `waiting` (`loading="lazy"`, out of sight), `loading`, `rendered` or `error` |
 | `data-size` | | Written by the element: the dimensions in millimetres along the file's own axes, such as `40x20x30` |
+| `data-drawn` | | Written by the element while a part is on the canvas, which is when the poster is hidden |
 
-`viewer.reset()` looks at the whole part from the starting angle, `viewer.frame()` from the current one.
+`viewer.reset()` looks at the whole part from the starting angle, `viewer.frame()` from the current one. `viewer.toBlob()` gives a [still picture](#stills).
 
 | Event | Detail |
 |---|---|
@@ -73,6 +75,86 @@ A new `src` or `model` replaces the part and keeps the camera. To load a file ag
 | `CONTEXT_LOST` | The browser took the graphics context away. The view comes back by itself, with another `void-load`: when the browser returns it, or with a new one a second later if the view is in sight |
 
 `registerModelViewerMessages(locale, messages)` translates the built-in strings.
+
+## Many models on one page
+
+A browser keeps about sixteen WebGL contexts for a page, and every view in 3D needs one. Show a list of parts as still pictures, and one part at a time in 3D.
+
+Keep the stills as image files, and put the viewer in a dialog with `loading="lazy"`: it loads when the dialog opens and gives its context back when it closes.
+
+```html
+<img src="/stills/bracket.webp" alt="Bracket">
+<void-button onclick="this.nextElementSibling.open = true">Bracket in 3D</void-button>
+<void-dialog size="lg">
+  <void-dialog-title>Bracket</void-dialog-title>
+  <void-dialog-body>
+    <void-model-viewer src="/models/bracket.stl" loading="lazy" aria-label="Bracket"></void-model-viewer>
+  </void-dialog-body>
+</void-dialog>
+```
+
+### Stills
+
+`viewer.toBlob()` gives a picture of the view as a `Promise<Blob>`. The view does not have to be in sight, so an application can make the picture once, when a file is uploaded, and store it with the file:
+
+```ts
+async function still(file: File): Promise<Blob> {
+  const viewer = document.createElement('void-model-viewer');
+  viewer.hidden = true;
+  viewer.model = file;
+  document.body.append(viewer);
+  try {
+    await new Promise((resolve, reject) => {
+      viewer.addEventListener('void-load', resolve, { once: true });
+      viewer.addEventListener('void-error', (e) => reject(new Error(e.detail.message)), { once: true });
+    });
+    return await viewer.toBlob({ width: 640, height: 480, background: 'transparent' });
+  } finally {
+    viewer.remove();
+  }
+}
+```
+
+| Option | Default | What it does |
+|---|---|---|
+| `type` | `image/webp` | `image/webp`, `image/png` or `image/jpeg`. A browser that cannot write the type makes a PNG: `blob.type` says which it is |
+| `quality` | the browser's | 0 to 1, for WebP and JPEG |
+| `width`, `height` | the view's own | Size in pixels. With one of them, the other follows from the shape of the view. A view that is not laid out makes 512 × 512 |
+| `background` | what is behind the part on the page | A CSS colour, or `transparent` (not for JPEG, which has no transparency) |
+
+The picture shows the part from the current camera with the build plate, unless `hide-grid` is set, and in the colours of the theme where the viewer is. It rejects with an `InvalidStateError` while no part is shown (before `void-load`, after `void-error`, or in a `lazy` view that is out of sight) and when the browser took the WebGL context away, and with a `RangeError` for a size the browser cannot draw.
+
+### Load when needed
+
+With `loading="lazy"` a viewer fetches nothing, does not load three.js and has no WebGL context until it is about 200 pixels from the viewport. Its `state` is `waiting` until then, and again once it is out of sight: it gives the context back and keeps the model and the camera, so it returns without loading, with another `void-load`. In a closed dialog it waits until the dialog opens. More than sixteen small viewers in sight at once are still too many.
+
+### Poster
+
+`<void-model-viewer-poster>` holds your `<img>`. It shows where the part will be until the part is drawn, and when it cannot be. The viewer has the same size before and after. The picture is fitted into the view, so make the still in the shape of the view.
+
+Without a `src` a viewer shows its poster and loads nothing. To load on a click, use a button of your own that sets it:
+
+```html
+<void-model-viewer id="bracket">
+  <void-model-viewer-poster><img src="/stills/bracket.webp" alt="Bracket"></void-model-viewer-poster>
+  <void-model-viewer-caption>Bracket, revision 4</void-model-viewer-caption>
+  <void-model-viewer-actions><button type="button">Show in 3D</button></void-model-viewer-actions>
+</void-model-viewer>
+```
+
+```ts
+const viewer = document.querySelector('#bracket');
+const button = viewer.querySelector('button');
+button.addEventListener('click', () => {
+  viewer.addEventListener('void-load', () => {
+    // The same button now resets the view, and the keys work at once.
+    button.textContent = 'Reset view';
+    button.dataset.action = 'reset';
+    viewer.focus();
+  }, { once: true });
+  viewer.src = '/models/bracket.stl';
+}, { once: true });
+```
 
 ## Formats
 
@@ -158,6 +240,6 @@ In 3MF and OBJ files the names are those of the objects. Picking needs a pointer
 
 ## Limits
 
-- A browser keeps about sixteen WebGL contexts for a page and drops the oldest beyond that. A removed viewer leaves its own to the next one, or gives it back after five seconds. A viewer in sight whose context the browser took draws again after a second, from the same place. More than sixteen in sight at once cannot all draw, so show a long list of parts a few at a time.
+- A browser keeps about sixteen WebGL contexts for a page and drops the oldest beyond that. A removed viewer leaves its own to the next one, or gives it back after five seconds. A viewer in sight whose context the browser took draws again after a second, from the same place. More than sixteen in sight at once cannot all draw, so show a long list of parts as [stills](#many-models-on-one-page).
 - STL and OBJ files over 1 MB are read in a worker. 3MF files are read in the page. Where a worker cannot start (a Content Security Policy without `worker-src`), files are read in the page.
 - On a page that enforces Trusted Types, 3MF files need a `default` policy that lets their XML through: the loader of three.js parses it from a string. STL and OBJ files need nothing.

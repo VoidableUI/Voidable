@@ -232,6 +232,36 @@ export class ModelScene {
     this._renderer.render(this._scene, camera);
   }
 
+  /**
+   * A copy of the view at another size, over these colours, or null when the browser cannot draw one that large.
+   * Drawn, read and put back (as seen from `now`) in one task: the page never shows it, and the drawing buffer
+   * need not be kept.
+   */
+  picture(state: CameraState, width: number, height: number, behind: readonly string[], now: CameraState): HTMLCanvasElement | null {
+    const size = this._renderer.getSize(new Vector2());
+    const ratio = this._renderer.getPixelRatio();
+    const { aspect } = this._camera;
+    const copy = this.canvas.ownerDocument.createElement('canvas');
+    copy.width = width;
+    copy.height = height;
+    const ctx = copy.getContext('2d');
+    try {
+      this.setSize(width, height, 1);
+      if (!ctx || this._gl.drawingBufferWidth !== width || this._gl.drawingBufferHeight !== height) return null;
+      this.render(state);
+      for (const color of behind) {
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, width, height);
+      }
+      ctx.drawImage(this.canvas, 0, 0);
+      return copy;
+    } finally {
+      this.setSize(size.x, size.y, ratio);
+      this._camera.aspect = aspect;
+      this.render(now);
+    }
+  }
+
   get lost(): boolean {
     return this._gl.isContextLost();
   }

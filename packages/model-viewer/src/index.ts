@@ -4,6 +4,7 @@ export {
   type VoidModelViewerCameraChangeDetail,
   type VoidModelViewerErrorDetail,
   type VoidModelViewerLoadDetail,
+  type VoidModelViewerPictureOptions,
   type VoidModelViewerSelectDetail,
   type VoidModelViewerState,
 } from './model-viewer.js';

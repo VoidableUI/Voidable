@@ -13,7 +13,7 @@ A component library monorepo built on Lit 3 web components with framework adapte
 |---------|------|-------------|
 | `@voidable/ui` | `packages/ui/` | Lit web components (core), generated typings (`@voidable/ui/types/*`), Angular forms accessor (`@voidable/ui/angular`) |
 | `@voidable/mermaid` | `packages/mermaid/` | Opt-in `<void-mermaid>`: locked-down Mermaid diagrams. Its elements are listed under `addons` in the `voidable` tool's `rules.json` |
-| `@voidable/model-viewer` | `packages/model-viewer/` | Opt-in `<void-model-viewer>`: STL, 3MF and OBJ parts in 3D (three.js, loaded with the first model), with an interface for embedding (`registerFormat`, mesh data on `model`, `camera`, `selection`). Dependencies of this package are MIT, BSD or Apache-2.0 only: no GPL or LGPL package, not even an optional one. Its stylesheet is in the theme (`components/model-viewer.css`); listed under `addons` like mermaid |
+| `@voidable/model-viewer` | `packages/model-viewer/` | Opt-in `<void-model-viewer>`: STL, 3MF and OBJ parts in 3D (three.js, loaded with the first model), with an interface for embedding (`registerFormat`, mesh data on `model`, `camera`, `selection`), stills (`toBlob()`), `loading="lazy"` and a poster part. Dependencies of this package are MIT, BSD or Apache-2.0 only: no GPL or LGPL package, not even an optional one. Its stylesheet is in the theme (`components/model-viewer.css`); listed under `addons` like mermaid |
 | `@voidable/theme` | `packages/theme/` | CSS custom properties, design tokens, resets |
 | `@voidable/ui-react` | `packages/react/` | React adapter |
 | `@voidable/ui-hotwire` | `packages/hotwire/` | Stimulus controller and Turbo morph protection |

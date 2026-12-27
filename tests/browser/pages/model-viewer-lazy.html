@@ -1,0 +1,38 @@
+<main style="padding: 2rem; display: grid; gap: 2rem; max-width: 40rem">
+  <h1>Lazy model viewers and posters</h1>
+  <void-model-viewer id="poster">
+    <void-model-viewer-poster><img alt="Cube, a still" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300'%3E%3Crect width='400' height='300' fill='teal'/%3E%3C/svg%3E"></void-model-viewer-poster>
+  </void-model-viewer>
+  <button type="button" onclick="document.getElementById('dialog').open = true">Show in 3D</button>
+  <void-dialog id="dialog">
+    <void-dialog-title>Cube</void-dialog-title>
+    <void-dialog-body><void-model-viewer id="inside" loading="lazy" src="/models/calibration-cube.stl" aria-label="Cube"></void-model-viewer></void-dialog-body>
+  </void-dialog>
+  <div id="list" style="display: grid; gap: 1rem"></div>
+  <div style="block-size: 2000px"></div>
+  <void-model-viewer id="far" loading="lazy" src="/models/calibration-cube.stl" aria-label="Far"></void-model-viewer>
+  <div style="block-size: 2000px"></div>
+</main>
+<script>
+  // Without ?only=, a list of thirty, each with an address of its own.
+  if (!new URLSearchParams(location.search).has('only')) {
+    document.getElementById('list').innerHTML = Array.from({ length: 30 }, (_, i) =>
+      `<void-model-viewer loading="lazy" src="/models/calibration-cube.stl?${i}" aria-label="Part ${i}" style="--void-model-viewer-height: 12rem"></void-model-viewer>`).join('');
+  }
+  // Every context ever made, files read and views that lost theirs.
+  const contexts = new Set();
+  const { getContext } = HTMLCanvasElement.prototype;
+  HTMLCanvasElement.prototype.getContext = function (...args) {
+    const context = getContext.apply(this, args);
+    if (args[0] === 'webgl2' && context) contexts.add(context);
+    return context;
+  };
+  window.liveContexts = () => [...contexts].filter((gl) => !gl.isContextLost()).length;
+  window.loads = 0;
+  const load = window.fetch;
+  window.fetch = (...args) => { if (String(args[0]).includes('/models/')) window.loads++; return load(...args); };
+  window.lostEvents = 0;
+  addEventListener('void-error', () => window.lostEvents++);
+  window.loadViewer = () => import('/build/model-viewer/index.js');
+  if (new URLSearchParams(location.search).get('script') !== 'later') window.loadViewer();
+</script>

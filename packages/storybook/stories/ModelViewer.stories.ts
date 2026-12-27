@@ -66,6 +66,42 @@ export const Picking: Story = {
   `,
 };
 
+/** Nothing loads until the view is near the viewport; the poster holds its place, and shows when the file cannot be. */
+export const LazyWithPoster: Story = {
+  render: () => html`
+    <void-model-viewer src="media/models/dial.3mf" loading="lazy" style="max-width: 40rem">
+      <void-model-viewer-poster><img src="media/models/dial.webp" alt="Dial with its pointer" /></void-model-viewer-poster>
+      <void-model-viewer-caption>Dial with its pointer</void-model-viewer-caption>
+    </void-model-viewer>
+  `,
+};
+
+/** Without a `src` only the poster shows: your button sets it. */
+export const LoadOnClick: Story = {
+  render: () => html`
+    <void-model-viewer style="max-width: 40rem">
+      <void-model-viewer-poster><img src="media/models/calibration-cube.webp" alt="Calibration cube" /></void-model-viewer-poster>
+      <void-model-viewer-caption>Calibration cube</void-model-viewer-caption>
+      <void-model-viewer-actions>
+        <button
+          type="button"
+          @click=${(e: Event) => {
+            const button = e.currentTarget as HTMLButtonElement;
+            if (button.dataset.action) return;
+            const viewer = button.closest('void-model-viewer')!;
+            viewer.addEventListener('void-load', () => {
+              button.textContent = 'Reset view';
+              button.dataset.action = 'reset';
+              viewer.focus();
+            }, { once: true });
+            viewer.src = 'media/models/calibration-cube.stl';
+          }}
+        >Show in 3D</button>
+      </void-model-viewer-actions>
+    </void-model-viewer>
+  `,
+};
+
 export const FileThatIsNotAModel: Story = {
   render: () => html`
     <void-model-viewer src="media/CREDITS.txt" aria-label="Bracket" style="max-width: 40rem"></void-model-viewer>
