@@ -213,6 +213,12 @@ registerMessages('ar', {
   'emojiPicker.tone.medium': 'بشرة متوسطة',
   'emojiPicker.tone.medium-dark': 'بشرة داكنة متوسطة',
   'emojiPicker.tone.dark': 'بشرة داكنة',
+  'stickerPicker.label': 'منتقي الملصقات',
+  'stickerPicker.search': 'ابحث عن ملصق',
+  'stickerPicker.empty': 'لا توجد ملصقات بعد',
+  'stickerPicker.noResults': 'لم يتم العثور على ملصقات',
+  'stickerPicker.categories': 'الفئات',
+  'stickerPicker.all': 'الكل',
   'splitter.handle': 'تغيير حجم الألواح',
   'sidebar.resize': 'تغيير حجم الشريط الجانبي',
 });

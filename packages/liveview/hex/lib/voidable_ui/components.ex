@@ -3231,4 +3231,42 @@ defmodule VoidableUI.Components do
     />
     """
   end
+
+  @doc """
+  Renders an inline `<void-sticker-picker>`: a searchable grid of the pictures in `stickers` (compose inside
+  `<.popover close_on_select>` for a popup).
+
+  Write an optional `<void-sticker-picker-empty>` as its child: it is shown while there are no stickers, with room for
+  an upload button. With `manual`, answer `void-input` with the stickers for the typed text, and append the next page
+  of them on `void-load-more`.
+  """
+  attr :id, :string, default: nil
+  attr :stickers, :any, default: nil, doc: "A list of maps (or its JSON): `value` (an id, what `void-select` returns), `label`, `src`, and optionally `still`, `keywords` and `category`."
+  attr :manual, :boolean, default: false, doc: "The application searches and pages the stickers (`void-input` per keystroke, `void-load-more` near their end); they are shown unfiltered."
+  attr :hide_search, :boolean, default: false
+  attr :columns, :integer, default: nil
+  attr :placeholder, :string, default: nil
+  attr :size, :string, default: nil
+  attr :events, :any, default: nil, doc: @events_doc
+  attr :rest, :global
+  slot :inner_block
+
+  def sticker_picker(assigns) do
+    ~H"""
+    <void-sticker-picker
+      id={@id || (@events && auto_id("void-sticker-picker", @rest))}
+      stickers={is_list(@stickers) && Jason.encode!(@stickers) || @stickers}
+      manual={@manual}
+      hide-search={@hide_search}
+      columns={@columns}
+      placeholder={@placeholder}
+      size={@size}
+      phx-hook={void_hook(@events)}
+      data-void-events={void_events(@events, if(@manual, do: "void-select,void-input,void-load-more", else: "void-select"))}
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+    </void-sticker-picker>
+    """
+  end
 end

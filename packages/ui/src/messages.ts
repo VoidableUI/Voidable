@@ -232,6 +232,12 @@ export interface MessageParameters {
   'emojiPicker.tone.medium': undefined;
   'emojiPicker.tone.medium-dark': undefined;
   'emojiPicker.tone.dark': undefined;
+  'stickerPicker.label': undefined;
+  'stickerPicker.search': undefined;
+  'stickerPicker.empty': undefined;
+  'stickerPicker.noResults': undefined;
+  'stickerPicker.categories': undefined;
+  'stickerPicker.all': undefined;
   /** Default accessible name of a splitter separator handle. */
   'splitter.handle': undefined;
   /** Default accessible name of the separator that resizes a sidebar. */
@@ -412,6 +418,12 @@ const english: { [K in MessageKey]: Message<K> } = {
   'emojiPicker.tone.medium': 'Medium skin tone',
   'emojiPicker.tone.medium-dark': 'Medium-dark skin tone',
   'emojiPicker.tone.dark': 'Dark skin tone',
+  'stickerPicker.label': 'Sticker picker',
+  'stickerPicker.search': 'Search stickers',
+  'stickerPicker.empty': 'No stickers yet',
+  'stickerPicker.noResults': 'No stickers found',
+  'stickerPicker.categories': 'Categories',
+  'stickerPicker.all': 'All',
   'splitter.handle': 'Resize panels',
   'sidebar.resize': 'Resize sidebar',
 };

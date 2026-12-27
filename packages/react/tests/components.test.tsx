@@ -25,6 +25,8 @@ import {
   DiffTitle,
   Reaction,
   EmojiPicker,
+  StickerPicker,
+  StickerPickerEmpty,
   Dropzone,
   DropzoneTrigger,
   AttachmentTray,
@@ -411,6 +413,30 @@ describe('Reaction and EmojiPicker', () => {
       quickBtn.click();
     });
     expect(selected?.value).toBe('👍');
+  });
+
+  it('passes stickers and the empty part to StickerPicker and delivers its events', async () => {
+    const seen: string[] = [];
+    const picker = (stickers: { value: string; label: string; src: string }[]) => (
+      <StickerPicker manual stickers={stickers} onVoidSelect={(e) => seen.push(e.detail.value)} onVoidInput={(e) => seen.push(e.detail.value)}>
+        <StickerPickerEmpty>Nothing here yet</StickerPickerEmpty>
+      </StickerPicker>
+    );
+    const c = await render(picker([]));
+    const el = c.querySelector('void-sticker-picker') as HTMLElement & { updateComplete: Promise<boolean> };
+    await el.updateComplete;
+    expect(el.querySelector<HTMLElement>('void-sticker-picker-empty')!.hidden).toBe(false);
+
+    await rerender(picker([{ value: 'id-1', label: 'Party', src: '/party.gif' }]));
+    await el.updateComplete;
+    expect(el.querySelector<HTMLElement>('void-sticker-picker-empty')!.hidden).toBe(true);
+    await act(async () => {
+      el.querySelector<HTMLButtonElement>('.void-sticker-picker-cell')!.click();
+      const input = el.querySelector('input')!;
+      input.value = 'par';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(seen).toEqual(['id-1', 'par']);
   });
 
   it('passes custom pictures to EmojiPicker and delivers void-input under manual', async () => {

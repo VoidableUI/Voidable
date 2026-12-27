@@ -596,6 +596,15 @@
     },
     "children": "None. Compose inside `<void-popover close-on-select>` for an anchored popup."
   },
+  "void-sticker-picker": {
+    "group": "forms",
+    "events": {
+      "void-select": "Fires when a sticker is chosen (`bubbles`, `composed`): `detail.value` (the `value` of its entry), `detail.item`, `detail.label`.",
+      "void-input": "With `manual` only: fires per keystroke in the search box (`bubbles`, `composed`). `detail.value` is the text (`''` when it was emptied). Answer it by replacing `stickers` with the entries for that text.",
+      "void-load-more": "With `manual` only: fires once when the user nears the end of the stickers, and again only after entries were added. `detail.value` is the text in the search box. Append the next page to `stickers`. Does not bubble."
+    },
+    "children": "Optionally one `<void-sticker-picker-empty>`, shown while there are no stickers at all. For an anchored popup, put the picker in the content of a `void-popover` with `close-on-select`."
+  },
   "void-toolbar": {
     "group": "layout",
     "children": "Buttons, toggles, links and menu or popover triggers (one tab stop between them), `void-divider orientation=\"vertical\"` between groups, and for a filter row also fields, a `void-spacer` and a count."

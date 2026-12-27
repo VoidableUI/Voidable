@@ -146,6 +146,16 @@ export const attributeHints = {
     async: 'write manual, answer void-input (detail.value is the typed text) by setting custom, and append to custom on void-load-more',
     'server-side': 'write manual, answer void-input (detail.value is the typed text) by setting custom, and append to custom on void-load-more',
   },
+  'void-sticker-picker': {
+    src: 'put the pictures in stickers: stickers=\'[{"value":"id-1","label":"Party","src":"/party.gif"}]\'',
+    images: 'put the pictures in stickers: stickers=\'[{"value":"id-1","label":"Party","src":"/party.gif"}]\'',
+    items: 'put the pictures in stickers: stickers=\'[{"value":"id-1","label":"Party","src":"/party.gif"}]\'',
+    custom: 'put the pictures in stickers: stickers=\'[{"value":"id-1","label":"Party","src":"/party.gif"}]\'',
+    gifs: 'put the pictures in stickers: stickers=\'[{"value":"id-1","label":"Party","src":"/party.gif"}]\'',
+    remote: 'write manual, answer void-input (detail.value is the typed text) by setting stickers, and append to stickers on void-load-more',
+    async: 'write manual, answer void-input (detail.value is the typed text) by setting stickers, and append to stickers on void-load-more',
+    'server-side': 'write manual, answer void-input (detail.value is the typed text) by setting stickers, and append to stickers on void-load-more',
+  },
   'void-textarea': { label: 'wrap the control in <void-field label="...">' },
   'void-compose-input': { label: 'wrap the control in <void-field label="...">' },
   'void-select': {
@@ -1009,6 +1019,20 @@ export const parts = {
     placeholder: 'Choose skills',
     items: '<void-option value="js" selected>JavaScript</void-option><void-option value="go">Go</void-option>',
   }),
+  'void-sticker-picker': {
+    children: 'parts',
+    skeleton:
+      '<void-sticker-picker stickers=\'[{"value":"id-1","label":"Party","src":"/party.gif"}]\'><void-sticker-picker-empty>No stickers yet.<void-button size="sm">Upload</void-button></void-sticker-picker-empty></void-sticker-picker>',
+    parts: [
+      {
+        tag: 'void-sticker-picker-empty',
+        max: 1,
+        children: 'any',
+        description:
+          'Shown (the component writes and removes `hidden`) while there are no stickers at all: a line of text and the button that adds the first one. A search without a match has its own message.',
+      },
+    ],
+  },
   'void-compose-input': {
     children: 'parts',
     ordered: true,

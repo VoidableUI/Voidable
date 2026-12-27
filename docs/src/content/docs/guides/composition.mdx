@@ -186,6 +186,7 @@ The machine-readable form of this table is the `voidParts` entry of each compone
 | `<void-compose-input>` | `-description`, `-actions` (required, holding submit & secondary controls) | The `<textarea>` is rendered by the component before the parts, so `<void-field>` labels and describes it. |
 | `<void-multiselect>` | `-content` (required) holding `<void-option>`s, and `<void-option-group>`s of them | The trigger and its chips are rendered by the component. |
 | `<void-select>` | A native `<select>` (required), with native `<option>`s | No parts: the native control is enhanced in place. |
+| `<void-sticker-picker>` | `-empty` | Shown only while there are no stickers at all, with room for your upload button. The search box, the tabs and the grid are rendered by the component, before it. |
 | `<void-image>` | A native `<img>` (required), then `-header`, `-caption` | Shown only in the lightbox, above and below the picture; never on the page. The component moves them there while it shows the image, and back to their place. |
 | `<void-lightbox>` | `-trigger` (one control, required), `-header`, `-content` (required), `-caption` | `-content` is the large view, shown only in the lightbox, with `-header` above and `-caption` below; never on the page. The component moves them there while it shows the element (with `Element.moveBefore`, so an iframe keeps its state) and back to their place, and writes `active` on `-content` meanwhile. |
 | `<void-log-view>` | `-header` (holding `-title`, `-search`, `-count`, `-previous`, `-next`, `-copy`), `-body` (required, left empty), `-latest` | Lines are added with `append()`, never written as children. `-search` wraps a native `<input type="search">`; the button parts wrap one control each. |
@@ -228,6 +229,7 @@ What every component does today, and what it becomes. **Parts** components are c
 | scroll-area | Projects content into a rendered viewport | Unchanged | Projects, and stays that way: not converted, and no shadow root |
 | select | Native `<select>` written inside | Enhances the native `<select>` in place | Parts (no parts) |
 | combobox, multiselect, option, option-group | `-content` part holding `void-option` | `void-combobox-content` / `void-multiselect-content` holding `void-option` and `void-option-group` (with `-label`) | Parts |
+| sticker-picker | Grid rendered from `stickers`, with one optional part | `-empty` | Parts |
 | compose-input | Parts around rendered `<textarea>` | `-description`, `-actions` | Parts |
 | image | Parts beside a native `<img>` | The `<img>`, framed in place, then `-header`, `-caption` for the lightbox | Parts |
 | lightbox | Parts | `-trigger`, `-header`, `-content`, `-caption`; one gallery with `void-image` through `lightbox-group` | Parts |

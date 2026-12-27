@@ -1,10 +1,10 @@
 import { html, nothing } from 'lit';
 import { property, state } from 'lit/decorators.js';
-import { keyed } from 'lit/directives/keyed.js';
 import { VoidElement } from '../base.js';
 import { actionFor, keysConverter, type KeyOverrides } from '../keys.js';
 import { emojiPickerKeys } from '../keymaps/pickers.js';
 import { langOf, msg, nameHost } from '../messages.js';
+import { idOf, isText, parseJsonArray, parsePictures, PickerGrid, type JsonSource, type PickerEntry } from '../picker-grid.js';
 import { useProjection } from '../projection.js';
 import type { CustomEmojiEntry, EmojiCategory, EmojiEntry } from '../emoji-data.js';
 import { applySkinTone, EMOJI_SKIN_TONE_MODIFIERS, type EmojiSkinTone } from '../emoji-tones.js';
@@ -52,10 +52,6 @@ const CATEGORY_MESSAGE_KEYS: Record<NamedCategory, CategoryMessageKey> = {
 /** The tabs of the built-in catalog, in order; those of `custom` follow. */
 const CATEGORIES = (Object.keys(CATEGORY_MESSAGE_KEYS) as NamedCategory[]).filter((cat) => cat !== CUSTOM);
 
-/** An entry as the picker draws it: one of `custom` has its `value` in `emoji`. */
-type PickerEntry = EmojiEntry & { custom?: true };
-
-const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 /** Longest edge, in pixels, of the still frame drawn of a picture under reduced motion. */
 const STILL_EDGE = 96;
 
@@ -71,44 +67,6 @@ const TONES = Object.keys(TONE_MESSAGE_KEYS) as EmojiSkinTone[];
 /** The swatch of each tone option: a raised hand. */
 const TONE_SAMPLE = '\u270B';
 
-function parseJsonArray<T>(
-  input: unknown,
-  attr: string,
-  shape: string,
-  lastText: { value: string | null },
-  validate: (item: unknown) => item is T,
-  warn: (subject: string, message: string) => void,
-): { value: T[] } | null {
-  if (typeof input !== 'string') {
-    lastText.value = null;
-    if (input == null) return { value: [] };
-    if (!Array.isArray(input)) {
-      warn(attr, `${attr} expects ${shape}.`);
-      return { value: [] };
-    }
-    return { value: input.filter(validate) };
-  }
-  if (input === lastText.value) return null;
-  lastText.value = input;
-  if (input.trim() === '') return { value: [] };
-  let raw: unknown;
-  try {
-    raw = JSON.parse(input);
-  } catch (err) {
-    warn(attr, `${attr} is not valid JSON (${(err as Error).message}). Expected ${shape}.`);
-    return { value: [] };
-  }
-  if (!Array.isArray(raw) || !raw.every(validate)) {
-    warn(attr, `${attr} does not match ${shape}.`);
-    return { value: [] };
-  }
-  return { value: raw };
-}
-
-function isEmojiString(v: unknown): v is string {
-  return typeof v === 'string' && v.length > 0;
-}
-
 function isEmojiEntry(v: unknown): v is EmojiEntry {
   return (
     !!v &&
@@ -116,17 +74,6 @@ function isEmojiEntry(v: unknown): v is EmojiEntry {
     typeof (v as EmojiEntry).emoji === 'string' &&
     typeof (v as EmojiEntry).label === 'string' &&
     typeof (v as EmojiEntry).category === 'string'
-  );
-}
-
-function isCustomEntry(v: unknown): v is CustomEmojiEntry {
-  return (
-    !!v &&
-    typeof v === 'object' &&
-    typeof (v as CustomEmojiEntry).value === 'string' &&
-    (v as CustomEmojiEntry).value !== '' &&
-    typeof (v as CustomEmojiEntry).label === 'string' &&
-    typeof (v as CustomEmojiEntry).src === 'string'
   );
 }
 
@@ -178,7 +125,7 @@ export class VoidEmojiPicker extends VoidElement {
   @property({ type: Boolean, reflect: true }) manual = false;
 
   private _quick: string[] = [];
-  private _quickSource = { value: null as string | null };
+  private _quickSource: JsonSource = { value: null };
   /**
    * Optional quick-reaction emoji row shown above search/grid, as an array or JSON array string
    * (`quick='["👍","👀","🎉","❤️","🚀","✅"]'`). The `value` of a `custom` entry shows its picture. Not reflected to the attribute.
@@ -192,16 +139,16 @@ export class VoidEmojiPicker extends VoidElement {
       'quick',
       'a JSON array of emoji strings, e.g. ["👍","🎉"]',
       this._quickSource,
-      isEmojiString,
+      isText,
       (subject, message) => this.reportDev('invalid-attribute', subject, message),
     );
     if (!parsed) return;
-    this._quick = parsed.value;
+    this._quick = parsed;
     this.requestUpdate('quick');
   }
 
   private _emojis: EmojiEntry[] | null = null;
-  private _emojisSource = { value: null as string | null };
+  private _emojisSource: JsonSource = { value: null };
   /**
    * Optional custom emoji list overriding the built-in Unicode catalog. Not reflected to the attribute.
    * @default null
@@ -224,18 +171,18 @@ export class VoidEmojiPicker extends VoidElement {
       (subject, message) => this.reportDev('invalid-attribute', subject, message),
     );
     if (!parsed) return;
-    this._emojis = parsed.value;
+    this._emojis = parsed;
     this.requestUpdate('emojis');
   }
 
+  private readonly _picker = new PickerGrid(
+    this,
+    { columns: { min: 4, max: 12, fallback: 8 }, untitled: CUSTOM, frame: STILL_EDGE, label: (entry, lang) => this._labelFor(entry, lang) },
+    'void-emoji-picker',
+  );
+
   private _custom: CustomEmojiEntry[] = [];
-  private _customSource = { value: null as string | null };
-  private _customInput: unknown = null;
-  private _customEntries: PickerEntry[] = [];
-  /** Every custom entry seen under `manual`, so a quick reaction outlives the page or search it came with. */
-  private _seen = new Map<string, PickerEntry>();
-  /** The tabs of the custom entries. Under `manual` a tab stays while a search has no entry for it. */
-  private _customTabs = new Set<string>();
+  private _customSource: JsonSource = { value: null };
   /**
    * Pictures added to the built-in catalog, as an array or JSON array string of
    * `{ value, label, src, still?, keywords?, category? }`. `value` is an opaque id and what `void-select` returns; a
@@ -246,67 +193,15 @@ export class VoidEmojiPicker extends VoidElement {
   @property({ attribute: 'custom' })
   get custom(): CustomEmojiEntry[] { return this._custom; }
   set custom(input: CustomEmojiEntry[]) {
-    const parsed = parseJsonArray<CustomEmojiEntry>(
-      input,
-      'custom',
-      'an array of { value, label, src, still?, keywords?, category? } entries',
-      this._customSource,
-      isCustomEntry,
-      (subject, message) => this.reportDev('invalid-attribute', subject, message),
+    const parsed = parsePictures(input, 'custom', this._customSource, (subject, message) =>
+      this.reportDev('invalid-attribute', subject, message),
     );
     if (!parsed) return;
-    if (Array.isArray(input) && parsed.value.length < input.length) {
-      this.reportDev('invalid-attribute', 'custom', 'custom leaves out entries without a string value, label or src.');
-    }
-    const before = new Set(this._customEntries.map((e) => e.emoji));
-    this._custom = parsed.value;
-    this._customEntries = parsed.value.map((e) => ({
-      emoji: e.value,
-      label: e.label,
-      category: e.category || CUSTOM,
-      keywords: Array.isArray(e.keywords) ? e.keywords.filter(isEmojiString) : undefined,
-      src: e.src,
-      still: e.still,
-      custom: true,
-    }));
-    if (input == null || !this.manual) {
-      this._seen.clear();
-      this._customTabs.clear();
-    }
-    for (const entry of this._customEntries) {
-      this._seen.set(entry.emoji, entry);
-      this._customTabs.add(entry.category);
-    }
-    // The same array set again (a re-render) is neither an answer to the search nor a new page.
-    if ((this._searching && input !== this._customInput) || this._customEntries.some((e) => !before.has(e.emoji))) {
-      this._searching = false;
-      this._wantsMore = true;
-    }
-    this._customInput = input;
+    this._custom = parsed;
+    this._picker.setPictures(input, parsed);
     this.requestUpdate('custom');
   }
 
-  /** Under `manual`: the text was edited and the application has not answered yet. */
-  private _searching = false;
-  /** Whether `void-load-more` may fire: once after entries were added. */
-  private _wantsMore = false;
-  /** Where the grid was scrolled to last. */
-  private _top = 0;
-  private _endObserver: IntersectionObserver | null = null;
-  /** The entries of the last render, in grid order. */
-  private _shown: PickerEntry[] = [];
-  /** The entry whose button has focus while `custom` changes. */
-  private _focusedEntry: PickerEntry | undefined;
-  /** Image addresses that failed to load since the picker was connected. */
-  private _failed = new Set<string>();
-  private _failedFrame = 0;
-  private _motion: MediaQueryList | null = null;
-  private _onMotionChange = (): void => this.requestUpdate();
-
-  @state() private _query = '';
-  /** `null` until the user picks a tab: Smileys for the built-in catalog, All for a custom list. */
-  @state() private _category: CategoryFilter | null = null;
-  @state() private _focusedIndex = 0;
   @state() private _catalog: CatalogModule | undefined = cachedCatalog();
 
   /** Resolves once the lazy emoji catalog has loaded (resolves immediately when custom `emojis` are provided). */
@@ -320,11 +215,6 @@ export class VoidEmojiPicker extends VoidElement {
   connectedCallback(): void {
     super.connectedCallback();
     this.setHostAttribute('role', 'region');
-    this._motion = globalThis.matchMedia?.(REDUCED_MOTION) ?? null;
-    this._motion?.addEventListener?.('change', this._onMotionChange);
-    // Another try for pictures that failed the last time round.
-    this._failed.clear();
-    if (this.hasUpdated) this.requestUpdate();
     if (!this._catalog && this._emojis === null) {
       void loadCatalog().then((mod) => {
         this._catalog = mod;
@@ -332,104 +222,38 @@ export class VoidEmojiPicker extends VoidElement {
     }
   }
 
-  disconnectedCallback(): void {
-    super.disconnectedCallback();
-    this._motion?.removeEventListener?.('change', this._onMotionChange);
-    this._endObserver?.disconnect();
-    this._endObserver = null;
-    cancelAnimationFrame(this._failedFrame);
-    this._failedFrame = 0;
-  }
-
   protected willUpdate(changed: Map<string, unknown>): void {
     super.willUpdate(changed);
-    if (!changed.has('custom') || !this.hasUpdated) return;
-    const active = (this.getRootNode() as Document | ShadowRoot).activeElement;
-    if (active && this.contains(active) && active.classList.contains('void-emoji-picker-cell')) {
-      this._focusedEntry = this._shown[this._focusedIndex];
-    }
+    this._picker.willUpdate();
   }
-
-  /** Entries came or went: the focused one stays the focused one, wherever it is now. */
-  private _placeFocus(entries: readonly PickerEntry[]): void {
-    const kept = this._focusedEntry;
-    if (!kept) return;
-    const same = (e: PickerEntry | undefined): boolean => !!e && e.emoji === kept.emoji && !e.custom === !kept.custom;
-    if (same(entries[this._focusedIndex])) return;
-    const index = entries.findIndex(same);
-    if (index >= 0) this._focusedIndex = index;
-  }
-
-  /** Watches the last custom entry while `void-load-more` may fire, with a grid's height to spare. */
-  private _watchEnd(): void {
-    this._endObserver?.disconnect();
-    this._endObserver = null;
-    if (!this.manual || !this._wantsMore || this._searching || !this._shown.at(-1)?.custom) return;
-    const grid = this.querySelector('.void-emoji-picker-grid');
-    const last = grid?.lastElementChild?.lastElementChild;
-    if (!grid || !last || typeof IntersectionObserver === 'undefined') return;
-    this._endObserver = new IntersectionObserver(
-      (records) => {
-        if (!this._wantsMore || this._searching || !records.some((r) => r.isIntersecting)) return;
-        this._wantsMore = false;
-        this._endObserver?.disconnect();
-        this._endObserver = null;
-        this.dispatchEvent(new CustomEvent('void-load-more', { detail: { value: this._query } }));
-      },
-      { root: grid, rootMargin: '0px 0px 100% 0px' },
-    );
-    this._endObserver.observe(last);
-  }
-
-  private _onGridScroll = (e: Event): void => {
-    const top = (e.currentTarget as HTMLElement).scrollTop;
-    const down = top > this._top;
-    this._top = top;
-    // An answer equal to the entries already there may never be set. Whoever scrolls on has seen it.
-    if (!down || !this._searching) return;
-    this._searching = false;
-    this._wantsMore = true;
-    this._watchEnd();
-  };
 
   protected updated(changed: Map<string, unknown>): void {
-    const cols = Math.max(4, Math.min(12, Number.isFinite(this.columns) ? Math.round(this.columns) : 8));
     if (changed.has('columns') || !this.style.getPropertyValue('--_void-emoji-columns')) {
-      this.setHostStyle('--_void-emoji-columns', String(cols));
+      this.setHostStyle('--_void-emoji-columns', String(this._picker.columns()));
     }
     nameHost(this, msg(this, 'emojiPicker.label'), (n, v) => this.setHostAttribute(n, v));
-    if (this._focusedEntry) {
-      this._focusedEntry = undefined;
-      const cells = this.querySelectorAll<HTMLElement>('.void-emoji-picker-cell');
-      const cell = cells[Math.min(this._focusedIndex, cells.length - 1)] ?? this.querySelector<HTMLElement>('.void-emoji-picker-search');
-      const active = (this.getRootNode() as Document | ShadowRoot).activeElement;
-      if (cell && cell !== active) cell.focus({ preventScroll: true });
-    }
-    this._watchEnd();
+    this._picker.updated();
   }
 
-  private _cols(): number {
-    return Math.max(4, Math.min(12, Number.isFinite(this.columns) ? Math.round(this.columns) : 8));
-  }
-
-  private _labelFor(entry: PickerEntry, lang = langOf(this)): string {
+  private _labelFor(entry: PickerEntry, lang: string): string {
     const mod = this._catalog;
     return mod && !entry.custom ? mod.emojiLabel(entry, lang) : entry.label;
   }
 
   private _allEntries(): readonly PickerEntry[] {
     const base = this._emojis ?? this._catalog?.EMOJI_CATALOG ?? [];
-    return this._customEntries.length ? [...base, ...this._customEntries] : base;
+    const { pictures } = this._picker;
+    return pictures.length ? [...base, ...pictures] : base;
   }
 
   /** The tabs only custom entries have, in the order they first appeared. */
   private _ownTabs(): string[] {
-    return [...this._customTabs].filter((cat) => !(CATEGORIES as string[]).includes(cat));
+    return [...this._picker.categories].filter((cat) => !(CATEGORIES as string[]).includes(cat));
   }
 
   private _activeCategory(): CategoryFilter {
-    const picked = this._category;
-    if (picked !== null && ((CATEGORIES as string[]).includes(picked) || this._customTabs.has(picked))) return picked;
+    const picked = this._picker.category;
+    if (picked !== null && ((CATEGORIES as string[]).includes(picked) || this._picker.categories.has(picked))) return picked;
     return this._emojis === null ? 'smileys' : 'all';
   }
 
@@ -437,91 +261,11 @@ export class VoidEmojiPicker extends VoidElement {
     return Object.hasOwn(EMOJI_SKIN_TONE_MODIFIERS, this.skinTone) ? this.skinTone : 'default';
   }
 
-  private _filteredEntries(entries: readonly PickerEntry[], lang: string): PickerEntry[] {
-    const q = this._query.trim().toLowerCase();
-    const category = this._activeCategory();
-    const out: PickerEntry[] = [];
-    for (const entry of entries) {
-      if (!q && category !== 'all' && entry.category !== category) continue;
-      // Under manual the application has searched its own entries.
-      if (q && !(entry.custom && this.manual)) {
-        const localized = this._labelFor(entry, lang).toLowerCase();
-        const kw = entry.keywords?.some((k) => k.toLowerCase().includes(q)) ?? false;
-        if (!localized.includes(q) && !entry.label.toLowerCase().includes(q) && !(!entry.custom && entry.emoji.includes(q)) && !kw) {
-          continue;
-        }
-      }
-      out.push(entry);
-    }
-    return out;
-  }
-
   private _resolveQuickEntry(emoji: string, all: readonly PickerEntry[]): PickerEntry {
     return (
-      this._customEntries.find((e) => e.emoji === emoji) ??
-      (this.manual ? this._seen.get(emoji) : undefined) ??
-      all.find((e) => e.emoji === emoji) ?? { emoji, label: emoji, category: 'symbols' }
-    );
-  }
-
-  private _onPictureError(src: string): void {
-    this._failed.add(src);
-    // A set whose server is down fails picture by picture: one update a frame, not one each.
-    this._failedFrame ||= requestAnimationFrame(() => {
-      this._failedFrame = 0;
-      this.requestUpdate();
-    });
-  }
-
-  /** Draws the first frame of a loaded picture on the canvas before it, and takes the picture (which may move) away. */
-  private _freeze(img: HTMLImageElement): void {
-    const canvas = img.previousElementSibling as HTMLCanvasElement;
-    const { naturalWidth: w, naturalHeight: h } = img;
-    const context = w && h ? canvas.getContext('2d') : null;
-    canvas.hidden = !context;
-    img.hidden = !!context;
-    if (!context) return;
-    const scale = Math.min(1, STILL_EDGE / Math.max(w, h));
-    canvas.width = Math.max(1, Math.round(w * scale));
-    canvas.height = Math.max(1, Math.round(h * scale));
-    context.imageSmoothingQuality = 'high';
-    context.drawImage(img, 0, 0, canvas.width, canvas.height);
-  }
-
-  /** What a button holds: the glyph, the picture, or the label of a picture that failed to load. */
-  private _face(entry: PickerEntry, glyph: string, label: string): unknown {
-    if (typeof entry.src !== 'string') return glyph;
-    const reduced = this._motion?.matches ?? false;
-    const src = (reduced && entry.still) || entry.src;
-    if (this._failed.has(src)) return html`<span class="void-emoji-picker-name">${label}</span>`;
-    const freeze = reduced && !entry.still;
-    // Keyed by the entry: a new address replaces the picture in place, and another entry never shows this one's
-    // picture while its own loads. A frozen picture is hidden once drawn, so there the address is part of the key.
-    return keyed(
-      freeze ? `${entry.emoji} ${src}` : entry.emoji,
-      freeze
-        ? html`<span class="void-emoji-picker-picture"><canvas></canvas><img
-              alt="" loading="lazy" decoding="async" draggable="false"
-              @load=${(e: Event) => this._freeze(e.currentTarget as HTMLImageElement)}
-              @error=${() => this._onPictureError(src)}
-              src=${src}
-            /></span>`
-        : html`<span class="void-emoji-picker-picture"><img
-              alt="" loading="lazy" decoding="async" draggable="false"
-              @error=${() => this._onPictureError(src)}
-              src=${src}
-            /></span>`,
-    );
-  }
-
-  private _select(entry: PickerEntry, item: HTMLElement, value = entry.emoji): void {
-    const label = this._labelFor(entry);
-    this.dispatchEvent(
-      new CustomEvent('void-select', {
-        bubbles: true,
-        composed: true,
-        detail: { value, item, label },
-      }),
+      this._picker.pictures.find((e) => e.value === emoji) ??
+      (this.manual ? this._picker.seen.get(emoji) : undefined) ??
+      all.find((e) => idOf(e) === emoji) ?? { emoji, label: emoji, category: 'symbols' }
     );
   }
 
@@ -544,69 +288,18 @@ export class VoidEmojiPicker extends VoidElement {
     });
   };
 
-  private _onSearchInput = (e: Event): void => {
-    this._query = (e.target as HTMLInputElement).value;
-    this._focusedIndex = 0;
-    if (!this.manual) return;
-    this._searching = true;
-    this.dispatchEvent(new CustomEvent('void-input', { bubbles: true, composed: true, detail: { value: this._query } }));
-  };
-
-  private _onCategoryClick(cat: CategoryFilter): void {
-    this._category = cat;
-    this._focusedIndex = 0;
-  }
-
-  private _onGridKeydown = (e: KeyboardEvent): void => {
-    const action = actionFor(this, e);
-    if (!action) return;
-    const buttons = Array.from(this.querySelectorAll<HTMLButtonElement>('.void-emoji-picker-cell'));
-    if (!buttons.length) return;
-    const cols = this._cols();
-    let idx = Math.max(0, Math.min(this._focusedIndex, buttons.length - 1));
-    if (action === 'activate') {
-      e.preventDefault();
-      buttons[idx]?.click();
-      return;
-    }
-    if (action === 'nextColumn') {
-      idx = (idx + 1) % buttons.length;
-    } else if (action === 'previousColumn') {
-      idx = (idx - 1 + buttons.length) % buttons.length;
-    } else if (action === 'nextRow') {
-      if (idx + cols < buttons.length) idx += cols;
-    } else if (action === 'previousRow') {
-      if (idx - cols >= 0) idx -= cols;
-    } else if (action === 'startOfRow') {
-      idx = Math.floor(idx / cols) * cols;
-    } else if (action === 'endOfRow') {
-      idx = Math.min(buttons.length - 1, Math.floor(idx / cols) * cols + cols - 1);
-    } else {
-      return;
-    }
-    e.preventDefault();
-    this._focusedIndex = idx;
-    buttons[idx]?.focus();
-  };
-
   protected render() {
     const all = this._allEntries();
     const lang = langOf(this);
-    const entries = this._filteredEntries(all, lang);
-    this._placeFocus(entries);
-    this._shown = entries;
     const category = this._activeCategory();
+    const entries = this._picker.filter(all, category === 'all' ? null : category, lang);
     const tone = this._tone();
     const present = new Set(all.map((e) => e.category));
     const tabs: CategoryFilter[] = [
-      ...CATEGORIES.filter((cat) => cat === 'all' || present.has(cat) || this._customTabs.has(cat)),
+      ...CATEGORIES.filter((cat) => cat === 'all' || present.has(cat) || this._picker.categories.has(cat)),
       ...this._ownTabs(),
     ];
-    const showTones = !this.hideSkinTone && all.some((e) => e.tones);
-    const cols = this._cols();
-    const rows: PickerEntry[][] = [];
-    for (let i = 0; i < entries.length; i += cols) rows.push(entries.slice(i, i + cols));
-    const activeIndex = entries.length ? Math.min(this._focusedIndex, entries.length - 1) : 0;
+    const showTones = !this.hideSkinTone && all.some((e) => !e.custom && e.tones);
     const searchLabel = this.placeholder || msg(this, 'emojiPicker.search');
 
     return html`
@@ -622,25 +315,14 @@ export class VoidEmojiPicker extends VoidElement {
                     class="void-emoji-picker-quick-btn"
                     aria-label=${label}
                     title=${label}
-                    @click=${(e: Event) => this._select(entry, e.currentTarget as HTMLElement)}
-                  >${this._face(entry, entry.emoji, label)}</button>
+                    @click=${(e: Event) => this._picker.select(entry, e.currentTarget as HTMLElement)}
+                  >${this._picker.face(entry, idOf(entry), label)}</button>
                 `;
               })}
             </div>
           `
         : nothing}
-      ${this.hideSearch
-        ? nothing
-        : html`
-            <input
-              type="search"
-              class="void-emoji-picker-search"
-              .value=${this._query}
-              placeholder=${searchLabel}
-              aria-label=${searchLabel}
-              @input=${this._onSearchInput}
-            />
-          `}
+      ${this.hideSearch ? nothing : this._picker.search(searchLabel)}
       ${showTones
         ? html`
             <div
@@ -668,49 +350,19 @@ export class VoidEmojiPicker extends VoidElement {
             </div>
           `
         : nothing}
-      <div class="void-emoji-picker-tabs" role="tablist" aria-label=${msg(this, 'emojiPicker.categories')}>
-        ${tabs.map(
-          (cat) => html`
-            <button
-              type="button"
-              role="tab"
-              class="void-emoji-picker-tab"
-              aria-selected=${String(category === cat)}
-              ?data-active=${category === cat}
-              @click=${() => this._onCategoryClick(cat)}
-            >${Object.hasOwn(CATEGORY_MESSAGE_KEYS, cat) ? msg(this, CATEGORY_MESSAGE_KEYS[cat as NamedCategory]) : cat}</button>
-          `,
-        )}
-      </div>
+      ${this._picker.tabs(
+        tabs.map((cat) => ({
+          value: cat,
+          label: Object.hasOwn(CATEGORY_MESSAGE_KEYS, cat) ? msg(this, CATEGORY_MESSAGE_KEYS[cat as NamedCategory]) : cat,
+        })),
+        category,
+        msg(this, 'emojiPicker.categories'),
+      )}
+      ${this._picker.grid(entries, msg(this, 'emojiPicker.label'), lang, (entry) =>
+        entry.custom ? entry.value : applySkinTone(entry, tone),
+      )}
       ${entries.length
-        ? html`
-            <div class="void-emoji-picker-grid" role="grid" aria-label=${msg(this, 'emojiPicker.label')} @keydown=${this._onGridKeydown} @scroll=${this._onGridScroll}>
-              ${rows.map(
-                (row, rIdx) => html`
-                  <div class="void-emoji-picker-row" role="row">
-                    ${row.map((entry, cIdx) => {
-                      const idx = rIdx * cols + cIdx;
-                      const label = this._labelFor(entry, lang);
-                      const emoji = applySkinTone(entry, tone);
-                      return html`
-                        <span class="void-emoji-picker-gridcell" role="gridcell">
-                          <button
-                            type="button"
-                            class="void-emoji-picker-cell"
-                            tabindex=${idx === activeIndex ? '0' : '-1'}
-                            aria-label=${label}
-                            title=${label}
-                            @focus=${() => { this._focusedIndex = idx; }}
-                            @click=${(e: Event) => this._select(entry, e.currentTarget as HTMLElement, emoji)}
-                          >${this._face(entry, emoji, label)}</button>
-                        </span>
-                      `;
-                    })}
-                  </div>
-                `,
-              )}
-            </div>
-          `
+        ? nothing
         : html`<div class="void-emoji-picker-empty" role="status">${msg(this, 'emojiPicker.empty')}</div>`}
     `;
   }

@@ -278,6 +278,11 @@ export const CONTRACT = {
     name: 'aria-label from the author, else emojiPicker.label message ("Emoji picker"); holds a role="grid" of emoji buttons (named by their label; one with a picture holds an <img alt="">) and a role="radiogroup" "Skin tone" of six role="radio" options',
     state: ['manual (reflected)', 'hide-search (reflected)', 'hide-skin-tone (reflected)', 'skin-tone (reflected; default, light, medium-light, medium, medium-dark, dark)', 'columns (reflected)', 'size (reflected)'],
   },
+  'void-sticker-picker': {
+    role: 'region',
+    name: 'aria-label from the author, else stickerPicker.label message ("Sticker picker"); holds a role="grid" of buttons named by the label of their sticker, each with an <img alt=""> that has a src only once it is in sight',
+    state: ['manual (reflected)', 'hide-search (reflected)', 'columns (reflected)', 'size (reflected)', 'void-sticker-picker-empty is hidden unless there are no stickers at all'],
+  },
   'void-toggle-group': { role: 'group', name: 'aria-label from the author', state: ['value (reflected, comma list when multiple; without one, taken from toggles written with pressed)'] },
   'void-toolbar': { role: 'toolbar', name: 'label attribute (written as aria-label), or aria-label / aria-labelledby from the author', state: ['aria-orientation (from orientation)', 'one button, toggle or link has tabindex="0" (roving), the others tabindex="-1"', 'text fields and selects keep their own tab stop'] },
   'void-tooltip': { role: 'inner', name: 'its void-tooltip-content part (role="tooltip"), linked to the trigger control by aria-describedby unless its text only repeats the accessible name of the control', state: ['open (reflected)'] },

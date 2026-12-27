@@ -55,29 +55,9 @@ void-emoji-picker[size="lg"] {
 
 .void-emoji-picker-quick-btn:focus-visible,
 .void-emoji-picker-cell:focus-visible,
-.void-emoji-picker-tone:focus-visible,
-.void-emoji-picker-tab:focus-visible,
-.void-emoji-picker-search:focus-visible {
+.void-emoji-picker-tone:focus-visible {
   outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
   outline-offset: var(--void-focus-ring-offset);
-}
-
-.void-emoji-picker-search {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  height: var(--void-control-height-sm);
-  padding: 0 var(--void-control-padding-sm);
-  border: var(--void-control-border-width) solid var(--void-field-border);
-  border-radius: var(--void-control-radius);
-  background: var(--void-field-surface);
-  color: var(--void-color-text);
-  font-family: var(--void-font-sans);
-  font-size: var(--void-control-text-sm);
-}
-
-.void-emoji-picker-search::placeholder {
-  color: var(--void-color-text-muted);
 }
 
 /* The skin-tone choice: six swatches (a raised hand in each tone), one checked. */
@@ -117,39 +97,6 @@ void-emoji-picker[size="lg"] {
   border-color: var(--void-item-border-selected);
 }
 
-.void-emoji-picker-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--void-space-1);
-}
-
-.void-emoji-picker-tab {
-  padding: var(--void-space-1) var(--void-space-2);
-  border: var(--void-control-border-width) solid transparent;
-  border-radius: var(--void-control-radius);
-  background: transparent;
-  color: var(--void-color-text-secondary);
-  font-family: var(--void-font-sans);
-  font-size: var(--void-type-caption-size);
-  font-weight: var(--void-weight-medium);
-  cursor: pointer;
-  transition: background var(--void-duration-fast) var(--void-ease-in-out),
-              color var(--void-duration-fast) var(--void-ease-in-out);
-}
-
-.void-emoji-picker-tab:hover {
-  background: var(--void-color-bg-hover);
-  color: var(--void-color-text);
-}
-
-.void-emoji-picker-tab[aria-selected="true"] {
-  background: var(--void-item-surface-selected);
-  color: var(--void-item-ink-selected);
-  /* An underline in the accent, as on a selected tab: the fill alone is
-     barely a step on the picker's floating surface. */
-  box-shadow: inset 0 calc(-1 * var(--void-item-border-width-selected)) 0 0 var(--void-item-border-selected);
-}
-
 .void-emoji-picker-grid {
   display: flex;
   flex-direction: column;
@@ -170,34 +117,11 @@ void-emoji-picker[size="lg"] {
   justify-content: center;
 }
 
-.void-emoji-picker-empty {
-  padding: var(--void-space-4) var(--void-space-2);
-  text-align: center;
-  color: var(--void-color-text-muted);
-  font-size: var(--void-type-caption-size);
-}
-
 /* A picture takes the box of a glyph, which emoji fonts draw about 1.2em wide,
-   so nothing moves while it loads. Under reduced motion a canvas with its first frame lies on
-   the same spot; the picture itself, which may move, stays out of sight. */
+   so nothing moves while it loads. */
 .void-emoji-picker-picture {
-  display: grid;
-  flex-shrink: 0;
   inline-size: 1.2em;
   block-size: 1.2em;
-}
-
-.void-emoji-picker-picture > * {
-  grid-area: 1 / 1;
-  inline-size: 100%;
-  block-size: 100%;
-  min-inline-size: 0;
-  min-block-size: 0;
-  object-fit: contain;
-}
-
-.void-emoji-picker-picture > canvas:not([hidden]) + img {
-  visibility: hidden;
 }
 
 /* A picture that failed to load: its label, cut to the cell (the whole of it is
@@ -235,11 +159,5 @@ void-emoji-picker[size="lg"] {
   .void-emoji-picker-tone::before {
     content: ""; position: absolute; z-index: 1;
     inset: calc(-1 * var(--void-control-border-width));
-  }
-  /* The areas reach over the search field and the tabs at a low density. */
-  .void-emoji-picker-search,
-  .void-emoji-picker-tab {
-    position: relative;
-    z-index: 1;
   }
 }

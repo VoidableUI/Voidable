@@ -105,6 +105,7 @@ import type {
   VoidDiff,
   VoidReaction,
   VoidEmojiPicker,
+  VoidStickerPicker,
   BarChartData,
   LineChartData,
   DonutChartData,
@@ -114,9 +115,10 @@ import type {
   CustomEmojiEntry,
   EmojiEntry,
   EmojiSkinTone,
+  StickerEntry,
 } from '@voidable/ui';
 
-export type { BarChartData, LineChartData, DonutChartData, GaugeData, GaugeZone, CustomEmojiEntry, EmojiCategory, EmojiEntry, EmojiSkinTone };
+export type { BarChartData, LineChartData, DonutChartData, GaugeData, GaugeZone, CustomEmojiEntry, EmojiCategory, EmojiEntry, EmojiSkinTone, StickerEntry };
 
 // ---------------------------------------------------------------------------
 // Types
@@ -348,7 +350,7 @@ export const KEYED_TAGS = [
   'void-diff',
   'void-drawer', 'void-dropdown-menu', 'void-dropdown-menu-item', 'void-editable', 'void-emoji-picker', 'void-file-upload', 'void-hamburger',
   'void-hover-card', 'void-image', 'void-lightbox', 'void-log-view', 'void-menu', 'void-menu-item', 'void-multiselect', 'void-nav-menu', 'void-number-input',
-  'void-pin-input', 'void-player', 'void-popover', 'void-radio', 'void-reaction', 'void-segmented-control', 'void-segmented-control-item', 'void-sidebar', 'void-splitter', 'void-switch',
+  'void-pin-input', 'void-player', 'void-popover', 'void-radio', 'void-reaction', 'void-segmented-control', 'void-segmented-control-item', 'void-sidebar', 'void-splitter', 'void-sticker-picker', 'void-switch',
   'void-table', 'void-tabs', 'void-tags-input', 'void-toggle', 'void-toggle-group', 'void-toolbar', 'void-tooltip', 'void-tree',
 ] as const;
 for (const t of KEYED_TAGS) JSON_PROPS[t] = [...(JSON_PROPS[t] ?? []), 'keys'];
@@ -1493,3 +1495,17 @@ export const EmojiPicker = wrapWc<VoidEmojiPicker, {
   Input: { value: string };
   LoadMore: { value: string };
 }>>('void-emoji-picker', 'EmojiPicker');
+
+export const StickerPicker = wrapWc<VoidStickerPicker, {
+  stickers?: StickerEntry[];
+  manual?: boolean;
+  hideSearch?: boolean;
+  columns?: number;
+  placeholder?: string;
+  size?: 'sm' | 'md' | 'lg';
+  keys?: KeyOverrides | null;
+} & VoidEvents<{
+  Select: { value: string; item: HTMLElement; label: string };
+  Input: { value: string };
+  LoadMore: { value: string };
+}>>('void-sticker-picker', 'StickerPicker');

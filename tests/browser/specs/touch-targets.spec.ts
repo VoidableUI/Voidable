@@ -424,6 +424,7 @@ coarse.describe('coarse pointer', () => {
       ['emoji picker', `<void-emoji-picker ${PICKER} style="inline-size: 260px"></void-emoji-picker>`, EMOJI],
       ['small emoji picker', `<void-emoji-picker size="sm" ${PICKER} style="inline-size: 260px"></void-emoji-picker>`, EMOJI],
       ['emoji picker at a low density', `<div data-void-theme style="--void-density: 0.75"><void-emoji-picker ${PICKER} style="inline-size: 230px"></void-emoji-picker></div>`, EMOJI],
+      ['sticker picker in a narrow place', `<void-sticker-picker size="sm" columns="8" stickers='${JSON.stringify(Array.from({ length: 24 }, (_, i) => ({ value: `${i}`, label: `S${i}`, src: '/files/image.png?w=64&h=64', category: `C${i % 3}` })))}' style="inline-size: 230px"></void-sticker-picker>`, '.void-sticker-picker-cell, .void-sticker-picker-tab, .void-sticker-picker-search'],
       ['reactions 4px apart', row(4, 'ltr', many()), 'void-reaction'],
       ['reactions 4px apart, rtl', row(4, 'rtl', many()), 'void-reaction'],
       ['reactions that touch', row(0, 'ltr', many()), 'void-reaction'],
