@@ -2,7 +2,7 @@
 //
 // Tests of the built STEP reader. `mise run model-viewer:step` runs them after the build, with `node --test`: the name
 // keeps them out of the package's own tests, which run where no reader is built.
-// `fixture.step` is made for this repository: a plate with two bores and a pin in each. The other file is a public
+// `fixture.step`, a sample of the docs, is made by `scripts/samples.mjs`: a plate with two bores and a pin in each. The other file is a public
 // domain part of NIST's MBE PMI Validation and Conformance Testing Project, as a CAD system exports it.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -10,9 +10,10 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
 
+const FIXTURE = '../../../../docs/public/media/models/fixture.step';
 const read = (path) => readFileSync(new URL(path, import.meta.url));
 const module = new WebAssembly.Module(gunzipSync(read('../step.wasm.gz')));
-const fixture = read('fixture.step').toString('latin1');
+const fixture = read(FIXTURE).toString('latin1');
 
 /** What the reader answers: its JSON head, with the arrays of each mesh. See `step/src/lib.rs`. */
 function parse(text) {
@@ -91,7 +92,7 @@ test('answers with an error when the file is broken', () => {
 
 // Not a limit: machines differ. It is there to compare builds made on the same kind of machine.
 test('how long it takes', (t) => {
-  for (const file of ['fixture.step', 'nist_ftc_11_asme1_rb.stp']) {
+  for (const file of [FIXTURE, 'nist_ftc_11_asme1_rb.stp']) {
     const text = read(file).toString('latin1');
     const times = Array.from({ length: 5 }, () => { const start = performance.now(); parse(text); return performance.now() - start; });
     t.diagnostic(`${file}: ${Math.min(...times).toFixed(0)} ms at best of ${times.length}`);

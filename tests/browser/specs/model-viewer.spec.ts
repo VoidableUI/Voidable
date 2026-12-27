@@ -51,7 +51,7 @@ test.use({
 const cube = '#cube';
 const view = (id = 'cube') => `#${id} > canvas`;
 
-type ModelEvent = { type: string; id: string; format?: string; triangles?: number; size?: object; code?: string };
+type ModelEvent = { type: string; id: string; format?: string; triangles?: number; size?: object; code?: string; warnings?: string[] };
 type Camera = { target: number[]; distance: number; azimuth: number; polar: number };
 
 const events = (page: Page, id: string): Promise<ModelEvent[]> => page.evaluate((i) => (window as any).modelEvents.filter((e: any) => e.id === i), id);
@@ -146,7 +146,7 @@ async function drag(page: Page, dx: number, dy: number, options: { button?: 'lef
 
 test('STL: the part, its size as text and its name', async ({ page }) => {
   await open(page);
-  expect(await events(page, 'cube')).toEqual([{ type: 'void-load', id: 'cube', format: 'stl', triangles: 280, size: { x: 20, y: 20, z: 20 } }]);
+  expect(await events(page, 'cube')).toEqual([{ type: 'void-load', id: 'cube', format: 'stl', triangles: 280, size: { x: 20, y: 20, z: 20 }, warnings: [] }]);
   await expect(page.locator(cube)).toHaveAttribute('data-size', '20x20x20');
   const img = page.getByRole('img', { name: 'Calibration cube' });
   await expect(img).toBeVisible();
@@ -158,7 +158,7 @@ test('STL: the part, its size as text and its name', async ({ page }) => {
 
 test('3MF: two objects where the build items put them, in their own colours', async ({ page }) => {
   await open(page);
-  expect(await add(page, 'dial', { src: '/models/dial.3mf' })).toEqual({ type: 'void-load', id: 'dial', format: '3mf', triangles: 204, size: { x: 40, y: 40, z: 9 } });
+  expect(await add(page, 'dial', { src: '/models/dial.3mf' })).toEqual({ type: 'void-load', id: 'dial', format: '3mf', triangles: 204, size: { x: 40, y: 40, z: 9 }, warnings: [] });
   const shown = await pixels(page, 'dial');
   expect(shown.blue).toBeGreaterThan(5000);
   expect(shown.orange).toBeGreaterThan(300);
@@ -166,16 +166,191 @@ test('3MF: two objects where the build items put them, in their own colours', as
 
 test('OBJ: up axis, unit and the colours of its MTL', async ({ page }) => {
   await open(page);
-  expect(await add(page, 'clip', { src: '/models/clip.obj', mtl: '/models/clip.mtl', up: 'y', units: 'cm' })).toEqual({ type: 'void-load', id: 'clip', format: 'obj', triangles: 28, size: { x: 240, y: 160, z: 100 } });
+  expect(await add(page, 'clip', { src: '/models/clip.obj', mtl: '/models/clip.mtl', up: 'y', units: 'cm' })).toEqual({ type: 'void-load', id: 'clip', format: 'obj', triangles: 28, size: { x: 240, y: 160, z: 100 }, warnings: [] });
   await expect(page.locator('#clip')).toHaveAttribute('data-size', '240x160x100');
   expect((await pixels(page, 'clip')).green).toBeGreaterThan(3000);
 });
 
-test('STEP is a format it does not read', async ({ page }) => {
+test('STEP: an assembly, read in a worker by a module that loads with the first file', async ({ page }) => {
+  const fetched: string[] = [];
+  page.on('request', (request) => { if (/step/.test(request.url())) fetched.push(new URL(request.url()).pathname); });
   await open(page);
-  await page.route('**/bracket.step', (route) => route.fulfill({ body: 'ISO-10303-21;\nHEADER;\nENDSEC;\nEND-ISO-10303-21;\n' }));
-  expect(await add(page, 'step', { src: '/models/bracket.step' })).toMatchObject({ type: 'void-error', code: 'UNSUPPORTED_FORMAT' });
-  await expect(page.locator('#step').getByRole('status')).toHaveText('This kind of file cannot be shown here.');
+  await add(page, 'dial', { src: '/models/dial.3mf' });
+  expect(fetched).toEqual([]);
+
+  const worker = page.waitForEvent('worker');
+  expect(await add(page, 'step', { src: '/models/fixture.step' })).toMatchObject({ type: 'void-load', format: 'step', size: { x: 60, y: 30, z: 20 } });
+  expect((await worker).url()).toContain('step-worker');
+  const shown = await pixels(page, 'step');
+  expect(shown.blue).toBeGreaterThan(3000);
+  expect(shown.orange).toBeGreaterThan(300);
+
+  // The module stays for the next file.
+  await add(page, 'again', { src: '/models/fixture.step' });
+  expect(fetched.filter((path) => path.endsWith('.wasm.gz'))).toHaveLength(1);
+});
+
+test('STEP: the reader from an address the application gives, and one that is not there', async ({ page }) => {
+  await open(page);
+  await page.route('**/elsewhere/reader.gz', async (route) => route.fulfill({ response: await route.fetch({ url: new URL('/build/model-viewer/step.wasm.gz', page.url()).href }) }));
+  await page.route('**/gone/reader.gz', (route) => route.fulfill({ status: 404, body: '' }));
+  const from = (wasmUrl: string) => page.evaluate(async (url) => {
+    const { stepFormat, VoidModelViewer } = await import('/build/model-viewer/index.js' as string);
+    VoidModelViewer.registerFormat(stepFormat({ wasmUrl: url }));
+  }, wasmUrl);
+  await from('/gone/reader.gz');
+  expect(await add(page, 'gone', { src: '/models/fixture.step' })).toMatchObject({ type: 'void-error', code: 'FETCH_FAILED' });
+  await from('/elsewhere/reader.gz');
+  expect(await add(page, 'elsewhere', { src: '/models/fixture.step' })).toMatchObject({ type: 'void-load', format: 'step' });
+});
+
+test('STEP: another part takes the place of one that is still being read', async ({ page }) => {
+  await open(page);
+  const worker = page.waitForEvent('worker');
+  await page.evaluate(() => {
+    const el = document.createElement('void-model-viewer');
+    el.id = 'swapped';
+    el.setAttribute('src', '/models/fixture.step');
+    document.getElementById('extra')!.append(el);
+  });
+  const reading = await worker;
+  const closed = reading.waitForEvent('close');
+  await page.locator('#swapped').evaluate((el) => el.setAttribute('src', '/models/dial.3mf'));
+  await closed;
+  await expect(page.locator('#swapped')).toHaveAttribute('state', 'rendered');
+  await frames(page);
+  expect((await events(page, 'swapped')).map(({ type, format }) => [type, format])).toEqual([['void-load', '3mf']]);
+});
+
+/** Serves the sample with one side of its plate on a surface the file does not hold. */
+const breakStep = (page: Page) =>
+  page.route('**/broken.step', async (route) => {
+    const file = await (await route.fetch({ url: new URL('/models/fixture.step', page.url()).href })).text();
+    await route.fulfill({ body: file.replace(/(ADVANCED_FACE\('',\([^)]*\),)#\d+/, '$1#99999') });
+  });
+
+test('STEP: a part with a face missing says so, in the event, in the view and as an attribute', async ({ page }) => {
+  await open(page);
+  await breakStep(page);
+  const loaded = await add(page, 'broken', { src: '/broken.step' });
+  expect(loaded).toMatchObject({ type: 'void-load', format: 'step', warnings: [expect.stringMatching(/shown with 7 of its 8 faces/)] });
+  const el = page.locator('#broken');
+  const status = el.getByRole('status');
+  await expect(status).toHaveText('Some of this model could not be read.');
+  await expect(status).toBeVisible();
+  await expect(el).toHaveAttribute('data-incomplete', '');
+  await expect(el).toHaveAttribute('state', 'rendered');
+  expect((await pixels(page, 'broken')).blue).toBeGreaterThan(1000);
+
+  // Next to the dimensions too, where a lazy view or one with a poster keeps one line; and without them.
+  for (const change of [{ loading: 'lazy' }, { 'hide-dimensions': '' }]) {
+    await el.evaluate((e, attributes) => { for (const [name, value] of Object.entries(attributes)) e.setAttribute(name, value); }, change);
+    await expect(el).toHaveAttribute('state', 'rendered');
+    await expect(status).toBeVisible();
+  }
+
+  // The whole file takes it back.
+  await el.evaluate((e) => e.setAttribute('src', '/models/fixture.step'));
+  await expect.poll(async () => (await events(page, 'broken')).at(-1)).toMatchObject({ type: 'void-load', warnings: [] });
+  await expect(status).toHaveText('');
+  await expect(el).not.toHaveAttribute('data-incomplete');
+});
+
+test('STEP: a still of it, also of a view that is not on the page', async ({ page }) => {
+  await open(page);
+  const seen = await page.evaluate(async () => {
+    const el = document.createElement('void-model-viewer') as any;
+    el.hidden = true;
+    el.model = new File([await (await fetch('/models/fixture.step')).arrayBuffer()], 'fixture.step');
+    document.getElementById('extra')!.append(el);
+    await new Promise((resolve, reject) => { el.addEventListener('void-load', resolve); el.addEventListener('void-error', (e: CustomEvent) => reject(new Error(e.detail.message))); });
+    const picture = await createImageBitmap(await el.toBlob({ type: 'image/png', width: 320, height: 240, background: 'transparent' }));
+    const ctx = Object.assign(document.createElement('canvas'), { width: 320, height: 240 }).getContext('2d')!;
+    ctx.drawImage(picture, 0, 0);
+    const { data } = ctx.getImageData(0, 0, 320, 240);
+    const counts = { width: picture.width, height: picture.height, blue: 0, orange: 0 };
+    for (let p = 0; p < data.length; p += 4) {
+      const [r, g, b, a] = data.slice(p, p + 4);
+      if (a < 250) continue;
+      if (b > r + 60 && b > g + 30) counts.blue++;
+      else if (r > g + 40 && g > b + 30) counts.orange++;
+    }
+    return counts;
+  });
+  expect(seen).toMatchObject({ width: 320, height: 240 });
+  expect(seen.blue).toBeGreaterThan(3000);
+  expect(seen.orange).toBeGreaterThan(300);
+});
+
+test('STEP, lazy with a poster: no reader and no worker before it is near, and none left when it goes', async ({ page }) => {
+  const asked: string[] = [];
+  page.on('request', (request) => { if (/step/.test(request.url())) asked.push(new URL(request.url()).pathname); });
+  // The reader is slow, so that the view leaves while it comes.
+  let go!: () => void;
+  const slow = new Promise<void>((resolve) => { go = resolve; });
+  let held = true;
+  await page.route('**/step.wasm.gz', async (route) => { if (held) await slow; await route.continue().catch(() => {}); });
+  await page.goto('/model-viewer-lazy?only=far');
+  const far = page.locator('#far');
+  await far.evaluate((el) => {
+    el.setAttribute('src', '/models/fixture.step');
+    el.insertAdjacentHTML('beforeend', '<void-model-viewer-poster><img alt="A still" src="data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'400\' height=\'300\'/%3E"></void-model-viewer-poster>');
+  });
+  await frames(page, 10);
+  await expect(far).toHaveAttribute('state', 'waiting');
+  expect(asked).toEqual([]);
+  expect(page.workers()).toEqual([]);
+
+  // Out of sight while the reader comes: the download stops.
+  const stopped = page.waitForEvent('requestfailed', (request) => request.url().endsWith('/step.wasm.gz'));
+  const started = page.waitForRequest('**/step.wasm.gz');
+  await far.evaluate((el) => el.scrollIntoView());
+  await started;
+  await expect(far.getByRole('img', { name: 'A still' })).toBeVisible();
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(far).toHaveAttribute('state', 'waiting');
+  await stopped;
+  held = false;
+  go();
+
+  // Out of sight while the worker reads: the worker ends.
+  const worker = page.waitForEvent('worker');
+  await far.evaluate((el) => el.scrollIntoView());
+  const closed = (await worker).waitForEvent('close');
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(far).toHaveAttribute('state', 'waiting');
+  await closed;
+  await expect.poll(() => page.workers().length).toBe(0);
+
+  // And it still loads, once it stays.
+  await far.evaluate((el) => el.scrollIntoView());
+  await expect(far).toHaveAttribute('state', 'rendered');
+  await expect(far.getByRole('img', { name: 'A still' })).toBeHidden();
+  await expect(far).toHaveAttribute('data-size', '60x30x20');
+  expect(await page.evaluate(() => (window as any).lostEvents)).toBe(0);
+});
+
+test("STEP: under a Content Security Policy, with 'wasm-unsafe-eval' and without it", async ({ page, allowPageErrors }) => {
+  // Firefox logs the refusal.
+  allowPageErrors.value = true;
+  let sources = "'wasm-unsafe-eval'";
+  await page.route('**/{model-viewer,build/**/step-worker.js}', async (route) => {
+    const response = await route.fetch();
+    // 'unsafe-inline' is for the script of this page, and allows no WebAssembly.
+    await route.fulfill({ response, headers: { ...response.headers(), 'content-security-policy': `script-src 'self' 'unsafe-inline' ${sources}` } });
+  });
+  await open(page);
+  expect(await add(page, 'allowed', { src: '/models/fixture.step' })).toMatchObject({ type: 'void-load', format: 'step' });
+  sources = '';
+  await open(page);
+  expect(await add(page, 'refused', { src: '/models/fixture.step' })).toMatchObject({ type: 'void-error', code: 'PARSE_FAILED' });
+});
+
+test('a format it does not read says so', async ({ page }) => {
+  await open(page);
+  await page.route('**/bracket.sldprt', (route) => route.fulfill({ body: 'something else entirely' }));
+  expect(await add(page, 'other', { src: '/models/bracket.sldprt' })).toMatchObject({ type: 'void-error', code: 'UNSUPPORTED_FORMAT' });
+  await expect(page.locator('#other').getByRole('status')).toHaveText('This kind of file cannot be shown here.');
 });
 
 test('a file that is not a model says so, and the next one shows', async ({ page }) => {
@@ -361,7 +536,7 @@ test('triangles from the application, replaced under a camera it set', async ({ 
     el.camera = view;
     el.model = new Function(`return (${make})()`)();
   }, [boxes.toString(), front] as const);
-  await expect.poll(async () => (await events(page, 'cube')).at(-1)).toEqual({ type: 'void-load', id: 'cube', format: 'mesh', triangles: 24, size: { x: 40, y: 10, z: 10 } });
+  await expect.poll(async () => (await events(page, 'cube')).at(-1)).toEqual({ type: 'void-load', id: 'cube', format: 'mesh', triangles: 24, size: { x: 40, y: 10, z: 10 }, warnings: [] });
   const shown = await pixels(page, 'cube');
   expect(shown.blue).toBeGreaterThan(1000);
   expect(shown.orange).toBeGreaterThan(1000);
@@ -445,7 +620,7 @@ test('a format the application registers', async ({ page }) => {
       load: async (buffer: ArrayBuffer) => ({ units: 'cm', meshes: [{ name: 'Only', positions: new Float32Array(new TextDecoder().decode(buffer).split(' ').map(Number)) }] }),
     });
   });
-  expect(await add(page, 'tri', { src: '/part.tri' })).toEqual({ type: 'void-load', id: 'tri', format: 'tri', triangles: 1, size: { x: 40, y: 0, z: 20 } });
+  expect(await add(page, 'tri', { src: '/part.tri' })).toEqual({ type: 'void-load', id: 'tri', format: 'tri', triangles: 1, size: { x: 40, y: 0, z: 20 }, warnings: [] });
 });
 
 test('a lost context says so and comes back', async ({ page, browserName }) => {

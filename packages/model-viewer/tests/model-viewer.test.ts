@@ -103,7 +103,7 @@ describe('<void-model-viewer>', () => {
     await vi.waitFor(() => expect(events).toHaveLength(2));
     expect(events[1]).toMatchObject({ code: 'UNSUPPORTED_FORMAT' });
 
-    el.model = new File([text('ISO-10303-21;')], 'part.stp');
+    el.model = new File([text('IGES')], 'part.igs');
     await vi.waitFor(() => expect(events).toHaveLength(3));
     expect(events[2]).toMatchObject({ code: 'UNSUPPORTED_FORMAT' });
 

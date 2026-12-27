@@ -1,6 +1,6 @@
 # `@voidable/model-viewer`
 
-`<void-model-viewer>`: a 3D view of STL, 3MF and OBJ parts for [Voidable UI](https://voidable.dev), on a build plate and with the part's dimensions as text.
+`<void-model-viewer>`: a 3D view of STL, 3MF, OBJ and STEP parts for [Voidable UI](https://voidable.dev), on a build plate and with the part's dimensions as text.
 
 ## Install
 
@@ -41,9 +41,9 @@ A new `src` or `model` replaces the part and keeps the camera. To load a file ag
 | Attribute | Default | What it does |
 |---|---|---|
 | `src` | | Address of the file |
-| `format` | | `stl`, `3mf`, `obj` or a [registered](#embedding) format. Without it, the file extension decides, then the content |
+| `format` | | `stl`, `3mf`, `obj`, `step` or a [registered](#embedding) format. Without it, the file extension decides, then the content |
 | `mtl` | | Address of an OBJ's MTL file, for its colours |
-| `units` | `mm` | Unit an STL or OBJ is written in: `mm`, `cm`, `m`, `in`, `um` or `ft`. 3MF files name their own |
+| `units` | `mm` | Unit an STL or OBJ is written in: `mm`, `cm`, `m`, `in`, `um` or `ft`. 3MF and STEP files name their own |
 | `up` | `z` | Axis of the file that points up: `z` or `y` |
 | `wireframe` | off | Draws only the edges of the triangles |
 | `hide-grid` | off | Leaves out the build plate |
@@ -55,12 +55,13 @@ A new `src` or `model` replaces the part and keeps the camera. To load a file ag
 | `state` | | Written by the element: `empty`, `waiting` (`loading="lazy"`, out of sight), `loading`, `rendered` or `error` |
 | `data-size` | | Written by the element: the dimensions in millimetres along the file's own axes, such as `40x20x30` |
 | `data-drawn` | | Written by the element while a part is on the canvas, which is when the poster is hidden |
+| `data-incomplete` | | Written by the element when some of the file could not be read |
 
 `viewer.reset()` looks at the whole part from the starting angle, `viewer.frame()` from the current one. `viewer.toBlob()` gives a [still picture](#stills).
 
 | Event | Detail |
 |---|---|
-| `void-load` | `{ format, triangles, size: { x, y, z } }`: a model is shown. The size is in millimetres, along the file's own axes |
+| `void-load` | `{ format, triangles, size: { x, y, z }, warnings }`: a model is shown. The size is in millimetres, along the file's own axes. `warnings` lists what could not be read and is missing from the view; it is empty when nothing is |
 | `void-error` | `{ code, message }`: a model cannot be shown |
 | `void-select` | `{ value, item: { name, index, point } }`: a mesh was clicked. `value` is its name |
 | `void-camera-change` | `{ camera }`: the camera moved. At most once a frame; does not bubble |
@@ -163,8 +164,36 @@ button.addEventListener('click', () => {
 | STL | Binary and ASCII |
 | 3MF | Several objects, their colours, and where the build places them |
 | OBJ | Polygons, and the colours of an MTL file when `mtl` names one |
+| STEP | Solids, surfaces and tessellated shapes of AP203, AP214 and AP242 files, their assembly, names and colours |
 
 Textures are not drawn.
+
+### STEP files
+
+What reads STEP files is WebAssembly, 7 MB to download. It is fetched with the first STEP file, and only then, and runs in a worker. Each part of an assembly is a mesh of its own, with the name and colour of the file.
+
+- **Its address.** Bundlers that understand `new URL('…', import.meta.url)` (Vite, webpack 5) copy it for you. Otherwise serve `@voidable/model-viewer/step.wasm.gz` yourself and say where:
+
+  ```ts
+  import { stepFormat, VoidModelViewer } from '@voidable/model-viewer';
+
+  VoidModelViewer.registerFormat(stepFormat({ wasmUrl: '/assets/step.wasm.gz' }));
+  ```
+
+- **Content Security Policy.** `script-src` needs `'wasm-unsafe-eval'`, which allows WebAssembly and not `eval`.
+- **Time.** Most parts take up to a few seconds, a large assembly a minute or more. Another `src` or `model` stops it, and so does scrolling a `loading="lazy"` view out of sight.
+- **What is missing.** The reader leaves out faces and solids it cannot make sense of and draws the rest. The view then says "Some of this model could not be read.", has the attribute `data-incomplete`, and `void-load` lists each problem in `warnings`:
+
+  ```ts
+  viewer.addEventListener('void-load', (e) => {
+    for (const warning of e.detail.warnings) console.warn(warning);
+    // #235 is shown with 7 of its 8 faces: …
+  });
+  ```
+
+  `#235` is the number of the solid in the file. Do not measure or quote from a view that is not complete. Dimensions, notes and other annotations in a file are never shown, and are not in `warnings`.
+
+The reader is built on [solidcore](https://github.com/tangency-labs/solidcraft) (Apache-2.0). `dist/THIRD-PARTY.txt` in the package holds its notices, which go with it when you serve it.
 
 ## Controls
 
@@ -236,10 +265,10 @@ A click on a mesh fires `void-select`; `item.index` is its place in `meshes` and
 viewer.addEventListener('void-select', (e) => { viewer.selection = [e.detail.value]; });
 ```
 
-In 3MF and OBJ files the names are those of the objects. Picking needs a pointer: also offer the names as a list or buttons that set `selection`, for people who use the keyboard.
+In 3MF and OBJ files the names are those of the objects, in STEP files those of the parts. Picking needs a pointer: also offer the names as a list or buttons that set `selection`, for people who use the keyboard.
 
 ## Limits
 
 - A browser keeps about sixteen WebGL contexts for a page and drops the oldest beyond that. A viewer that is removed, or lazy and out of sight, leaves its own to the next one, or gives it back after five seconds. A viewer in sight whose context the browser took draws again after a second, from the same place. More than sixteen in sight at once cannot all draw, so show a long list of parts as [stills](#many-models-on-one-page).
-- STL and OBJ files over 1 MB are read in a worker. 3MF files are read in the page. Where a worker cannot start (a Content Security Policy without `worker-src`), files are read in the page.
-- On a page that enforces Trusted Types, 3MF files need a `default` policy that lets their XML through: the loader of three.js parses it from a string. STL and OBJ files need nothing.
+- STL and OBJ files over 1 MB are read in a worker, STEP files always. 3MF files are read in the page. Where a worker cannot start (a Content Security Policy without `worker-src`), files are read in the page.
+- On a page that enforces Trusted Types, 3MF files need a `default` policy that lets their XML through: the loader of three.js parses it from a string. STL, OBJ and STEP files need nothing, but are read in the page unless that policy also allows the address of the worker (`createScriptURL`).

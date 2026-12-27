@@ -118,3 +118,102 @@ const obj = [
 ].join('\n');
 writeFileSync(join(out, 'clip.obj'), obj);
 writeFileSync(join(out, 'clip.mtl'), 'newmtl sides\nKd 0.85 0.85 0.88\n\nnewmtl caps\nKd 0.1 0.55 0.45\n');
+
+// ── A plate with two bores and the pin that stands in each (STEP AP214): an assembly, in colours ──
+const step = (() => {
+  const lines = [];
+  /** Writes an entity and returns its reference. */
+  const e = (text) => `#${lines.push(text)}`;
+  const n = (v) => (Number.isInteger(v) ? `${v}.` : String(v));
+  const list = (items) => `(${items.join(',')})`;
+  const point = (p) => e(`CARTESIAN_POINT('',${list(p.map(n))})`);
+  const direction = (d) => e(`DIRECTION('',${list(d.map(n))})`);
+  const frame = (at, z = [0, 0, 1], x = [1, 0, 0]) => e(`AXIS2_PLACEMENT_3D('',${point(at)},${direction(z)},${direction(x)})`);
+  const vertex = (p) => ({ p, ref: e(`VERTEX_POINT('',${point(p)})`) });
+  const line = (a, b) => {
+    const d = b.p.map((v, i) => v - a.p[i]);
+    const length = Math.hypot(...d);
+    return e(`EDGE_CURVE('',${a.ref},${b.ref},${e(`LINE('',${point(a.p)},${e(`VECTOR('',${direction(d.map((v) => v / length))},${n(length)})`)})`)},.T.)`);
+  };
+  const circle = (at, r, v) => e(`EDGE_CURVE('',${v.ref},${v.ref},${e(`CIRCLE('',${frame(at)},${n(r)})`)},.T.)`);
+  /** Edges in order, each with whether it is followed in its own direction. */
+  const loop = (edges) => e(`EDGE_LOOP('',${list(edges.map(([edge, along]) => e(`ORIENTED_EDGE('',*,*,${edge},${along ? '.T.' : '.F.'})`)))})`);
+  const face = (surface, along, outer, inner = []) =>
+    e(`ADVANCED_FACE('',${list([e(`FACE_OUTER_BOUND('',${loop(outer)},.T.)`), ...inner.map((edges) => e(`FACE_BOUND('',${loop(edges)},.T.)`))])},${surface},${along ? '.T.' : '.F.'})`);
+  const plane = (at, z, x) => e(`PLANE('',${frame(at, z, x)})`);
+  /** The two rims, the seam between them and the surface of an upright cylinder. */
+  const cylinder = ([x, y], r, h) => {
+    const [low, high] = [vertex([x + r, y, 0]), vertex([x + r, y, h])];
+    return { low: circle([x, y, 0], r, low), high: circle([x, y, h], r, high), seam: line(low, high), surface: e(`CYLINDRICAL_SURFACE('',${frame([x, y, 0])},${n(r)})`) };
+  };
+  const solid = (name, faces) => e(`MANIFOLD_SOLID_BREP('${name}',${e(`CLOSED_SHELL('',${list(faces)})`)})`);
+  const plate = (w, d, h, bores) => {
+    const corners = [[0, 0], [w, 0], [w, d], [0, d]];
+    const [low, high] = [0, h].map((z) => corners.map(([x, y]) => vertex([x, y, z])));
+    const next = (i) => (i + 1) % 4;
+    const [bottom, top] = [low, high].map((ring) => ring.map((v, i) => line(v, ring[next(i)])));
+    const up = low.map((v, i) => line(v, high[i]));
+    const holes = bores.map(([at, r]) => cylinder(at, r, h));
+    const walls = [[0, -1, 0], [1, 0, 0], [0, 1, 0], [-1, 0, 0]].map((z, i) =>
+      face(plane(low[i].p, z, [0, 0, 1]), true, [[bottom[i], true], [up[next(i)], true], [top[i], false], [up[i], false]]));
+    return [
+      face(plane([0, 0, h], [0, 0, 1], [1, 0, 0]), true, top.map((edge) => [edge, true]), holes.map((c) => [[c.high, false]])),
+      face(plane([0, 0, 0], [0, 0, -1], [1, 0, 0]), true, bottom.map((edge) => [edge, false]).reverse(), holes.map((c) => [[c.low, true]])),
+      ...walls,
+      ...holes.map((c) => face(c.surface, false, [[c.seam, true], [c.high, true], [c.seam, false], [c.low, false]])),
+    ];
+  };
+  const pin = (r, h) => {
+    const c = cylinder([0, 0], r, h);
+    return [
+      face(c.surface, true, [[c.low, true], [c.seam, true], [c.high, false], [c.seam, false]]),
+      face(plane([0, 0, h], [0, 0, 1], [1, 0, 0]), true, [[c.high, true]]),
+      face(plane([0, 0, 0], [0, 0, -1], [1, 0, 0]), true, [[c.low, false]]),
+    ];
+  };
+
+  const app = e(`APPLICATION_CONTEXT('automotive design')`);
+  e(`APPLICATION_PROTOCOL_DEFINITION('international standard','automotive_design',2000,${app})`);
+  const units = [`(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.))`, `(NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.))`, `(NAMED_UNIT(*) SI_UNIT($,.STERADIAN.) SOLID_ANGLE_UNIT())`].map(e);
+  const accuracy = e(`UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-05),${units[0]},'distance_accuracy_value','')`);
+  const context = e(`(GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT(${list([accuracy])}) GLOBAL_UNIT_ASSIGNED_CONTEXT(${list(units)}) REPRESENTATION_CONTEXT('',''))`);
+  const product = (name, kind, items) => {
+    const made = e(`PRODUCT('${name}','${name}','',${list([e(`PRODUCT_CONTEXT('',${app},'mechanical')`)])})`);
+    const definition = e(`PRODUCT_DEFINITION('design','',${e(`PRODUCT_DEFINITION_FORMATION('','',${made})`)},${e(`PRODUCT_DEFINITION_CONTEXT('part definition',${app},'design')`)})`);
+    const shape = e(`${kind}('${name}',${list(items)},${context})`);
+    e(`SHAPE_DEFINITION_REPRESENTATION(${e(`PRODUCT_DEFINITION_SHAPE('','',${definition})`)},${shape})`);
+    return { definition, shape };
+  };
+  const part = (name, faces, rgb) => {
+    const body = solid(name, faces);
+    const paint = e(`FILL_AREA_STYLE_COLOUR('',${e(`COLOUR_RGB('',${rgb.join(',')})`)})`);
+    const side = e(`SURFACE_SIDE_STYLE('',${list([e(`SURFACE_STYLE_FILL_AREA(${e(`FILL_AREA_STYLE('',${list([paint])})`)})`)])})`);
+    const styled = e(`STYLED_ITEM('',${list([e(`PRESENTATION_STYLE_ASSIGNMENT(${list([e(`SURFACE_STYLE_USAGE(.BOTH.,${side})`)])})`)])},${body})`);
+    e(`MECHANICAL_DESIGN_GEOMETRIC_PRESENTATION_REPRESENTATION('',${list([styled])},${context})`);
+    const own = frame([0, 0, 0]);
+    return { ...product(name, 'ADVANCED_BREP_SHAPE_REPRESENTATION', [own, body]), own };
+  };
+
+  const base = part('Plate', plate(60, 30, 8, [[[15, 15], 6], [[45, 15], 6]]), [0.18, 0.44, 0.87]);
+  const peg = part('Pin', pin(6, 20), [0.95, 0.55, 0.15]);
+  const uses = [[base, 'Plate', [0, 0, 0]], [peg, 'Pin 1', [15, 15, 0]], [peg, 'Pin 2', [45, 15, 0]]].map(([of, name, at]) => ({ of, name, at: frame(at) }));
+  const whole = product('Fixture', 'SHAPE_REPRESENTATION', [frame([0, 0, 0]), ...uses.map((use) => use.at)]);
+  uses.forEach(({ of, name, at }, i) => {
+    const use = e(`NEXT_ASSEMBLY_USAGE_OCCURRENCE('${i + 1}','${name}','',${whole.definition},${of.definition},$)`);
+    const move = e(`ITEM_DEFINED_TRANSFORMATION('','',${of.own},${at})`);
+    const relation = e(`(REPRESENTATION_RELATIONSHIP('','',${of.shape},${whole.shape}) REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION(${move}) SHAPE_REPRESENTATION_RELATIONSHIP())`);
+    e(`CONTEXT_DEPENDENT_SHAPE_REPRESENTATION(${relation},${e(`PRODUCT_DEFINITION_SHAPE('','',${use})`)})`);
+  });
+  return `ISO-10303-21;
+HEADER;
+FILE_DESCRIPTION(('Generated for Voidable UI, MIT'),'2;1');
+FILE_NAME('fixture.step','2026-01-01T00:00:00',(''),(''),'','','');
+FILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));
+ENDSEC;
+DATA;
+${lines.map((text, i) => `#${i + 1}=${text};`).join('\n')}
+ENDSEC;
+END-ISO-10303-21;
+`;
+})();
+writeFileSync(join(out, 'fixture.step'), step);
