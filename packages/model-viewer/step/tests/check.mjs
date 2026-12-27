@@ -2,7 +2,8 @@
 //
 // Tests of the built STEP reader. `mise run model-viewer:step` runs them after the build, with `node --test`: the name
 // keeps them out of the package's own tests, which run where no reader is built.
-// `fixture.step`, a sample of the docs, is made by `scripts/samples.mjs`: a plate with two bores and a pin in each. The other file is a public
+// `fixture.step`, a sample of the docs, is made by `scripts/samples.mjs`: a plate with two bores and a pin in each. `construction.step`
+// has a pin, and a construction solid that no product uses and that cannot be read whole. The other file is a public
 // domain part of NIST's MBE PMI Validation and Conformance Testing Project, as a CAD system exports it.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -15,12 +16,16 @@ const read = (path) => readFileSync(new URL(path, import.meta.url));
 const module = new WebAssembly.Module(gunzipSync(read('../step.wasm.gz')));
 const fixture = read(FIXTURE).toString('latin1');
 
-/** What the reader answers: its JSON head, with the arrays of each mesh. See `step/src/lib.rs`. */
-function parse(text) {
+/** What the reader answers: its JSON head, with the arrays of each mesh. See `step/src/lib.rs`. `skipped`: a solid to leave out, as after a trap. */
+function parse(text, skipped) {
   const file = Buffer.from(text, 'latin1');
-  const { memory, alloc, read: run, answer } = new WebAssembly.Instance(module, {}).exports;
+  const { memory, alloc, careful, skip, read: run, answer } = new WebAssembly.Instance(module, {}).exports;
   const start = alloc(file.length) >>> 0;
   new Uint8Array(memory.buffer, start, file.length).set(file);
+  if (skipped) {
+    careful();
+    skip(skipped);
+  }
   run();
   let at = answer() >>> 0;
   const length = new DataView(memory.buffer).getUint32(at, true);
@@ -84,6 +89,28 @@ test('leaves out a face it cannot read, not the solid, and says so', () => {
   const triangles = (of) => of.find((m) => m.name === 'Plate').indices.length / 3;
   assert.equal(triangles(meshes), triangles(parse(fixture).meshes) - 2);
   assert.match(notes.join('\n'), /is shown with 7 of its 8 faces/);
+});
+
+test('says nothing about a construction solid it does not draw', () => {
+  const file = read('construction.step').toString('latin1');
+  const [pin, construction] = ['Pin', 'Construction'].map((name) => Number(file.match(new RegExp(`#(\\d+)=MANIFOLD_SOLID_BREP\\('${name}'`))[1]));
+  // Read whole or not, and left out after a trap.
+  for (const { meshes, notes } of [parse(file), parse(file, construction)]) {
+    assert.deepEqual(notes, []);
+    assert.deepEqual(meshes.map((m) => m.name), ['Pin']);
+    near(volume(meshes[0]), Math.PI * 6 ** 2 * 20);
+  }
+  // The same solids, both in the product: what is missing of either is missing from the view.
+  const visible = file.replace(new RegExp(`(ADVANCED_BREP_SHAPE_REPRESENTATION\\(.*#${pin})\\)`), `$1,#${construction})`);
+  assert.notEqual(visible, file);
+  assert.match(parse(visible).notes.join('\n'), new RegExp(`^#${construction} is shown with 2 of its 3 faces`));
+  assert.deepEqual(parse(visible, construction).notes, [`#${construction} is left out: it cannot be read`]);
+  // A solid that no product uses is drawn, and noted, when there is no other.
+  const alone = file.replace(/^#\d+=SHAPE_DEFINITION_REPRESENTATION.*\n/m, '');
+  assert.notEqual(alone, file);
+  const { meshes, notes } = parse(alone);
+  assert.equal(meshes.length, 2);
+  assert.match(notes.join('\n'), /is shown with 2 of its 3 faces/);
 });
 
 test('answers with an error when the file is broken', () => {
