@@ -26,17 +26,30 @@ const INNER: Record<string, (wrap: (control: string) => string) => string> = {
     `<void-diff id="inner" collapsible>${w('<void-diff-title id="t">x</void-diff-title>')}<void-diff-hunk><void-diff-line kind="add" new="1">a</void-diff-line></void-diff-hunk></void-diff>`,
 };
 
-/** Runs `change` in the page, lets a few tasks and frames pass, and returns how many attribute writes were still made in the frames after that. */
+/**
+ * Runs `change` in the page, waits until the transitions it started are over, and returns how many attribute
+ * writes were still made in the frames after that. A disclosure puts `hidden` on its content once its closing
+ * transition has finished: one write that belongs to the change, whenever a busy machine gets to it.
+ */
 const writesAfter = (page: Page, change: { html?: string; id?: string; open?: boolean }) =>
   page.evaluate(async ({ html, id, open }) => {
     const root = document.getElementById('root')!;
     if (html) root.innerHTML = html;
     if (id) (document.getElementById(id) as any).open = open;
-    for (let i = 0; i < 3; i++) await (window as any).__frame();
+    const frames = async () => {
+      for (let i = 0; i < 3; i++) await (window as any).__frame();
+    };
+    const running = () => root.getAnimations({ subtree: true }).filter((a) => a instanceof CSSTransition && a.playState === 'running');
+    // The frames before let a transition start; the frames after let what follows its end be written.
+    await frames();
+    while (running().length) {
+      await Promise.allSettled(running().map((a) => a.finished));
+      await frames();
+    }
     let writes = 0;
     const observer = new MutationObserver((records) => (writes += records.length));
     observer.observe(root, { attributes: true, subtree: true });
-    for (let i = 0; i < 3; i++) await (window as any).__frame();
+    await frames();
     observer.disconnect();
     return writes;
   }, change);
