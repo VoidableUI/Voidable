@@ -464,11 +464,10 @@ test.describe('copy button', () => {
   });
 
   test('copy-button/ce821801: a copy the browser refused is announced', async ({ page }) => {
-    expectedFailure('untracked:copy-failure-silent', 'nothing is said or shown when the clipboard refuses');
     await refuse(page);
     await button(page).click();
     await expect.poll(() => page.evaluate(() => (window as any).refused)).toBe(true);
-    await expect(status(page)).not.toHaveText('', { timeout: 1000 });
+    await expect(status(page)).toHaveText('Could not copy');
   });
 });
 

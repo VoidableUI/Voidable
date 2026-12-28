@@ -7458,14 +7458,13 @@
       "id": "copy-button/ce821801",
       "guide": "ui-components/copy-button",
       "text": "When the clipboard write fails, the live region reports a failure message.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/components-a-to-m.spec.ts",
           "id": "copy-button/ce821801"
         }
-      ],
-      "reason": "When the browser refuses the clipboard nothing is said or shown."
+      ]
     },
     {
       "id": "copy-button/f4d0fa40",

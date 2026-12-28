@@ -45,7 +45,7 @@ export const flow = `
 | `max-edges` | `200` | Diagrams with more edges are not drawn |
 | `state` | | Written by the element: `loading`, `rendered` or `error` |
 
-`aria-label` names the diagram. The element fires `void-render` `{ value }`, `void-error` `{ value, reason }` (`too-large`, `unsafe` or `render`) and `void-copy` `{ value }`.
+`aria-label` names the diagram. The element fires `void-render` `{ value }`, `void-error` `{ value, reason }` (`too-large`, `unsafe` or `render`) and `void-copy` `{ value }`. When the browser refuses the clipboard, no event fires: the copy button shows a cross for two seconds and "Could not copy" is announced.
 
 ## Untrusted source
 

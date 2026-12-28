@@ -10,7 +10,7 @@ const COPY = 'void-mermaid-copy';
 /** Marks the nodes the component writes itself. */
 const OWN = 'data-void-mermaid';
 type OwnNode = 'diagram' | 'problem' | 'live';
-/** How long the copy part carries `copied` after a copy. */
+/** How long the copy part carries `copied` or `failed` after a copy. */
 const COPIED_MS = 2000;
 
 export type VoidMermaidState = 'loading' | 'rendered' | 'error';
@@ -59,7 +59,7 @@ export class VoidMermaid extends VoidElement {
   /** What the last render was asked to draw with; unchanged means nothing to do. */
   private _key: string | null = null;
   private _drawn: string | null = null;
-  private _copied = false;
+  private _outcome: 'copied' | 'failed' | null = null;
   private _copiedTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
@@ -110,7 +110,7 @@ export class VoidMermaid extends VoidElement {
     this._key = null;
     if (this._copiedTimer !== null) clearTimeout(this._copiedTimer);
     this._copiedTimer = null;
-    this._copied = false;
+    this._outcome = null;
   }
 
   protected override updated(changed: Map<string, unknown>): void {
@@ -190,7 +190,8 @@ export class VoidMermaid extends VoidElement {
     const copy = this.querySelector(`:scope > ${COPY}`);
     const button = copy?.firstElementChild;
     if (copy && button) {
-      set(copy, 'copied', this._copied ? '' : null);
+      set(copy, 'copied', this._outcome === 'copied' ? '' : null);
+      set(copy, 'failed', this._outcome === 'failed' ? '' : null);
       if (!button.textContent?.trim() && !button.hasAttribute('title') && !button.hasAttribute('aria-labelledby')) {
         if (!button.hasAttribute('aria-label')) button.setAttribute('aria-label', mermaidMsg(this, 'copy'));
       }
@@ -277,27 +278,28 @@ export class VoidMermaid extends VoidElement {
     else if (this._state === 'rendered') this.showSource = !this.showSource;
   };
 
-  /** Copies the source to the clipboard; `true` when it was written. */
+  /** Copies the source to the clipboard; `true` when it was written, `false` when the browser refused (shown and announced). */
   async copy(): Promise<boolean> {
     const value = this.value;
+    let ok = true;
     try {
       await navigator.clipboard.writeText(value);
     } catch {
-      return false;
+      ok = false;
     }
-    if (!this.isConnected) return true;
-    this._copied = true;
+    if (!this.isConnected) return ok;
+    this._outcome = ok ? 'copied' : 'failed';
     if (this._copiedTimer !== null) clearTimeout(this._copiedTimer);
     this._copiedTimer = setTimeout(() => {
       this._copiedTimer = null;
-      this._copied = false;
+      this._outcome = null;
       this._own('live').textContent = '';
       this._wire();
     }, COPIED_MS);
     this._wire();
-    this._own('live').textContent = mermaidMsg(this, 'copied');
-    this._emit('void-copy', { value });
-    return true;
+    this._own('live').textContent = mermaidMsg(this, ok ? 'copied' : 'copyFailed');
+    if (ok) this._emit('void-copy', { value });
+    return ok;
   }
 }
 
