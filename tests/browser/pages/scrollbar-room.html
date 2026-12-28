@@ -1,0 +1,95 @@
+<!-- Every box that scrolls sideways, wider than its content allows: [data-scroller] scrolls, [data-last] is its last line.
+     The log draws its own lines; the spec fills it. The first table has no room of its own under the text of its cells,
+     so that a bar over the last row is a bar over its text. -->
+<main style="padding: 1rem; display: flex; flex-direction: column; gap: 2rem; width: 30rem">
+  <div data-case="table">
+    <void-table id="wide" label="Figures" scrollable data-scroller style="--void-table-padding-block: 0px">
+      <table>
+        <thead><tr><th>Region</th><th>Q1 revenue</th><th>Q2 revenue</th><th>Q3 revenue</th><th>Year total revenue</th><th>Notes for the year</th></tr></thead>
+        <tbody>
+          <tr><td>North</td><td>1,000,000</td><td>1,100,000</td><td>1,200,000</td><td>3,300,000</td><td>Steady growth through the year</td></tr>
+          <tr data-last style="line-height: 1"><td>South coast and islands</td><td>2,000,000</td><td>2,100,000</td><td>2,200,000</td><td>6,300,000</td><td>Steady growth through the year</td></tr>
+        </tbody>
+      </table>
+    </void-table>
+  </div>
+
+  <div data-case="table-sticky">
+    <void-table id="sticky" label="Figures under a header that stays" scrollable sticky-header sticky-column max-height="7rem" data-scroller>
+      <table>
+        <thead><tr><th>Region</th><th>Q1 revenue</th><th>Q2 revenue</th><th>Q3 revenue</th><th>Year total revenue</th><th>Notes for the year</th></tr></thead>
+        <tbody>
+          <tr><td>North</td><td>1,000,000</td><td>1,100,000</td><td>1,200,000</td><td>3,300,000</td><td>Steady growth through the year</td></tr>
+          <tr><td>East</td><td>1,000,000</td><td>1,100,000</td><td>1,200,000</td><td>3,300,000</td><td>Steady growth through the year</td></tr>
+          <tr><td>West</td><td>1,000,000</td><td>1,100,000</td><td>1,200,000</td><td>3,300,000</td><td>Steady growth through the year</td></tr>
+          <tr data-last><td>South</td><td>2,000,000</td><td>2,100,000</td><td>2,200,000</td><td>6,300,000</td><td>Steady growth through the year</td></tr>
+        </tbody>
+      </table>
+    </void-table>
+  </div>
+
+  <void-table id="fits" label="Short" scrollable>
+    <table><thead><tr><th>A</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table>
+  </void-table>
+
+  <div data-case="code">
+    <void-code id="code"><pre data-scroller><code><void-code-line>const first = 1;</void-code-line>
+<void-code-line data-last>const answer = await fetch('https://example.test/api/v1/a/very/long/path/that/does/not/fit/in/the/block');</void-code-line></code></pre></void-code>
+  </div>
+
+  <div data-case="diff">
+    <void-diff id="diff" data-scroller>
+      <void-diff-hunk>
+        <void-diff-line kind="del">const first = 1;</void-diff-line>
+        <void-diff-line kind="add" data-last>const answer = await fetch('https://example.test/api/v1/a/very/long/path/that/does/not/fit/in/the/diff');</void-diff-line>
+      </void-diff-hunk>
+    </void-diff>
+  </div>
+
+  <div data-case="diff-body">
+    <void-diff id="diff-body">
+      <void-diff-title>greet.js</void-diff-title>
+      <void-diff-body data-scroller>
+        <void-diff-hunk>
+          <void-diff-line kind="add">const answer = await fetch('https://example.test/api/v1/a/very/long/path/that/does/not/fit/in/the/diff');</void-diff-line>
+        </void-diff-hunk>
+        <void-diff-expand direction="down" data-last>Show 20 more lines</void-diff-expand>
+      </void-diff-body>
+    </void-diff>
+  </div>
+
+  <div data-case="log">
+    <void-log-view id="log" aria-label="Build" follow><void-log-view-body data-scroller style="flex-basis: 8rem"></void-log-view-body></void-log-view>
+  </div>
+
+  <div data-case="area-horizontal">
+    <void-scroll-area id="area-horizontal" orientation="horizontal">
+      <p style="margin: 0; width: 60rem">First line of the area</p>
+      <p style="margin: 0; width: 60rem" data-last>Last line of the area</p>
+    </void-scroll-area>
+  </div>
+
+  <div data-case="area-both">
+    <void-scroll-area id="area-both" orientation="both" max-height="4rem">
+      <p style="margin: 0; width: 60rem">First line of the area</p>
+      <p style="margin: 0; width: 60rem">Second line of the area</p>
+      <p style="margin: 0; width: 60rem">Third line of the area</p>
+      <p style="margin: 0; width: 60rem" data-last>Last line of the area</p>
+    </void-scroll-area>
+  </div>
+
+  <div data-case="board">
+    <void-board data-scroller>
+      <void-board-column><void-board-column-head><h2>Todo</h2></void-board-column-head><void-card><void-card-body><span data-last>Write the notes</span></void-card-body></void-card></void-board-column>
+      <void-board-column><void-board-column-head><h2>Doing</h2></void-board-column-head></void-board-column>
+      <void-board-column><void-board-column-head><h2>Done</h2></void-board-column-head></void-board-column>
+    </void-board>
+  </div>
+
+  <void-tabs id="tabs" value="1">
+    <void-tabs-list>
+      <void-tabs-trigger value="1">Overview of the project</void-tabs-trigger><void-tabs-trigger value="2">Everything that changed</void-tabs-trigger><void-tabs-trigger value="3">People and permissions</void-tabs-trigger><void-tabs-trigger value="4">Advanced settings</void-tabs-trigger>
+    </void-tabs-list>
+    <void-tabs-content value="1">One</void-tabs-content><void-tabs-content value="2">Two</void-tabs-content><void-tabs-content value="3">Three</void-tabs-content><void-tabs-content value="4">Four</void-tabs-content>
+  </void-tabs>
+</main>
