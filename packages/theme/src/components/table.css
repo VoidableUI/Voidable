@@ -239,15 +239,15 @@ void-table[scrollable][data-overflow-start][data-overflow-end] {
   );
 }
 
-void-table[scrollable]:dir(rtl)[data-overflow-end]:not([data-overflow-start]) {
+void-table[scrollable]:nth-child(n of :where(:dir(rtl)))[data-overflow-end]:not([data-overflow-start]) {
   mask-image: linear-gradient(to left, currentcolor calc(100% - var(--_void-table-fade)), transparent);
 }
 
-void-table[scrollable]:dir(rtl)[data-overflow-start]:not([data-overflow-end]) {
+void-table[scrollable]:nth-child(n of :where(:dir(rtl)))[data-overflow-start]:not([data-overflow-end]) {
   mask-image: linear-gradient(to left, transparent, currentcolor var(--_void-table-fade));
 }
 
-void-table[scrollable]:dir(rtl)[data-overflow-start][data-overflow-end] {
+void-table[scrollable]:nth-child(n of :where(:dir(rtl)))[data-overflow-start][data-overflow-end] {
   mask-image: linear-gradient(
     to left,
     transparent,
@@ -266,7 +266,7 @@ void-table[scrollable][sticky-column][data-overflow-start]:not([data-overflow-en
   mask-image: none;
 }
 
-void-table[scrollable][sticky-column]:dir(rtl)[data-overflow-start][data-overflow-end] {
+void-table[scrollable][sticky-column]:nth-child(n of :where(:dir(rtl)))[data-overflow-start][data-overflow-end] {
   mask-image: linear-gradient(to left, currentcolor calc(100% - var(--_void-table-fade)), transparent);
 }
 
@@ -317,7 +317,7 @@ void-table[sticky-column][data-overflow-start] :is(th, td):first-child {
   box-shadow: inset -1px 0 0 var(--void-color-border);
 }
 
-void-table[sticky-column][data-overflow-start]:dir(rtl) :is(th, td):first-child {
+void-table[sticky-column][data-overflow-start]:nth-child(n of :where(:dir(rtl))) :is(th, td):first-child {
   box-shadow: inset 1px 0 0 var(--void-color-border);
 }
 
@@ -627,7 +627,7 @@ void-table[sticky-column] tbody tr[aria-selected="true"][aria-selected="true"] >
 void-table tbody tr[aria-selected="true"] > :first-child {
   box-shadow: inset var(--void-item-border-width-selected) 0 0 var(--void-item-border-selected);
 }
-void-table tbody tr[aria-selected="true"] > :first-child:dir(rtl) {
+void-table tbody tr[aria-selected="true"] > :first-child:nth-child(n of :where(:dir(rtl))) {
   box-shadow: inset calc(-1 * var(--void-item-border-width-selected)) 0 0 var(--void-item-border-selected);
 }
 
@@ -637,7 +637,7 @@ void-table tbody tr[aria-selected="true"] > :first-child:dir(rtl) {
   void-table[stack] tbody tr[aria-selected="true"] {
     box-shadow: inset var(--void-item-border-width-selected) 0 0 var(--void-item-border-selected);
   }
-  void-table[stack] tbody tr[aria-selected="true"]:dir(rtl) {
+  void-table[stack] tbody tr[aria-selected="true"]:nth-child(n of :where(:dir(rtl))) {
     box-shadow: inset calc(-1 * var(--void-item-border-width-selected)) 0 0 var(--void-item-border-selected);
   }
   void-table[stack] tbody tr[aria-selected="true"][aria-selected="true"] > :first-child {

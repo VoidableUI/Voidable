@@ -435,6 +435,10 @@ Rationale:
 - Aligns with Lit's `@property({ reflect: true })` — no extra JS to toggle classes.
 - No class collision risk with utility CSS frameworks.
 
+### Direction
+
+Write a rule for right-to-left as `:nth-child(n of :where(:dir(rtl)))` (`ltr` alike), never a bare `:dir(rtl)`: `void-switch:nth-child(n of :where(:dir(rtl))) { --_void-dir: -1; }`. Lightning CSS, the CSS step of Vite 8, rewrites a bare `:dir()` as a list of languages for Vite's default targets, so `dir` stops working in an application's production build; it leaves a selector inside `:nth-child(n of ...)` alone. The two match the same elements with the same specificity. `lint:theme` rejects the bare form in every package's CSS, `packages/theme/test/direction.test.mjs` runs `dist/` through that step, and `tests/browser/specs/vite-app.spec.ts` drives a page built by Vite on its defaults (`tests/browser/src/vite-app`; set no target there).
+
 ### Tone System
 
 Components that support color variants use a **tone variable** pattern. The base rule defines derived values via `color-mix()`, and each color variant only overrides `--_void-tone`:

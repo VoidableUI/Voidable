@@ -22,7 +22,7 @@ void-slider input[type="range"] {
 }
 
 /* A range input runs from the end edge in RTL, so its fill does too. */
-void-slider input[type="range"]:dir(rtl) {
+void-slider input[type="range"]:nth-child(n of :where(:dir(rtl))) {
   background: linear-gradient(
     to left,
     var(--void-color-accent) var(--void-slider-fill, 50%),

@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- A right-to-left page of an application built with Vite on its defaults. The language never says the direction:
+     English in the page, Hebrew in its left-to-right part. Spec: specs/vite-app.spec.ts. -->
+<html lang="en" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vite application</title>
+<script src="/build/harness.js"></script>
+</head>
+<body>
+<main>
+  <section id="rtl">
+    <void-file-chip class="latin" name="report.pdf" bytes="18342"></void-file-chip>
+    <void-file-chip class="hebrew" name="דוח שנתי.pdf" bytes="18342"></void-file-chip>
+    <void-nav-menu orientation="vertical" aria-label="Site"><void-nav-menu-item><void-nav-menu-trigger><button type="button">Products</button></void-nav-menu-trigger><void-nav-menu-content><a href="#a">Reports</a></void-nav-menu-content></void-nav-menu-item></void-nav-menu>
+    <void-carousel aria-label="Pages">
+      <void-carousel-content><void-carousel-item>One</void-carousel-item><void-carousel-item>Two</void-carousel-item></void-carousel-content>
+      <void-carousel-previous aria-label="Previous slide"></void-carousel-previous><void-carousel-next aria-label="Next slide"></void-carousel-next>
+    </void-carousel>
+  </section>
+  <section id="ltr" dir="ltr" lang="he">
+    <void-file-chip class="latin" name="report.pdf" bytes="18342"></void-file-chip>
+    <void-file-chip class="hebrew" name="דוח שנתי.pdf" bytes="18342"></void-file-chip>
+    <void-nav-menu orientation="vertical" aria-label="Site, left to right"><void-nav-menu-item><void-nav-menu-trigger><button type="button">Products</button></void-nav-menu-trigger><void-nav-menu-content><a href="#a">Reports</a></void-nav-menu-content></void-nav-menu-item></void-nav-menu>
+    <void-carousel aria-label="Pages, left to right">
+      <void-carousel-content><void-carousel-item>One</void-carousel-item><void-carousel-item>Two</void-carousel-item></void-carousel-content>
+      <void-carousel-previous aria-label="Previous slide"></void-carousel-previous><void-carousel-next aria-label="Next slide"></void-carousel-next>
+    </void-carousel>
+  </section>
+  <section id="auto" dir="auto"><span id="words">שלום</span> <void-switch aria-label="On"></void-switch></section>
+</main>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
