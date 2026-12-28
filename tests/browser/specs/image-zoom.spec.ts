@@ -238,7 +238,8 @@ test.describe('zoom', () => {
 
   test('Ctrl and the wheel zoom at the pointer, the wheel alone moves, and the page does not zoom', async ({ page }) => {
     const fitted = await open(page, 'solo');
-    const p = { x: fitted.x + fitted.width * 0.25, y: fitted.y + fitted.height * 0.25 };
+    // Far enough from the side that the enlarged picture reaches past both edges of the window without being held there.
+    const p = { x: fitted.x + fitted.width * 0.4, y: fitted.y + fitted.height * 0.4 };
     const wheel = (init: { deltaX?: number; deltaY: number; ctrlKey?: boolean }) =>
       large(page, 'solo').evaluate((img, { init, p }) => !img.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: p.x, clientY: p.y, ...init })), { init, p });
     // Fitted, the wheel is not the picture's.
@@ -246,8 +247,8 @@ test.describe('zoom', () => {
     for (let i = 0; i < 30; i++) expect(await wheel({ deltaY: -4, ctrlKey: true })).toBe(true);
     await expect(status(page, 'solo')).toHaveText(/^Zoom 3\d\d%$/);
     const big = await box(page, 'solo');
-    expect(partAt(big, p).x).toBeCloseTo(0.25, 1);
-    expect(partAt(big, p).y).toBeCloseTo(0.25, 1);
+    expect(partAt(big, p).x).toBeCloseTo(0.4, 2);
+    expect(partAt(big, p).y).toBeCloseTo(0.4, 2);
     expect(await wheel({ deltaY: 50, deltaX: 30 })).toBe(true);
     const moved = await box(page, 'solo');
     expect([big.x - moved.x, big.y - moved.y].map(Math.round)).toEqual([30, 50]);
