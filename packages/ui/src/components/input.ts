@@ -2,9 +2,11 @@ import { html, nothing, type PropertyDeclaration, type PropertyValues } from 'li
 import { live } from 'lit/directives/live.js';
 import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
+import { nativeAutocorrect, type Autocorrect } from '../autocorrect.js';
+import { writeSpellcheck, type Spellcheck } from '../spellcheck.js';
 import { NativeFormControl } from '../form-control.js';
 import { isImeKey } from '../keys.js';
-import { dropReflectedValue, valueReflection } from '../secret-value.js';
+import { SecretValue, dropReflectedValue } from '../secret-value.js';
 import { useProjection } from '../projection.js';
 
 useProjection();
@@ -16,12 +18,15 @@ export class VoidInput extends NativeFormControl(VoidElement) {
 
   /** While focus is inside, a morph does not apply the server's value over what the user is typing. */
   static override editState = ['value'];
+  /** Keeps a hidden value out of the page. Before `value`, whose first change it handles. */
+  readonly #secret = new SecretValue(this, () => this.type === 'password');
   /** Native input type. Every text-like type is forwarded to the native control. */
   @property({ type: String, reflect: true }) type: 'text' | 'email' | 'password' | 'number' | 'tel' | 'url' | 'search' | 'date' | 'datetime-local' | 'month' | 'time' | 'week' = 'text';
   /**
    * The text in the field. Reflected to the `value` attribute as it changes, and setting the attribute
    * sets it; the form's reset target stays the value the field started with. A `type="password"` field
-   * does not reflect: its attribute is only ever the initial value.
+   * does not reflect, and writes its value to no attribute inside it either. A `value` attribute in the
+   * markup of a password field stays there, readable by every script on the page: set the property instead.
    */
   @property({ type: String, reflect: true }) value = '';
   /**
@@ -74,19 +79,44 @@ export class VoidInput extends NativeFormControl(VoidElement) {
   /** Capitalisation behaviour of virtual keyboards (`autocapitalize`). */
   @property({ type: String }) override autocapitalize: '' | 'off' | 'none' | 'on' | 'sentences' | 'words' | 'characters' = '';
   /**
+   * Automatic correction of what the user types (`autocorrect`): `off` for user names, codes and other text
+   * that is not prose. As a property it also takes the native booleans.
+   * @type {'' | 'on' | 'off'}
+   */
+  @property({ type: String }) override autocorrect: Autocorrect = '';
+  /**
    * The host's `spellcheck` attribute as written (`"true"`, `"false"`, `""`, or absent for the browser default),
    * forwarded to the native control: the native enumerated attribute, not a boolean.
    */
   @property({ type: String, attribute: 'spellcheck' }) protected spellcheckAttr: string | null = null;
 
+  /**
+   * The native property, which also takes the words of the attribute: the string `"false"` is false.
+   * @type {boolean | 'true' | 'false' | ''}
+   */
+  override get spellcheck(): Spellcheck {
+    return super.spellcheck;
+  }
+  override set spellcheck(value: Spellcheck) {
+    writeSpellcheck(this, value);
+  }
+
   override requestUpdate(name?: PropertyKey, oldValue?: unknown, options?: PropertyDeclaration): void {
-    super.requestUpdate(name, oldValue, valueReflection(this.type === 'password', name, options, () => VoidInput.getPropertyOptions('value')));
+    super.requestUpdate(name, oldValue, name === 'value' ? this.#secret.options(options) : options);
+  }
+
+  protected override update(changed: PropertyValues): void {
+    this.#secret.reflect(changed, (oldValue, options) => super.requestUpdate('value', oldValue, options));
+    super.update(changed);
   }
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
-    // A field turned into a password field takes back the value it reflected as text.
-    if (this.type === 'password' && changed.get('type') !== undefined) dropReflectedValue(this);
+    // A field turned into a password field takes back what it wrote as text: the reflected value and the reset target.
+    if (this.type === 'password' && changed.get('type') !== undefined) {
+      dropReflectedValue(this);
+      this.formRewriteNativeDefault();
+    }
   }
 
   render() {
@@ -106,6 +136,7 @@ export class VoidInput extends NativeFormControl(VoidElement) {
         inputmode=${this.inputMode || nothing}
         enterkeyhint=${this.enterKeyHint || nothing}
         autocapitalize=${this.autocapitalize || nothing}
+        autocorrect=${nativeAutocorrect(this.autocorrect)}
         spellcheck=${this.spellcheckAttr ?? nothing}
         form=${this.formAttr ?? nothing}
         aria-invalid="false"
@@ -115,6 +146,11 @@ export class VoidInput extends NativeFormControl(VoidElement) {
       />
       ${this.error ? html`<span class="void-input-error">${this.error}</span>` : ''}
     `;
+  }
+
+  /** Also after the text is shown again (a reveal button): the reset target is still the secret. */
+  protected override formKeepsDefault(): boolean {
+    return this.#secret.known;
   }
 
   protected formWriteNativeDefault(state: unknown): void {

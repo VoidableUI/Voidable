@@ -56,6 +56,17 @@ test('the publishing jobs keep the needs they had', () => {
   assert.deepEqual(J['pages-deploy'].needs, ['plan', 'pages-build']);
 });
 
+test('Pages deploys only after the check, made in the same job, that no newer version is released', () => {
+  const steps = J['pages-deploy'].text.split(/^(?= {6}- )/m).slice(1);
+  const check = steps.findIndex((s) => s.includes('run: scripts/release/pages-check.sh'));
+  const deploy = steps.findIndex((s) => s.includes('uses: actions/deploy-pages@'));
+  assert.ok(check >= 0 && check < deploy);
+  assert.match(steps[check], /\n {8}id: check\n/);
+  assert.ok(steps[check].includes("TAG: ${{ needs.plan.outputs.release == 'true' && needs.plan.outputs.tag || needs.plan.outputs.previous_tag }}"));
+  assert.doesNotMatch(steps[check], /continue-on-error/);
+  assert.match(steps[deploy], /\n {8}if: steps\.check\.outputs\.deploy == 'true'\n/);
+});
+
 test('no job but the binary jobs depends, directly or not, on a binary job', () => {
   for (const name of Object.keys(J)) {
     if (BINARY_JOBS.includes(name)) continue;
@@ -103,6 +114,18 @@ test('every action is pinned to a commit SHA with a version comment', () => {
   }
 });
 
+test('every mise-action step installs its tools without a cache', () => {
+  // The action caches by default, and does not check the tools it restores.
+  // Split into steps, so one step's setting cannot stand in for another's.
+  const steps = Object.entries(J).flatMap(([name, job]) =>
+    job.text.split(/^(?= {6}- )/m).filter((s) => /^\s*(?:- )?uses: jdx\/mise-action@/m.test(s)).map((s) => [name, s]));
+  assert.equal(steps.length, [...text.matchAll(/uses: jdx\/mise-action@/g)].length, 'every mise-action step is read');
+  assert.ok(steps.length > 0);
+  for (const [name, step] of steps) {
+    assert.match(step, /^ {8}with:\n(?: {10}.*\n)*? {10}cache: false\s*$/m, `the mise-action step of ${name} must set cache: false`);
+  }
+});
+
 test('the tag job runs the breaking-change guard before tagging, with the owner-only override', () => {
   const t = J.tag.text;
   const guard = t.indexOf('.mise/tasks/check/breaking "$PREVIOUS_TAG..HEAD"');
@@ -124,4 +147,33 @@ test('ci.yml has a breaking-change job that sees full history', () => {
   assert.match(job, /ALLOW_MAJOR_BUMP: \$\{\{ vars\.ALLOW_MAJOR_BUMP \}\}/);
   assert.match(job, /\.mise\/tasks\/check\/breaking "\$range"/);
   assert.doesNotMatch(job, /continue-on-error/);
+});
+
+test('the browser jobs run every Playwright project exactly once, and `browser` needs them', () => {
+  const ci = readFileSync(join(dirname(file), 'ci.yml'), 'utf8');
+  const job = ci.slice(ci.indexOf('\n  browser-engine:\n'), ci.indexOf('\n  browser:\n'));
+  const entries = [...job.matchAll(/- browser: (\S+)\n +label: (.+)\n +args: (.+)\n +artifact: (\S+)\n/g)]
+    .map(([, browser, label, args, artifact]) => ({ browser, label, args, artifact }));
+  assert.equal(entries.length, job.match(/- browser: /g).length, 'every matrix entry was read');
+
+  // The shards of each project, as the fractions "1/n" to "n/n"; the whole project is "1/1".
+  const shards = {};
+  for (const { browser, args } of entries) {
+    // Without a project, or for perf without --no-deps, Playwright also runs the projects perf depends on.
+    const m = /^--project=(chromium|firefox|webkit|perf)(?: --shard=(\d+\/\d+))?( --no-deps)?$/.exec(args);
+    assert.ok(m, `"${args}" names one project`);
+    assert.equal(browser, m[1] === 'perf' ? 'chromium' : m[1], `"${args}" runs on the browser the job installs`);
+    assert.equal(Boolean(m[3]), m[1] === 'perf', `--no-deps is for perf: "${args}"`);
+    (shards[m[1]] ??= []).push(m[2] ?? '1/1');
+  }
+  assert.deepEqual(Object.keys(shards).sort(), ['chromium', 'firefox', 'perf', 'webkit']);
+  for (const [project, got] of Object.entries(shards)) {
+    assert.deepEqual(got.sort(), got.map((_, i) => `${i + 1}/${got.length}`), `the shards of ${project} are complete`);
+  }
+
+  for (const key of ['label', 'artifact']) assert.equal(new Set(entries.map((e) => e[key])).size, entries.length, `each ${key} is unique`);
+  assert.match(job, /run: mise run test:browser -- \$\{\{ matrix\.args \}\}\n/);
+  assert.match(job, /name: browser-test-results-\$\{\{ matrix\.artifact \}\}\n/);
+  assert.match(ci, /\n {2}browser:\n {4}needs: \[browser-engine\]\n {4}if: always\(\)\n/);
+  assert.match(ci, /"\$\{\{ needs\.browser-engine\.result \}\}" != "success"/);
 });

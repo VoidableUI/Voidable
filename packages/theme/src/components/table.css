@@ -199,6 +199,12 @@ void-table[scrollable][max-height] {
   max-height: var(--void-table-max-height);
 }
 
+/* A scrollbar that takes no room of its own would lie on the last row: the
+   component reports it, and the row ends above the bar. */
+void-table[scrollable][data-overlay-scrollbar] {
+  padding-block-end: var(--void-scrollbar-room);
+}
+
 void-table[scrollable]:focus-visible {
   outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
   outline-offset: calc(var(--void-focus-ring-width) * -1);
@@ -296,7 +302,7 @@ void-table[sticky-column] thead th:first-child {
    keeps position: sticky, which is a containing block too, and a stacked row
    keeps its own placement. The row's hover fill (hoverable) is the feedback;
    the cell adds none. */
-:where(void-table :is(td, th):has(> void-row-text :is(a[href], button))) {
+:where(void-table :is(td, th):has(> :is(void-row-text, void-identity) :is(a[href], button))) {
   position: relative;
 }
 

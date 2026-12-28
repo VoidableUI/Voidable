@@ -48,10 +48,16 @@ void-menu:not(:defined) {
 void-popover:not(:defined) > void-popover-content,
 void-hover-card:not(:defined) > void-hover-card-content,
 void-dropdown-menu:not(:defined) > void-dropdown-menu-content,
+void-nav-menu-item:not(:defined) > void-nav-menu-content,
 void-tooltip:not(:defined) > void-tooltip-content,
 void-multiselect:not(:defined) > void-multiselect-content,
 void-combobox:not(:defined) > void-combobox-content,
 void-compose-input:not(:defined) > void-compose-input-suggestions {
+  display: none;
+}
+
+/* Whether there are stickers is known once the picker reads them. */
+void-sticker-picker:not(:defined) > void-sticker-picker-empty {
   display: none;
 }
 
@@ -240,8 +246,8 @@ void-progress:not(:defined)::before {
 void-progress[size="sm"]:not(:defined)::before { height: 0.25rem; /* token-ok: as progress.css */ }
 void-progress[size="lg"]:not(:defined)::before { height: 0.75rem; /* token-ok: as progress.css */ }
 
-/* Skeleton defaults to the text variant once upgraded. */
-void-skeleton:not(:defined):not([variant]) {
+/* Without a shape a skeleton is a line of text; the component writes shape="text" when it upgrades. */
+void-skeleton:not(:defined):not([shape]) {
   height: 1em;
   width: 100%;
   border-radius: var(--void-radius-xs);

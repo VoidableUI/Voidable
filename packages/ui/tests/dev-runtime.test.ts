@@ -7,7 +7,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { VoidDevError, check, configure, reset, settled, warnings, type DevWarning } from '../src/dev/index.js';
-import { checkAttributes, checkEvent, checkParts } from '../src/dev/rules.js';
+import { checkAttributes, checkEvent, checkParts, checkShared } from '../src/dev/rules.js';
 import { styled, table } from '../src/dev/table.generated.js';
 
 const tick = () => new Promise<void>((r) => setTimeout(r, 0));
@@ -101,6 +101,18 @@ describe('@voidable/ui/dev', () => {
     const warning = seen.find((w) => w.tag === 'void-toast' && w.subject === 'close-on-right-click')!;
     expect(warning.kind).toBe('missing-part');
     expect(warning.message).toContain('does nothing without a <void-toast-close>');
+  });
+
+  it.each(['alert', 'banner'])('reports close-on-right-click on a void-%s with no close part, and not on one that has it', async (name) => {
+    const description = `<void-${name}-description>Saved</void-${name}-description>`;
+    document.body.innerHTML = `<void-${name} close-on-right-click>${description}<void-${name}-close><button type="button" aria-label="Dismiss">x</button></void-${name}-close></void-${name}>`;
+    await settled();
+    expect(seen.filter((w) => w.tag === `void-${name}` && w.kind !== 'undefined-element')).toEqual([]);
+    document.body.innerHTML = `<void-${name} close-on-right-click>${description}</void-${name}>`;
+    await settled();
+    const warning = seen.find((w) => w.tag === `void-${name}` && w.subject === 'close-on-right-click')!;
+    expect(warning.kind).toBe('missing-part');
+    expect(warning.message).toContain(`does nothing without a <void-${name}-close>`);
   });
 
   it('reports the old dismissible alert with the close part to write', async () => {
@@ -197,6 +209,14 @@ describe('@voidable/ui/dev', () => {
     document.body.innerHTML = '<void-log-view><void-log-view-body></void-log-view-body><span data-void-announcer="log-view" role="status"></span></void-log-view>';
     expect(checkParts(table, document.body.firstElementChild!)).toEqual([]);
     document.body.innerHTML = '<void-log-view><void-log-view-body></void-log-view-body><span>stray</span></void-log-view>';
+    expect(checkParts(table, document.body.firstElementChild!).map((w) => w.kind)).toEqual(['unknown-child']);
+  });
+
+  it('takes an avatar beside the parts of a tree item, and nothing else that is not a part', () => {
+    const item = (extra: string) => `<void-tree-item value="a">${extra}<void-tree-item-label>Ada</void-tree-item-label></void-tree-item>`;
+    document.body.innerHTML = item('<void-avatar initials="A" aria-hidden="true"></void-avatar>');
+    expect(checkParts(table, document.body.firstElementChild!)).toEqual([]);
+    document.body.innerHTML = item('<void-badge>1</void-badge>');
     expect(checkParts(table, document.body.firstElementChild!).map((w) => w.kind)).toEqual(['unknown-child']);
   });
 
@@ -338,6 +358,19 @@ describe('the generated table', () => {
     expect(problems().map((w) => `${w.kind}:${w.tag}:${w.subject}`)).toEqual(['wrong-parent:void-option-group:void-option-group']);
   });
 
+  it('knows the actions of a file chip, before and after they are in their place, and reports what is beside them', async () => {
+    const actions = '<void-file-chip-actions><button type="button">Options</button></void-file-chip-actions>';
+    document.body.innerHTML = `<void-file-chip name="a.pdf">${actions}</void-file-chip>`;
+    await settled();
+    expect(seen.filter((w) => w.kind !== 'undefined-element')).toEqual([]);
+
+    document.body.innerHTML = `<void-file-chip name="a.pdf" menu>${actions}${actions}<button type="button">Loose</button></void-file-chip>`;
+    await settled();
+    const kinds = seen.map((w) => `${w.kind}:${w.tag}:${w.subject}`);
+    expect(kinds).toEqual(expect.arrayContaining(['unknown-attribute:void-file-chip:menu', 'part-misuse:void-file-chip:void-file-chip-actions', 'unknown-child:void-file-chip:button']));
+    expect(seen.find((w) => w.kind === 'unknown-child')!.message).toContain('put your own buttons in <void-file-chip-actions>');
+  });
+
   it('is silent about a correct code block and a correct diff (#109)', async () => {
     document.body.innerHTML =
       '<void-code line-numbers wrap><void-code-title>app.js</void-code-title><void-code-copy><button type="button"></button></void-code-copy><pre><code><void-code-line number="40">a</void-code-line><void-code-line>b</void-code-line></code></pre></void-code>' +
@@ -399,5 +432,29 @@ describe('zero cost in production', () => {
     };
     walk(resolve(dist, 'index.js'));
     expect([...seenFiles].some((f) => /dev/.test(f.replace(dist, '')))).toBe(false);
+  });
+});
+
+describe('one element as the trigger of two components', () => {
+  const shared = (html: string, tag: string) => {
+    document.body.innerHTML = html;
+    return checkShared(table, document.querySelector(tag)!);
+  };
+
+  it('is reported on the wrapping trigger part, with where to put the other component', () => {
+    const w = shared(
+      '<void-collapsible><void-popover><void-popover-trigger><void-collapsible-trigger>x</void-collapsible-trigger></void-popover-trigger><void-popover-content>p</void-popover-content></void-popover><void-collapsible-content>c</void-collapsible-content></void-collapsible>',
+      'void-popover-trigger',
+    )!;
+    expect(w.kind).toBe('nested-control');
+    expect(w.subject).toBe('void-collapsible-trigger');
+    expect(w.message).toContain('the trigger of both a <void-collapsible> and a <void-popover>');
+    expect(w.message).toContain('in <void-collapsible-actions> after it');
+  });
+
+  it('is not reported for a trigger part that opens nothing, or for a control of its own', () => {
+    expect(shared('<void-tooltip><void-tooltip-trigger><void-tabs-trigger value="a">A</void-tabs-trigger></void-tooltip-trigger></void-tooltip>', 'void-tooltip-trigger')).toBeUndefined();
+    expect(shared('<void-popover><void-popover-trigger><button>A</button></void-popover-trigger></void-popover>', 'void-popover-trigger')).toBeUndefined();
+    expect(shared('<void-popover><void-popover-trigger></void-popover-trigger></void-popover>', 'void-popover-trigger')).toBeUndefined();
   });
 });

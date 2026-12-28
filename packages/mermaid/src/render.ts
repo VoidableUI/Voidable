@@ -55,8 +55,8 @@ export function mermaidConfig({ themeVariables, maxChars, maxEdges }: RenderOpti
   };
 }
 
-/** Renders `source` to a sanitized SVG string. Rejects on a parse or render error. */
-export function renderDiagram(source: string, options: RenderOptions): Promise<string> {
+/** Renders `source` to a sanitized SVG, as nodes. Rejects on a parse or render error. */
+export function renderDiagram(source: string, options: RenderOptions): Promise<DocumentFragment> {
   const q = queue();
   const task = q.tail.then(async () => {
     const [{ default: mermaid }, { sanitizeSvg }] = await Promise.all([import('mermaid'), import('./sanitize.js')]);

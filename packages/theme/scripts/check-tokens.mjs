@@ -6,6 +6,7 @@
 //   - a name outside the grammar --void-<component>-<part?>-<property>-<state?>;
 //   - a component token the theme itself declares (it must stay unset, so one
 //     declaration by an application wins).
+// The same holds for the stylesheets of the add-on packages (addon-tokens.mjs).
 //
 // Skins (src/skins/*.css):
 //   - anything but one rule `[data-void-skin="<file name>"]` of custom
@@ -29,6 +30,7 @@ import { evaluate, toPx } from '../build/css-eval.js';
 import { knobs, skins as listedSkins } from '../build/knobs.js';
 import { readSkin, skinTokens } from '../build/skins.js';
 import { environment, readSource } from '../build/tokens.js';
+import { readAddonTokens } from './addon-tokens.mjs';
 import * as L from './lib.mjs';
 
 const errors = [];
@@ -43,6 +45,9 @@ const componentNames = new Set(tokens.map((t) => t.name));
 
 // A role or semantic token must not shadow a component token's name, and the reverse.
 for (const t of tokens) if (declared.has(t.name)) fail(`${t.name} is both a component token (src/${t.file}) and declared in the theme's tokens`);
+
+const addons = readAddonTokens(undefined, tokens);
+for (const p of addons.problems) fail(`packages/${p}`);
 
 // ── Skins ───────────────────────────────────────────────────────────────────
 const source = readSource({ primitives: src('primitives.css'), knobs: src('knobs.css'), tokens: src('tokens.css') });
@@ -120,4 +125,4 @@ if (errors.length) {
   process.exit(1);
 }
 const owners = new Set(tokens.map((t) => t.component));
-console.log(`Component-token lint passed: ${tokens.length} component tokens on ${owners.size} components and patterns, each documented, read and inside the grammar; ${files.length} skin(s) of token assignments only`);
+console.log(`Component-token lint passed: ${tokens.length} component tokens on ${owners.size} components and patterns, each documented, read and inside the grammar, and ${addons.tokens.length} of add-on packages; ${files.length} skin(s) of token assignments only`);

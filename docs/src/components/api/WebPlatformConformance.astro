@@ -88,8 +88,12 @@ const parts = (text: string) => text.split('`').map((value, i) => ({ value, code
 
 {show === 'guides' && (
   <>
-    <p><strong>Not mapped yet</strong> ({pending.length} guides, {inGuides(pending)} recommendations). They apply to the library, and nothing is claimed about them:</p>
-    <p>{pending.map((id, i) => <>{i > 0 && ', '}<code>{id}</code></>)}</p>
+    {pending.length > 0 && (
+      <>
+        <p><strong>Not mapped yet</strong> ({pending.length} guides, {inGuides(pending)} recommendations). They apply to the library, and nothing is claimed about them:</p>
+        <p>{pending.map((id, i) => <>{i > 0 && ', '}<code>{id}</code></>)}</p>
+      </>
+    )}
     <p><strong>Out of scope</strong> ({skipped.length} guides, {inGuides(skipped.map(([id]) => id))} recommendations):</p>
     <ul>
       {reasons.map(({ reason, ids }) => (

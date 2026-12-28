@@ -3,6 +3,7 @@
 export const defaultModelViewerMessages = {
   model: '3D model',
   loading: 'Loading model…',
+  incomplete: 'Some of this model could not be read.',
   FETCH_FAILED: 'Could not load this model.',
   UNSUPPORTED_FORMAT: 'This kind of file cannot be shown here.',
   PARSE_FAILED: 'Could not read this model.',

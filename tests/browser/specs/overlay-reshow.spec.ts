@@ -38,7 +38,7 @@ async function install(page: Page, c: Case): Promise<void> {
       return { opacity: Number(cs.opacity), translate: cs.translate, scale: cs.scale, backdrop: Number(bd.opacity) };
     };
     // The entry and exit transitions of the surface and its ::backdrop (shadow trees included), not of what is inside.
-    const MOTION = new Set(['opacity', 'translate', 'scale', 'display', 'overlay']);
+    const MOTION = new Set(['opacity', 'filter', 'translate', 'scale', 'display', 'overlay']);
     const running = () => {
       const s = find();
       const all = new Set([...document.getAnimations(), ...(s ? s.getAnimations({ subtree: true }) : [])]);
@@ -96,18 +96,19 @@ for (const c of CASES) {
       expect(faded, JSON.stringify(frames)).toBe(true);
     });
 
-    for (const how of ['into a new parent', 'back into the same parent'] as const) {
+    for (const how of ['into a new parent', 'back into the same parent', 'into a new parent with moveBefore'] as const) {
       test(`moved ${how}, it stays shown at full opacity and in place on every frame`, async ({ page }) => {
         await openFully(page, c);
         const before = await page.evaluate(() => (window as any).__reshow.read());
         const frames = await page.evaluate(async (into) => {
           const r = (window as any).__reshow;
           const el = r.el as HTMLElement;
-          if (into === 'into a new parent') {
-            const box = document.createElement('div');
+          if (into !== 'back into the same parent') {
+            const box = document.createElement('div') as HTMLElement & { moveBefore?: (node: Node, child: Node | null) => void };
             box.id = 'reshow-box';
             el.parentElement!.append(box);
-            box.append(el);
+            if (into === 'into a new parent with moveBefore' && box.moveBefore) box.moveBefore(el, null);
+            else box.append(el);
           } else {
             el.parentElement!.append(el);
           }

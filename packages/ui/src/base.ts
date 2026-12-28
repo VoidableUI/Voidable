@@ -1,6 +1,7 @@
 import { LitElement, ReactiveElement, type PropertyDeclaration, type PropertyValues } from 'lit';
 import { PROJECTION_KEY, projectionApi } from './projection-api.js';
 import type { ProjectionController } from './projection.js';
+import { DEV_KEY, REPAIR_LIMIT, REPAIR_WINDOW, mayRepair, type DevHook, type Repairs } from './repair.js';
 
 /** Per-class cache of reflected property defaults (attribute name -> property and default value). */
 const REFLECTED_DEFAULTS = Symbol('voidReflectedDefaults');
@@ -89,14 +90,10 @@ function morphMeta(el: VoidElement): MorphMeta {
   return meta;
 }
 
-/** Restorations of one owned attribute allowed within REPAIR_WINDOW ms before the component gives up on it. */
-const REPAIR_LIMIT = 10;
-const REPAIR_WINDOW = 1000;
-/** Set by `@voidable/ui/dev` when it is loaded (an app imports it in development only). */
-const DEV_KEY = Symbol.for('voidable.dev');
 /** Same key as parts.ts's MORPH_PARTICIPANTS (a registered symbol, so base needs no import of parts.ts). */
 const MORPH_PARTICIPANTS: unique symbol = Symbol.for('@voidable/ui:morph-participants');
-type DevHook = { report?: (warning: { kind: string; tag: string; subject: string; message: string; element?: Element }) => void };
+/** The element's OverlayController (overlay.ts), looked up by key so that a component without one does not load it. */
+const OVERLAY_KEY: unique symbol = Symbol.for('@voidable/ui:overlay-controller');
 
 /**
  * Base class of every Void UI component: a Light-DOM LitElement whose rendered
@@ -141,7 +138,7 @@ export class VoidElement extends LitElement {
   #repairQueued = false;
   #inUpdate = false;
   /** Restorations per owned attribute: [count, window start]; count is Infinity once given up. */
-  #repairs: Map<string, [number, number]> | null = null;
+  #repairs: Repairs | null = null;
   /**
    * What the server last rendered for the attributes behind this element's
    * properties (only those present; null for none, undefined until first
@@ -318,9 +315,13 @@ export class VoidElement extends LitElement {
    * Moved within the document with `Element.moveBefore` (how projection parks
    * and restores nodes around a morph): nothing to tear down or set up, so the
    * browser runs this instead of disconnectedCallback plus connectedCallback.
+   * Only an open overlay has something to check: Firefox drops a `<dialog>` or
+   * popover in a shadow root from the top layer when its host moves.
    * @internal
    */
-  connectedMoveCallback(): void {}
+  connectedMoveCallback(): void {
+    (this as { [OVERLAY_KEY]?: { hostMoved(): void } })[OVERLAY_KEY]?.hostMoved();
+  }
 
   /**
    * Reports a problem with this element through `@voidable/ui/dev` when it is loaded (a console warning,
@@ -465,25 +466,15 @@ export class VoidElement extends LitElement {
    * removal/restore loop. Reported through `@voidable/ui/dev` when it is loaded.
    */
   #mayRepair(name: string): boolean {
-    const now = Date.now();
-    const repairs = (this.#repairs ??= new Map());
-    let entry = repairs.get(name);
-    if (entry && entry[0] === Infinity) return false;
-    if (!entry || now - entry[1] > REPAIR_WINDOW) repairs.set(name, (entry = [0, now]));
-    if (++entry[0] <= REPAIR_LIMIT) return true;
-    entry[0] = Infinity;
-    const dev = (globalThis as Record<symbol, unknown>)[DEV_KEY] as DevHook | undefined;
-    dev?.report?.({
-      kind: 'attribute-fight',
-      tag: this.localName,
-      subject: name,
-      message:
-        `<${this.localName}> ${name}: something keeps removing this attribute, which the component manages; ` +
+    return mayRepair(
+      (this.#repairs ??= new Map()),
+      name,
+      this,
+      () =>
+        `something keeps removing this attribute, which the component manages; ` +
         `after ${REPAIR_LIMIT} restorations within ${REPAIR_WINDOW} ms it is no longer put back. ` +
         `Find the script that removes it (a MutationObserver, a sanitiser) and leave the attribute alone.`,
-      element: this,
-    });
-    return false;
+    );
   }
 
   override attributeChangedCallback(name: string, old: string | null, value: string | null): void {

@@ -5,7 +5,7 @@ description: Hierarchical tree view for file trees, directory explorers and nest
 
 import Example from '../../../components/Example.astro';
 
-`<void-tree>` is a WAI-ARIA [tree view](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/). Each `<void-tree-item>` holds a `<void-tree-item-label>` (the text, with an optional leading icon), an optional `<void-tree-item-description>` (a second line under it), an optional `<void-tree-item-meta>` at the inline end (a badge, a count, `+12 −3`), and, for a branch, a `<void-tree-group>` of nested items. Everything stays where you wrote it: the tree adds the roles (`tree`, `treeitem`, `group`), `aria-expanded`, `aria-selected` and one tab stop. Give the tree an `aria-label`.
+`<void-tree>` is a WAI-ARIA [tree view](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/). Each `<void-tree-item>` holds a `<void-tree-item-label>` (the text, with an optional leading icon), an optional `<void-avatar>` before it, an optional `<void-tree-item-description>` (a second line under it), an optional `<void-tree-item-meta>` at the inline end (a badge, a count, `+12 −3`), and, for a branch, a `<void-tree-group>` of nested items. Everything stays where you wrote it: the tree adds the roles (`tree`, `treeitem`, `group`), `aria-expanded`, `aria-selected` and one tab stop. Give the tree an `aria-label`.
 
 ## Selecting a file
 
@@ -107,6 +107,32 @@ import { Tree, TreeItem, TreeItemLabel, TreeItemDescription } from '@voidable/ui
 </Tree>`;
 
 <Example html={team} jsx={teamJsx} />
+
+## An avatar
+
+For people and agents, write a `<void-avatar>` before the label. It stands beside both lines and the row grows to hold it; a click on it is a click on the item. Mark it `aria-hidden="true"`, since the label names the item. Its `size` is that of any avatar: with `sm` the row is compact and the name is in the regular weight. Outside a tree, the same look is an [identity](/patterns/identity/).
+
+export const avatars = `
+<void-tree aria-label="People" value="runa" style="max-inline-size: 20rem;">
+  <void-tree-item value="research" open>
+    <void-tree-item-label>Research</void-tree-item-label>
+    <void-tree-item-meta>2</void-tree-item-meta>
+    <void-tree-group>
+      <void-tree-item value="runa">
+        <void-avatar initials="RK" aria-hidden="true"></void-avatar>
+        <void-tree-item-label>Runa Kvist</void-tree-item-label>
+        <void-tree-item-description>Research lead</void-tree-item-description>
+      </void-tree-item>
+      <void-tree-item value="night-build">
+        <void-avatar initials="NB" aria-hidden="true"></void-avatar>
+        <void-tree-item-label>Night build</void-tree-item-label>
+        <void-tree-item-description>Agent, runs at 02:00</void-tree-item-description>
+      </void-tree-item>
+    </void-tree-group>
+  </void-tree-item>
+</void-tree>`;
+
+<Example html={avatars} />
 
 ## Loading children on demand
 

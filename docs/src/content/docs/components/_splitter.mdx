@@ -49,3 +49,9 @@ export const collapsible = `
 </void-splitter>`;
 
 <Example html={collapsible} />
+
+## Room beside the separator
+
+The line is 1 pixel wide and the area that takes a press is wider. Where the main pointer is a mouse or a trackpad, also on a laptop with a touch screen, it is the line plus 4 pixels (`--void-space-1`) on each side. Where the main pointer is a finger (`@media (pointer: coarse)`) it is 24 pixels across in total, centred on the line, and never more than `--void-hit-target`. It is an exception to the [44 pixel touch target](/getting-started/theming/#touch-targets), because your own controls lie on both sides.
+
+Keep controls at least 12 pixels from the line (`padding: var(--void-space-3)` on the pane does it at the default density): a control closer than that loses the part under the area to the separator on a touch device. The sizes can also be changed from the keyboard: focus the separator and use the arrow keys, Home and End.

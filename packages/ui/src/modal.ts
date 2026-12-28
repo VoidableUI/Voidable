@@ -52,10 +52,16 @@ export class VoidModal extends VoidElement {
   private readonly _overflow = new OverflowWatcher(() => this._parts.sync(), 'y');
 
   private _chrome(): ShadowRoot {
-    return attachChrome(
-      this,
-      '<dialog part="surface"><button type="button" part="close">&times;</button><slot></slot></dialog>'
-    );
+    return attachChrome(this, doc => {
+      const dialog = doc.createElement('dialog');
+      dialog.setAttribute('part', 'surface');
+      const close = doc.createElement('button');
+      close.type = 'button';
+      close.setAttribute('part', 'close');
+      close.textContent = '×';
+      dialog.append(close, doc.createElement('slot'));
+      return dialog;
+    });
   }
 
   private _surface(): HTMLDialogElement {

@@ -99,6 +99,11 @@ export function frame({ azimuth, polar, roll = 0, fov = FOV }: Angle, sphere: Sp
   return { azimuth, polar, roll, fov, target: sphere.center, distance: (sphere.radius / Math.sin(half)) * MARGIN };
 }
 
+/** The same view in a picture of another shape: all of it is in there, with more above and below in a narrower one. */
+export function widen(camera: CameraState, from: number, to: number): CameraState {
+  return to < from ? { ...camera, fov: 2 * Math.atan((Math.tan(camera.fov / 2) * from) / to) } : camera;
+}
+
 /** Between two cameras, the short way around. */
 export function between(from: CameraState, to: CameraState, t: number): CameraState {
   const turn = Math.PI * 2;

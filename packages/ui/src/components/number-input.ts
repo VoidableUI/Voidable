@@ -161,6 +161,11 @@ export class VoidNumberInput extends InternalsFormControl(VoidElement) {
     this.value = state === null || state === undefined || state === '' ? null : Number(state);
   }
 
+  /** The host has no role: the spinbutton inside carries `aria-invalid`. */
+  protected override formInvalidTarget(): Element | null {
+    return this._input;
+  }
+
   /**
    * Submits the committed value, or the typed text if it parses (clamped):
    * a submit triggered while the field still has focus (requestSubmit from a
@@ -374,7 +379,7 @@ export class VoidNumberInput extends InternalsFormControl(VoidElement) {
         @pointerleave=${() => this._stopRepeat()}
         @click=${(e: MouseEvent) => this._onStepperClick(e, -1)}
       >
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="var(--void-icon-stroke-width)" stroke-linecap="round" stroke-linejoin="round" width="1em" height="1em">
+        <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="var(--void-icon-stroke-width)" stroke-linecap="round" stroke-linejoin="round" width="1em" height="1em">
           <line x1="3" y1="8" x2="13" y2="8"/>
         </svg>
       </button>
@@ -391,7 +396,7 @@ export class VoidNumberInput extends InternalsFormControl(VoidElement) {
         @pointerleave=${() => this._stopRepeat()}
         @click=${(e: MouseEvent) => this._onStepperClick(e, 1)}
       >
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="var(--void-icon-stroke-width)" stroke-linecap="round" stroke-linejoin="round" width="1em" height="1em">
+        <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="var(--void-icon-stroke-width)" stroke-linecap="round" stroke-linejoin="round" width="1em" height="1em">
           <line x1="8" y1="3" x2="8" y2="13"/>
           <line x1="3" y1="8" x2="13" y2="8"/>
         </svg>

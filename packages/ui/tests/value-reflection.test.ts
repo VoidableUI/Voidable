@@ -155,6 +155,189 @@ describe('secrets stay out of the attribute', () => {
   });
 });
 
+/** Every attribute of the element and of what is inside it, as `tag[name]=value`. */
+const attributes = (el: Element): string[] =>
+  [el, ...el.querySelectorAll('*')].flatMap((n) => Array.from(n.attributes, (a) => `${n.localName}[${a.name}]=${a.value}`));
+
+/** Records every value an attribute in the page ever had while `run` ran, also one that was removed again. */
+async function attributesDuring(run: () => Promise<void>): Promise<string[]> {
+  const seen: string[] = [];
+  const original = Element.prototype.setAttribute;
+  Element.prototype.setAttribute = function (name: string, value: string) {
+    seen.push(`${this.localName}[${name}]=${value}`);
+    original.call(this, name, value);
+  };
+  try {
+    await run();
+  } finally {
+    Element.prototype.setAttribute = original;
+  }
+  return seen;
+}
+
+describe.each([
+  ['void-input', { type: 'password' }, { type: 'text' }],
+  ['void-action-input', { type: 'password' }, { type: 'text' }],
+  ['void-pin-input', { mask: true }, { mask: false }],
+] as const)('a secret in %s is in no attribute of the host or anything inside it', (tag, hide, show) => {
+  const SECRET = '918273';
+  const expectClean = (el: Element, seen: string[] = []) => {
+    expect([...attributes(el), ...seen].filter((a) => a.includes(SECRET))).toEqual([]);
+    expect(el.outerHTML).not.toContain(SECRET);
+  };
+  const shown = (el: Element) => Array.from(el.querySelectorAll('input'), (i) => i.value).join('');
+  const make = () => document.createElement(tag) as VoidInput;
+
+  it.each([
+    ['the value set before the type', [{ value: SECRET }, hide]],
+    ['the type set before the value', [hide, { value: SECRET }]],
+  ] as const)('%s, before the first render', async (_, steps) => {
+    const el = make();
+    const seen = await attributesDuring(async () => {
+      for (const step of steps) Object.assign(el, step);
+      document.body.append(el);
+      await settle(el);
+    });
+    expectClean(el, seen);
+    expect(shown(el)).toBe(SECRET);
+  });
+
+  it('set after the first render, alone or with the type', async () => {
+    const el = make();
+    Object.assign(el, hide);
+    document.body.append(el);
+    await settle(el);
+    const other = make();
+    document.body.append(other);
+    await settle(other);
+    const seen = await attributesDuring(async () => {
+      el.value = SECRET;
+      Object.assign(other, { value: SECRET }, hide);
+      await settle(el);
+      await settle(other);
+    });
+    for (const e of [el, other]) {
+      expectClean(e, seen);
+      expect(shown(e)).toBe(SECRET);
+    }
+  });
+
+  it('switched to hidden after it was shown', async () => {
+    const el = make();
+    el.value = SECRET;
+    document.body.append(el);
+    await settle(el);
+    expect(el.getAttribute('value')).toBe(SECRET);
+    Object.assign(el, hide);
+    await settle(el);
+    expectClean(el);
+    expect(el.value).toBe(SECRET);
+    expect(shown(el)).toBe(SECRET);
+  });
+
+  it('a form reset returns to it', async () => {
+    const form = document.createElement('form');
+    const el = make();
+    Object.assign(el, { value: SECRET, name: 'secret' }, hide);
+    form.append(el);
+    document.body.append(form);
+    await settle(el);
+    const reset = async () => {
+      form.reset();
+      await new Promise((r) => setTimeout(r, 10));
+      await settle(el);
+      expect(el.value).toBe(SECRET);
+      expect(shown(el)).toBe(SECRET);
+      expectClean(el);
+    };
+    el.value = '000000';
+    await settle(el);
+    await reset();
+    // Again with nothing changed: the native control was emptied, the host was not.
+    await reset();
+  });
+
+  it('a value attribute from the markup stays on the host only', async () => {
+    const attr = 'mask' in hide ? 'mask' : 'type="password"';
+    const el = await mount<VoidInput>(`<${tag} ${attr} value="${SECRET}"></${tag}>`, tag);
+    expect(attributes(el).filter((a) => a.includes(SECRET))).toEqual([`${tag}[value]=${SECRET}`]);
+    expect(shown(el)).toBe(SECRET);
+  });
+
+  it('reflects again once it is shown and changed', async () => {
+    const el = make();
+    Object.assign(el, { value: SECRET }, hide);
+    document.body.append(el);
+    await settle(el);
+    Object.assign(el, show);
+    await settle(el);
+    expectClean(el);
+    el.value = '555555';
+    await settle(el);
+    expect(el.getAttribute('value')).toBe('555555');
+  });
+});
+
+describe.each(['void-input', 'void-action-input'] as const)('the reset target of a password %s', (tag) => {
+  async function inForm(): Promise<{ el: VoidInput; reset: () => Promise<void> }> {
+    const form = document.createElement('form');
+    const el = document.createElement(tag) as VoidInput;
+    Object.assign(el, { value: 'hunter2', type: 'password', name: 'pw' });
+    form.append(el);
+    document.body.append(form);
+    await settle(el);
+    const reset = async () => {
+      form.reset();
+      await new Promise((r) => setTimeout(r, 10));
+      await settle(el);
+    };
+    return { el, reset };
+  }
+
+  it('survives the native input being rebuilt', async () => {
+    const { el, reset } = await inForm();
+    const before = el.querySelector('input');
+    el.innerHTML = '';
+    el.requestUpdate();
+    await settle(el);
+    expect(el.querySelector('input')).not.toBeNull();
+    expect(el.querySelector('input')).not.toBe(before);
+    expect(el.outerHTML).not.toContain('hunter2');
+    el.value = 'edited';
+    await settle(el);
+    await reset();
+    expect(el.value).toBe('hunter2');
+    expect(el.querySelector('input')!.value).toBe('hunter2');
+    expect(el.outerHTML).not.toContain('hunter2');
+  });
+
+  it('stays in memory while the password is revealed', async () => {
+    const { el, reset } = await inForm();
+    el.type = 'text';
+    await settle(el);
+    expect(el.outerHTML).not.toContain('hunter2');
+    el.value = 'edited';
+    await settle(el);
+    expect(el.querySelector('input')!.hasAttribute('value')).toBe(false);
+    await reset();
+    expect(el.value).toBe('hunter2');
+  });
+
+  it('is cleared from the native input without emptying it after a reset as text', async () => {
+    document.body.innerHTML = `<form><${tag} name="pw" value="start"></${tag}></form>`;
+    const el = document.querySelector(tag) as VoidInput;
+    await settle(el);
+    el.closest('form')!.reset();
+    await new Promise((r) => setTimeout(r, 10));
+    await settle(el);
+    el.type = 'password';
+    await settle(el);
+    expect(el.outerHTML).not.toContain('start');
+    expect(el.querySelector('input')!.value).toBe('start');
+    expect(el.value).toBe('start');
+  });
+});
+
 describe('void-compose-input', () => {
   it('reflects the draft and clears the attribute value after a send', async () => {
     const el = await mount<VoidComposeInput>(

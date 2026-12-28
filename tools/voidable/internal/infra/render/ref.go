@@ -337,6 +337,9 @@ func partsRule(ps *domain.Parts) string {
 	if ps.Ordered {
 		rule += ", in this order"
 	}
+	if len(ps.Also) > 0 {
+		rule += ", and an optional " + strings.Join(ps.Also, ", ")
+	}
 	if len(ps.Transparent) > 0 {
 		rule += " (a " + strings.Join(ps.Transparent, ", ") + " may wrap them)"
 	}

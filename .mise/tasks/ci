@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #MISE description="Run full CI pipeline: build, test, typecheck, lint, packaging lint, version lint, release-script and visual-review tests, conformance manifest, voidable tool and markup check, eval harness unit tests"
-#MISE depends=["build", "test", "typecheck", "lint", "lint:tokens", "lint:undefined-tokens", "lint:contrast", "lint:styles", "lint:theme", "lint:component-tokens", "lint:exports", "lint:packaging", "lint:manifest", "lint:reference", "lint:components", "lint:versions", "release:test", "shots:test", "test:conformance", "voidable:ci", "lint:markup", "evals:test"]
+#MISE depends=["build", "test", "typecheck", "lint", "lint:tokens", "lint:undefined-tokens", "lint:contrast", "lint:styles", "lint:theme", "lint:docs-styles", "lint:component-tokens", "lint:exports", "lint:packaging", "lint:manifest", "lint:reference", "lint:components", "lint:versions", "release:test", "shots:test", "test:conformance", "voidable:ci", "lint:markup", "evals:test"]
 set -euo pipefail
 
 # mise aborts before running this body if any dependency fails.

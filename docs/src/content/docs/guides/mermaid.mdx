@@ -51,6 +51,19 @@ export const flow = `
 
 Diagrams often come from chat messages or model output, so the settings are fixed: Mermaid runs with `securityLevel: 'strict'` and no HTML labels, a diagram's own directives cannot change that, sources that could load a resource are refused, links are removed and the SVG is sanitized.
 
+## Trusted Types
+
+The element adds the sanitized SVG to the page as nodes, but Mermaid itself writes the stylesheet of a diagram as a string. On a page with `require-trusted-types-for 'script'` the browser refuses that, and the element shows the source. To draw diagrams there, let that one string through in the `default` policy of your application:
+
+```js
+trustedTypes.createPolicy('default', {
+  // CSS rules for one diagram. Without a "<" the string cannot create an element.
+  createHTML: (html) => (/^#void-mermaid-svg-[\w-]+\{[^<]*$/.test(html) ? html : null),
+});
+```
+
+If you also list the allowed policies, Mermaid and the element's sanitizer need `dompurify`, more than once: `trusted-types default lit-html dompurify 'allow-duplicates'`.
+
 ## Theme
 
 Colours and font follow the theme where the element is, and the diagram is redrawn when it changes. The box takes `--void-mermaid-surface`, `--void-mermaid-border`, `--void-mermaid-radius` and `--void-mermaid-padding`.

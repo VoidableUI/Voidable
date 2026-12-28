@@ -50,6 +50,20 @@ void-carousel[orientation="vertical"] void-carousel-item {
   transform: translateY(calc(var(--void-carousel-offset, 0) * -100%));
 }
 
+/* The polite status the component adds ("Slide 2 of 5"). */
+void-carousel > [data-void-announcer] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 /* ── Previous / next: the parts are the buttons; the arrow is drawn when they are empty ── */
 
 void-carousel-previous,
@@ -68,6 +82,8 @@ void-carousel-next {
   background: var(--void-color-bg);
   color: var(--void-color-text);
   cursor: pointer;
+  /* Quick taps are presses, not a double tap that zooms the page. */
+  touch-action: manipulation;
   transition: background var(--void-duration-fast) var(--void-ease-in-out),
               color var(--void-duration-fast) var(--void-ease-in-out),
               border-color var(--void-duration-fast) var(--void-ease-in-out);
@@ -176,6 +192,7 @@ void-carousel-indicators > button {
   background: var(--void-color-border);
   border-radius: var(--void-radius-full);
   cursor: pointer;
+  touch-action: manipulation;
   padding: 0;
   transition: background var(--void-duration-fast) var(--void-ease-in-out),
               transform var(--void-duration-fast) var(--void-ease-in-out);

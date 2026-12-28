@@ -105,17 +105,20 @@ import type {
   VoidDiff,
   VoidReaction,
   VoidEmojiPicker,
+  VoidStickerPicker,
   BarChartData,
   LineChartData,
   DonutChartData,
   GaugeData,
   GaugeZone,
   EmojiCategory,
+  CustomEmojiEntry,
   EmojiEntry,
   EmojiSkinTone,
+  StickerEntry,
 } from '@voidable/ui';
 
-export type { BarChartData, LineChartData, DonutChartData, GaugeData, GaugeZone, EmojiCategory, EmojiEntry, EmojiSkinTone };
+export type { BarChartData, LineChartData, DonutChartData, GaugeData, GaugeZone, CustomEmojiEntry, EmojiCategory, EmojiEntry, EmojiSkinTone, StickerEntry };
 
 // ---------------------------------------------------------------------------
 // Types
@@ -347,7 +350,7 @@ export const KEYED_TAGS = [
   'void-diff',
   'void-drawer', 'void-dropdown-menu', 'void-dropdown-menu-item', 'void-editable', 'void-emoji-picker', 'void-file-upload', 'void-hamburger',
   'void-hover-card', 'void-image', 'void-lightbox', 'void-log-view', 'void-menu', 'void-menu-item', 'void-multiselect', 'void-nav-menu', 'void-number-input',
-  'void-pin-input', 'void-player', 'void-popover', 'void-radio', 'void-reaction', 'void-segmented-control', 'void-segmented-control-item', 'void-sidebar', 'void-splitter', 'void-switch',
+  'void-pin-input', 'void-player', 'void-popover', 'void-radio', 'void-reaction', 'void-segmented-control', 'void-segmented-control-item', 'void-sidebar', 'void-splitter', 'void-sticker-picker', 'void-switch',
   'void-table', 'void-tabs', 'void-tags-input', 'void-toggle', 'void-toggle-group', 'void-toolbar', 'void-tooltip', 'void-tree',
 ] as const;
 for (const t of KEYED_TAGS) JSON_PROPS[t] = [...(JSON_PROPS[t] ?? []), 'keys'];
@@ -441,7 +444,9 @@ export const Avatar = wrapWc<VoidAvatar, {
 export const Alert = wrapWc<VoidAlert, {
   color?: 'default' | 'error' | 'warning' | 'caution' | 'success' | 'info' | 'notice' | 'highlight';
   variant?: 'subtle' | 'filled';
-} & VoidEvents<{ Close: { reason: 'close-button' } }>>('void-alert', 'Alert');
+  /** A right-click on the alert closes it (reason `context-menu`); needs an `<AlertClose>`. */
+  closeOnRightClick?: boolean;
+} & VoidEvents<{ Close: { reason: 'close-button' | 'context-menu' } }>>('void-alert', 'Alert');
 
 export const Tag = wrapWc<VoidTag, {
   color?: 'default' | 'error' | 'warning' | 'caution' | 'success' | 'info' | 'notice' | 'highlight';
@@ -480,6 +485,8 @@ export const Input = wrapWc<VoidInput, {
   inputMode?: '' | 'none' | 'text' | 'decimal' | 'numeric' | 'tel' | 'search' | 'email' | 'url';
   enterKeyHint?: '' | 'enter' | 'done' | 'go' | 'next' | 'previous' | 'search' | 'send';
   autocapitalize?: '' | 'off' | 'none' | 'on' | 'sentences' | 'words' | 'characters';
+  /** `off` for user names, codes and other text that is not prose. */
+  autocorrect?: '' | 'on' | 'off' | boolean;
   /** Defaults to true; pass `false` to turn spell checking off. */
   spellcheck?: boolean;
 } & VoidEvents<{ Input: { value: string }; Change: { value: string } }>>('void-input', 'Input');
@@ -506,6 +513,8 @@ export const Textarea = wrapWc<VoidTextarea, {
   inputMode?: '' | 'none' | 'text' | 'decimal' | 'numeric' | 'tel' | 'search' | 'email' | 'url';
   enterKeyHint?: '' | 'enter' | 'done' | 'go' | 'next' | 'previous' | 'search' | 'send';
   autocapitalize?: '' | 'off' | 'none' | 'on' | 'sentences' | 'words' | 'characters';
+  /** `off` for user names, codes and other text that is not prose. */
+  autocorrect?: '' | 'on' | 'off' | boolean;
   /** Defaults to true; pass `false` to turn spell checking off. */
   spellcheck?: boolean;
 } & VoidEvents<{ Input: { value: string }; Change: { value: string } }>>('void-textarea', 'Textarea');
@@ -720,7 +729,9 @@ export const Tooltip = wrapWc<VoidTooltip, {
 export const Banner = wrapWc<VoidBanner, {
   color?: 'default' | 'error' | 'warning' | 'caution' | 'success' | 'info' | 'notice' | 'highlight';
   variant?: 'subtle' | 'filled';
-} & VoidEvents<{ Close: { reason: 'close-button' } }>>('void-banner', 'Banner');
+  /** A right-click on the banner closes it (reason `context-menu`); needs a `<BannerClose>`. */
+  closeOnRightClick?: boolean;
+} & VoidEvents<{ Close: { reason: 'close-button' | 'context-menu' } }>>('void-banner', 'Banner');
 
 export const ScrollArea = wrapWc<VoidScrollArea, {
   maxHeight?: string;
@@ -967,6 +978,8 @@ export const ComposeInput = wrapWc<VoidComposeInput, {
   inputMode?: '' | 'none' | 'text' | 'decimal' | 'numeric' | 'tel' | 'search' | 'email' | 'url';
   enterKeyHint?: '' | 'enter' | 'done' | 'go' | 'next' | 'previous' | 'search' | 'send';
   autocapitalize?: '' | 'off' | 'none' | 'on' | 'sentences' | 'words' | 'characters';
+  /** `off` for user names, codes and other text that is not prose. */
+  autocorrect?: '' | 'on' | 'off' | boolean;
 } & VoidEvents<{
   Input: { value: string; composing: boolean };
   Change: { value: string };
@@ -1303,7 +1316,7 @@ export const NavMenuItem = wrapWc<VoidNavMenuItem, {
   open?: boolean;
   disabled?: boolean;
   current?: boolean;
-} & VoidEvents<{ Open: { reason: 'hover' | 'trigger' }; Close: { reason: 'hover' | 'trigger' | 'escape' | 'outside' | 'blur' } }>>('void-nav-menu-item', 'NavMenuItem');
+} & VoidEvents<OverlayEvents>>('void-nav-menu-item', 'NavMenuItem');
 
 export const ColorPicker = wrapWc<VoidColorPicker, {
   value?: string;
@@ -1335,6 +1348,8 @@ export const ActionInput = wrapWc<VoidActionInput, {
   inputMode?: '' | 'none' | 'text' | 'decimal' | 'numeric' | 'tel' | 'search' | 'email' | 'url';
   enterKeyHint?: '' | 'enter' | 'done' | 'go' | 'next' | 'previous' | 'search' | 'send';
   autocapitalize?: '' | 'off' | 'none' | 'on' | 'sentences' | 'words' | 'characters';
+  /** `off` for user names, codes and other text that is not prose. */
+  autocorrect?: '' | 'on' | 'off' | boolean;
   /** Defaults to true; pass `false` to turn spell checking off. */
   spellcheck?: boolean;
   icon?: string;
@@ -1465,6 +1480,8 @@ export const Reaction = wrapWc<VoidReaction, {
 export const EmojiPicker = wrapWc<VoidEmojiPicker, {
   quick?: string[];
   emojis?: EmojiEntry[] | null;
+  custom?: CustomEmojiEntry[];
+  manual?: boolean;
   hideSearch?: boolean;
   hideSkinTone?: boolean;
   skinTone?: EmojiSkinTone;
@@ -1475,4 +1492,20 @@ export const EmojiPicker = wrapWc<VoidEmojiPicker, {
 } & VoidEvents<{
   Select: { value: string; item: HTMLElement; label: string };
   SkinToneChange: { value: EmojiSkinTone };
+  Input: { value: string };
+  LoadMore: { value: string };
 }>>('void-emoji-picker', 'EmojiPicker');
+
+export const StickerPicker = wrapWc<VoidStickerPicker, {
+  stickers?: StickerEntry[];
+  manual?: boolean;
+  hideSearch?: boolean;
+  columns?: number;
+  placeholder?: string;
+  size?: 'sm' | 'md' | 'lg';
+  keys?: KeyOverrides | null;
+} & VoidEvents<{
+  Select: { value: string; item: HTMLElement; label: string };
+  Input: { value: string };
+  LoadMore: { value: string };
+}>>('void-sticker-picker', 'StickerPicker');

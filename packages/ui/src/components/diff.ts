@@ -185,6 +185,9 @@ export class VoidDiff extends VoidElement {
     const stop = this._overflow.overflowing ? '0' : null;
     nameHost(this, body ? null : stop, set, 'tabindex');
     if (body) this._parts.set(body, 'tabindex', stop);
+    // Its scrollbar takes no room of its own: the theme keeps it off the last line.
+    this.setHostAttribute('data-overlay-scrollbar', !body && this._overflow.covered);
+    if (body) this._parts.set(body, 'data-overlay-scrollbar', this._overflow.covered);
 
     // Collapsible: the title is the button, the content the region it controls.
     const content = this._content();

@@ -67,3 +67,18 @@ test('every component renders under a strict Content Security Policy', async ({ 
   expect(await page.evaluate(() => (window as any).__violations)).toEqual([]);
   expect(foreign, 'requests to another origin').toEqual([]);
 });
+
+test('every component renders on a page that enforces Trusted Types', async ({ page }) => {
+  await page.route('**/kitchen', async (route) => {
+    const response = await route.fetch();
+    // Lit's own policy is the only one the page lets anyone create.
+    await route.fulfill({ response, headers: { ...response.headers(), 'content-security-policy': "require-trusted-types-for 'script'; trusted-types lit-html" } });
+  });
+  await page.addInitScript(() => {
+    (window as any).__violations = [];
+    document.addEventListener('securitypolicyviolation', (e) => (window as any).__violations.push(`${e.violatedDirective}: ${e.sample ?? ''}`));
+  });
+  await load(page, '/kitchen');
+  await settle(page);
+  expect(await page.evaluate(() => (window as any).__violations)).toEqual([]);
+});

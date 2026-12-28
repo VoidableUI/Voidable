@@ -15,6 +15,9 @@ type Parts struct {
 	Ordered bool `json:"ordered,omitempty"`
 	// Transparent lists non-part elements allowed between owner and parts.
 	Transparent []string `json:"transparent,omitempty"`
+	// Also lists elements that are not parts but are allowed beside them
+	// where Children is "parts" (the avatar of a tree item).
+	Also []string `json:"also,omitempty"`
 	// Skeleton is the correct markup in one line, quoted in findings.
 	Skeleton string `json:"skeleton,omitempty"`
 	// Legacy describes the implicit forms the parts replaced.
@@ -32,6 +35,12 @@ type Part struct {
 	CSSOnly     bool   `json:"cssOnly,omitempty"`
 	// Control: the part wraps exactly one element, the control that gets the ARIA.
 	Control bool `json:"control,omitempty"`
+	// Opens: that control opens the component (aria-expanded, aria-controls).
+	Opens bool `json:"opens,omitempty"`
+	// Sole marks a part that is itself such a control (a heading that opens a
+	// panel, a tab), so it cannot also be the control of a part that Opens. It
+	// says what to write instead.
+	Sole string `json:"sole,omitempty"`
 	// NeededBy are attributes of the owner that do nothing without the part.
 	NeededBy []string `json:"neededBy,omitempty"`
 	// Anywhere: the part may sit inside other components in its owner, not

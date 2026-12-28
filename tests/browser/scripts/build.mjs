@@ -69,7 +69,7 @@ await Promise.all([
   // The opt-in Mermaid element, with mermaid bundled in, and its stylesheet.
   iife('mermaid', `import '@voidable/mermaid';`),
   // Its sanitizer on its own (a built module of the package, not an export), for direct tests in a real browser.
-  iife('mermaid-sanitize', `import { sanitizeSvg } from '../../packages/mermaid/dist/sanitize.js'; window.voidSanitizeSvg = sanitizeSvg;`),
+  iife('mermaid-sanitize', `import { sanitizeSvg } from '../../packages/mermaid/dist/sanitize.js'; window.voidSanitizeSvg = (svg) => { const host = document.createElement('div'); host.append(sanitizeSvg(svg)); return host.innerHTML; };`),
   esbuild.build({
     ...common,
     entryPoints: [require.resolve('@voidable/mermaid/styles.css')],
@@ -82,7 +82,7 @@ await Promise.all([
     format: 'esm',
     splitting: true,
     minify: true,
-    entryPoints: ['index', 'worker'].map((name) => join(root, '../../packages/model-viewer/dist', `${name}.js`)),
+    entryPoints: ['index', 'worker', 'step-worker'].map((name) => join(root, '../../packages/model-viewer/dist', `${name}.js`)),
     outdir: join(out, 'model-viewer'),
   }),
   // The A2UI surface renderer and its stylesheet: specs/a2ui.spec.ts.
@@ -162,6 +162,8 @@ await Promise.all([
   buildApps(common, out),
 ]);
 
+// Its STEP reader, where the bundled code looks for it.
+copyFileSync(join(root, '../../packages/model-viewer/dist/step.wasm.gz'), join(out, 'model-viewer/step.wasm.gz'));
 copyFileSync(require.resolve('axe-core/axe.min.js'), join(out, 'axe.js'));
 copyFileSync(join(root, 'src/harness.js'), join(out, 'harness.js'));
 copyFileSync(join(root, 'src/morph-harness.js'), join(out, 'morph-harness.js'));

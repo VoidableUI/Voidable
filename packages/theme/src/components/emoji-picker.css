@@ -55,29 +55,9 @@ void-emoji-picker[size="lg"] {
 
 .void-emoji-picker-quick-btn:focus-visible,
 .void-emoji-picker-cell:focus-visible,
-.void-emoji-picker-tone:focus-visible,
-.void-emoji-picker-tab:focus-visible,
-.void-emoji-picker-search:focus-visible {
+.void-emoji-picker-tone:focus-visible {
   outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
   outline-offset: var(--void-focus-ring-offset);
-}
-
-.void-emoji-picker-search {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  height: var(--void-control-height-sm);
-  padding: 0 var(--void-control-padding-sm);
-  border: var(--void-control-border-width) solid var(--void-field-border);
-  border-radius: var(--void-control-radius);
-  background: var(--void-field-surface);
-  color: var(--void-color-text);
-  font-family: var(--void-font-sans);
-  font-size: var(--void-control-text-sm);
-}
-
-.void-emoji-picker-search::placeholder {
-  color: var(--void-color-text-muted);
 }
 
 /* The skin-tone choice: six swatches (a raised hand in each tone), one checked. */
@@ -117,39 +97,6 @@ void-emoji-picker[size="lg"] {
   border-color: var(--void-item-border-selected);
 }
 
-.void-emoji-picker-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--void-space-1);
-}
-
-.void-emoji-picker-tab {
-  padding: var(--void-space-1) var(--void-space-2);
-  border: var(--void-control-border-width) solid transparent;
-  border-radius: var(--void-control-radius);
-  background: transparent;
-  color: var(--void-color-text-secondary);
-  font-family: var(--void-font-sans);
-  font-size: var(--void-type-caption-size);
-  font-weight: var(--void-weight-medium);
-  cursor: pointer;
-  transition: background var(--void-duration-fast) var(--void-ease-in-out),
-              color var(--void-duration-fast) var(--void-ease-in-out);
-}
-
-.void-emoji-picker-tab:hover {
-  background: var(--void-color-bg-hover);
-  color: var(--void-color-text);
-}
-
-.void-emoji-picker-tab[aria-selected="true"] {
-  background: var(--void-item-surface-selected);
-  color: var(--void-item-ink-selected);
-  /* An underline in the accent, as on a selected tab: the fill alone is
-     barely a step on the picker's floating surface. */
-  box-shadow: inset 0 calc(-1 * var(--void-item-border-width-selected)) 0 0 var(--void-item-border-selected);
-}
-
 .void-emoji-picker-grid {
   display: flex;
   flex-direction: column;
@@ -170,14 +117,31 @@ void-emoji-picker[size="lg"] {
   justify-content: center;
 }
 
-.void-emoji-picker-empty {
-  padding: var(--void-space-4) var(--void-space-2);
-  text-align: center;
-  color: var(--void-color-text-muted);
-  font-size: var(--void-type-caption-size);
+/* A picture takes the box of a glyph, which emoji fonts draw about 1.2em wide,
+   so nothing moves while it loads. */
+.void-emoji-picker-picture {
+  inline-size: 1.2em;
+  block-size: 1.2em;
 }
 
+/* A picture that failed to load: its label, cut to the cell (the whole of it is
+   the button's name and tooltip). */
+.void-emoji-picker-name {
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--void-color-text-secondary);
+  font-size: var(--void-text-2xs);
+}
+
+/* Touch targets: the emoji are closer together than their 44px areas, and a
+   later area lies over an earlier button. So the picker is a stacking context
+   of its own, in which a second box, the size of the button, lifts each button
+   over the areas of its neighbours: a press on a button is that button's, and
+   only the space between two is shared. */
 @media (any-pointer: coarse) {
+  void-emoji-picker { isolation: isolate; }
   .void-emoji-picker-quick-btn,
   .void-emoji-picker-cell,
   .void-emoji-picker-tone {
@@ -189,5 +153,11 @@ void-emoji-picker[size="lg"] {
     content: ""; position: absolute; inset: 50% auto auto 50%; translate: -50% -50%;
     min-inline-size: var(--void-hit-target);
     min-block-size: var(--void-hit-target);
+  }
+  .void-emoji-picker-quick-btn::before,
+  .void-emoji-picker-cell::before,
+  .void-emoji-picker-tone::before {
+    content: ""; position: absolute; z-index: 1;
+    inset: calc(-1 * var(--void-control-border-width));
   }
 }

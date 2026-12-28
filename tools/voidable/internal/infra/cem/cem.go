@@ -52,6 +52,7 @@ type partsJSON struct {
 	Children    string         `json:"children"`
 	Ordered     bool           `json:"ordered"`
 	Transparent []string       `json:"transparent"`
+	Also        []string       `json:"also"`
 	Skeleton    string         `json:"skeleton"`
 	Legacy      *domain.Legacy `json:"legacy"`
 	Parts       []partJSON     `json:"parts"`
@@ -64,6 +65,8 @@ type partJSON struct {
 	Max         int            `json:"max"`
 	CSSOnly     bool           `json:"cssOnly"`
 	Control     bool           `json:"control"`
+	Opens       bool           `json:"opens"`
+	Sole        string         `json:"sole"`
 	NeededBy    []string       `json:"neededBy"`
 	Anywhere    bool           `json:"anywhere"`
 	Children    string         `json:"children"`
@@ -147,6 +150,7 @@ func Decode(manifestJSON, summaryJSON []byte) (*domain.Catalog, error) {
 			e := element(mod.Path, d)
 			if d.VoidParts != nil {
 				e.Parts = convertParts(d.VoidParts.Children, d.VoidParts.Ordered, d.VoidParts.Transparent, d.VoidParts.Legacy, d.VoidParts.Skeleton, d.VoidParts.Parts)
+				e.Parts.Also = d.VoidParts.Also
 				if d.VoidParts.Legacy != nil {
 					e.Removed = d.VoidParts.Legacy.Tags
 				}
@@ -217,7 +221,7 @@ func convertParts(children string, ordered bool, transparent []string, legacy *d
 	}
 	p := &domain.Parts{Children: children, Ordered: ordered, Transparent: transparent, Skeleton: skeleton, Legacy: legacy}
 	for _, x := range list {
-		part := domain.Part{Tag: x.Tag, Description: oneLine(x.Description), Required: x.Required, Max: x.Max, CSSOnly: x.CSSOnly, Control: x.Control, NeededBy: x.NeededBy, Anywhere: x.Anywhere}
+		part := domain.Part{Tag: x.Tag, Description: oneLine(x.Description), Required: x.Required, Max: x.Max, CSSOnly: x.CSSOnly, Control: x.Control, Opens: x.Opens, Sole: x.Sole, NeededBy: x.NeededBy, Anywhere: x.Anywhere}
 		if len(x.Parts) > 0 {
 			part.Own = convertParts(x.Children, x.Ordered, x.Transparent, x.Legacy, skeleton, x.Parts)
 		}

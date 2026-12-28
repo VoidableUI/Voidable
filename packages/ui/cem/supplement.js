@@ -137,6 +137,25 @@ export const attributeHints = {
     filter: 'write manual, answer void-input (detail.value is the typed text) with new <void-option>s, and set loading until they are there',
     busy: 'write loading (with manual), while the options for the typed text are on their way',
   },
+  'void-emoji-picker': {
+    src: 'put the image address in the entries: custom=\'[{"value":"id-1","label":":party:","src":"/party.png"}]\'',
+    images: 'put the image address in the entries: custom=\'[{"value":"id-1","label":":party:","src":"/party.png"}]\'',
+    'custom-emojis': 'put the image address in the entries: custom=\'[{"value":"id-1","label":":party:","src":"/party.png"}]\'',
+    'custom-emoji': 'put the image address in the entries: custom=\'[{"value":"id-1","label":":party:","src":"/party.png"}]\'',
+    remote: 'write manual, answer void-input (detail.value is the typed text) by setting custom, and append to custom on void-load-more',
+    async: 'write manual, answer void-input (detail.value is the typed text) by setting custom, and append to custom on void-load-more',
+    'server-side': 'write manual, answer void-input (detail.value is the typed text) by setting custom, and append to custom on void-load-more',
+  },
+  'void-sticker-picker': {
+    src: 'put the pictures in stickers: stickers=\'[{"value":"id-1","label":"Party","src":"/party.gif"}]\'',
+    images: 'put the pictures in stickers: stickers=\'[{"value":"id-1","label":"Party","src":"/party.gif"}]\'',
+    items: 'put the pictures in stickers: stickers=\'[{"value":"id-1","label":"Party","src":"/party.gif"}]\'',
+    custom: 'put the pictures in stickers: stickers=\'[{"value":"id-1","label":"Party","src":"/party.gif"}]\'',
+    gifs: 'put the pictures in stickers: stickers=\'[{"value":"id-1","label":"Party","src":"/party.gif"}]\'',
+    remote: 'write manual, answer void-input (detail.value is the typed text) by setting stickers, and append to stickers on void-load-more',
+    async: 'write manual, answer void-input (detail.value is the typed text) by setting stickers, and append to stickers on void-load-more',
+    'server-side': 'write manual, answer void-input (detail.value is the typed text) by setting stickers, and append to stickers on void-load-more',
+  },
   'void-textarea': { label: 'wrap the control in <void-field label="...">' },
   'void-compose-input': { label: 'wrap the control in <void-field label="...">' },
   'void-select': {
@@ -175,6 +194,8 @@ export const attributeHints = {
     title: 'write <void-image-header>...</void-image-header> after the <img>; without one the lightbox shows the alt of the image',
     download: 'the lightbox has a Download link already; write download-src="..." when the file is saved from another address than src',
     href: 'write lightbox to open the image large; download-src="..." is the address of the Download link in it',
+    zoom: 'write lightbox: every picture can be enlarged in the lightbox',
+    zoomable: 'write lightbox: every picture can be enlarged in the lightbox',
   },
   'void-lightbox': {
     src: 'put what is shown in <void-lightbox-content> (an <iframe src="...">, or the application\'s own viewer); download-src="..." is the address of the Download link',
@@ -216,6 +237,8 @@ export const attributeHints = {
     download: 'write href with the address; the chip is then a download link',
     'progress-label': 'write progress-text="Finishing…" for the text shown while progress is set',
     'status-text': 'write progress-text for the text shown while uploading, error for why it failed',
+    actions: 'write the buttons inside the chip: <void-file-chip-actions>...</void-file-chip-actions>',
+    menu: 'write a button that opens a dropdown menu, inside the chip: <void-file-chip-actions>...</void-file-chip-actions>',
   },
 };
 
@@ -236,6 +259,8 @@ export const attributeHints = {
  *                mixed with other content.
  *   ordered      the parts must appear in the order they are listed.
  *   transparent  non-part elements allowed between the component and its parts.
+ *   also         elements that are not parts but are allowed beside them where
+ *                only parts are (`children: 'parts'`): the avatar of a tree item.
  *   skeleton     the correct markup in one line, quoted in every warning.
  *   legacy       the implicit forms this component replaced: removed
  *                attributes (`attributes`, also written as `voidHints`),
@@ -246,7 +271,11 @@ export const attributeHints = {
  *   parts        { tag, description, required, max, attributes, control,
  *                  neededBy, children, ordered, legacy, parts } in canonical order.
  *                `control`: the part wraps exactly one element (the focusable
- *                control that gets the ARIA). `neededBy`: attributes of the
+ *                control that gets the ARIA). `opens`, on such a part: the control
+ *                opens the component (aria-expanded, aria-controls). `sole`, on a part
+ *                that is itself such a control (a heading that opens a panel, a tab): it
+ *                cannot also be the control of a part that `opens`, and the text says
+ *                what to write instead. `neededBy`: attributes of the
  *                component that do nothing without this part (reported when
  *                one is set and the part is missing). `anywhere`: the part may sit
  *                inside other components in its owner (an attach button in the
@@ -273,7 +302,7 @@ const modalParts = (tag, noun) => ({
   ],
 });
 
-const anchoredParts = (tag, verb, control, content, legacy) => ({
+const anchoredParts = (tag, verb, control, content, legacy, opens = false) => ({
   children: 'parts',
   ordered: true,
   skeleton: `<${tag}><${tag}-trigger>${control}</${tag}-trigger><${tag}-content>${content}</${tag}-content></${tag}>`,
@@ -284,6 +313,7 @@ const anchoredParts = (tag, verb, control, content, legacy) => ({
       required: true,
       max: 1,
       control: true,
+      ...(opens ? { opens } : {}),
       description: `Wraps the one element that ${verb} (a <void-button>, a <button>, a link); that element gets the ARIA.`,
     },
     { tag: `${tag}-content`, required: true, max: 1, description: 'Shown in the top layer next to the trigger.' },
@@ -320,7 +350,7 @@ export const parts = {
   'void-drawer': modalParts('void-drawer', 'drawer'),
   'void-popover': anchoredParts('void-popover', 'toggles the popover', '<void-button>Details</void-button>', '...', {
     children: 'wrap the button in <void-popover-trigger> and the panel content in <void-popover-content>',
-  }),
+  }, true),
   'void-hover-card': anchoredParts('void-hover-card', 'shows the card on hover and focus', '<a href="/users/ada">@ada</a>', '...', {
     children: 'wrap the link in <void-hover-card-trigger> and the card content in <void-hover-card-content>',
   }),
@@ -340,6 +370,7 @@ export const parts = {
         required: true,
         max: 1,
         control: true,
+        opens: true,
         description: 'Wraps the one element that opens the menu (a <void-button>, a <button>); that element gets the menu-button ARIA.',
       },
       {
@@ -379,6 +410,7 @@ export const parts = {
           {
             tag: 'void-tabs-trigger',
             required: true,
+            sole: 'write the <void-tabs-trigger> straight in <void-tabs-list>, and the other component, with a button of its own, beside the tabs or in a <void-tabs-content>',
             description: 'One tab; its text is the label. Selects the content with the same value.',
             attributes: [
               { name: 'value', type: 'string', description: 'Key of the tab: the `value` of the <void-tabs-content> it shows, and of <void-tabs> while it is selected.' },
@@ -454,7 +486,24 @@ export const parts = {
         tag: 'void-alert-close',
         max: 1,
         control: true,
+        neededBy: ['close-on-right-click'],
         description: 'Wraps the one control that dismisses the alert (a <button aria-label="Dismiss">); pressing it fires void-close and removes the alert. Without it the alert cannot be dismissed.',
+      },
+    ],
+  },
+  'void-file-chip': {
+    children: 'parts',
+    skeleton:
+      '<void-file-chip name="report.pdf" href="/files/report.pdf"><void-file-chip-actions><void-button variant="ghost" size="sm" aria-label="Options for report.pdf">...</void-button></void-file-chip-actions></void-file-chip>',
+    legacy: {
+      children: 'put your own buttons in <void-file-chip-actions>; the name, size and icon come from attributes',
+    },
+    parts: [
+      {
+        tag: 'void-file-chip-actions',
+        max: 1,
+        description:
+          'Your own controls, at the end of the chip before the remove button: one or two icon buttons, or one that opens a dropdown menu. Pressing them does not download the file. Buttons in it are small.',
       },
     ],
   },
@@ -539,7 +588,7 @@ export const parts = {
     skeleton:
       '<void-diff line-numbers><void-diff-title>src/app.js</void-diff-title><void-diff-hunk><void-diff-header>@@ -1,2 +1,2 @@</void-diff-header><void-diff-line old="1" new="1">const a = 1;</void-diff-line><void-diff-line kind="del" old="2">const b = <del>2</del>;</void-diff-line><void-diff-line kind="add" new="2">const b = <ins>3</ins>;</void-diff-line></void-diff-hunk></void-diff>',
     parts: [
-      { tag: 'void-diff-title', max: 1, description: 'The file name (or any heading of the diff), shown above the hunks; names the diff for assistive technology. With `collapsible` it is the button that shows and hides the lines.' },
+      { tag: 'void-diff-title', max: 1, sole: 'write the <void-diff-title> straight in <void-diff>, and the other component, with a button of its own, in <void-diff-actions> after it', description: 'The file name (or any heading of the diff), shown above the hunks; names the diff for assistive technology. With `collapsible` it is the button that shows and hides the lines.' },
       {
         tag: 'void-diff-actions',
         max: 1,
@@ -635,7 +684,13 @@ export const parts = {
           children: 'put the heading text in <void-accordion-trigger> and the content in <void-accordion-content>',
         },
         parts: [
-          { tag: 'void-accordion-trigger', required: true, max: 1, description: 'Heading text of the item; becomes the button that opens and closes it.' },
+          {
+            tag: 'void-accordion-trigger',
+            required: true,
+            max: 1,
+            sole: 'write the <void-accordion-trigger> straight in <void-accordion-item>, and the other component, with a button of its own, in <void-accordion-content>',
+            description: 'Heading text of the item; becomes the button that opens and closes it.',
+          },
           { tag: 'void-accordion-content', required: true, max: 1, description: 'Content shown while the item is open.' },
         ],
       },
@@ -653,7 +708,13 @@ export const parts = {
       children: 'put the heading text in <void-collapsible-trigger> and the content in <void-collapsible-content>',
     },
     parts: [
-      { tag: 'void-collapsible-trigger', required: true, max: 1, description: 'Heading text of the panel; becomes the button that opens and closes it.' },
+      {
+        tag: 'void-collapsible-trigger',
+        required: true,
+        max: 1,
+        sole: 'write the <void-collapsible-trigger> straight in <void-collapsible>, and the other component, with a button of its own, in <void-collapsible-actions> after it',
+        description: 'Heading text of the panel; becomes the button that opens and closes it.',
+      },
       {
         tag: 'void-collapsible-actions',
         max: 1,
@@ -703,6 +764,7 @@ export const parts = {
         tag: 'void-banner-close',
         max: 1,
         control: true,
+        neededBy: ['close-on-right-click'],
         description: 'Wraps the one control that dismisses the banner (a <button aria-label="Dismiss">); pressing it fires void-close and removes the banner. Without it the banner cannot be dismissed.',
       },
     ],
@@ -757,7 +819,7 @@ export const parts = {
         required: true,
         children: 'parts',
         ordered: true,
-        description: 'One entry of the menu bar: a trigger, and for a dropdown a content panel after it.',
+        description: 'One entry of the navigation: a trigger, and for a dropdown a content panel after it.',
         legacy: {
           attributes: { href: 'write the link as <void-nav-menu-trigger><a href="...">Label</a></void-nav-menu-trigger>' },
           children: 'put the label in <void-nav-menu-trigger> around a <button> (or an <a href>), and the dropdown in <void-nav-menu-content>',
@@ -768,10 +830,11 @@ export const parts = {
             required: true,
             max: 1,
             control: true,
+            opens: true,
             description:
-              'Wraps the one element that is the entry: a <button> that opens a dropdown, or an <a href> that navigates; that element gets the menubar ARIA.',
+              'Wraps the one element that is the entry: a <button> that opens a dropdown, or an <a href> that navigates; a button gets aria-expanded and aria-controls.',
           },
-          { tag: 'void-nav-menu-content', max: 1, description: 'The dropdown panel (role="menu"), shown on hover, click or Enter on the trigger.' },
+          { tag: 'void-nav-menu-content', max: 1, description: 'The dropdown panel with the links, shown in the top layer on hover, click or Enter on the trigger.' },
         ],
       },
     ],
@@ -866,6 +929,7 @@ export const parts = {
   'void-tree-item': {
     children: 'parts',
     ordered: true,
+    also: ['void-avatar'],
     skeleton:
       '<void-tree-item value="src" open><void-tree-item-label>src</void-tree-item-label><void-tree-item-meta>3</void-tree-item-meta><void-tree-group><void-tree-item value="src/app.ts"><void-tree-item-label>app.ts</void-tree-item-label></void-tree-item></void-tree-group></void-tree-item>',
     parts: [
@@ -957,6 +1021,20 @@ export const parts = {
     placeholder: 'Choose skills',
     items: '<void-option value="js" selected>JavaScript</void-option><void-option value="go">Go</void-option>',
   }),
+  'void-sticker-picker': {
+    children: 'parts',
+    skeleton:
+      '<void-sticker-picker stickers=\'[{"value":"id-1","label":"Party","src":"/party.gif"}]\'><void-sticker-picker-empty>No stickers yet.<void-button size="sm">Upload</void-button></void-sticker-picker-empty></void-sticker-picker>',
+    parts: [
+      {
+        tag: 'void-sticker-picker-empty',
+        max: 1,
+        children: 'any',
+        description:
+          'Shown (the component writes and removes `hidden`) while there are no stickers at all: a line of text and the button that adds the first one. A search without a match has its own message.',
+      },
+    ],
+  },
   'void-compose-input': {
     children: 'parts',
     ordered: true,
@@ -1364,7 +1442,7 @@ export const renamed = {
   'void-collapsible': { events: { 'void-toggle': OPEN_CLOSE } },
   'void-accordion-item': { events: { 'void-toggle': OPEN_CLOSE } },
   'void-accordion': { events: { 'void-toggle': 'listen for void-open and void-close on each <void-accordion-item> (they do not bubble; or listen on the accordion in the capture phase)' } },
-  'void-alert': { events: { 'void-dismiss': 'listen for void-close on the alert itself (it does not bubble; detail.reason is close-button)' } },
+  'void-alert': { events: { 'void-dismiss': 'listen for void-close on the alert itself (it does not bubble; detail.reason is close-button or context-menu)' } },
   'void-sidebar': {
     attributes: { position: { to: 'side', values: START_END } },
     values: { side: { left: 'start', right: 'end' } },

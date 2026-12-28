@@ -1,0 +1,13 @@
+<void-popover close-on-select>
+  <void-popover-trigger>
+    <void-button size="sm">Add sticker</void-button>
+  </void-popover-trigger>
+  <void-popover-content>
+    <void-sticker-picker stickers='[{"value": "st_01", "label": "Hello", "src": "/media/stickers/hello.svg", "keywords": ["hi"]}, {"value": "st_02", "label": "Cat", "src": "/media/stickers/cat.svg"}, {"value": "st_03", "label": "Coffee", "src": "/media/stickers/coffee.svg", "still": "/media/stickers/coffee-still.svg"}]'>
+      <void-sticker-picker-empty>
+        No stickers yet.
+        <void-button size="sm">Upload a picture</void-button>
+      </void-sticker-picker-empty>
+    </void-sticker-picker>
+  </void-popover-content>
+</void-popover>

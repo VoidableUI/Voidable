@@ -108,6 +108,8 @@ export class VoidCode extends VoidElement {
     // The scroller is a tab stop only while there is something to scroll to.
     this._overflow.watch(pre, pre?.querySelector('code') ?? pre?.firstElementChild ?? null);
     if (pre && this._overflow.overflowing) this._parts.provide(pre, 'tabindex', '0');
+    // Its scrollbar takes no room of its own: the theme keeps it off the last line.
+    if (pre) this._parts.set(pre, 'data-overlay-scrollbar', this._overflow.covered);
   }
 
   private _onClick = (e: Event): void => {

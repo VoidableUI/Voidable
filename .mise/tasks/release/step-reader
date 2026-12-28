@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="Publish the built STEP reader as the GitHub release step-reader-<n> (needs NUMBER and a directory; publishes only with DRY_RUN=false)"
+set -euo pipefail
+
+exec scripts/release/step-reader.sh "$@"

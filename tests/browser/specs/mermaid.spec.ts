@@ -160,6 +160,42 @@ test.describe('sanitizeSvg()', () => {
   });
 });
 
+test.describe('on a page that enforces Trusted Types', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.route('**/mermaid', async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, headers: { ...response.headers(), 'content-security-policy': "require-trusted-types-for 'script'" } });
+    });
+  });
+
+  test('draws when the default policy lets the stylesheet of Mermaid through, the only string written', async ({ page }) => {
+    await page.addInitScript(() => {
+      (window as any).__refused = [];
+      (window as any).trustedTypes?.createPolicy('default', {
+        createHTML: (html: string) => {
+          // Mermaid writes the rules of a diagram into its <style> as a string.
+          if (/^#void-mermaid-svg-[\w-]+\{[^<]*$/.test(html)) return html;
+          (window as any).__refused.push(html);
+          return null;
+        },
+      });
+    });
+    await page.goto('/mermaid');
+    await expect(page.locator(`${flow}[state="rendered"]`)).toHaveCount(1);
+    await expect(page.locator('#seq[state="rendered"]')).toHaveCount(1);
+    await expect(page.locator(`${flow} [data-void-mermaid="diagram"] > svg`)).toBeVisible();
+    expect(await page.evaluate(() => (window as any).__refused)).toEqual([]);
+  });
+
+  test('shows the source when there is no such policy', async ({ page, allowPageErrors }) => {
+    allowPageErrors.value = true; // The browser logs what it refused.
+    await page.goto('/mermaid');
+    test.skip(!(await page.evaluate(() => 'trustedTypes' in window)), 'no Trusted Types in this browser');
+    await expect(page.locator(`${flow}[state="error"]`)).toHaveCount(1);
+    await expect(page.locator(`${flow} pre`)).toBeVisible();
+  });
+});
+
 test('a parse error shows the source and leaves nothing on <body>', async ({ page }) => {
   await open(page);
   const before = await page.evaluate(() => document.body.children.length);

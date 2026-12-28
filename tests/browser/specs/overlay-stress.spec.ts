@@ -182,17 +182,15 @@ test.describe('overlays inside overflow: hidden, transformed and scrolled boxes'
   });
 
   /** The panel is wholly on screen, touches nothing of its trigger, and a hit test at each corner and at its middle lands on it. */
-  async function expectShownWhole(page: Page, panel: Locator, trigger: Locator, what: string, opts: { hitTest?: boolean } = {}) {
-    const hitTest = opts.hitTest ?? true;
+  async function expectShownWhole(page: Page, panel: Locator, trigger: Locator, what: string) {
     await expect(panel).toBeVisible();
-    // A tooltip ignores the pointer, so it cannot be hit-tested; everything else must be the topmost thing where it is.
-    if (hitTest) await expectPerceivable(panel, `${what} is not perceivable`);
+    await expectPerceivable(panel, `${what} is not perceivable`);
     await expectAnimationsDone(panel);
     await expect
       .poll(
         async () =>
           page.evaluate(
-            ([panelSel, triggerSel, hitTest]) => {
+            ([panelSel, triggerSel]) => {
               const p = document.querySelector(panelSel)!;
               const t = document.querySelector(triggerSel)!.getBoundingClientRect();
               const r = p.getBoundingClientRect();
@@ -203,13 +201,13 @@ test.describe('overlays inside overflow: hidden, transformed and scrolled boxes'
               const overlapsTrigger = overlapX > 1 && overlapY > 1;
               const at = (fx: number, fy: number) => [r.left + r.width * fx, r.top + r.height * fy];
               const pts = [at(0.2, 0.2), at(0.8, 0.2), at(0.2, 0.8), at(0.8, 0.8), at(0.5, 0.5)];
-              const hit = !hitTest || pts.every(([x, y]) => {
+              const hit = pts.every(([x, y]) => {
                 const e = document.elementFromPoint(x, y);
                 return !!e && (p === e || p.contains(e));
               });
               return { inViewport, overlapsTrigger, hit };
             },
-            [await selectorOf(panel), await selectorOf(trigger), hitTest] as const,
+            [await selectorOf(panel), await selectorOf(trigger)] as const,
           ),
         { message: `${what}: on screen, clear of its trigger and not clipped` },
       )
@@ -252,7 +250,7 @@ test.describe('overlays inside overflow: hidden, transformed and scrolled boxes'
 
       test('tooltip', async ({ page }) => {
         await page.locator(`${at('tt')}-t`).hover();
-        await expectShownWhole(page, page.locator(`${at('tt')} [role=tooltip]`), page.locator(`${at('tt')}-t`), 'the tooltip', { hitTest: false });
+        await expectShownWhole(page, page.locator(`${at('tt')} [role=tooltip]`), page.locator(`${at('tt')}-t`), 'the tooltip');
       });
 
       test('hover-card', async ({ page }) => {

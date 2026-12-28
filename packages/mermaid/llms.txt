@@ -8,3 +8,4 @@
 - Optional parts: `<void-mermaid-source-trigger>` and `<void-mermaid-copy>`, each wrapping one `<button>`
 - Events: `void-render` (`{ value }`), `void-error` (`{ value, reason }`), `void-copy` (`{ value }`)
 - Exports: `VoidMermaid`, `VoidMermaidState`, `VoidMermaidErrorReason`, `DEFAULT_MAX_CHARS`, `DEFAULT_MAX_EDGES`, `defaultMermaidMessages`, `registerMermaidMessages`, `MermaidMessageKey`, `MermaidMessageTable`
+- Trusted Types: Mermaid writes its stylesheet as a string, so under `require-trusted-types-for 'script'` the source is shown unless the application's `default` policy lets strings starting with `#void-mermaid-svg-` through

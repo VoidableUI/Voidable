@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 #MISE description="Build tools/voidable/build/voidable alone (no lint or tests); the docs site reads its snippets"
 #MISE depends=["build"]
-#MISE wait_for=["voidable:ci", "lint:markup"]
 set -euo pipefail
 
-# voidable:ci writes the same embedded files and the same binary, and lint:markup
-# runs that binary: in one `mise run ci` this must come after both, not beside them.
+# The one root task that writes the Go embed directory
+# (tools/voidable/internal/infra/embedded/data/manifest) and build/voidable.
+# Tasks that need either depend on this one and never build them again: the
+# tasks of `mise run ci` run in parallel, and a second writer truncates the
+# files while another task reads them.
 
 cd tools/voidable
 # Install only what tools/voidable/mise.toml adds, explicitly, because CI runs

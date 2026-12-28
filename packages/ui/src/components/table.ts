@@ -6,6 +6,7 @@ import { actionFor } from '../keyboard.js';
 import { keysConverter, type KeyOverrides } from '../keys.js';
 import { tableKeys } from '../keymaps/table.js';
 import { localeOf, msg } from '../messages.js';
+import { scrollbarCovers } from '../overflow.js';
 
 /** A list of row values in a `value` attribute: a JSON array; empty is no attribute at all (a plain table carries none). */
 const rowValues: ComplexAttributeConverter<string[]> = {
@@ -179,7 +180,8 @@ interface Column {
  * focusable and labelled (`label`, else the `<caption>`, else an `aria-label` you wrote, else the message `table.scrollRegion`) only while it actually
  * overflows, and fades its edges while there is more to scroll to. `max-height` makes the region
  * scroll vertically too, which is what `sticky-header` needs; without it a sticky header sticks to
- * the page.
+ * the page. Where the scrollbar lies over the content (macOS, touch screens) the theme leaves
+ * `--void-scrollbar-room` for it under the last row while the table overflows.
  *
  * **Sorting.** `data-sort` on a header cell (`data-sort="number"` or `"date"`; text by default) makes the column
  * sortable: the component wraps the header's content in a `<button>`, writes `aria-sort` and, on activation,
@@ -296,6 +298,9 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
   #mutations: MutationObserver | null = null;
   #resize: ResizeObserver | null = null;
   #queued = false;
+  /** The resize observer has reported since the table was connected. */
+  #resized = false;
+  #coverFrame = 0;
   #autoLabels = new WeakMap<Element, string>();
   #tableLabels = new WeakMap<Element, string>();
   /** Watches the host's own name, which no property reflects. */
@@ -331,7 +336,10 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
     this.#nameWatch ??= new MutationObserver(() => this.#schedule());
     this.#nameWatch.observe(this, { attributes: true, attributeFilter: ['aria-label'] });
     if (typeof ResizeObserver !== 'undefined') {
-      this.#resize ??= new ResizeObserver(() => this.#schedule());
+      this.#resize ??= new ResizeObserver(() => {
+        this.#resized = true;
+        this.#schedule();
+      });
       this.#resize.observe(this);
     }
     this.addEventListener('scroll', this.#onScroll, { passive: true });
@@ -344,6 +352,8 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
     this.#mutations?.disconnect();
     this.#nameWatch?.disconnect();
     this.#resize?.disconnect();
+    cancelAnimationFrame(this.#coverFrame);
+    this.#resized = false;
     this.removeEventListener('scroll', this.#onScroll);
     this.removeEventListener('click', this.#onClickCapture, true);
     this.removeEventListener('click', this.#onClick);
@@ -470,6 +480,7 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
       this.#syncCells(this.stack !== null);
       this.#syncData();
       this.#syncRegion();
+      this.#syncCover();
       // Writing labels and roles is not news to the observer.
       this.#mutations?.takeRecords();
     });
@@ -1162,6 +1173,20 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
       this.#writtenLabel = name;
     }
     this.#syncEdges();
+  }
+
+  /**
+   * Whether the scrollbar lies over the last row, so that the theme leaves room for it. The room resizes the table,
+   * so once the resize observer is at work it is written in the next frame: an observer around the table has been
+   * served by then. The first pass writes it at once, before the first paint.
+   */
+  #syncCover(): void {
+    cancelAnimationFrame(this.#coverFrame);
+    const covered = this.#overflowing && scrollbarCovers(this);
+    if (covered === this.hasAttribute('data-overlay-scrollbar')) return;
+    const write = (): void => this.setHostAttribute('data-overlay-scrollbar', covered);
+    if (this.#resized) this.#coverFrame = requestAnimationFrame(write);
+    else write();
   }
 
   #clearRegionSemantics(): void {
