@@ -130,7 +130,7 @@ Text that means something before upgrade is never hidden: buttons, badges, tags,
 
 ### If the script never arrives
 
-A blocked CDN, a failed deploy or a lost connection must not take content away with it. What the theme hides before upgrade is hidden for **eight seconds** (`--void-upgrade-timeout`), counted for each element from when it is first rendered. After that it is shown in the page, where it is written: the text of a dialog, the other tab panels one below the other, the options of a combobox, the bodies of closed accordion items. It can be read, reached with the keyboard and found with find-in-page, but the controls still do nothing. If the script arrives after all, the element upgrades and closes as usual. With scripting turned off in the browser there is no wait (where the browser supports `@media (scripting)`).
+A blocked CDN, a failed deploy or a lost connection must not take content away with it. What the theme hides before upgrade is hidden for **eight seconds** (`--void-upgrade-timeout`), counted for each element from when it is first rendered. After that it is shown in the page, where it is written: the text of a dialog, the other tab panels one below the other, the options of a combobox, the bodies of closed accordion items. It can be read, reached with the keyboard and found with find-in-page, but the controls still do nothing. If the script arrives after all, the element upgrades and closes as usual. The same happens with scripting turned off in the browser.
 
 CSS cannot tell a late script from a lost one. If you load a component much later on purpose, for example a dialog's module on the first click, give that element a longer time:
 

@@ -19,7 +19,7 @@
     transform: scale(0);
     transform-origin: 0 0;
     animation: void-list-detail-reveal 0s linear forwards;
-    animation-delay: var(--void-upgrade-timeout); /* apart, as in pre-upgrade.css */
+    animation-delay: var(--void-upgrade-timeout, 8s); /* apart, as in pre-upgrade.css; the time for this file loaded alone */
   }
 
   @keyframes void-list-detail-reveal {

@@ -214,10 +214,10 @@ test('the timeout is eight seconds, and the animation knob does not change it', 
 
 test.describe('with scripting off', () => {
   test.use({ javaScriptEnabled: false });
-  test('nothing waits', async ({ page, browserName }) => {
+  test('the content is hidden at first and shown after the same time', async ({ page }) => {
     await page.goto('/kitchen');
-    // Turning scripts off through Playwright is not the browser's own setting, and not every engine reports it as `scripting: none`.
-    test.skip(browserName !== 'chromium', 'the engine does not report scripting: none here');
-    await expect(page.getByText('Dialog body')).toBeVisible({ timeout: 2000 });
+    await expect(page.locator('void-tabs-content').first()).toBeVisible();
+    await expect(page.getByText('Dialog body')).toBeHidden();
+    await expect(page.getByText('Dialog body')).toBeVisible({ timeout: 15_000 });
   });
 });

@@ -208,13 +208,10 @@
    it can be read without the script (pre-upgrade.css). It is a
    timeout, not motion: --void-anim-scale does not change it. A page
    that loads a component much later on purpose sets a longer one on
-   the element or an ancestor. With scripting off nothing will
-   arrive, so there is nothing to wait for.
+   the element or an ancestor. It is the same with scripting off:
+   the page opens on the selected tab and the first slide, and
+   the rest follows.
    ─────────────────────────────────────────────────────────────── */
-
-@media (scripting: none) {
-  :root { --void-upgrade-timeout: 0s; }
-}
 
 /* ── Animation speed levels ─────────────────────────────────────
    Presets for the --void-anim-scale knob; off = no animation,

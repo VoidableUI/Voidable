@@ -17,10 +17,10 @@
  *     buttons, badges, tags, cards, alerts, banners and panels stays visible.
  *
  * A script that is late and one that never arrives look the same to CSS, so what
- * is hidden here is only hidden for --void-upgrade-timeout (8s, primitives.css;
- * no time at all where scripting is off). After that it is shown in the page, in
- * the place it is written: a dialog nobody can open is still readable. If the
- * script does arrive later, the element upgrades and closes as usual.
+ * is hidden here is only hidden for --void-upgrade-timeout (8s, primitives.css),
+ * with scripting off too. After that it is shown in the page, in the place it is
+ * written: a dialog nobody can open is still readable. If the script does arrive
+ * later, the element upgrades and closes as usual.
  *
  * `:not(:defined)` stops matching the moment `customElements.define()` runs for
  * the tag, so these rules switch themselves off with no JavaScript and no class.

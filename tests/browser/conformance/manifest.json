@@ -8948,7 +8948,7 @@
           "id": "tabs/5172988f"
         }
       ],
-      "note": "For server markup that marks the selected tab and panel with active."
+      "note": "For server markup that marks the selected tab and panel with active. After --void-upgrade-timeout (8 seconds) without a script the other panels are shown too, so that their content can be reached."
     },
     {
       "id": "tabs/84e7ab06",
