@@ -3,7 +3,8 @@
    Three variants, one size: outline (default), filled and ghost are
    the same height and padding at each size step, so buttons in a row
    line up whatever their variant. A ghost button draws nothing at rest;
-   where it ends a line its label, not its padding, is on the edge.
+   where it ends a line its label, not its padding, is on the edge. Only
+   in the actions of a stacked table row is it drawn as an outline one.
    ============================================================ */
 
 /* @tokens void-button
@@ -13,7 +14,7 @@
    --void-button-font-weight  Weight of the label.
    --void-button-radius       Corner radius.
    --void-button-border       Edge colour of the default outline button. A coloured button keeps the edge of its tone; a filled one is its tone.
-   --void-button-shadow       Shadow of the outline and filled button at rest. A ghost button never casts one: it draws nothing at rest. */
+   --void-button-shadow       Shadow of the outline and filled button at rest. A ghost button casts none, except in the actions of a stacked table row, where it is drawn as an outline one. */
 
 void-button {
   /* Tone system — base defaults to accent (monochrome white/black). The hover and
@@ -107,7 +108,9 @@ void-button[variant="filled"]:active {
    and no more: from 12% the label falls below 4.5:1 on the scrim over a
    white image. The values at rest are literals and not
    tokens, so no skin can give the button a box; test/ghost-rest.test.mjs
-   and ghost-button.spec.ts hold this. */
+   and ghost-button.spec.ts hold this. One exception, in table.css: in the
+   actions of a stacked table row it has the box of an outline button,
+   because a phone has no hover to show that it is a button. */
 void-button[variant="ghost"] {
   --_void-tone-hover: color-mix(in srgb, var(--void-color-text) 8%, transparent);
   --_void-tone-active: color-mix(in srgb, var(--void-color-text) 11%, transparent);
@@ -136,6 +139,7 @@ void-button[variant="ghost"]:active {
    buttons of a form), directly or as the last button of the void-actions
    that ends the line. The button moves out by its own padding and border,
    whatever its size; its hover fill extends past the edge by that much.
+   Not in a stacked table row, where its box shows and lines up (table.css).
    Not an icon-only button: the width of its icon is not known here, and its
    square is the shape that lines up. Zero specificity beyond the button's
    own, so `margin-inline-end: 0` on a ghost button turns it off. */

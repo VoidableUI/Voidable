@@ -407,3 +407,7 @@ Nothing breaks. Where the system draws scrollbars over the content (macOS, touch
 ## Copy that fails
 
 Nothing breaks. When the browser refuses the clipboard, the copy button of `<void-code>`, `<void-log-view>` and `<void-mermaid>` shows a cross in the error colour for two seconds and "Could not copy" is announced; before, nothing happened. The copy part carries `failed` for that time, as it carries `copied` after a copy that worked. `void-copy` still fires only for a copy that worked, and `copy()` resolves to `false`. A locale of your own can add the message `code.copyFailed` (`copyFailed` in `registerMermaidMessages`).
+
+## Row actions of a stacked table
+
+A change to the default look; no markup changes. In the actions of a stacked row of `<void-table stack>`, a `ghost` button is drawn as an outline button, because a phone has no hover to show that it is one. Its box, not its label, starts on the edge of the row's text, the buttons are a little further apart, and a long row of them wraps, also inside `<void-actions>`. Everywhere else a ghost button still draws nothing at rest. See [Table](/components/table/#column-roles).

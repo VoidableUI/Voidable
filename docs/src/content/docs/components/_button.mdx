@@ -9,7 +9,7 @@ Buttons have three variants of one size: at every size step they share a height 
 |---|---|---|
 | `filled` | A solid fill in the accent colour | The one primary action in a view |
 | `outline` (default) | A control border, no fill at rest; a faint neutral fill on hover, a stronger one when pressed | Secondary actions |
-| `ghost` | Nothing at rest; a faint neutral fill on hover, a stronger one when pressed | Row actions in a table, toolbars of icon buttons, the quiet action beside a primary one |
+| `ghost` | Nothing at rest, except in the actions of a stacked table row; a faint neutral fill on hover, a stronger one when pressed | Row actions in a table, toolbars of icon buttons, the quiet action beside a primary one |
 
 ## Keyboard and click
 
@@ -86,7 +86,7 @@ A ghost button draws nothing at rest, so where it ends a line its **label**, not
 
 - the last thing in a `<void-row>`, a `<void-section-head>`, a `<void-page-head>` or a `<void-card-header>`, directly or as the last button of the `<void-actions>` that ends it;
 - the last button of `<void-actions justify="end">` anywhere: a pager, the buttons under a list;
-- the last button in the last cell of a table row.
+- the last button in the last cell of a table row, unless the row is [stacked](/components/table/#column-roles): there the button has a box, and the box is on the edge.
 
 ```html
 <!-- A pager under a list: "Older" ends on the column's edge -->
