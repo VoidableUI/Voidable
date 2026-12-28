@@ -27,5 +27,6 @@ git ls-files -z -- \
   packages/mermaid/src \
   packages/model-viewer/src \
   packages/a2ui/src \
+  packages/highlight/src \
   | xargs -0 tools/voidable/build/voidable check --allowlist .voidable/markup-allowlist.txt
 echo "markup ok"

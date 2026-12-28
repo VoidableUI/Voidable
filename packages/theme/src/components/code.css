@@ -98,9 +98,11 @@ void-code-copy[copied] > button:empty::before {
 }
 
 /* The code. The <pre> is the scroller; the <code> inside is as wide as its
-   longest line and never narrower than the block, and is a column flex box so
-   that the white space a template leaves between two <void-code-line>
-   elements draws nothing (a run of white space alone is not a flex item). */
+   longest line and never narrower than the block. With <void-code-line>
+   elements it is a column flex box, so that the white space a template leaves
+   between two of them draws nothing (a run of white space alone is not a flex
+   item); without them it is a plain block, as a flex box would put every span
+   of a highlighter on a line of its own. */
 void-code pre {
   grid-column: 1 / -1;
   min-inline-size: 0;
@@ -129,12 +131,16 @@ void-code pre[data-overlay-scrollbar] {
 }
 
 void-code pre > code {
-  display: flex;
-  flex-direction: column;
+  display: block;
   inline-size: max-content;
   min-inline-size: 100%;
   padding-inline: var(--_void-code-padding);
   font: inherit;
+}
+
+void-code pre > code:has(> void-code-line) {
+  display: flex;
+  flex-direction: column;
 }
 
 /* A <pre> with no <code> inside keeps the same inset. */
