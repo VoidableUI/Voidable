@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Fail when a stylesheet of the theme (component, pattern, theme or skin) is not loaded by the docs site, or is loaded outside a cascade layer"
+#MISE depends=["install"]
+set -euo pipefail
+
+node docs/scripts/check-styles.mjs

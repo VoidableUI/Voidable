@@ -6,7 +6,7 @@ import { actionFor } from '../keyboard.js';
 import { keysConverter, type KeyOverrides } from '../keys.js';
 import { pinInputKeys } from '../keymaps/fields.js';
 import { InternalsFormControl } from '../form-control.js';
-import { dropReflectedValue, valueReflection } from '../secret-value.js';
+import { SecretValue, dropReflectedValue } from '../secret-value.js';
 import { isFocusParked } from '../projection.js';
 import { msg, nameHost } from '../messages.js';
 
@@ -26,6 +26,8 @@ export class VoidPinInput extends InternalsFormControl(VoidElement) {
 
   /** While focus is inside, a morph does not apply the server's value over what the user is typing. */
   static override editState = ['value'];
+  /** Keeps a hidden value out of the page. Before `value`, whose first change it handles. */
+  readonly #secret = new SecretValue(this, () => this.mask);
   /** Number of cells, so the number of characters in the code. Defaults to 6. */
   @property({ type: Number }) length: number = 6;
   /**
@@ -36,7 +38,8 @@ export class VoidPinInput extends InternalsFormControl(VoidElement) {
   /**
    * The characters entered so far, without separators, reflected to the `value` attribute as they
    * change; the form's reset target stays the value the cells started with. A `mask`ed input does not
-   * reflect: its attribute is only ever the initial value.
+   * reflect. A `value` attribute in the markup of a masked input stays there, readable by every script on
+   * the page: set the property instead.
    */
   @property({ type: String, reflect: true }) value: string = '';
   /** Stop the cells accepting input and exclude the value from the form submission. */
@@ -59,7 +62,12 @@ export class VoidPinInput extends InternalsFormControl(VoidElement) {
   @property({ type: String }) placeholder: string = '';
 
   override requestUpdate(name?: PropertyKey, oldValue?: unknown, options?: PropertyDeclaration): void {
-    super.requestUpdate(name, oldValue, valueReflection(this.mask, name, options, () => VoidPinInput.getPropertyOptions('value')));
+    super.requestUpdate(name, oldValue, name === 'value' ? this.#secret.options(options) : options);
+  }
+
+  protected override update(changed: PropertyValues): void {
+    this.#secret.reflect(changed, (oldValue, options) => super.requestUpdate('value', oldValue, options));
+    super.update(changed);
   }
 
   private _name(): void {

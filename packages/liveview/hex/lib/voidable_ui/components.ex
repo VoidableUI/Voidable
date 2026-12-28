@@ -285,11 +285,16 @@ defmodule VoidableUI.Components do
 
   Write its parts as children: an optional `<void-alert-title>`, the `<void-alert-description>`, an optional `<void-alert-actions>` (buttons or links, small by default) and an optional
   `<void-alert-close>` wrapping the one control that dismisses it (without it the alert cannot be dismissed).
-  With `events`, pressing that control pushes `void-close`.
+  With `events`, closing it pushes `void-close`.
   """
   attr :id, :string, default: nil
   attr :color, :string, default: nil
   attr :variant, :string, default: nil
+
+  attr :close_on_right_click, :boolean,
+    default: false,
+    doc: "a right-click on the alert closes it; needs a `<void-alert-close>`"
+
   attr :events, :any, default: nil, doc: @events_doc
   attr :rest, :global
   slot :inner_block, required: true
@@ -300,6 +305,7 @@ defmodule VoidableUI.Components do
       id={@id || auto_id("void-alert", @rest)}
       color={@color}
       variant={@variant}
+      close-on-right-click={@close_on_right_click}
       phx-hook={void_hook(@events)}
       data-void-events={void_events(@events, "void-close")}
       {@rest}
@@ -409,7 +415,7 @@ defmodule VoidableUI.Components do
   attr :maxlength, :integer, default: nil
   attr :pattern, :string, default: nil
   attr :events, :any, default: nil, doc: @events_doc
-  attr :rest, :global, include: ~w(inputmode enterkeyhint autocapitalize spellcheck)
+  attr :rest, :global, include: ~w(inputmode enterkeyhint autocapitalize autocorrect spellcheck)
 
   def input(assigns) do
     ~H"""
@@ -457,7 +463,7 @@ defmodule VoidableUI.Components do
   attr :minlength, :integer, default: nil
   attr :maxlength, :integer, default: nil
   attr :events, :any, default: nil, doc: @events_doc
-  attr :rest, :global, include: ~w(inputmode enterkeyhint autocapitalize spellcheck)
+  attr :rest, :global, include: ~w(inputmode enterkeyhint autocapitalize autocorrect spellcheck)
 
   def textarea(assigns) do
     ~H"""
@@ -1110,6 +1116,11 @@ defmodule VoidableUI.Components do
   """
   attr :color, :string, default: nil
   attr :variant, :string, default: nil
+
+  attr :close_on_right_click, :boolean,
+    default: false,
+    doc: "a right-click on the banner closes it; needs a `<void-banner-close>`"
+
   attr :rest, :global
   slot :inner_block, required: true
 
@@ -1118,6 +1129,7 @@ defmodule VoidableUI.Components do
     <void-banner
       color={@color}
       variant={@variant}
+      close-on-right-click={@close_on_right_click}
       {@rest}
     >
       {render_slot(@inner_block)}
@@ -1499,6 +1511,9 @@ defmodule VoidableUI.Components do
 
   `progress` is 0 to 100 while uploading, `""` while the amount is unknown and `nil` otherwise; `progress_text` is
   shown in place of the percentage meanwhile. `error` marks the upload as failed.
+
+  An optional `<void-file-chip-actions>` as its child holds your own controls, such as a button that opens a
+  `<.dropdown_menu>`. They stand in the chip before the remove button, and pressing them does not download the file.
   """
   attr :id, :string, default: nil
   attr :value, :string, default: nil
@@ -1515,6 +1530,7 @@ defmodule VoidableUI.Components do
   attr :expires, :string, default: nil
   attr :events, :any, default: nil, doc: @events_doc
   attr :rest, :global
+  slot :inner_block
 
   def file_chip(assigns) do
     ~H"""
@@ -1535,7 +1551,7 @@ defmodule VoidableUI.Components do
       phx-hook={void_hook(@events)}
       data-void-events={void_events(@events, "void-remove,void-retry,void-expire")}
       {@rest}
-    />
+    >{render_slot(@inner_block)}</void-file-chip>
     """
   end
 
@@ -2697,7 +2713,10 @@ defmodule VoidableUI.Components do
   # NavMenu (static — container)
   # ---------------------------------------------------------------------------
 
-  @doc "Renders a `<void-nav-menu>` navigation menu container."
+  @doc """
+  Renders a `<void-nav-menu>`: site navigation as links and buttons that show a panel of links. It is a
+  navigation landmark; name it with `aria-label` when the page has more than one.
+  """
   attr :orientation, :string, default: nil
   attr :width, :string, default: nil
   attr :rest, :global
@@ -2797,7 +2816,7 @@ defmodule VoidableUI.Components do
   attr :maxlength, :integer, default: nil
   attr :pattern, :string, default: nil
   attr :events, :any, default: nil, doc: @events_doc
-  attr :rest, :global, include: ~w(inputmode enterkeyhint autocapitalize spellcheck)
+  attr :rest, :global, include: ~w(inputmode enterkeyhint autocapitalize autocorrect spellcheck)
 
   def action_input(assigns) do
     ~H"""
@@ -3179,9 +3198,11 @@ defmodule VoidableUI.Components do
     """
   end
 
-  @doc "Renders an inline `<void-emoji-picker>` (compose inside `<.popover close_on_select>` for a popup)."
+  @doc "Renders an inline `<void-emoji-picker>` (compose inside `<.popover close_on_select>` for a popup). `custom` adds pictures to the catalog. With `manual`, answer `void-input` with the custom entries for the typed text, and append the next page of them on `void-load-more`."
   attr :id, :string, default: nil
   attr :quick, :any, default: nil
+  attr :custom, :any, default: nil, doc: "A list of maps (or its JSON): `value` (an id, what `void-select` returns), `label`, `src`, and optionally `still`, `keywords` and `category`."
+  attr :manual, :boolean, default: false, doc: "The application searches and pages the `custom` entries (`void-input` per keystroke, `void-load-more` near their end); they are shown unfiltered."
   attr :hide_search, :boolean, default: false
   attr :hide_skin_tone, :boolean, default: false
   attr :skin_tone, :string, default: nil, doc: "default, light, medium-light, medium, medium-dark or dark"
@@ -3196,6 +3217,8 @@ defmodule VoidableUI.Components do
     <void-emoji-picker
       id={@id || (@events && auto_id("void-emoji-picker", @rest))}
       quick={is_list(@quick) && Jason.encode!(@quick) || @quick}
+      custom={is_list(@custom) && Jason.encode!(@custom) || @custom}
+      manual={@manual}
       hide-search={@hide_search}
       hide-skin-tone={@hide_skin_tone}
       skin-tone={@skin_tone}
@@ -3203,9 +3226,47 @@ defmodule VoidableUI.Components do
       placeholder={@placeholder}
       size={@size}
       phx-hook={void_hook(@events)}
-      data-void-events={void_events(@events, "void-select,void-skin-tone-change")}
+      data-void-events={void_events(@events, if(@manual, do: "void-select,void-skin-tone-change,void-input,void-load-more", else: "void-select,void-skin-tone-change"))}
       {@rest}
     />
+    """
+  end
+
+  @doc """
+  Renders an inline `<void-sticker-picker>`: a searchable grid of the pictures in `stickers` (compose inside
+  `<.popover close_on_select>` for a popup).
+
+  Write an optional `<void-sticker-picker-empty>` as its child: it is shown while there are no stickers, with room for
+  an upload button. With `manual`, answer `void-input` with the stickers for the typed text, and append the next page
+  of them on `void-load-more`.
+  """
+  attr :id, :string, default: nil
+  attr :stickers, :any, default: nil, doc: "A list of maps (or its JSON): `value` (an id, what `void-select` returns), `label`, `src`, and optionally `still`, `keywords` and `category`."
+  attr :manual, :boolean, default: false, doc: "The application searches and pages the stickers (`void-input` per keystroke, `void-load-more` near their end); they are shown unfiltered."
+  attr :hide_search, :boolean, default: false
+  attr :columns, :integer, default: nil
+  attr :placeholder, :string, default: nil
+  attr :size, :string, default: nil
+  attr :events, :any, default: nil, doc: @events_doc
+  attr :rest, :global
+  slot :inner_block
+
+  def sticker_picker(assigns) do
+    ~H"""
+    <void-sticker-picker
+      id={@id || (@events && auto_id("void-sticker-picker", @rest))}
+      stickers={is_list(@stickers) && Jason.encode!(@stickers) || @stickers}
+      manual={@manual}
+      hide-search={@hide_search}
+      columns={@columns}
+      placeholder={@placeholder}
+      size={@size}
+      phx-hook={void_hook(@events)}
+      data-void-events={void_events(@events, if(@manual, do: "void-select,void-input,void-load-more", else: "void-select"))}
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+    </void-sticker-picker>
     """
   end
 end

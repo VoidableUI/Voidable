@@ -46,7 +46,7 @@ const FOCUS_RING = (tags) => {
 writeNarrow(SRC);
 const allTags = [...L.allStyledTags()].sort();
 const resetSource = L.RESET_HEADER + L.resetCss(allTags) + FOCUS_RING(allTags);
-fs.writeFileSync(path.join(SRC, 'reset.css'), resetSource);
+L.writeSource(path.join(SRC, 'reset.css'), resetSource);
 if (generatedOnly) process.exit(0);
 
 // ── Analysis ────────────────────────────────────────────────────────────────

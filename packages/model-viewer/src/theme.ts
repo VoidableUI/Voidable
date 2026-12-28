@@ -24,34 +24,46 @@ const SOURCES: Record<Exclude<keyof ModelColors, 'own'>, string> = {
   plate: 'var(--_void-model-viewer-plate, transparent)',
 };
 
+/** Computes CSS colours, `var()` included, as they are inside the canvas. */
+function withProbe<T>(canvas: HTMLCanvasElement, use: (compute: (color: string) => string) => T): T {
+  // Inside a canvas nothing is laid out or drawn, and styles are still computed.
+  const probe = canvas.ownerDocument.createElement('span');
+  canvas.append(probe);
+  try {
+    return use((color) => {
+      // A value that is no colour leaves the one before: start from none.
+      probe.style.color = '';
+      probe.style.color = color;
+      return getComputedStyle(probe).color;
+    });
+  } finally {
+    probe.remove();
+  }
+}
+
+/** These colours where the canvas is, for a 2D canvas. */
+export const resolveColors = (canvas: HTMLCanvasElement, colors: readonly string[]): string[] => withProbe(canvas, (compute) => colors.map(compute));
+
 /** The component tokens (theme: components/model-viewer.css) as numbers, or null where there is no 2D canvas. */
 export function readColors(canvas: HTMLCanvasElement, named: Iterable<string> = []): ModelColors | null {
   const pixel = canvas.ownerDocument.createElement('canvas');
   pixel.width = pixel.height = 1;
   const ctx = pixel.getContext('2d', { willReadFrequently: true });
   if (!ctx) return null;
-  // Inside a canvas nothing is laid out or drawn, and styles are still computed.
-  const probe = canvas.ownerDocument.createElement('span');
-  canvas.append(probe);
-  const read = (color: string, under?: string): Rgba => {
-    ctx.clearRect(0, 0, 1, 1);
-    for (const layer of under ? [under, color] : [color]) {
-      // A value that is no colour leaves the one before: start from none.
-      probe.style.color = '';
-      probe.style.color = layer;
-      ctx.fillStyle = getComputedStyle(probe).color;
-      ctx.fillRect(0, 0, 1, 1);
-    }
-    return Array.from(ctx.getImageData(0, 0, 1, 1).data, (v) => v / 255) as Rgba;
-  };
-  try {
+  return withProbe(canvas, (compute) => {
+    const read = (color: string, under?: string): Rgba => {
+      ctx.clearRect(0, 0, 1, 1);
+      for (const layer of under ? [under, color] : [color]) {
+        ctx.fillStyle = compute(layer);
+        ctx.fillRect(0, 0, 1, 1);
+      }
+      return Array.from(ctx.getImageData(0, 0, 1, 1).data, (v) => v / 255) as Rgba;
+    };
     // Text colours are the foreground at some opacity. The part is solid: it gets what they look like on the page.
     const page = 'var(--void-color-bg, transparent)';
     const own = new Map([...named].map((color) => [color, read(color)] as const));
     return { own, body: read(SOURCES.body, page), selected: read(SOURCES.selected, page), edge: read(SOURCES.edge, page), grid: read(SOURCES.grid), plate: read(SOURCES.plate) };
-  } finally {
-    probe.remove();
-  }
+  });
 }
 
 /**

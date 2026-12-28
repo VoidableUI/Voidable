@@ -136,10 +136,10 @@ describe('chrome of components without regions', () => {
     const trigger = item.querySelector('#b')!;
     item.voidBeforeMorph();
     expect(Array.from(item.children).map(c => c.localName)).toEqual(['void-nav-menu-trigger', 'void-nav-menu-content']);
-    expect(trigger.getAttribute('aria-haspopup')).toBe('true');
-    trigger.removeAttribute('aria-haspopup');
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    trigger.removeAttribute('aria-expanded');
     await settle();
-    expect(trigger.getAttribute('aria-haspopup')).toBe('true');
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
 
     // The tooltip has explicit parts (#52): nothing to confine; a morph that
     // strips the control's aria-describedby (consumer markup) gets it back.

@@ -4,7 +4,7 @@
 // toast, opened and closed by every route a user has, repeatedly, nested.
 // A closed overlay must be invisible, out of the tab order and out of the
 // accessibility tree.
-import { test, expect, load, settle, isPerceivable, expectPerceivable, openAndSettle, scrollLocked, focusedId, type Page } from '../helpers/test';
+import { test, expect, load, settle, isPerceivable, expectPerceivable, expectAnimationsDone, openAndSettle, scrollLocked, focusedId, type Page } from '../helpers/test';
 
 test.beforeEach(async ({ page }) => {
   await load(page, '/overlays');
@@ -398,6 +398,28 @@ test.describe('tooltip', () => {
     await page.locator('#after').focus();
     await expect(page.locator('#tt')).not.toHaveAttribute('open', '');
   });
+
+  test('stays open for as long as the pointer rests on it, also after a press on it', async ({ page }) => {
+    const bubble = page.locator('#tt [role=tooltip]');
+    // Longer than the grace period between trigger and content, on the page's own clock.
+    const pastGrace = () => page.evaluate(() => new Promise<void>((done) => setTimeout(done, 500)));
+    await page.locator('#tt-t').focus();
+    await page.locator('#tt-t').hover();
+    await expect(bubble).toBeVisible();
+    await expectAnimationsDone(bubble);
+    const box = (await bubble.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 8 });
+    await expect.poll(() => bubble.evaluate((el) => el.matches(':hover'))).toBe(true);
+    await pastGrace();
+    await expect(page.locator('#tt')).toHaveAttribute('open', '');
+    // The press takes the focus off the trigger; the pointer alone holds the tooltip now.
+    await page.mouse.down();
+    await page.mouse.up();
+    await pastGrace();
+    await expect(page.locator('#tt')).toHaveAttribute('open', '');
+    await page.mouse.move(1200, 20);
+    await expect(page.locator('#tt')).not.toHaveAttribute('open', '');
+  });
 });
 
 test.describe('toast', () => {
@@ -481,3 +503,74 @@ test.describe('toast', () => {
     });
   });
 });
+
+for (const name of ['banner', 'alert']) {
+  test.describe(`${name} close-on-right-click`, () => {
+    /** Puts a notice first on the page and records each `contextmenu` (was it prevented) and `void-close` (its reason). */
+    const record = async (page: Page, attribute = 'close-on-right-click') => {
+      await page.evaluate(
+        async ([name, attribute]) => {
+          document.body.insertAdjacentHTML(
+            'afterbegin',
+            `<void-${name} id="notice" ${attribute}><void-${name}-description>Right click me</void-${name}-description>` +
+              `<void-${name}-actions><a href="#more">More</a></void-${name}-actions>` +
+              `<void-${name}-close><button type="button" aria-label="Dismiss">x</button></void-${name}-close></void-${name}>` +
+              '<button type="button" id="after-notice">Next</button>',
+          );
+          const log: string[] = ((window as any).__log = []);
+          const notice = document.getElementById('notice') as any;
+          window.addEventListener('contextmenu', (e) => log.push(`menu:${e.defaultPrevented}`));
+          notice.addEventListener('void-close', (e: CustomEvent) => log.push(e.detail.reason));
+          await notice.updateComplete;
+        },
+        [name, attribute],
+      );
+      await settle(page);
+      return () => page.evaluate(() => (window as any).__log as string[]);
+    };
+    const notice = (page: Page) => page.locator('#notice');
+    const text = (page: Page) => page.locator(`#notice void-${name}-description`);
+
+    test('a right-click closes it and keeps the browser menu shut', async ({ page }) => {
+      const log = await record(page);
+      await text(page).click({ button: 'right' });
+      await expect(notice(page)).toHaveCount(0);
+      expect(await log()).toEqual(['context-menu', 'menu:true']);
+    });
+
+    test('a right-click on the close control closes it and moves focus on', async ({ page }) => {
+      const log = await record(page);
+      const dismiss = notice(page).getByRole('button', { name: 'Dismiss' });
+      await dismiss.focus();
+      await dismiss.click({ button: 'right' });
+      await expect(notice(page)).toHaveCount(0);
+      expect(await log()).toEqual(['context-menu', 'menu:true']);
+      await expect(page.locator('#after-notice')).toBeFocused();
+    });
+
+    test('without the attribute the browser menu opens and it stays', async ({ page }) => {
+      const log = await record(page, '');
+      await text(page).click({ button: 'right' });
+      await expect.poll(log).toEqual(['menu:false']);
+      await expect(notice(page)).toHaveCount(1);
+    });
+
+    test('a link in it keeps the browser menu', async ({ page }) => {
+      const log = await record(page);
+      await notice(page).getByRole('link', { name: 'More' }).click({ button: 'right' });
+      await expect.poll(log).toEqual(['menu:false']);
+      await expect(notice(page)).toHaveCount(1);
+    });
+
+    test('selected text in it keeps the browser menu, to copy it', async ({ page }) => {
+      const log = await record(page);
+      // On the first word: the part is wider than its text.
+      const position = { x: 8, y: 8 };
+      await text(page).dblclick({ position });
+      expect(await page.evaluate(() => String(getSelection()).trim())).toBe('Right');
+      await text(page).click({ button: 'right', position });
+      await expect.poll(log).toEqual(['menu:false']);
+      await expect(notice(page)).toHaveCount(1);
+    });
+  });
+}

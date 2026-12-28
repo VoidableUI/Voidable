@@ -18,7 +18,7 @@ Each rule below says why it is the rule. When you add a component, follow them; 
 **A control's `value` is reflected to the `value` attribute whenever it changes**, whether the user changed it or a script set the property, and writing the attribute sets the property. A scalar is its string form (`value="42"` on a slider); a list is a JSON array (`value='["a","b"]'` on a multiselect, checkbox group and tags input); a boolean-like state keeps its boolean attribute (`checked`, `open`, `pressed`), which reflects the same way. Setting the attribute or the property does not fire `void-change`: the event reports what a user did.
 *Why*: a test, a CSS selector (`void-select[value="pro"]`), a server-side assertion and an agent reading the DOM can all see the current value, with no script. For a control that wraps a native input, the native control keeps the text, caret and composition: reflecting writes the host's attribute and never the field. The form reset target is still the value the control started with (or the value the server last rendered), not the reflected one.
 
-**Two exceptions are written down.** A field that hides what is typed does not reflect it: a `void-input` or `void-action-input` with `type="password"`, and a `void-pin-input` with `mask`, leave the attribute at the initial value, because an attribute is readable by every script, devtools panel, DOM snapshot and session recorder on the page. And `void-file-upload` has no `value` attribute: its value is `File` objects, which have no string form and whose names the page should not copy into markup. The [selector and state contract](https://github.com/VoidableUI/Voidable/blob/master/evals/CONTRACT.md) tests every control against this rule in a real browser, and fails for one that neither follows it nor is listed as an exception with its reason.
+**Two exceptions are written down.** A field that hides what is typed does not reflect it: a `void-input` or `void-action-input` with `type="password"`, and a `void-pin-input` with `mask`, write a value set through the property to no attribute, neither on the element nor on an input inside it, because an attribute is readable by every script, devtools panel, DOM snapshot and session recorder on the page. A `value` attribute you write in the markup of such a field stays there and is public: set the property instead. And `void-file-upload` has no `value` attribute: its value is `File` objects, which have no string form and whose names the page should not copy into markup. The [selector and state contract](https://github.com/VoidableUI/Voidable/blob/master/evals/CONTRACT.md) tests every control against this rule in a real browser, and fails for one that neither follows it nor is listed as an exception with its reason.
 
 **Data from markup is the third named exception.** A chart's `data` (a gauge's `zones` too) is not a control's `value`: it is read from a JSON attribute as well as from the property, so server-rendered markup draws a chart with no script (`<void-bar-chart data='{"series":[{"name":"Sales","values":[3,5]}],"labels":["Mon","Tue"]}'>`), and writing the attribute sets the property. But it is **not reflected**: assigning the property leaves the attribute as it was written. *Why*: the data can be large, and writing it back into the markup on every update would serialise and rewrite it for nothing; the attribute is the server's, the property is the client's. In a server morph an attribute that did not change leaves the chart alone (no new animation, and a property the client set is kept), and a changed one redraws it. Invalid JSON, or JSON of the wrong shape, draws nothing and is reported through the [development warnings](/getting-started/development-warnings/) (never thrown). The contract tests (`DATA_ATTRIBUTES` in `evals/contract/value.mjs`) check each chart in a real browser, and fail for one that reflects its data or does not draw from the attribute.
 
@@ -43,7 +43,7 @@ Each rule below says why it is the rule. When you add a component, follow them; 
 | `blur` | Focus moved out (Tab) |
 | `trigger` | A second click on the trigger |
 | `close-button` | The close button of a dialog or drawer, or the control in a close part (toast, banner, alert) or in the back part of a list-detail |
-| `context-menu` | A right-click, or a long press that opens the context menu, on a toast with `close-on-right-click` |
+| `context-menu` | A right-click, or a long press that opens the context menu, on a toast, banner or alert with `close-on-right-click` |
 | `swipe` | A touch swipe of a drawer toward its edge |
 | `select` | An item or a date was chosen |
 | `hover` | The pointer left |
@@ -122,7 +122,7 @@ There is no attribute called `position`: it meant four different things. `start`
 A setting that is a number is a number: the bar chart's `stagger` is the delay in milliseconds between bars (`stagger="0"` animates them together; absent, the theme's delay).
 *Why*: `attr="false"` meaning false on five components and true on thirty is a guess that fails silently; a `hide-` attribute is guessable and is reported when misspelt.
 
-**`spellcheck` is the native attribute**, an enumerated one: `spellcheck="false"` turns spell checking off, `spellcheck` or `spellcheck="true"` turns it on, absent leaves the browser's default. Text controls forward it to their native field as written.
+**`spellcheck` is the native attribute**, an enumerated one: `spellcheck="false"` turns spell checking off, `spellcheck` or `spellcheck="true"` turns it on, absent leaves the browser's default. Text controls forward it to their native field as written. As a property it takes the native booleans and the same words, so a framework that sets `el.spellcheck = "false"` turns it off too.
 
 ## Variants and options
 
@@ -168,6 +168,8 @@ The vocabulary:
 | `search` | Move to the search field (a shortcut: no default key) |
 | `selectAll` | Select every row shown (a shortcut: no default key) |
 | `seekBack`, `seekForward` | Move a media element's position back or forward |
+| `zoomIn`, `zoomOut`, `zoomFit` | Enlarge the picture of a lightbox, make it smaller, show it whole |
+| `panLeft`, `panRight`, `panUp`, `panDown` | Move an enlarged picture |
 | `reset` | Put an authored value back (a resized sidebar's width) |
 
 *Why*: one action name on every component lets `configureKeys('*', { close: [] })` mean the same everywhere, and lets the manifest, the reference and the checker list the keys from the code that reads them.

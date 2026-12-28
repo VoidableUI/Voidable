@@ -934,14 +934,13 @@
       "id": "accessibility/d572bbaf",
       "guide": "accessibility/accessibility",
       "text": "The implementation MUST disambiguate identical-looking interactive controls in a view (such as multiple \"Edit\" or \"Delete\" buttons) using visually hidden text, `aria-label`, `aria-labelledby`, or `aria-describedby`.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/accessibility-and-forms.spec.ts",
           "id": "accessibility/d572bbaf"
         }
-      ],
-      "reason": "The remove buttons of all removable void-tag elements have the same name, \"Remove\", so they cannot be told apart without seeing them."
+      ]
     },
     {
       "id": "accessibility/9cf0996c",
@@ -1110,14 +1109,13 @@
       "id": "accessibility/e95c77b3",
       "guide": "accessibility/accessibility",
       "text": "The implementation MUST give every inline `<svg>` element either `aria-hidden=\"true\"` (when decorative) or `role=\"img\"` with an accessible name such as a nested `<title>` element (when informative).",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/accessibility-and-forms.spec.ts",
           "id": "accessibility/e95c77b3"
         }
-      ],
-      "reason": "The marks of the stepper and the checkbox and the icons of the number and action inputs are neither hidden nor named; the one in the stepper is exposed as an image without a name."
+      ]
     },
     {
       "id": "accessibility/5e7cec28",
@@ -1173,14 +1171,13 @@
       "id": "accessibility/c16e2b89",
       "guide": "accessibility/accessibility",
       "text": "The implementation MUST NOT trigger live-region updates inside inert DOM subtrees.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/accessibility-and-forms.spec.ts",
           "id": "accessibility/c16e2b89"
         }
-      ],
-      "reason": "A toast shown while a modal dialog is open is written into live regions that are inert until the dialog closes, so a screen reader does not say it."
+      ]
     },
     {
       "id": "accessibility/7989be57",
@@ -2349,7 +2346,7 @@
       "id": "forms/924af082",
       "guide": "forms/forms",
       "text": "The implementation MUST set `autocorrect=\"off\"` (and `autocapitalize=\"none\"`, `spellcheck=\"false\"`) on identifier fields such as usernames, emails, URLs, codes, and search inputs.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/accessibility-and-forms.spec.ts",
@@ -2359,8 +2356,7 @@
           "spec": "conformance/specs/accessibility-and-forms.spec.ts",
           "id": "forms/f2ba7e17"
         }
-      ],
-      "reason": "The text fields pass autocapitalize and spellcheck on to the native field, but not autocorrect."
+      ]
     },
     {
       "id": "forms/9e4e7488",
@@ -4688,14 +4684,14 @@
       "guide": "ui-atoms/scrollability-affordance-hints",
       "text": "Scroll state is detected with CSS scroll-state container queries or scroll-driven animations.",
       "status": "n/a",
-      "reason": "Tabs use a scroll-driven animation. A table keeps its visible scrollbar and marks its edges from one passive scroll listener, which works in every supported browser."
+      "reason": "Tabs use a scroll-driven animation, and one passive scroll listener only in a browser without them. A table keeps its visible scrollbar and marks its edges from one passive scroll listener, which works in every supported browser."
     },
     {
       "id": "scrollability-affordance-hints/fb0a28b4",
       "guide": "ui-atoms/scrollability-affordance-hints",
       "text": "No `scroll` event listeners are used to show or hide the hints.",
       "status": "n/a",
-      "reason": "Tabs use a scroll-driven animation. A table keeps its visible scrollbar and marks its edges from one passive scroll listener, which works in every supported browser."
+      "reason": "Tabs use a scroll-driven animation, and one passive scroll listener only in a browser without them. A table keeps its visible scrollbar and marks its edges from one passive scroll listener, which works in every supported browser."
     },
     {
       "id": "scrollability-affordance-hints/e6fe0611",
@@ -4714,27 +4710,27 @@
       "id": "scrollability-affordance-hints/88c6cb0c",
       "guide": "ui-atoms/scrollability-affordance-hints",
       "text": "When the scroller's scrollbar is hidden and scroll-driven animations are unsupported, the hints still appear and disappear as described above.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/atoms-and-visual-design.spec.ts",
           "id": "scrollability-affordance-hints/88c6cb0c"
         }
       ],
-      "reason": "A row of tabs hides its scrollbar and its fade needs scroll-driven animations: without them nothing says that there are more tabs."
+      "note": "Without scroll-driven animations the tabs mark the edges that have more beyond them from one passive scroll listener, and the same fade is drawn from the marks."
     },
     {
       "id": "scrollability-affordance-hints/353dff30",
       "guide": "ui-atoms/scrollability-affordance-hints",
       "text": "When the scroller's scrollbar is hidden and both scroll-driven animations and scroll-state container queries are unsupported, a CSS fallback or an IntersectionObserver-powered fallback is used.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/atoms-and-visual-design.spec.ts",
           "id": "scrollability-affordance-hints/88c6cb0c"
         }
       ],
-      "reason": "A row of tabs has no fallback for its fade: without scroll-driven animations nothing says that there are more tabs."
+      "note": "Without scroll-driven animations the tabs mark the edges that have more beyond them from one passive scroll listener, and the same fade is drawn from the marks."
     },
     {
       "id": "single-line-overflow/4814940b",
@@ -5830,7 +5826,7 @@
       "id": "persistent-top-layer-ui/16996b9b",
       "guide": "ui-behaviors/persistent-top-layer-ui",
       "text": "The script uses `moveBefore` to move the top-layer element to a new parent if the feature is supported.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/behaviors.spec.ts",
@@ -5840,8 +5836,7 @@
           "spec": "conformance/specs/behaviors.spec.ts",
           "id": "persistent-top-layer-ui/2dbd80e1"
         }
-      ],
-      "reason": "In Firefox, moveBefore on an open dialog or drawer takes its inner <dialog> out of the top layer, and the component does not show it as a modal again."
+      ]
     },
     {
       "id": "persistent-top-layer-ui/824c784f",
@@ -6549,98 +6544,98 @@
       "guide": "ui-components/app-menus",
       "text": "The top-level triggers are direct children of a container with `role=\"menubar\"` and an accessible name, and no `[popover]` element has `role=\"menubar\"`.",
       "status": "n/a",
-      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation; that it has the menubar role is a defect, see navbar/46e4c170."
+      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation, with links and disclosure buttons."
     },
     {
       "id": "app-menus/a19a4fc5",
       "guide": "ui-components/app-menus",
       "text": "The top-level triggers have an accessible name that includes their visible text labels, along with `role=\"menuitem\"`",
       "status": "n/a",
-      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation; that it has the menubar role is a defect, see navbar/46e4c170."
+      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation, with links and disclosure buttons."
     },
     {
       "id": "app-menus/55b83567",
       "guide": "ui-components/app-menus",
       "text": "Exactly one top-level trigger in the menubar is in the `Tab` order (`tabindex=\"0\"`) and every other top-level trigger has `tabindex=\"-1\"`.",
       "status": "n/a",
-      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation; that it has the menubar role is a defect, see navbar/46e4c170."
+      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation, with links and disclosure buttons."
     },
     {
       "id": "app-menus/00b4e70b",
       "guide": "ui-components/app-menus",
       "text": "Each top-level trigger is a `<button type=\"button\">` with `aria-haspopup=\"menu\"`, `commandfor`, and `command=\"toggle-popover\"`, immediately followed by its `popover=\"auto\"` menu, which contains an element with `focusgroup=\"menu nomemory\"` labeled by the trigger via `aria-labelledby`.",
       "status": "n/a",
-      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation; that it has the menubar role is a defect, see navbar/46e4c170."
+      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation, with links and disclosure buttons."
     },
     {
       "id": "app-menus/e13b6c37",
       "guide": "ui-components/app-menus",
       "text": "Focusing a top-level trigger previews its menu and sets `aria-expanded=\"true\"` without moving focus into the menu, and blurring a trigger that is only previewing closes that menu and sets `aria-expanded=\"false\"`.",
       "status": "n/a",
-      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation; that it has the menubar role is a defect, see navbar/46e4c170."
+      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation, with links and disclosure buttons."
     },
     {
       "id": "app-menus/fc21fdfd",
       "guide": "ui-components/app-menus",
       "text": "Focus returning to a trigger because the window regained focus does not preview or reopen its menu.",
       "status": "n/a",
-      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation; that it has the menubar role is a defect, see navbar/46e4c170."
+      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation, with links and disclosure buttons."
     },
     {
       "id": "app-menus/20b08e01",
       "guide": "ui-components/app-menus",
       "text": "Pressing `Enter` or `Space` on a previewed top-level trigger closes that preview and sets `aria-expanded=\"false\"` without moving focus from the trigger.",
       "status": "n/a",
-      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation; that it has the menubar role is a defect, see navbar/46e4c170."
+      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation, with links and disclosure buttons."
     },
     {
       "id": "app-menus/f5883ce2",
       "guide": "ui-components/app-menus",
       "text": "Pressing `ArrowDown` on a previewed top-level trigger converts it to open and moves focus to the first enabled item in the same turn.",
       "status": "n/a",
-      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation; that it has the menubar role is a defect, see navbar/46e4c170."
+      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation, with links and disclosure buttons."
     },
     {
       "id": "app-menus/739d6039",
       "guide": "ui-components/app-menus",
       "text": "On a top-level trigger, `Home` and `End` open its menu if needed and move focus to the first or last enabled item.",
       "status": "n/a",
-      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation; that it has the menubar role is a defect, see navbar/46e4c170."
+      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation, with links and disclosure buttons."
     },
     {
       "id": "app-menus/96fd5ecb",
       "guide": "ui-components/app-menus",
       "text": "From a focused top-level trigger, `ArrowRight` and `ArrowLeft` move focus to the next and previous top-level trigger (wrapping at either end), move `tabindex=\"0\"` to it, and preview its menu with focus staying on the trigger.",
       "status": "n/a",
-      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation; that it has the menubar role is a defect, see navbar/46e4c170."
+      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation, with links and disclosure buttons."
     },
     {
       "id": "app-menus/20f567f8",
       "guide": "ui-components/app-menus",
       "text": "From inside an open top-level menu, `ArrowRight` and `ArrowLeft` close the current menu and preview the next or previous top-level menu (wrapping at either end) with focus on its trigger and no item focused.",
       "status": "n/a",
-      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation; that it has the menubar role is a defect, see navbar/46e4c170."
+      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation, with links and disclosure buttons."
     },
     {
       "id": "app-menus/eb8e5898",
       "guide": "ui-components/app-menus",
       "text": "Pressing `ArrowRight` on a submenu item without a child submenu closes the open hierarchy and previews the next top-level menu with focus on its trigger.",
       "status": "n/a",
-      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation; that it has the menubar role is a defect, see navbar/46e4c170."
+      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation, with links and disclosure buttons."
     },
     {
       "id": "app-menus/d82beed7",
       "guide": "ui-components/app-menus",
       "text": "While a top-level menu is open, moving the pointer over a different top-level trigger closes the open menu and previews the hovered one with focus on that trigger and no `:focus-visible` match; with no menu open, hovering a trigger does nothing.",
       "status": "n/a",
-      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation; that it has the menubar role is a defect, see navbar/46e4c170."
+      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation, with links and disclosure buttons."
     },
     {
       "id": "app-menus/99d99a04",
       "guide": "ui-components/app-menus",
       "text": "Pressing `Tab` from a top-level trigger or from inside an open menu closes all open menus and leaves the menubar instead of stepping through every trigger or command.",
       "status": "n/a",
-      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation; that it has the menubar role is a defect, see navbar/46e4c170."
+      "reason": "No void-* element is a bar of application menus. void-nav-menu is site navigation, with links and disclosure buttons."
     },
     {
       "id": "breadcrumbs/f24eb178",
@@ -7996,14 +7991,13 @@
       "id": "navbar/46e4c170",
       "guide": "ui-components/navbar",
       "text": "The navigation tree does not use `focusgroup`, `role=\"menu\"`, `role=\"menuitem\"`, `role=\"menubar\"` or `aria-haspopup=\"menu\"`.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/components-n-to-z.spec.ts",
           "id": "navbar/46e4c170"
         }
-      ],
-      "reason": "void-nav-menu gives the roles menubar, menuitem and menu to site navigation, so its links are not announced as links and its panels as menus without items."
+      ]
     },
     {
       "id": "navbar/280c1f4a",
@@ -8087,14 +8081,14 @@
       "id": "navbar/d2c329c8",
       "guide": "ui-components/navbar",
       "text": "On wide layouts, each nested submenu is a `popover=\"auto\"` opened by its trigger's `popovertarget` and positioned relative to the trigger with CSS Anchor Positioning.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/components-n-to-z.spec.ts",
           "id": "navbar/d2c329c8"
         }
       ],
-      "reason": "The panel of a void-nav-menu item is absolutely positioned and not a popover, and it never flips: the panel of an item near the end of the bar runs off the screen."
+      "note": "The panel is a popover=\"manual\" that the component opens, so that hover, Escape and outside presses go through the shared overlay stack."
     },
     {
       "id": "navbar/c0235d41",
@@ -8458,14 +8452,13 @@
       "id": "persistent-toast-notifications/44c1648f",
       "guide": "ui-components/persistent-toast-notifications",
       "text": "When a toast is closed, focus must move to the next toast if there is one, or if not, return to the control that most recently had focus before the toast.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/components-n-to-z.spec.ts",
           "id": "persistent-toast-notifications/44c1648f"
         }
-      ],
-      "reason": "After the last toast is dismissed focus goes to the last control of the page, not to the control the user came from."
+      ]
     },
     {
       "id": "persistent-toast-notifications/813ad321",
@@ -8733,14 +8726,13 @@
       "id": "skeleton/7987c39c",
       "guide": "ui-components/skeleton",
       "text": "Under `forced-colors: active`, the skeleton placeholders (not the container) set `forced-color-adjust: none` and are filled with a system color.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/components-n-to-z.spec.ts",
           "id": "skeleton/7987c39c"
         }
-      ],
-      "reason": "The fill of void-skeleton is replaced by the page colour in forced colours, so nothing is seen."
+      ]
     },
     {
       "id": "skeleton/84672ade",
@@ -9565,14 +9557,13 @@
       "id": "tooltip/106de6db",
       "guide": "ui-components/tooltip",
       "text": "Hovering a trigger opens its tooltip, moving the pointer onto the tooltip keeps it open (hoverable and persistent), and pressing `Escape` dismisses it.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/components-n-to-z.spec.ts",
           "id": "tooltip/106de6db"
         }
-      ],
-      "reason": "The tooltip takes no pointer events and closes as the pointer leaves the trigger, so it cannot be hovered."
+      ]
     },
     {
       "id": "tooltip/bc10cbed",
@@ -9590,14 +9581,13 @@
       "id": "tooltip/3ea4113b",
       "guide": "ui-components/tooltip",
       "text": "When a tooltip's text matches its trigger's accessible name, the trigger does not reference it in `aria-describedby` and does not carry `aria-expanded` for it.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/components-n-to-z.spec.ts",
           "id": "tooltip/3ea4113b"
         }
-      ],
-      "reason": "The trigger is always described by the content, so an icon button whose tooltip repeats its name is announced twice."
+      ]
     },
     {
       "id": "color/f9ee724e",

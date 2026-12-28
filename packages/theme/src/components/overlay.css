@@ -4,9 +4,9 @@
 
    Modal surfaces (dialog, drawer) are native <dialog> elements
    opened with showModal(); non-modal surfaces (popover, dropdown
-   menu, hover card, tooltip, select-like panels, date-picker popup)
-   are popover="manual" elements. The component sets on each anchored
-   surface:
+   menu, navigation menu panel, hover card, tooltip, select-like
+   panels, date-picker popup) are popover="manual" elements. The
+   component sets on each anchored surface:
 
      data-void-side / data-void-align   requested placement
      data-void-position="anchor"        placed by CSS anchor positioning
@@ -34,6 +34,7 @@
 void-popover-content,
 void-dropdown-menu-content,
 void-hover-card-content,
+void-nav-menu-content,
 void-tooltip-content,
 void-combobox-content,
 void-multiselect-content,
@@ -99,6 +100,7 @@ void-compose-input-suggestions,
   void-popover-content,
   void-dropdown-menu-content,
   void-hover-card-content,
+  void-nav-menu-content,
   void-tooltip-content,
   void-combobox-content,
   void-multiselect-content,
@@ -112,6 +114,7 @@ void-compose-input-suggestions,
   void-popover-content,
   void-dropdown-menu-content,
   void-hover-card-content,
+  void-nav-menu-content,
   void-tooltip-content,
   void-combobox-content,
   void-multiselect-content,
@@ -130,6 +133,7 @@ void-compose-input-suggestions,
   void-popover-content,
   void-dropdown-menu-content,
   void-hover-card-content,
+  void-nav-menu-content,
   void-tooltip-content,
   void-combobox-content,
   void-multiselect-content,
@@ -144,6 +148,7 @@ void-compose-input-suggestions,
     void-popover-content,
     void-dropdown-menu-content,
     void-hover-card-content,
+    void-nav-menu-content,
     void-tooltip-content,
     void-combobox-content,
     void-multiselect-content,
@@ -242,6 +247,7 @@ void-drawer[data-void-swiping]::part(surface)::backdrop {
   void-popover-content,
   void-dropdown-menu-content,
   void-hover-card-content,
+  void-nav-menu-content,
   void-tooltip-content,
   void-combobox-content,
   void-multiselect-content,
@@ -254,6 +260,24 @@ void-drawer[data-void-swiping]::part(surface)::backdrop {
 :is(void-dialog, void-drawer)[data-void-reshow]::part(surface)::backdrop,
 void-drawer[open][data-void-reshow]::part(surface)::backdrop {
   transition: none;
+}
+
+/* Entering (the controller marks the surface once its entry transition runs, until
+   it closes). WebKit starts the entry of a surface with position-try fallbacks again
+   when it ends: with no duration nothing starts, and the one that runs keeps its own.
+   :popover-open leaves the exit its duration, whatever closes the surface. */
+:is(
+  void-popover-content,
+  void-dropdown-menu-content,
+  void-hover-card-content,
+  void-nav-menu-content,
+  void-tooltip-content,
+  void-combobox-content,
+  void-multiselect-content,
+  void-compose-input-suggestions,
+  .void-date-picker-dropdown
+)[data-void-entered]:popover-open {
+  transition-duration: 0s;
 }
 
 /* Reduced motion: durations already scale to zero (primitives); also
@@ -274,6 +298,7 @@ void-drawer[open][data-void-reshow]::part(surface)::backdrop {
   void-popover-content,
   void-dropdown-menu-content,
   void-hover-card-content,
+  void-nav-menu-content,
   void-tooltip-content,
   void-combobox-content,
   void-multiselect-content,

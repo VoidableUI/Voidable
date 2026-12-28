@@ -571,7 +571,7 @@ test.describe('resizing', () => {
       }
     });
 
-    test('with a coarse pointer the hit area covers the edge at every scroll position', async ({ browser }) => {
+    test('with a coarse pointer the hit area covers the padding along the edge at every scroll position, and no more', async ({ browser }) => {
       test.skip(test.info().project.name === 'firefox', 'Playwright cannot emulate a coarse pointer in Firefox');
       const context = await browser.newContext({ hasTouch: true, viewport: { width: 1100, height: 600 } });
       const page = await context.newPage();
@@ -584,10 +584,14 @@ test.describe('resizing', () => {
           const hits = await page.locator('#sb').evaluate((el, p) => {
             el.scrollTop = (el.scrollHeight - el.clientHeight) * p;
             const q = el.querySelector('void-sidebar-separator')!.getBoundingClientRect();
-            const x = el.getAttribute('side') === 'end' ? q.left + 40 : q.right - 40;
-            return [4, 300, 590].map((y) => document.elementFromPoint(x, q.top + y)?.localName);
+            const end = el.getAttribute('side') === 'end';
+            const padding = parseFloat(end ? getComputedStyle(el).paddingLeft : getComputedStyle(el).paddingRight);
+            const at = (inwards: number) => [4, 300, 590].map((y) => document.elementFromPoint(end ? q.left + inwards : q.right - inwards, q.top + y)?.localName);
+            return { padding, strip: q.width, inside: at(padding - 1), past: at(padding + 1) };
           }, part);
-          expect(hits, `${side} at ${part}`).toEqual(Array(3).fill('void-sidebar-separator'));
+          expect(hits.padding, 'the padding is wider than the strip').toBeGreaterThan(hits.strip);
+          expect(hits.inside, `${side} at ${part}`).toEqual(Array(3).fill('void-sidebar-separator'));
+          expect(hits.past, `${side} at ${part}`).not.toContain('void-sidebar-separator');
         }
       }
       await context.close();

@@ -45,3 +45,6 @@ export const emojiPickerKeys = {
   endOfRow: ['End'],
   activate: ['Enter', 'Space'],
 } satisfies KeyMap;
+
+/** The grid is the emoji picker's, and so are its keys. */
+export const stickerPickerKeys = { ...emojiPickerKeys } satisfies KeyMap;

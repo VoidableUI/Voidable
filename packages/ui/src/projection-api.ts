@@ -16,6 +16,8 @@ export interface ProjectionApi {
   strip(host: Element): boolean;
   /** Focus inside `host` is parked by a morph. */
   isFocusParked(host: Element): boolean;
+  /** Holds the focus of `el`, the focused element, while the overlay around it is shown again. */
+  parkFocus(el: Element): void;
   /** Puts back focus a morph is still holding. */
   restoreParkedFocus(doc: Document): boolean;
 }

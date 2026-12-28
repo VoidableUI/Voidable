@@ -282,7 +282,6 @@ test.describe('an open overlay moved to a new parent', () => {
   });
 
   test('persistent-top-layer-ui/16996b9b: a dialog and a drawer stay modal', async ({ page }) => {
-    expectedFailure('untracked:modal-lost-on-move-before', 'the dialog is no longer modal, so the page behind it can be used', { browsers: ['firefox'] });
     for (const host of ['#dlg', '#drw']) expect(await move(page, host, 'dialog', ':modal'), host).toEqual(kept);
   });
 });

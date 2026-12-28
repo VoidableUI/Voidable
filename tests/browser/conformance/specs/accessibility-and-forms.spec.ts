@@ -126,7 +126,6 @@ test.describe('structure', () => {
   });
 
   test('accessibility/e95c77b3: every drawing is hidden or a named image', async ({ page }) => {
-    expectedFailure('untracked:unnamed-svg-exposed', 'the mark of a completed step is an image without a name');
     await load(page, '/kitchen');
     const exposed = await page.evaluate(() =>
       [...document.querySelectorAll('svg')]
@@ -139,12 +138,18 @@ test.describe('structure', () => {
 
 test.describe('names and announcements', () => {
   test('accessibility/d572bbaf: the remove buttons of two tags have different names', async ({ page }) => {
-    expectedFailure('untracked:tag-remove-name', 'both are named "Remove"');
     await mount(page, '<void-tag removable>Design</void-tag> <void-tag removable>Research</void-tag>');
     const buttons = page.locator('void-tag').getByRole('button');
     await expect(buttons).toHaveCount(2);
     const describe = (el: Element) => (el as any).ariaLabel + (el.getAttribute('aria-labelledby') ?? '') + (el.getAttribute('aria-describedby') ?? '');
     expect(await buttons.first().evaluate(describe)).not.toBe(await buttons.last().evaluate(describe));
+    await expect(buttons.first()).toHaveAccessibleName('Remove Design');
+    await expect(buttons.last()).toHaveAccessibleName('Remove Research');
+    // The name follows text a framework edits in place.
+    await page.locator('void-tag').first().evaluate((el) => {
+      [...el.childNodes].find((n): n is Text => n instanceof Text && n.data === 'Design')!.data = 'Sales';
+    });
+    await expect(buttons.first()).toHaveAccessibleName('Remove Sales');
   });
 
   test('accessibility/f7978754: a visible label names a text field, whatever its placeholder says', async ({ page }) => {
@@ -208,7 +213,6 @@ test.describe('names and announcements', () => {
   });
 
   test('accessibility/c16e2b89: a toast shown while a modal dialog is open is announced outside the inert page', async ({ page }) => {
-    expectedFailure('untracked:toast-silent-behind-modal', 'the live regions of the toast container are inert while the dialog is open');
     await load(page, '/sr-notices');
     await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<void-dialog id="dlg" open><void-dialog-title>Modal</void-dialog-title><void-dialog-body>x</void-dialog-body></void-dialog>'));
     await settle(page);
@@ -288,9 +292,13 @@ test.describe('text fields', () => {
   });
 
   test('forms/924af082: autocorrect="off" reaches the native field', async ({ page }) => {
-    expectedFailure('untracked:autocorrect-not-forwarded', 'the attribute stays on the host');
     await mount(page, FIELDS.map((t) => `<void-${t} aria-label="${t}" autocorrect="off"></void-${t}>`).join(''));
-    for (const tag of FIELDS) await expect(native(page, tag), tag).toHaveAttribute('autocorrect', 'off', { timeout: 1000 });
+    for (const tag of FIELDS) await expect(native(page, tag), tag).toHaveAttribute('autocorrect', 'off');
+    // The native property is a boolean, and a framework that sets properties passes the string: it must not become "on".
+    for (const [value, written] of [['on', 'on'], [false, 'off'], [true, 'on'], ['off', 'off']] as const) {
+      await page.evaluate(([tags, v]) => { for (const t of tags) (document.querySelector(`void-${t}`) as any).autocorrect = v; }, [FIELDS, value] as const);
+      for (const tag of FIELDS) await expect(native(page, tag), `${tag} ${value}`).toHaveAttribute('autocorrect', written);
+    }
   });
 
   test('forms/3cb6cb2e: required, minlength, maxlength and pattern are native constraints', async ({ page }) => {

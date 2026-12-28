@@ -22,6 +22,8 @@
 # dry-runs (default: builds and packs everything, publishes nothing) or
 # re-runs a release: each step skips what is already on its registry, and a
 # commit that already carries its vX.Y.Z tag resumes at that version.
+# Only the highest version is marked as the latest GitHub release and deploys
+# Pages: repeating the run of an older one leaves both alone.
 # The logic lives in scripts/release/ and runs locally (mise run release:dry-run).
 #
 # Every mise-action step sets `cache: false`: jobs that can publish install their
@@ -476,12 +478,25 @@ jobs:
       needs.plan.outputs.pages == 'true' && needs.plan.outputs.dry_run != 'true'
     runs-on: ubuntu-24.04
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Here and not in the plan: "Re-run failed jobs" keeps the old plan.
+      - name: Check that no newer version is released
+        id: check
+        env:
+          TAG: ${{ needs.plan.outputs.release == 'true' && needs.plan.outputs.tag || needs.plan.outputs.previous_tag }}
+        run: scripts/release/pages-check.sh
+
       - name: Deploy to GitHub Pages
         id: deployment
+        if: steps.check.outputs.deploy == 'true'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

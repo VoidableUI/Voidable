@@ -29,6 +29,8 @@ export interface VoidModelMeshData {
   meshes: VoidModelMesh[];
   /** The unit of the coordinates. Absent: the element's `units`. */
   units?: VoidModelUnit;
+  /** What the file holds and the meshes lack, one text for each problem. The view then says that it is not complete. */
+  warnings?: readonly string[];
 }
 
 /** Mesh data that was checked and measured. */
@@ -36,6 +38,8 @@ export interface ParsedModel {
   /** Those that have triangles, each with its place in the data. */
   meshes: Array<VoidModelMesh & { index: number }>;
   units?: VoidModelUnit;
+  /** What is missing. Empty: nothing that is known. */
+  warnings: readonly string[];
   triangles: number;
   /** Bounds in the file's own unit and axes. */
   min: Triple;
@@ -90,7 +94,7 @@ export function measure(data: VoidModelMeshData): ParsedModel {
   });
   if (!triangles) throw new ModelError('EMPTY_MODEL', 'The model has no triangles.');
   if (![...min, ...max].every(Number.isFinite)) refuse('The model has coordinates that are not numbers.');
-  return { meshes, units: data.units, triangles, min, max };
+  return { meshes, units: data.units, warnings: data.warnings ?? [], triangles, min, max };
 }
 
 /** Every buffer of the data once, to transfer rather than copy. */

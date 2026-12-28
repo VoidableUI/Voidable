@@ -6,7 +6,8 @@
 // booleans to present/absent attributes (React 18 would write "false") and
 // forwards the ref. Parts that are registered elements (accordion items,
 // dropdown menu items) keep their hand-written wrappers in components.tsx.
-// Build artefact; not committed (see .gitignore).
+// Build artefact; not committed (see .gitignore). Only `build` runs this: `test`
+// and `typecheck` run at the same time in CI and read the file.
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
