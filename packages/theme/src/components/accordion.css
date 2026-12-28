@@ -63,7 +63,7 @@ void-accordion-trigger:focus-visible {
 }
 
 /* The closed chevron points the way the text reads on, so it mirrors in RTL. */
-void-accordion-trigger:dir(rtl)::after {
+void-accordion-trigger:nth-child(n of :where(:dir(rtl)))::after {
   scale: -1 1;
 }
 

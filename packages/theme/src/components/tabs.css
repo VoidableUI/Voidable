@@ -90,7 +90,7 @@ void-tabs-list::before { inline-size: var(--_void-tabs-lead); }
 void-tabs-list::after { flex: 1 0 0; }
 
 /* The fade follows the scroll direction, which runs from the right in RTL. */
-void-tabs-list:dir(rtl) {
+void-tabs-list:nth-child(n of :where(:dir(rtl))) {
   -webkit-mask-image: linear-gradient(to left, transparent, black var(--_void-tabs-fade-start), black calc(100% - var(--_void-tabs-fade-end)), transparent);
   mask-image: linear-gradient(to left, transparent, black var(--_void-tabs-fade-start), black calc(100% - var(--_void-tabs-fade-end)), transparent);
 }

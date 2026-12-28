@@ -84,7 +84,7 @@ void-image[aria-busy="true"]::before {
   animation: void-image-loading 1.5s ease-in-out infinite;
 }
 
-void-image:dir(rtl) { --_void-dir: -1; }
+void-image:nth-child(n of :where(:dir(rtl))) { --_void-dir: -1; }
 
 @keyframes void-image-loading {
   0% { transform: translateX(calc(var(--_void-dir, 1) * -100%)); }

@@ -91,6 +91,23 @@ for (const f of srcFiles) {
   if (!current.includes(L.resetCss(tags))) fail('src/reset.css is stale: run `mise run theme:generate` (the scoped reset lists every void-* tag the theme styles)');
 }
 
+// ── 2b. Direction ───────────────────────────────────────────────────────────
+// Lightning CSS (the CSS step of Vite 8) rewrites `:dir()` as a list of languages for
+// browsers older than Chrome 120, which Vite's default targets include: the direction then follows `lang`
+// and `dir` does nothing. It leaves a selector inside `:nth-child(n of ...)` alone. That form matches the
+// same elements, and with `:where()` inside it has the specificity of a plain `:dir()`.
+const DIR_FORM = /:nth-child\(n of :where\(:dir\((?:rtl|ltr)\)\)\)/g;
+{
+  const packages = path.resolve(L.ROOT, '..');
+  const files = fs.readdirSync(packages).map((p) => path.join(packages, p, 'src')).filter((d) => fs.existsSync(d))
+    .flatMap((d) => fs.readdirSync(d, { recursive: true }).filter((f) => f.endsWith('.css')).map((f) => path.join(d, f)));
+  for (const f of files) {
+    postcss.parse(L.read(f), { from: f }).walkRules((rule) => {
+      if (/:dir\(/i.test(rule.selector.replace(DIR_FORM, ''))) fail(`${rel(f)}:${rule.source.start.line}: write \`:nth-child(n of :where(:dir(rtl)))\` instead of \`:dir(rtl)\` (ltr alike): a Vite build turns a bare :dir() into a list of languages`);
+    });
+  }
+}
+
 // ── 3. !important ───────────────────────────────────────────────────────────
 // Inside a layer, `!important` inverts: an earlier layer's important beats a
 // later layer's, and any layered important beats an application's unlayered

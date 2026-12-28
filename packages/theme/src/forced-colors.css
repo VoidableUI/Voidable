@@ -283,7 +283,7 @@
     forced-color-adjust: none;
   }
 
-  void-slider input[type="range"]:dir(rtl) {
+  void-slider input[type="range"]:nth-child(n of :where(:dir(rtl))) {
     background: linear-gradient(
       to left,
       Highlight var(--void-slider-fill, 50%),

@@ -194,11 +194,11 @@ void-diff[collapsible][open] > void-diff-title::before {
   rotate: none;
 }
 
-void-diff[collapsible]:dir(rtl) > void-diff-title::before {
+void-diff[collapsible]:nth-child(n of :where(:dir(rtl))) > void-diff-title::before {
   rotate: 90deg;
 }
 
-void-diff[collapsible][open]:dir(rtl) > void-diff-title::before {
+void-diff[collapsible][open]:nth-child(n of :where(:dir(rtl))) > void-diff-title::before {
   rotate: none;
 }
 
@@ -588,12 +588,12 @@ void-diff-body :is(void-diff-thread:not([side]), void-diff-expand, void-diff-emp
 }
 
 /* Prose in a right-to-left diff reads right to left; only the code does not. */
-void-diff:dir(rtl) :is(void-diff-thread, void-diff-expand) {
+void-diff:nth-child(n of :where(:dir(rtl))) :is(void-diff-thread, void-diff-expand) {
   direction: rtl;
   text-align: start;
 }
 
-void-diff:dir(rtl) void-diff-empty {
+void-diff:nth-child(n of :where(:dir(rtl))) void-diff-empty {
   direction: rtl;
 }
 
