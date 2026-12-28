@@ -45,6 +45,38 @@ end</code></pre></void-code>
 <void-code id="unsaid"><pre><code>def f(): return "a"</code></pre></void-code>
 <!-- Another highlighter's spans. -->
 <void-code id="authored" language="js"><pre><code><span class="mine">const</span> a = 1;</code></pre></void-code>
+
+<!-- Diffs. The comment and the docstring change inside: each side has its own. -->
+<void-diff id="unified" line-numbers>
+  <void-diff-title>src/total.ts</void-diff-title>
+  <void-diff-actions><button type="button">const</button></void-diff-actions>
+  <void-diff-hunk>
+    <void-diff-header>@@ -1,6 +1,6 @@ const</void-diff-header>
+    <void-diff-line old="1" new="1">const a = 1;</void-diff-line>
+    <void-diff-line kind="add" new="2">/* new <ins>words</ins></void-diff-line>
+    <void-diff-line kind="del" old="2">let <del>old</del> = "removed";</void-diff-line>
+    <void-diff-line kind="add" new="3">let inside = 2; */</void-diff-line>
+    <void-diff-line old="3" new="4">return <del>'one'</del><ins>2</ins>; // both files, and long enough that the line is wider than the diff and scrolls</void-diff-line>
+    <void-diff-thread><p>const thread = "plain";</p></void-diff-thread>
+  </void-diff-hunk>
+  <void-diff-hunk>
+    <void-diff-line old="40" new="41"> * of a comment that began before</void-diff-line>
+    <void-diff-line kind="del" old="41"> * old */</void-diff-line>
+    <void-diff-line kind="add" new="42"> * new */</void-diff-line>
+    <void-diff-line old="42" new="43">export const b = 2;</void-diff-line>
+  </void-diff-hunk>
+</void-diff>
+<void-diff id="split" layout="split" language="python">
+  <void-diff-title>Notes</void-diff-title>
+  <void-diff-hunk>
+    <void-diff-row><void-diff-cell side="left">def f():</void-diff-cell><void-diff-cell side="right">def f():</void-diff-cell></void-diff-row>
+    <void-diff-row><void-diff-cell side="left" kind="del">    x = 1</void-diff-cell><void-diff-cell side="right" kind="add">    """Now</void-diff-cell></void-diff-row>
+    <void-diff-row><void-diff-cell side="left" kind="empty"></void-diff-cell><void-diff-cell side="right" kind="add">    return in words"""</void-diff-cell></void-diff-row>
+    <void-diff-row><void-diff-cell>    return 1</void-diff-cell><void-diff-cell>    return 1</void-diff-cell></void-diff-row>
+  </void-diff-hunk>
+</void-diff>
+<void-diff id="diff-unknown"><void-diff-title>const</void-diff-title><void-diff-hunk><void-diff-line>const a = 1;</void-diff-line></void-diff-hunk></void-diff>
+<void-diff id="diff-authored" language="js"><void-diff-hunk><void-diff-line><span class="mine">const</span> a = 1;</void-diff-line><void-diff-line>const b = 1;</void-diff-line></void-diff-hunk></void-diff>
 <div id="extra"></div>
 </main>
 </body>

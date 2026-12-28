@@ -84,7 +84,7 @@ void-sidebar:defined[resizable] > void-sidebar-separator {
   translate: var(--_void-strip-edge);
 }
 
-void-sidebar:defined[resizable] > void-sidebar-separator:dir(rtl) {
+void-sidebar:defined[resizable] > void-sidebar-separator:nth-child(n of :where(:dir(rtl))) {
   translate: calc(-1 * var(--_void-strip-edge));
 }
 
@@ -93,7 +93,7 @@ void-sidebar:defined[resizable][side="end"] > void-sidebar-separator {
   translate: calc(-1 * var(--_void-strip-edge));
 }
 
-void-sidebar:defined[resizable][side="end"] > void-sidebar-separator:dir(rtl) {
+void-sidebar:defined[resizable][side="end"] > void-sidebar-separator:nth-child(n of :where(:dir(rtl))) {
   translate: var(--_void-strip-edge);
 }
 

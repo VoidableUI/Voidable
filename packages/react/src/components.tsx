@@ -1417,9 +1417,12 @@ export const Gauge = wrapWc<VoidGauge, {
 
 /**
  * A block of code. Children: optional `CodeTitle` and `CodeCopy` (wrapping one button), then a native
- * `<pre><code>` holding the text or one `CodeLine` per line. `onVoidCopy` fires after the code was copied.
+ * `<pre><code>` holding the text or one `CodeLine` per line. Import `@voidable/highlight`
+ * once for syntax colours. `onVoidCopy` fires after the code was copied.
  */
 export const Code = wrapWc<VoidCode, {
+  /** For `@voidable/highlight`, which does the colouring. */
+  language?: string;
   lineNumbers?: boolean;
   wrap?: boolean;
 } & VoidEvents<{ Copy: { value: string } }>>('void-code', 'Code');
@@ -1449,9 +1452,12 @@ export const LogView = wrapWc<VoidLogView, {
  * `DiffLine` (`kind`, `old`, `new`) per line, or with `layout="split"` one `DiffRow` of two `DiffCell`s (`side`,
  * `kind`, `line`); the changed words in native `<ins>` and `<del>`. `DiffThread` after a line or row holds a review
  * thread you render, `DiffExpand` asks for hidden lines (`onVoidDiffExpand`), `DiffEmpty` says why there are none.
- * With `commentable`, `onVoidDiffComment` fires with `{ side, line }`.
+ * Import `@voidable/highlight` once for syntax colours, and give each line its plain text. With `commentable`,
+ * `onVoidDiffComment` fires with `{ side, line }`.
  */
 export const Diff = wrapWc<VoidDiff, {
+  /** For `@voidable/highlight`, which does the colouring. */
+  language?: string;
   layout?: 'unified' | 'split';
   lineNumbers?: boolean;
   wrap?: boolean;

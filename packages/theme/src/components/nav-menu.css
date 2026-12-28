@@ -12,7 +12,7 @@ void-nav-menu {
 }
 
 /* A panel beside its entry opens towards the end edge, so it slides the other way in RTL. */
-void-nav-menu:dir(rtl) { --_void-dir: -1; }
+void-nav-menu:nth-child(n of :where(:dir(rtl))) { --_void-dir: -1; }
 
 void-nav-menu[orientation="vertical"] {
   --_void-nav-menu-slide: calc(var(--_void-dir) * var(--void-space-1)) 0;

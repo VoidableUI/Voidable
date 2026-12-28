@@ -40,7 +40,7 @@ void-carousel-item {
 }
 
 /* The arrows mirror in RTL. */
-void-carousel:not([orientation="vertical"]):dir(rtl) :is(void-carousel-previous, void-carousel-next):empty::before {
+void-carousel:not([orientation="vertical"]):nth-child(n of :where(:dir(rtl))) :is(void-carousel-previous, void-carousel-next):empty::before {
   scale: -1 1;
 }
 

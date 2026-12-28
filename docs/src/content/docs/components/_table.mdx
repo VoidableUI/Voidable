@@ -72,6 +72,8 @@ The breakpoint is a container query, so a table in a sidebar stacks before the s
 | `hide` | The column is left out |
 | absent | A label over a value |
 
+A value wraps inside its cell, and one with no spaces (an ID, a hash, a URL) breaks where the cell ends, so a stacked block never scrolls sideways because of it. Tags, badges and buttons stay in one piece.
+
 <div class="vd-example not-content">
   <div class="vd-box" style="max-width: 22rem">
     <void-table stack hoverable aria-label="Team members">

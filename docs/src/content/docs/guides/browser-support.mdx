@@ -33,7 +33,7 @@ Each row names a feature, where Voidable uses it, and the first version of each 
 | `color-mix()` | 24 theme files: tints, borders, states | 111 | 113 | 16.2 | colours fail |
 | `@property` | `primitives.css`, `components/overlay.css`, `components/tabs.css`, `patterns/shell.css` | 85 | 128 | 16.4 | the property is untyped: animations of it do not interpolate, and `--void-anim-scale` is not forced to a number for the charts (to confirm the chart effect) |
 | `:has()` | `pre-upgrade.css`, button, alert, toast, dialog, drawer, number input, colour picker and others | 105 | 121 | 15.4 | the rule is dropped, with the state it styles |
-| `:dir(rtl)` | switch, slider, accordion, carousel, drawer, tabs, progress, nav menu, `forced-colors.css` | 120 | 49 | 16.4 | the right-to-left adjustment is dropped; each `:dir()` rule is its own rule, so nothing else is lost; the keyboard code catches the error and treats the page as left-to-right |
+| `:dir(rtl)`, written `:nth-child(n of :where(:dir(rtl)))` so that a build does not rewrite it ([why](/guides/accessibility/#right-to-left)) | switch, slider, accordion, carousel, drawer, tabs, progress, nav menu, `forced-colors.css` | 120 | 49 | 16.4 | the right-to-left adjustment is dropped; each `:dir()` rule is its own rule, so nothing else is lost; the keyboard code catches the error and treats the page as left-to-right |
 | Container queries (`container-type`, `@container`) | `components/table.css`: the `stack` attribute | 105 | 110 | 16 | the table does not stack |
 | `<dialog>`, `showModal()` | dialog, drawer | 37 | 98 | 15.4 | (required) |
 | Popover API (`popover`, `showPopover()`, `:popover-open`) | every non-modal overlay and the toast container | 114 | 125 | 17 | the panel uses the `hidden` attribute and fixed positioning, and is not in the top layer |
@@ -54,7 +54,7 @@ Each row names a feature, where Voidable uses it, and the first version of each 
 | `ElementInternals`, form-associated custom elements | every form control: submission, validity, reset | 77 | 93 | 16.4 | the element does not submit with the form; the code checks for `attachInternals` and keeps the value in the DOM |
 | `checkVisibility()`, `inert`, `getAnimations()`, `Intl.Locale`, `Intl.NumberFormat`, `Intl.DateTimeFormat`, `Intl.PluralRules`, `Intl.Collator` | scripts: checked before use where a fallback exists (`checkVisibility`) | to confirm | to confirm | to confirm | see the source |
 
-The theme also uses relative features not listed because they are older than every row above (`:is()`, `:where()`, `:focus-visible`, custom properties, `calc()`, and `light-dark()` is **not** used). Nested CSS is not used, and the theme build (`lightningcss`) is given no browser targets, so it does not rewrite or lower anything: what is in the source is what ships.
+The theme also uses relative features not listed because they are older than every row above (`:is()`, `:where()`, `:focus-visible`, custom properties, `calc()`, and `light-dark()` is **not** used). Nested CSS is not used, and the theme build (`lightningcss`) is given no browser targets, so it does not rewrite or lower anything: what is in the source is what ships. Your own build may lower it for the browsers it targets.
 
 ## What is tested in CI
 
