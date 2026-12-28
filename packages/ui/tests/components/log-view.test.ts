@@ -246,6 +246,21 @@ describe('VoidLogView: copy and events', () => {
     expect(el.querySelector('void-log-view-copy')!.hasAttribute('copied')).toBe(true);
   });
 
+  it('shows and announces a copy the browser refused, and fires no event', async () => {
+    const el = await mount();
+    el.append(['a']);
+    const heard = vi.fn();
+    el.addEventListener('void-copy', heard);
+    const refuse = vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'));
+    expect(await el.copy()).toBe(false);
+    refuse.mockRestore();
+    expect(heard).not.toHaveBeenCalled();
+    const part = el.querySelector('void-log-view-copy')!;
+    expect(part.hasAttribute('copied')).toBe(false);
+    expect(part.hasAttribute('failed')).toBe(true);
+    expect(el.querySelector('[data-void-announcer]')!.textContent).toBe('Could not copy');
+  });
+
   it('fires void-follow and void-unfollow on change only, without bubbling', async () => {
     const heard: string[] = [];
     const listen = (e: Event) => heard.push(`${e.type}:${(e as CustomEvent).detail.reason}:${e.bubbles}`);

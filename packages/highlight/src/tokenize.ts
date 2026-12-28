@@ -14,6 +14,8 @@ export const DEFAULT_MAX_CHARS = 100_000;
 const MAX_LINE = 2_000;
 /** How long one line may take before the rest of it stays plain, and how long work runs before the page gets a turn. */
 const LINE_MS = 250;
+/** How many times, for one language, a line that ran out of time is tried again. */
+const RETRIES = 12;
 const SLICE_MS = 10;
 
 /** A piece of a line and what it is (`null`: nothing in particular). */
@@ -48,6 +50,8 @@ export interface Tokenizer {
   grammar: IGrammar;
   initial: StateStack;
   kinds: readonly (HighlightKind | null)[];
+  /** Tries used of RETRIES. */
+  retries?: number;
 }
 
 const loading = new Map<HighlightLanguage, Promise<Tokenizer>>();
@@ -75,9 +79,13 @@ function tokenizeLine(tokenizer: Tokenizer, line: string, state: StateStack): [H
   if (!line) return [[], state];
   if (line.length > MAX_LINE) return [[{ text: line, kind: null }], state];
   let result = tokenizer.grammar.tokenizeLine2(line, state, LINE_MS);
-  // The first lines of a language also pay for compiling its patterns, which a slow machine may need all of the time
-  // for. They are compiled now, so a second try is the line's own time.
-  if (result.stoppedEarly) result = tokenizer.grammar.tokenizeLine2(line, state, LINE_MS);
+  // The first lines of a language also pay for compiling its patterns, which can take a slow machine several times the
+  // limit. What is compiled stays compiled, so each try gets further. The tries are counted for the language, not the
+  // line: compiling happens once, and lines that are slow by themselves cannot hold up the page again and again.
+  while (result.stoppedEarly && (tokenizer.retries ?? 0) < RETRIES) {
+    tokenizer.retries = (tokenizer.retries ?? 0) + 1;
+    result = tokenizer.grammar.tokenizeLine2(line, state, LINE_MS);
+  }
   const { tokens, ruleStack } = result;
   const out: HighlightToken[] = [];
   for (let i = 0; i < tokens.length; i += 2) {

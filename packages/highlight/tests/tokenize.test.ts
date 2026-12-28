@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectLanguage, HIGHLIGHT_LANGUAGES, resolveLanguage, tokenize, type HighlightLanguage } from '../src/tokenize.js';
+import { detectLanguage, HIGHLIGHT_LANGUAGES, LineTokenizer, resolveLanguage, tokenize, type HighlightLanguage, type Tokenizer } from '../src/tokenize.js';
 
 /** `kind:text` of every token that has a kind. */
 const kinds = async (source: string, language: string): Promise<string[]> =>
@@ -44,6 +44,22 @@ describe('tokenize', () => {
   it('leaves the names inside a string in the colour of the text', async () => {
     const { lines } = await tokenize('echo "a $HOME b"', { language: 'bash' });
     expect(lines[0]!.find((t) => t.text.includes('HOME'))?.kind).toBeNull();
+  });
+
+  it('tries a line again while a slow machine compiles the patterns, but not for ever', () => {
+    /** The lines done and the calls made with a grammar that runs out of time for its first `slow` calls. */
+    const run = (slow: number, source: string): [lines: number, calls: number] => {
+      let calls = 0;
+      const tokenizeLine2 = () => ({ tokens: new Uint32Array([0, 1 << 15]), ruleStack: null, stoppedEarly: ++calls <= slow });
+      const work = new LineTokenizer({ grammar: { tokenizeLine2 }, initial: null, kinds: [null, 'keyword'] } as unknown as Tokenizer);
+      work.set(source);
+      while (!work.run(1000)) { /* until every line is done */ }
+      return [work.lines.length, calls];
+    };
+    expect(run(0, 'a\nb')).toEqual([2, 2]);
+    expect(run(5, 'a\nb')).toEqual([2, 7]);
+    // Never in time: 12 more tries for the language, then one for each line.
+    expect(run(Infinity, 'a\nb\nc')).toEqual([3, 15]);
   });
 
   it('carries what is open from one line to the next', async () => {

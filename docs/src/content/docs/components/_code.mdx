@@ -29,6 +29,8 @@ import { Code, CodeCopy } from '@voidable/ui-react';
 
 Pressing the button copies the text of the code, shows a tick for two seconds, announces "Copied" to screen readers and fires `void-copy` with the text in `detail.value`. `element.copy()` does the same from a script, and `element.text` is the text it would copy.
 
+When the browser refuses the clipboard, the button shows a cross in the error colour for two seconds, "Could not copy" is announced, no event fires and `copy()` resolves to `false`. The part carries `copied` or `failed` for those two seconds, for a style of your own.
+
 ## Line numbers and a title
 
 Line numbers need to know where the lines are, so write one `<void-code-line>` per line inside the `<code>`. The numbers are CSS counters: no script runs per line, they are there before the component loads, and they are never selected, copied or read out. The white space your template leaves between two lines draws nothing, so you can indent the markup; white space inside a line is kept as code.

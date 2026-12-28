@@ -40,7 +40,7 @@ The source is the `<pre><code>` you write. It is what shows before the script lo
 |---|---|
 | `void-render` | `{ value }`: a diagram was drawn (again after a theme change) |
 | `void-error` | `{ value, reason }`: `too-large`, `unsafe` or `render` |
-| `void-copy` | `{ value }` |
+| `void-copy` | `{ value }`: the source was copied. When the browser refuses, nothing fires, `copy()` resolves to `false`, and the copy button shows a cross and "Could not copy" is announced |
 
 `registerMermaidMessages(locale, messages)` translates the built-in strings.
 
