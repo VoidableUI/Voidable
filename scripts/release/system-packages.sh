@@ -8,8 +8,9 @@
 # mirror next to GitHub's runners is at times so slow (100 kB/s) that the
 # download takes longer than the job may. So each mirror gets a limited time to
 # deliver, and then the next one goes on from there: apt keeps the packages that
-# arrived whole. The last mirror gets longer, because there is none after it. Only the download is limited. Unpacking starts when
-# everything is there, uses no network and is never interrupted.
+# arrived whole. The last mirror gets longer, because there is none after it.
+# Only the download is limited. Unpacking starts when everything is there, uses
+# no network and is never interrupted.
 #
 # The mirrors are in a source list of its own in a temporary directory: apt's
 # configuration on the machine is not changed.
