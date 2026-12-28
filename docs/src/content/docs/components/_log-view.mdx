@@ -191,7 +191,7 @@ The browser's own Control + F finds only the lines that are drawn. It stays the 
 
 ## Copying
 
-The button in `<void-log-view-copy>` and `copy()` take the whole log, then fire `void-copy`. A selection the user makes is copied from the log and not from the page, so it is complete even when it is longer than what is drawn.
+The button in `<void-log-view-copy>` and `copy()` take the whole log, then fire `void-copy`. When the browser refuses the clipboard, the button shows a cross for two seconds, "Could not copy" is announced, no event fires and `copy()` resolves to `false`. A selection the user makes is copied from the log and not from the page, so it is complete even when it is longer than what is drawn.
 
 ## Size
 

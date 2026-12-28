@@ -1,0 +1,74 @@
+{
+  "name": "@voidable/highlight",
+  "version": "0.0.0",
+  "description": "Syntax highlighting for <void-code>, in the colours of the Voidable UI theme",
+  "keywords": [
+    "syntax-highlighting",
+    "highlighter",
+    "code",
+    "voidable",
+    "web-components",
+    "lit",
+    "light-dom",
+    "void-ui"
+  ],
+  "homepage": "https://voidable.dev",
+  "bugs": {
+    "url": "https://github.com/VoidableUI/Voidable/issues"
+  },
+  "type": "module",
+  "sideEffects": [
+    "./dist/index.js",
+    "./dist/styles.css"
+  ],
+  "license": "MIT AND Apache-2.0",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./tokenize": {
+      "types": "./dist/tokenize.d.ts",
+      "default": "./dist/tokenize.js"
+    },
+    "./styles.css": "./dist/styles.css",
+    "./llms.txt": "./llms.txt"
+  },
+  "files": [
+    "dist",
+    "llms.txt",
+    "README.md",
+    "THIRD-PARTY.txt"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && node scripts/grammars.mjs && tsc -p tsconfig.build.json && node scripts/copy.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@voidable/ui": "workspace:*",
+    "lit": "^3.3.0"
+  },
+  "dependencies": {
+    "@shikijs/engine-javascript": "^4.8.2",
+    "@shikijs/vscode-textmate": "^10.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^25.6.0",
+    "@vitest/coverage-v8": "4.1.5",
+    "@voidable/ui": "workspace:*",
+    "happy-dom": "^20.9.0",
+    "lit": "^3.3.0",
+    "tm-grammars": "1.34.4",
+    "typescript": "^6.0.0",
+    "vitest": "^4.1.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/VoidableUI/Voidable.git",
+    "directory": "packages/highlight"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Ensure every --void-* custom property referenced in the theme, the components, the docs, the stories and the examples is defined in theme CSS or set from TypeScript"
+#MISE description="Ensure every --void-* custom property referenced in the theme, the components, the add-on packages' stylesheets, the docs, the stories and the examples is defined in theme CSS or set from TypeScript"
 #MISE depends=["build"]
 set -euo pipefail
 
@@ -9,6 +9,12 @@ UI_SRC="packages/ui/src"
 # browser (the declaration is dropped), and these are the files agents and
 # people copy from, so they are held to the same rule.
 CONSUMERS=(docs/src packages/storybook/stories examples)
+
+# The stylesheets of the add-on packages (packages/*/src/**/*.css), found the way
+# packages/theme/scripts/addon-tokens.mjs finds them, so a new add-on needs no entry
+# here. A fallback does not excuse a name the theme lacks: it hides the mistake,
+# because the fallback then always applies.
+mapfile -t ADDON_CSS < <(find packages/*/src -name '*.css' -not -path "$THEME_SRC/*" | sort)
 
 # Definitions: `--void-x:` declarations in theme CSS, component tokens, plus custom properties
 # set from TypeScript (inline `style="--void-x: ..."`, setProperty('--void-x', ...) or
@@ -20,7 +26,7 @@ defined=$(
     # Component tokens: never declared by the theme (so one declaration of yours
     # wins), documented in an `@tokens` comment and read with a fallback.
     # lint:component-tokens keeps the comments and the reads in step.
-    grep -rhPo --include='*.css' '^\s+\K--void-[a-z0-9-]+(?=\s{2,}\S)' "$THEME_SRC" || true
+    grep -rhPo --include='*.css' '^\s+\K--void-[a-z0-9-]+(?=\s{2,}\S)' "$THEME_SRC" "${ADDON_CSS[@]}" || true
     grep -rhPo --include='*.ts' "(?<![\w-])--void-[a-z0-9-]+(?=['\"]?\s*:)|(?:setProperty|setHostStyle)\(\s*['\"]\K--void-[a-z0-9-]+|_css\([^,()]+,\s*['\"]\K--void-[a-z0-9-]+" "$UI_SRC" || true
   } | sort -u
 )
@@ -42,7 +48,7 @@ while IFS=: read -r file line name; do
 done < <(
   grep -rnPo --include='*.css' --include='*.ts' \
     "var\(\s*\K--void-[a-z0-9-]+|getPropertyValue\(\s*['\"]\K--void-[a-z0-9-]+" \
-    "$THEME_SRC" "$UI_SRC" | sort -u
+    "$THEME_SRC" "$UI_SRC" "${ADDON_CSS[@]}" | sort -u
   git ls-files -z -- "${CONSUMERS[@]}" \
     | grep -zE '\.(css|ts|tsx|jsx|js|mjs|html|astro|mdx|md|vue|svelte|erb|heex|ex|php)$' \
     | xargs -0 -r grep -nPo "var\(\s*\K--void-[a-z0-9-]+" /dev/null | sort -u

@@ -447,7 +447,6 @@ test.describe('checkbox', () => {
   });
 
   test('checkbox/ccd33b7e: a mixed box has a dash, whether or not it is also checked', async ({ page }) => {
-    expectedFailure('untracked:checkbox-mixed-and-checked', 'a box that is both checked and indeterminate shows the tick, while aria-checked says mixed');
     await mount(page, `<void-checkbox id="off">a</void-checkbox><void-checkbox id="on" checked>b</void-checkbox>
       <void-checkbox id="mixed" indeterminate>c</void-checkbox><void-checkbox id="both" checked indeterminate>d</void-checkbox>`);
     const mark = (id: string) => page.locator(box(id)).evaluate((el) => el.querySelector('path')?.getAttribute('d') ?? null);
@@ -499,11 +498,10 @@ test.describe('copy button', () => {
   });
 
   test('copy-button/ce821801: a copy the browser refused is announced', async ({ page }) => {
-    expectedFailure('untracked:copy-failure-silent', 'nothing is said or shown when the clipboard refuses');
     await refuse(page);
     await button(page).click();
     await expect.poll(() => page.evaluate(() => (window as any).refused)).toBe(true);
-    await expect(status(page)).not.toHaveText('', { timeout: 1000 });
+    await expect(status(page)).toHaveText('Could not copy');
   });
 });
 

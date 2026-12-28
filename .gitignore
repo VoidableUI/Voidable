@@ -19,3 +19,5 @@ packages/alpine/laravel/vendor/
 packages/ui/src/autoloader-table.generated.ts
 packages/ui/src/dev/table.generated.ts
 coverage/
+
+packages/highlight/src/grammars/

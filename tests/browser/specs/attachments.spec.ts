@@ -326,3 +326,170 @@ test('a chip asks for a fresh link once, half a minute before it expires, and ta
   await expect(page.locator('#sent a')).toHaveAttribute('href', '/files/diagram.svg?sig=2');
   expect(await log(page)).toHaveLength(1);
 });
+
+test.describe('the whole of a shortened name', () => {
+  const NAME = 'quarterly-report-of-the-northern-region-with-all-appendices-final-version.pdf';
+  const whole = (page: Page) => page.locator('.void-file-chip-whole-name');
+
+  /** Chips in a column at the start of the page, after a key press: script focus then counts as keyboard focus. */
+  async function chips(page: Page, markup: string): Promise<void> {
+    await page.evaluate((markup) => {
+      document.body.innerHTML = `<div id="chips" style="padding: 120px 16px; display: grid; justify-items: start; gap: 16px">${markup}</div>`;
+    }, markup);
+    await settle(page);
+    await page.keyboard.press('Shift');
+  }
+
+  test('appears over the chip on keyboard focus, uncut and inside the screen, and goes with the focus', async ({ page }) => {
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      await chips(page, `<void-file-chip name="${NAME}" href="#f" removable></void-file-chip><button id="after">After</button>`);
+      const chip = page.locator('void-file-chip');
+      const before = await chip.boundingBox();
+      await page.locator('a').focus();
+      await expect(whole(page)).toHaveText(NAME);
+      await expect(whole(page)).toHaveCSS('opacity', '1');
+      // Clear of the edge of the screen and of the chip's focus ring.
+      const box = (await whole(page).boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width - 7);
+      expect(box.y + box.height).toBeLessThanOrEqual(before!.y - 7);
+      expect(await whole(page).evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+      expect(await chip.boundingBox()).toEqual(before);
+      // One tooltip at a time: the browser's own is off meanwhile.
+      await expect(page.locator('a')).not.toHaveAttribute('title');
+      // On to the remove button of the same chip: it stays.
+      await page.locator('.void-file-chip-remove').focus();
+      await settle(page);
+      await expect(whole(page)).toBeVisible();
+      await page.locator('#after').focus();
+      await expect(whole(page)).toHaveCount(0);
+      await expect(page.locator('a')).toHaveAttribute('title', NAME);
+    }
+  });
+
+  test('is shown for a chip that is uploading or has failed, from its buttons', async ({ page }) => {
+    await chips(page, `<void-attachment-tray><void-file-chip id="up" name="${NAME}" progress="20" removable></void-file-chip>
+      <void-file-chip id="bad" name="${NAME}" error="No" removable></void-file-chip></void-attachment-tray>`);
+    await page.locator('#up button').focus();
+    await expect(page.locator('#up .void-file-chip-whole-name')).toBeVisible();
+    await page.locator('#bad .void-file-chip-retry').focus();
+    await expect(page.locator('#bad .void-file-chip-whole-name')).toBeVisible();
+    await expect(whole(page)).toHaveCount(1);
+  });
+
+  test('does not appear on a click', async ({ page }) => {
+    await chips(page, `<void-file-chip name="${NAME}" progress="20" removable></void-file-chip>`);
+    await page.locator('.void-file-chip-remove').click();
+    await settle(page);
+    await expect(whole(page)).toHaveCount(0);
+  });
+
+  test('goes when the focused link does', async ({ page }) => {
+    await chips(page, `<void-file-chip name="${NAME}" href="#f"></void-file-chip>`);
+    await page.locator('a').focus();
+    await expect(whole(page)).toBeVisible();
+    await page.evaluate(() => document.querySelector('void-file-chip')!.setAttribute('progress', '10'));
+    await expect(whole(page)).toHaveCount(0);
+  });
+
+  test('Escape hides it before it closes the dialog around it, focus stays, and nothing is announced as opened', async ({ page }) => {
+    await chips(page, `<button id="opener">Open</button><void-dialog aria-label="Files"><void-dialog-body><void-file-chip name="${NAME}" href="#f"></void-file-chip></void-dialog-body></void-dialog>`);
+    await page.evaluate(() => {
+      const seen: string[] = ((window as any).__seen = []);
+      for (const type of ['void-open', 'void-close']) document.addEventListener(type, (e) => seen.push(`${(e.target as Element).localName} ${type}`), true);
+      document.getElementById('opener')!.onclick = () => document.querySelector('void-dialog')!.setAttribute('open', '');
+    });
+    // Opened with a key: the dialog puts the focus on its first control, the link.
+    await page.locator('#opener').focus();
+    await page.keyboard.press('Enter');
+    await expect(whole(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(whole(page)).toHaveCount(0);
+    await expect(page.locator('a')).toBeFocused();
+    await expect(page.locator('void-dialog')).toHaveAttribute('open', '');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('void-dialog')).not.toHaveAttribute('open');
+    expect(await page.evaluate(() => (window as any).__seen)).toEqual(['void-dialog void-open', 'void-dialog void-close']);
+  });
+
+  test('leaves the author\'s actions and their menu alone: gone on the way in, back on the way out, and Escape closes the menu', async ({ page }) => {
+    await chips(page, `<void-file-chip name="${NAME}" href="#f" removable><void-file-chip-actions>
+      <void-dropdown-menu align="end"><void-dropdown-menu-trigger><button id="options">Options</button></void-dropdown-menu-trigger>
+        <void-dropdown-menu-content><void-dropdown-menu-item value="rename">Rename</void-dropdown-menu-item><void-dropdown-menu-item value="delete">Delete</void-dropdown-menu-item></void-dropdown-menu-content>
+      </void-dropdown-menu></void-file-chip-actions></void-file-chip>`);
+    const menu = page.locator('void-dropdown-menu');
+    await page.locator('a').focus();
+    await expect(whole(page)).toBeVisible();
+    await page.locator('#options').focus();
+    await expect(whole(page)).toHaveCount(0);
+    await page.keyboard.press('Enter');
+    await expect(menu).toHaveAttribute('open', '');
+    await expect(page.locator('void-dropdown-menu-item').first()).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('void-dropdown-menu-item').last()).toBeFocused();
+    await settle(page);
+    await expect(whole(page)).toHaveCount(0);
+    await expect(menu).toHaveAttribute('open', '');
+    await page.keyboard.press('Escape');
+    await expect(menu).not.toHaveAttribute('open');
+    await expect(page.locator('#options')).toBeFocused();
+    await settle(page);
+    await expect(whole(page)).toHaveCount(0);
+    await page.locator('.void-file-chip-remove').focus();
+    await expect(whole(page)).toBeVisible();
+  });
+
+  test('a menu opened while the name is shown closes first on Escape', async ({ page }) => {
+    await chips(page, `<void-file-chip name="${NAME}" href="#f"><void-file-chip-actions>
+      <void-dropdown-menu align="end"><void-dropdown-menu-trigger><button>Options</button></void-dropdown-menu-trigger>
+        <void-dropdown-menu-content><void-dropdown-menu-item value="rename">Rename</void-dropdown-menu-item></void-dropdown-menu-content>
+      </void-dropdown-menu></void-file-chip-actions></void-file-chip>`);
+    const menu = page.locator('void-dropdown-menu');
+    await page.locator('a').focus();
+    await expect(whole(page)).toBeVisible();
+    // By the application: focus stays on the link.
+    await menu.evaluate((el) => el.setAttribute('open', ''));
+    await expect(page.locator('void-dropdown-menu-content')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(menu).not.toHaveAttribute('open');
+  });
+
+  test('follows the focus when Retry goes away', async ({ page }) => {
+    await chips(page, `<void-file-chip name="${NAME}" error="No" removable></void-file-chip>`);
+    await page.locator('.void-file-chip-retry').focus();
+    await expect(whole(page)).toBeVisible();
+    await page.locator('void-file-chip').evaluate((el) => {
+      el.removeAttribute('error');
+      el.setAttribute('progress', '0');
+    });
+    await expect(page.locator('.void-file-chip-remove')).toBeFocused();
+    await settle(page);
+    await expect(whole(page)).toBeVisible();
+  });
+
+  test('in a right-to-left page it appears whichever piece of the name is cut, in the direction of the name', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.evaluate(() => { document.documentElement.dir = 'rtl'; });
+    const names = {
+      // The words at the end are shortened, and the name before them is not.
+      tail: `תקציב ${'quarterly report of the region '.repeat(3)}final.pdf`,
+      stem: `${'תקציב שנתי של האזור הצפוני '.repeat(4)}Q3.pdf`,
+      latin: NAME,
+    };
+    await chips(page, Object.entries(names).map(([id, name]) => `<void-file-chip id="${id}" name="${name}" href="#f"></void-file-chip>`).join(''));
+    expect(await page.locator('#tail .void-file-chip-stem').evaluateAll((els) => els.map((el) => el.scrollWidth > el.clientWidth))).toEqual([false, true]);
+    for (const [id, name] of Object.entries(names)) {
+      const chip = (await page.locator(`#${id}`).boundingBox())!;
+      await page.locator(`#${id} a`).focus();
+      await expect(whole(page)).toHaveCount(1);
+      await expect(page.locator(`#${id} .void-file-chip-whole-name`)).toHaveText(name);
+      await expect(whole(page).locator('span')).toHaveCSS('direction', id === 'latin' ? 'ltr' : 'rtl');
+      // Over the chip, from its right edge, and clear of the left edge of the screen.
+      const box = (await whole(page).boundingBox())!;
+      expect(Math.abs(box.x + box.width - chip.x - chip.width)).toBeLessThanOrEqual(1);
+      expect(box.x).toBeGreaterThanOrEqual(7);
+      expect(box.y + box.height).toBeLessThanOrEqual(chip.y - 7);
+    }
+  });
+});

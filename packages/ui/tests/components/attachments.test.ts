@@ -163,6 +163,28 @@ describe('VoidFileChip', () => {
     expect([detail(), bar()!.hasAttribute('aria-valuetext')]).toEqual(['100%', false]);
   });
 
+  it('shows the whole of a cut name on focus, with no event, and only a cut one', async () => {
+    const chip = await mount<VoidFileChip>('<void-file-chip name="a-long-name.txt" href="/a"></void-file-chip>');
+    const seen: string[] = [];
+    for (const type of ['void-open', 'void-close']) chip.addEventListener(type, () => seen.push(type));
+    const link = chip.querySelector('a')!;
+    const matches = link.matches.bind(link);
+    link.matches = (s: string) => s === ':focus-visible' || matches(s);
+    const whole = () => chip.querySelector('[role="tooltip"]');
+    link.focus();
+    await chip.updateComplete;
+    expect([whole(), link.title]).toEqual([null, 'a-long-name.txt']);
+    link.blur();
+    Object.defineProperty(chip.querySelector('.void-file-chip-stem')!, 'scrollWidth', { value: 500 });
+    link.focus();
+    await chip.updateComplete;
+    expect([whole()!.textContent, link.hasAttribute('title')]).toEqual(['a-long-name.txt', false]);
+    link.blur();
+    await chip.updateComplete;
+    expect([whole(), link.title]).toEqual([null, 'a-long-name.txt']);
+    expect(seen).toEqual([]);
+  });
+
   it('holds the author\'s actions between Retry and remove, and keeps them through every state and a morph', async () => {
     const chip = await mount<VoidFileChip>(
       '<void-file-chip name="a.txt" href="/a" error="No" removable><void-file-chip-actions><button id="act">Options</button></void-file-chip-actions></void-file-chip>',

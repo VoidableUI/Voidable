@@ -68,6 +68,7 @@ export const messageMeta = {
   'combobox.results': { tags: ['void-combobox'], purpose: 'Announcement when the options of a `manual` combobox arrive: how many. Has plural forms.', override: null, sample: { count: 3 } },
   'code.copy': { tags: ['void-code'], purpose: 'Name of the copy button of a code block, when the button the author wrote has no text and no name.', override: { attribute: 'aria-label', on: 'button' } },
   'code.copied': { tags: ['void-code', 'void-log-view'], purpose: 'Announcement after the code (or the log) was copied.', override: null },
+  'code.copyFailed': { tags: ['void-code', 'void-log-view'], purpose: 'Announcement after the browser refused to copy the code (or the log).', override: null },
   'logView.log': { tags: ['void-log-view'], purpose: 'Name of a log that has no void-log-view-title and no aria-label.', override: { attribute: 'aria-label', on: 'void-log-view' } },
   'logView.search': { tags: ['void-log-view'], purpose: 'Name of the search field, when the input the author wrote has none.', override: { attribute: 'aria-label', on: 'input' } },
   'logView.previous': { tags: ['void-log-view'], purpose: 'Name of the previous-match button, when it has no text and no name.', override: { attribute: 'aria-label', on: 'button' } },

@@ -96,8 +96,8 @@ test.describe('on a page', () => {
 
     test('is out of sight until show-table, and then sits below the chart', async ({ page }) => {
       const box = (sel: string) => page.locator(sel).evaluate((e) => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height, top: r.top }; });
-      // A table cannot be narrower than its content, so it is hidden by clipping (and takes no room in the layout).
-      const clip = await page.locator('#b table').evaluate((e) => { const s = getComputedStyle(e); return { pos: s.position, clip: s.clipPath }; });
+      // A table cannot be narrower than its content, so the box around it is what is clipped (and takes no room).
+      const clip = await page.locator('#b .void-bar-chart-table-box').evaluate((e) => { const s = getComputedStyle(e); return { pos: s.position, clip: s.clipPath }; });
       expect(clip).toEqual({ pos: 'absolute', clip: 'inset(50%)' });
       const chartHeight = await page.locator('#b').evaluate((e) => e.getBoundingClientRect().height);
       expect(chartHeight).toBeLessThanOrEqual(await page.locator('#b svg').evaluate((e) => e.getBoundingClientRect().height + 1));
@@ -134,6 +134,58 @@ test.describe('on a page', () => {
       await expect(page.getByRole('table', { name: 'Visitors by day' }).getByRole('cell')).toHaveText(['120', '180', '1,500']);
     });
   });
+});
+
+// A hidden table keeps the width and height of its content, which must not become scrollable overflow.
+test.describe('a wide, tall data table on a phone', () => {
+  test.use({ viewport: { width: 360, height: 640 } });
+  const NAME = 'Requests answered by each region of the network in the last thirty days';
+  const names = Array.from({ length: 12 }, (_, i) => `A series with a long name ${i + 1}`);
+  const labels = Array.from({ length: 60 }, (_, i) => `Day ${i + 1}`);
+  const series = JSON.stringify({ labels, series: names.map((name) => ({ name, values: labels.map((_, i) => i + 1) })) });
+  const segments = JSON.stringify({ segments: labels.map((l) => ({ name: `${l}, a segment whose name is much longer than the screen is wide`, value: 1 })) });
+  const CHARTS = [
+    { tag: 'void-bar-chart', attrs: `data='${series}'`, columns: ['Label', ...names], rows: 61 },
+    { tag: 'void-line-chart', attrs: `data='${series}'`, columns: ['Label', ...names], rows: 61 },
+    { tag: 'void-donut-chart', attrs: `data='${segments}'`, columns: ['Segment', 'Value', 'Share'], rows: 61 },
+    { tag: 'void-gauge', attrs: `data='${segments}'`, columns: ['Segment', 'Value', 'Share'], rows: 61 },
+    { tag: 'void-gauge', attrs: 'value="72" unit="requests per second"', columns: ['Value', 'Minimum', 'Maximum'], rows: 2 },
+  ];
+  for (const dir of ['ltr', 'rtl']) {
+    for (const { tag, attrs, columns, rows } of CHARTS) {
+      test(`${tag} with ${rows - 1} rows, ${dir}: nothing scrolls, and the table stays a table`, async ({ page }) => {
+        await load(page, '/charts');
+        await page.evaluate((d) => {
+          document.documentElement.dir = d;
+          const root = document.getElementById('root')!;
+          root.replaceChildren();
+          root.style.cssText = 'display: block';
+        }, dir);
+        await add(page, `<${tag} id="c" aria-label="${NAME}" style="--void-anim-scale: 0" ${attrs}></${tag}>`);
+        // The chart ends the page and touches both of its sides, so anything outside its box shows.
+        const scroll = () => page.evaluate(() => {
+          const el = document.documentElement;
+          window.scrollTo(document.dir === 'rtl' ? -9999 : 9999, 0);
+          const r = { x: window.scrollX, width: el.scrollWidth - el.clientWidth, height: el.scrollHeight };
+          window.scrollTo(0, 0);
+          return r;
+        });
+        const withTable = await scroll();
+        expect(withTable.x).toBe(0);
+        expect(withTable.width).toBe(0);
+
+        const table = page.getByRole('table', { name: NAME });
+        await expect(table).toHaveCount(1);
+        await expect(table.getByRole('columnheader')).toHaveText(columns);
+        await expect(table.getByRole('row')).toHaveCount(rows);
+        await expect(page.locator('#c caption')).toHaveText(NAME);
+
+        // Nor does the table make the page any taller.
+        await page.locator('#c table').evaluate((t) => (t.style.display = 'none'));
+        expect((await scroll()).height).toBe(withTable.height);
+      });
+    }
+  }
 });
 
 for (const engine of ENGINES) {

@@ -56,6 +56,7 @@ registerMessages('ar', {
     }),
   'code.copy': 'نسخ الشيفرة',
   'code.copied': 'تم النسخ',
+  'code.copyFailed': 'تعذّر النسخ',
   'logView.log': 'السجل',
   'logView.search': 'البحث في السجل',
   'logView.previous': 'النتيجة السابقة',
