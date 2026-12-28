@@ -4,6 +4,7 @@ import '@voidable/ui';
 import '@voidable/theme';
 import '@voidable/highlight';
 import '@voidable/highlight/styles.css';
+import { argTypesFor } from '../.storybook/manifest';
 
 const meta: Meta = {
   title: 'Components/Highlight',
@@ -16,6 +17,7 @@ const meta: Meta = {
       },
     },
   },
+  argTypes: argTypesFor('void-code'),
 };
 
 export default meta;
@@ -135,7 +137,6 @@ export const Python: Story = {
 /** Named by the attribute. */
 export const Named: Story = {
   args: { language: 'typescript' },
-  argTypes: { language: { control: 'text' } },
   render: (args) => html`
     <void-code language=${args.language} style="max-width: 44rem">
       <pre><code>${TYPESCRIPT}</code></pre>
