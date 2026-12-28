@@ -12,7 +12,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'A block of code: monospace, scrolls sideways (or wraps), optional line numbers, an optional title and a copy button. Write a native `<pre><code>` inside; for line numbers write one `void-code-line` per line. No syntax highlighter is included: put the highlighted spans of your own inside the code.',
+          'A block of code: monospace, scrolls sideways (or wraps), optional line numbers, an optional title and a copy button. Write a native `<pre><code>` inside; for line numbers write one `void-code-line` per line. No syntax highlighter is included: put the highlighted spans of your own inside the code. The copy button shows a tick for two seconds after a copy, and a cross when the browser refused it.',
       },
     },
   },

@@ -25,8 +25,6 @@ export const KNOWN_ISSUES = {
     'The slides of a <void-carousel> are cut off by overflow: hidden and moved by script only, so they cannot be swiped on a touch screen, and without the script no slide after the first can be reached. Tabbing to a link on a slide that is out of view makes the browser scroll the cut-off box, which then stays between two slides while index does not change. Found by conformance/specs/components-a-to-m.spec.ts.',
   'untracked:checkbox-mixed-and-checked':
     'A <void-checkbox> that is both checked and indeterminate draws the tick while it exposes aria-checked="mixed"; a native checkbox draws the dash. Found by conformance/specs/components-a-to-m.spec.ts.',
-  'untracked:copy-failure-silent':
-    'When the browser refuses the clipboard, the copy button of <void-code> says and shows nothing (the code is the same in <void-log-view>), so the user believes the text was copied. Found by conformance/specs/components-a-to-m.spec.ts.',
   'untracked:drawer-exit-transition':
     'In Firefox and WebKit a <void-drawer> closes at once: on the first frame after open = false the panel is already off-screen and the ::backdrop at opacity 0, with no slide or fade running. Chromium slides it out. Found by overlay-reshow.spec.ts; it happens without any move, so it is not caused by the reshow path.',
   'untracked:voiceover-dialog-description':
