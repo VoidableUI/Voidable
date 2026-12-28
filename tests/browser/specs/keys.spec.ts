@@ -62,6 +62,14 @@ const setup: Record<string, { target?: string; action?: string; prepare?: string
   'void-popover': { action: 'close', prepare: 'el.open = true', watch: 'open' },
   'void-tooltip': { action: 'close', prepare: 'el.open = true' },
   'void-hover-card': { action: 'close', prepare: 'el.open = true' },
+  // Escape hides the whole of a shortened name, shown while the link has keyboard focus.
+  'void-file-chip': {
+    target: 'a',
+    action: 'close',
+    prepare: "const a = el.querySelector('a'); a.blur(); a.focus()",
+    // Room above it: a flip makes Firefox write the position attribute again (OverlayController), a change of its own.
+    markup: `<div style="width: 180px; padding-top: 12rem"><void-file-chip name="${'a-long-name-'.repeat(8)}.pdf" href="#f"></void-file-chip></div>`,
+  },
   'void-menu-item': { target: 'void-menu-item' },
   'void-sidebar': { target: 'void-sidebar-separator', action: 'increment' },
   'void-log-view': { target: 'input', action: 'next' },

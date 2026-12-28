@@ -33,8 +33,6 @@ export const KNOWN_ISSUES = {
     'Not confirmed as a component defect: on the separator of a resizable sidebar VoiceOver says "vertical splitter Resize sidebar" and not its width. The separator has role, name, aria-valuenow, aria-valuemin and aria-valuemax, and NVDA reads the value ("240, Resize sidebar, separator").',
   'untracked:drawer-covers-phone':
     'A left, right, start or end <void-drawer> of the default size is 24rem wide with a max-width of 100vw (packages/theme/src/components/drawer.css), so on a phone up to 384px wide it covers the whole screen and no backdrop is left to press. Found by conformance/specs/components-n-to-z.spec.ts.',
-  'untracked:file-chip-name-hover-only':
-    'A <void-file-chip> cuts a long name to one line and gives the whole name only in a title attribute, which appears on hover and never on keyboard focus, so somebody who uses a keyboard cannot read it. Found by conformance/specs/atoms-and-visual-design.spec.ts.',
   'untracked:status-dot-colour-only':
     '<void-status-dot> draws online, away and offline as the same circle in three colours. The state has a name for a screen reader, but somebody who cannot tell the colours apart does not get it (WCAG 1.4.1). Found by conformance/specs/atoms-and-visual-design.spec.ts.',
   'untracked:targets-under-24px':
