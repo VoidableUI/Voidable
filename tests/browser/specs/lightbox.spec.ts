@@ -126,6 +126,60 @@ test.describe('void-lightbox', () => {
     await expect(page.locator('#a > #a-header')).toHaveCount(1);
   });
 
+  for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    test(`the count, Download and Close keep their place from a picture to a document and back, and Tab follows what is seen, at ${size.width}px`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.getByRole('button', { name: 'View image: Settings page' }).click();
+      await opened(page, 'a');
+      const box = async (selector: string) => (await viewer(page, 'a').locator(selector).boundingBox())!;
+      const places = async () => ({
+        count: await box('.void-lightbox-viewer-count'),
+        download: await box('.void-lightbox-viewer-download'),
+        close: await box('.void-lightbox-viewer-close'),
+      });
+      const picture = await places();
+      const zoom = await box('.void-lightbox-viewer-zoom');
+      const body = await box('.void-lightbox-viewer-body');
+      if (size.width > 640) {
+        // A row of its own under the bar, its end under Close, twice as far below as the buttons are apart.
+        const [out, fit] = [await box('.void-lightbox-viewer-zoom-out'), await box('.void-lightbox-viewer-fit')];
+        expect(zoom.x + zoom.width).toBeCloseTo(picture.close.x + picture.close.width, 0);
+        expect(zoom.y - picture.close.y - picture.close.height).toBeCloseTo(2 * (fit.x - out.x - out.width), 0);
+        expect(out.height).toBeCloseTo(picture.close.height, 0);
+        expect(picture.count.x + picture.count.width).toBeLessThanOrEqual(picture.download.x);
+      } else {
+        // Below the picture, in the middle of the window.
+        expect(zoom.x + zoom.width / 2).toBeCloseTo(size.width / 2, 0);
+        expect(zoom.y).toBeGreaterThan(size.height / 2);
+      }
+
+      // Close has the focus: Download is before it, the zoom buttons after it, from the start to the end.
+      await page.keyboard.press('Shift+Tab');
+      await expect(viewer(page, 'a').getByRole('link', { name: 'Download image' })).toBeFocused();
+      const xs: number[] = [];
+      for (const name of ['Close', 'Zoom out', 'Fit to window', 'Zoom in']) {
+        await page.keyboard.press('Tab');
+        const control = viewer(page, 'a').locator(`[aria-label="${name}"]`);
+        await expect(control).toBeFocused();
+        if (name !== 'Close') xs.push((await control.boundingBox())!.x);
+      }
+      expect(xs).toEqual([...xs].sort((x, y) => x - y));
+
+      await page.keyboard.press('ArrowRight');
+      await expect(viewer(page, 'a').locator('#doc-content')).toBeVisible();
+      await expect(viewer(page, 'a').locator('.void-lightbox-viewer-zoom')).toHaveCount(0);
+      await settle(page);
+      expect(await places()).toEqual(picture);
+      // A document has the room of the row too.
+      expect(await box('.void-lightbox-viewer-body')).toEqual(body);
+      if (size.width > 640) expect((await box('.void-lightbox-viewer-content')).y).toBeLessThan(zoom.y + zoom.height);
+      await page.keyboard.press('ArrowLeft');
+      await expect(viewer(page, 'a').locator('.void-lightbox-viewer-zoom')).toBeVisible();
+      await settle(page);
+      expect(await places()).toEqual(picture);
+    });
+  }
+
   test('opened from a document, it browses back to the image before it, and focus returns to the document\'s button', async ({ page }) => {
     await page.locator('#wide-open').click();
     await opened(page, 'wide');

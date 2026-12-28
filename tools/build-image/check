@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+#
+# check <image>: runs the repository's tasks in the image, on a copy of this
+# checkout: the full CI, two specs on each browser engine, a visual comparison
+# and one server-backed app per toolchain.
+set -euo pipefail
+image="${1:?usage: check <image>}"
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+
+docker run --rm --init -v "$root:/src:ro" "$image" bash -euo pipefail -c '
+  cp -a /src "$HOME/checkout"
+  cd "$HOME/checkout"
+  # A tool the image lacks fails the check instead of being installed on the way.
+  # MISE_JOBS: the default of eight tasks at once starves timed tests on four CPUs.
+  export CI=true MISE_JOBS=4 MISE_TASK_RUN_AUTO_INSTALL=false MISE_NOT_FOUND_AUTO_INSTALL=false
+  mise run ci
+  mise run test:browser -- specs/forms.spec.ts specs/model-viewer.spec.ts --project=chromium --project=firefox --project=webkit
+  mise run shots:compare -- HEAD --smoke
+  mise run test:server
+'
