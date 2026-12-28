@@ -20,7 +20,85 @@ const wave = EMOJI_CATALOG.find((e) => e.emoji === '👋');
 applySkinTone(wave, 'medium-dark'); // '👋🏾'
 ```
 
-`emojis` replaces the catalog with your own list (`{ emoji, label, category, keywords? }`, any `category` string); a custom list opens on All and shows only the tabs it has entries for.
+`emojis` replaces the catalog with your own list (`{ emoji, label, category, keywords? }`, any `category` string); a custom list opens on All and shows only the tabs it has entries for. To keep the catalog and add to it, use `custom`.
+
+## Your own pictures
+
+`custom` adds pictures to the catalog, as an array or a JSON attribute. They come after the built-in emojis, in a tab of their own, and the search finds them by `label` and `keywords`.
+
+export const customEntries = JSON.stringify([
+  { value: 'em_01', label: ':sun:', src: '/media/emoji/sun.svg', keywords: ['weather', 'bright'] },
+  { value: 'em_02', label: ':sprout:', src: '/media/emoji/sprout.svg', keywords: ['plant', 'grow'] },
+  { value: 'em_03', label: ':robot:', src: '/media/emoji/robot.svg', keywords: ['bot'] },
+  { value: 'em_04', label: ':ghost:', src: '/media/emoji/ghost.svg', keywords: ['boo'] },
+]);
+
+export const customExample = `
+<void-emoji-picker
+  quick='["👍","🎉","em_03"]'
+  custom='${customEntries}'
+></void-emoji-picker>`;
+
+export const customExampleJsx = `
+import { EmojiPicker } from '@voidable/ui-react';
+
+const custom = [
+  { value: 'em_01', label: ':sun:', src: '/media/emoji/sun.svg', keywords: ['weather', 'bright'] },
+  { value: 'em_02', label: ':sprout:', src: '/media/emoji/sprout.svg', keywords: ['plant', 'grow'] },
+  { value: 'em_03', label: ':robot:', src: '/media/emoji/robot.svg', keywords: ['bot'] },
+  { value: 'em_04', label: ':ghost:', src: '/media/emoji/ghost.svg', keywords: ['boo'] },
+];
+
+<EmojiPicker
+  quick={['👍', '🎉', 'em_03']}
+  custom={custom}
+  onVoidSelect={(e) => addReaction(e.detail.value)}
+/>`;
+
+<Example html={customExample} jsx={customExampleJsx} />
+
+| Key | |
+|---|---|
+| `value` | Required. An id of your own, unique in the set. `void-select` returns it and `quick` names it. The picker never shows or searches it. |
+| `label` | Required. The accessible name and tooltip. Two entries may share one. |
+| `src` | Required. The address of the image. |
+| `still` | A still image, for an animated `src` (see below). |
+| `keywords` | More words the search finds the entry by. |
+| `category` | The heading of the tab the entry is under. Without it the tab is Custom. |
+
+A picture is drawn in the box of a glyph at the picker's `size`, whole and in its own proportions, and loads when it is scrolled near. One that fails to load shows its label. A new `src` for the same `value` replaces the picture in place, and entries you add leave the focus and the scroll position where they are.
+
+In an `emojis` list, `src` (and `still`) on an entry draws it as a picture too; there `emoji` is the value.
+
+**Animated pictures.** With `prefers-reduced-motion: reduce` the picker shows the first frame of an animated GIF, WebP or PNG and does not play it. Give the entry a `still` when another frame says more, and for an animated SVG, whose first frame cannot be taken reliably.
+
+An upload or Manage button is yours: put it beside the picker, in the same popover.
+
+## Large sets
+
+With `manual`, the application searches and pages its own entries. The built-in catalog is still searched in the picker.
+
+- `void-input` fires on each keystroke with the text in `detail.value` (`''` when the box is emptied). Answer it by replacing `custom` with the first page of matches. They are shown as they are, unfiltered.
+- `void-load-more` fires when the user nears the end of the custom entries. Append the next page to `custom`. It fires again only after entries were added, so an application with no more simply does nothing. It does not bubble.
+
+```js
+const picker = document.querySelector('void-emoji-picker');
+let query = '';
+let next = null;
+
+async function load(text, cursor) {
+  const page = await fetchEmoji({ text, cursor });
+  if (text !== query) return; // a later keystroke has overtaken this answer
+  picker.custom = cursor ? [...picker.custom, ...page.entries] : page.entries;
+  next = page.next;
+}
+
+load('');
+picker.addEventListener('void-input', (e) => load((query = e.detail.value)));
+picker.addEventListener('void-load-more', () => next && load(query, next));
+```
+
+Set the first page before the picker is opened, with the entries `quick` names in it. The picker remembers those when a search replaces the page.
 
 ## Skin tones
 

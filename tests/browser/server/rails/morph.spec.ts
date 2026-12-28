@@ -4,25 +4,7 @@
 // morph lab page), with the local voidable-hotwire gem and the built
 // @voidable/ui and @voidable/ui-hotwire packages. Every test gets a new
 // browser context and so a new Rails session with the default lab state.
-import { test as base, expect, type Page } from '@playwright/test';
-import { lightboxUnderUpdates, typeFast, withoutMoveBefore } from '../shared';
-
-const test = base.extend<{ errors: string[] }>({
-  errors: [
-    async ({ page }, use) => {
-      const errors: string[] = [];
-      page.on('pageerror', (e) => errors.push(e.message));
-      // CI must never depend on a published or CDN-hosted build of this library: no request for this library's packages (@voidable/*) leaves the local app. Third-party assets such as icon fonts are not ours to forbid.
-      page.on('request', (r) => {
-        const u = new URL(r.url());
-        if (/^https?:$/.test(u.protocol) && u.hostname !== '127.0.0.1' && u.hostname !== 'localhost' && /voidable/i.test(r.url())) errors.push(`request for Voidable from a remote host: ${r.url()}`);
-      });
-      page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-      await use(errors);
-    },
-    { auto: true },
-  ],
-});
+import { test, expect, lightboxUnderUpdates, typeFast, withoutMoveBefore, type Page } from '../shared';
 
 /** Waits until every Voidable element has finished updating, plus two frames. */
 async function settle(page: Page) {
@@ -72,10 +54,6 @@ const generated = (page: Page) =>
   }));
 
 test.beforeEach(async ({ page }) => open(page));
-
-test.afterEach(async ({ errors }) => {
-  expect(errors, 'page and console errors').toEqual([]);
-});
 
 // The demo layout's header search (void-action-input) must survive a page-refresh morph (it used to
 // throw from Lit, which lost the part markers it rendered). The other tests leave it off the page so a

@@ -75,6 +75,7 @@ const setup: Record<string, { target?: string; action?: string; prepare?: string
   'void-log-view': { target: 'input', action: 'next' },
   'void-splitter': { target: 'void-splitter-separator', action: 'increment' },
   'void-tree': { target: 'void-tree-item', action: 'next' },
+  'void-sticker-picker': { target: '.void-sticker-picker-cell', action: 'nextColumn' },
   'void-emoji-picker': {
     target: '.void-emoji-picker-cell[tabindex="0"], .void-emoji-picker-cell',
     action: 'nextColumn',

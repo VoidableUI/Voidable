@@ -410,3 +410,22 @@ void-reaction-bar {
   align-items: center;
   gap: var(--void-space-1);
 }
+
+/* Touch targets: reactions are closer together than their 44px areas. The bar
+   is a stacking context of its own, and the areas lie under every control in
+   it: a press on a control is that control's, and only the space between two
+   is shared. A hovered control may be translucent, which would lift its area
+   with it, so it goes under the others too, over their areas. */
+@media (any-pointer: coarse) {
+  void-reaction-bar { isolation: isolate; }
+  void-reaction-bar > void-reaction::before,
+  void-reaction-bar > * > :is(void-tooltip-trigger, void-hover-card-trigger, void-popover-trigger, void-dropdown-menu-trigger) > void-reaction::before,
+  void-reaction-bar > void-button::after,
+  void-reaction-bar > * > :is(void-tooltip-trigger, void-hover-card-trigger, void-popover-trigger, void-dropdown-menu-trigger) > void-button::after {
+    z-index: -2;
+  }
+  void-reaction-bar > :hover {
+    position: relative;
+    z-index: -1;
+  }
+}

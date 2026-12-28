@@ -1,4 +1,4 @@
-import type { KeyMap } from '../keys.js';
+import { lightboxKeys } from './lightbox.js';
 
-/** The open lightbox of an image: the arrows move through its gallery. Nothing is bound while it is closed. */
-export const imageKeys = { next: ['ArrowInlineEnd'], previous: ['ArrowInlineStart'], close: ['Escape'] } satisfies KeyMap;
+/** The open lightbox of an image. Nothing is bound while it is closed. */
+export const imageKeys = lightboxKeys;

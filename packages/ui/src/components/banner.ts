@@ -1,7 +1,7 @@
 import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
 import { PartsController } from '../parts.js';
-import { closeControlPressed, removeWithFocus } from '../dismiss.js';
+import { RightClickDismiss, closeControlPressed, removeWithFocus } from '../dismiss.js';
 
 /**
  * Full-width site-level announcement for maintenance windows, cookie consent, and promotional messaging.
@@ -16,8 +16,9 @@ import { closeControlPressed, removeWithFocus } from '../dismiss.js';
  * close part wraps the one control the author writes (a `<void-button aria-label="Dismiss">`); pressing it fires
  * `void-close` and removes the banner (focus inside it moves on to the next focusable element). Without a close part the banner cannot be dismissed.
  *
- * @fires {CustomEvent<{ reason: 'close-button' }>} void-close - The close part was pressed; the banner removes itself
- * afterwards unless a listener cancels the event. Does not bubble.
+ * @fires {CustomEvent<{ reason: 'close-button' | 'context-menu' }>} void-close - The close part was pressed, or the banner
+ * was right-clicked (`close-on-right-click`); the banner removes itself afterwards unless a listener cancels the event.
+ * Does not bubble.
  */
 export class VoidBanner extends VoidElement {
   /**
@@ -27,11 +28,20 @@ export class VoidBanner extends VoidElement {
   @property({ type: String, reflect: true }) color: 'default' | 'error' | 'warning' | 'caution' | 'success' | 'info' | 'notice' | 'highlight' = 'default';
   /** `subtle` (default) tints the background; `filled` fills it with the status colour. */
   @property({ type: String, reflect: true }) variant: 'subtle' | 'filled' = 'subtle';
+  /**
+   * A right-click on the banner (or a long press, where the browser sends `contextmenu` for one) closes it instead of
+   * opening the browser's menu. Off by default. Needs a `<void-banner-close>` part: a banner without one ignores it. The
+   * browser's menu still opens on selected text of the banner and on its links, buttons and fields.
+   */
+  @property({ type: Boolean, reflect: true, attribute: 'close-on-right-click' })
+  closeOnRightClick = false;
 
   protected readonly _parts = new PartsController(this, {
     tags: ['void-banner-title', 'void-banner-description', 'void-banner-actions', 'void-banner-close'],
     onChange: () => undefined,
   });
+
+  protected readonly _rightClick = new RightClickDismiss(this, () => this._parts.one('void-banner-close'), () => this._close('context-menu'));
 
   connectedCallback(): void {
     super.connectedCallback();
@@ -61,9 +71,14 @@ export class VoidBanner extends VoidElement {
 
   private _onClick = (e: Event): void => {
     if (!closeControlPressed(this._parts.one('void-banner-close'), e)) return;
-    const go = this.dispatchEvent(new CustomEvent('void-close', { bubbles: false, cancelable: true, detail: { reason: 'close-button' } }));
-    if (go) removeWithFocus(this);
+    this._close('close-button');
   };
+
+  /** Fires `void-close`; unless a listener cancels it, the banner removes itself. */
+  private _close(reason: 'close-button' | 'context-menu'): void {
+    const go = this.dispatchEvent(new CustomEvent('void-close', { bubbles: false, cancelable: true, detail: { reason } }));
+    if (go) removeWithFocus(this);
+  }
 }
 
 if (!customElements.get('void-banner')) {

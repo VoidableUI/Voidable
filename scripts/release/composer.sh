@@ -55,7 +55,7 @@ else
   git -C "$work/mirror" add -A
   changes="$(git -C "$work/mirror" status --porcelain | wc -l | tr -d ' ')"
   echo "voidable/laravel $TAG from $SHA: $changes changed path(s) in the mirror"
-  git -C "$work/mirror" status --short | head -50
+  git -C "$work/mirror" status --short | sed -n '1,50p' # not head: it closes the pipe early
 
   if [ "$DRY_RUN" = "true" ]; then
     result="would    voidable/laravel $TAG ($changes changed path(s), push to $SPLIT_REMOTE $SPLIT_BRANCH)"

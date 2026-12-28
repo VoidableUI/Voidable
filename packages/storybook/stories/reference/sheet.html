@@ -605,6 +605,16 @@
       </void-section>
 
       <void-section>
+        <void-section-head><h2>Stickers</h2></void-section-head>
+        <void-split>
+          <void-sticker-picker aria-label="Stickers" stickers='[{"value": "st_01", "label": "Hello", "src": "media/stickers/hello.svg", "category": "Greetings", "keywords": ["hi", "wave"]}, {"value": "st_02", "label": "Cat", "src": "media/stickers/cat.svg", "category": "Animals", "keywords": ["kitty"]}, {"value": "st_03", "label": "Coffee", "src": "media/stickers/coffee.svg", "still": "media/stickers/coffee-still.svg", "category": "Food", "keywords": ["tea", "break"]}, {"value": "st_04", "label": "Rocket", "src": "media/stickers/rocket.svg", "keywords": ["launch", "ship"]}, {"value": "st_05", "label": "Party", "src": "media/stickers/party.svg", "category": "Greetings", "keywords": ["congratulations", "hooray"]}, {"value": "st_06", "label": "Heart", "src": "media/stickers/heart.svg", "keywords": ["love"]}, {"value": "st_07", "label": "A picture that is gone", "src": "data:image/png;base64,AAAA"}]'></void-sticker-picker>
+          <void-sticker-picker aria-label="No stickers">
+            <void-sticker-picker-empty>No stickers yet. Upload a picture to add the first one.<void-button size="sm">Upload</void-button></void-sticker-picker-empty>
+          </void-sticker-picker>
+        </void-split>
+      </void-section>
+
+      <void-section>
         <void-section-head><h2>Attachments</h2></void-section-head>
         <void-dropzone accept="image/*,.pdf" multiple paste>
           <void-attachment-tray>
@@ -642,6 +652,19 @@
           <void-file-chip name="diagram.svg" bytes="18342" type="image/svg+xml" href="media/CREDITS.txt"></void-file-chip>
           <void-file-chip name="interview.mp3" bytes="8200000" type="audio/mpeg" href="media/CREDITS.txt"></void-file-chip>
           <void-file-chip name="backup.zip" bytes="48000000" type="application/zip"></void-file-chip>
+          <void-file-chip name="quarterly-report-of-the-northern-region.pdf" bytes="1843200" type="application/pdf" href="media/CREDITS.txt">
+            <void-file-chip-actions>
+              <void-dropdown-menu align="end">
+                <void-dropdown-menu-trigger><void-button variant="ghost" size="sm" aria-label="Options for quarterly-report-of-the-northern-region.pdf"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.25"></circle><circle cx="8" cy="8" r="1.25"></circle><circle cx="13" cy="8" r="1.25"></circle></svg></void-button></void-dropdown-menu-trigger>
+                <void-dropdown-menu-content>
+                  <void-dropdown-menu-item value="rename">Rename</void-dropdown-menu-item>
+                  <void-dropdown-menu-item value="copy-link">Copy link</void-dropdown-menu-item>
+                  <void-dropdown-menu-separator></void-dropdown-menu-separator>
+                  <void-dropdown-menu-item value="delete" destructive>Delete</void-dropdown-menu-item>
+                </void-dropdown-menu-content>
+              </void-dropdown-menu>
+            </void-file-chip-actions>
+          </void-file-chip>
         </void-actions>
       </void-section>
 

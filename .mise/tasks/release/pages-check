@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="Say whether the docs of TAG may be deployed: only those of the highest released version (read-only)"
+set -euo pipefail
+
+exec scripts/release/pages-check.sh "$@"

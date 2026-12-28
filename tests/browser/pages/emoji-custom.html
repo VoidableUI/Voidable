@@ -1,0 +1,17 @@
+<main style="max-width: 24rem; padding: 1rem; display: grid; gap: 2rem">
+  <h1>Picture emoji</h1>
+  <void-emoji-picker id="local" quick='["👍","e-2"]'></void-emoji-picker>
+  <void-emoji-picker id="paged" aria-label="Paged emoji" manual></void-emoji-picker>
+</main>
+<script>
+  // An application's set: opaque values, labels that say nothing about them, and an image each.
+  window.picture = (i, src = `/files/image.png?w=${20 + (i % 3) * 20}&h=40&n=${i}`) => ({ value: `e-${i}`, label: `:blob-${i}:`, src, keywords: i % 10 ? [] : ['tenth'] });
+  window.log = [];
+  for (const id of ['local', 'paged']) {
+    const el = document.getElementById(id);
+    for (const type of ['void-select', 'void-input', 'void-load-more']) {
+      el.addEventListener(type, (e) => window.log.push([id, type, e.detail.value]));
+    }
+  }
+  document.getElementById('local').custom = Array.from({ length: 30 }, (_, i) => picture(i + 1));
+</script>

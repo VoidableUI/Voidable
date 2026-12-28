@@ -27,6 +27,7 @@ func TestAddonsNameTheirPackage(t *testing.T) {
 		"void-model-viewer":           "@voidable/model-viewer",
 		"void-model-viewer-caption":   "@voidable/model-viewer",
 		"void-model-viewer-actions":   "@voidable/model-viewer",
+		"void-model-viewer-poster":    "@voidable/model-viewer",
 	}
 	for _, e := range sup.Styled {
 		mod, ok := want[e.Tag]

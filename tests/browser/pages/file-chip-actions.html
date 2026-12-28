@@ -1,0 +1,86 @@
+<!-- File chips with the author's own controls. Spec: file-chip-actions.spec.ts. -->
+<main style="padding: 1rem">
+  <p>
+    <void-file-chip id="ready" value="ready" name="diagram.svg" bytes="18342" href="/files/diagram.svg">
+      <void-file-chip-actions><void-dropdown-menu id="ready-menu" align="end">
+        <void-dropdown-menu-trigger><void-button id="ready-act" variant="ghost" size="sm" aria-label="Options for diagram.svg"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.25"></circle><circle cx="8" cy="8" r="1.25"></circle><circle cx="13" cy="8" r="1.25"></circle></svg></void-button></void-dropdown-menu-trigger>
+        <void-dropdown-menu-content>
+          <void-dropdown-menu-item value="rename">Rename</void-dropdown-menu-item>
+          <void-dropdown-menu-item value="delete" destructive>Delete</void-dropdown-menu-item>
+        </void-dropdown-menu-content>
+      </void-dropdown-menu></void-file-chip-actions>
+    </void-file-chip>
+  </p>
+  <p>
+    <void-file-chip id="long" value="long" name="quarterly-report-of-the-northern-region-with-all-appendices.pdf" bytes="18342" href="/files/diagram.svg">
+      <void-file-chip-actions><void-dropdown-menu id="long-menu" align="end">
+        <void-dropdown-menu-trigger><void-button id="long-act" variant="ghost" size="sm" aria-label="Options for quarterly-report-of-the-northern-region-with-all-appendices.pdf"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.25"></circle><circle cx="8" cy="8" r="1.25"></circle><circle cx="13" cy="8" r="1.25"></circle></svg></void-button></void-dropdown-menu-trigger>
+        <void-dropdown-menu-content>
+          <void-dropdown-menu-item value="rename">Rename</void-dropdown-menu-item>
+          <void-dropdown-menu-item value="delete" destructive>Delete</void-dropdown-menu-item>
+        </void-dropdown-menu-content>
+      </void-dropdown-menu></void-file-chip-actions>
+    </void-file-chip>
+  </p>
+  <p>
+    <void-file-chip id="full" value="full" name="quarterly-report-of-the-northern-region-with-all-appendices.pdf" bytes="18342" href="/files/diagram.svg" removable>
+      <void-file-chip-actions><void-button id="full-star" variant="ghost" size="sm" aria-label="Star"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.25"></circle><circle cx="8" cy="8" r="1.25"></circle><circle cx="13" cy="8" r="1.25"></circle></svg></void-button><void-dropdown-menu id="full-menu" align="end">
+        <void-dropdown-menu-trigger><void-button id="full-act" variant="ghost" size="sm" aria-label="Options for quarterly-report-of-the-northern-region-with-all-appendices.pdf"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.25"></circle><circle cx="8" cy="8" r="1.25"></circle><circle cx="13" cy="8" r="1.25"></circle></svg></void-button></void-dropdown-menu-trigger>
+        <void-dropdown-menu-content>
+          <void-dropdown-menu-item value="rename">Rename</void-dropdown-menu-item>
+          <void-dropdown-menu-item value="delete" destructive>Delete</void-dropdown-menu-item>
+        </void-dropdown-menu-content>
+      </void-dropdown-menu></void-file-chip-actions>
+    </void-file-chip>
+  </p>
+  <void-attachment-tray id="tray">
+    <void-file-chip id="up" value="up" name="quarterly-report-of-the-northern-region-with-all-appendices.pdf" bytes="900" progress="40" removable>
+      <void-file-chip-actions><void-dropdown-menu id="up-menu" align="end">
+        <void-dropdown-menu-trigger><void-button id="up-act" variant="ghost" size="sm" aria-label="Options for quarterly-report-of-the-northern-region-with-all-appendices.pdf"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.25"></circle><circle cx="8" cy="8" r="1.25"></circle><circle cx="13" cy="8" r="1.25"></circle></svg></void-button></void-dropdown-menu-trigger>
+        <void-dropdown-menu-content>
+          <void-dropdown-menu-item value="rename">Rename</void-dropdown-menu-item>
+          <void-dropdown-menu-item value="delete" destructive>Delete</void-dropdown-menu-item>
+        </void-dropdown-menu-content>
+      </void-dropdown-menu></void-file-chip-actions>
+    </void-file-chip>
+    <void-file-chip id="bad" value="bad" name="quarterly-report-of-the-northern-region-with-all-appendices.pdf" bytes="900" error="The file is larger than this conversation accepts, so it was left out." removable>
+      <void-file-chip-actions><void-button id="bad-star" variant="ghost" size="sm" aria-label="Star"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.25"></circle><circle cx="8" cy="8" r="1.25"></circle><circle cx="13" cy="8" r="1.25"></circle></svg></void-button><void-dropdown-menu id="bad-menu" align="end">
+        <void-dropdown-menu-trigger><void-button id="bad-act" variant="ghost" size="sm" aria-label="Options for quarterly-report-of-the-northern-region-with-all-appendices.pdf"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.25"></circle><circle cx="8" cy="8" r="1.25"></circle><circle cx="13" cy="8" r="1.25"></circle></svg></void-button></void-dropdown-menu-trigger>
+        <void-dropdown-menu-content>
+          <void-dropdown-menu-item value="rename">Rename</void-dropdown-menu-item>
+          <void-dropdown-menu-item value="delete" destructive>Delete</void-dropdown-menu-item>
+        </void-dropdown-menu-content>
+      </void-dropdown-menu></void-file-chip-actions>
+    </void-file-chip>
+    <void-file-chip id="plain" value="plain" name="a.txt" bytes="900">
+      <void-file-chip-actions><void-dropdown-menu id="plain-menu" align="end">
+        <void-dropdown-menu-trigger><void-button id="plain-act" variant="ghost" size="sm" aria-label="Options for a.txt"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.25"></circle><circle cx="8" cy="8" r="1.25"></circle><circle cx="13" cy="8" r="1.25"></circle></svg></void-button></void-dropdown-menu-trigger>
+        <void-dropdown-menu-content>
+          <void-dropdown-menu-item value="rename">Rename</void-dropdown-menu-item>
+          <void-dropdown-menu-item value="delete" destructive>Delete</void-dropdown-menu-item>
+        </void-dropdown-menu-content>
+      </void-dropdown-menu></void-file-chip-actions>
+    </void-file-chip>
+  </void-attachment-tray>
+  <div dir="rtl">
+    <void-file-chip id="rtl" value="rtl" name="quarterly-report-of-the-northern-region-with-all-appendices.pdf" bytes="18342" href="/files/diagram.svg" removable>
+      <void-file-chip-actions><void-button id="rtl-star" variant="ghost" size="sm" aria-label="Star"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.25"></circle><circle cx="8" cy="8" r="1.25"></circle><circle cx="13" cy="8" r="1.25"></circle></svg></void-button><void-dropdown-menu id="rtl-menu" align="end">
+        <void-dropdown-menu-trigger><void-button id="rtl-act" variant="ghost" size="sm" aria-label="Options for quarterly-report-of-the-northern-region-with-all-appendices.pdf"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.25"></circle><circle cx="8" cy="8" r="1.25"></circle><circle cx="13" cy="8" r="1.25"></circle></svg></void-button></void-dropdown-menu-trigger>
+        <void-dropdown-menu-content>
+          <void-dropdown-menu-item value="rename">Rename</void-dropdown-menu-item>
+          <void-dropdown-menu-item value="delete" destructive>Delete</void-dropdown-menu-item>
+        </void-dropdown-menu-content>
+      </void-dropdown-menu></void-file-chip-actions>
+    </void-file-chip>
+    <void-file-chip id="rtl-bad" value="rtl-bad" name="quarterly-report-of-the-northern-region-with-all-appendices.pdf" error="Upload failed" removable>
+      <void-file-chip-actions><void-button id="rtl-bad-star" variant="ghost" size="sm" aria-label="Star"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.25"></circle><circle cx="8" cy="8" r="1.25"></circle><circle cx="13" cy="8" r="1.25"></circle></svg></void-button><void-dropdown-menu id="rtl-bad-menu" align="end">
+        <void-dropdown-menu-trigger><void-button id="rtl-bad-act" variant="ghost" size="sm" aria-label="Options for quarterly-report-of-the-northern-region-with-all-appendices.pdf"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.25"></circle><circle cx="8" cy="8" r="1.25"></circle><circle cx="13" cy="8" r="1.25"></circle></svg></void-button></void-dropdown-menu-trigger>
+        <void-dropdown-menu-content>
+          <void-dropdown-menu-item value="rename">Rename</void-dropdown-menu-item>
+          <void-dropdown-menu-item value="delete" destructive>Delete</void-dropdown-menu-item>
+        </void-dropdown-menu-content>
+      </void-dropdown-menu></void-file-chip-actions>
+    </void-file-chip>
+  </div>
+  <p><void-file-chip id="none" name="diagram.svg" bytes="18342" href="/files/diagram.svg"></void-file-chip></p>
+</main>

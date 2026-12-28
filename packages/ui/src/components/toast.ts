@@ -1,7 +1,7 @@
 import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
 import { PartsController } from '../parts.js';
-import { FOCUSABLE, canTakeFocus, closeControlEnabled, closeControlPressed, focusSuccessor, isFocusable, removeWithFocus } from '../dismiss.js';
+import { FOCUSABLE, RightClickDismiss, canTakeFocus, closeControlPressed, focusSuccessor, isFocusable, removeWithFocus } from '../dismiss.js';
 import { msg, nameHost } from '../messages.js';
 import { topModal } from '../top-modal.js';
 
@@ -80,13 +80,13 @@ export class VoidToast extends VoidElement {
     onChange: () => this._syncRole(),
   });
 
+  protected readonly _rightClick = new RightClickDismiss(this, () => this._parts.one('void-toast-close'), () => this._close('context-menu'));
+
   private _timer: ReturnType<typeof setTimeout> | undefined;
   private _remaining = 0;
   private _timerStart = 0;
   private _hovered = false;
   private _focused = false;
-  /** Whether text of the toast was selected when the press that may open a context menu began. */
-  private _selectedAtPress: boolean | undefined;
 
   connectedCallback() {
     super.connectedCallback();
@@ -96,8 +96,6 @@ export class VoidToast extends VoidElement {
     this.addEventListener('focusin', this._onFocusIn);
     this.addEventListener('focusout', this._onFocusOut);
     this.addEventListener('click', this._onClick);
-    this.addEventListener('pointerdown', this._onPointerDown);
-    this.addEventListener('contextmenu', this._onContextMenu);
     this._hovered = false;
     this._focused = false;
     if (this.duration > 0) {
@@ -115,8 +113,6 @@ export class VoidToast extends VoidElement {
     this.removeEventListener('focusin', this._onFocusIn);
     this.removeEventListener('focusout', this._onFocusOut);
     this.removeEventListener('click', this._onClick);
-    this.removeEventListener('pointerdown', this._onPointerDown);
-    this.removeEventListener('contextmenu', this._onContextMenu);
   }
 
   /**
@@ -182,34 +178,6 @@ export class VoidToast extends VoidElement {
   private _onClick = (e: Event): void => {
     if (!closeControlPressed(this._parts.one('void-toast-close'), e)) return;
     this._close('close-button');
-  };
-
-  /** Whether some text is selected and the selection starts or ends in the toast. */
-  private _hasSelection(): boolean {
-    const s = this.ownerDocument.getSelection();
-    return !!s && !s.isCollapsed && (this.contains(s.anchorNode) || this.contains(s.focusNode));
-  }
-
-  // On macOS a right-click, and on Android a long press, selects the word under it before `contextmenu` fires. Only a
-  // selection the user had already made keeps the browser's menu, so look when the press begins.
-  private _onPointerDown = (e: PointerEvent): void => {
-    const opensMenu = e.button === 2 || e.ctrlKey || e.pointerType !== 'mouse';
-    this._selectedAtPress = this.closeOnRightClick && opensMenu ? this._hasSelection() : undefined;
-  };
-
-  private _onContextMenu = (e: Event): void => {
-    const selected = this._selectedAtPress ?? this._hasSelection();
-    this._selectedAtPress = undefined;
-    if (!this.closeOnRightClick || e.defaultPrevented || selected) return;
-    const close = this._parts.one('void-toast-close');
-    if (!closeControlEnabled(close)) return;
-    // A link, button or field of the toast keeps its own menu; the close part is there to close.
-    for (const node of e.composedPath()) {
-      if (node === this || node === close) break;
-      if (node instanceof Element && node.matches(FOCUSABLE) && !close!.contains(node)) return;
-    }
-    e.preventDefault();
-    this._close('context-menu');
   };
 
   /** Closes the toast: fires `void-close` (reason `api`) and removes it. */

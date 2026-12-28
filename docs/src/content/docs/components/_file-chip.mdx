@@ -27,14 +27,56 @@ Write the size in `bytes`; the chip shows it in the units of the page's language
 
 ## Long names
 
-A name that does not fit is shortened before its extension. The whole of it appears in a tooltip while the link or a button of the chip has keyboard focus, and on hover. Escape hides it. Tab to this one:
+A name that does not fit is shortened before its extension. The whole of it appears in a tooltip while the chip's link, Retry or remove button has keyboard focus, and on hover. Escape hides it. Tab to this one:
 
 export const long = `
 <void-file-chip name="quarterly-report-of-the-northern-region-with-all-appendices.pdf" bytes="1843200" type="application/pdf" href="/media/CREDITS.txt"></void-file-chip>`;
 
 <Example html={long} />
 
-A chip with no link and no button takes no focus, so its whole name is shown on hover only. Where names are long, give the chip more room with `--void-file-chip-width`.
+A chip with no link and no button takes no focus, so its whole name is shown on hover only. Focus on [your own controls](#an-options-menu) does not show it, so that it never lies over their menu. Where names are long, give the chip more room with `--void-file-chip-width`.
+
+In a right-to-left page the name and the line under it are written in the direction of their own text: `report.pdf` keeps its order, and an Arabic or Hebrew name reads from the right with its extension last.
+
+## An options menu
+
+Put your own controls in a `<void-file-chip-actions>` inside the chip: a button with a menu, or one or two icon buttons. They stand at the end of the chip, before the remove button. Pressing them, or an item of a menu they open, does not download the file; pressing the rest of the chip still does.
+
+export const menu = `
+<void-file-chip name="report.pdf" bytes="1843200" type="application/pdf" href="/media/CREDITS.txt">
+  <void-file-chip-actions>
+    <void-dropdown-menu align="end">
+      <void-dropdown-menu-trigger><void-button variant="ghost" size="sm" aria-label="Options for report.pdf"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.25"></circle><circle cx="8" cy="8" r="1.25"></circle><circle cx="13" cy="8" r="1.25"></circle></svg></void-button></void-dropdown-menu-trigger>
+      <void-dropdown-menu-content>
+        <void-dropdown-menu-item value="rename">Rename</void-dropdown-menu-item>
+        <void-dropdown-menu-item value="copy-link">Copy link</void-dropdown-menu-item>
+        <void-dropdown-menu-separator></void-dropdown-menu-separator>
+        <void-dropdown-menu-item value="delete" destructive>Delete</void-dropdown-menu-item>
+      </void-dropdown-menu-content>
+    </void-dropdown-menu>
+  </void-file-chip-actions>
+</void-file-chip>`;
+
+export const menuJsx = `
+import {
+  Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, FileChip, FileChipActions,
+} from '@voidable/ui-react';
+
+<FileChip name="report.pdf" bytes={1843200} type="application/pdf" href={file.url}>
+  <FileChipActions>
+    <DropdownMenu align="end" onVoidSelect={(e) => run(e.detail.value, file)}>
+      <DropdownMenuTrigger><Button variant="ghost" size="sm" aria-label="Options for report.pdf"><DotsIcon /></Button></DropdownMenuTrigger>
+      <DropdownMenuContent>
+        <DropdownMenuItem value="rename">Rename</DropdownMenuItem>
+        <DropdownMenuItem value="delete" destructive>Delete</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  </FileChipActions>
+</FileChip>`;
+
+<Example html={menu} jsx={menuJsx} />
+
+A long name is shortened to make room; the actions keep their size. Give every icon button an `aria-label` that names the file. Tab goes from the link to Retry, the actions and the remove button. The part stays through every state of the chip, so an open menu stays open while the chip's `progress` or `href` changes.
 
 ## Uploading, failed, ready
 

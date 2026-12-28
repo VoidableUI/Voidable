@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { VoidElement } from '../../src/base.js';
 import { VoidEmojiPicker } from '../../src/components/emoji-picker.js';
 import type { VoidPopover } from '../../src/components/popover.js';
@@ -204,6 +204,139 @@ describe('VoidEmojiPicker', () => {
 
     const quickBtn = el.querySelector('.void-emoji-picker-quick-btn') as HTMLButtonElement;
     expect(quickBtn.getAttribute('aria-label')).toBe('Pouce levé');
+  });
+});
+
+describe('VoidEmojiPicker pictures', () => {
+  const entry = (n: number, more: object = {}) => ({ value: `id-${n}`, label: `:name-${n}:`, src: `/e/${n}.png`, ...more });
+  async function mount(set: (el: VoidEmojiPicker) => void): Promise<VoidEmojiPicker> {
+    const el = document.createElement('void-emoji-picker') as VoidEmojiPicker;
+    set(el);
+    document.body.appendChild(el);
+    await el.ready;
+    await el.updateComplete;
+    return el;
+  }
+  const tabs = (el: VoidEmojiPicker) => Array.from(el.querySelectorAll<HTMLButtonElement>('.void-emoji-picker-tab'));
+  const cells = (el: VoidEmojiPicker) => Array.from(el.querySelectorAll<HTMLButtonElement>('.void-emoji-picker-cell'));
+
+  it('adds custom entries, given as JSON, after the catalog in a Custom tab', async () => {
+    const el = await mount((p) => p.setAttribute('custom', JSON.stringify([entry(1), entry(2)])));
+    expect(tabs(el)).toHaveLength(11);
+    expect(tabs(el).at(-1)!.textContent).toBe('Custom');
+    expect(el.querySelector('[aria-selected="true"]')?.textContent).toBe('Smileys');
+    tabs(el).at(-1)!.click();
+    await el.updateComplete;
+    expect(cells(el).map((c) => c.getAttribute('aria-label'))).toEqual([':name-1:', ':name-2:']);
+    const img = cells(el)[0].querySelector('img')!;
+    expect([img.getAttribute('src'), img.getAttribute('alt'), img.getAttribute('loading'), img.getAttribute('decoding')]).toEqual([
+      '/e/1.png', '', 'lazy', 'async',
+    ]);
+    const picked: string[] = [];
+    el.addEventListener('void-select', (e) => picked.push((e as CustomEvent).detail.value));
+    cells(el)[1].click();
+    expect(picked).toEqual(['id-2']);
+    tabs(el)[0].click();
+    await el.updateComplete;
+    expect(cells(el)).toHaveLength(EMOJI_CATALOG.length + 2);
+  });
+
+  it('gives each category a tab, puts a built-in category in its tab, and returns to the default tab when one goes', async () => {
+    const el = await mount((p) => (p.custom = [entry(1, { category: 'Team' }), entry(2, { category: 'flags' }), entry(3)]));
+    expect(tabs(el).slice(-3).map((t) => t.textContent)).toEqual(['Flags', 'Team', 'Custom']);
+    tabs(el).at(-2)!.click();
+    await el.updateComplete;
+    expect(cells(el)).toHaveLength(1);
+    el.custom = [entry(3)];
+    await el.updateComplete;
+    expect(tabs(el)).toHaveLength(11);
+    expect(el.querySelector('[aria-selected="true"]')?.textContent).toBe('Smileys');
+  });
+
+  it('draws src in an emojis list, with emoji as the value', async () => {
+    const el = await mount((p) => {
+      p.emojis = [{ emoji: ':party:', label: 'Party', category: 'x', src: '/p.png' }, { emoji: '🦄', label: 'Unicorn', category: 'x' }];
+      p.quick = [':party:'];
+    });
+    expect(tabs(el).map((t) => t.textContent)).toEqual(['All']);
+    expect(el.querySelectorAll('img')).toHaveLength(2);
+    expect(cells(el)[1].textContent).toBe('🦄');
+    let value = '';
+    el.addEventListener('void-select', (e) => { value = (e as CustomEvent).detail.value; });
+    cells(el)[0].click();
+    expect(value).toBe(':party:');
+  });
+
+  it('shows the label once a picture failed, and tries a new address', async () => {
+    const el = await mount((p) => { p.emojis = []; p.custom = [entry(1)]; });
+    cells(el)[0].querySelector('img')!.dispatchEvent(new Event('error'));
+    await vi.waitFor(() => expect(cells(el)[0].textContent).toBe(':name-1:'));
+    expect(el.querySelector('img')).toBeNull();
+    el.custom = [entry(1, { src: '/new.png' })];
+    await el.updateComplete;
+    expect(el.querySelector('img')!.getAttribute('src')).toBe('/new.png');
+  });
+
+  it('leaves out and reports entries without value, label or src', async () => {
+    const warnings: string[] = [];
+    const key = Symbol.for('voidable.dev');
+    const prev = (globalThis as Record<symbol, unknown>)[key];
+    (globalThis as Record<symbol, unknown>)[key] = { report: (w: { subject: string }) => warnings.push(w.subject) };
+    try {
+      const el = await mount((p) => { p.custom = [entry(1), { value: 'x', label: 'No picture' } as never]; });
+      expect(el.custom).toEqual([entry(1)]);
+      expect(warnings).toEqual(['custom']);
+    } finally {
+      (globalThis as Record<symbol, unknown>)[key] = prev;
+    }
+  });
+
+  it('keeps focus on its entry when others are added before it, and moves it on when the entry goes', async () => {
+    const el = await mount((p) => { p.emojis = []; p.custom = [entry(1), entry(2), entry(3)]; });
+    cells(el)[1].focus();
+    await el.updateComplete;
+    el.custom = [entry(8), entry(9), entry(1), entry(2), entry(3)];
+    await el.updateComplete;
+    expect(document.activeElement).toBe(cells(el)[3]);
+    expect(cells(el)[3].getAttribute('aria-label')).toBe(':name-2:');
+    el.custom = [entry(8)];
+    await el.updateComplete;
+    expect(document.activeElement).toBe(cells(el)[0]);
+    el.custom = [];
+    await el.updateComplete;
+    expect(document.activeElement).toBe(el.querySelector('.void-emoji-picker-search'));
+  });
+
+  it('under manual fires void-input, filters no custom entry and remembers quick ones', async () => {
+    const el = await mount((p) => { p.manual = true; p.quick = ['id-1']; p.custom = [entry(1), entry(2)]; });
+    const typed: string[] = [];
+    el.addEventListener('void-input', (e) => typed.push((e as CustomEvent).detail.value));
+    search(el, 'unicorn');
+    await el.updateComplete;
+    expect(typed).toEqual(['unicorn']);
+    expect(cells(el).map((c) => c.getAttribute('aria-label'))).toEqual(['Unicorn', ':name-1:', ':name-2:']);
+    el.custom = [entry(7)];
+    await el.updateComplete;
+    expect(cells(el).map((c) => c.getAttribute('aria-label'))).toEqual(['Unicorn', ':name-7:']);
+    expect(el.querySelector('.void-emoji-picker-quick-btn')!.getAttribute('aria-label')).toBe(':name-1:');
+  });
+
+  it('takes null for the optional keys, as a server writes them', async () => {
+    const el = await mount((p) => p.setAttribute('custom', JSON.stringify([entry(1, { still: null, keywords: null, category: null })])));
+    expect(tabs(el).at(-1)!.textContent).toBe('Custom');
+    search(el, 'name-1');
+    await el.updateComplete;
+    expect(cells(el)).toHaveLength(1);
+  });
+
+  it('fires no void-input without manual', async () => {
+    const el = await mount((p) => { p.custom = [entry(1)]; });
+    let count = 0;
+    el.addEventListener('void-input', () => count++);
+    search(el, 'name-1');
+    await el.updateComplete;
+    expect(count).toBe(0);
+    expect(cells(el)).toHaveLength(1);
   });
 });
 

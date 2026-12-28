@@ -31,12 +31,17 @@ mkdir -p "$OUT"
 tarball="$OUT/live_voidable-$VERSION.tar"
 mix hex.build --output "$tarball"
 
+# Read each output whole before searching it. `writer | grep -q` closes the pipe
+# at the first match, and pipefail then reports the writer's SIGPIPE as a miss.
+# A tar that fails stops the script at its assignment (set -e).
 # The outer tarball's metadata.config is what Hex indexes.
 meta="$(tar -xOf "$tarball" metadata.config)"
-echo "$meta" | grep -E '<<"(name|version)">>'
-echo "$meta" | grep -q "{<<\"version\">>,<<\"$VERSION\">>}" || { echo "hex metadata does not carry $VERSION" >&2; exit 1; }
-tar -xOf "$tarball" contents.tar.gz | tar -xzO mix.exs | grep -q "version: \"$VERSION\"" || { echo "packed mix.exs does not carry $VERSION" >&2; exit 1; }
-tar -xOf "$tarball" contents.tar.gz | tar -tz | grep -qx llms.txt || { echo "the hex package does not carry llms.txt" >&2; exit 1; }
+mix_exs="$(tar -xOf "$tarball" contents.tar.gz | tar -xzO mix.exs)"
+files="$(tar -xOf "$tarball" contents.tar.gz | tar -tz)"
+grep -E '<<"(name|version)">>' <<<"$meta"
+grep -q "{<<\"version\">>,<<\"$VERSION\">>}" <<<"$meta" || { echo "hex metadata does not carry $VERSION" >&2; exit 1; }
+grep -q "version: \"$VERSION\"" <<<"$mix_exs" || { echo "packed mix.exs does not carry $VERSION" >&2; exit 1; }
+grep -qx llms.txt <<<"$files" || { echo "the hex package does not carry llms.txt" >&2; exit 1; }
 
 if [ "$(node "$ROOT/scripts/release/registry.mjs" published hex "$VERSION")" = "true" ]; then
   result="skip     live_voidable $VERSION (already on Hex)"

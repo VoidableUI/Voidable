@@ -90,6 +90,7 @@ export {
   Diff,
   Reaction,
   EmojiPicker,
+  StickerPicker,
   Dropzone,
   AttachmentTray,
   FileChip,
@@ -108,6 +109,8 @@ export type {
   GaugeData,
   GaugeZone,
   EmojiCategory,
+  CustomEmojiEntry,
+  StickerEntry,
   EmojiEntry,
   EmojiSkinTone,
 } from './components.js';

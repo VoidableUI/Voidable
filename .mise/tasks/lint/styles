@@ -6,47 +6,46 @@ set -euo pipefail
 UI_SRC="packages/ui/src/components"
 violations=0
 
+# Each check collects its findings before testing them. `... | grep -q .` in an
+# `if` closes the pipe at the first match, and pipefail can then hide a finding.
+
 while IFS= read -r file; do
   # Check for inline style= attributes with visual properties (not --void-* custom properties)
-  if grep -Pn 'style="(?!--)' "$file" | grep -v '// style-ok' | grep -v '^\s*//' | grep -v '^\s*\*' | grep -q .; then
-    grep -Pn 'style="(?!--)' "$file" | grep -v '// style-ok' | grep -v '^\s*//' | grep -v '^\s*\*'
+  found="$(grep -Pn 'style="(?!--)' "$file" | grep -v '// style-ok' | grep -v '^\s*//' | grep -v '^\s*\*' || true)"
+  if [[ -n "$found" ]]; then
+    printf '%s\n' "$found"
     echo "ERROR: Inline style with visual properties in $file (use CSS class or a custom property)"
     violations=1
   fi
 
   # Check for .style.xxx = direct property assignments (not setProperty('--void-*'))
   # Allow document.body.style (scroll lock) and .style.height = '' / 'auto' (measurement resets)
-  if grep -Pn '\.style\.\w+\s*=' "$file" \
+  found="$(grep -Pn '\.style\.\w+\s*=' "$file" \
     | grep -v 'setProperty' \
     | grep -v 'document\.body\.style' \
     | grep -v "\.style\.height\s*=\s*['\"]'*auto'*['\"]" \
     | grep -v "\.style\.height\s*=\s*['\"]['\"]" \
     | grep -v '// style-ok' \
     | grep -v '^\s*//' \
-    | grep -v '^\s*\*' \
-    | grep -q .; then
-    grep -Pn '\.style\.\w+\s*=' "$file" \
-      | grep -v 'setProperty' \
-      | grep -v 'document\.body\.style' \
-      | grep -v "\.style\.height\s*=\s*['\"]'*auto'*['\"]" \
-      | grep -v "\.style\.height\s*=\s*['\"]['\"]" \
-      | grep -v '// style-ok' \
-      | grep -v '^\s*//' \
-      | grep -v '^\s*\*'
+    | grep -v '^\s*\*' || true)"
+  if [[ -n "$found" ]]; then
+    printf '%s\n' "$found"
     echo "ERROR: Direct style property assignment in $file (use CSS class or setProperty('--void-*'))"
     violations=1
   fi
 
   # Check for hardcoded stroke-width on SVGs (should use var(--void-icon-stroke-width))
-  if grep -Pn 'stroke-width="[0-9]' "$file" | grep -v '// style-ok' | grep -v '^\s*//' | grep -v '^\s*\*' | grep -q .; then
-    grep -Pn 'stroke-width="[0-9]' "$file" | grep -v '// style-ok' | grep -v '^\s*//' | grep -v '^\s*\*'
+  found="$(grep -Pn 'stroke-width="[0-9]' "$file" | grep -v '// style-ok' | grep -v '^\s*//' | grep -v '^\s*\*' || true)"
+  if [[ -n "$found" ]]; then
+    printf '%s\n' "$found"
     echo "ERROR: Hardcoded stroke-width in $file (use var(--void-icon-stroke-width))"
     violations=1
   fi
 
   # Check for hardcoded absolute dimensions on <svg> elements (size via CSS instead)
-  if grep -Pn '<svg[^>]*(width|height)="[0-9]+(\.[0-9]+)?(px)?"' "$file" | grep -v '// style-ok' | grep -v '^\s*//' | grep -v '^\s*\*' | grep -q .; then
-    grep -Pn '<svg[^>]*(width|height)="[0-9]+(\.[0-9]+)?(px)?"' "$file" | grep -v '// style-ok' | grep -v '^\s*//' | grep -v '^\s*\*'
+  found="$(grep -Pn '<svg[^>]*(width|height)="[0-9]+(\.[0-9]+)?(px)?"' "$file" | grep -v '// style-ok' | grep -v '^\s*//' | grep -v '^\s*\*' || true)"
+  if [[ -n "$found" ]]; then
+    printf '%s\n' "$found"
     echo "ERROR: Hardcoded absolute dimensions on SVG in $file (size via CSS or use relative units)"
     violations=1
   fi
@@ -62,8 +61,9 @@ RULES="tools/voidable/internal/infra/embedded/data/supplement/rules.json"
 if [[ -f "$RULES" ]]; then
   while IFS= read -r tag; do
     [[ -z "$tag" ]] && continue
-    if grep -rnE "customElements\.define\(\s*['\"]${tag}['\"]" packages/ui/src packages/*/src 2>/dev/null | grep -q .; then
-      grep -rnE "customElements\.define\(\s*['\"]${tag}['\"]" packages/ui/src packages/*/src
+    found="$(grep -rnE "customElements\.define\(\s*['\"]${tag}['\"]" packages/ui/src packages/*/src || true)"
+    if [[ -n "$found" ]]; then
+      printf '%s\n' "$found"
       echo "ERROR: <${tag}> is a CSS-only element (declared in ${RULES}) but is registered as a custom element"
       violations=1
     fi
@@ -77,8 +77,9 @@ fi
 # Pattern CSS may style the classes of two components it frames (the nav
 # bar's content wrapper); any other .void-* class would tie a CSS-only
 # element to markup that exists only after a component has rendered.
-if grep -rnPo '\.void-(?!nav-bar-content\b)[a-z-]+' "${PATTERN_CSS[@]}" | grep -q .; then
-  grep -rnPo '\.void-(?!nav-bar-content\b)[a-z-]+' "${PATTERN_CSS[@]}"
+found="$(grep -rnPo '\.void-(?!nav-bar-content\b)[a-z-]+' "${PATTERN_CSS[@]}" || true)"
+if [[ -n "$found" ]]; then
+  printf '%s\n' "$found"
   echo "ERROR: pattern and media CSS must not depend on a component's rendered classes"
   violations=1
 fi
