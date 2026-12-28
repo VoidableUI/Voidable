@@ -151,9 +151,9 @@ test('nothing moves, and the policy is kept', async ({ page }) => {
       page.evaluate(() =>
         Array.from(document.querySelectorAll<HTMLElement>('main void-code pre, main void-diff')).filter((el) => {
           if (el.scrollWidth - el.clientWidth <= 1) return false;
-          const { borderTopWidth, borderBottomWidth } = getComputedStyle(el);
+          const { borderTopWidth, borderBottomWidth, scrollbarWidth } = getComputedStyle(el);
           const bar = el.offsetHeight - el.clientHeight - parseFloat(borderTopWidth) - parseFloat(borderBottomWidth);
-          return el.getAttribute('tabindex') !== '0' || el.hasAttribute('data-overlay-scrollbar') !== bar < 2;
+          return el.getAttribute('tabindex') !== '0' || el.hasAttribute('data-overlay-scrollbar') !== (bar < 2 && scrollbarWidth !== 'none');
         }).length,
       ),
     )
