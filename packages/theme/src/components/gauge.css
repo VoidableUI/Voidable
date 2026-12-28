@@ -200,26 +200,28 @@ void-gauge {
   position: relative;
 }
 
-void-gauge .void-gauge-table {
+/* The box around the table is what is hidden: a table is never narrower than
+   its content, so one hidden by itself makes the page scroll sideways. */
+void-gauge:not([show-table]) .void-gauge-table-box {
   position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
   inline-size: 1px;
   block-size: 1px;
-  margin: 0;
-  padding: 0;
-  border: 0;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
 }
 
+void-gauge[show-table] .void-gauge-table-box {
+  display: contents;
+}
+
 void-gauge[show-table] .void-gauge-table {
-  position: static;
   inline-size: 100%;
-  block-size: auto;
-  margin-block-start: var(--void-space-3);
-  overflow: visible;
-  clip-path: none;
-  white-space: normal;
+  margin: var(--void-space-3) 0 0;
+  padding: 0;
+  border: 0;
   border-collapse: collapse;
   font-size: var(--void-text-2xs);
   font-variant-numeric: tabular-nums;
