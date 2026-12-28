@@ -37,7 +37,7 @@ In a JavaScript entry point processed by a bundler (for example Vite), `import '
 
 ## Before components load
 
-Until a component's script has loaded, its tag is an unknown element and the page can flash or jump. `src/pre-upgrade.css`, part of the main entry, styles the not-yet-defined state with `:not(:defined)` rules: closed overlays, inactive tab panels and option lists stay hidden, and the space of inputs, selects, tab lists and similar is reserved. The rules stop applying when the element is defined. See [Loading components](https://voidable.dev/getting-started/loading/#before-a-component-loads).
+Until a component's script has loaded, its tag is an unknown element and the page can flash or jump. `src/pre-upgrade.css`, part of the main entry, styles the not-yet-defined state with `:not(:defined)` rules: closed overlays, inactive tab panels and option lists stay hidden, and the space of inputs, selects, tab lists and similar is reserved. The rules stop applying when the element is defined. If the script never arrives, the hidden content is shown after `--void-upgrade-timeout` (8s). See [Loading components](https://voidable.dev/getting-started/loading/#before-a-component-loads).
 
 ## Dark and light
 
