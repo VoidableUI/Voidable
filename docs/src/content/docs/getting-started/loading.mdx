@@ -123,10 +123,24 @@ Until its module loads, `<void-tabs>` is an unknown element: the browser shows i
 
 The theme styles the not-yet-defined state with `:not(:defined)` rules, in one file ([`pre-upgrade.css`](https://github.com/VoidableUI/Voidable/blob/master/packages/theme/src/pre-upgrade.css)) that `@voidable/theme` imports. Each rule switches itself off the instant `customElements.define()` runs for the tag, so there is nothing to configure and no class to remove. They apply to the full bundle, per-component imports and the autoloader alike. They do two things:
 
-- **Hide what should not show yet:** closed dialogs, drawers and menus (even when the server rendered `open`), anchored content of popovers and dropdown menus, the options of selects and comboboxes, closed accordion and collapsible bodies, carousel slides after the first, and the panels of tabs that are not selected.
+- **Hide what should not show yet:** closed dialogs, drawers and menus (even when the server rendered `open`), anchored content of popovers and dropdown menus, the options of selects and comboboxes, closed accordion, collapsible and diff bodies, closed folders of a tree, deck items and carousel slides after the first, the column of a list and detail that a narrow screen has no room for, and the panels of tabs that are not selected.
 - **Reserve space** for what the component renders itself, from the same tokens it uses: the tab list, input, select, textarea and file-upload boxes, a field's label and helper text (read from its attributes), a card's padding and heading, accordion and collapsible headings (read from `heading`), and progress tracks.
 
 Text that means something before upgrade is never hidden: buttons, badges, tags, alerts, banners, cards and panels keep showing their content.
+
+### If the script never arrives
+
+A blocked CDN, a failed deploy or a lost connection must not take content away with it. What the theme hides before upgrade is hidden for **eight seconds** (`--void-upgrade-timeout`), counted for each element from when it is first rendered. After that it is shown in the page, where it is written: the text of a dialog, the other tab panels one below the other, the options of a combobox, the bodies of closed accordion items. It can be read, reached with the keyboard and found with find-in-page, but the controls still do nothing. If the script arrives after all, the element upgrades and closes as usual. The same happens with scripting turned off in the browser.
+
+CSS cannot tell a late script from a lost one. If you load a component much later on purpose, for example a dialog's module on the first click, give that element a longer time:
+
+```css
+void-dialog { --void-upgrade-timeout: 3600s; }
+```
+
+The timeout is not motion, so `--void-anim-scale` and `data-anim-speed` do not change it.
+
+The theme shows the content with a CSS `animation` on the component's own tag. An `animation` you set on that tag replaces it, and the content then stays hidden without the script: animate an element around the component instead, or limit your rule to `:defined`.
 
 Two things are worth doing on the server:
 

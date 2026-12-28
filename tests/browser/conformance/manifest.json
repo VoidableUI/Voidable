@@ -3514,14 +3514,13 @@
       "id": "custom-elements/0d77bd40",
       "guide": "html/custom-elements",
       "text": "The stylesheet includes a `:not(:defined)` rule scoped to the custom element's tag name or a specific subtree via `:has(:not(:defined))` (not `body`, `*`, or a page-wide wrapper). If it hides the element, it uses `visibility: hidden` and fails open by revealing the element after a delay via CSS `animation` (for example animating `visibility: hidden` to `visibility: visible`); `opacity: 0` alone, which leaves focusable descendants in the tab order, or `visibility: hidden` or `display: none` with no delayed reveal, does not pass.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/component-authoring.spec.ts",
           "id": "custom-elements/0d77bd40"
         }
-      ],
-      "reason": "The theme hides closed overlays, inactive tab panels and closed collapsible bodies before the upgrade with display: none and has no delayed reveal, so that content cannot be reached if the script never arrives."
+      ]
     },
     {
       "id": "custom-elements/455b2813",
@@ -8951,7 +8950,7 @@
           "id": "tabs/5172988f"
         }
       ],
-      "note": "For server markup that marks the selected tab and panel with active."
+      "note": "For server markup that marks the selected tab and panel with active. After --void-upgrade-timeout (8 seconds) without a script the other panels are shown too, so that their content can be reached."
     },
     {
       "id": "tabs/84e7ab06",

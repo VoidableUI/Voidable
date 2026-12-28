@@ -148,15 +148,16 @@ void-collapsible-content {
   font-size: var(--void-type-body-size);
 }
 
+/* `inherit`, not `visible`, which would show it inside a hidden ancestor. */
 void-collapsible[open] > void-collapsible-content {
   padding-block: var(--void-space-3) var(--void-space-4);
-  visibility: visible;
+  visibility: inherit;
 }
 
 /* hidden="until-found" hides through content-visibility; find-in-page only
    searches it when it is not also visibility:hidden. */
 void-collapsible-content[hidden="until-found"] {
-  visibility: visible;
+  visibility: inherit;
 }
 
 /* Only once the element is defined: a page whose stylesheet arrives after the

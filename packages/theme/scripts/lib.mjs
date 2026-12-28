@@ -315,6 +315,8 @@ export function allStyledTags() {
  * names. A selector that names nothing of the theme (a global `:focus-visible`)
  * is `global`, and is returned for the caller to scope. A selector that maps to
  * no component is returned in `unmapped`, which the build treats as an error.
+ * `@keyframes` go to every component whose rules name them, so each component's
+ * file stands alone (a repeated, identical definition changes nothing).
  *
  * Returns { byComponent: Map<name, cssText>, global: cssText, unmapped: [] }.
  */
@@ -323,6 +325,7 @@ export function splitByComponent(cssText, file, ownerOfTag, ownerOfClass) {
   const byComponent = new Map();
   const unmapped = [];
   const globals = [];
+  const keyframes = [];
 
   const ownersOf = (sel) => {
     const owners = new Set();
@@ -374,16 +377,24 @@ export function splitByComponent(cssText, file, ownerOfTag, ownerOfClass) {
     if (node.type === 'rule') handleRule(node, null);
     else if (node.type === 'atrule' && node.nodes) {
       if (/keyframes$/i.test(node.name)) {
-        // Keyframes follow the component that names them in an animation; none here.
-        unmapped.push(`${file}:${node.source.start.line} @${node.name} ${node.params}`);
+        // Keyframes follow every component whose rules name them in an animation (render, below).
+        keyframes.push(node);
         continue;
       }
       for (const child of node.nodes) if (child.type === 'rule') handleRule(child, node);
     }
   }
 
+  const used = new Set();
   const render = (groups) => {
     let out = '';
+    const names = new Set();
+    for (const { rules } of groups.values()) for (const r of rules) r.walkDecls(/^animation(-name)?$/, (d) => d.value.split(/[\s,]+/).forEach((w) => names.add(w)));
+    for (const k of keyframes) {
+      if (!names.has(k.params)) continue;
+      used.add(k);
+      out += `${k.toString()}\n`;
+    }
     for (const { at, rules } of groups.values()) {
       const body = rules.map((r) => r.toString()).join('\n');
       out += at ? `@${at.name} ${at.params} {\n${body}\n}\n` : `${body}\n`;
@@ -393,6 +404,7 @@ export function splitByComponent(cssText, file, ownerOfTag, ownerOfClass) {
 
   const rendered = new Map();
   for (const [name, groups] of byComponent) rendered.set(name, render(groups));
+  for (const k of keyframes) if (!used.has(k)) unmapped.push(`${file}:${k.source.start.line} @${k.name} ${k.params} (no animation names it)`);
   return { byComponent: rendered, globals, unmapped };
 }
 
