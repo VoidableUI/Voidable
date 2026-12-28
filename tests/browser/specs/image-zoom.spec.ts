@@ -57,7 +57,8 @@ function expectInBounds(b: Box, s: Box): void {
     if (b[size] > s[size] + 1) {
       expect(b[at], `${at} start`).toBeLessThanOrEqual(s[at] + 1);
       expect(b[at] + b[size], `${at} end`).toBeGreaterThanOrEqual(s[at] + s[size] - 1);
-    } else expect(Math.abs(centre(b)[at] - centre(s)[at]), `${at} middle`).toBeLessThan(1);
+      // WebKit rounds where the fitted picture is by up to a tenth of a pixel, which the zoom (13 times on a low window) enlarges.
+    } else expect(Math.abs(centre(b)[at] - centre(s)[at]), `${at} middle`).toBeLessThan(1.5);
   }
 }
 
@@ -237,7 +238,7 @@ test.describe('zoom', () => {
 
   test('Ctrl and the wheel zoom at the pointer, the wheel alone moves, and the page does not zoom', async ({ page }) => {
     const fitted = await open(page, 'solo');
-    const p = { x: fitted.x + fitted.width * 0.25, y: fitted.y + fitted.height * 0.25 };
+    const p = { x: fitted.x + fitted.width * 0.4, y: fitted.y + fitted.height * 0.4 };
     const wheel = (init: { deltaX?: number; deltaY: number; ctrlKey?: boolean }) =>
       large(page, 'solo').evaluate((img, { init, p }) => !img.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: p.x, clientY: p.y, ...init })), { init, p });
     // Fitted, the wheel is not the picture's.
@@ -245,8 +246,13 @@ test.describe('zoom', () => {
     for (let i = 0; i < 30; i++) expect(await wheel({ deltaY: -4, ctrlKey: true })).toBe(true);
     await expect(status(page, 'solo')).toHaveText(/^Zoom 3\d\d%$/);
     const big = await box(page, 'solo');
-    expect(partAt(big, p).x).toBeCloseTo(0.25, 1);
-    expect(partAt(big, p).y).toBeCloseTo(0.25, 1);
+    // Smaller than the view it stays in the middle; from the size that fills the view on, what is at the pointer stays
+    // there: the part of the picture that is as far across it as the pointer is across the view.
+    const s = await stage(page, 'solo');
+    expect(fitted.width).toBeLessThan(s.width);
+    expect(fitted.height).toBeLessThan(s.height);
+    expect(partAt(big, p).x).toBeCloseTo(partAt(s, p).x, 2);
+    expect(partAt(big, p).y).toBeCloseTo(partAt(s, p).y, 2);
     expect(await wheel({ deltaY: 50, deltaX: 30 })).toBe(true);
     const moved = await box(page, 'solo');
     expect([big.x - moved.x, big.y - moved.y].map(Math.round)).toEqual([30, 50]);
@@ -264,6 +270,40 @@ test.describe('zoom', () => {
     await expect(status(page, 'solo')).toHaveText(/^Zoom 2\d\d%$/);
     expect((await box(page, 'solo')).width).toBeGreaterThan(fitted.width * 2);
   });
+
+  for (const dir of ['ltr', 'rtl']) {
+    test(`on a wide window a fitted picture leaves the row of the zoom buttons free, an enlarged one goes on under them, ${dir}`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.evaluate((d) => (document.documentElement.dir = d), dir);
+      const fitted = await open(page, 'one');
+      const zoom = await box(page, 'one', '.void-lightbox-viewer-zoom');
+      const close = await box(page, 'one', '.void-lightbox-viewer-close');
+      const bar = await box(page, 'one', '.void-lightbox-viewer-bar');
+      expect(fitted.y).toBeGreaterThanOrEqual(zoom.y + zoom.height);
+      expect(zoom.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+      if (dir === 'rtl') expect(zoom.x).toBeCloseTo(close.x, 0);
+      else expect(zoom.x + zoom.width).toBeCloseTo(close.x + close.width, 0);
+
+      for (let i = 0; i < 20 && !(await button(page, 'Zoom in').getAttribute('aria-disabled')); i++) {
+        await button(page, 'Zoom in').click();
+        await settle(page);
+      }
+      const big = await box(page, 'one');
+      const s = await stage(page, 'one');
+      expect(s.width).toBe(1440);
+      expect(s.y).toBeLessThan(zoom.y + zoom.height);
+      expect(big.x).toBeLessThanOrEqual(zoom.x);
+      expect(big.x + big.width).toBeGreaterThanOrEqual(zoom.x + zoom.width);
+      // Over the picture, where they were, and still the ones that are pressed.
+      expect(await box(page, 'one', '.void-lightbox-viewer-zoom')).toEqual(zoom);
+      for (const part of ['zoom-out', 'fit', 'zoom-in']) {
+        const c = centre(await box(page, 'one', `.void-lightbox-viewer-${part}`));
+        expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)!.className, c)).toBe(`void-lightbox-viewer-${part}`);
+      }
+      await button(page, 'Fit to window').click();
+      expect(await box(page, 'one')).toEqual(fitted);
+    });
+  }
 
   test('browsing, closing and opening again start fitted', async ({ page }) => {
     const fitted = await open(page, 'one');
