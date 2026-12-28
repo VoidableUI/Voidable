@@ -29,6 +29,7 @@ const HIDDEN = [
   ['collapsible diff', '<void-diff collapsible id="t"><void-diff-title>a.js</void-diff-title><void-diff-body><void-diff-hunk><void-diff-line old="1" new="1">Needle</void-diff-line></void-diff-hunk></void-diff-body></void-diff>'],
   ['an open collapsible in a closed dialog', '<void-dialog id="t"><void-dialog-body><void-collapsible open><void-collapsible-trigger>B</void-collapsible-trigger><void-collapsible-content><button>Needle</button></void-collapsible-content></void-collapsible></void-dialog-body></void-dialog>'],
   ['tabs in a closed dialog', '<void-dialog id="t"><void-dialog-body><void-tabs value="a"><void-tabs-list><void-tabs-trigger value="a">A</void-tabs-trigger><void-tabs-trigger value="b">B</void-tabs-trigger></void-tabs-list><void-tabs-content value="a">First</void-tabs-content><void-tabs-content value="b">Needle</void-tabs-content></void-tabs></void-dialog-body></void-dialog>'],
+  ['a folder in a closed folder', '<void-tree id="t" aria-label="T"><void-tree-item value="a"><void-tree-item-label>A</void-tree-item-label><void-tree-group><void-tree-item value="a/b"><void-tree-item-label>B</void-tree-item-label><void-tree-group><void-tree-item value="a/b/c"><void-tree-item-label>Needle</void-tree-item-label></void-tree-item></void-tree-group></void-tree-item></void-tree-group></void-tree-item></void-tree>'],
 ] as const;
 
 /** Holds the component script back; the returned function lets it through. */
@@ -57,6 +58,39 @@ async function open(page: Page, markup: string, timeout: string): Promise<() => 
 const needle = (page: Page) => page.getByText('Needle', { exact: true });
 const top = (page: Page) => page.locator('#after').evaluate((el) => el.getBoundingClientRect().top);
 
+/**
+ * Records, from before the script arrives, every frame in which the hidden content is rendered and
+ * every transition or animation that starts on it or around it. A retrying `toBeHidden()` cannot
+ * see either: it waits until a fade is over.
+ */
+async function watchUpgrade(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const seen = ((window as any).__seen = { frames: 0, shown: 0, motion: [] as string[] });
+    const at = document.evaluate("//main//text()[normalize-space()='Needle']", document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue!.parentElement!;
+    const note = (e: Event) => {
+      const target = e.target as Element;
+      if (target.contains(at)) seen.motion.push(`${target.localName} ${(e as TransitionEvent).propertyName ?? (e as AnimationEvent).animationName}`);
+    };
+    document.addEventListener('transitionrun', note, true);
+    document.addEventListener('animationstart', note, true);
+    const frame = () => {
+      if (customElements.get('void-button')) seen.frames++;
+      // Rendered and not visibility:hidden is what a screen reader is told about, whatever the opacity.
+      if (at.checkVisibility({ visibilityProperty: true, contentVisibilityAuto: true })) seen.shown++;
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  });
+}
+
+async function upgradeSeen(page: Page) {
+  await expect.poll(() => page.evaluate(() => (window as any).__seen.frames)).toBeGreaterThan(5);
+  return page.evaluate(() => {
+    const { frames, shown, motion } = (window as any).__seen;
+    return { frames: frames > 0, upgraded: !!customElements.get('void-popover'), shown, motion };
+  });
+}
+
 for (const [name, markup] of HIDDEN) {
   test(`${name}: hidden while the script may come, shown once it is given up on, closed again if it comes after all`, async ({ page }) => {
     const arrive = await open(page, markup, '600s');
@@ -81,6 +115,13 @@ for (const [name, markup] of HIDDEN) {
   });
 
   if (name.includes('rendered open')) continue;
+  test(`${name}: the upgrade shows nothing for a moment and starts no motion`, async ({ page }) => {
+    const arrive = await open(page, markup, '600s');
+    await watchUpgrade(page);
+    await arrive();
+    expect(await upgradeSeen(page)).toEqual({ frames: true, upgraded: true, shown: 0, motion: [] });
+  });
+
   test(`${name}: the hidden content takes no space, before the upgrade as after it`, async ({ page }) => {
     const arrive = await open(page, markup, '600s');
     const before = await top(page);
@@ -119,6 +160,40 @@ test.describe('list and detail on a narrow screen', () => {
       expect(Math.abs((await top(page)) - before)).toBeLessThanOrEqual(1);
     });
   }
+});
+
+test.describe('hidden content inside hidden content', () => {
+  const nested = (style: string) =>
+    `<void-tabs id="t" value="a"><void-tabs-list><void-tabs-trigger value="a">A</void-tabs-trigger><void-tabs-trigger value="b">B</void-tabs-trigger></void-tabs-list><void-tabs-content value="a">First</void-tabs-content><void-tabs-content value="b"><p>Panel</p><void-popover${style}><void-popover-trigger><button>B</button></void-popover-trigger><void-popover-content><p>Needle</p></void-popover-content></void-popover></void-tabs-content></void-tabs>`;
+  const giveUp = (page: Page) => page.locator('#t').evaluate((el) => el.getAnimations().forEach((a) => a.finish()));
+
+  test('does not wait a second time', async ({ page }) => {
+    await open(page, nested(''), '600s');
+    await giveUp(page);
+    await expect(needle(page)).toBeVisible();
+  });
+
+  // With a real timeout: Firefox does not redraw this one when the time is changed while it waits.
+  const collapsible =
+    '<void-tabs id="t" value="a"><void-tabs-list><void-tabs-trigger value="a">A</void-tabs-trigger><void-tabs-trigger value="b">B</void-tabs-trigger></void-tabs-list><void-tabs-content value="a">First</void-tabs-content><void-tabs-content value="b"><void-collapsible><void-collapsible-trigger>B</void-collapsible-trigger><void-collapsible-content><p>Needle</p></void-collapsible-content></void-collapsible></void-tabs-content></void-tabs>';
+  test('a closed collapsible in another tab is shown with the tab', async ({ page }) => {
+    await open(page, collapsible, '1s');
+    await expect(needle(page)).toBeVisible();
+  });
+
+  test('a closed collapsible in another tab: the upgrade shows nothing for a moment', async ({ page }) => {
+    const arrive = await open(page, collapsible, '600s');
+    await watchUpgrade(page);
+    await arrive();
+    expect(await upgradeSeen(page)).toEqual({ frames: true, upgraded: true, shown: 0, motion: [] });
+  });
+
+  test('keeps a longer time of its own', async ({ page }) => {
+    await open(page, nested(' style="--void-upgrade-timeout: 600s"'), '600s');
+    await giveUp(page);
+    await expect(page.getByText('Panel', { exact: true })).toBeVisible();
+    await expect(needle(page)).toBeHidden();
+  });
 });
 
 test('the reveal comes by itself, after the timeout', async ({ page }) => {

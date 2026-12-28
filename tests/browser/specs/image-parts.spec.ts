@@ -458,12 +458,7 @@ test('nothing of the parts shows before the component is defined', async ({ page
   await page.route('**/build/ui.js', (route) => route.abort());
   await page.goto('/image-parts');
   await expect(page.locator('#one > img')).toBeVisible();
-  expect(await page.evaluate(() => !!customElements.get('void-image'))).toBe(false);
-  // Hidden, and out of the flow, until --void-upgrade-timeout has passed (pre-upgrade.spec.ts).
-  for (const id of ['one-header', 'one-caption']) {
-    await expect(page.locator(`#${id}`)).toBeHidden();
-    await expect(page.locator(`#${id}`)).toHaveCSS('position', 'fixed');
-  }
+  expect(await page.evaluate(() => [!!customElements.get('void-image'), getComputedStyle(document.getElementById('one-header')!).display, getComputedStyle(document.getElementById('one-caption')!).display])).toEqual([false, 'none', 'none']);
 });
 
 test.describe('React', () => {

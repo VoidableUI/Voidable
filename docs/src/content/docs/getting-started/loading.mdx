@@ -140,6 +140,8 @@ void-dialog { --void-upgrade-timeout: 3600s; }
 
 The timeout is not motion, so `--void-anim-scale` and `data-anim-speed` do not change it.
 
+The theme shows the content with a CSS `animation` on the component's own tag. An `animation` you set on that tag replaces it, and the content then stays hidden without the script: animate an element around the component instead, or limit your rule to `:defined`.
+
 Two things are worth doing on the server:
 
 - **Mark the selected `<void-tabs-content>` with `active`.** Without it the first one is shown, which is right when the first tab is the initial one and wrong otherwise.

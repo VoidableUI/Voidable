@@ -18,7 +18,8 @@
     visibility: hidden;
     transform: scale(0);
     transform-origin: 0 0;
-    animation: void-list-detail-reveal 0s linear var(--void-upgrade-timeout) forwards;
+    animation: void-list-detail-reveal 0s linear forwards;
+    animation-delay: var(--void-upgrade-timeout); /* apart, as in pre-upgrade.css */
   }
 
   @keyframes void-list-detail-reveal {

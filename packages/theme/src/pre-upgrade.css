@@ -24,8 +24,8 @@
  *
  * `:not(:defined)` stops matching the moment `customElements.define()` runs for
  * the tag, so these rules switch themselves off with no JavaScript and no class.
- * They apply equally to the full bundle, per-component imports and the autoloader
- * (`@voidable/ui/autoloader`).
+ * They apply equally to the full bundle, per-component imports and the
+ * autoloader (`@voidable/ui/autoloader`).
  *
  * Imported by index.css after the component files, so where a rule here has the
  * same specificity as a component rule (for example `void-dialog[open]`) this
@@ -41,20 +41,51 @@
  */
 
 /* ── Hidden until the script arrives, or is given up on ────────────────────
-   Closed overlays (a server may render `open`, but the backdrop, panel and focus
-   handling only exist after upgrade), anchored content and option lists, what
-   only a lightbox shows, the panels and deck items that are not the current one,
-   the closed folders of a tree and the lines of a closed diff.
+   Anchored content and option lists, what only a lightbox shows, the panels and
+   deck items that are not the current one, the closed folders of a tree and the
+   lines of a closed diff.
 
-   Not `display: none`: an animation does not start on an element with no box, so
-   nothing could reveal it. Instead the box is out of the flow (no space, no gap
-   in a flex or grid parent), hidden from sight, the tab order and assistive
-   technology, and scaled to nothing so that it cannot make anything scroll. The
-   reveal is one step with no duration: its delay is a timeout, not motion, so
+   They are `display: none`, as they are after the upgrade, so that nothing changes
+   when the script arrives: a surface that had a box until then would run its exit
+   transition (overlay.css) and be seen on every page load. An animation does not
+   start on an element with no box, so the reveal runs on the component around it,
+   which has one, and hands the content its `display` through a private property.
+   It is one step with no duration: its delay is a timeout, not motion, so
    --void-anim-scale does not apply. */
-void-dialog:not(:defined),
-void-drawer:not(:defined),
-void-menu:not(:defined),
+void-popover:not(:defined),
+void-hover-card:not(:defined),
+void-dropdown-menu:not(:defined),
+void-nav-menu-item:not(:defined),
+void-tooltip:not(:defined),
+void-multiselect:not(:defined),
+void-combobox:not(:defined),
+void-compose-input:not(:defined),
+void-image:not(:defined),
+void-player:not(:defined),
+void-lightbox:not(:defined),
+void-tabs:not(:defined),
+void-deck:not(:defined),
+void-tree-item:not(:defined):not([open]),
+void-diff[collapsible]:not(:defined):not([open]) {
+  --_void-pre-upgrade-block: none;
+  --_void-pre-upgrade-grid: none;
+  animation: void-pre-upgrade-reveal 0s linear forwards;
+  animation-delay: var(--void-upgrade-timeout);
+}
+
+/* What was hidden inside starts its own wait only now that it has a box: it has
+   waited long enough, so the time is 0s for it. That is why every rule here sets
+   animation-delay apart from the shorthand: a property set in keyframes is not
+   valid in an animation property (Chromium holds to that in descendants too), and
+   an invalid animation-delay is 0s, but an invalid shorthand is no animation. */
+@keyframes void-pre-upgrade-reveal {
+  to {
+    --_void-pre-upgrade-block: block;
+    --_void-pre-upgrade-grid: grid;
+    --void-upgrade-timeout: 0s;
+  }
+}
+
 void-popover:not(:defined) > void-popover-content,
 void-hover-card:not(:defined) > void-hover-card-content,
 void-dropdown-menu:not(:defined) > void-dropdown-menu-content,
@@ -72,52 +103,65 @@ void-deck:not(:defined):has(> void-deck-item[active]) > void-deck-item:not([acti
 void-deck:not(:defined):not(:has(> void-deck-item[active])) > void-deck-item:not(:first-of-type),
 void-tree-item:not(:defined):not([open]) > void-tree-group,
 void-diff[collapsible]:not(:defined):not([open]) > :is(void-diff-body, void-diff-hunk, void-diff-empty) {
-  display: block;
-  position: fixed;
-  visibility: hidden;
-  transform: scale(0);
-  transform-origin: 0 0;
-  transition: none; /* a panel that fades (the navigation menu's) must not fade out of an unstyled page */
-  animation: void-pre-upgrade-reveal 0s linear var(--void-upgrade-timeout) forwards;
+  display: var(--_void-pre-upgrade-block);
+  position: static;
+  opacity: 1;
+  pointer-events: auto;
+  transition: none; /* a surface must not fade out of an unstyled page */
 }
 
 /* The body of a diff lays its lines out in columns (diff.css). */
 void-diff[collapsible]:not(:defined):not([open]) > void-diff-body {
-  display: grid;
-}
-
-/* `visible`, not `inherit`: Firefox keeps the value `inherit` had when a nested
-   reveal began. */
-@keyframes void-pre-upgrade-reveal {
-  to {
-    position: static;
-    visibility: visible;
-    opacity: 1;
-    pointer-events: auto;
-    transform: none;
-  }
+  display: var(--_void-pre-upgrade-grid);
 }
 
 /* Deck items share one grid cell; revealed, each takes its own row. */
 void-deck:not(:defined):has(> void-deck-item[active]) > void-deck-item:not([active]),
 void-deck:not(:defined):not(:has(> void-deck-item[active])) > void-deck-item:not(:first-of-type) {
-  animation-name: void-pre-upgrade-reveal, void-pre-upgrade-unstack;
+  grid-area: auto;
 }
 
-@keyframes void-pre-upgrade-unstack {
-  to { grid-area: auto; }
+/* Closed overlays that are hidden themselves have nothing around them to run the
+   reveal (a server may render `open`, but the backdrop, panel and focus handling
+   only exist after upgrade). They keep a box: out of the flow (no space, no gap in
+   a flex or grid parent), hidden from sight, the tab order and assistive technology,
+   and scaled to nothing so that it cannot make anything scroll. None of the three
+   has a transition of its own that the upgrade could start. */
+void-dialog:not(:defined),
+void-drawer:not(:defined),
+void-menu:not(:defined) {
+  display: block;
+  position: fixed;
+  visibility: hidden;
+  transform: scale(0);
+  transform-origin: 0 0;
+  transition: none;
+  animation: void-pre-upgrade-reveal-self 0s linear forwards;
+  animation-delay: var(--void-upgrade-timeout);
+}
+
+/* `visible`, not `inherit`: Firefox keeps the value `inherit` had when a nested
+   reveal began. */
+@keyframes void-pre-upgrade-reveal-self {
+  to {
+    position: static;
+    visibility: visible;
+    transform: none;
+  }
 }
 
 /* Closed collapsibles and accordion items are closed by their own CSS (a 0fr row
    and hidden content); the reveal opens the row and shows the content. */
 void-collapsible:not(:defined):not([open]),
 void-accordion-item:not(:defined):not([open]) {
-  animation: void-pre-upgrade-open 0s linear var(--void-upgrade-timeout) forwards;
+  animation: void-pre-upgrade-open 0s linear forwards;
+  animation-delay: var(--void-upgrade-timeout);
 }
 
 void-collapsible:not(:defined):not([open]) > void-collapsible-content,
 void-accordion-item:not(:defined):not([open]) > void-accordion-content {
-  animation: void-pre-upgrade-open-content 0s linear var(--void-upgrade-timeout) forwards;
+  animation: void-pre-upgrade-open-content 0s linear forwards;
+  animation-delay: var(--void-upgrade-timeout);
 }
 
 @keyframes void-pre-upgrade-open {
@@ -187,11 +231,13 @@ void-error-fallback:not(:defined):empty:not([heading])::after {
    after the first are clipped, not hidden: given up on, they stand one below the
    other, and in a vertical carousel, whose height is fixed, the window scrolls. */
 void-carousel:not(:defined):not([orientation="vertical"]) > void-carousel-content {
-  animation: void-pre-upgrade-wrap 0s linear var(--void-upgrade-timeout) forwards;
+  animation: void-pre-upgrade-wrap 0s linear forwards;
+  animation-delay: var(--void-upgrade-timeout);
 }
 
 void-carousel[orientation="vertical"]:not(:defined) > void-carousel-content {
-  animation: void-pre-upgrade-scroll 0s linear var(--void-upgrade-timeout) forwards;
+  animation: void-pre-upgrade-scroll 0s linear forwards;
+  animation-delay: var(--void-upgrade-timeout);
 }
 
 @keyframes void-pre-upgrade-wrap {
