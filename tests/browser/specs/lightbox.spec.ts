@@ -141,10 +141,10 @@ test.describe('void-lightbox', () => {
       const zoom = await box('.void-lightbox-viewer-zoom');
       const body = await box('.void-lightbox-viewer-body');
       if (size.width > 640) {
-        // A row of its own under the bar, its end under Close, as far below as the buttons are apart.
+        // A row of its own under the bar, its end under Close, twice as far below as the buttons are apart.
         const [out, fit] = [await box('.void-lightbox-viewer-zoom-out'), await box('.void-lightbox-viewer-fit')];
         expect(zoom.x + zoom.width).toBeCloseTo(picture.close.x + picture.close.width, 0);
-        expect(zoom.y - picture.close.y - picture.close.height).toBeCloseTo(fit.x - out.x - out.width, 0);
+        expect(zoom.y - picture.close.y - picture.close.height).toBeCloseTo(2 * (fit.x - out.x - out.width), 0);
         expect(out.height).toBeCloseTo(picture.close.height, 0);
         expect(picture.count.x + picture.count.width).toBeLessThanOrEqual(picture.download.x);
       } else {

@@ -419,7 +419,7 @@ void-lightbox-content > :only-child:is(iframe, embed, object, canvas) {
   place-self: start end;
   display: flex;
   gap: var(--void-space-2);
-  margin: var(--void-space-2) var(--void-space-3) 0;
+  margin: var(--void-space-4) var(--void-space-3) 0; /* twice the gap between the buttons, so that Zoom in keeps clear of Close */
 }
 
 .void-lightbox-viewer:not([data-void-enlarged]) > .void-lightbox-viewer-zoom ~ .void-lightbox-viewer-body::before,
@@ -429,7 +429,7 @@ void-lightbox-content > :only-child:is(iframe, embed, object, canvas) {
 }
 
 .void-lightbox-viewer-zoom ~ .void-lightbox-viewer-body::before {
-  min-block-size: calc(var(--void-space-2) + var(--void-control-height));
+  min-block-size: calc(var(--void-space-4) + var(--void-control-height));
 }
 
 /* On a narrow window the buttons go below the picture, which gets the width:
