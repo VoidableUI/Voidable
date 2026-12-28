@@ -124,7 +124,8 @@
      forcing so the label gets no Canvas backing. */
   void-segmented-control-item[aria-checked="true"],
   .void-calendar-day.selected,
-  .void-emoji-picker-tab[aria-selected="true"] {
+  .void-emoji-picker-tab[aria-selected="true"],
+  .void-sticker-picker-tab[aria-selected="true"] {
     background: Highlight;
     color: HighlightText;
     box-shadow: none;

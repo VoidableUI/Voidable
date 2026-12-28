@@ -106,4 +106,15 @@ void-reaction[disabled] {
     min-inline-size: var(--void-hit-target);
     min-block-size: var(--void-hit-target);
   }
+  /* In a row of the application's own the gap is unknown, and a later area lies
+     over an earlier reaction. So one that follows another grows away from it
+     only: from its own start and top edges to where the centred area ends. In a
+     void-reaction-bar every reaction keeps the whole area (patterns/page.css). */
+  void-reaction ~ void-reaction:not(void-reaction-bar *)::before {
+    inset-block: 0 auto;
+    inset-inline: 0 auto;
+    translate: none;
+    min-inline-size: calc(50% + var(--void-hit-target) / 2);
+    min-block-size: calc(50% + var(--void-hit-target) / 2);
+  }
 }

@@ -108,11 +108,6 @@ export interface OverlayOptions {
    */
   keyHost?: () => HTMLElement | null | undefined;
   /**
-   * Play the entry transition once. WebKit starts it again when it ends on a surface with position-try fallbacks,
-   * which shows as a flicker; the surface is then marked as one shown again while open (`data-void-reshow`).
-   */
-  entryOnce?: boolean;
-  /**
    * What receives focus when the overlay opens. Return `null` to use the default
    * for the kind, `false` to leave focus where it is.
    */
@@ -217,6 +212,9 @@ const plainStyle = (el: HTMLElement, property: string, value: string | null): vo
 /** Whether the surface is currently shown the way the controller shows it. */
 /** Marks a surface shown again while open, for one frame: the theme drops its entry transition. */
 const RESHOW_ATTR = 'data-void-reshow';
+
+/** Marks a surface whose entry transition has begun, until it closes: the theme lets no other transition start. */
+const ENTERED_ATTR = 'data-void-entered';
 
 function isShown(surface: HTMLElement, modal: boolean): boolean {
   if (modal) {
@@ -839,6 +837,7 @@ export class OverlayController implements ReactiveController {
       previous.removeEventListener('submit', this._onSubmit);
       previous.removeEventListener('toggle', this._onToggle);
       previous.removeEventListener('focusin', this._onSurfaceFocus);
+      previous.removeEventListener('transitionrun', this._onEntryRun);
     }
     this._surface = surface;
     // Through the attribute hook, so a component with explicit parts owns the id
@@ -921,7 +920,10 @@ export class OverlayController implements ReactiveController {
       try {
         if (!matchesSafe(surface, ':popover-open')) {
           surface.showPopover();
-          if (!reshow) this._watchFade(surface);
+          if (!reshow) {
+            surface.addEventListener('transitionrun', this._onEntryRun);
+            this._watchFade(surface);
+          }
           // Shown again after a morph took it out of the document: the item
           // that had focus inside can take it back now.
           projectionApi.current?.restoreParkedFocus(surface.ownerDocument);
@@ -933,6 +935,20 @@ export class OverlayController implements ReactiveController {
       surface.hidden = false;
     }
   }
+
+  /**
+   * WebKit: when the entry transition of a surface with position-try fallbacks
+   * ends, it starts again, which shows as a flicker, and later openings have
+   * none. Once the entry runs, the surface is marked with `data-void-entered`
+   * until it closes, and while it is open the theme gives it transitions of no
+   * duration: the one that runs keeps its own, and no other can start.
+   */
+  private readonly _onEntryRun = (e: Event): void => {
+    const surface = this._surface;
+    if (!surface || e.target !== surface) return;
+    surface.removeEventListener('transitionrun', this._onEntryRun);
+    if (this._active) this._attr(surface, ENTERED_ATTR, '');
+  };
 
   /**
    * Firefox: when anchor positioning picks a position-try fallback (a flipped
@@ -949,10 +965,6 @@ export class OverlayController implements ReactiveController {
       surface.removeEventListener('transitioncancel', done);
       if (!this._active || !matchesSafe(surface, ':popover-open')) return;
       const view = surface.ownerDocument.defaultView;
-      if (this._o.entryOnce && e.type === 'transitionend') {
-        this._markReshow(surface);
-        this._settleReshow(surface);
-      }
       if (!view || view.getComputedStyle(surface).opacity !== '0') return;
       const mode = surface.getAttribute('data-void-position');
       if (mode !== 'anchor') return;
@@ -1089,7 +1101,11 @@ export class OverlayController implements ReactiveController {
     this._unwatchClose();
     if (this._checkFrame) doc.defaultView?.cancelAnimationFrame(this._checkFrame);
     this._checkFrame = 0;
-    if (surface) this._hide(surface);
+    if (surface) {
+      this._hide(surface);
+      surface.removeEventListener('transitionrun', this._onEntryRun);
+      this._attr(surface, ENTERED_ATTR, null);
+    }
     this._registry.remove(this);
     if (this._locked) {
       this._locked = false;

@@ -4,6 +4,7 @@ import { live } from 'lit/directives/live.js';
 import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
 import { nativeAutocorrect, type Autocorrect } from '../autocorrect.js';
+import { writeSpellcheck, type Spellcheck } from '../spellcheck.js';
 import { NativeFormControl } from '../form-control.js';
 import { useProjection } from '../projection.js';
 
@@ -103,6 +104,17 @@ export class VoidTextarea extends NativeFormControl(VoidElement) {
    * forwarded to the native control: the native enumerated attribute, not a boolean.
    */
   @property({ type: String, attribute: 'spellcheck' }) protected spellcheckAttr: string | null = null;
+
+  /**
+   * The native property, which also takes the words of the attribute: the string `"false"` is false.
+   * @type {boolean | 'true' | 'false' | ''}
+   */
+  override get spellcheck(): Spellcheck {
+    return super.spellcheck;
+  }
+  override set spellcheck(value: Spellcheck) {
+    writeSpellcheck(this, value);
+  }
 
   /** Watches the zero-height sizer, whose width is the box's width and which no height change of ours can move. */
   #observer: ResizeObserver | null = null;

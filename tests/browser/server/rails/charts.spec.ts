@@ -3,7 +3,7 @@
 // The four charts drawn by the gem's chart helpers (packages/hotwire/demo, /charts_lab): the server's data is
 // the JSON `data` attribute of each element, present in the first response, a Turbo page-refresh morph with
 // unchanged data leaves the charts alone, and changed data redraws them.
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from '../shared';
 
 async function settle(page: Page) {
   await page.evaluate(async () => {

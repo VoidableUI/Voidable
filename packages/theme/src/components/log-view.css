@@ -186,6 +186,11 @@ void-log-view-body {
   text-align: left;
 }
 
+/* A scrollbar that takes no room of its own stays below the last line. */
+void-log-view-body[data-overlay-scrollbar] {
+  padding-block-end: max(var(--void-space-2), var(--void-scrollbar-room));
+}
+
 /* The height of the whole log changes with every line. Inherited, it would
    restyle all the drawn lines each time. */
 @property --_void-log-view-block {

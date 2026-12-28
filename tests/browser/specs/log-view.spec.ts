@@ -372,12 +372,9 @@ test.describe('copying', () => {
     await page.mouse.move(from.x + 1, from.y + from.height / 2);
     await page.mouse.down();
     await page.mouse.move(from.x + 5, from.y + from.height / 2);
-    // Far enough that line 2 would not be drawn if it held no end of the selection. In WebKit a turn of the wheel is
-    // cut short while a button is held, in any scrolling box, so it is turned until the log is there.
-    await expect.poll(async () => { await page.mouse.wheel(0, 4000); return (await place(page)).top; }, { intervals: [50] }).toBeGreaterThan(1000);
-    await atRest(page);
-    await settle(page);
-    const last = (await firstInView(page))!;
+    // Far enough that line 2 would not be drawn if it held no end of the selection. Not with the wheel: while a button
+    // is held WebKit cuts every turn of it short, in any scrolling box, so how far it gets depends on the machine.
+    const last = await scrollToMiddle(page);
     const n = Number(last.slice(5)) + 3;
     const to = await at(`line ${n}`);
     await page.mouse.move(to.x + to.width + 40, to.y + to.height / 2, { steps: 4 });

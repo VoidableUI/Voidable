@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 //
-// The file formats a view can read. STL, 3MF and OBJ are registered the same way as an application's own.
+// The file formats a view can read. STL, 3MF, OBJ and STEP are registered the same way as an application's own.
 import { isAsciiStl, isBinaryStl, isObj, isZip, ModelError } from './format.js';
 import type { VoidModelMeshData } from './mesh.js';
+import { stepFormat } from './step.js';
 
 /** A file format: how to recognise it and how to read it into triangles. */
 export interface VoidModelFormat {
@@ -21,6 +22,7 @@ const builtIn = (): VoidModelFormat[] => [
   { name: 'obj', extensions: ['obj'], sniff: isObj, load: async (buffer, signal) => (await import('./parse.js')).readMesh('obj', buffer, signal) },
   { name: '3mf', extensions: ['3mf'], sniff: isZip, load: async (buffer) => (await import('./parse-3mf.js')).parse3mf(buffer) },
   { name: 'stl', extensions: ['stl'], sniff: (buffer) => isBinaryStl(buffer) || isAsciiStl(buffer), load: async (buffer, signal) => (await import('./parse.js')).readMesh('stl', buffer, signal) },
+  stepFormat(),
 ];
 
 /** One registry for the document, also when two copies of this package are loaded. */

@@ -1,0 +1,7 @@
+[package]
+name = "foldhash"
+description = "Stands in for the foldhash crate, whose Zlib licence this package does not take: the one type hashbrown uses, written anew"
+version = "0.2.0"
+edition = "2024"
+license = "MIT"
+publish = false

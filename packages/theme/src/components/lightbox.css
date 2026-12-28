@@ -188,11 +188,37 @@ void-lightbox-content > :only-child:is(iframe, embed, object, canvas) {
   }
 }
 
+/* WebKit only: the lightbox fades in through a filter, as a dialog does and
+   for the same reason (see overlay.css): while its opacity is animated, a
+   scroller inside that is scrolled can jump back to the top at the next
+   click. The transition is set on the class alone, so that the one of
+   overlay.css for a lightbox shown again ([data-void-reshow]) still wins. */
+@supports (hanging-punctuation: first) {
+  .void-lightbox-viewer {
+    transition: filter var(--void-duration-normal) var(--void-ease-out),
+                opacity var(--void-duration-normal) var(--void-ease-out),
+                overlay var(--void-duration-normal) allow-discrete,
+                display var(--void-duration-normal) allow-discrete;
+  }
+
+  :is(void-image, void-lightbox, void-player)[open] > .void-lightbox-viewer[open] {
+    filter: opacity(1);
+  }
+
+  @starting-style {
+    :is(void-image, void-lightbox, void-player)[open] > .void-lightbox-viewer[open] {
+      opacity: 1;
+      filter: opacity(0);
+    }
+  }
+}
+
 .void-lightbox-viewer-bar {
   display: flex;
   align-items: center;
   gap: var(--void-space-2);
-  padding: var(--void-space-3) var(--void-space-3) 0 var(--void-space-4);
+  padding-block: var(--void-space-3) 0;
+  padding-inline: var(--void-space-4) var(--void-space-3); /* Close stands as far from the edge as Next, and the zoom buttons under it */
 }
 
 /* One line is level with the buttons. */
@@ -270,6 +296,42 @@ void-lightbox-content > :only-child:is(iframe, embed, object, canvas) {
   min-block-size: 0;
 }
 
+/* ── An enlarged picture ──
+   It has the room from the bar to the caption and from edge to edge, and is
+   cut off there. Where it is and how large, the component says
+   (image.css draws it). Fingers on a picture are the lightbox's, unless the
+   page itself is zoomed: then they move the page. */
+.void-lightbox-viewer-stage:has(> img) {
+  touch-action: none;
+}
+
+.void-lightbox-viewer[data-void-page-zoomed] .void-lightbox-viewer-stage {
+  touch-action: auto;
+}
+
+.void-lightbox-viewer:is([data-void-enlarged], [data-void-zoom-animate]) > .void-lightbox-viewer-body {
+  overflow: clip;
+}
+
+.void-lightbox-viewer[data-void-enlarged] > .void-lightbox-viewer-body {
+  padding: var(--void-space-3) 0;
+}
+
+.void-lightbox-viewer[data-void-enlarged] .void-lightbox-viewer-stage {
+  flex: 1 1 auto;
+  overflow: clip;
+  cursor: grab;
+  user-select: none;
+}
+
+.void-lightbox-viewer[data-void-dragging] .void-lightbox-viewer-stage {
+  cursor: grabbing;
+}
+
+.void-lightbox-viewer[data-void-enlarged] .void-lightbox-viewer-foot {
+  padding-inline: var(--void-space-4);
+}
+
 /* In a gallery the picture stays clear of the buttons beside it. */
 .void-lightbox-viewer-body:has(~ .void-lightbox-viewer-next) {
   padding-inline: calc(var(--void-control-height) + 2 * var(--void-space-3));
@@ -277,6 +339,7 @@ void-lightbox-content > :only-child:is(iframe, embed, object, canvas) {
 
 .void-lightbox-viewer-close,
 .void-lightbox-viewer-download,
+:where(.void-lightbox-viewer-zoom) > button,
 .void-lightbox-viewer-previous,
 .void-lightbox-viewer-next {
   position: relative;
@@ -310,23 +373,23 @@ void-lightbox-content > :only-child:is(iframe, embed, object, canvas) {
 
 .void-lightbox-viewer-next { justify-self: end; }
 
-:is(.void-lightbox-viewer-close, .void-lightbox-viewer-download, .void-lightbox-viewer-previous, .void-lightbox-viewer-next):not([aria-disabled]):hover {
+:is(.void-lightbox-viewer-close, .void-lightbox-viewer-download, :where(.void-lightbox-viewer-zoom) > button, .void-lightbox-viewer-previous, .void-lightbox-viewer-next):not([aria-disabled]):hover {
   border-color: var(--void-color-text);
 }
 
-/* The end of the gallery. The button stays (and keeps the focus), quieter. */
-:is(.void-lightbox-viewer-previous, .void-lightbox-viewer-next)[aria-disabled] {
+/* The end of the gallery or of the zoom. The button stays (and keeps the focus), quieter. */
+:is(:where(.void-lightbox-viewer-zoom) > button, .void-lightbox-viewer-previous, .void-lightbox-viewer-next)[aria-disabled] {
   border-color: var(--void-color-border);
   color: var(--void-color-text-disabled);
   cursor: default;
 }
 
-:is(.void-lightbox-viewer-close, .void-lightbox-viewer-download, .void-lightbox-viewer-previous, .void-lightbox-viewer-next):focus-visible {
+:is(.void-lightbox-viewer-close, .void-lightbox-viewer-download, :where(.void-lightbox-viewer-zoom) > button, .void-lightbox-viewer-previous, .void-lightbox-viewer-next):focus-visible {
   outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
   outline-offset: calc(var(--void-focus-ring-width) * -1);
 }
 
-:is(.void-lightbox-viewer-close, .void-lightbox-viewer-download, .void-lightbox-viewer-previous, .void-lightbox-viewer-next)::before {
+:is(.void-lightbox-viewer-close, .void-lightbox-viewer-download, :where(.void-lightbox-viewer-zoom) > button, .void-lightbox-viewer-previous, .void-lightbox-viewer-next)::before {
   content: "";
   inline-size: 1rem;
   block-size: 1rem;
@@ -335,13 +398,61 @@ void-lightbox-content > :only-child:is(iframe, embed, object, canvas) {
 }
 
 .void-lightbox-viewer-download::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2.5v7.5M5 7.25l3 3 3-3M3 13h10'/%3E%3C/svg%3E"); }
+.void-lightbox-viewer-zoom > .void-lightbox-viewer-zoom-out::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8h10'/%3E%3C/svg%3E"); }
+.void-lightbox-viewer-zoom > .void-lightbox-viewer-fit::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 2.5H2.5V6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10'/%3E%3C/svg%3E"); }
+.void-lightbox-viewer-zoom > .void-lightbox-viewer-zoom-in::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 3v10M3 8h10'/%3E%3C/svg%3E"); }
 .void-lightbox-viewer-previous::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 3.5L5.5 8l4.5 4.5'/%3E%3C/svg%3E"); }
 .void-lightbox-viewer-next::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3.5L10.5 8 6 12.5'/%3E%3C/svg%3E"); }
 
-/* On a narrow window the buttons go below the picture, which gets the width. */
+/* The zoom of a picture is a row of its own under the bar, its end under
+   Close: only a picture has it, and the count, Download and Close keep their
+   place without it. It lies over the start of the body, as Previous and Next
+   lie over its sides: a fitted picture stands in the middle and clear of the
+   row, an enlarged one goes on under the buttons. (They are selected with
+   :where() above, so that they do not raise the weight of the rules all
+   buttons share over the icons.) */
+.void-lightbox-viewer-zoom {
+  position: relative;
+  z-index: 1; /* over the picture, which comes after it */
+  grid-row: 2;
+  grid-column: 1;
+  place-self: start end;
+  display: flex;
+  gap: var(--void-space-2);
+  margin: var(--void-space-4) var(--void-space-3) 0; /* twice the gap between the buttons, so that Zoom in keeps clear of Close */
+}
+
+.void-lightbox-viewer:not([data-void-enlarged]) > .void-lightbox-viewer-zoom ~ .void-lightbox-viewer-body::before,
+.void-lightbox-viewer:not([data-void-enlarged]) > .void-lightbox-viewer-zoom ~ .void-lightbox-viewer-body::after {
+  content: "";
+  flex: 1 1 0;
+}
+
+.void-lightbox-viewer-zoom ~ .void-lightbox-viewer-body::before {
+  min-block-size: calc(var(--void-space-4) + var(--void-control-height));
+}
+
+/* On a narrow window the buttons go below the picture, which gets the width:
+   the zoom in the middle, within reach of a thumb. */
 @media (max-width: 40rem) {
-  .void-lightbox-viewer[open]:has(> .void-lightbox-viewer-next) {
-    grid-template-rows: auto minmax(0, 1fr) auto;
+  .void-lightbox-viewer[open]:is(:has(> .void-lightbox-viewer-next), :has(> .void-lightbox-viewer-zoom)) {
+    grid-template-rows: auto minmax(0, 1fr) calc(var(--void-control-height) + var(--void-space-3));
+  }
+
+  .void-lightbox-viewer-zoom {
+    position: absolute;
+    inset: auto 0 var(--void-space-3);
+    z-index: auto;
+    grid-area: auto; /* placed in the window, not in a row */
+    place-self: auto;
+    justify-content: center;
+    inline-size: fit-content;
+    margin: 0 auto;
+  }
+
+  .void-lightbox-viewer:not([data-void-enlarged]) > .void-lightbox-viewer-zoom ~ .void-lightbox-viewer-body::before,
+  .void-lightbox-viewer:not([data-void-enlarged]) > .void-lightbox-viewer-zoom ~ .void-lightbox-viewer-body::after {
+    content: none;
   }
 
   .void-lightbox-viewer-body:has(~ .void-lightbox-viewer-next) {
@@ -377,15 +488,15 @@ void-lightbox-content > :only-child:is(iframe, embed, object, canvas) {
 
 @media (forced-colors: active) {
   .void-lightbox-viewer { background: Canvas; }
-  :is(.void-lightbox-viewer-close, .void-lightbox-viewer-previous, .void-lightbox-viewer-next)::before { background: ButtonText; }
+  :is(.void-lightbox-viewer-close, :where(.void-lightbox-viewer-zoom) > button, .void-lightbox-viewer-previous, .void-lightbox-viewer-next)::before { background: ButtonText; }
   .void-lightbox-viewer-download::before { background: LinkText; }
-  :is(.void-lightbox-viewer-previous, .void-lightbox-viewer-next)[aria-disabled]::before { background: GrayText; }
+  :is(:where(.void-lightbox-viewer-zoom) > button, .void-lightbox-viewer-previous, .void-lightbox-viewer-next)[aria-disabled]::before { background: GrayText; }
 }
 
 /* Touch targets: the hit areas grow to --void-hit-target (44px) under a
    coarse pointer, the drawn buttons do not. */
 @media (any-pointer: coarse) {
-  :is(.void-lightbox-viewer-close, .void-lightbox-viewer-download, .void-lightbox-viewer-previous, .void-lightbox-viewer-next)::after {
+  :is(.void-lightbox-viewer-close, .void-lightbox-viewer-download, :where(.void-lightbox-viewer-zoom) > button, .void-lightbox-viewer-previous, .void-lightbox-viewer-next)::after {
     content: ""; position: absolute; inset: 50% auto auto 50%; translate: -50% -50%;
     min-inline-size: var(--void-hit-target);
     min-block-size: var(--void-hit-target);

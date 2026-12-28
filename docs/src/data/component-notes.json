@@ -101,7 +101,7 @@
       "void-retry": "Fires when Retry is pressed on a chip with an `error`, with `detail.value`. Clear `error` and set `progress` as you start again. It bubbles.",
       "void-expire": "Fires 30 seconds before `expires`, at most once per `href`: `detail.reason` is `expires` and `detail.src` the `href` it is about. Set a fresh `href` and `expires`; the chip takes them in place. It does not bubble."
     },
-    "children": "None: the name, size, icon and buttons come from the attributes."
+    "children": "Optionally one `void-file-chip-actions` with your own controls, such as a button that opens a menu. The name, size, icon and the chip's own buttons come from the attributes."
   },
   "void-image": {
     "group": "data-display",
@@ -481,16 +481,16 @@
   "void-alert": {
     "group": "feedback",
     "events": {
-      "void-close": "Fires when the user presses the control in the `void-alert-close` part, with `detail.reason` `close-button`, just before the alert removes itself from the page. Cancelable: `preventDefault()` keeps the alert. Does not bubble."
+      "void-close": "Fires when the alert is dismissed, just before it removes itself from the page. `detail.reason` is `close-button` (the control in its `void-alert-close` part) or `context-menu` (a right-click, with `close-on-right-click`). Cancelable: `preventDefault()` keeps the alert. Does not bubble."
     },
-    "children": "Explicit parts, in this order: `void-alert-title` (optional, short), `void-alert-description` (the message, with any inline markup, such as a link), `void-alert-actions` (optional buttons or links such as Retry, small by default, in a row below the text at the trailing edge, before the close part so Tab reads title, actions, close) and `void-alert-close` (optional; wraps the one control that dismisses the alert, and without it the alert cannot be dismissed)."
+    "children": "Explicit parts, in this order: `void-alert-title` (optional, short), `void-alert-description` (the message, with any inline markup, such as a link), `void-alert-actions` (optional buttons or links such as Retry, small by default, in a row below the text at the trailing edge, before the close part so Tab reads title, actions, close) and `void-alert-close` (optional; wraps the one control that dismisses the alert, and without it the alert cannot be dismissed). With `close-on-right-click`, a right-click on an alert that has a close part closes it too; the browser's menu still opens on text the user selected in the alert and on its links, buttons and fields."
   },
   "void-banner": {
     "group": "feedback",
     "events": {
-      "void-close": "Fires on the banner when the user presses the control in the `void-banner-close` part (`detail.reason` is `close-button`), just before it removes itself from the page. Does not bubble; `preventDefault()` keeps the banner."
+      "void-close": "Fires on the banner when it is dismissed, just before it removes itself from the page. `detail.reason` is `close-button` (the control in its `void-banner-close` part) or `context-menu` (a right-click, with `close-on-right-click`). Does not bubble; `preventDefault()` keeps the banner."
     },
-    "children": "Explicit parts, in this order: `void-banner-title` (optional, short), `void-banner-description` (the message, with any inline markup such as a link), `void-banner-actions` (optional buttons) and `void-banner-close` (optional; wraps the one control that dismisses the banner, and without it the banner cannot be dismissed)."
+    "children": "Explicit parts, in this order: `void-banner-title` (optional, short), `void-banner-description` (the message, with any inline markup such as a link), `void-banner-actions` (optional buttons) and `void-banner-close` (optional; wraps the one control that dismisses the banner, and without it the banner cannot be dismissed). With `close-on-right-click`, a right-click on a banner that has a close part closes it too; the browser's menu still opens on text the user selected in the banner and on its links, buttons and fields."
   },
   "void-error-fallback": {
     "group": "feedback",
@@ -590,9 +590,20 @@
     "group": "forms",
     "events": {
       "void-select": "Fires when an emoji is chosen from the quick strip or grid (`bubbles`, `composed`): `detail.value` (in the chosen skin tone when the emoji takes one), `detail.item`, `detail.label`.",
-      "void-skin-tone-change": "Fires when the user picks another skin tone (`bubbles`, `composed`): `detail.value` is the new `skin-tone`, already applied. Save it to restore the preference with `skin-tone`."
+      "void-skin-tone-change": "Fires when the user picks another skin tone (`bubbles`, `composed`): `detail.value` is the new `skin-tone`, already applied. Save it to restore the preference with `skin-tone`.",
+      "void-input": "With `manual` only: fires per keystroke in the search box (`bubbles`, `composed`). `detail.value` is the text (`''` when it was emptied). Answer it by replacing `custom` with the entries for that text.",
+      "void-load-more": "With `manual` only: fires once when the user nears the end of the custom entries, and again only after entries were added. `detail.value` is the text in the search box. Append the next page to `custom`. Does not bubble."
     },
     "children": "None. Compose inside `<void-popover close-on-select>` for an anchored popup."
+  },
+  "void-sticker-picker": {
+    "group": "forms",
+    "events": {
+      "void-select": "Fires when a sticker is chosen (`bubbles`, `composed`): `detail.value` (the `value` of its entry), `detail.item`, `detail.label`.",
+      "void-input": "With `manual` only: fires per keystroke in the search box (`bubbles`, `composed`). `detail.value` is the text (`''` when it was emptied). Answer it by replacing `stickers` with the entries for that text.",
+      "void-load-more": "With `manual` only: fires once when the user nears the end of the stickers, and again only after entries were added. `detail.value` is the text in the search box. Append the next page to `stickers`. Does not bubble."
+    },
+    "children": "Optionally one `<void-sticker-picker-empty>`, shown while there are no stickers at all. For an anchored popup, put the picker in the content of a `void-popover` with `close-on-select`."
   },
   "void-toolbar": {
     "group": "layout",

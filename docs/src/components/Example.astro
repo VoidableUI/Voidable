@@ -5,7 +5,11 @@
 // (an application shell, a full-bleed image, a dialog that needs a button
 // to open it). The component pages pass every language the `voidable` tool
 // generates; the hand-written pattern pages pass the ones they have.
+// The build fails when what is rendered points to a file the site does not have.
+import { join } from 'node:path';
 import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
+import { ROOT } from '../lib/component-data.mjs';
+import { missingFiles } from '../lib/live-files.mjs';
 
 interface Props {
   html: string;
@@ -20,9 +24,15 @@ interface Props {
 
 const { html, erb, jsx, heex, blade, live, frame = 'plain' } = Astro.props;
 const clean = (s: string) => s.replace(/^\n+|\s+$/g, '');
+const shown = live ?? html;
+const missing = missingFiles(shown, join(ROOT, 'docs/public'));
+if (missing.length > 0) {
+  // Quotes the example: the page is often llms-full.txt, which renders all of them.
+  throw new Error(`A live example points to ${missing.join(', ')}, which docs/public does not have. Use a file from docs/public/media/, written from the root (/media/...). The example:\n${clean(shown).slice(0, 300)}`);
+}
 ---
 
-<div class:list={['vd-pattern', 'not-content', frame === 'frame' && 'vd-pattern-frame']} set:html={live ?? html} />
+<div class:list={['vd-pattern', 'not-content', frame === 'frame' && 'vd-pattern-frame']} set:html={shown} />
 
 <Tabs syncKey="markup">
   <TabItem label="HTML"><Code code={clean(html)} lang="html" /></TabItem>

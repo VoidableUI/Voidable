@@ -13,8 +13,6 @@
 // say what a user needs. Those scenarios still run with that reader, as expected
 // failures, so a fix turns them red and the entry goes.
 export const KNOWN_ISSUES = {
-  'untracked:number-input-validation-not-exposed':
-    'After a blocked submit a required void-number-input without a value has no aria-invalid="true" on its spinbutton: the control inside it is what assistive technology reads, and only a host with a role is marked. Found by specs/forms.spec.ts.',
   'untracked:slider-track-contrast':
     'The unfilled part of the track of void-slider is drawn with --void-color-border, the faint divider colour, well under 3:1 against the page, so a user with low vision cannot see where the range ends. Found by conformance/specs/form-controls-and-security.spec.ts.',
   'untracked:pre-upgrade-fails-closed':
@@ -37,8 +35,6 @@ export const KNOWN_ISSUES = {
     'Not confirmed as a component defect: on the separator of a resizable sidebar VoiceOver says "vertical splitter Resize sidebar" and not its width. The separator has role, name, aria-valuenow, aria-valuemin and aria-valuemax, and NVDA reads the value ("240, Resize sidebar, separator").',
   'untracked:drawer-covers-phone':
     'A left, right, start or end <void-drawer> of the default size is 24rem wide with a max-width of 100vw (packages/theme/src/components/drawer.css), so on a phone up to 384px wide it covers the whole screen and no backdrop is left to press. Found by conformance/specs/components-n-to-z.spec.ts.',
-  'untracked:tabs-scroll-hint-fallback':
-    'A row of tabs that scrolls hides its scrollbar (scrollbar-width: none) and shows that it scrolls only through a fade driven by a scroll timeline (packages/theme/src/components/tabs.css). In a browser without scroll-driven animations nothing says that there are more tabs. Found by conformance/specs/atoms-and-visual-design.spec.ts.',
   'untracked:file-chip-name-hover-only':
     'A <void-file-chip> cuts a long name to one line and gives the whole name only in a title attribute, which appears on hover and never on keyboard focus, so somebody who uses a keyboard cannot read it. Found by conformance/specs/atoms-and-visual-design.spec.ts.',
   'untracked:status-dot-colour-only':

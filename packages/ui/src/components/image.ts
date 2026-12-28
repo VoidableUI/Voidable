@@ -22,6 +22,9 @@ useProjection();
  * move between them. Escape, the close button and a press beside the picture
  * close it, and focus returns to the image it was opened from. The page stays visible behind it, dimmed.
  *
+ * The picture in the lightbox can be enlarged with its buttons, a pinch, a double tap or double click, Ctrl + wheel and
+ * the keys `+`, `-` and `0`. While it is enlarged, dragging, a single press and the arrow keys move it.
+ *
  * `<void-image-header>` and `<void-image-caption>` hold what the lightbox shows above and below the picture (who sent
  * it, a description). On the page they are never shown. They stay the elements you wrote: while the lightbox shows this
  * image they are in it, otherwise they are where you put them, and they may be changed, added or removed at any time.

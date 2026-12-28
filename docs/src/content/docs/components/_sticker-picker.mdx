@@ -1,0 +1,147 @@
+---
+title: Sticker Picker
+description: A searchable grid of larger pictures your application supplies, such as stickers and GIFs its users uploaded, with categories, 2D keyboard navigation and paging. Live examples.
+---
+
+import Example from '../../../components/Example.astro';
+
+`<void-sticker-picker>` is a searchable grid of larger pictures, such as the stickers and GIFs your users uploaded. It has no pictures of its own and calls no service: you give it `stickers`. Selecting one fires `void-select` with `{ value, item, label }`.
+
+export const entries = JSON.stringify([
+  { value: 'st_01', label: 'Hello', src: '/media/stickers/hello.svg', category: 'Greetings', keywords: ['hi', 'wave'] },
+  { value: 'st_02', label: 'Cat', src: '/media/stickers/cat.svg', category: 'Animals', keywords: ['kitty'] },
+  { value: 'st_03', label: 'Coffee', src: '/media/stickers/coffee.svg', still: '/media/stickers/coffee-still.svg', category: 'Food', keywords: ['tea', 'break'] },
+  { value: 'st_04', label: 'Rocket', src: '/media/stickers/rocket.svg', keywords: ['launch', 'ship'] },
+  { value: 'st_05', label: 'Party', src: '/media/stickers/party.svg', category: 'Greetings', keywords: ['congratulations', 'hooray'] },
+  { value: 'st_06', label: 'Heart', src: '/media/stickers/heart.svg', keywords: ['love'] },
+]);
+
+export const basic = `
+<void-sticker-picker stickers='${entries}' style="max-inline-size: 24rem"></void-sticker-picker>`;
+
+export const basicJsx = `
+import { StickerPicker } from '@voidable/ui-react';
+
+const stickers = [
+  { value: 'st_01', label: 'Hello', src: '/media/stickers/hello.svg', category: 'Greetings', keywords: ['hi', 'wave'] },
+  { value: 'st_02', label: 'Cat', src: '/media/stickers/cat.svg', category: 'Animals', keywords: ['kitty'] },
+  { value: 'st_03', label: 'Coffee', src: '/media/stickers/coffee.svg', still: '/media/stickers/coffee-still.svg', category: 'Food', keywords: ['tea', 'break'] },
+  { value: 'st_04', label: 'Rocket', src: '/media/stickers/rocket.svg', keywords: ['launch', 'ship'] },
+  { value: 'st_05', label: 'Party', src: '/media/stickers/party.svg', category: 'Greetings', keywords: ['congratulations', 'hooray'] },
+  { value: 'st_06', label: 'Heart', src: '/media/stickers/heart.svg', keywords: ['love'] },
+];
+
+<StickerPicker
+  stickers={stickers}
+  onVoidSelect={(e) => send(e.detail.value)}
+  style={{ maxInlineSize: '24rem' }}
+/>`;
+
+<Example html={basic} jsx={basicJsx} />
+
+## The entries
+
+`stickers` is an array, or a JSON attribute.
+
+| Key | |
+|---|---|
+| `value` | Required. An id of your own, unique in the set, and what `void-select` returns. The picker never shows or searches it. |
+| `label` | Required. The accessible name and tooltip. Two entries may share one. |
+| `src` | Required. The address of the image. |
+| `still` | A still image, for an animated `src` (see below). |
+| `keywords` | More words the search finds the entry by. |
+| `category` | The heading of the tab the entry is under. Every entry is under All; without categories there are no tabs. |
+
+A new `src` for the same `value` replaces the picture in place, and entries you add leave the focus and the scroll position where they are. A picture that fails to load shows its label.
+
+## Size
+
+A picture is drawn whole, in its own proportions, in a square box that is there before the picture is, so nothing moves while it loads. The box is 96px at the default `size`, 64px at `sm` and 128px at `lg`. `columns` (3 by default, from 2 to 8) sets how many are in a row; where they do not fit, the boxes shrink.
+
+export const small = `
+<void-sticker-picker size="sm" columns="4" stickers='${entries}' style="max-inline-size: 22rem"></void-sticker-picker>`;
+
+<Example html={small} />
+
+## Loading and animation
+
+A picture gets its address once it is in sight, with half the height of the grid to spare, and is hidden again when it is scrolled away, so in a set of a thousand GIFs only the ones on screen load and play. A picker in a closed popover or a tab that is not selected loads nothing.
+
+With `prefers-reduced-motion: reduce` the picker shows the first frame of an animated GIF, WebP or PNG and does not play it. Give the entry a `still` when another frame says more, and for an animated SVG, whose first frame cannot be taken reliably.
+
+## Nothing here yet
+
+`<void-sticker-picker-empty>` is shown while there are no stickers at all, in place of the search box and the grid. Put your own upload button in it. Without the part the picker says "No stickers yet". A search without a match has its own message.
+
+export const empty = `
+<void-sticker-picker style="max-inline-size: 24rem">
+  <void-sticker-picker-empty>
+    No stickers yet. Upload a picture to add the first one.
+    <void-button size="sm">Upload</void-button>
+  </void-sticker-picker-empty>
+</void-sticker-picker>`;
+
+export const emptyJsx = `
+import { StickerPicker, StickerPickerEmpty, Button } from '@voidable/ui-react';
+
+<StickerPicker stickers={[]} style={{ maxInlineSize: '24rem' }}>
+  <StickerPickerEmpty>
+    No stickers yet. Upload a picture to add the first one.
+    <Button size="sm">Upload</Button>
+  </StickerPickerEmpty>
+</StickerPicker>`;
+
+<Example html={empty} jsx={emptyJsx} />
+
+## Beside the emoji picker
+
+Put both in `<void-tabs>`, in one `<void-popover close-on-select>`. Choosing an emoji or a sticker closes the popover with reason `select`. An Upload or Manage button that is always there is yours too: put it in the popover beside the tabs.
+
+export const both = `
+<void-popover close-on-select>
+  <void-popover-trigger>
+    <void-button size="sm">Emoji and stickers</void-button>
+  </void-popover-trigger>
+  <void-popover-content>
+    <void-tabs value="stickers">
+      <void-tabs-list aria-label="Kind">
+        <void-tabs-trigger value="emoji">Emoji</void-tabs-trigger>
+        <void-tabs-trigger value="stickers">Stickers</void-tabs-trigger>
+      </void-tabs-list>
+      <void-tabs-content value="emoji">
+        <void-emoji-picker></void-emoji-picker>
+      </void-tabs-content>
+      <void-tabs-content value="stickers">
+        <void-sticker-picker stickers='${entries}'></void-sticker-picker>
+      </void-tabs-content>
+    </void-tabs>
+  </void-popover-content>
+</void-popover>`;
+
+<Example html={both} />
+
+## Large sets
+
+With `manual`, the application searches and pages the stickers.
+
+- `void-input` fires on each keystroke with the text in `detail.value` (`''` when the box is emptied). Answer it by replacing `stickers` with the first page of matches. They are shown as they are, unfiltered.
+- `void-load-more` fires when the user nears the end of the stickers. Append the next page to `stickers`. It fires again only after entries were added, so an application with no more simply does nothing. It does not bubble.
+
+```js
+const picker = document.querySelector('void-sticker-picker');
+let query = '';
+let next = null;
+
+async function load(text, cursor) {
+  const page = await fetchStickers({ text, cursor });
+  if (text !== query) return; // a later keystroke has overtaken this answer
+  picker.stickers = cursor ? [...picker.stickers, ...page.entries] : page.entries;
+  next = page.next;
+}
+
+load('');
+picker.addEventListener('void-input', (e) => load((query = e.detail.value)));
+picker.addEventListener('void-load-more', () => next && load(query, next));
+```
+
+Until you set `stickers` for the first time, a `manual` picker does not say that it is empty: leave them unset while the first page is on its way.

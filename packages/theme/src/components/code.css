@@ -123,6 +123,11 @@ void-code pre {
   text-align: left;
 }
 
+/* A scrollbar that takes no room of its own stays below the last line. */
+void-code pre[data-overlay-scrollbar] {
+  padding-block-end: max(calc(var(--_void-code-padding) * 0.75), var(--void-scrollbar-room));
+}
+
 void-code pre > code {
   display: flex;
   flex-direction: column;

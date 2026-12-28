@@ -137,6 +137,12 @@ export interface MessageParameters {
   'image.download': undefined;
   'image.previous': undefined;
   'image.next': undefined;
+  'image.zoomIn': undefined;
+  'image.zoomOut': undefined;
+  'image.fit': undefined;
+  /** Announced when the picture in the lightbox is enlarged (100 is the whole picture in the window), and when it is fitted again. */
+  'image.zoom': { percent: number };
+  'image.fitted': undefined;
   /** Announced when the lightbox moves to another image. */
   'image.position': { index: number; count: number };
   /** A lightbox that shows more than pictures: its name when the element on show has none, and its buttons. */
@@ -224,6 +230,7 @@ export interface MessageParameters {
   'emojiPicker.cat.objects': undefined;
   'emojiPicker.cat.symbols': undefined;
   'emojiPicker.cat.flags': undefined;
+  'emojiPicker.cat.custom': undefined;
   'emojiPicker.skinTone': undefined;
   'emojiPicker.tone.default': undefined;
   'emojiPicker.tone.light': undefined;
@@ -231,6 +238,12 @@ export interface MessageParameters {
   'emojiPicker.tone.medium': undefined;
   'emojiPicker.tone.medium-dark': undefined;
   'emojiPicker.tone.dark': undefined;
+  'stickerPicker.label': undefined;
+  'stickerPicker.search': undefined;
+  'stickerPicker.empty': undefined;
+  'stickerPicker.noResults': undefined;
+  'stickerPicker.categories': undefined;
+  'stickerPicker.all': undefined;
   /** Default accessible name of a splitter separator handle. */
   'splitter.handle': undefined;
   /** Default accessible name of the separator that resizes a sidebar. */
@@ -341,6 +354,11 @@ const english: { [K in MessageKey]: Message<K> } = {
   'image.download': 'Download image',
   'image.previous': 'Previous image',
   'image.next': 'Next image',
+  'image.zoomIn': 'Zoom in',
+  'image.zoomOut': 'Zoom out',
+  'image.fit': 'Fit to window',
+  'image.zoom': ({ percent }) => `Zoom ${percent}%`,
+  'image.fitted': 'Fitted to window',
   'image.position': ({ index, count }) => `Image ${index} of ${count}`,
   'player.open': ({ label }) => (label ? `Expand video: ${label}` : 'Expand video'),
   'player.viewer': 'Video viewer',
@@ -403,6 +421,7 @@ const english: { [K in MessageKey]: Message<K> } = {
   'emojiPicker.cat.objects': 'Objects',
   'emojiPicker.cat.symbols': 'Symbols',
   'emojiPicker.cat.flags': 'Flags',
+  'emojiPicker.cat.custom': 'Custom',
   'emojiPicker.skinTone': 'Skin tone',
   'emojiPicker.tone.default': 'Default skin tone',
   'emojiPicker.tone.light': 'Light skin tone',
@@ -410,6 +429,12 @@ const english: { [K in MessageKey]: Message<K> } = {
   'emojiPicker.tone.medium': 'Medium skin tone',
   'emojiPicker.tone.medium-dark': 'Medium-dark skin tone',
   'emojiPicker.tone.dark': 'Dark skin tone',
+  'stickerPicker.label': 'Sticker picker',
+  'stickerPicker.search': 'Search stickers',
+  'stickerPicker.empty': 'No stickers yet',
+  'stickerPicker.noResults': 'No stickers found',
+  'stickerPicker.categories': 'Categories',
+  'stickerPicker.all': 'All',
   'splitter.handle': 'Resize panels',
   'sidebar.resize': 'Resize sidebar',
 };

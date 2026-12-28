@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { VoidElement } from '../../src/base.js';
 import { VoidBanner } from '../../src/components/banner.js';
 
@@ -124,6 +124,129 @@ describe('VoidBanner', () => {
       late.insertAdjacentHTML('beforeend', '<void-banner-close><button type="button" aria-label="Dismiss">x</button></void-banner-close>');
       (late.querySelector('button') as HTMLButtonElement).click();
       expect(late.isConnected).toBe(false);
+    });
+  });
+
+  describe('close-on-right-click', () => {
+    const CLOSE = '<void-banner-close><button type="button" aria-label="Dismiss">x</button></void-banner-close>';
+    const make = async (html = CLOSE, on = true) => {
+      const el = document.createElement('void-banner') as VoidBanner;
+      el.closeOnRightClick = on;
+      el.innerHTML = `<void-banner-description>Saved</void-banner-description>${html}`;
+      document.body.append(el);
+      await el.updateComplete;
+      const events: CustomEvent[] = [];
+      el.addEventListener('void-close', e => events.push(e as CustomEvent));
+      return { el, events };
+    };
+    const rightClick = (target: Element) => {
+      const e = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true, button: 2 });
+      target.dispatchEvent(e);
+      return e;
+    };
+    const select = (node: Node | null) => {
+      const selection = { isCollapsed: !node, anchorNode: node, focusNode: node };
+      vi.spyOn(document, 'getSelection').mockReturnValue(selection as unknown as Selection);
+    };
+    const text = (el: Element) => el.querySelector('void-banner-description')!;
+    afterEach(() => {
+      vi.restoreAllMocks();
+      document.querySelectorAll('void-banner').forEach(n => n.remove());
+    });
+
+    it('is off by default, and reflects', async () => {
+      expect((document.createElement('void-banner') as VoidBanner).closeOnRightClick).toBe(false);
+      const { el, events } = await make(CLOSE, false);
+      expect(el.hasAttribute('close-on-right-click')).toBe(false);
+      expect(rightClick(text(el)).defaultPrevented).toBe(false);
+      expect(events).toEqual([]);
+      expect(el.isConnected).toBe(true);
+      el.closeOnRightClick = true;
+      await el.updateComplete;
+      expect(el.hasAttribute('close-on-right-click')).toBe(true);
+    });
+
+    it('closes with reason context-menu, on the text and on the close part, and prevents the menu', async () => {
+      for (const target of ['void-banner-description', 'void-banner-close button']) {
+        const { el, events } = await make();
+        expect(rightClick(el.querySelector(target)!).defaultPrevented).toBe(true);
+        expect(events.map(e => e.detail)).toEqual([{ reason: 'context-menu' }]);
+        expect(events[0].bubbles).toBe(false);
+        expect(events[0].cancelable).toBe(true);
+        expect(el.isConnected).toBe(false);
+      }
+    });
+
+    it('a cancelled void-close keeps the banner, and the menu stays shut', async () => {
+      const { el } = await make();
+      el.addEventListener('void-close', e => e.preventDefault());
+      expect(rightClick(text(el)).defaultPrevented).toBe(true);
+      expect(el.isConnected).toBe(true);
+    });
+
+    it('does nothing without a close part, or while its control is disabled', async () => {
+      for (const html of ['', CLOSE.replace('<button', '<button disabled')]) {
+        const { el, events } = await make(html);
+        expect(rightClick(text(el)).defaultPrevented).toBe(false);
+        expect(events).toEqual([]);
+        expect(el.isConnected).toBe(true);
+      }
+    });
+
+    it('does nothing for an event something else handled', async () => {
+      const { el, events } = await make();
+      text(el).addEventListener('contextmenu', e => e.preventDefault());
+      rightClick(text(el));
+      expect(events).toEqual([]);
+      expect(el.isConnected).toBe(true);
+    });
+
+    it('leaves the menu of a link, button or field in the banner alone', async () => {
+      const { el, events } = await make(`<void-banner-actions><a href="/x"><b>Open</b></a><button type="button">Undo</button><input></void-banner-actions>${CLOSE}`);
+      for (const target of ['b', 'void-banner-actions button', 'input']) {
+        expect(rightClick(el.querySelector(target)!).defaultPrevented).toBe(false);
+      }
+      expect(events).toEqual([]);
+      expect(el.isConnected).toBe(true);
+    });
+
+    it('leaves the menu alone while text of the banner is selected, not text elsewhere', async () => {
+      const { el, events } = await make();
+      select(text(el).firstChild);
+      expect(rightClick(text(el)).defaultPrevented).toBe(false);
+      expect(events).toEqual([]);
+      select(document.body);
+      rightClick(text(el));
+      expect(events).toHaveLength(1);
+    });
+
+    it('closes when only the press itself selected the word under it (macOS, Android)', async () => {
+      const { el, events } = await make();
+      select(null);
+      text(el).dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, composed: true, button: 2 }));
+      select(text(el).firstChild);
+      expect(rightClick(text(el)).defaultPrevented).toBe(true);
+      expect(events).toHaveLength(1);
+    });
+
+    it('moves focus on when the banner held it', async () => {
+      const { el } = await make();
+      const after = document.createElement('button');
+      document.body.append(after);
+      el.querySelector('button')!.focus();
+      rightClick(text(el));
+      expect(document.activeElement).toBe(after);
+      after.remove();
+    });
+
+    it('stops listening while it is off the page, and works again when put back', async () => {
+      const { el, events } = await make();
+      el.remove();
+      rightClick(text(el));
+      expect(events).toEqual([]);
+      document.body.append(el);
+      rightClick(text(el));
+      expect(events).toHaveLength(1);
     });
   });
 

@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import postcss from 'postcss';
+import { writeSource } from './lib.mjs';
 
 export const GROUPS = ['shell', 'data', 'page', 'media', 'list-detail'];
 
@@ -54,6 +55,6 @@ export function writeNarrow(SRC) {
   for (const g of GROUPS) {
     const to = path.join(SRC, 'narrow', `${g}.css`);
     fs.mkdirSync(path.dirname(to), { recursive: true });
-    fs.writeFileSync(to, NOTE + expand(fs.readFileSync(path.join(SRC, 'narrow-src', `${g}.css`), 'utf8'), `narrow-src/${g}.css`));
+    writeSource(to, NOTE + expand(fs.readFileSync(path.join(SRC, 'narrow-src', `${g}.css`), 'utf8'), `narrow-src/${g}.css`));
   }
 }
