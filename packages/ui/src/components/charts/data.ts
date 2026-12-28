@@ -101,15 +101,16 @@ export interface ChartTable {
 
 /**
  * The data table every chart carries: visually hidden, in the accessibility tree, with the chart's label as
- * its caption (the theme shows it below the chart with `show-table`).
+ * its caption (the theme shows it below the chart with `show-table`). The box around it is what the theme
+ * hides: browsers do not make a table narrower than its content, so a hidden table alone still takes room.
  */
 export function dataTable(className: string, t: ChartTable | null): TemplateResult | typeof nothing {
   if (!t) return nothing;
-  return html`<table class=${className}>
+  return html`<div class=${`${className}-box`}><table class=${className}>
     <caption>${t.caption}</caption>
     <thead><tr>${t.head.map((h) => html`<th scope="col">${h}</th>`)}</tr></thead>
     <tbody>${t.rows.map((r) => html`<tr>${r.header === undefined ? nothing : html`<th scope="row">${r.header}</th>`}${r.cells.map((c) => html`<td>${c}</td>`)}</tr>`)}</tbody>
-  </table>`;
+  </table></div>`;
 }
 
 /** The table of a chart whose data is `series` over `labels` (rows are the labels, columns the series). */

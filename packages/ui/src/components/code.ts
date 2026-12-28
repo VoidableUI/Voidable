@@ -8,7 +8,7 @@ import { OverflowWatcher } from '../overflow.js';
 const TITLE = 'void-code-title';
 const COPY = 'void-code-copy';
 const LINE = 'void-code-line';
-/** How long the copy part carries `copied` after a copy. */
+/** How long the copy part carries `copied` or `failed` after a copy. */
 const COPIED_MS = 2000;
 
 /**
@@ -21,7 +21,8 @@ const COPIED_MS = 2000;
  * component renders nothing and never moves or rewrites what you wrote, so the markup is the same before and
  * after the script loads and survives a morph or a re-render.
  *
- * No syntax highlighter is included. Highlight on the server or with any library and put the result inside the
+ * No syntax highlighter is included. Import the opt-in package `@voidable/highlight` and the code is coloured in
+ * the page (name its `language`), or highlight on the server or with any library and put the result inside the
  * `<code>` (or inside each line): the spans, and the classes your highlighter's stylesheet colours, are left as
  * they are, and copying takes the text without them.
  *
@@ -38,6 +39,11 @@ export class VoidCode extends VoidElement {
    * line's own `number` attribute replaces what is shown for it (an excerpt that starts at line 40).
    */
   @property({ type: Boolean, reflect: true, attribute: 'line-numbers' }) lineNumbers = false;
+  /**
+   * The language of the code (`python`, `bash`, `tsx`), for `@voidable/highlight`, which does the colouring.
+   * Without it that package reads the `#!` line, then the file name in the title. Does nothing on its own.
+   */
+  @property({ type: String }) language?: string;
   /** Wrap long lines instead of scrolling sideways. */
   @property({ type: Boolean, reflect: true }) wrap = false;
 
@@ -48,7 +54,7 @@ export class VoidCode extends VoidElement {
   });
 
   private readonly _overflow = new OverflowWatcher(() => this._parts.sync());
-  private _copied = false;
+  private _outcome: 'copied' | 'failed' | null = null;
   private _copiedTimer: ReturnType<typeof setTimeout> | null = null;
   private _live: HTMLElement | null = null;
 
@@ -76,7 +82,7 @@ export class VoidCode extends VoidElement {
     this._overflow.stop();
     if (this._copiedTimer !== null) clearTimeout(this._copiedTimer);
     this._copiedTimer = null;
-    this._copied = false;
+    this._outcome = null;
   }
 
   protected override updated(changed: Map<string, unknown>): void {
@@ -101,7 +107,8 @@ export class VoidCode extends VoidElement {
     if (copy && control) {
       const own = control.textContent?.trim() !== '' || control.hasAttribute('aria-labelledby') || control.hasAttribute('title');
       nameHost(control, own ? null : msg(this, 'code.copy'), (name, value) => this._parts.set(control, name, value));
-      this._parts.set(copy, 'copied', this._copied);
+      this._parts.set(copy, 'copied', this._outcome === 'copied');
+      this._parts.set(copy, 'failed', this._outcome === 'failed');
       this._ensureLive();
     }
 
@@ -120,6 +127,8 @@ export class VoidCode extends VoidElement {
   /**
    * Copies the code (`text`) to the clipboard, as the copy button does. Resolves to `true` when it was written;
    * then `void-copy` fires, the copy part carries `copied` for two seconds and "Copied" is announced.
+   * Resolves to `false` when the browser refused: no event, the copy part carries `failed` for two seconds and
+   * "Could not copy" is announced.
    */
   async copy(): Promise<boolean> {
     const value = this.text;
@@ -131,18 +140,18 @@ export class VoidCode extends VoidElement {
       // No clipboard access (an insecure origin, a frame without permission): copy a selection instead.
       ok = this._copySelection();
     }
-    if (!ok || !this.isConnected) return ok;
-    this._copied = true;
+    if (!this.isConnected) return ok;
+    this._outcome = ok ? 'copied' : 'failed';
     if (this._copiedTimer !== null) clearTimeout(this._copiedTimer);
     this._copiedTimer = setTimeout(() => {
       this._copiedTimer = null;
-      this._copied = false;
+      this._outcome = null;
       this._parts.sync();
     }, COPIED_MS);
     this._parts.sync();
-    this._say(msg(this, 'code.copied'));
-    this.dispatchEvent(new CustomEvent('void-copy', { bubbles: true, composed: true, detail: { value } }));
-    return true;
+    this._say(msg(this, ok ? 'code.copied' : 'code.copyFailed'));
+    if (ok) this.dispatchEvent(new CustomEvent('void-copy', { bubbles: true, composed: true, detail: { value } }));
+    return ok;
   }
 
   /** Copies by selecting the code and asking the browser to copy the selection; the selection is put back. */

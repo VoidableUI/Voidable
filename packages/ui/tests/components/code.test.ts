@@ -184,7 +184,7 @@ describe('VoidCode', () => {
       expect(written).toEqual([]);
     });
 
-    it('reports a failed copy: no event, no state', async () => {
+    it('shows and announces a failed copy for two seconds, and fires no event', async () => {
       Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.reject(new Error('denied')) } });
       const el = await mount(FULL);
       let fired = false;
@@ -192,12 +192,26 @@ describe('VoidCode', () => {
       const exec = document.execCommand;
       (document as unknown as { execCommand: unknown }).execCommand = () => false;
       try {
+        const part = el.querySelector('void-code-copy')!;
+        vi.useFakeTimers();
         expect(await el.copy()).toBe(false);
+        expect(fired).toBe(false);
+        expect(part.hasAttribute('copied')).toBe(false);
+        expect(part.hasAttribute('failed')).toBe(true);
+        expect(el.querySelector('[data-void-announcer]')!.textContent).toBe('Could not copy');
+        // A copy that works replaces the failure at once.
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.resolve() } });
+        expect(await el.copy()).toBe(true);
+        expect(part.hasAttribute('failed')).toBe(false);
+        expect(part.hasAttribute('copied')).toBe(true);
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+        expect(await el.copy()).toBe(false);
+        expect(part.hasAttribute('copied')).toBe(false);
+        await vi.advanceTimersByTimeAsync(2000);
+        expect(part.hasAttribute('failed')).toBe(false);
       } finally {
         (document as unknown as { execCommand: unknown }).execCommand = exec;
       }
-      expect(fired).toBe(false);
-      expect(el.querySelector('void-code-copy')!.hasAttribute('copied')).toBe(false);
     });
   });
 

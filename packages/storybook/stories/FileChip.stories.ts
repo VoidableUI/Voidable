@@ -40,6 +40,11 @@ export const Download: Story = {
   args: { href: 'media/CREDITS.txt' },
 };
 
+/** The name is shortened; the whole of it appears on keyboard focus and on hover. */
+export const LongName: Story = {
+  args: { name: 'quarterly-report-of-the-northern-region-with-all-appendices.pdf', href: 'media/CREDITS.txt' },
+};
+
 /** Your own controls, in the chip. Pressing them does not download the file. */
 export const WithMenu: Story = {
   render: () => html`

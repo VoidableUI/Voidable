@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- A strict policy: no inline styles, no inline scripts, nothing from elsewhere (specs/highlight.spec.ts fails on any violation). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; require-trusted-types-for 'script'">
+<title>highlight</title>
+<script src="/build/harness.js"></script>
+<link rel="stylesheet" href="/build/theme.css">
+<link rel="stylesheet" href="/build/highlight/styles.css">
+</head>
+<body>
+<!-- No component script: the spec loads what it needs, to compare the page before and after. -->
+<main>
+<!-- Known by their #! line alone. -->
+<void-code id="bash"><pre><code>#!/usr/bin/env bash
+# Greets.
+greet() { echo "Hello, $1"; }
+for name in "$@"; do greet "$name"; done
+</code></pre></void-code>
+<void-code id="zsh"><pre><code>#!/bin/zsh
+# Greets.
+for name in "$@"; do echo "Hello, $name"; done</code></pre></void-code>
+<void-code id="fish"><pre><code>#!/usr/bin/env fish
+# Greets.
+for name in $argv
+    echo "Hello, $name"
+end</code></pre></void-code>
+<void-code id="python" line-numbers><void-code-copy><button type="button"></button></void-code-copy><pre><code>
+  <void-code-line>#!/usr/bin/env python3</void-code-line>
+  <void-code-line>"""Greets,</void-code-line>
+  <void-code-line>politely."""</void-code-line>
+  <void-code-line></void-code-line>
+  <void-code-line>for name in ["Ada", "Grace"]:  # a long comment that makes this line wider than the block, so that it has to scroll sideways</void-code-line>
+  <void-code-line>    print(f"Hello, {name}")</void-code-line>
+</code></pre></void-code>
+
+<!-- By its attribute, and by the file name in its title. -->
+<void-code id="named" language="ts" wrap><pre><code>const answer: Promise&lt;Response&gt; = fetch(`https://example.test/api/${id}`, { method: 'GET', headers: { accept: 'application/json' } });</code></pre></void-code>
+<void-code id="titled"><void-code-title>src/theme.css</void-code-title><pre><code>.a { color: red; } /* c */</code></pre></void-code>
+
+<!-- Nothing says what these are. -->
+<void-code id="unknown" language="klingon"><pre><code>def f(): return "a"</code></pre></void-code>
+<void-code id="unsaid"><pre><code>def f(): return "a"</code></pre></void-code>
+<!-- Another highlighter's spans. -->
+<void-code id="authored" language="js"><pre><code><span class="mine">const</span> a = 1;</code></pre></void-code>
+<div id="extra"></div>
+</main>
+</body>
+</html>

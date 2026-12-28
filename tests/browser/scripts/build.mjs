@@ -86,6 +86,17 @@ await Promise.all([
     entryPoints: ['index', 'worker', 'step-worker'].map((name) => join(root, '../../packages/model-viewer/dist', `${name}.js`)),
     outdir: join(out, 'model-viewer'),
   }),
+  // The opt-in highlighter, in chunks as an application's bundler makes them: the engine and each grammar load when
+  // a block needs them. It holds its own copy of <void-code>, for pages with and without /build/ui.js.
+  esbuild.build({
+    ...common,
+    format: 'esm',
+    splitting: true,
+    minify: true,
+    chunkNames: '[name]-[hash]',
+    entryPoints: { highlight: require.resolve('@voidable/highlight'), styles: require.resolve('@voidable/highlight/styles.css') },
+    outdir: join(out, 'highlight'),
+  }),
   // The A2UI surface renderer and its stylesheet: specs/a2ui.spec.ts.
   // window.VoidA2ui is what an app's own renderer needs (the renderer hook).
   iife('a2ui', `import { defaultRenderers, readProps, unwrapString } from '@voidable/a2ui'; import { html } from '../../packages/a2ui/node_modules/lit/index.js'; window.VoidA2ui = { defaultRenderers, readProps, unwrapString, html };`),

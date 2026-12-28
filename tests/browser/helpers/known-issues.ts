@@ -23,10 +23,6 @@ export const KNOWN_ISSUES = {
     'The dots of a <void-carousel> are 8px wide with 8px between them (packages/theme/src/components/carousel.css), too small and too close for a 24px target (WCAG 2.5.8), also under a coarse pointer along the row; and a dot that is not current is drawn in --void-color-border, far below 3:1 against the page (WCAG 1.4.11). Found by conformance/specs/components-a-to-m.spec.ts.',
   'untracked:carousel-not-scrollable':
     'The slides of a <void-carousel> are cut off by overflow: hidden and moved by script only, so they cannot be swiped on a touch screen, and without the script no slide after the first can be reached. Tabbing to a link on a slide that is out of view makes the browser scroll the cut-off box, which then stays between two slides while index does not change. Found by conformance/specs/components-a-to-m.spec.ts.',
-  'untracked:checkbox-mixed-and-checked':
-    'A <void-checkbox> that is both checked and indeterminate draws the tick while it exposes aria-checked="mixed"; a native checkbox draws the dash. Found by conformance/specs/components-a-to-m.spec.ts.',
-  'untracked:copy-failure-silent':
-    'When the browser refuses the clipboard, the copy button of <void-code> says and shows nothing (the code is the same in <void-log-view>), so the user believes the text was copied. Found by conformance/specs/components-a-to-m.spec.ts.',
   'untracked:drawer-exit-transition':
     'In Firefox and WebKit a <void-drawer> closes at once: on the first frame after open = false the panel is already off-screen and the ::backdrop at opacity 0, with no slide or fade running. Chromium slides it out. Found by overlay-reshow.spec.ts; it happens without any move, so it is not caused by the reshow path.',
   'untracked:voiceover-dialog-description':
@@ -37,8 +33,6 @@ export const KNOWN_ISSUES = {
     'Not confirmed as a component defect: on the separator of a resizable sidebar VoiceOver says "vertical splitter Resize sidebar" and not its width. The separator has role, name, aria-valuenow, aria-valuemin and aria-valuemax, and NVDA reads the value ("240, Resize sidebar, separator").',
   'untracked:drawer-covers-phone':
     'A left, right, start or end <void-drawer> of the default size is 24rem wide with a max-width of 100vw (packages/theme/src/components/drawer.css), so on a phone up to 384px wide it covers the whole screen and no backdrop is left to press. Found by conformance/specs/components-n-to-z.spec.ts.',
-  'untracked:file-chip-name-hover-only':
-    'A <void-file-chip> cuts a long name to one line and gives the whole name only in a title attribute, which appears on hover and never on keyboard focus, so somebody who uses a keyboard cannot read it. Found by conformance/specs/atoms-and-visual-design.spec.ts.',
   'untracked:status-dot-colour-only':
     '<void-status-dot> draws online, away and offline as the same circle in three colours. The state has a name for a screen reader, but somebody who cannot tell the colours apart does not get it (WCAG 1.4.1). Found by conformance/specs/atoms-and-visual-design.spec.ts.',
   'untracked:targets-under-24px':

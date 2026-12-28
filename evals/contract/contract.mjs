@@ -53,13 +53,13 @@ export const CONTRACT = {
   'void-code': {
     role: null,
     name: 'its void-code-title part (then the host is role="group", aria-labelledby the title), or aria-label from the author; without either it has no role and no name. The button in the void-code-copy part is named "Copy code" (the code.copy message) unless it has text or a name of its own',
-    state: ['line-numbers (reflected)', 'wrap (reflected)', 'tabindex="0" on the native <pre> while its content is wider than it', 'copied on the void-code-copy part for two seconds after a copy; a polite live region says "Copied"', 'the text property is the code as plain text (what a copy takes)'],
+    state: ['line-numbers (reflected)', 'wrap (reflected)', 'tabindex="0" on the native <pre> while its content is wider than it', 'copied on the void-code-copy part for two seconds after a copy, failed when the browser refused it; a polite live region says "Copied" or "Could not copy"', 'the text property is the code as plain text (what a copy takes)'],
     gaps: ['line numbers are CSS counters: not in the DOM and not in the accessibility tree'],
   },
   'void-log-view': {
     role: 'inner',
     name: 'its void-log-view-body part is role="log", aria-labelledby the void-log-view-title part, or aria-label from the author (moved from the host onto the body), or "Log" (the logView.log message). Empty buttons are named "Previous match", "Next match", "Copy log" and "Jump to latest", the search input "Search the log"',
-    state: ['follow (reflected): on while the log stays at its end, off after the user scrolls up or goes to a match', 'show-time (reflected)', 'copy-time (reflected)', 'max-lines (reflected)', 'copied on the void-log-view-copy part for two seconds after a copy; a polite live region says "Copied" and the position of a search match', 'the current match is a native <mark aria-current="true">; every other match in view is a <mark>', 'a line from stderr starts with a role="img" named "Error output"', 'the text property is the whole log as plain text; lineCount, matchCount and matchIndex are properties'],
+    state: ['follow (reflected): on while the log stays at its end, off after the user scrolls up or goes to a match', 'show-time (reflected)', 'copy-time (reflected)', 'max-lines (reflected)', 'copied on the void-log-view-copy part for two seconds after a copy, failed when the browser refused it; a polite live region says "Copied" or "Could not copy", and the position of a search match', 'the current match is a native <mark aria-current="true">; every other match in view is a <mark>', 'a line from stderr starts with a role="img" named "Error output"', 'the text property is the whole log as plain text; lineCount, matchCount and matchIndex are properties'],
     gaps: ['only the lines in view (and a few around them) are in the DOM and in the accessibility tree: read the text property for the whole log', 'new lines are not announced (aria-live="off"): a log may add hundreds a second'],
   },
   'void-diff': {
@@ -146,7 +146,7 @@ export const CONTRACT = {
   'void-file-chip': {
     role: 'group',
     name: 'name attribute; in a void-attachment-tray it is role="listitem" with no name of its own',
-    state: ['progress (reflected; empty while the amount is unknown) and a role="progressbar" named "Uploading <name>", with aria-valuetext from progress-text', 'error (reflected), shown as text', 'neither progress nor error: ready', 'buttons "Remove <name>" (removable) and "Retry <name>" (error), and with an href a link "Download <name>" while ready', 'in a tray a polite status says "<name> uploaded" or "<name>: <error>" when an upload ends'],
+    state: ['progress (reflected; empty while the amount is unknown) and a role="progressbar" named "Uploading <name>", with aria-valuetext from progress-text', 'error (reflected), shown as text', 'neither progress nor error: ready', 'buttons "Remove <name>" (removable) and "Retry <name>" (error), and with an href a link "Download <name>" while ready', 'while one of them has keyboard focus and the name is cut off, a role="tooltip" with the whole name', 'in a tray a polite status says "<name> uploaded" or "<name>: <error>" when an upload ends'],
     probe: { html: '<void-file-chip value="a" name="notes.txt" removable></void-file-chip>', click: { role: 'button', name: 'Remove notes.txt' }, expect: { host: { value: 'a' } }, event: 'void-remove' },
   },
   'void-image': {

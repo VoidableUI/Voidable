@@ -1,6 +1,6 @@
 ---
 title: Code
-description: A block of code that scrolls sideways or wraps, with optional line numbers, a title and a copy button. No highlighter is bundled; bring the spans of your own. Live examples.
+description: A block of code that scrolls sideways or wraps, with optional line numbers, a title and a copy button. Syntax highlighting is an opt-in package. Live examples.
 ---
 
 import Example from '../../../components/Example.astro';
@@ -28,6 +28,8 @@ import { Code, CodeCopy } from '@voidable/ui-react';
 <Example html={command} jsx={commandJsx} />
 
 Pressing the button copies the text of the code, shows a tick for two seconds, announces "Copied" to screen readers and fires `void-copy` with the text in `detail.value`. `element.copy()` does the same from a script, and `element.text` is the text it would copy.
+
+When the browser refuses the clipboard, the button shows a cross in the error colour for two seconds, "Could not copy" is announced, no event fires and `copy()` resolves to `false`. The part carries `copied` or `failed` for those two seconds, for a style of your own.
 
 ## Line numbers and a title
 
@@ -111,12 +113,23 @@ export const wrapped = `
 
 ## Syntax highlighting
 
-No highlighter is bundled: which languages, which grammar and where it runs (the server, the build, the browser) are your choices, and a highlighter is larger than the rest of the library. The hook is the markup. Whatever is inside the `<code>`, or inside a `<void-code-line>`, stays exactly as written, so put your highlighter's output there:
+The component brings no highlighter, so a page that needs none loads none. To colour code in the browser, import the opt-in package [`@voidable/highlight`](/guides/syntax-highlighting/) once and name the `language`, or let it read the `#!` line or the file name in the title:
+
+```ts
+import '@voidable/highlight';
+import '@voidable/highlight/styles.css';
+```
+
+```html
+<void-code language="python"><pre><code>print("Hello")</code></pre></void-code>
+```
+
+To use another highlighter, or one that runs on the server, the hook is the markup. Whatever is inside the `<code>`, or inside a `<void-code-line>`, stays exactly as written, so put your highlighter's output there:
 
 - **On the server or at build time** (Rouge, Chroma, Makeup, Pygments, Shiki, Prism): write the highlighted spans into the `<code>`. For line numbers, split the highlighter's output on newlines and wrap each line in a `<void-code-line>`.
 - **In the browser** (highlight.js, Prism): give the `<code>` the conventional `class="language-js"` and run the highlighter as usual. It replaces the content of the `<code>`; the component holds no reference to it and follows the change.
 
-The theme sets no colour on those spans. Colour them with your highlighter's stylesheet, or map its classes to the theme's [syntax tokens](/getting-started/tokens/#syntax-colors) so that the code follows the theme and the colour scheme, and keeps 4.5:1 on every surface and on the added and removed fills of a [diff](/components/diff/):
+The theme sets no colour on the spans of another highlighter. Colour them with your highlighter's stylesheet, or map its classes to the theme's [syntax tokens](/getting-started/tokens/#syntax-colors) so that the code follows the theme and the colour scheme, and keeps 4.5:1 on every surface and on the added and removed fills of a [diff](/components/diff/):
 
 ```css
 .tok-keyword     { color: var(--void-color-syntax-keyword); }

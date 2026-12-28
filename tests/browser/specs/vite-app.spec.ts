@@ -68,7 +68,7 @@ test('dir="auto" and a direction changed at run time are followed', async ({ pag
   await page.evaluate(() => { document.getElementById('words')!.textContent = 'hello'; });
   expect(await dir('#auto void-switch')).not.toBe('-1');
 
-  expect(await dir('#rtl void-carousel')).toBe('-1');
+  expect(await dir('#rtl void-nav-menu')).toBe('-1');
   await page.evaluate(() => { document.documentElement.dir = 'ltr'; });
-  expect(await dir('#rtl void-carousel')).not.toBe('-1');
+  expect(await dir('#rtl void-nav-menu')).not.toBe('-1');
 });

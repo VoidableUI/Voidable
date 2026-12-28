@@ -127,8 +127,8 @@
   }
 
   .void-a2ui-image[data-a2ui-variant='icon'] {
-    width: var(--void-size-5, 1.25rem);
-    height: var(--void-size-5, 1.25rem);
+    width: var(--void-space-5, 1.25rem);
+    height: var(--void-space-5, 1.25rem);
   }
 
   .void-a2ui-image[data-a2ui-variant='smallFeature'] {
@@ -181,7 +181,13 @@
 
   .void-a2ui-caption {
     font-size: var(--void-text-sm, 0.875rem);
-    color: var(--void-text-muted, inherit);
+    color: var(--void-color-text-muted, inherit);
+  }
+
+  /* A caption as a button's label takes the button's ink: muted text is for the page, and would
+     vanish on the fill of a primary button. */
+  void-a2ui-surface void-button .void-a2ui-caption {
+    color: inherit;
   }
 
   .void-a2ui-markdown {
@@ -255,7 +261,7 @@
   .void-a2ui-notice {
     margin: 0;
     font-size: var(--void-text-sm, 0.875rem);
-    color: var(--void-text-muted, inherit);
+    color: var(--void-color-text-muted, inherit);
   }
 
   .void-a2ui-modal-trigger {

@@ -13,6 +13,7 @@
   "dependencies": {
     "@astrojs/starlight": "^0.38.0",
     "@tabler/icons": "^3.43.0",
+    "@voidable/highlight": "workspace:*",
     "@voidable/mermaid": "workspace:*",
     "@voidable/model-viewer": "workspace:*",
     "@voidable/theme": "workspace:*",
