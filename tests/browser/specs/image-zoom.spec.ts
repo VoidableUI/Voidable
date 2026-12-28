@@ -57,7 +57,8 @@ function expectInBounds(b: Box, s: Box): void {
     if (b[size] > s[size] + 1) {
       expect(b[at], `${at} start`).toBeLessThanOrEqual(s[at] + 1);
       expect(b[at] + b[size], `${at} end`).toBeGreaterThanOrEqual(s[at] + s[size] - 1);
-    } else expect(Math.abs(centre(b)[at] - centre(s)[at]), `${at} middle`).toBeLessThan(1);
+      // WebKit rounds where the fitted picture is by up to a tenth of a pixel, which the zoom (13 times on a low window) enlarges.
+    } else expect(Math.abs(centre(b)[at] - centre(s)[at]), `${at} middle`).toBeLessThan(1.5);
   }
 }
 
