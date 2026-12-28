@@ -269,7 +269,7 @@ set -euo pipefail
 | `mise run release:plan` | Print whether HEAD releases, the unified version and why |
 | `mise run release:dry-run` | Build, pack and verify every package at the planned version; publishes nothing |
 | `mise run release:pages-check` | Say whether the docs of `TAG` may be deployed: only those of the highest released version |
-| `mise run release:test` | Unit tests for the release scripts (bump rules, plan, version lint, binary packaging, `install.sh`, the Hex package checks, the workflow's job graph) |
+| `mise run release:test` | Unit tests for the release scripts (bump rules, plan, version lint, binary packaging, `install.sh`, the Hex package checks, the workflow's job graph, the package mirror fallback) |
 | `mise run release:binaries` | Build the `voidable` binaries for all six targets into `release-artifacts/binaries` (needs `VERSION`; `release:dry-run` does it for you) |
 | `mise run voidable:binary` | Build `tools/voidable/build/voidable` and the data it embeds (installs the pinned Go on demand); the only root task that writes them |
 | `mise run voidable:ci` | Lint and test the Go CLI in `tools/voidable`, after `voidable:binary` (`VOIDABLE_SKIP_GO=1` skips the lint and tests, and `lint:markup`) |
@@ -284,7 +284,7 @@ set -euo pipefail
 | `mise run docs_build` | Build docs for deployment |
 | `mise run test:browser` | Real-browser suite (Playwright; Chromium, Firefox, WebKit) against the built packages; not part of `ci` |
 | `mise run test:conformance` | Check `tests/browser/conformance/manifest.json`: every pinned Modern Web Guidance recommendation and Custom Elements Everywhere case has one entry, and every test an entry names exists. Part of `ci`, needs no browser |
-| `mise run test:browser:install` | Download the browsers for it (`-- --with-deps` adds system libraries on Debian/Ubuntu) |
+| `mise run test:browser:install` | Download the browsers for it (`-- --with-deps` adds system libraries on Debian/Ubuntu; in CI on Ubuntu through `scripts/release/system-packages.sh`, which moves on from a slow package mirror) |
 | `mise run test:screen-readers` | Scripted VoiceOver (macOS) or NVDA (Windows) scenarios through Guidepup; refuses to run on Linux; not part of `ci` or any release gate |
 | `mise run test:screen-readers:setup` | One-time machine setup for it (Guidepup setup and assets, the browser); macOS or Windows only |
 | `mise run test:screen-readers:record` | Merge a run's result files into `docs/src/data/screen-reader-results.json` for the accessibility statement |

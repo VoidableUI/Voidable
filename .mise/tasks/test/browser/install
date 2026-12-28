@@ -6,13 +6,47 @@ set -euo pipefail
 # VOID_BROWSERS picks the engines, as it does for test:browser
 # (default chromium,firefox,webkit). Extra arguments go to `playwright install`.
 IFS=, read -r -a browsers <<< "${VOID_BROWSERS:-chromium,firefox,webkit}"
+root="$PWD"
 cd tests/browser
-./node_modules/.bin/playwright install "$@" "${browsers[@]}"
+playwright=./node_modules/.bin/playwright
 
 # Playwright's list for Firefox lacks EGL, the only way Firefox draws WebGL
 # without a GPU (specs/model-viewer.spec.ts). libegl1 brings Mesa's software driver.
-if [[ " $* " == *" --with-deps "* && " ${browsers[*]} " == *" firefox "* ]] && command -v apt-get >/dev/null; then
-  sudo=()
-  if [[ $EUID -ne 0 ]]; then sudo=(sudo); fi
-  "${sudo[@]}" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libegl1
+extra=()
+if [[ " ${browsers[*]} " == *" firefox "* ]]; then extra=(libegl1); fi
+
+with_deps=false
+args=()
+for arg in "$@"; do
+  if [[ "$arg" == --with-deps ]]; then with_deps=true; else args+=("$arg"); fi
+done
+
+if [[ "$with_deps" == true ]] && command -v apt-get >/dev/null; then
+  if [[ "${CI:-}" == true && "$(. /etc/os-release && echo "$ID")" == ubuntu && "$(uname -m)" == x86_64 ]]; then
+    # In CI a slow mirror must not cost the job: see scripts/release/system-packages.sh.
+    # Playwright names the packages: its dry run hands them to `apt-get install -s`,
+    # and here that is a stand-in which writes them down.
+    stub="$(mktemp -d)"
+    trap 'rm -rf "$stub"' EXIT
+    # shellcheck disable=SC2016 # expands in the stand-in
+    printf '#!/bin/sh\nfor a; do case "$a" in install|-*) ;; *) echo "$a" ;; esac; done >> "%s"\n' "$stub/packages" > "$stub/apt-get"
+    chmod +x "$stub/apt-get"
+    PATH="$stub:$PATH" "$playwright" install-deps --dry-run "${browsers[@]}" >/dev/null
+    if [[ ! -s "$stub/packages" ]]; then
+      echo "test:browser:install: 'playwright install-deps --dry-run' named no packages; has it stopped calling apt-get install -s?" >&2
+      exit 1
+    fi
+    mapfile -t packages < "$stub/packages"
+    bash "$root/scripts/release/system-packages.sh" "${packages[@]}" "${extra[@]}"
+    with_deps=false
+  elif ((${#extra[@]})); then
+    sudo=()
+    if [[ $EUID -ne 0 ]]; then sudo=(sudo); fi
+    "$playwright" install --with-deps "${args[@]}" "${browsers[@]}"
+    "${sudo[@]}" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${extra[@]}"
+    exit
+  fi
 fi
+
+if [[ "$with_deps" == true ]]; then args=(--with-deps "${args[@]}"); fi
+"$playwright" install "${args[@]}" "${browsers[@]}"
