@@ -358,6 +358,11 @@ void-table[stack="always"] {
     text-align: start;
     min-width: 0;
     background: none;
+    /* A block has no room to scroll to: a value wraps, and one with no spaces
+       (an ID, a hash, a URL) breaks where its cell ends. `normal` undoes the
+       one-line cells of [scrollable]. */
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   /* Header cells: out of sight, still announced. Cells with controls stay. */
@@ -456,6 +461,7 @@ void-table[stack="always"] {
     flex-wrap: wrap;
     justify-content: flex-start;
     gap: var(--void-space-1);
+    white-space: nowrap;
   }
 
   /* What the first action shows is on the edge of the row's text: the box of a
