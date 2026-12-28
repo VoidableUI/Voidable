@@ -15,6 +15,7 @@
   void-list-detail:not(:defined)[open] > void-list-detail-list {
     display: block;
     position: fixed;
+    inset: -1000000px auto auto; /* far above the window, as in pre-upgrade.css: nothing lazy inside is in sight */
     visibility: hidden;
     transform: scale(0);
     transform-origin: 0 0;

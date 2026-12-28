@@ -125,13 +125,16 @@ void-deck:not(:defined):not(:has(> void-deck-item[active])) > void-deck-item:not
    reveal (a server may render `open`, but the backdrop, panel and focus handling
    only exist after upgrade). They keep a box: out of the flow (no space, no gap in
    a flex or grid parent), hidden from sight, the tab order and assistive technology,
-   and scaled to nothing so that it cannot make anything scroll. None of the three
-   has a transition of its own that the upgrade could start. */
+   and scaled to nothing so that it cannot make anything scroll. It stands far above
+   the window: at the edge of it even a box of no size is "in sight", and lazy images,
+   frames and model viewers inside would load. Above, because no page scrolls there.
+   None of the three has a transition of its own that the upgrade could start. */
 void-dialog:not(:defined),
 void-drawer:not(:defined),
 void-menu:not(:defined) {
   display: block;
   position: fixed;
+  inset: -1000000px auto auto; /* token-ok: further than any page is long, not a size */
   visibility: hidden;
   transform: scale(0);
   transform-origin: 0 0;

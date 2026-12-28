@@ -162,6 +162,75 @@ test.describe('list and detail on a narrow screen', () => {
   }
 });
 
+/**
+ * A page where the theme and the model viewer are in and the script of the other components is not.
+ * Resolves with the addresses asked for so far, once lazy content in sight has been asked for.
+ */
+async function openLazy(page: Page, body: string, width: number): Promise<Set<string>> {
+  const asked = new Set<string>();
+  page.on('request', (r) => {
+    const { pathname, search } = new URL(r.url());
+    if (search.startsWith('?lazy-')) asked.add(`${pathname.split('/')[1]} ${search.slice('?lazy-'.length).split('&')[0]}`);
+  });
+  await page.setViewportSize({ width, height: 800 });
+  await page.route('**/build/ui.js', (route) => route.fulfill({ contentType: 'text/javascript', body: '' }));
+  await page.route('**/blank', async (route) => {
+    const response = await route.fetch();
+    const html = `<style>:root { --void-upgrade-timeout: 600s; }</style>${body}<p id="after">After</p>`;
+    await route.fulfill({ response, body: (await response.text()).replace(/<body[^>]*>/, (tag) => tag + html) });
+  });
+  await page.goto('/blank');
+  await styledBeforeScript(page);
+  await page.evaluate(async () => {
+    const url = '/build/model-viewer/index.js';
+    await import(url);
+    document.getElementById('after')!.scrollIntoView();
+  });
+  // What is in sight has loaded, so what is not asked for by now was left alone.
+  await expect.poll(() => [...asked].filter((a) => a.endsWith(' seen')).sort()).toEqual(LAZY_KINDS.map((k) => `${k} seen`));
+  await page.evaluate(async () => {
+    for (let i = 0; i < 20; i++) await new Promise((r) => requestAnimationFrame(r));
+  });
+  expect(await page.evaluate(() => !!customElements.get('void-model-viewer') && !customElements.get('void-dialog'))).toBe(true);
+  return asked;
+}
+
+const LAZY_KINDS = ['echo', 'files', 'models'];
+/** A model viewer, an image and a frame, each lazy. `mark` tells their requests apart. */
+const lazy = (mark: string) =>
+  `<void-model-viewer loading="lazy" src="/models/calibration-cube.stl?lazy-${mark}" aria-label="Cube" style="--void-model-viewer-height: 60px"></void-model-viewer>` +
+  `<img loading="lazy" alt="" width="60" height="60" src="/files/image.png?lazy-${mark}&w=60&h=60">` +
+  `<iframe loading="lazy" title="F" width="60" height="60" src="/echo?lazy-${mark}"></iframe>`;
+
+test.describe('lazy content in what is hidden is not loaded before it is shown', () => {
+  const hosts = [
+    ['dialog', 1280, (c: string) => `<void-dialog><void-dialog-body>${c}</void-dialog-body></void-dialog>`],
+    ['drawer', 1280, (c: string) => `<void-drawer><void-drawer-body>${c}</void-drawer-body></void-drawer>`],
+    ['menu', 1280, (c: string) => `<void-menu aria-label="M"><void-menu-content><void-menu-item value="a">${c}</void-menu-item></void-menu-content></void-menu>`],
+    ['detail of a closed list and detail', 390, (c: string) => `<void-list-detail><void-list-detail-list>L</void-list-detail-list><void-list-detail-content>${c}</void-list-detail-content></void-list-detail>`],
+    ['list of an open list and detail', 390, (c: string) => `<void-list-detail open><void-list-detail-list>${c}</void-list-detail-list><void-list-detail-content>D</void-list-detail-content></void-list-detail>`],
+  ] as const;
+  const places = [
+    ['at the top of the page', (h: string) => h],
+    // A fixed box with no `top` stands as far from the window's edge as it is written down the page.
+    ['far down a long page', (h: string) => `<div style="height:20000px"></div>${h}`],
+    // The box is placed from the nearest ancestor with a transform, not from the window.
+    ['in a transformed ancestor', (h: string) => `<div style="height:20000px"></div><div style="transform:translateX(0)">${h}</div>`],
+  ] as const;
+  for (const [name, width, host] of hosts) {
+    for (const [where, place] of places) {
+      test(`${name}, ${where}`, async ({ page }) => {
+        const asked = await openLazy(page, `${place(host(lazy('hidden')))}<div>${lazy('seen')}</div>`, width);
+        expect([...asked].filter((a) => a.endsWith(' hidden'))).toEqual([]);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        // Once given up on, it is there and loads: these requests can be seen.
+        await page.evaluate(() => document.documentElement.style.setProperty('--void-upgrade-timeout', '0s'));
+        await expect.poll(() => [...asked].filter((a) => a.endsWith(' hidden')).sort()).toEqual(LAZY_KINDS.map((k) => `${k} hidden`));
+      });
+    }
+  }
+});
+
 test.describe('hidden content inside hidden content', () => {
   const nested = (style: string) =>
     `<void-tabs id="t" value="a"><void-tabs-list><void-tabs-trigger value="a">A</void-tabs-trigger><void-tabs-trigger value="b">B</void-tabs-trigger></void-tabs-list><void-tabs-content value="a">First</void-tabs-content><void-tabs-content value="b"><p>Panel</p><void-popover${style}><void-popover-trigger><button>B</button></void-popover-trigger><void-popover-content><p>Needle</p></void-popover-content></void-popover></void-tabs-content></void-tabs>`;
