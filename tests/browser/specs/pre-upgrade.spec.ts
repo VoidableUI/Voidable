@@ -206,7 +206,7 @@ test.describe('lazy content in what is hidden is not loaded before it is shown',
   const hosts = [
     ['dialog', 1280, (c: string) => `<void-dialog><void-dialog-body>${c}</void-dialog-body></void-dialog>`],
     ['drawer', 1280, (c: string) => `<void-drawer><void-drawer-body>${c}</void-drawer-body></void-drawer>`],
-    ['menu', 1280, (c: string) => `<void-menu aria-label="M"><void-menu-content><void-menu-item value="a">${c}</void-menu-item></void-menu-content></void-menu>`],
+    ['menu', 1280, (c: string) => `<void-menu aria-label="M"><void-menu-content>${c}</void-menu-content></void-menu>`],
     ['detail of a closed list and detail', 390, (c: string) => `<void-list-detail><void-list-detail-list>L</void-list-detail-list><void-list-detail-content>${c}</void-list-detail-content></void-list-detail>`],
     ['list of an open list and detail', 390, (c: string) => `<void-list-detail open><void-list-detail-list>${c}</void-list-detail-list><void-list-detail-content>D</void-list-detail-content></void-list-detail>`],
   ] as const;
