@@ -1405,7 +1405,7 @@ export const accessibleName = {
 /**
  * API normalisation (#23): attributes, attribute values and events that were
  * renamed or removed in 0.8, with the form to write instead. The rules they
- * follow are "API conventions" in AGENTS.md and the API conventions guide. The
+ * follow are in the API conventions guide (docs). The
  * manifest plugin writes each entry to the declaration as `voidRenamed` (and
  * fails when an old attribute or event still exists, or a renamed value is
  * still allowed); `@voidable/ui/dev` and `voidable check` report every old form

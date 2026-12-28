@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping. This is a short guide; [AGENTS.md](AGENTS.md) has the full architecture and conventions.
+Thanks for helping. This guide covers the workflow, the tests and releases. The conventions are in the docs: [API conventions](docs/src/content/docs/guides/conventions.mdx), [composition](docs/src/content/docs/guides/composition.mdx) (how a component is written with parts), [theming](docs/src/content/docs/getting-started/theming.mdx) and [skins](docs/src/content/docs/getting-started/skins.mdx).
 
 ## Workflow
 
