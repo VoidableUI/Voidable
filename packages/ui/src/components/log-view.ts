@@ -6,6 +6,7 @@ import { closeControlPressed } from '../dismiss.js';
 import { actionFor, keysConverter, type KeyOverrides } from '../keys.js';
 import { logViewKeys } from '../keymaps/log-view.js';
 import { localeOf, msg, nameHost } from '../messages.js';
+import { OverflowWatcher } from '../overflow.js';
 
 const HEADER = 'void-log-view-header';
 const TITLE = 'void-log-view-title';
@@ -146,6 +147,8 @@ export class VoidLogView extends VoidElement {
   private readonly _rows = new Map<number, Row>();
   private _frame = 0;
   private _observer: ResizeObserver | null = null;
+  /** Whether the sideways scrollbar lies over the last line. */
+  private readonly _overflow = new OverflowWatcher(() => this._parts.sync());
   private _observed: HTMLElement | null = null;
   private _lineHeight = 0;
   private _lastTop = 0;
@@ -314,6 +317,7 @@ export class VoidLogView extends VoidElement {
     this.ownerDocument.removeEventListener('DOMContentLoaded', this._onParsed);
     this._observer?.disconnect();
     this._observed = null;
+    this._overflow.stop();
     cancelAnimationFrame(this._frame);
     this._frame = 0;
     this._lastTop = 0;
@@ -355,7 +359,10 @@ export class VoidLogView extends VoidElement {
       nameHost(body, title ? null : msg(this, 'logView.log'), set);
       nameHost(body, title && !body.hasAttribute('aria-label') ? parts.id(title, TITLE) : null, set, 'aria-labelledby');
       this._ensureCanvas(body);
+      // Its scrollbar takes no room of its own: the theme keeps it off the last line.
+      parts.set(body, 'data-overlay-scrollbar', this._overflow.covered);
     }
+    this._overflow.watch(body, this._canvas);
     const input = this._input;
     if (input) this._name(input, 'logView.search');
     for (const [tag, key] of [[PREVIOUS, 'logView.previous'], [NEXT, 'logView.next'], [COPY, 'logView.copy'], [LATEST, 'logView.latest']] as const) {

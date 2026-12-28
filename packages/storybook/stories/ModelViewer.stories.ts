@@ -11,7 +11,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'A 3D view of an STL, 3MF or OBJ part, from the opt-in `@voidable/model-viewer` package.',
+          'A 3D view of an STL, 3MF, OBJ or STEP part, from the opt-in `@voidable/model-viewer` package.',
       },
     },
   },
@@ -45,6 +45,23 @@ export const ObjWithMaterials: Story = {
   `,
 };
 
+/** An assembly: each part has its own name and colour. The STEP reader loads with the first STEP file. */
+export const Step: Story = {
+  render: () => html`
+    <void-model-viewer src="media/models/fixture.step" aria-label="Plate with two pins" style="max-width: 40rem"></void-model-viewer>
+  `,
+};
+
+/** A solid with a face the reader cannot make sense of: the rest is drawn, and the view says that something is missing. */
+export const StepWithMissingFaces: Story = {
+  render: () => html`<void-model-viewer aria-label="Plate with two pins" style="max-width: 40rem"></void-model-viewer>`,
+  play: async ({ canvasElement }) => {
+    const file = await (await fetch('media/models/fixture.step')).text();
+    // The top of the plate, on a surface the file does not hold.
+    canvasElement.querySelector('void-model-viewer')!.model = new File([file.replace(/(ADVANCED_FACE\('',\([^)]*\),)#\d+/, '$1#99999')], 'broken.step');
+  },
+};
+
 export const Wireframe: Story = {
   render: () => html`
     <void-model-viewer src="media/models/calibration-cube.stl" wireframe hide-grid hide-dimensions aria-label="Calibration cube" style="max-width: 40rem"></void-model-viewer>
@@ -63,6 +80,42 @@ export const Picking: Story = {
         (e.currentTarget as HTMLElement & { selection: string[] }).selection = [e.detail.value];
       }}
     ></void-model-viewer>
+  `,
+};
+
+/** Nothing loads until the view is near the viewport; the poster holds its place, and shows when the file cannot be. */
+export const LazyWithPoster: Story = {
+  render: () => html`
+    <void-model-viewer src="media/models/dial.3mf" loading="lazy" style="max-width: 40rem">
+      <void-model-viewer-poster><img src="media/models/dial.webp" alt="Dial with its pointer" /></void-model-viewer-poster>
+      <void-model-viewer-caption>Dial with its pointer</void-model-viewer-caption>
+    </void-model-viewer>
+  `,
+};
+
+/** Without a `src` only the poster shows: your button sets it. */
+export const LoadOnClick: Story = {
+  render: () => html`
+    <void-model-viewer style="max-width: 40rem">
+      <void-model-viewer-poster><img src="media/models/calibration-cube.webp" alt="Calibration cube" /></void-model-viewer-poster>
+      <void-model-viewer-caption>Calibration cube</void-model-viewer-caption>
+      <void-model-viewer-actions>
+        <button
+          type="button"
+          @click=${(e: Event) => {
+            const button = e.currentTarget as HTMLButtonElement;
+            if (button.dataset.action) return;
+            const viewer = button.closest('void-model-viewer')!;
+            viewer.addEventListener('void-load', () => {
+              button.textContent = 'Reset view';
+              button.dataset.action = 'reset';
+              viewer.focus();
+            }, { once: true });
+            viewer.src = 'media/models/calibration-cube.stl';
+          }}
+        >Show in 3D</button>
+      </void-model-viewer-actions>
+    </void-model-viewer>
   `,
 };
 

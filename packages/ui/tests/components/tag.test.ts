@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, beforeEach } from 'vitest';
 import { VoidElement } from '../../src/base.js';
+import { registerMessages } from '../../src/messages.js';
 import { VoidTag } from '../../src/components/tag.js';
 
 const TAG = 'void-tag';
@@ -60,6 +61,64 @@ describe('VoidTag', () => {
       document.body.appendChild(vlist);
       vlist.appendChild(el);
       expect(el.getAttribute('role')).toBe('listitem');
+    });
+  });
+
+  describe('name of the remove button', () => {
+    const mount = async (markup: string) => {
+      const box = document.createElement('div');
+      box.innerHTML = markup;
+      document.body.appendChild(box);
+      const el = box.firstElementChild as VoidTag;
+      await el.updateComplete;
+      return el;
+    };
+    const name = (el: VoidTag) => el.querySelector('.void-tag-close')!.getAttribute('aria-label');
+    const settle = async (el: VoidTag) => {
+      await new Promise((r) => setTimeout(r));
+      await el.updateComplete;
+    };
+
+    it('includes the text of the tag, on one line', async () => {
+      expect(name(await mount('<void-tag removable>\n  Design <b>team</b>\n</void-tag>'))).toBe('Remove Design team');
+    });
+
+    it('is "Remove" when the tag has no text', async () => {
+      expect(name(await mount('<void-tag removable></void-tag>'))).toBe('Remove');
+    });
+
+    it('reads the name of an icon and skips what is hidden', async () => {
+      expect(name(await mount('<void-tag removable><i aria-hidden="true">x</i><svg aria-label="Starred"></svg></void-tag>'))).toBe('Remove Starred');
+    });
+
+    it('follows the text when it is edited in place, replaced, or changed out of the page', async () => {
+      const el = await mount('<void-tag removable>Design</void-tag>');
+      const text = [...el.childNodes].find((n) => n.nodeType === Node.TEXT_NODE) as Text;
+      text.data = 'Research';
+      await settle(el);
+      expect(name(el)).toBe('Remove Research');
+      el.textContent = 'Sales';
+      await settle(el);
+      expect(name(el)).toBe('Remove Sales');
+      const parent = el.parentElement!;
+      el.remove();
+      el.textContent = 'Legal';
+      parent.appendChild(el);
+      await settle(el);
+      expect(name(el)).toBe('Remove Legal');
+    });
+
+    it('is right when removable is set later', async () => {
+      const el = await mount('<void-tag>Design</void-tag>');
+      el.textContent = 'Research';
+      el.removable = true;
+      await el.updateComplete;
+      expect(name(el)).toBe('Remove Research');
+    });
+
+    it('follows the language', async () => {
+      registerMessages('xx-tag', { removeItem: ({ name }) => `${name} weg` });
+      expect(name(await mount('<void-tag lang="xx-tag" removable>Design</void-tag>'))).toBe('Design weg');
     });
   });
 

@@ -32,33 +32,40 @@ import type { ModelColors, Rgba } from './theme.js';
 
 const paint = (color: Color, [r, g, b]: Rgba): Color => color.setRGB(r, g, b, SRGBColorSpace);
 
-/** How long the context of a removed view waits for the next view. */
+/** How long the context of a view that is gone waits for the next view. */
 const SPARE_MS = 5000;
+/** How many wait at most: as many lazy views as leave the viewport together, and fewer than a page has contexts. */
+const MAX_SPARES = 6;
+
+interface Spare {
+  scene: ModelScene;
+  timer: ReturnType<typeof setTimeout>;
+}
 
 export class ModelScene {
-  /** The view last removed from each document, emptied, for the next one there. */
-  private static readonly _spares = new WeakMap<Document, { scene: ModelScene; timer: ReturnType<typeof setTimeout> }>();
+  /** The views last removed from each document, emptied, for the next ones there. */
+  private static readonly _spares = new WeakMap<Document, Spare[]>();
 
   /**
-   * A scene to draw in, on the spare context if there is one. That one brings its own canvas, with the attributes
+   * A scene to draw in, on a spare context if there is one. That one brings its own canvas, with the attributes
    * of the one given: put it in its place.
    */
   static open(canvas: HTMLCanvasElement, onLost: () => void, onRestored: () => void): ModelScene {
-    const spare = ModelScene._spares.get(canvas.ownerDocument);
-    if (spare) {
+    const spares = ModelScene._spares.get(canvas.ownerDocument);
+    for (let spare = spares?.pop(); spare; spare = spares?.pop()) {
       const { scene, timer } = spare;
       clearTimeout(timer);
-      ModelScene._spares.delete(canvas.ownerDocument);
-      if (!scene.lost) {
-        const own = scene.canvas;
-        const kept = (name: string) => name === 'width' || name === 'height';
-        for (const name of own.getAttributeNames()) if (!kept(name)) own.removeAttribute(name);
-        for (const name of canvas.getAttributeNames()) if (!kept(name)) own.setAttribute(name, canvas.getAttribute(name)!);
-        scene._onLost = onLost;
-        scene._onRestored = onRestored;
-        return scene;
+      if (scene.lost) {
+        scene._dispose();
+        continue;
       }
-      scene._dispose();
+      const own = scene.canvas;
+      const kept = (name: string) => name === 'width' || name === 'height';
+      for (const name of own.getAttributeNames()) if (!kept(name)) own.removeAttribute(name);
+      for (const name of canvas.getAttributeNames()) if (!kept(name)) own.setAttribute(name, canvas.getAttribute(name)!);
+      scene._onLost = onLost;
+      scene._onRestored = onRestored;
+      return scene;
     }
     return new ModelScene(canvas, onLost, onRestored);
   }
@@ -232,6 +239,36 @@ export class ModelScene {
     this._renderer.render(this._scene, camera);
   }
 
+  /**
+   * A copy of the view at another size, over these colours, or null when the browser cannot draw one that large.
+   * Drawn, read and put back (as seen from `now`) in one task: the page never shows it, and the drawing buffer
+   * need not be kept.
+   */
+  picture(state: CameraState, width: number, height: number, behind: readonly string[], now: CameraState): HTMLCanvasElement | null {
+    const size = this._renderer.getSize(new Vector2());
+    const ratio = this._renderer.getPixelRatio();
+    const { aspect } = this._camera;
+    const copy = this.canvas.ownerDocument.createElement('canvas');
+    copy.width = width;
+    copy.height = height;
+    const ctx = copy.getContext('2d');
+    try {
+      this.setSize(width, height, 1);
+      if (!ctx || this._gl.drawingBufferWidth !== width || this._gl.drawingBufferHeight !== height) return null;
+      this.render(state);
+      for (const color of behind) {
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, width, height);
+      }
+      ctx.drawImage(this.canvas, 0, 0);
+      return copy;
+    } finally {
+      this.setSize(size.x, size.y, ratio);
+      this._camera.aspect = aspect;
+      this.render(now);
+    }
+  }
+
   get lost(): boolean {
     return this._gl.isContextLost();
   }
@@ -246,13 +283,15 @@ export class ModelScene {
   }
 
   /**
-   * Frees the model and gives the context back: a page only has about sixteen. The last one is kept a moment for
-   * the next view, because WebKit counts a context that was given back until its garbage collector runs, and
+   * Frees the model and gives the context back: a page only has about sixteen. The last few are kept a moment for
+   * the next views, because WebKit counts a context that was given back until its garbage collector runs, and
    * would take that of a view still on the page. The canvas belongs to the scene from here on.
    */
   close(): void {
     const { ownerDocument } = this.canvas;
-    if (this.lost || ModelScene._spares.has(ownerDocument)) {
+    let spares = ModelScene._spares.get(ownerDocument);
+    if (!spares) ModelScene._spares.set(ownerDocument, (spares = []));
+    if (this.lost || spares.length >= MAX_SPARES) {
       this._dispose();
       return;
     }
@@ -262,11 +301,14 @@ export class ModelScene {
     this.setPlacement(null, 0);
     // The drawing buffer too, and the picture in it.
     this.setSize(1, 1, 1);
-    const timer = setTimeout(() => {
-      ModelScene._spares.delete(ownerDocument);
-      this._dispose();
-    }, SPARE_MS);
-    ModelScene._spares.set(ownerDocument, { scene: this, timer });
+    const spare: Spare = {
+      scene: this,
+      timer: setTimeout(() => {
+        spares.splice(spares.indexOf(spare), 1);
+        this._dispose();
+      }, SPARE_MS),
+    };
+    spares.push(spare);
   }
 
   /** The canvas cannot be used again. */
@@ -280,6 +322,6 @@ export class ModelScene {
       object.material.dispose();
     }
     this._renderer.dispose();
-    this._gl.getExtension('WEBGL_lose_context')?.loseContext();
+    if (!this.lost) this._gl.getExtension('WEBGL_lose_context')?.loseContext();
   }
 }

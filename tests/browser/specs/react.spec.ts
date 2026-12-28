@@ -48,6 +48,11 @@ for (const strict of [false, true]) {
       expect(sent).toEqual([['name', 'Grace'], ['bio', 'hello'], ['country', 'a'], ['plan', 'pro']]);
     });
 
+    test('autocorrect="off" is not turned into the native boolean property', async ({ page }) => {
+      await expect(page.locator('#r-name input')).toHaveAttribute('autocorrect', 'off');
+      await expect(page.locator('#r-bio textarea')).toHaveAttribute('autocorrect', 'off');
+    });
+
     test('disabled from state disables the controls', async ({ page }) => {
       await api(page, 'setDisabled', true);
       await expect(page.locator('#r-name input')).toBeDisabled();

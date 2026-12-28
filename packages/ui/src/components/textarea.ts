@@ -3,6 +3,8 @@ import { styleProps } from '../style-props.js';
 import { live } from 'lit/directives/live.js';
 import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
+import { nativeAutocorrect, type Autocorrect } from '../autocorrect.js';
+import { writeSpellcheck, type Spellcheck } from '../spellcheck.js';
 import { NativeFormControl } from '../form-control.js';
 import { useProjection } from '../projection.js';
 
@@ -92,10 +94,27 @@ export class VoidTextarea extends NativeFormControl(VoidElement) {
   /** Capitalisation behaviour of virtual keyboards (`autocapitalize`). */
   @property({ type: String }) override autocapitalize: '' | 'off' | 'none' | 'on' | 'sentences' | 'words' | 'characters' = '';
   /**
+   * Automatic correction of what the user types (`autocorrect`): `off` for user names, codes and other text
+   * that is not prose. As a property it also takes the native booleans.
+   * @type {'' | 'on' | 'off'}
+   */
+  @property({ type: String }) override autocorrect: Autocorrect = '';
+  /**
    * The host's `spellcheck` attribute as written (`"true"`, `"false"`, `""`, or absent for the browser default),
    * forwarded to the native control: the native enumerated attribute, not a boolean.
    */
   @property({ type: String, attribute: 'spellcheck' }) protected spellcheckAttr: string | null = null;
+
+  /**
+   * The native property, which also takes the words of the attribute: the string `"false"` is false.
+   * @type {boolean | 'true' | 'false' | ''}
+   */
+  override get spellcheck(): Spellcheck {
+    return super.spellcheck;
+  }
+  override set spellcheck(value: Spellcheck) {
+    writeSpellcheck(this, value);
+  }
 
   /** Watches the zero-height sizer, whose width is the box's width and which no height change of ours can move. */
   #observer: ResizeObserver | null = null;
@@ -195,6 +214,7 @@ export class VoidTextarea extends NativeFormControl(VoidElement) {
         inputmode=${this.inputMode || nothing}
         enterkeyhint=${this.enterKeyHint || nothing}
         autocapitalize=${this.autocapitalize || nothing}
+        autocorrect=${nativeAutocorrect(this.autocorrect)}
         spellcheck=${this.spellcheckAttr ?? nothing}
         form=${this.formAttr ?? nothing}
         rows=${this.rows}

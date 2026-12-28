@@ -97,7 +97,7 @@ item.addEventListener('void-hide', () => viewer.pause());
 
 ## Keys inside the content
 
-While the focus is inside `<void-lightbox-content>`, the arrow keys are the content's: a zoomed PDF or a wide table scrolls sideways with them. Browse with the Previous and Next buttons, or move the focus out of the content. Outside it the arrows browse, as in a gallery of images. Escape closes from anywhere, except from inside an iframe, whose keys stay inside it. Every key is in the element's key map: `keys` and `configureKeys("void-lightbox", …)` remap or switch them off, and a listener that cancels a key takes it.
+While the focus is inside `<void-lightbox-content>`, the arrow keys are the content's: a zoomed PDF or a wide table scrolls sideways with them. Browse with the Previous and Next buttons, or move the focus out of the content. Outside it the arrows browse, as in a gallery of images. Escape closes from anywhere, except from inside an iframe, whose keys stay inside it. A picture of the gallery can be [enlarged](/components/image/#zoom), and while it is, the arrows move it; the content of a `<void-lightbox>` has no zoom of the lightbox's, so that a document or a viewer keeps its own. Every key is in the element's key map: `keys` and `configureKeys("void-lightbox", …)` remap or switch them off, and a listener that cancels a key takes it.
 
 ## The download link
 

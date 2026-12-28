@@ -934,14 +934,13 @@
       "id": "accessibility/d572bbaf",
       "guide": "accessibility/accessibility",
       "text": "The implementation MUST disambiguate identical-looking interactive controls in a view (such as multiple \"Edit\" or \"Delete\" buttons) using visually hidden text, `aria-label`, `aria-labelledby`, or `aria-describedby`.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/accessibility-and-forms.spec.ts",
           "id": "accessibility/d572bbaf"
         }
-      ],
-      "reason": "The remove buttons of all removable void-tag elements have the same name, \"Remove\", so they cannot be told apart without seeing them."
+      ]
     },
     {
       "id": "accessibility/9cf0996c",
@@ -1110,14 +1109,13 @@
       "id": "accessibility/e95c77b3",
       "guide": "accessibility/accessibility",
       "text": "The implementation MUST give every inline `<svg>` element either `aria-hidden=\"true\"` (when decorative) or `role=\"img\"` with an accessible name such as a nested `<title>` element (when informative).",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/accessibility-and-forms.spec.ts",
           "id": "accessibility/e95c77b3"
         }
-      ],
-      "reason": "The marks of the stepper and the checkbox and the icons of the number and action inputs are neither hidden nor named; the one in the stepper is exposed as an image without a name."
+      ]
     },
     {
       "id": "accessibility/5e7cec28",
@@ -2348,7 +2346,7 @@
       "id": "forms/924af082",
       "guide": "forms/forms",
       "text": "The implementation MUST set `autocorrect=\"off\"` (and `autocapitalize=\"none\"`, `spellcheck=\"false\"`) on identifier fields such as usernames, emails, URLs, codes, and search inputs.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/accessibility-and-forms.spec.ts",
@@ -2358,8 +2356,7 @@
           "spec": "conformance/specs/accessibility-and-forms.spec.ts",
           "id": "forms/f2ba7e17"
         }
-      ],
-      "reason": "The text fields pass autocapitalize and spellcheck on to the native field, but not autocorrect."
+      ]
     },
     {
       "id": "forms/9e4e7488",
@@ -4687,14 +4684,14 @@
       "guide": "ui-atoms/scrollability-affordance-hints",
       "text": "Scroll state is detected with CSS scroll-state container queries or scroll-driven animations.",
       "status": "n/a",
-      "reason": "Tabs use a scroll-driven animation. A table keeps its visible scrollbar and marks its edges from one passive scroll listener, which works in every supported browser."
+      "reason": "Tabs use a scroll-driven animation, and one passive scroll listener only in a browser without them. A table keeps its visible scrollbar and marks its edges from one passive scroll listener, which works in every supported browser."
     },
     {
       "id": "scrollability-affordance-hints/fb0a28b4",
       "guide": "ui-atoms/scrollability-affordance-hints",
       "text": "No `scroll` event listeners are used to show or hide the hints.",
       "status": "n/a",
-      "reason": "Tabs use a scroll-driven animation. A table keeps its visible scrollbar and marks its edges from one passive scroll listener, which works in every supported browser."
+      "reason": "Tabs use a scroll-driven animation, and one passive scroll listener only in a browser without them. A table keeps its visible scrollbar and marks its edges from one passive scroll listener, which works in every supported browser."
     },
     {
       "id": "scrollability-affordance-hints/e6fe0611",
@@ -4713,27 +4710,27 @@
       "id": "scrollability-affordance-hints/88c6cb0c",
       "guide": "ui-atoms/scrollability-affordance-hints",
       "text": "When the scroller's scrollbar is hidden and scroll-driven animations are unsupported, the hints still appear and disappear as described above.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/atoms-and-visual-design.spec.ts",
           "id": "scrollability-affordance-hints/88c6cb0c"
         }
       ],
-      "reason": "A row of tabs hides its scrollbar and its fade needs scroll-driven animations: without them nothing says that there are more tabs."
+      "note": "Without scroll-driven animations the tabs mark the edges that have more beyond them from one passive scroll listener, and the same fade is drawn from the marks."
     },
     {
       "id": "scrollability-affordance-hints/353dff30",
       "guide": "ui-atoms/scrollability-affordance-hints",
       "text": "When the scroller's scrollbar is hidden and both scroll-driven animations and scroll-state container queries are unsupported, a CSS fallback or an IntersectionObserver-powered fallback is used.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/atoms-and-visual-design.spec.ts",
           "id": "scrollability-affordance-hints/88c6cb0c"
         }
       ],
-      "reason": "A row of tabs has no fallback for its fade: without scroll-driven animations nothing says that there are more tabs."
+      "note": "Without scroll-driven animations the tabs mark the edges that have more beyond them from one passive scroll listener, and the same fade is drawn from the marks."
     },
     {
       "id": "single-line-overflow/4814940b",
@@ -8709,14 +8706,13 @@
       "id": "skeleton/7987c39c",
       "guide": "ui-components/skeleton",
       "text": "Under `forced-colors: active`, the skeleton placeholders (not the container) set `forced-color-adjust: none` and are filled with a system color.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/components-n-to-z.spec.ts",
           "id": "skeleton/7987c39c"
         }
-      ],
-      "reason": "The fill of void-skeleton is replaced by the page colour in forced colours, so nothing is seen."
+      ]
     },
     {
       "id": "skeleton/84672ade",

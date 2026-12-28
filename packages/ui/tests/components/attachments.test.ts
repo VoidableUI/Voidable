@@ -90,6 +90,37 @@ describe('VoidFileChip', () => {
     expect([tray.firstElementChild!.getAttribute('role'), tray.firstElementChild!.getAttribute('aria-label')]).toEqual(['listitem', null]);
   });
 
+  it('writes the name and the line under it in the direction of their own text, in pieces that add up to the name', async () => {
+    const pieces: [string, string[]][] = [
+      ['report.pdf', ['report', '.pdf']],
+      ['README', ['README']],
+      ['', ['']],
+      ['תקציב.pdf', ['תקציב', '.pdf']],
+      ['תקציב 2026.pdf', ['תקציב 2026', '.pdf']],
+      // Latin words at the end are a piece of their own: the extension is read after them.
+      ['תקציב Q3.pdf', ['תקציב ', 'Q3', '.pdf']],
+      ['תקציב (Q3).pdf', ['תקציב (Q3)', '.pdf']],
+      ['תקציב Q3', ['תקציב Q3']],
+      ['report תקציב.pdf', ['report תקציב', '.pdf']],
+      ['report תקציב Q3.pdf', ['report תקציב Q3', '.pdf']],
+    ];
+    for (const [text, expected] of pieces) {
+      const chip = await mount<VoidFileChip>(`<void-file-chip name="${text}" bytes="10"></void-file-chip>`);
+      const name = chip.querySelector('.void-file-chip-name')!;
+      expect(name.getAttribute('dir')).toBe('auto');
+      expect([...name.children].map((el) => el.textContent)).toEqual(expected);
+      expect(chip.querySelector('.void-file-chip-detail')!.getAttribute('dir')).toBe('auto');
+    }
+  });
+
+  it('draws a very long name of right-to-left digits without delay', async () => {
+    // A pattern that backtracks takes minutes for these.
+    for (const stem of ['\u0661'.repeat(20_000), `${'\u0661 '.repeat(10_000)}(`]) {
+      const chip = await mount<VoidFileChip>(`<void-file-chip name="${stem}.pdf"></void-file-chip>`);
+      expect([...chip.querySelector('.void-file-chip-name')!.children].map((el) => el.textContent)).toEqual([stem, '.pdf']);
+    }
+  });
+
   it('reads progress="" as unknown, and no attribute as no upload', async () => {
     const chip = await mount<VoidFileChip>('<void-file-chip name="a.txt" bytes="10" progress=""></void-file-chip>');
     expect(chip.progress).toBe('');
@@ -130,6 +161,48 @@ describe('VoidFileChip', () => {
     chip.progress = 100;
     await chip.updateComplete;
     expect([detail(), bar()!.hasAttribute('aria-valuetext')]).toEqual(['100%', false]);
+  });
+
+  it('holds the author\'s actions between Retry and remove, and keeps them through every state and a morph', async () => {
+    const chip = await mount<VoidFileChip>(
+      '<void-file-chip name="a.txt" href="/a" error="No" removable><void-file-chip-actions><button id="act">Options</button></void-file-chip-actions></void-file-chip>',
+    );
+    const act = document.getElementById('act')!;
+    const order = () => Array.from(chip.querySelectorAll('a, button'), (el) => el.id || el.className);
+    expect(order()).toEqual(['void-file-chip-retry', 'act', 'void-file-chip-remove']);
+    act.focus();
+    for (const change of [{ error: '', progress: 5 as const }, { progress: null }, { href: '/b' }, { removable: false }]) {
+      Object.assign(chip, change);
+      await chip.updateComplete;
+      expect(document.getElementById('act')).toBe(act);
+      expect(document.activeElement).toBe(act);
+    }
+    expect(order()).toEqual(['void-file-chip-name', 'act']);
+    // What a server renders again is the chip with the part as its child.
+    chip.voidBeforeMorph();
+    expect(chip.innerHTML).toBe('<void-file-chip-actions><button id="act">Options</button></void-file-chip-actions>');
+    await chip.updateComplete;
+    await new Promise((r) => setTimeout(r));
+    expect(order()).toEqual(['void-file-chip-name', 'act']);
+    // Actions added late, and taken away.
+    chip.querySelector('void-file-chip-actions')!.remove();
+    chip.removable = true;
+    await chip.updateComplete;
+    expect(order()).toEqual(['void-file-chip-name', 'void-file-chip-remove']);
+    chip.insertAdjacentHTML('beforeend', '<void-file-chip-actions><button id="late">Options</button></void-file-chip-actions>');
+    await new Promise((r) => setTimeout(r));
+    expect(order()).toEqual(['void-file-chip-name', 'late', 'void-file-chip-remove']);
+  });
+
+  it('gives focus to the actions when Retry goes away and the chip has no control of its own left', async () => {
+    const chip = await mount<VoidFileChip>(
+      '<void-file-chip name="a.txt" error="No"><void-file-chip-actions><button disabled>Off</button><button id="act">Options</button></void-file-chip-actions></void-file-chip>',
+    );
+    chip.querySelector<HTMLElement>('.void-file-chip-retry')!.focus();
+    chip.error = '';
+    chip.progress = 0;
+    await chip.updateComplete;
+    expect(document.activeElement?.id).toBe('act');
   });
 
   it('links only while ready, and hides Retry on request', async () => {

@@ -21,6 +21,7 @@ None of this gates a release: the workflow is its own file, has no `workflow_cal
 | `words.ts` | Turns a `Fact` into loose speech expectations: the vocabulary tables (role words, state words) live only here. |
 | `tree.ts` | Replays steps against the accessibility tree. |
 | `runner.ts`, `readers.ts`, `suite.ts` | Replays steps with Guidepup: a search for each element, marks into the spoken log, a transcript per step. |
+| `speech-log.ts` | Records VoiceOver all the time, beside Guidepup, and joins the two into the log the steps read. |
 | `reporter.ts`, `results.ts`, `merge-results.mjs` | Writes `screen-reader-results/<screen reader>-<browser>.json`; merges runs into `docs/src/data/screen-reader-results.json` for the accessibility statement. |
 | `../pages/sr-*.html` | One small page per area, served like every other test page. |
 | `../playwright.screen-readers.config.ts` | The Playwright config for the real-screen-reader run. |
@@ -35,7 +36,7 @@ None of this gates a release: the workflow is its own file, has no `workflow_cal
   - `dbus-native` (a Guidepup dependency, for Orca) needs Node 22.12 or later; the repository uses Node 24.
 - **Supported systems** (the READMEs of `guidepup`, `guidepup-playwright` and `setup`): macOS Sonoma, Sequoia and Tahoe, Windows Server 2022 and 2025, plus Ubuntu and Debian for Orca (not used here). Guidepup's own workflows run VoiceOver on `macos-15` and `macos-26` (and `xcode-27`) with Chromium, Firefox and WebKit, and NVDA on `windows-2022` and `windows-2025` with Chromium and Firefox.
 - **Runner images chosen**: `macos-15` (Apple silicon) with Playwright **WebKit**, and `windows-2025` with Playwright **Chromium**. Reasons: both are images Guidepup tests itself on; VoiceOver with WebKit is the pairing Safari users have, and NVDA with a Chromium browser is the most common Windows pairing and is the one in Guidepup's NVDA example; they are named explicitly rather than `-latest` so that an image migration is a visible change (GitHub lists `windows-latest` as 2025 and `macos-latest` as macOS 26 today). Add `macos-26`, `windows-2022` or Firefox as matrix entries once the first version is stable.
-- **Recommended settings taken from Guidepup's examples**: headed browsers and one worker (`withGuidepup` forces both), a five-minute test timeout, retries (2 in CI here; Guidepup's examples use 2 to 5), a trace and a video, and `capture: true` so that speech nobody asked for (a toast arriving) is logged too.
+- **Recommended settings taken from Guidepup's examples**: headed browsers and one worker (`withGuidepup` forces both), a five-minute test timeout, retries (2 in CI here; Guidepup's examples use 2 to 5), a trace and a video, and `capture: true` so that speech nobody asked for (a toast arriving) is logged too. It is set with `use()` inside each describe block of `suite.ts`: at the top of that shared module it reached only the first spec file a worker loaded.
 - **Known issues that touch this suite** (open issues at the time of writing): `guidepup-playwright#51`, `navigateToWebContent` only works with VoiceOver in English, so the config sets `locale: 'en-US'` and the workflow logs the language settings and sets English on Windows; `guidepup-playwright#43`, `navigateToWebContent` sometimes has no effect, which shows as the first `reach` not finding anything; `setup#77`, a macOS 27 asset checksum failure and an install crash on Node 22, avoided by running on `macos-15` with Node 24; `guidepup#129` and `#205`, speech capture is being reworked and what Guidepup logs is not always what a person hears.
 - **Alternatives considered.** Guidepup is current and maintained, so no replacement is needed. `@guidepup/virtual-screen-reader` simulates a screen reader in JavaScript and says nothing about real ones. AT driver (W3C `aria-at`) is on Guidepup's roadmap and not available. JAWS and Narrator are not supported (`guidepup#125`, `#123`).
 
@@ -74,6 +75,19 @@ VOID_SR_BROWSER=chromium mise run test:screen-readers   # another browser (macOS
 - **The step-by-step record.** Every move, key and activation is printed as `[sr <reader> <id>] move 3 (control) -> ["..."] | page focus: true, active: <...>`: what was sent, what the reader said because of it, and where the page's own focus is. A reader that hears nothing for four moves in a row is asked what it sees (`diagnosis:` lines: window title, focus, current line) and given remedies (window to the front, a click in the page, a refresh of its copy of the page), each logged. A page whose document is not focused after `navigateToWebContent` is brought forward and navigated again, and the log says so.
 - **The page's own order of events.** `trace.ts` records focus changes and `aria-*`, `role` and `tabindex` writes in the order they happened, `[trace ...]`, and the browser's accessibility tree, `[ax ...]` (Chromium only), for a scenario with `trace: true`, a known issue, a failure or a probe. `specs/screen-reader-order.spec.ts` asserts the same orders without a screen reader.
 - **Reference controls.** `scenarios-reference.ts` holds probes (`probe: true`: they log and never fail) over `pages/sr-ref-*.html`: native or ARIA Authoring Practices controls with the semantics of a Voidable one that a reader gets wrong. If the reference is also silent or wrong, the reader or the harness is the cause; if it is right and the Voidable control is not, compare the `[ax ...]` and `[trace ...]` output of the two.
+
+## What VoiceOver says when a menu opens
+
+VoiceOver says the item that took focus ("Rename menu item (1 of 3)") and about 0.1 s later reads the menu button again, which cuts the item short. This is the reader, not the component. Measured on 2026-12-25 (macOS 15, WebKit), opening a menu for the first time on a page with VoiceOver's own action:
+
+| Menu button | Item spoken | Item in Guidepup's log | Button read again |
+|---|---|---|---|
+| `<void-dropdown-menu>` | 11 of 11 | 4 of 11 | 11 of 11 |
+| The ARIA Authoring Practices pattern in plain HTML | 5 of 8 | 2 of 8 | 8 of 8 |
+
+It made no difference whether the menu fades in, whether `aria-expanded` changes, or whether focus moves two frames later. VO+Space and Enter gave the same pair of phrases, Enter not every time.
+
+Guidepup's own log is therefore not enough. It samples the last phrase, so it misses one that is soon replaced, and only while a command runs, so a `hear` step that waited never heard a late announcement. `speech-log.ts` records every change of the last phrase as long as the scenario runs. With it the `dropdown-menu` scenario passed 12 of 13 times without a retry; in 7 of the 12 only the recorder had the item. In the other one neither had it, as in 3 of the 8 openings of the plain HTML menu, so a rare retry is expected. NVDA sends each phrase to Guidepup, so none is missed while a command runs, but its log too ends about a second after a command's last phrase.
 
 ## Select, combobox and multiselect
 

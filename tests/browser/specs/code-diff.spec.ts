@@ -86,6 +86,9 @@ test.describe('strict Content-Security-Policy', () => {
 test.describe('before and after the script', () => {
   test('nothing moves when the components are defined, and no node is moved or rewritten', async ({ page }) => {
     await open(page);
+    // The room for a scrollbar that lies over the last line is the one thing that waits for the script, which has to
+    // measure for it (specs/scrollbar-room.spec.ts). The hidden scrollbars of a test browser count as such.
+    await page.evaluate(() => document.documentElement.style.setProperty('--void-scrollbar-room', '0px'));
     const before = await boxes(page);
     const html = await page.evaluate(() => [document.getElementById('diff')!.innerHTML, document.querySelector('#code-lines pre')!.innerHTML]);
     await page.evaluate(() => {

@@ -2,6 +2,8 @@ import { html, nothing } from 'lit';
 import { live } from 'lit/directives/live.js';
 import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
+import { nativeAutocorrect, type Autocorrect } from '../autocorrect.js';
+import { writeSpellcheck, type Spellcheck } from '../spellcheck.js';
 import { NativeFormControl } from '../form-control.js';
 import { msg } from '../messages.js';
 import { OverlayController, type OverlayCloseReason } from '../overlay.js';
@@ -103,10 +105,27 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
   /** Capitalisation behaviour of virtual keyboards (`autocapitalize`). */
   @property({ type: String }) override autocapitalize: '' | 'off' | 'none' | 'on' | 'sentences' | 'words' | 'characters' = '';
   /**
+   * Automatic correction of what the user types (`autocorrect`): `off` for user names, codes and other text
+   * that is not prose. As a property it also takes the native booleans.
+   * @type {'' | 'on' | 'off'}
+   */
+  @property({ type: String }) override autocorrect: Autocorrect = '';
+  /**
    * The host's `spellcheck` attribute as written (`"true"`, `"false"`, `""`, or absent for the browser default),
    * forwarded to the native textarea as written.
    */
   @property({ type: String, attribute: 'spellcheck' }) protected spellcheckAttr: string | null = null;
+
+  /**
+   * The native property, which also takes the words of the attribute: the string `"false"` is false.
+   * @type {boolean | 'true' | 'false' | ''}
+   */
+  override get spellcheck(): Spellcheck {
+    return super.spellcheck;
+  }
+  override set spellcheck(value: Spellcheck) {
+    writeSpellcheck(this, value);
+  }
 
   /** Rendered textarea stays first, ahead of `-description` and `-actions`, so `<void-field>` always finds it. */
   protected readonly _projection = new ProjectionController(this, { placement: 'start' });
@@ -502,6 +521,7 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
         inputmode=${this.inputMode || nothing}
         enterkeyhint=${this.enterKeyHint || nothing}
         autocapitalize=${this.autocapitalize || nothing}
+        autocorrect=${nativeAutocorrect(this.autocorrect)}
         spellcheck=${this.spellcheckAttr ?? nothing}
         form=${this.formAttr ?? nothing}
         rows=${this.rows}

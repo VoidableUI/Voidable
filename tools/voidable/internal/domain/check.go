@@ -34,7 +34,8 @@ const (
 	RuleLegacyMarkup Rule = "legacy-markup"
 	RuleMissingName  Rule = "missing-name"
 	// RuleNestedControl: a card wrapped in a link or a button, or a linked card
-	// (its title holds a control) with a second control inside (#116).
+	// (its title holds a control) with a second control inside (#116), or one
+	// element that is the trigger of two components.
 	RuleNestedControl Rule = "nested-control"
 	// RuleKeys (a warning, #90): a `keys` attribute that is not a JSON object of
 	// action names, names an action the element does not have, or leaves an
@@ -107,6 +108,7 @@ func (c *Checker) Check(ctx context.Context, file string, src []byte, lang Lang)
 	}
 	out = append(out, c.CheckParts(file, tags)...)
 	out = append(out, c.CheckLinked(file, tags)...)
+	out = append(out, c.CheckShared(file, tags)...)
 	if c.styles != nil {
 		sheets, err := c.styles.ScanStyles(ctx, src, lang)
 		if err != nil {
@@ -484,7 +486,7 @@ var globalAttrs = map[string]bool{
 	"lang": true, "dir": true, "tabindex": true, "role": true, "part": true, "exportparts": true,
 	"is": true, "inert": true, "autofocus": true, "accesskey": true, "contenteditable": true,
 	"draggable": true, "spellcheck": true, "translate": true, "nonce": true, "popover": true,
-	"enterkeyhint": true, "inputmode": true, "autocapitalize": true, "itemscope": true,
+	"enterkeyhint": true, "inputmode": true, "autocapitalize": true, "autocorrect": true, "itemscope": true,
 	"itemprop": true, "itemtype": true, "itemid": true, "itemref": true, "form": true,
 	// JSX spellings and React-only props.
 	"className": true, "htmlFor": true, "tabIndex": true, "key": true, "ref": true,
@@ -574,6 +576,42 @@ func (c *Checker) CheckLinked(file string, tags []Tag) []Finding {
 		if linked && controlsIn(t, l) > 1 {
 			out = append(out, finding("<%s> is a link or button (its <%s> holds a control) and also holds a second control; a linked <%s> holds exactly one, and the stretched link covers any other", t.Name, l.Part, t.Name))
 		}
+	}
+	return out
+}
+
+// partOf returns the component (or part) that t is a part of, and its entry there.
+func (c *Checker) partOf(t Tag) (string, *Part) {
+	for _, owner := range c.lib.sup.Parents[t.Name] {
+		if el, ok := c.lib.cat.Element(owner); ok {
+			if part, _ := el.Parts.Part(t.Name); part != nil {
+				return owner, part
+			}
+		}
+	}
+	return "", nil
+}
+
+// CheckShared reports one element that is the trigger of two components (a
+// <void-collapsible-trigger> as the control of a <void-popover-trigger>): both
+// write its aria-expanded and aria-controls, and one press acts on both.
+func (c *Checker) CheckShared(file string, tags []Tag) []Finding {
+	var out []Finding
+	for _, t := range tags {
+		if t.Mention || t.ParentIndex < 0 || t.ParentIndex >= len(tags) {
+			continue
+		}
+		inner, control := c.partOf(t)
+		if control == nil || control.Sole == "" {
+			continue
+		}
+		wrapper := tags[t.ParentIndex]
+		outer, part := c.partOf(wrapper)
+		if part == nil || !part.Opens {
+			continue
+		}
+		out = append(out, Finding{File: file, Line: t.Line, Col: t.Col, Rule: RuleNestedControl, Tag: t.Name,
+			Message: fmt.Sprintf("<%s> is the control of <%s>, so one element is the trigger of both a <%s> and a <%s>: it can say which is open (aria-expanded, aria-controls) for one only, and a press acts on both; instead %s", t.Name, wrapper.Name, inner, outer, control.Sole)})
 	}
 	return out
 }

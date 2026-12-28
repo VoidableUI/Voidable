@@ -59,6 +59,7 @@ export class VoidStepper extends VoidElement {
           <span class="void-stepper-circle"
             >${state === 'completed'
               ? html`<svg
+                  aria-hidden="true"
                   viewBox="0 0 12 12"
                   width="1em"
                   height="1em"

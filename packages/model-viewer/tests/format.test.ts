@@ -12,9 +12,9 @@ const ofContent = (buffer: ArrayBuffer) => findFormat(null, null, buffer).name;
 
 describe('the format of a model', () => {
   it('is what the attribute names, whatever the file is called', () => {
-    expect(['stl', ' 3MF ', 'obj'].map(named)).toEqual(['stl', '3mf', 'obj']);
+    expect(['stl', ' 3MF ', 'obj', 'step'].map(named)).toEqual(['stl', '3mf', 'obj', 'step']);
     expect(findFormat('obj', 'part.stl', binaryStl(1)).name).toBe('obj');
-    for (const name of ['step', 'gltf', 'constructor']) expect(() => findFormat(name, 'part.stl', binaryStl(1)), name).toThrow(unsupported);
+    for (const name of ['iges', 'gltf', 'constructor']) expect(() => findFormat(name, 'part.stl', binaryStl(1)), name).toThrow(unsupported);
   });
 
   it('is what the file extension says, whatever the query', () => {
@@ -31,9 +31,9 @@ describe('the format of a model', () => {
     for (const other of ['', '<!doctype html><title>Not found</title>', 'a solid block of text']) expect(() => ofContent(text(other)), other).toThrow(unsupported);
   });
 
-  it('does not read STEP files', () => {
-    const step = text('ISO-10303-21;\nHEADER;\nENDSEC;');
-    for (const name of ['part.step', 'part.STP', null]) expect(() => findFormat(null, name, step), String(name)).toThrow(unsupported);
+  it('is STEP by either extension and by the first line', () => {
+    expect(['part.step', 'part.STP'].map(ofFile)).toEqual(['step', 'step']);
+    expect(ofContent(text('ISO-10303-21;\nHEADER;\nENDSEC;'))).toBe('step');
   });
 
   it('is STL when the length fits, even if the header holds the words of another format', () => {

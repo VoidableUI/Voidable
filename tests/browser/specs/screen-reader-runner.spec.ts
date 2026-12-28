@@ -6,8 +6,9 @@
 // VoiceOver and NVDA. No page is needed for these scenarios.
 import { test, expect } from '@playwright/test';
 import type { Scenario } from '../screen-readers/facts';
-import type { Reader } from '../screen-readers/readers';
+import { voiceOverReader, type Reader } from '../screen-readers/readers';
 import { runScenario } from '../screen-readers/runner';
+import { SpeechLog } from '../screen-readers/speech-log';
 
 /** A screen reader that reads a fixed list of items in order and reacts to activation with canned speech. */
 function fake(items: string[], onAct: Record<string, string> = {}): Reader & { cursor: number } {
@@ -70,6 +71,63 @@ test('fails when an announcement the action should cause never comes', async () 
   test.setTimeout(30_000);
   const reader = fake(['Accept the terms, check box, not checked']);
   await expect(runScenario(reader, page, checkbox)).rejects.toThrow(/nothing spoken matched checkbox "Accept the terms"/);
+});
+
+/** VoiceOver as Guidepup gives it (`commands`: what it logged for each command) beside what the recorder hears. */
+function voiceOver(commands: string[], recorded: string[]): Reader {
+  const log: string[] = [];
+  const command = async () => void log.push(commands.shift() ?? '');
+  const vo = { keyboardCommands: {}, perform: command, act: command, spokenPhraseLog: async () => log };
+  return voiceOverReader(vo as unknown as Parameters<typeof voiceOverReader>[0], { take: () => recorded.splice(0), stop() {} });
+}
+const menu: Scenario = {
+  id: 'fake-menu',
+  title: 'x',
+  page: '/sr-menu',
+  steps: [{ reach: { role: 'button', name: 'Actions' }, by: 'control' }, { act: true }, { hear: { role: 'menuitem', name: 'Rename', position: { n: 1, of: 3, within: 'x' } } }],
+};
+
+test('VoiceOver: hears a phrase that another one replaced before Guidepup looked', async () => {
+  const recorded: string[] = [];
+  const reader = voiceOver(['Actions menu pop up button', 'Actions menu pop up button'], recorded);
+  const { act } = reader;
+  reader.act = async () => {
+    await act();
+    recorded.push('Rename menu item (1 of 3)', 'Actions menu pop up button');
+  };
+  await runScenario(reader, page, menu);
+});
+
+test('VoiceOver: hears what is said after the command has ended, and not what was said before it', async () => {
+  const recorded: string[] = [];
+  const reader = voiceOver(['Actions menu pop up button', ''], recorded);
+  const { act } = reader;
+  reader.act = async () => {
+    await act();
+    setTimeout(() => recorded.push('Rename menu item (1 of 3)'), 600);
+  };
+  await runScenario(reader, page, menu);
+
+  test.setTimeout(30_000);
+  const stale: string[] = [];
+  const early = voiceOver(['Actions menu pop up button', ''], stale);
+  const { move } = early;
+  early.move = async (by) => {
+    await move(by);
+    stale.push('Rename menu item (1 of 3)');
+  };
+  await expect(runScenario(early, page, menu)).rejects.toThrow(/nothing spoken matched menuitem "Rename"/);
+});
+
+test('VoiceOver: a phrase that Guidepup and the recorder both have is logged once', () => {
+  const speech = new SpeechLog();
+  const commands = ['Actions button. You are currently on a button.'];
+  expect(speech.add(commands, ['Actions   button'])).toEqual(commands);
+  // The recorder delivers the last phrase of that command late, then something new.
+  expect(speech.add(commands, ['You are currently on a button.\n', 'missing value', 'Rename menu item'])).toEqual([...commands, 'Rename menu item']);
+  // What only the recorder has comes before the command's own entry. Part of a phrase is not the phrase.
+  commands.push('Duplicate menu item');
+  expect(speech.add(commands, ['Duplicate', 'Duplicate menu item']).slice(2)).toEqual(['Duplicate', 'Duplicate menu item']);
 });
 
 test('a modal that leaks background content is reported', async () => {

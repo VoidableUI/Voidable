@@ -1,0 +1,109 @@
+/* What the emoji picker and the sticker picker share (packages/ui/src/picker-grid.ts): the search box, the category
+   tabs, the line in place of an empty grid, and a picture of the application. Each picker's own file has its grid. */
+.void-emoji-picker-search,
+.void-sticker-picker-search {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: var(--void-control-height-sm);
+  padding: 0 var(--void-control-padding-sm);
+  border: var(--void-control-border-width) solid var(--void-field-border);
+  border-radius: var(--void-control-radius);
+  background: var(--void-field-surface);
+  color: var(--void-color-text);
+  font-family: var(--void-font-sans);
+  font-size: var(--void-control-text-sm);
+}
+
+.void-emoji-picker-search::placeholder,
+.void-sticker-picker-search::placeholder {
+  color: var(--void-color-text-muted);
+}
+
+.void-emoji-picker-tabs,
+.void-sticker-picker-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--void-space-1);
+}
+
+.void-emoji-picker-tab,
+.void-sticker-picker-tab {
+  padding: var(--void-space-1) var(--void-space-2);
+  border: var(--void-control-border-width) solid transparent;
+  border-radius: var(--void-control-radius);
+  background: transparent;
+  color: var(--void-color-text-secondary);
+  font-family: var(--void-font-sans);
+  font-size: var(--void-type-caption-size);
+  font-weight: var(--void-weight-medium);
+  cursor: pointer;
+  transition: background var(--void-duration-fast) var(--void-ease-in-out),
+              color var(--void-duration-fast) var(--void-ease-in-out);
+}
+
+.void-emoji-picker-tab:hover,
+.void-sticker-picker-tab:hover {
+  background: var(--void-color-bg-hover);
+  color: var(--void-color-text);
+}
+
+.void-emoji-picker-tab[aria-selected="true"],
+.void-sticker-picker-tab[aria-selected="true"] {
+  background: var(--void-item-surface-selected);
+  color: var(--void-item-ink-selected);
+  /* An underline in the accent, as on a selected tab: the fill alone is
+     barely a step on the picker's floating surface. */
+  box-shadow: inset 0 calc(-1 * var(--void-item-border-width-selected)) 0 0 var(--void-item-border-selected);
+}
+
+.void-emoji-picker-empty,
+.void-sticker-picker-note {
+  padding: var(--void-space-4) var(--void-space-2);
+  text-align: center;
+  color: var(--void-color-text-muted);
+  font-size: var(--void-type-caption-size);
+}
+
+.void-emoji-picker-tab:focus-visible,
+.void-sticker-picker-tab:focus-visible,
+.void-emoji-picker-search:focus-visible,
+.void-sticker-picker-search:focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: var(--void-focus-ring-offset);
+}
+
+/* The size of the box is the picker's. Under reduced motion a canvas with the first frame of the picture lies on
+   the same spot; the picture itself, which may move, stays out of sight. */
+.void-emoji-picker-picture,
+.void-sticker-picker-picture {
+  display: grid;
+  flex-shrink: 0;
+}
+
+.void-emoji-picker-picture > *,
+.void-sticker-picker-picture > * {
+  grid-area: 1 / 1;
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  object-fit: contain;
+}
+
+.void-emoji-picker-picture > canvas:not([hidden]) + img,
+.void-sticker-picker-picture > canvas:not([hidden]) + img {
+  visibility: hidden;
+}
+
+/* Touch targets: in the stacking context of the picker, the areas of its cells reach over the search field and the
+   tabs at a low density. */
+@media (any-pointer: coarse) {
+  .void-emoji-picker-search,
+  .void-sticker-picker-search,
+  .void-emoji-picker-tab,
+  .void-sticker-picker-tab {
+    position: relative;
+    z-index: 1;
+  }
+}
