@@ -6,6 +6,7 @@
 //
 // Output goes to tests/browser/.build/, served at /build/.
 import * as esbuild from 'esbuild';
+import { build as viteBuild } from 'vite';
 import { transformAsync } from '@babel/core';
 import { compile } from 'svelte/compiler';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
@@ -168,6 +169,15 @@ await Promise.all([
     // One React, as in an installed app: the workspace-linked wrapper would
     // otherwise resolve its own development copy.
     alias: Object.fromEntries(['react', 'react-dom'].map((p) => [p, dirname(require.resolve(`${p}/package.json`))])),
+  }),
+  // An application built with Vite on its default settings, whose CSS step rewrites selectors for older
+  // browsers: specs/vite-app.spec.ts. Set no target and no CSS option here; the defaults are the test.
+  viteBuild({
+    configFile: false,
+    root: join(root, 'src/vite-app'),
+    base: '/build/vite-app/',
+    logLevel: 'error',
+    build: { outDir: join(out, 'vite-app'), chunkSizeWarningLimit: 5000 },
   }),
   // The fixture apps of the Custom Elements Everywhere cases: conformance/specs/custom-elements-everywhere.spec.ts.
   buildApps(common, out),

@@ -52,7 +52,7 @@ void-tree-item:is([expandable], :has(> void-tree-group))::before {
   transition: rotate var(--void-duration-fast) var(--void-ease-in-out);
 }
 
-void-tree-item:is([expandable], :has(> void-tree-group)):dir(rtl)::before {
+void-tree-item:is([expandable], :has(> void-tree-group)):nth-child(n of :where(:dir(rtl)))::before {
   scale: -1 1;
 }
 
@@ -60,7 +60,7 @@ void-tree-item[open]::before {
   rotate: 90deg;
 }
 
-void-tree-item:dir(rtl)[open]::before {
+void-tree-item:nth-child(n of :where(:dir(rtl)))[open]::before {
   rotate: -90deg;
 }
 

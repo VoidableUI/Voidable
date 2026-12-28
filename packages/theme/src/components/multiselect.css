@@ -130,7 +130,7 @@ void-multiselect-content void-option[active] {
   color: var(--void-item-ink-selected);
   box-shadow: inset var(--void-item-border-width-selected) 0 0 var(--void-item-border-selected);
 }
-void-multiselect-content void-option[active]:dir(rtl) {
+void-multiselect-content void-option[active]:nth-child(n of :where(:dir(rtl))) {
   box-shadow: inset calc(-1 * var(--void-item-border-width-selected)) 0 0 var(--void-item-border-selected);
 }
 

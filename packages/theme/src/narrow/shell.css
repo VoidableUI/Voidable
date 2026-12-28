@@ -78,7 +78,7 @@
     mask-image: linear-gradient(to right, transparent, black var(--_void-nav-links-fade-start), black calc(100% - var(--_void-nav-links-fade)), transparent);
   }
 
-  :where(:root[data-void-narrow="sm"]) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links:dir(rtl) {
+  :where(:root[data-void-narrow="sm"]) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links:nth-child(n of :where(:dir(rtl))) {
     -webkit-mask-image: linear-gradient(to left, transparent, black var(--_void-nav-links-fade-start), black calc(100% - var(--_void-nav-links-fade)), transparent);
     mask-image: linear-gradient(to left, transparent, black var(--_void-nav-links-fade-start), black calc(100% - var(--_void-nav-links-fade)), transparent);
   }
@@ -214,7 +214,7 @@
     mask-image: linear-gradient(to right, transparent, black var(--_void-nav-links-fade-start), black calc(100% - var(--_void-nav-links-fade)), transparent);
   }
 
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links:dir(rtl) {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links:nth-child(n of :where(:dir(rtl))) {
     -webkit-mask-image: linear-gradient(to left, transparent, black var(--_void-nav-links-fade-start), black calc(100% - var(--_void-nav-links-fade)), transparent);
     mask-image: linear-gradient(to left, transparent, black var(--_void-nav-links-fade-start), black calc(100% - var(--_void-nav-links-fade)), transparent);
   }
@@ -350,7 +350,7 @@
     mask-image: linear-gradient(to right, transparent, black var(--_void-nav-links-fade-start), black calc(100% - var(--_void-nav-links-fade)), transparent);
   }
 
-  :where(:root[data-void-narrow="lg"]) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links:dir(rtl) {
+  :where(:root[data-void-narrow="lg"]) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links:nth-child(n of :where(:dir(rtl))) {
     -webkit-mask-image: linear-gradient(to left, transparent, black var(--_void-nav-links-fade-start), black calc(100% - var(--_void-nav-links-fade)), transparent);
     mask-image: linear-gradient(to left, transparent, black var(--_void-nav-links-fade-start), black calc(100% - var(--_void-nav-links-fade)), transparent);
   }

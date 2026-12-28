@@ -467,7 +467,7 @@ void-lightbox-content > :only-child:is(iframe, embed, object, canvas) {
 }
 
 /* The arrows point the way the gallery goes. */
-:is(.void-lightbox-viewer-previous, .void-lightbox-viewer-next):dir(rtl)::before {
+:is(.void-lightbox-viewer-previous, .void-lightbox-viewer-next):nth-child(n of :where(:dir(rtl)))::before {
   transform: scaleX(-1);
 }
 

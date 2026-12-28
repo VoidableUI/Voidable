@@ -30,11 +30,11 @@
   }
 
   /* The gradient's physical direction mirrors with the column it fades from. */
-  :where(:root[data-void-narrow="sm"]) void-media:is([place="start"], [place="end"]):dir(rtl) > void-media-content {
+  :where(:root[data-void-narrow="sm"]) void-media:is([place="start"], [place="end"]):nth-child(n of :where(:dir(rtl))) > void-media-content {
     --scrim-to: to right;
   }
 
-  :where(:root[data-void-narrow="sm"]) void-media[place="end"]:dir(rtl) > void-media-content {
+  :where(:root[data-void-narrow="sm"]) void-media[place="end"]:nth-child(n of :where(:dir(rtl))) > void-media-content {
     --scrim-to: to left;
   }
 }
@@ -68,11 +68,11 @@
   }
 
   /* The gradient's physical direction mirrors with the column it fades from. */
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-media:is([place="start"], [place="end"]):dir(rtl) > void-media-content {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-media:is([place="start"], [place="end"]):nth-child(n of :where(:dir(rtl))) > void-media-content {
     --scrim-to: to right;
   }
 
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-media[place="end"]:dir(rtl) > void-media-content {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-media[place="end"]:nth-child(n of :where(:dir(rtl))) > void-media-content {
     --scrim-to: to left;
   }
 }
@@ -106,11 +106,11 @@
   }
 
   /* The gradient's physical direction mirrors with the column it fades from. */
-  :where(:root[data-void-narrow="lg"]) void-media:is([place="start"], [place="end"]):dir(rtl) > void-media-content {
+  :where(:root[data-void-narrow="lg"]) void-media:is([place="start"], [place="end"]):nth-child(n of :where(:dir(rtl))) > void-media-content {
     --scrim-to: to right;
   }
 
-  :where(:root[data-void-narrow="lg"]) void-media[place="end"]:dir(rtl) > void-media-content {
+  :where(:root[data-void-narrow="lg"]) void-media[place="end"]:nth-child(n of :where(:dir(rtl))) > void-media-content {
     --scrim-to: to left;
   }
 }
@@ -145,11 +145,11 @@
 
 /* The gradient's physical direction mirrors with the column it fades from. */
 
-:where(:root[data-void-narrow="off"]) void-media:is([place="start"], [place="end"]):dir(rtl) > void-media-content {
+:where(:root[data-void-narrow="off"]) void-media:is([place="start"], [place="end"]):nth-child(n of :where(:dir(rtl))) > void-media-content {
     --scrim-to: to right;
   }
 
-:where(:root[data-void-narrow="off"]) void-media[place="end"]:dir(rtl) > void-media-content {
+:where(:root[data-void-narrow="off"]) void-media[place="end"]:nth-child(n of :where(:dir(rtl))) > void-media-content {
     --scrim-to: to left;
   }
 
