@@ -163,6 +163,9 @@ export const Plain: Story = {
   `,
 };
 
+/** Apart from the markup, where the markup check would take it for a comment of this file. */
+const COMMENT = '// a mistake in the data';
+
 /** A diff, by the file name in its title. The comment is one on both sides, though a line inside it changed. */
 export const UnifiedDiff: Story = {
   render: () => html`
@@ -178,7 +181,7 @@ export const UnifiedDiff: Story = {
         <void-diff-line old="11" new="12">export function total(items: Item[]): string {</void-diff-line>
         <void-diff-line kind="del" old="12">  const sum = items.reduce((all, item) =&gt; all + <del>item.price</del>, 0);</void-diff-line>
         <void-diff-line kind="add" new="13">  const sum = items.reduce((all, item) =&gt; all + <ins>item.price * item.quantity</ins>, 0);</void-diff-line>
-        <void-diff-line kind="add" new="14">  if (sum &lt; 0) throw new RangeError('below zero'); // a mistake in the data</void-diff-line>
+        <void-diff-line kind="add" new="14">  if (sum &lt; 0) throw new RangeError('below zero'); ${COMMENT}</void-diff-line>
         <void-diff-line old="13" new="15">  return format(sum, <del>'EUR'</del><ins>currency</ins>);</void-diff-line>
         <void-diff-line old="14" new="16">}</void-diff-line>
       </void-diff-hunk>

@@ -130,10 +130,14 @@ export const diffErb = `
 export const diffHeex = `
 <.diff line_numbers language="elixir">
   <void-diff-title>{@file.name}</void-diff-title>
-  <void-diff-hunk :for={hunk <- @file.hunks}>
-    <void-diff-header>{hunk.header}</void-diff-header>
-    <void-diff-line :for={line <- hunk.lines} kind={line.kind} old={line.old} new={line.new}>{line.text}</void-diff-line>
-  </void-diff-hunk>
+  <%= for hunk <- @file.hunks do %>
+    <void-diff-hunk>
+      <void-diff-header>{hunk.header}</void-diff-header>
+      <%= for line <- hunk.lines do %>
+        <void-diff-line kind={line.kind} old={line.old} new={line.new}>{line.text}</void-diff-line>
+      <% end %>
+    </void-diff-hunk>
+  <% end %>
 </.diff>`;
 
 export const diffBlade = `
