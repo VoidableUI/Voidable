@@ -13,7 +13,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'Syntax highlighting for `<void-code>` from the opt-in `@voidable/highlight` package. The language is the `language` attribute, or the `#!` line, or the file name in the title.',
+          'Syntax highlighting for `<void-code>` and `<void-diff>` from the opt-in `@voidable/highlight` package. The language is the `language` attribute, or the `#!` line (code only), or the file name in the title.',
       },
     },
   },
@@ -160,5 +160,46 @@ export const Plain: Story = {
     <void-code style="max-width: 44rem">
       <pre><code>def looks_like_python(): return "but nothing says so"</code></pre>
     </void-code>
+  `,
+};
+
+/** A diff, by the file name in its title. The comment is one on both sides, though a line inside it changed. */
+export const UnifiedDiff: Story = {
+  render: () => html`
+    <void-diff line-numbers style="max-width: 48rem">
+      <void-diff-title>src/invoice.ts</void-diff-title>
+      <void-diff-hunk>
+        <void-diff-header>@@ -8,8 +8,10 @@</void-diff-header>
+        <void-diff-line old="8" new="8">/**</void-diff-line>
+        <void-diff-line kind="del" old="9"> * The sum of all <del>prices</del>.</void-diff-line>
+        <void-diff-line kind="add" new="9"> * The sum of all <ins>items</ins>,</void-diff-line>
+        <void-diff-line kind="add" new="10"> * with their quantities.</void-diff-line>
+        <void-diff-line old="10" new="11"> */</void-diff-line>
+        <void-diff-line old="11" new="12">export function total(items: Item[]): string {</void-diff-line>
+        <void-diff-line kind="del" old="12">  const sum = items.reduce((all, item) =&gt; all + <del>item.price</del>, 0);</void-diff-line>
+        <void-diff-line kind="add" new="13">  const sum = items.reduce((all, item) =&gt; all + <ins>item.price * item.quantity</ins>, 0);</void-diff-line>
+        <void-diff-line kind="add" new="14">  if (sum &lt; 0) throw new RangeError('below zero'); // a mistake in the data</void-diff-line>
+        <void-diff-line old="13" new="15">  return format(sum, <del>'EUR'</del><ins>currency</ins>);</void-diff-line>
+        <void-diff-line old="14" new="16">}</void-diff-line>
+      </void-diff-hunk>
+    </void-diff>
+  `,
+};
+
+/** Old on the left, new on the right, named by the attribute. */
+export const SplitDiff: Story = {
+  render: () => html`
+    <void-diff layout="split" line-numbers language="python" style="max-width: 68rem">
+      <void-diff-title>Retry the upload</void-diff-title>
+      <void-diff-hunk>
+        <void-diff-header>@@ -21,6 +21,8 @@</void-diff-header>
+        <void-diff-row><void-diff-cell side="left" line="21">def upload(path: Path) -&gt; str:</void-diff-cell><void-diff-cell side="right" line="21">def upload(path: Path) -&gt; str:</void-diff-cell></void-diff-row>
+        <void-diff-row><void-diff-cell side="left" line="22" kind="del">    """Uploads a file."""</void-diff-cell><void-diff-cell side="right" line="22" kind="add">    """Uploads a file<ins>,</ins></void-diff-cell></void-diff-row>
+        <void-diff-row><void-diff-cell side="left" kind="empty"></void-diff-cell><void-diff-cell side="right" line="23" kind="add">    and tries again for a while.</void-diff-cell></void-diff-row>
+        <void-diff-row><void-diff-cell side="left" kind="empty"></void-diff-cell><void-diff-cell side="right" line="24" kind="add">    """</void-diff-cell></void-diff-row>
+        <void-diff-row><void-diff-cell side="left" line="23">    data = path.read_bytes()</void-diff-cell><void-diff-cell side="right" line="25">    data = path.read_bytes()</void-diff-cell></void-diff-row>
+        <void-diff-row><void-diff-cell side="left" line="24" kind="del">    return send(data, <del>timeout=30</del>)</void-diff-cell><void-diff-cell side="right" line="26" kind="add">    return send(data, <ins>timeout=60, tries=3</ins>)  # seconds</void-diff-cell></void-diff-row>
+      </void-diff-hunk>
+    </void-diff>
   `,
 };

@@ -1,6 +1,6 @@
 # `@voidable/highlight`
 
-Syntax highlighting for the `<void-code>` of [Voidable UI](https://voidable.dev), in the page and in the colours of the theme.
+Syntax highlighting for the `<void-code>` and `<void-diff>` of [Voidable UI](https://voidable.dev), in the page and in the colours of the theme.
 
 ## Install
 
@@ -16,13 +16,25 @@ import '@voidable/highlight/styles.css';
 
 ## Use
 
-Import it once: every `<void-code>` is coloured.
+Import it once: every `<void-code>` and `<void-diff>` is coloured.
 
 ```html
 <void-code language="python"><pre><code>print("Hello")</code></pre></void-code>
 ```
 
 Without a `language`, the `#!` line decides, then the file name in the `<void-code-title>`. When neither names a language the package has, the code stays plain.
+
+```html
+<void-diff>
+  <void-diff-title>src/app.js</void-diff-title>
+  <void-diff-hunk>
+    <void-diff-line kind="del">const a = <del>1</del>;</void-diff-line>
+    <void-diff-line kind="add">const a = <ins>2</ins>;</void-diff-line>
+  </void-diff-hunk>
+</void-diff>
+```
+
+A diff, unified or split, takes the `language` or the file name in the `<void-diff-title>`. The old and the new file are read apart, each hunk on its own.
 
 Languages: bash, sh, zsh, fish, python, go, rust, typescript, tsx, javascript, json, yaml, toml, html, css, sql, dockerfile, diff, markdown, protobuf, elixir, ruby, php, nix. Each is loaded when it is first used, from your own bundle.
 

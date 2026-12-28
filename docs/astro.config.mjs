@@ -28,8 +28,9 @@ export default defineConfig({
         '@voidable/ui/keys': new URL('../packages/ui/src/keys.ts', import.meta.url).pathname,
         // @voidable/mermaid builds on the base entry.
         '@voidable/ui/base': new URL('../packages/ui/src/base-entry.ts', import.meta.url).pathname,
-        // @voidable/highlight colours the code block.
+        // @voidable/highlight colours the code block and the diff.
         '@voidable/ui/components/code': new URL('../packages/ui/src/components/code.ts', import.meta.url).pathname,
+        '@voidable/ui/components/diff': new URL('../packages/ui/src/components/diff.ts', import.meta.url).pathname,
         '@voidable/ui': new URL('../packages/ui/src/index.ts', import.meta.url).pathname,
         '@voidable/theme': new URL('../packages/theme/src/index.css', import.meta.url).pathname,
       },

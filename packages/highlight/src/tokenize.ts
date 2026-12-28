@@ -101,7 +101,15 @@ export class LineTokenizer {
   /** The state after each line. */
   private _states: StateStack[] = [];
 
-  constructor(private readonly _tokenizer: Tokenizer) {}
+  private readonly _initial: StateStack;
+
+  /** `lead` is a line of code to go on from, which is not in the lines. */
+  constructor(
+    private readonly _tokenizer: Tokenizer,
+    readonly lead = '',
+  ) {
+    this._initial = tokenizeLine(_tokenizer, lead, _tokenizer.initial)[1];
+  }
 
   /** Sets the text. `run` does the work. */
   set(source: string): void {
@@ -117,7 +125,7 @@ export class LineTokenizer {
     const end = performance.now() + ms;
     while (this.lines.length < this._source.length) {
       const i = this.lines.length;
-      const [tokens, state] = tokenizeLine(this._tokenizer, this._source[i]!, this._states[i - 1] ?? this._tokenizer.initial);
+      const [tokens, state] = tokenizeLine(this._tokenizer, this._source[i]!, this._states[i - 1] ?? this._initial);
       this.lines.push(tokens);
       this._states.push(state);
       if (performance.now() > end) break;

@@ -31,8 +31,9 @@ const config: StorybookConfig & { title: string } = {
       '@voidable/ui/keys': resolve(__dirname, '../../ui/src/keys.ts'),
       // @voidable/mermaid builds on the base entry.
       '@voidable/ui/base': resolve(__dirname, '../../ui/src/base-entry.ts'),
-      // @voidable/highlight colours the code block.
+      // @voidable/highlight colours the code block and the diff.
       '@voidable/ui/components/code': resolve(__dirname, '../../ui/src/components/code.ts'),
+      '@voidable/ui/components/diff': resolve(__dirname, '../../ui/src/components/diff.ts'),
       '@voidable/ui/messages': resolve(__dirname, '../../ui/src/messages.ts'),
       '@voidable/ui': resolve(__dirname, '../../ui/src/index.ts'),
     };

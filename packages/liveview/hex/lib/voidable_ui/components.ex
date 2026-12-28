@@ -3026,8 +3026,9 @@ defmodule VoidableUI.Components do
 
   Write the code as a native `<pre><code>` inside: the text, or one `<void-code-line>` per line when you want
   `line_numbers`. Before the `<pre>` come the optional parts, `<void-code-title>` (a file name or the language)
-  and `<void-code-copy>` wrapping the one button that copies the code. No highlighter is included: put the
-  highlighted spans of your own (Makeup, for example) inside the `<code>` or the lines.
+  and `<void-code-copy>` wrapping the one button that copies the code. No highlighter is included: import the
+  npm package `@voidable/highlight` in `app.js` and the code is coloured in the page, by its `language` or the file
+  name in the title, or put the highlighted spans of your own (Makeup, for example) inside the `<code>` or the lines.
 
       <.code line_numbers>
         <void-code-title>lib/greeter.ex</void-code-title>
@@ -3038,6 +3039,7 @@ defmodule VoidableUI.Components do
   With `events`, a copy pushes `void-copy` (`%{"value" => text}`).
   """
   attr :id, :string, default: nil
+  attr :language, :string, default: nil
   attr :line_numbers, :boolean, default: false
   attr :wrap, :boolean, default: false
   attr :events, :any, default: nil, doc: @events_doc
@@ -3048,6 +3050,7 @@ defmodule VoidableUI.Components do
     ~H"""
     <void-code
       id={@id || (@events && auto_id("void-code", @rest))}
+      language={@language}
       line-numbers={@line_numbers}
       wrap={@wrap}
       phx-hook={void_hook(@events)}
@@ -3117,6 +3120,9 @@ defmodule VoidableUI.Components do
   `<void-diff-body>` to make the header stick; put a `<void-diff-thread>` after a line for a review thread, a
   `<void-diff-expand>` between hunks for hidden lines and a `<void-diff-empty>` when there are none to show.
 
+  With the npm package `@voidable/highlight` imported in `app.js` the lines are coloured in the page, by the
+  `language` or the file name in the title. Render the text of each line as it is, without spans.
+
   `collapsible` makes the title toggle the lines (`open` shows them); `commentable` offers a comment on every
   numbered line. With `events`, a comment pushes `void-diff-comment` (`%{"side" => "left" | "right", "line" => n}`)
   and an expand bar `void-diff-expand` (`%{"direction" => ..., "start" => ..., "end" => ..., "hunk" => ...}`).
@@ -3131,6 +3137,7 @@ defmodule VoidableUI.Components do
   """
   attr :id, :string, default: nil
   attr :layout, :string, default: nil, values: [nil, "unified", "split"]
+  attr :language, :string, default: nil
   attr :line_numbers, :boolean, default: false
   attr :wrap, :boolean, default: false
   attr :collapsible, :boolean, default: false
@@ -3145,6 +3152,7 @@ defmodule VoidableUI.Components do
     <void-diff
       id={@id || (@events && auto_id("void-diff", @rest))}
       layout={@layout}
+      language={@language}
       line-numbers={@line_numbers}
       wrap={@wrap}
       collapsible={@collapsible}
