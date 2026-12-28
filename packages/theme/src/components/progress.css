@@ -54,7 +54,7 @@ void-progress[indeterminate] .void-progress-fill {
   animation: void-progress-indeterminate 1.5s ease-in-out infinite;
 }
 
-void-progress:dir(rtl) { --_void-dir: -1; }
+void-progress:nth-child(n of :where(:dir(rtl))) { --_void-dir: -1; }
 
 @keyframes void-progress-indeterminate {
   0% { transform: translateX(calc(var(--_void-dir, 1) * -100%)); }

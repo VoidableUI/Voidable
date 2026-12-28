@@ -37,7 +37,7 @@ void-deck > void-deck-item:focus-visible {
   outline-offset: var(--void-focus-ring-offset);
 }
 
-void-deck > void-deck-item:dir(rtl) {
+void-deck > void-deck-item:nth-child(n of :where(:dir(rtl))) {
   --_void-deck-sign: -1;
 }
 

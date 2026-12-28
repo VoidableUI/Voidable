@@ -27,11 +27,11 @@
   }
 
   /* The gradient's physical direction mirrors with the column it fades from. */
-  void-media:is([place="start"], [place="end"]):dir(rtl) > void-media-content {
+  void-media:is([place="start"], [place="end"]):nth-child(n of :where(:dir(rtl))) > void-media-content {
     --scrim-to: to right;
   }
 
-  void-media[place="end"]:dir(rtl) > void-media-content {
+  void-media[place="end"]:nth-child(n of :where(:dir(rtl))) > void-media-content {
     --scrim-to: to left;
   }
 }

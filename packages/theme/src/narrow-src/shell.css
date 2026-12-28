@@ -52,7 +52,7 @@
     mask-image: linear-gradient(to right, transparent, black var(--_void-nav-links-fade-start), black calc(100% - var(--_void-nav-links-fade)), transparent);
   }
 
-  :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links:dir(rtl) {
+  :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links:nth-child(n of :where(:dir(rtl))) {
     -webkit-mask-image: linear-gradient(to left, transparent, black var(--_void-nav-links-fade-start), black calc(100% - var(--_void-nav-links-fade)), transparent);
     mask-image: linear-gradient(to left, transparent, black var(--_void-nav-links-fade-start), black calc(100% - var(--_void-nav-links-fade)), transparent);
   }

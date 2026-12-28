@@ -27,9 +27,9 @@ void-carousel[orientation="horizontal"] void-carousel-item {
 }
 
 /* The items lay out from the right in RTL, so the slide runs the other way and the arrows mirror. */
-void-carousel:dir(rtl) { --_void-dir: -1; }
+void-carousel:nth-child(n of :where(:dir(rtl))) { --_void-dir: -1; }
 
-void-carousel:not([orientation="vertical"]):dir(rtl) :is(void-carousel-previous, void-carousel-next):empty::before {
+void-carousel:not([orientation="vertical"]):nth-child(n of :where(:dir(rtl))) :is(void-carousel-previous, void-carousel-next):empty::before {
   scale: -1 1;
 }
 
