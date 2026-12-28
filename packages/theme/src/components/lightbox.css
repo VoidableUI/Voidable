@@ -442,6 +442,7 @@ void-lightbox-content > :only-child:is(iframe, embed, object, canvas) {
   .void-lightbox-viewer-zoom {
     position: absolute;
     inset: auto 0 var(--void-space-3);
+    z-index: auto;
     grid-area: auto; /* placed in the window, not in a row */
     place-self: auto;
     justify-content: center;
