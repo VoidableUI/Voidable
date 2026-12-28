@@ -196,7 +196,7 @@ export function closure(name, ownerOfTag) {
 
 // ── Scoped reset ────────────────────────────────────────────────────────────
 
-/** The words a part tag ends in (`void-<component>-<region>`, see "Explicit parts" in AGENTS.md). */
+/** The words a part tag ends in (`void-<component>-<region>`, see the composition guide in the docs). */
 const PART_SUFFIX = /-(trigger|content|title|description|body|actions|header|footer|item|list|separator|close|copy|line|hunk|caption)$/;
 
 /**
