@@ -74,7 +74,7 @@ mise run docs      # docs dev server
 mise run ci        # full pipeline: build, test, typecheck, lint and all lint:* checks
 ```
 
-`mise tasks` lists every task. See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) for conventions.
+`mise tasks` lists every task. See [CONTRIBUTING.md](CONTRIBUTING.md) for conventions.
 
 ## License
 

@@ -15,8 +15,6 @@
 export const KNOWN_ISSUES = {
   'untracked:slider-track-contrast':
     'The unfilled part of the track of void-slider is drawn with --void-color-border, the faint divider colour, well under 3:1 against the page, so a user with low vision cannot see where the range ends. Found by conformance/specs/form-controls-and-security.spec.ts.',
-  'untracked:pre-upgrade-fails-closed':
-    'packages/theme/src/pre-upgrade.css hides content before its element is defined (closed overlays, inactive tab panels, closed collapsible bodies, option lists) with display: none and never reveals it, so when the script does not arrive that content cannot be reached. Modern Web Guidance asks for visibility: hidden with a delayed reveal. Found by conformance/specs/component-authoring.spec.ts.',
   'untracked:carousel-autoplay-pause':
     'A <void-carousel autoplay> has no way to pause it: it stops only while a pointer is over it and goes on when the pointer leaves, so keyboard, touch and screen reader users cannot stop slides that move by themselves (WCAG 2.2.2). It does not stop while focus is inside it either. Found by conformance/specs/behaviors.spec.ts.',
   'untracked:carousel-dots':

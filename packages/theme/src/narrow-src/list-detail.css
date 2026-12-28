@@ -9,6 +9,28 @@
     display: none;
   }
 
+  /* Without the script nothing can switch columns: until it is given up on the
+     other column is hidden as in pre-upgrade.css, then it stands below the first. */
+  void-list-detail:not(:defined):not([open]) > void-list-detail-content,
+  void-list-detail:not(:defined)[open] > void-list-detail-list {
+    display: block;
+    position: fixed;
+    inset: -1000000px auto auto; /* far above the window, as in pre-upgrade.css: nothing lazy inside is in sight */
+    visibility: hidden;
+    transform: scale(0);
+    transform-origin: 0 0;
+    animation: void-list-detail-reveal 0s linear forwards;
+    animation-delay: var(--void-upgrade-timeout, 8s); /* apart, as in pre-upgrade.css; the time for this file loaded alone */
+  }
+
+  @keyframes void-list-detail-reveal {
+    to {
+      position: static;
+      visibility: visible;
+      transform: none;
+    }
+  }
+
   void-list-detail > void-list-detail-content {
     padding-inline-start: 0;
     border-inline-start: 0;
