@@ -34,6 +34,32 @@ const open = (id) => async (page) => {
   }, id);
 };
 
+/** Pictures that load when they come into sight: scroll to each grid, wait for its pictures, scroll back. */
+async function loadLazyPictures(page) {
+  // None in a base older than the component (shots:compare).
+  for (const grid of await page.locator('.void-sticker-picker-grid').all()) {
+    await grid.scrollIntoViewIfNeeded();
+    await grid.evaluate(async (el) => {
+      const images = () => [...el.querySelectorAll('img')];
+      // A picture that cannot load has no width until its label takes its place.
+      const pending = () => images().filter((img) => !img.complete || !img.naturalWidth);
+      const end = performance.now() + 10_000;
+      while (pending().length) {
+        if (performance.now() > end) throw new Error(`pictures not loaded: ${pending().map((img) => img.dataset.src ?? img.src).join(', ')}`);
+        await new Promise((ok) => requestAnimationFrame(ok));
+      }
+      await Promise.all(images().map((img) => img.decode()));
+    });
+  }
+  await page.evaluate(() => scrollTo(0, 0));
+}
+
+/** The picture of an open lightbox, enlarged: fitted, `+` does nothing in a base that has no zoom (shots:compare). */
+const enlarged = (id) => async (page) => {
+  await open(id)(page);
+  for (let i = 0; i < 3; i++) await page.keyboard.press('+');
+};
+
 /** @type {Array<{id:string,title:string,group:'screens'|'sheet'|'overlays',files:string[],nav?:string|null|false,overlay?:boolean,smoke?:boolean,setup?:(page:Page)=>Promise<void>}>} */
 export const PAGES = [
   { id: 'overview', title: 'Dashboard: figures, table, alert', group: 'screens', files: ['overview'], nav: 'overview', smoke: true },
@@ -51,13 +77,16 @@ export const PAGES = [
   { id: 'chat', title: 'Chat: tinted sidebar, channel bar with quiet actions, composer', group: 'screens', files: ['chat'], nav: false },
   { id: 'empty', title: 'Empty states', group: 'screens', files: ['empty'], nav: null },
   { id: 'live', title: 'Imagery: bar over a photograph, glass panel', group: 'screens', files: ['live'], nav: 'live', overlay: true },
-  { id: 'sheet', title: 'Component sheet: variants, sizes, eight colours', group: 'sheet', files: ['sheet'], nav: false, smoke: true },
+  { id: 'sheet', title: 'Component sheet: variants, sizes, eight colours', group: 'sheet', files: ['sheet'], nav: false, smoke: true, setup: loadLazyPictures },
   { id: 'states', title: 'Interaction states: hover, focus, pressed, disabled, invalid', group: 'sheet', files: ['states'], nav: false },
   { id: 'ov-dialog', title: 'Overlay: dialog', group: 'overlays', files: ['overlays'], nav: false, setup: async (page) => click(page, '#ov-dialog-trigger') },
   { id: 'ov-drawer', title: 'Overlay: drawer', group: 'overlays', files: ['overlays'], nav: false, setup: async (page) => click(page, '#ov-drawer-trigger') },
   { id: 'ov-image', title: 'Overlay: image lightbox', group: 'overlays', files: ['lightbox'], nav: false, setup: open('ov-image') },
   { id: 'ov-image-parts', title: 'Overlay: image lightbox, gallery with header and caption', group: 'overlays', files: ['lightbox'], nav: false, setup: open('ov-image-parts') },
   { id: 'ov-image-alone', title: 'Overlay: image lightbox, one image', group: 'overlays', files: ['lightbox'], nav: false, setup: open('ov-image-alone') },
+  { id: 'ov-image-tall', title: 'Overlay: image lightbox, a long screenshot in a gallery', group: 'overlays', files: ['lightbox'], nav: false, setup: open('ov-image-tall') },
+  { id: 'ov-image-tall-zoom', title: 'Overlay: image lightbox, the long screenshot enlarged', group: 'overlays', files: ['lightbox'], nav: false, setup: enlarged('ov-image-tall') },
+  { id: 'ov-image-zoom', title: 'Overlay: image lightbox, enlarged, with header and caption', group: 'overlays', files: ['lightbox'], nav: false, setup: enlarged('ov-image-parts') },
   { id: 'ov-image-long', title: 'Overlay: image lightbox, one image with a long caption', group: 'overlays', files: ['lightbox'], nav: false, setup: open('ov-image-long') },
   { id: 'ov-lightbox', title: 'Overlay: lightbox of a document, in a gallery with images', group: 'overlays', files: ['lightbox'], nav: false, setup: open('ov-lightbox') },
   { id: 'ov-player', title: 'Overlay: lightbox of a video', group: 'overlays', files: ['lightbox'], nav: false, setup: open('ov-player') },

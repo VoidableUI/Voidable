@@ -79,3 +79,12 @@ export const Dismissable: Story = {
     </div>
   `,
 };
+
+export const CloseOnRightClick: Story = {
+  render: () => html`
+    <void-banner color="info" close-on-right-click>
+      <void-banner-description>Right-click anywhere on this banner to close it.</void-banner-description>
+      <void-banner-close><button type="button" aria-label="Dismiss">&times;</button></void-banner-close>
+    </void-banner>
+  `,
+};

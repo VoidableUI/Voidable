@@ -442,6 +442,31 @@ describe('VoidTable', () => {
       el.remove();
     });
 
+    it('reports a scrollbar that takes no room of its own, only while it overflows', async () => {
+      const el = build();
+      el.style.border = '1px solid';
+      let height = 102;
+      Object.defineProperty(el, 'offsetHeight', { configurable: true, get: () => height });
+      Object.defineProperty(el, 'clientHeight', { configurable: true, get: () => 100 });
+      overflowing(el, 900, 300);
+      document.body.appendChild(el);
+      await settle(el);
+      expect(el.hasAttribute('data-overlay-scrollbar')).toBe(true);
+      const again = async (): Promise<boolean> => {
+        el.requestUpdate();
+        await settle(el);
+        await new Promise((done) => requestAnimationFrame(done));
+        return el.hasAttribute('data-overlay-scrollbar');
+      };
+      height = 117; // a classic bar, 15px
+      expect(await again()).toBe(false);
+      height = 102;
+      expect(await again()).toBe(true);
+      overflowing(el, 300, 300);
+      expect(await again()).toBe(false);
+      el.remove();
+    });
+
     it('prefers the label attribute to the caption', async () => {
       const el = build({ label: 'Staff' });
       overflowing(el, 900, 300);

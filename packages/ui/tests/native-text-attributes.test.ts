@@ -97,6 +97,15 @@ describe.each(controls)('%s forwards native attributes', (tag, selector, withPat
     expect(native(el).hasAttribute('spellcheck')).toBe(false);
   });
 
+  it('takes spellcheck as a property in the words of the attribute and in the booleans of the native property', async () => {
+    const el = await mount(tag, {});
+    for (const [value, written] of [['false', 'false'], [true, 'true'], [false, 'false'], ['true', 'true'], [undefined, null], ['', ''], [null, null]] as const) {
+      el.spellcheck = value;
+      await el.updateComplete;
+      expect(native(el).getAttribute('spellcheck'), String(value)).toBe(written);
+    }
+  });
+
   it('takes autocorrect as a property in the words of the attribute and in the booleans of the native property', async () => {
     const el = await mount(tag, {});
     for (const [value, written] of [['off', 'off'], [true, 'on'], [false, 'off'], ['on', 'on'], ['', null], [undefined, null]] as const) {

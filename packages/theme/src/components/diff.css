@@ -249,6 +249,16 @@ void-diff-hunk + void-diff-hunk {
   border-block-start: var(--void-rule-between);
 }
 
+/* A scrollbar that takes no room of its own stays below the last line: a last
+   hunk's own padding counts, anything else that comes last gets the room. */
+:is(void-diff, void-diff-body)[data-overlay-scrollbar] > void-diff-hunk:last-child {
+  padding-block-end: max(var(--void-space-2), var(--void-scrollbar-room));
+}
+
+:is(void-diff, void-diff-body)[data-overlay-scrollbar] > :last-child:not(void-diff-hunk) {
+  margin-block-end: var(--void-scrollbar-room);
+}
+
 void-diff-header {
   grid-column: 1 / -1;
   display: block;

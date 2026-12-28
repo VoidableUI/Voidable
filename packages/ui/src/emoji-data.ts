@@ -25,6 +25,26 @@ export interface EmojiEntry {
    * point, or a template holding U+1F3FB wherever the tone goes (multi-person sequences). See {@link applySkinTone}.
    */
   tones?: string;
+  /** Address of an image the picker draws instead of the glyph. `emoji` stays the value of `void-select`. */
+  src?: string;
+  /** Address of a still image, used in place of an animated `src` under `prefers-reduced-motion: reduce`. */
+  still?: string;
+}
+
+/** A picture an application adds to the picker with `custom`. */
+export interface CustomEmojiEntry {
+  /** Opaque, unique identity: what `void-select` returns and `quick` names. Independent of the label and the image. */
+  value: string;
+  /** Accessible name and tooltip, searched, and drawn when the image fails to load. Need not be unique. */
+  label: string;
+  /** Address of the image. */
+  src: string;
+  /** Address of a still image, used in place of an animated `src` under `prefers-reduced-motion: reduce`. */
+  still?: string;
+  /** More words the search finds the entry by. */
+  keywords?: string[];
+  /** The tab the entry is under, headed with this text; without one, the Custom tab. */
+  category?: string;
 }
 
 export const EMOJI_CATEGORIES: readonly EmojiCategory[] = [

@@ -12,9 +12,9 @@
 // has none (judged after upgrade, on the live DOM), a `void-*` tag nothing defines, a listener
 // for a `void-*` event nothing dispatches, a component's parts (#52) missing,
 // repeated, out of order or replaced by the implicit form they superseded (a
-// bare button where a trigger part belongs, a removed tag), a script that keeps removing an
-// attribute a component manages (reported by the component, which stops
-// restoring it). Each message names the element, what
+// bare button where a trigger part belongs, a removed tag), one element that is the trigger of two components,
+// a script that keeps changing an attribute a component manages (reported by
+// the component, which stops putting it back). Each message names the element, what
 // is wrong, the valid alternatives and a "did you mean" where one is close.
 // Each distinct problem is reported once per element type and attribute (or
 // child, or event name), so 500 table rows do not flood the console.
@@ -44,6 +44,7 @@ import {
   checkParts,
   checkRemoved,
   checkRequired,
+  checkShared,
   keyOf,
 } from './rules.js';
 import { addonEvents, linked, removed, renamedEvents, styled, table } from './table.generated.js';
@@ -201,6 +202,7 @@ async function flushDeferred(): Promise<void> {
     report(checkNative(table, el));
     for (const w of checkForeign(table, el)) report(w);
     report(checkControl(table, el));
+    report(checkShared(table, el));
     report(checkLinked(table, el, linked));
     report(checkName(table, el));
   }
@@ -292,6 +294,7 @@ export function check(root: ParentNode & Node = document): DevWarning[] {
       checkNative(table, el),
       ...checkForeign(table, el),
       checkControl(table, el),
+      checkShared(table, el),
       checkLinked(table, el, linked),
       checkName(table, el),
     ]) {

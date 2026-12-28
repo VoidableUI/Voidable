@@ -1,0 +1,29 @@
+<!-- File names and sizes in right-to-left chips, and the same in left-to-right ones. Spec: file-chip-rtl.spec.ts. -->
+<style>.chips { display: grid; justify-items: start; gap: 0.5rem; padding: 1rem; }</style>
+<main>
+  <section class="chips" id="rtl" dir="rtl" lang="ar">
+    <void-file-chip data-case="latin" name="report.pdf" bytes="18342" href="/files/diagram.svg"></void-file-chip>
+    <void-file-chip data-case="latin-long" name="quarterly-report-of-the-northern-region-with-all-appendices.pdf" bytes="18342" removable></void-file-chip>
+    <void-file-chip data-case="arabic" name="تقرير.pdf" bytes="18342" href="/files/diagram.svg"></void-file-chip>
+    <void-file-chip data-case="arabic-long" name="تقرير الربع الثالث عن المنطقة الشمالية مع جميع الملاحق.pdf" bytes="18342" removable></void-file-chip>
+    <void-file-chip data-case="hebrew" name="דוח שנתי.pdf" bytes="18342" lang="he"></void-file-chip>
+    <void-file-chip data-case="hebrew-long" name="דוח רבעוני של האזור הצפוני עם כל הנספחים והטבלאות.pdf" bytes="18342" lang="he"></void-file-chip>
+    <void-file-chip data-case="mixed" name="תקציב Q3.pdf" bytes="18342" lang="he"></void-file-chip>
+    <void-file-chip data-case="mixed-long" name="תקציב שנתי quarterly-report-of-the-northern-region.pdf" bytes="18342" lang="he"></void-file-chip>
+    <void-file-chip data-case="mixed-start-long" name="דוח רבעוני של האזור הצפוני עם כל הנספחים והטבלאות Q3.pdf" bytes="18342" lang="he"></void-file-chip>
+    <void-file-chip data-case="bracket" name="תקציב (Q3).pdf" bytes="18342" lang="he"></void-file-chip>
+    <void-file-chip data-case="english" name="report.pdf" bytes="18342" lang="en"></void-file-chip>
+    <void-file-chip data-case="error" name="report.pdf" error="Too large (5 MB at most)." lang="en" removable></void-file-chip>
+    <void-file-chip data-case="progress" name="report.pdf" progress="40" lang="en" removable></void-file-chip>
+  </section>
+  <section class="chips" id="ltr" dir="ltr" lang="en">
+    <void-file-chip data-case="latin" name="report.pdf" bytes="18342" href="/files/diagram.svg"></void-file-chip>
+    <void-file-chip data-case="latin-long" name="quarterly-report-of-the-northern-region-with-all-appendices.pdf" bytes="18342" removable></void-file-chip>
+    <void-file-chip data-case="arabic" name="تقرير.pdf" bytes="18342" lang="ar"></void-file-chip>
+    <void-file-chip data-case="arabic-long" name="تقرير الربع الثالث عن المنطقة الشمالية مع جميع الملاحق.pdf" bytes="18342" lang="ar"></void-file-chip>
+    <void-file-chip data-case="mixed" name="תקציב Q3.pdf" bytes="18342"></void-file-chip>
+    <void-file-chip data-case="mixed-long" name="תקציב שנתי quarterly-report-of-the-northern-region.pdf" bytes="18342"></void-file-chip>
+    <void-file-chip data-case="error" name="report.pdf" error="Too large (5 MB at most)." removable></void-file-chip>
+    <void-file-chip data-case="arabic-error" name="report.pdf" error="الملف كبير جدا (5 MB)." lang="ar" removable></void-file-chip>
+  </section>
+</main>

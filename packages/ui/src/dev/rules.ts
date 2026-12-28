@@ -477,7 +477,11 @@ function ownChildren(owner: Element, transparent: readonly string[] | undefined)
         else if (data === '/void-projection') chrome = false;
         continue;
       }
-      if (chrome) continue;
+      if (chrome) {
+        // A container for the author's children (the actions of a file chip): those are.
+        if (n.nodeType === 1 && (n as Element).hasAttribute('data-void-projection')) walk(n as Element);
+        continue;
+      }
       // The live region a component adds for its announcements is not the author's either.
       if (n.nodeType === 1 && (n as Element).hasAttribute('data-void-announcer')) continue;
       if (n.nodeType === 1 && transparent?.includes((n as Element).localName)) walk(n as Element);
@@ -614,6 +618,34 @@ export function checkControl(table: DevTable, el: Element): DevWarning | undefin
     );
   }
   return undefined;
+}
+
+/** The part spec of `el` in whichever component it is a part of. */
+function partSpec(table: DevTable, el: Element) {
+  for (const owner of table[el.localName]?.p ?? []) {
+    const spec = table[owner]?.q?.n.find((p) => p.t === el.localName);
+    if (spec) return { owner, spec };
+  }
+  return undefined;
+}
+
+/**
+ * One element that is the trigger of two components (a `<void-collapsible-trigger>` as the control of a
+ * `<void-popover-trigger>`): both write its `aria-expanded` and `aria-controls`, and one press acts on both.
+ */
+export function checkShared(table: DevTable, el: Element): DevWarning | undefined {
+  const outer = partSpec(table, el);
+  const control = el.firstElementChild;
+  if (!outer?.spec.o || !control) return undefined;
+  const inner = partSpec(table, control);
+  if (!inner?.spec.u) return undefined;
+  return warning(
+    'nested-control',
+    el.localName,
+    control.localName,
+    `${describe(control)} is the control of <${el.localName}>, so one element is the trigger of both a <${inner.owner}> and a <${outer.owner}>: it can say which is open (aria-expanded, aria-controls) for one only, and a press acts on both. Instead ${inner.spec.u}.`,
+    el,
+  );
 }
 
 /**

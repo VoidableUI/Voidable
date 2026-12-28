@@ -140,26 +140,17 @@ test('every keyboard stop on the kitchen page shows a focus indicator of 3:1', a
     if (!key) break;
     if (seen.has(key)) continue;
     seen.add(key);
-    // The nearest ancestor with a box: a trigger part around the control is display: contents.
-    const shotTarget = await page.evaluateHandle(() => {
-      let el = document.activeElement!.parentElement!;
-      while (el.parentElement && !el.getClientRects().length) el = el.parentElement;
-      return el;
-    });
-    const focusedShot = await shotTarget.screenshot();
-    // 2. Blur, and let a popup that opened on focus close again. Only a popup closes on blur:
-    // an open disclosure or tree item stays expanded.
-    await page.evaluate(() => (window as any).__focusProbe.a.blur());
-    await page.waitForFunction(() => {
-      const owner = (window as any).__focusProbe.a.closest('[aria-expanded]');
-      return !owner?.matches('[aria-haspopup], [role="combobox"]') || owner.getAttribute('aria-expanded') !== 'true';
-    });
-    await settle(page);
-    const blurredShot = await shotTarget.screenshot();
-    // 3. Find what changed, and its contrast.
-    const r = await page.evaluate(() => {
+    // 2. Blur, let a popup that opened on focus close again, and find what changed, and its contrast.
+    // Only a popup closes on blur: an open disclosure or tree item stays expanded.
+    // One call for the whole step: a round trip per part is slow in WebKit.
+    const r = await page.evaluate(async () => {
       const { rgba, over, bgOf, ratio } = (window as any).__color;
       const p = (window as any).__focusProbe;
+      p.a.blur();
+      const owner = p.a.closest('[aria-expanded]');
+      const popup = owner?.matches('[aria-haspopup], [role="combobox"]');
+      while (popup && owner.getAttribute('aria-expanded') === 'true') await new Promise(requestAnimationFrame);
+      await (window as any).__settle(document);
       const blurred = p.snap();
       for (let k = 0; k < p.els.length; k++) {
         const f = p.focused[k], u = blurred[k];
@@ -175,10 +166,21 @@ test('every keyboard stop on the kitchen page shows a focus indicator of 3:1', a
       }
       return { ok: false, how: 'no visible change on focus' };
     });
+    // 3. Drawn where computed styles cannot see it (a range thumb, a pseudo-element): accept a pixel change.
+    // Only these stops are photographed: two screenshots of every stop took most of this test's time.
+    // The nearest ancestor with a box: a trigger part around the control is display: contents.
+    const shotTarget = r.how === 'no visible change on focus' && (await page.evaluateHandle(() => {
+      let el = (window as any).__focusProbe.a.parentElement as HTMLElement;
+      while (el.parentElement && !el.getClientRects().length) el = el.parentElement;
+      return el;
+    }));
+    const blurredShot = shotTarget && (await shotTarget.screenshot());
     await page.evaluate(() => (window as any).__focusProbe.a.focus());
-    // Drawn where computed styles cannot see it (a range thumb, a pseudo-element): accept a pixel change.
-    if (!r.ok && r.how === 'no visible change on focus' && !focusedShot.equals(blurredShot)) continue;
-    // The compose-input is checked by its own expected-failure test below.
+    if (shotTarget && blurredShot) {
+      await settle(page);
+      if (!(await shotTarget.screenshot()).equals(blurredShot)) continue;
+    }
+    // The compose-input is checked by its own test below.
     if (!r.ok && !key.includes('void-compose-input')) problems.push(`${key.slice(0, 80)}: ${r.how}`);
   }
   expect(seen.size, 'keyboard stops visited').toBeGreaterThan(40);
@@ -565,6 +567,7 @@ test.describe('forced colours', () => {
     </void-list>
     <void-list dividers aria-label="Orders"><void-list-item>One</void-list-item><void-list-item selected>Two</void-list-item></void-list>
     <void-emoji-picker></void-emoji-picker>
+    <void-sticker-picker stickers='[{"value":"s","label":"S","src":"data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7","category":"C"}]'></void-sticker-picker>
     <void-calendar value="2026-11-10"></void-calendar>
     <void-pagination id="pages" total="20" value="6"></void-pagination>
     <void-pagination id="page-links" total="20" value="6" href-template="#p{page}"></void-pagination>
@@ -580,6 +583,7 @@ test.describe('forced colours', () => {
     ['segment', 'void-segmented-control-item[aria-checked="true"]'],
     ['calendar day', '.void-calendar-day.selected'],
     ['emoji tab', '.void-emoji-picker-tab[aria-selected="true"]'],
+    ['sticker tab', '.void-sticker-picker-tab[aria-selected="true"]'],
     // Not the checked skin tone: its label is a colour emoji, not text. Its state and focus ring are checked below.
     ['current page', '#pages [aria-current="page"]'],
     ['current page link', '#page-links [aria-current="page"]'],
@@ -658,6 +662,7 @@ test.describe('forced colours', () => {
     <void-segmented-control id="seg-item-off" value="b" aria-label="One unavailable"><void-segmented-control-item value="a">List</void-segmented-control-item><void-segmented-control-item value="b" aria-disabled="true">Board</void-segmented-control-item></void-segmented-control>
     <void-calendar value="2026-11-10"></void-calendar>
     <void-emoji-picker></void-emoji-picker>
+    <void-sticker-picker stickers='[{"value":"s","label":"S","src":"data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7","category":"C"}]'></void-sticker-picker>
     <void-list aria-label="People"><void-list-item interactive>Grace</void-list-item><void-list-item interactive selected tabindex="0">Ada</void-list-item></void-list>
     <void-tabs value="a"><void-tabs-list aria-label="T"><void-tabs-trigger value="a">One</void-tabs-trigger><void-tabs-trigger value="b">Two</void-tabs-trigger></void-tabs-list><void-tabs-content value="a">1</void-tabs-content><void-tabs-content value="b">2</void-tabs-content></void-tabs>
     <void-nav-links aria-label="Sections"><a href="#a" aria-current="page">Overview</a><a href="#b">Settings</a></void-nav-links>
@@ -679,6 +684,7 @@ test.describe('forced colours', () => {
     ['unavailable segment', '#seg-item-off [aria-checked="true"]'],
     ['calendar day', '.void-calendar-day.selected'],
     ['emoji tab', '.void-emoji-picker-tab[aria-selected="true"]'],
+    ['sticker tab', '.void-sticker-picker-tab[aria-selected="true"]'],
     ['emoji skin tone', '.void-emoji-picker-tone[aria-checked="true"]'],
     ['list item', 'void-list-item[selected]'],
     ['tab', 'void-tabs-trigger[aria-selected="true"]'],
@@ -940,6 +946,44 @@ test.describe('forced colours', () => {
           if (mark < side) problems.push(`${name}: ${mark} pixels differ, expected ${side}`);
         }
         expect(problems).toEqual([]);
+      });
+
+      test('a placeholder is seen and a spinner is seen to turn', async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'forced-colors emulation is Chromium-only in Playwright');
+        await load(page, '/blank?theme=none');
+        await page.evaluate(() => {
+          document.getElementById('root')!.innerHTML = `
+            <void-skeleton id="text"></void-skeleton>
+            <void-skeleton id="circular" shape="circular"></void-skeleton>
+            <void-skeleton id="rectangular" shape="rectangular"></void-skeleton>
+            <void-spinner id="sm" size="sm"></void-spinner><void-spinner id="md"></void-spinner><void-spinner id="lg" size="lg"></void-spinner>`;
+        });
+        await settle(page);
+        /** A picture of a box with its endless animation held at a share of one turn. */
+        const at = async (id: string, share: number) => {
+          const clip = (await page.locator(`#${id}`).boundingBox())!;
+          await page.locator(`#${id}`).evaluate((el, part) => {
+            for (const a of el.getAnimations({ subtree: true })) {
+              a.pause();
+              a.currentTime = Number(a.effect!.getComputedTiming().duration) * part;
+            }
+          }, share);
+          // Not animations: 'disabled', which would put an endless animation back to its start.
+          return { clip, shot: await page.screenshot({ clip }) };
+        };
+
+        for (const id of ['text', 'circular', 'rectangular']) {
+          const { clip, shot } = await at(id, 0);
+          await page.locator(`#${id}`).evaluate((el) => (el.style.visibility = 'hidden'));
+          const seen = await changed(page, shot, await page.screenshot({ clip }));
+          expect(seen, `${id}: pixels of the placeholder that stand out from the page`).toBeGreaterThan(clip.width * clip.height * 0.7);
+        }
+        for (const id of ['sm', 'md', 'lg']) {
+          const start = await at(id, 0);
+          const half = await at(id, 0.5);
+          // The arc is a quarter of the ring: half a turn later it has left one side and is on the other.
+          expect(await changed(page, start.shot, half.shot), `${id}: pixels that differ after half a turn`).toBeGreaterThan(start.clip.width);
+        }
       });
 
       test('the current page, a chosen option and a focused selected day are marked', async ({ page, browserName }) => {

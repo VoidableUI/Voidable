@@ -132,11 +132,14 @@ defmodule VoidableUI.Components.InteractiveUITest do
 
       html =
         rendered_to_string(~H"""
-        <VoidableUI.Components.alert color="red" variant="outlined">Err</VoidableUI.Components.alert>
+        <VoidableUI.Components.alert color="red" variant="outlined" close_on_right_click>
+          Err
+        </VoidableUI.Components.alert>
         """)
 
       assert html =~ ~s(color="red")
       assert html =~ ~s(variant="outlined")
+      assert html =~ " close-on-right-click"
     end
 
     test "omits nil-default attributes when not set" do
@@ -149,6 +152,7 @@ defmodule VoidableUI.Components.InteractiveUITest do
 
       refute html =~ "color="
       refute html =~ "variant="
+      refute html =~ "close-on-right-click"
     end
 
     test "renders the close part the author writes and has no dismissible attribute" do
@@ -989,6 +993,58 @@ defmodule VoidableUI.Components.InteractiveUITest do
 
       assert html =~ ~s(id="burger")
       assert html =~ ~s(class="nav-toggle")
+    end
+  end
+
+  describe "emoji_picker" do
+    test "writes custom entries as JSON, and bridges the paging events only under manual" do
+      assigns = %{custom: [%{value: "id-1", label: ":party:", src: "/party.png"}]}
+
+      html =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.emoji_picker id="p" custom={@custom} manual events />
+        """)
+
+      [json] = Regex.run(~r/ custom="([^"]*)"/, html, capture: :all_but_first)
+
+      assert json |> String.replace("&quot;", "\"") |> Jason.decode!() == [
+               %{"value" => "id-1", "label" => ":party:", "src" => "/party.png"}
+             ]
+
+      assert html =~ " manual"
+      assert html =~ "void-input,void-load-more"
+
+      html = rendered_to_string(~H"<VoidableUI.Components.emoji_picker id=\"p\" events />")
+      refute html =~ "custom="
+      refute html =~ "manual"
+      refute html =~ "void-load-more"
+    end
+  end
+
+  describe "sticker_picker" do
+    test "writes stickers as JSON, renders its children, and bridges the paging events only under manual" do
+      assigns = %{stickers: [%{value: "id-1", label: "Party", src: "/party.gif"}]}
+
+      html =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.sticker_picker id="s" stickers={@stickers} manual events>
+          <p>Nothing yet</p>
+        </VoidableUI.Components.sticker_picker>
+        """)
+
+      [json] = Regex.run(~r/ stickers="([^"]*)"/, html, capture: :all_but_first)
+
+      assert json |> String.replace("&quot;", "\"") |> Jason.decode!() == [
+               %{"value" => "id-1", "label" => "Party", "src" => "/party.gif"}
+             ]
+
+      assert html =~ "<p>Nothing yet</p>"
+      assert html =~ "void-input,void-load-more"
+
+      html = rendered_to_string(~H"<VoidableUI.Components.sticker_picker id=\"s\" events />")
+      refute html =~ "stickers="
+      refute html =~ "manual"
+      refute html =~ "void-load-more"
     end
   end
 
