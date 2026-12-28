@@ -1,10 +1,12 @@
 # @voidable/highlight
 
-> Syntax highlighting for `<void-code>`, in the page, in the colours of the Voidable UI theme.
+> Syntax highlighting for `<void-code>` and `<void-diff>`, in the page, in the colours of the Voidable UI theme.
 
 - Import once: `@voidable/highlight` and `@voidable/highlight/styles.css`, alongside `@voidable/theme`; `@voidable/ui` and `lit` are peer dependencies
-- Effect: every `<void-code>` is coloured, also those added later, and again when its text changes. No other markup is needed
+- Effect: every `<void-code>` and `<void-diff>` is coloured, also those added later, and again when its text changes. No other markup is needed
 - Language: `<void-code language="python">`; without it the `#!` line, then the file name in `<void-code-title>`. Otherwise the code stays plain: the content is never guessed at
+- Diffs: `<void-diff language="python">`, or the file name in `<void-diff-title>` (no `#!` line); unified and split. Write each line as plain text, with changed words in `<ins>` and `<del>`. The old and the new side are read apart, each hunk on its own; a comment that started before the hunk is known when the hunk shows the line that ends with `*/`
+- React `<Diff language="ts">`, HEEx `<.diff language="elixir">`, ERB and Blade `<void-diff language="ruby">`: import the package once in the JavaScript entry
 - Languages: bash, sh, zsh, fish, python, go, rust, typescript, tsx, javascript, json, yaml, toml, html, css, sql, dockerfile, diff, markdown, protobuf, elixir, ruby, php, nix; and their usual short names (`py`, `ts`, `js`, `yml`, `md`, `rb`)
 - Each language loads when it is first used, from your own bundle. Nothing is loaded from another host
 - Safe for untrusted source: only text nodes and class names are written; no `style` attributes, no WebAssembly; works with a strict Content-Security-Policy and Trusted Types

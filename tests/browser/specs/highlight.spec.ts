@@ -16,7 +16,7 @@ async function open(page: Page): Promise<string[]> {
   await page.goto('/highlight');
   await page.waitForFunction(() => typeof (window as any).__settle === 'function', undefined, { polling: 50 });
   await page.evaluate(() => {
-    for (const el of document.querySelectorAll<HTMLElement>('void-code')) el.style.width = '420px';
+    for (const el of document.querySelectorAll<HTMLElement>('void-code, void-diff')) el.style.width = '420px';
   });
   return requests;
 }
@@ -42,7 +42,7 @@ const highlighter = (page: Page) => load(page, '/build/highlight/highlight.js', 
 
 /** Every block of the page that is going to be coloured is. */
 async function coloured(page: Page): Promise<void> {
-  for (const id of ['bash', 'zsh', 'fish', 'python', 'named', 'titled']) {
+  for (const id of ['bash', 'zsh', 'fish', 'python', 'named', 'titled', 'unified', 'split']) {
     await expect(page.locator(`#${id} [class^="void-tok-"]`).first()).toBeAttached();
   }
   await settle(page);
@@ -85,9 +85,9 @@ const layout = (page: Page) =>
       names.push(name);
       numbers.push(x, y, width, height);
     };
-    for (const host of document.querySelectorAll('main void-code')) {
-      for (const el of [host, ...host.querySelectorAll('pre, code, void-code-line')]) add(`${host.id} ${el.localName}`, el.getBoundingClientRect());
-      const walker = document.createTreeWalker(host.querySelector('code')!, NodeFilter.SHOW_TEXT);
+    for (const host of document.querySelectorAll('main void-code, main void-diff')) {
+      for (const el of [host, ...host.querySelectorAll('pre, code, void-code-line, void-diff-line, void-diff-cell, ins, del')]) add(`${host.id} ${el.localName}`, el.getBoundingClientRect());
+      const walker = document.createTreeWalker(host.querySelector('code') ?? host, NodeFilter.SHOW_TEXT);
       const range = document.createRange();
       while (walker.nextNode()) {
         const node = walker.currentNode as Text;
@@ -145,6 +145,19 @@ test('nothing moves, and the policy is kept', async ({ page }) => {
   await load(page, '/build/ui.js');
   await page.waitForFunction(() => !!customElements.get('void-code'), undefined, { polling: 50 });
   await settle(page);
+  // The room for a scrollbar that lies over the last line comes with a resize report, which may be after that.
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        Array.from(document.querySelectorAll<HTMLElement>('main void-code pre, main void-diff')).filter((el) => {
+          if (el.scrollWidth - el.clientWidth <= 1) return false;
+          const { borderTopWidth, borderBottomWidth, scrollbarWidth } = getComputedStyle(el);
+          const bar = el.offsetHeight - el.clientHeight - parseFloat(borderTopWidth) - parseFloat(borderBottomWidth);
+          return el.getAttribute('tabindex') !== '0' || el.hasAttribute('data-overlay-scrollbar') !== (bar < 2 && scrollbarWidth !== 'none');
+        }).length,
+      ),
+    )
+    .toBe(0);
   const before = await layout(page);
   // The page's <void-code> is ui.js's, not the copy the highlighter brings.
   await highlighter(page);
@@ -155,7 +168,7 @@ test('nothing moves, and the policy is kept', async ({ page }) => {
   const moved = after.names.filter((_, i) => [0, 1, 2, 3].some((k) => Math.abs(after.numbers[4 * i + k]! - before.numbers[4 * i + k]!) >= 1.5));
   expect(moved).toEqual([]);
   expect(await page.evaluate(() => (window as any).__csp)).toEqual([]);
-  await expect(page.locator('main void-code code [style]')).toHaveCount(0);
+  await expect(page.locator('main void-code code [style], main void-diff-hunk [style]')).toHaveCount(0);
 });
 
 test('a grammar is loaded when it is first used, and nothing without the package', async ({ page }) => {
@@ -322,4 +335,185 @@ test('a block over the limit stays plain, and one just under it is coloured whol
   const large = await add(page, line.repeat(1_900), 'js');
   await expect(page.locator(`#${large} .void-tok-keyword`)).toHaveCount(1_900);
   await expect(page.locator(`#${over} [class]`)).toHaveCount(0);
+});
+
+/** The lines of a diff that are coloured: `kind:text` of each token. */
+const lines = (page: Page, id: string) =>
+  page.evaluate(
+    (x) =>
+      Array.from(document.querySelectorAll(`#${x} :is(void-diff-line, void-diff-cell)`), (line) =>
+        Array.from(line.querySelectorAll('[class^="void-tok-"]'), (el) => `${el.className.slice(9)}:${el.textContent!.trim()}`),
+      ),
+    id,
+  );
+
+test('a unified diff: each file by itself, and words marked in a line', async ({ page }) => {
+  await ready(page);
+  const found = await lines(page, 'unified');
+  expect(found[0]).toContain('keyword:const');
+  // The comment is open in the new file only: the removed line inside it is code.
+  expect(found[1]).toEqual(['comment:/* new', 'comment:words']);
+  expect(found[2]).toEqual(expect.arrayContaining(['keyword:let', 'string:"removed"']));
+  expect(found[3]).toEqual(['comment:let inside = 2; */']);
+  // A line of both files, with a word of each.
+  expect(found[4]).toEqual(expect.arrayContaining(['keyword:return', "string:'one'", 'number:2']));
+  expect(found[4]!.at(-1)).toMatch(/^comment:\/\/ both files/);
+  await expect(page.locator('#unified ins .void-tok-comment')).toHaveText('words');
+  // A hunk that starts in a comment and shows its end, on both sides.
+  expect(found.slice(5, 8).flat().every((t) => t.startsWith('comment:'))).toBe(true);
+  expect(found.slice(5, 8).map((t) => t.length)).toEqual([1, 1, 1]);
+  expect(found[8]).toContain('keyword:const');
+  // Nothing but the lines.
+  await expect(page.locator('#unified :is(void-diff-title, void-diff-actions, void-diff-header, void-diff-thread) [class^="void-tok-"]')).toHaveCount(0);
+});
+
+test('a split diff: each side by itself, also without a side on the cells', async ({ page }) => {
+  await ready(page);
+  const found = await lines(page, 'split');
+  expect(found[0]).toEqual(found[1]);
+  expect(found[0]).toContain('keyword:def');
+  expect(found[2]).toContain('number:1');
+  expect(found[3]).toEqual(['string:"""Now']);
+  expect(found[4]).toEqual([]);
+  expect(found[5]).toEqual(['string:return in words"""']);
+  expect(found[6]).toEqual(['keyword:return', 'number:1']);
+  expect(found[7]).toEqual(['keyword:return', 'number:1']);
+});
+
+test('no diff without a known language, or with markup of its own, is touched', async ({ page }) => {
+  await ready(page);
+  await expect(page.locator('#diff-unknown [class]')).toHaveCount(0);
+  await expect(page.locator('#diff-authored [class^="void-tok-"]')).toHaveCount(0);
+  // Named later, it is coloured.
+  await page.evaluate(() => document.querySelector('#diff-unknown')!.setAttribute('language', 'js'));
+  await expect(page.locator('#diff-unknown .void-tok-keyword')).toHaveText('const');
+});
+
+test('the text of a coloured diff keeps 4.5:1 on its lines and marked words', async ({ page }) => {
+  await ready(page);
+  for (const scheme of ['dark', 'light']) {
+    await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), scheme);
+    const low = await page.evaluate(() => {
+      const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+      canvas.canvas.width = canvas.canvas.height = 1;
+      /** The colours drawn over each other, as the browser does. */
+      const over = (colours: string[]) => {
+        canvas.clearRect(0, 0, 1, 1);
+        for (const colour of colours) {
+          canvas.fillStyle = colour;
+          canvas.fillRect(0, 0, 1, 1);
+        }
+        return Array.from(canvas.getImageData(0, 0, 1, 1).data.slice(0, 3));
+      };
+      const light = (rgb: number[]) => {
+        const [r, g, b] = rgb.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+      };
+      const out: string[] = [];
+      let count = 0;
+      for (const token of document.querySelectorAll('void-diff [class^="void-tok-"]')) {
+        const fills: string[] = [];
+        for (let el: Element | null = token; el; el = el.parentElement) fills.unshift(getComputedStyle(el).backgroundColor);
+        fills.unshift(getComputedStyle(document.body).backgroundColor);
+        const [a, b] = [light(over(fills)), light(over([...fills, getComputedStyle(token).color]))];
+        const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        count++;
+        if (ratio < 4.5) out.push(`${token.className} ${token.textContent}: ${ratio.toFixed(2)}`);
+      }
+      return { count, out };
+    });
+    expect(low.count).toBeGreaterThan(20);
+    expect(low.out, scheme).toEqual([]);
+  }
+});
+
+test('a diff follows its lines, their kind and its title', async ({ page }) => {
+  await ready(page);
+  const line = (n: number) => page.locator('#unified void-diff-line').nth(n);
+  // The removed line becomes one of the new file, where it is inside the comment.
+  await expect(line(2).locator('.void-tok-keyword')).toHaveText('let');
+  await page.evaluate(() => document.querySelectorAll('#unified void-diff-line')[2]!.setAttribute('kind', 'add'));
+  await expect(line(2).locator('.void-tok-comment')).toHaveText(['let ', 'old', ' = "removed";']);
+  await page.evaluate(() => document.querySelectorAll('#unified void-diff-line')[2]!.setAttribute('kind', 'del'));
+  await expect(line(2).locator('.void-tok-keyword')).toHaveText('let');
+  // A line more, and typing in a thread, which stays as it is.
+  await page.evaluate(() => {
+    const more = document.createElement('void-diff-line');
+    more.textContent = 'export default b;';
+    document.querySelectorAll('#unified void-diff-hunk')[1]!.append(more);
+    document.querySelector('#unified void-diff-thread p')!.firstChild!.nodeValue = 'const more = 1;';
+  });
+  await expect(line(9).locator('.void-tok-keyword').first()).toHaveText('export');
+  await expect(page.locator('#unified void-diff-thread')).toHaveText('const more = 1;');
+  await expect(page.locator('#unified void-diff-thread [class]')).toHaveCount(0);
+  // The title names no language any more: the text is back where it was.
+  await page.evaluate(() => (document.querySelector('#unified void-diff-title')!.textContent = 'LICENSE'));
+  await expect(page.locator('#unified [class^="void-tok-"]')).toHaveCount(0);
+  await expect(line(2)).toHaveText('let old = "removed";');
+  expect(await line(2).innerHTML()).toBe('let <del>old</del> = "removed";');
+});
+
+test('a morph of a diff to the markup of the server keeps the text once, and colours it', async ({ page }) => {
+  await ready(page);
+  await load(page, '/build/morphdom.js');
+  for (const word of ['one', 'one', 'two']) {
+    await page.evaluate((text) => {
+      const next = document.createElement('void-diff-hunk');
+      const row = (kind: string, mark: string, value: string) => {
+        const line = document.createElement('void-diff-line');
+        line.setAttribute('kind', kind);
+        const changed = document.createElement(mark);
+        changed.textContent = value;
+        line.append('const a = ', changed, ';');
+        return line;
+      };
+      next.append(row('del', 'del', '0'), row('add', 'ins', `"${text}"`));
+      (window as any).morphdom(document.querySelector('#unified void-diff-hunk'), next);
+    }, word);
+    const lines = page.locator('#unified void-diff-hunk').first().locator('void-diff-line');
+    await expect(lines).toHaveText(['const a = 0;', `const a = "${word}";`]);
+    await expect(lines.nth(1).locator('ins .void-tok-string')).toHaveText(`"${word}"`);
+    await expect(lines.nth(0).locator('.void-tok-keyword')).toHaveText('const');
+  }
+});
+
+test('hostile lines of a diff stay text, and copying gives them', async ({ page }) => {
+  await ready(page);
+  const text = HOSTILE.split('\n')[0]!;
+  await page.evaluate((source) => {
+    const line = document.querySelector('#unified void-diff-line')!;
+    line.textContent = `const a = '${source}';`;
+  }, text);
+  const line = page.locator('#unified void-diff-line').first();
+  await expect(line.locator('.void-tok-string')).toHaveText(`'${text}'`);
+  const copied = await line.evaluate((el) => {
+    getSelection()!.selectAllChildren(el);
+    return getSelection()!.toString().trim();
+  });
+  expect(copied).toBe(`const a = '${text}';`);
+  expect(await page.evaluate(() => (window as any).hacked)).toBeUndefined();
+  expect(await page.evaluate(() => (window as any).__csp)).toEqual([]);
+});
+
+test('a diff of two thousand lines is coloured whole, and one over the limit stays plain', async ({ page }) => {
+  await ready(page);
+  const make = (count: number) =>
+    page.evaluate((n) => {
+      const diff = document.createElement('void-diff');
+      diff.id = `d${n}`;
+      diff.setAttribute('language', 'js');
+      const hunk = document.createElement('void-diff-hunk');
+      for (let i = 0; i < n; i++) {
+        const line = document.createElement('void-diff-line');
+        if (i % 3) line.setAttribute('kind', i % 3 === 1 ? 'del' : 'add');
+        line.textContent = 'const value = compute("a string", 42); // comment';
+        hunk.append(line);
+      }
+      diff.append(hunk);
+      document.getElementById('extra')!.append(diff);
+    }, count);
+  await make(2_100);
+  await make(1_900);
+  await expect(page.locator('#d1900 .void-tok-keyword')).toHaveCount(1_900);
+  await expect(page.locator('#d2100 [class]')).toHaveCount(0);
 });

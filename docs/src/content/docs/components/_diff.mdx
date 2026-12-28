@@ -119,7 +119,7 @@ export const words = `
 
 <Example html={words} />
 
-Any other inline markup inside a line is kept, so highlighted code works as it does in a [code block](/components/code/#syntax-highlighting).
+Any other inline markup inside a line is kept, such as the spans of a [highlighter](#syntax-colours).
 
 ## Not by colour alone
 
@@ -313,7 +313,18 @@ diff.addEventListener('void-diff-comment', (e) => {
 
 ## Syntax colours
 
-No highlighter is bundled. Put your highlighter's spans inside a line or a cell, as in a [code block](/components/code/#syntax-highlighting), and colour them with the theme's [syntax tokens](/getting-started/tokens/#syntax-colors): `--void-color-syntax-keyword`, `-string`, `-comment`, `-number`, `-function`, `-type`, `-operator` and `-punctuation`. Each keeps 4.5:1 on the page and on the added and removed fills, changed words included, in every theme and both schemes. The spans keep their colour inside `<ins>` and `<del>`, which only add their fill and their line.
+The component brings no highlighter. Import the opt-in package [`@voidable/highlight`](/guides/syntax-highlighting/#a-diff) once, and the lines are coloured by the `language`, or by the file name in the title:
+
+```ts
+import '@voidable/highlight';
+import '@voidable/highlight/styles.css';
+```
+
+```html
+<void-diff language="python">...</void-diff>
+```
+
+To use another highlighter, put its spans inside a line or a cell, as in a [code block](/components/code/#syntax-highlighting), and colour them with the theme's [syntax tokens](/getting-started/tokens/#syntax-colors): `--void-color-syntax-keyword`, `-string`, `-comment`, `-number`, `-function`, `-type`, `-operator` and `-punctuation`. Each keeps 4.5:1 on the page and on the added and removed fills, changed words included, in every theme and both schemes. The spans keep their colour inside `<ins>` and `<del>`, which only add their fill and their line.
 
 export const syntax = `
 <void-diff line-numbers>

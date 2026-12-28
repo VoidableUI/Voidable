@@ -1,6 +1,6 @@
 ---
 title: Syntax highlighting
-description: The opt-in @voidable/highlight package colours the code in void-code, in the page and in the colours of the theme. Live examples.
+description: The opt-in @voidable/highlight package colours the code in void-code and void-diff, in the page and in the colours of the theme. Live examples.
 ---
 
 import Example from '../../../components/Example.astro';
@@ -8,7 +8,7 @@ import HighlightLoader from '../../../components/HighlightLoader.astro';
 
 <HighlightLoader />
 
-[`<void-code>`](/components/code/) brings no highlighter. `@voidable/highlight` adds one, in its own package, so an application that shows no code does not download it.
+[`<void-code>`](/components/code/) and [`<void-diff>`](/components/diff/) bring no highlighter. `@voidable/highlight` adds one, in its own package, so an application that shows no code does not download it.
 
 ```sh
 pnpm add @voidable/highlight @voidable/ui @voidable/theme lit
@@ -20,7 +20,7 @@ import '@voidable/highlight';
 import '@voidable/highlight/styles.css';
 ```
 
-Import it once. Every `<void-code>` in the page is coloured, also those added later, and again when its text changes.
+Import it once. Every `<void-code>` and `<void-diff>` in the page is coloured, also those added later, and again when its text changes.
 
 ## A script
 
@@ -76,7 +76,90 @@ export const titled = `
 
 <Example html={titled} />
 
-When none of these names a language the package has, the code stays plain. It never guesses from the content.
+When none of these names a language the package has, the code stays plain. It never guesses the language from the content.
+
+## A diff
+
+A [`<void-diff>`](/components/diff/) is coloured in the same way, unified and split. The language is its `language`, or comes from the file name in the `<void-diff-title>`; a `#!` line does not count here. Write the text of each line as it is, with the changed words in `<ins>` and `<del>`.
+
+export const diff = `
+<void-diff line-numbers>
+  <void-diff-title>src/total.ts</void-diff-title>
+  <void-diff-hunk>
+    <void-diff-header>@@ -8,6 +8,7 @@</void-diff-header>
+    <void-diff-line old="8" new="8">/**</void-diff-line>
+    <void-diff-line kind="del" old="9"> * The sum of all <del>prices</del>.</void-diff-line>
+    <void-diff-line kind="add" new="9"> * The sum of all <ins>items</ins>,</void-diff-line>
+    <void-diff-line kind="add" new="10"> * with their quantities.</void-diff-line>
+    <void-diff-line old="10" new="11"> */</void-diff-line>
+    <void-diff-line old="11" new="12">export function total(items: Item[]): number {</void-diff-line>
+    <void-diff-line kind="del" old="12">  return items.reduce((sum, i) => sum + <del>i.price</del>, 0);</void-diff-line>
+    <void-diff-line kind="add" new="13">  return items.reduce((sum, i) => sum + <ins>i.price * i.quantity</ins>, 0);</void-diff-line>
+    <void-diff-line old="13" new="14">}</void-diff-line>
+  </void-diff-hunk>
+</void-diff>`;
+
+export const diffJsx = `
+import { Diff, DiffTitle, DiffHunk, DiffHeader, DiffLine } from '@voidable/ui-react';
+
+<Diff lineNumbers language="ts">
+  <DiffTitle>{file.name}</DiffTitle>
+  {file.hunks.map((hunk) => (
+    <DiffHunk key={hunk.header}>
+      <DiffHeader>{hunk.header}</DiffHeader>
+      {hunk.lines.map((line) => (
+        <DiffLine key={line.id} kind={line.kind} old={line.old} new={line.new}>{line.text}</DiffLine>
+      ))}
+    </DiffHunk>
+  ))}
+</Diff>`;
+
+export const diffErb = `
+<void-diff line-numbers language="ruby">
+  <void-diff-title><%= @file.name %></void-diff-title>
+  <% @file.hunks.each do |hunk| %>
+    <void-diff-hunk>
+      <void-diff-header><%= hunk.header %></void-diff-header>
+      <% hunk.lines.each do |line| %>
+        <%= content_tag "void-diff-line", line.text, kind: line.kind, old: line.old, new: line.new %>
+      <% end %>
+    </void-diff-hunk>
+  <% end %>
+</void-diff>`;
+
+export const diffHeex = `
+<.diff line_numbers language="elixir">
+  <void-diff-title>{@file.name}</void-diff-title>
+  <%= for hunk <- @file.hunks do %>
+    <void-diff-hunk>
+      <void-diff-header>{hunk.header}</void-diff-header>
+      <%= for line <- hunk.lines do %>
+        <void-diff-line kind={line.kind} old={line.old} new={line.new}>{line.text}</void-diff-line>
+      <% end %>
+    </void-diff-hunk>
+  <% end %>
+</.diff>`;
+
+export const diffBlade = `
+<void-diff line-numbers language="php">
+  <void-diff-title>{{ $file->name }}</void-diff-title>
+  @foreach ($file->hunks as $hunk)
+    <void-diff-hunk>
+      <void-diff-header>{{ $hunk->header }}</void-diff-header>
+      @foreach ($hunk->lines as $line)
+        <void-diff-line kind="{{ $line->kind }}" old="{{ $line->old }}" new="{{ $line->new }}">{{ $line->text }}</void-diff-line>
+      @endforeach
+    </void-diff-hunk>
+  @endforeach
+</void-diff>`;
+
+<Example html={diff} jsx={diffJsx} erb={diffErb} heex={diffHeex} blade={diffBlade} />
+
+- **The old and the new file are read apart.** A comment or a string over several lines is coloured as such on each side, whatever was added or removed inside it. A line that did not change, which a unified diff shows once, is coloured as in the new file.
+- **Each hunk is read on its own**, because the lines between two hunks are not in the page. A hunk that starts inside a block comment is recognised when it shows the line that ends with `*/`, and one that starts inside a JSON object, a CSS rule or PHP code from its own text. A hunk that starts inside a string of several lines cannot be told from code.
+- **The fills, the markers and the marked words stay as they are**, and every colour keeps 4.5:1 on them.
+
+## Languages
 
 | Language | Also written |
 |---|---|
@@ -108,10 +191,10 @@ When none of these names a language the package has, the code stays plain. It ne
 - **Languages load when they are first used.** The tokenizer is about 36 kB (gzipped) and comes with the first one; most grammars are 1 to 16 kB more. Your bundler makes a file of each and your own server serves them: nothing is asked of another host.
 - **The source is only ever inserted as text**, in `<span>` elements with a class. There are no `style` attributes, no WebAssembly and no markup strings, so it works under a strict [Content-Security-Policy](/guides/content-security-policy/) and with Trusted Types.
 - **Copying gives the plain source**, with the button and with a selection.
-- **A block of more than 100,000 characters stays plain** (about 2,000 lines), and so does a line of more than 2,000, so a large file cannot hold up the page.
+- **A block or a diff of more than 100,000 characters stays plain** (about 2,000 lines), and so does a line of more than 2,000, so a large file cannot hold up the page.
 - **Code that already has markup is left alone**: the spans of a highlighter on your server stay as they are.
 
-A framework may go on writing to the text it rendered: the block is coloured again. In an application that hydrates HTML from the server, import the package after hydration, so that the framework finds the text it expects.
+A framework may go on writing to the text it rendered: the code is coloured again, also after a morph by Turbo, LiveView or Livewire. Import the package once in the JavaScript entry of the application (`app.js`); nothing changes in the templates. In an application that hydrates HTML from the server, import the package after hydration, so that the framework finds the text it expects.
 
 ## Colours
 
