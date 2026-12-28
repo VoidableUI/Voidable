@@ -55,7 +55,7 @@ void-list[dividers] void-list-item[selected] {
   box-shadow: inset var(--void-item-border-width-selected) 0 0 var(--void-item-border-selected);
 }
 
-void-list-item[selected]:dir(rtl) {
+void-list-item[selected]:nth-child(n of :where(:dir(rtl))) {
   box-shadow: inset calc(-1 * var(--void-item-border-width-selected)) 0 0 var(--void-item-border-selected);
 }
 

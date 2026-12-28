@@ -95,7 +95,9 @@ jobs:
   browser-engine:
     name: browser (${{ matrix.label }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # The slowest part (firefox 2/2) needs up to 27 minutes. The rest is for package
+    # mirrors that are slow: up to 7 minutes (scripts/release/system-packages.sh).
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:

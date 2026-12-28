@@ -86,7 +86,7 @@ void-switch[size="lg"] .void-switch-thumb { width: 1.125rem; height: 1.125rem; }
 void-switch[size="lg"][checked] .void-switch-thumb { transform: translateX(calc(var(--_void-dir, 1) * 1.25rem)); } /* token-ok: track size, not a control height */
 
 /* The thumb slides towards the end edge, so the shift flips in RTL. */
-void-switch:dir(rtl) { --_void-dir: -1; }
+void-switch:nth-child(n of :where(:dir(rtl))) { --_void-dir: -1; }
 
 void-switch[disabled] {
   opacity: 0.5;
