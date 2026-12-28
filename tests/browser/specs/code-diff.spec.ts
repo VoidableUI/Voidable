@@ -221,6 +221,43 @@ test.describe('code block', () => {
     await expect(page.locator('#code-lines pre')).toBeFocused();
   });
 
+  test('copy: a refused copy draws a cross in the error colour, before the label of a button that has one', async ({ page }) => {
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.reject(new DOMException('no', 'NotAllowedError')) } });
+      document.execCommand = () => false;
+    });
+    // Read in the task of the change: the state lasts two seconds, which a busy machine may miss.
+    const look = (label: string) =>
+      page.locator('#code-lines').evaluate(async (host: any, text) => {
+        const button = host.querySelector('button')!;
+        button.textContent = text;
+        button.style.transition = 'none';
+        const read = () => {
+          const icon = getComputedStyle(button, '::before');
+          return { color: getComputedStyle(button).color, mask: icon.maskImage, width: icon.inlineSize };
+        };
+        const rest = read();
+        const ok = await host.copy();
+        const failed = read();
+        const probe = document.createElement('span');
+        probe.style.color = 'var(--void-color-error)';
+        host.append(probe);
+        const error = getComputedStyle(probe).color;
+        probe.remove();
+        return { ok, rest, failed, error };
+      }, label);
+    for (const label of ['', 'Copy']) {
+      const { ok, rest, failed, error } = await look(label);
+      expect(ok).toBe(false);
+      expect(failed.color).toBe(error);
+      expect(failed.color).not.toBe(rest.color);
+      expect(failed.mask).toContain('svg');
+      expect(failed.mask).not.toBe(rest.mask);
+      expect(failed.width).toBe('16px');
+      await expect(page.locator('#code-lines void-code-copy')).not.toHaveAttribute('failed', { timeout: 6000 });
+    }
+  });
+
   test('copy: the button copies the text without numbers or markup, says so and resets', async ({ page, browserName, context }) => {
     if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     const host = page.locator('#code-lines');

@@ -455,7 +455,7 @@
   "void-code": {
     "group": "data-display",
     "events": {
-      "void-copy": "Fires after the code was copied to the clipboard, by the control in the `void-code-copy` part or by `copy()`. `detail.value` is the text that was copied: the lines joined by newlines, without line numbers or highlighter markup. It bubbles."
+      "void-copy": "Fires after the code was copied to the clipboard, by the control in the `void-code-copy` part or by `copy()`. `detail.value` is the text that was copied: the lines joined by newlines, without line numbers or highlighter markup. It bubbles. It does not fire when the browser refuses the clipboard: then the part carries `failed` for two seconds and \"Could not copy\" is announced."
     },
     "children": "A native `<pre><code>` holding the code (required): the text itself, or one `void-code-line` per line, which `line-numbers` needs. Before it, the optional parts: `void-code-title` (a file name or the language) and `void-code-copy` (wraps the one button that copies the code; leave the button empty for the theme's icon). Inside the `<code>` or a line, any inline markup is kept, so a syntax highlighter's spans go there."
   },
@@ -464,7 +464,7 @@
     "events": {
       "void-follow": "Fires when the log starts to follow its end. `detail.reason` is `trigger` (the button in the latest part), `scroll` (the user scrolled back to the end) or `api`. It does not bubble.",
       "void-unfollow": "Fires when the log stops following its end. `detail.reason` is `scroll` (the user scrolled up), `find` (a search went to a match) or `api`. It does not bubble.",
-      "void-copy": "Fires after the whole log was copied to the clipboard, by the control in the `void-log-view-copy` part or by `copy()`; not when the user copies a selection. `detail.value` is the text that was copied. It bubbles."
+      "void-copy": "Fires after the whole log was copied to the clipboard, by the control in the `void-log-view-copy` part or by `copy()`; not when the user copies a selection. `detail.value` is the text that was copied. It bubbles. It does not fire when the browser refuses the clipboard: then the part carries `failed` for two seconds and \"Could not copy\" is announced."
     },
     "children": "An optional `void-log-view-header`, one empty `void-log-view-body` (required) and an optional `void-log-view-latest` around the button that returns to the end. The header holds, all optional: `void-log-view-title`, `void-log-view-search` around a native `<input type=\"search\">`, an empty `void-log-view-count`, and `void-log-view-previous`, `void-log-view-next` and `void-log-view-copy`, each around one button. Lines are not children: add them with `append()`. Plain text the server wrote in the body becomes the first lines."
   },

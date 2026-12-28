@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+#
+# Prints the image's tag: a hash of what decides its content (the toolchains, the
+# Playwright version, this directory). With --playwright it prints the Playwright
+# version instead: the one pnpm-lock.yaml resolves to, never package.json's range.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+
+playwright="$(grep -oE "^  '@playwright/test@[0-9]+\.[0-9]+\.[0-9]+'" pnpm-lock.yaml | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | sort -u)"
+if ! [[ "$playwright" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "tag: expected exactly one @playwright/test version in pnpm-lock.yaml, found: ${playwright:-none}" >&2
+  exit 1
+fi
+if [[ "${1:-}" == "--playwright" ]]; then
+  echo "$playwright"
+  exit 0
+fi
+
+{
+  sha256sum mise.toml tools/voidable/mise.toml \
+    tools/build-image/{Containerfile,install.sh,mise-settings.toml,fonts.conf}
+  echo "playwright $playwright"
+} | sha256sum | cut -c1-16

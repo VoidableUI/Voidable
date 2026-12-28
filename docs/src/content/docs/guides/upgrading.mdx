@@ -403,3 +403,7 @@ A page that loads the theme's stylesheets one by one, from source, needs `compon
 ## Scrollbars over the last line
 
 Nothing breaks. Where the system draws scrollbars over the content (macOS, touch screens), a sideways scrollbar lay on the last row of a wide table and took the presses meant for its text. `<void-table scrollable>`, `<void-code>`, `<void-diff>`, `<void-log-view>` and a `<void-scroll-area>` that scrolls sideways now leave `--void-scrollbar-room` (16px) under their last line, only while they overflow and only where the bar takes no room of its own. They are taller there by up to that much. Set `--void-scrollbar-room: 0px` on `:root` or on one element to turn it off.
+
+## Copy that fails
+
+Nothing breaks. When the browser refuses the clipboard, the copy button of `<void-code>`, `<void-log-view>` and `<void-mermaid>` shows a cross in the error colour for two seconds and "Could not copy" is announced; before, nothing happened. The copy part carries `failed` for that time, as it carries `copied` after a copy that worked. `void-copy` still fires only for a copy that worked, and `copy()` resolves to `false`. A locale of your own can add the message `code.copyFailed` (`copyFailed` in `registerMermaidMessages`).

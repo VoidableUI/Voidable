@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: MIT
+# Global mise settings in the image (~/.config/mise/config.toml).
+[settings]
+# The checkout lands at a path not known when the image is built.
+trusted_config_paths = ["/"]
+# No prompts: nothing answers them in a container.
+yes = true

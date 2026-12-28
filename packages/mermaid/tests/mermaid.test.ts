@@ -170,6 +170,20 @@ describe('controls', () => {
     vi.unstubAllGlobals();
   });
 
+  it('shows and announces a copy the browser refused, and fires no event', async () => {
+    vi.stubGlobal('navigator', { clipboard: { writeText: vi.fn().mockRejectedValue(new Error('denied')) } });
+    const el = await mount(controls);
+    const copied = vi.fn();
+    el.addEventListener('void-copy', copied);
+    expect(await el.copy()).toBe(false);
+    expect(copied).not.toHaveBeenCalled();
+    const part = el.querySelector('void-mermaid-copy')!;
+    expect(part.hasAttribute('copied')).toBe(false);
+    expect(part.hasAttribute('failed')).toBe(true);
+    expect(el.querySelector('[data-void-mermaid="live"]')!.textContent).toBe('Could not copy');
+    vi.unstubAllGlobals();
+  });
+
   it('leaves a click the application cancelled', async () => {
     const el = await mount(controls);
     const button = el.querySelector<HTMLButtonElement>('void-mermaid-source-trigger button')!;
