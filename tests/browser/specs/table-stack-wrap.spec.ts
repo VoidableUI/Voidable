@@ -105,3 +105,24 @@ test('a table that is not stacked keeps a long value on one line', async ({ page
   );
   expect(lines).toEqual(Array(11).fill(1));
 });
+
+for (const wrapped of [false, true]) {
+  test(`many actions of a stacked row wrap and stay in the row (${wrapped ? 'in void-actions' : 'directly in the cell'})`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await load(page, '/blank');
+    await page.evaluate((wrapped) => {
+      const buttons = ['Open', 'Rename', 'Duplicate', 'Rotate', 'Archive', 'Revoke'].map((t) => `<void-button variant="ghost" size="sm">${t}</void-button>`).join('');
+      document.body.innerHTML = `<main style="padding: 24px"><void-table stack aria-label="Keys"><table><thead><tr><th data-stack="title">Name</th><th data-stack="actions">Actions</th></tr></thead>
+        <tbody><tr><td>Deploy key</td><td>${wrapped ? `<void-actions>${buttons}</void-actions>` : buttons}</td></tr></tbody></table></void-table></main>`;
+    }, wrapped);
+    await settle(page);
+    const { lines, out, scrolls } = await page.evaluate(() => {
+      const row = document.querySelector('tbody tr')!.getBoundingClientRect();
+      const boxes = [...document.querySelectorAll('td void-button')].map((b) => b.getBoundingClientRect());
+      return { lines: new Set(boxes.map((b) => Math.round(b.top))).size, out: boxes.filter((b) => b.right > row.right + 0.5).length, scrolls: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+    });
+    expect(lines).toBe(2);
+    expect(out, 'buttons past the end of the row').toBe(0);
+    expect(scrolls, 'nothing scrolls sideways').toBeLessThanOrEqual(0);
+  });
+}
