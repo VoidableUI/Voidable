@@ -250,14 +250,16 @@ test.describe('header and caption', () => {
     }
   }
 
-  test('a short caption is no tab stop, and without one the picture has the whole height', async ({ page }) => {
+  test('a short caption is no tab stop, and without one the picture has the whole height under the zoom buttons', async ({ page }) => {
     await open(page, 'two');
     await expect(page.locator('#two .void-lightbox-viewer-caption')).not.toHaveAttribute('tabindex', '0');
     await page.keyboard.press('ArrowRight');
     await expect.poll(() => large(page, 'two').evaluate((i: HTMLImageElement) => i.naturalHeight)).toBe(2400);
     const body = await rect(page, '#two .void-lightbox-viewer-body');
     const img = await rect(page, '#two .void-lightbox-viewer-stage > img');
-    expect(body.height - img.height).toBeLessThan(40);
+    const zoom = await rect(page, '#two .void-lightbox-viewer-zoom');
+    expect(img.y).toBeGreaterThanOrEqual(zoom.y + zoom.height);
+    expect(body.y + body.height - zoom.y - zoom.height - img.height).toBeLessThan(40);
   });
 
   test('an image taken out while its parts are shown keeps them, and the gallery goes back', async ({ page }) => {

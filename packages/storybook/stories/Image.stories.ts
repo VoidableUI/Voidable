@@ -25,6 +25,11 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
+/** A long screenshot: a page of numbered lines. */
+const longPage = `data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="2400" viewBox="0 0 400 2400" font-family="sans-serif" font-size="14"><rect width="400" height="2400" fill="white"/>${Array.from({ length: 74 }, (_, i) => `<text x="24" y="${40 + i * 32}">${i + 1}. The log of the flight, entry ${i + 1}</text>`).join('')}</svg>`,
+)}`;
+
 export const Default: Story = {};
 
 export const Frame: Story = {
@@ -41,6 +46,11 @@ export const Gallery: Story = {
       ].map(([src, alt, height]) => html`<void-image lightbox-group="story"><img src=${src} width="1600" height=${height} alt=${alt} style="width: 12rem" /></void-image>`)}
     </void-actions>
   `,
+};
+
+/** A long screenshot is small when it is whole. In the lightbox: pinch, tap twice, or press + and move with the arrow keys. */
+export const LongScreenshot: Story = {
+  render: () => html`<void-image lightbox><img src=${longPage} width="400" height="2400" alt="The log of the flight" /></void-image>`,
 };
 
 /** What the lightbox shows above and below the picture. On the page neither is visible; press an image. */

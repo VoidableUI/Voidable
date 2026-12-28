@@ -23,8 +23,9 @@
  * script does arrive later, the element upgrades and closes as usual.
  *
  * `:not(:defined)` stops matching the moment `customElements.define()` runs for
- * the tag, so these rules switch themselves off with no JavaScript and no class. They apply equally to the full bundle, per-component imports and the
- * autoloader (`@voidable/ui/autoloader`).
+ * the tag, so these rules switch themselves off with no JavaScript and no class.
+ * They apply equally to the full bundle, per-component imports and the autoloader
+ * (`@voidable/ui/autoloader`).
  *
  * Imported by index.css after the component files, so where a rule here has the
  * same specificity as a component rule (for example `void-dialog[open]`) this
@@ -57,11 +58,11 @@ void-menu:not(:defined),
 void-popover:not(:defined) > void-popover-content,
 void-hover-card:not(:defined) > void-hover-card-content,
 void-dropdown-menu:not(:defined) > void-dropdown-menu-content,
+void-nav-menu-item:not(:defined) > void-nav-menu-content,
 void-tooltip:not(:defined) > void-tooltip-content,
 void-multiselect:not(:defined) > void-multiselect-content,
 void-combobox:not(:defined) > void-combobox-content,
 void-compose-input:not(:defined) > void-compose-input-suggestions,
-void-nav-menu-item:not(:defined):not([open]) > void-nav-menu-content,
 void-image:not(:defined) > :is(void-image-header, void-image-caption),
 void-player:not(:defined) > :is(void-player-header, void-player-caption),
 void-lightbox:not(:defined) > :is(void-lightbox-header, void-lightbox-caption, void-lightbox-content),
@@ -128,6 +129,12 @@ void-accordion-item:not(:defined):not([open]) > void-accordion-content {
     padding-block: var(--void-space-3) var(--void-space-4);
     visibility: visible;
   }
+}
+
+/* Whether there are stickers is known once the picker reads them. Never revealed:
+   without the script it would deny the stickers written beside it. */
+void-sticker-picker:not(:defined) > void-sticker-picker-empty {
+  display: none;
 }
 
 /* The separator of a sidebar is only a control once the sidebar is resizable and expanded.
@@ -314,8 +321,8 @@ void-progress:not(:defined)::before {
 void-progress[size="sm"]:not(:defined)::before { height: 0.25rem; /* token-ok: as progress.css */ }
 void-progress[size="lg"]:not(:defined)::before { height: 0.75rem; /* token-ok: as progress.css */ }
 
-/* Skeleton defaults to the text variant once upgraded. */
-void-skeleton:not(:defined):not([variant]) {
+/* Without a shape a skeleton is a line of text; the component writes shape="text" when it upgrades. */
+void-skeleton:not(:defined):not([shape]) {
   height: 1em;
   width: 100%;
   border-radius: var(--void-radius-xs);

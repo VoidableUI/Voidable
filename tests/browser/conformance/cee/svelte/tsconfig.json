@@ -1,0 +1,14 @@
+{
+  "extends": "../../../tsconfig.json",
+  "compilerOptions": {
+    "types": [
+      "svelte",
+      "@voidable/ui/types/svelte"
+    ]
+  },
+  "include": [
+    "*.ts",
+    "*.svelte",
+    "../data.ts"
+  ]
+}

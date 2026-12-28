@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Build @voidable/ui and @voidable/theme and copy the manifest and the theme data (component tokens, knobs, token names) into the Go embed directory"
+#MISE description="Build @voidable/ui and @voidable/theme and copy the manifest and the theme data (component tokens, those of the add-on packages, knobs, token names) into the Go embed directory"
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")/../../.." && pwd)"
@@ -15,4 +15,5 @@ out="$here/internal/infra/embedded/data/manifest"
 mkdir -p "$out"
 cp "$dist/custom-elements.json" "$dist/components.json" "$theme/component-tokens.json" "$theme/knobs.json" "$out/"
 node "$root/packages/theme/scripts/token-names.mjs" > "$out/token-names.json"
+node "$root/packages/theme/scripts/addon-tokens.mjs" > "$out/addon-tokens.json"
 echo "manifest and theme data copied to $out"

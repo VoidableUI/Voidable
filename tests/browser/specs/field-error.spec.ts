@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 //
 // A void-field with an error draws the error border on whatever its control
-// draws as its box, not only on a bare input (#152).
-import { test, expect, load, type Page } from '../helpers/test';
+// draws as its box, not only on a bare input (#152), and announces its message.
+import { test, expect, load, settle, type Page } from '../helpers/test';
 
 /** The element that carries each control's border, within its host. */
 const BOX: Record<string, string> = {
@@ -49,4 +49,53 @@ for (const [id, sel] of Object.entries(BOX)) {
 
 test('a field without an error leaves the number input border alone', async ({ page }) => {
   expect(await border(page, 'fine', ':scope')).not.toBe(await error(page));
+});
+
+test.describe('announcing the message', () => {
+  const mount = async (page: Page, attrs = '') => {
+    await load(page, '/blank');
+    await page.evaluate((attrs) => {
+      document.getElementById('root')!.innerHTML =
+        `<void-field id="f" label="Email" ${attrs}><void-input name="email"></void-input></void-field><button id="next">Next</button>`;
+    }, attrs);
+    await settle(page);
+  };
+  const setError = async (page: Page, error: string) => {
+    await page.evaluate((error) => ((document.getElementById('f') as any).error = error), error);
+    await settle(page);
+  };
+
+  test('a message that appears after the user left the field changes a live region that was already there', async ({ page }) => {
+    await mount(page);
+    const region = page.locator('#f [aria-live="polite"]');
+    await expect(region).toHaveCount(1);
+    // Present to assistive technology while empty: not display: none, not hidden.
+    expect(await region.evaluate((el) => el.checkVisibility({ visibilityProperty: true }))).toBe(true);
+    const before = await region.elementHandle();
+    await page.locator('#f input').focus();
+    await page.locator('#next').focus();
+    await setError(page, 'Enter an e-mail address');
+    await expect(region).toHaveText('Enter an e-mail address');
+    expect(await region.evaluate((el, before) => el === before, before)).toBe(true);
+    await expect(page.locator('#next')).toBeFocused();
+    await expect(page.locator('#f input')).toHaveAccessibleDescription('Enter an e-mail address');
+  });
+
+  test('the empty live region takes no room, and the message is where the helper was', async ({ page }) => {
+    await mount(page);
+    const heights = () =>
+      page.evaluate(() => {
+        const f = document.getElementById('f')!;
+        const bottom = (s: string) => f.querySelector(s)!.getBoundingClientRect().bottom;
+        return { field: f.getBoundingClientRect().bottom, control: bottom('.void-field-control') };
+      });
+    const plain = await heights();
+    expect(plain.field).toBe(plain.control);
+
+    await mount(page, 'helper="Work address"');
+    const box = (s: string) => page.locator(`#f ${s}`).evaluate((el) => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.height]; });
+    const helper = await box('.void-field-helper');
+    await setError(page, 'Not an address');
+    expect(await box('.void-field-error')).toEqual(helper);
+  });
 });

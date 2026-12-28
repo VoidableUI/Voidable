@@ -39,6 +39,8 @@ void-number-input:hover:not(:focus-within) {
 void-number-input input.void-number-input-field {
   flex: 1;
   min-width: 0;
+  /* A percentage lets the control get narrower than the browser's 20-character input. */
+  width: 100%;
   padding: 0 var(--_void-field-padding);
   background: transparent;
   border: none;

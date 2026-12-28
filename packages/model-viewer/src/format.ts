@@ -2,7 +2,7 @@
 //
 // What the content of a file shows, units, and what can go wrong with a model.
 
-/** The unit of a model. 3MF files name their own, STL and OBJ files do not say. */
+/** The unit of a model. 3MF and STEP files name their own, STL and OBJ files do not say. */
 export type VoidModelUnit = 'um' | 'mm' | 'cm' | 'm' | 'in' | 'ft';
 
 /** `void-error`'s `detail.code`. */
@@ -50,3 +50,6 @@ export function isObj(buffer: ArrayBuffer): boolean {
   const head = headOf(buffer);
   return /^[ \t]*(v|vn|vt|f)[ \t]+-?[\d.]/m.test(head) || /^[ \t]*(mtllib|usemtl)[ \t]+\S/m.test(head);
 }
+
+/** Whether this is an ISO 10303-21 exchange file, which a STEP file is. */
+export const isStep = (buffer: ArrayBuffer): boolean => /^[^a-z]{0,16}ISO-10303-21\s*;/i.test(headOf(buffer));

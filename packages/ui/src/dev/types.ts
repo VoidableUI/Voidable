@@ -64,12 +64,15 @@ export interface DevParts {
   o?: 1;
   /** Non-part elements allowed between the owner and its parts (`form`). */
   t?: readonly string[];
+  /** Elements that are not parts but are allowed beside them (the avatar of a tree item). */
+  b?: readonly string[];
   /** The correct markup in one line. */
   s: string;
   /** Advice for loose children: the implicit form the parts replaced. */
   l?: string;
-  /** The parts, in canonical order (`a`: attributes of the component that do nothing without the part). */
-  n: ReadonlyArray<{ t: string; r?: 1; x?: number; c?: 1; a?: readonly string[] }>;
+  /** The parts, in canonical order (`a`: attributes of the component that do nothing without the part; `o`: the
+   * control it wraps opens the component; `u`: it is such a control itself, and what to write instead of making it another component's). */
+  n: ReadonlyArray<{ t: string; r?: 1; x?: number; c?: 1; o?: 1; u?: string; a?: readonly string[] }>;
 }
 
 /** The sources of an accessible name for one tag (cem/supplement.js `accessibleName`). */
@@ -106,7 +109,7 @@ export type WarningKind =
   | 'legacy-markup'
   /** The element needs an accessible name and nothing gives it one. */
   | 'missing-name'
-  /** A page script keeps removing an attribute a component manages on itself; the component stopped restoring it. */
+  /** Something keeps changing an attribute a component manages, on itself or on a part (a page script, a second component wired to the same element); the component stopped putting it back. */
   | 'attribute-fight'
   /** A chart's `data` or `zones` attribute is not valid JSON of the expected shape; the chart draws nothing. */
   | 'invalid-data'
@@ -116,7 +119,7 @@ export type WarningKind =
   | 'attribute-conflict'
   /** An overlay opened away from its trigger because a page rule pins it (an inset on the content beats anchor positioning). */
   | 'misplaced-overlay'
-  /** A card wrapped in a link or a button, or a linked card holding a second control. */
+  /** A card wrapped in a link or a button, a linked card holding a second control, or one element that is the trigger of two components. */
   | 'nested-control';
 
 /** One reported problem. */

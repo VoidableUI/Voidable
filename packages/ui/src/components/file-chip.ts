@@ -1,13 +1,32 @@
 import { html, nothing } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
-import { useProjection } from '../projection.js';
+import { ProjectionController } from '../projection.js';
 import { styleProps } from '../style-props.js';
 import { ExpiryController } from '../expiry.js';
 import { fileKind, formatBytes, isSvg } from '../files.js';
 import { localeOf, msg, nameHost } from '../messages.js';
 
-useProjection();
+const ACTIONS = 'void-file-chip-actions';
+
+/** Letters and digits of the right-to-left scripts (Hebrew, Arabic, Syriac, Thaana, N'Ko and their presentation forms). */
+const RTL = '\\u0590-\\u08ff\\ufb1d-\\ufdff\\ufe70-\\ufefc';
+const RTL_CHAR = new RegExp(`[${RTL}]`, 'u');
+const RTL_START = new RegExp(`^[^\\p{L}${RTL}]*[${RTL}]`, 'u');
+
+/**
+ * A right-to-left name that ends in left-to-right words (`תקציב Q3`): what comes before those words, and the words.
+ * An extension after them continues them. Not when they begin in a bracket: then the extension stands on its own.
+ * Each step reads the name once: a name comes from anyone, and one pattern for all of it backtracks for seconds.
+ */
+function splitLtrEnd(stem: string): [start: string, tail: string] {
+  if (!RTL_START.test(stem)) return [stem, ''];
+  const end = stem.split(RTL_CHAR).at(-1)!;
+  const gap = /^[^\p{L}([{]*(?=\p{L})/u.exec(end);
+  if (!gap) return [stem, ''];
+  const at = stem.length - end.length + gap[0].length;
+  return [stem.slice(0, at), stem.slice(at)];
+}
 
 /** `progress=""` is an upload of unknown length; a missing attribute is no upload. */
 const progressConverter = {
@@ -28,6 +47,9 @@ const progressConverter = {
  * (`void-remove`, `void-retry`): the application uploads, removes the chip and changes its attributes.
  *
  * An SVG is never drawn as a thumbnail, it gets the image icon.
+ *
+ * Your own controls (a button that opens a menu) go in a `<void-file-chip-actions>` inside it, drawn before the remove
+ * button. Pressing them does not download the file.
  *
  * @fires {CustomEvent<{ value: string }>} void-remove - The remove button was pressed. The chip stays until you remove it.
  * @fires {CustomEvent<{ value: string }>} void-retry - The Retry button of a failed chip was pressed.
@@ -58,6 +80,18 @@ export class VoidFileChip extends VoidElement {
   @property({ type: String, reflect: true }) href = '';
   /** When the link in `href` stops working, as an ISO 8601 date-time with a zone (`2026-12-14T10:00:00Z`). */
   @property({ type: String, reflect: true }) expires = '';
+
+  /** The author's actions stand between Retry and the remove button, so that Tab reaches them in the order they are drawn. */
+  protected readonly _projection = new ProjectionController(this, {
+    placement: 'end',
+    regions: [
+      {
+        name: 'actions',
+        accepts: (node) => (node as Element).localName === ACTIONS,
+        target: () => this.querySelector(':scope > .void-file-chip-end'),
+      },
+    ],
+  });
 
   /** The thumbnail that could not be loaded: the icon is drawn instead. */
   @state() private _brokenThumbnail = '';
@@ -103,7 +137,17 @@ export class VoidFileChip extends VoidElement {
     super.updated(changed);
     this._syncRole();
     // Pressing Retry takes the Retry button away: focus stays on the chip rather than falling to the page.
-    if (this._hadFocus && !this.contains(this.ownerDocument.activeElement)) this.querySelector<HTMLElement>('a[href], button')?.focus();
+    if (this._hadFocus && !this.contains(this.ownerDocument.activeElement)) this._takeFocus();
+  }
+
+  /** The chip's own link or button first, else the first of the author's actions that takes focus. */
+  private _takeFocus(): void {
+    const own = this.querySelector<HTMLElement>('a.void-file-chip-name, .void-file-chip-retry, .void-file-chip-remove');
+    const actions = this.querySelectorAll<HTMLElement>(`${ACTIONS} :is(a[href], button, [tabindex])`);
+    for (const el of own ? [own] : actions) {
+      el.focus();
+      if (this.contains(this.ownerDocument.activeElement)) return;
+    }
   }
 
   private get _uploading(): boolean {
@@ -116,13 +160,14 @@ export class VoidFileChip extends VoidElement {
       ${this._renderMedia()}
       <span class="void-file-chip-text">
         ${this.href && !uploading && !this.error
-          ? html`<a class="void-file-chip-name" href=${this.href} download=${this.name} aria-label=${msg(this, 'fileChip.download', { name: this.name })} title=${this.name}>${this._renderName()}</a>`
-          : html`<span class="void-file-chip-name" title=${this.name}>${this._renderName()}</span>`}
+          ? html`<a class="void-file-chip-name" dir="auto" href=${this.href} download=${this.name} aria-label=${msg(this, 'fileChip.download', { name: this.name })} title=${this.name}>${this._renderName()}</a>`
+          : html`<span class="void-file-chip-name" dir="auto" title=${this.name}>${this._renderName()}</span>`}
         ${this._renderDetail(uploading)}
       </span>
       ${this.error && !this.hideRetry
         ? html`<button type="button" class="void-file-chip-retry" aria-label=${msg(this, 'fileChip.retryFile', { name: this.name })} @click=${this._retry}>${msg(this, 'fileChip.retry')}</button>`
         : nothing}
+      <span class="void-file-chip-end"></span>
       ${this.removable
         ? html`<button type="button" class="void-file-chip-remove" aria-label=${msg(this, 'removeItem', { name: this.name })} @click=${this._remove}></button>`
         : nothing}
@@ -139,22 +184,28 @@ export class VoidFileChip extends VoidElement {
     return html`<span class="void-file-chip-media" data-kind=${fileKind(this.type, this.name)} aria-hidden="true"></span>`;
   }
 
-  /** The name in two pieces, so that the theme can shorten the first and keep the extension. */
+  /**
+   * The name in two pieces, so that the theme can shorten the first and keep the extension. Left-to-right words at the
+   * end of a right-to-left name are a piece of their own, because the extension is read after them.
+   */
   private _renderName() {
     const dot = this.name.lastIndexOf('.');
     const cut = dot > 0 && this.name.length - dot <= 8 ? dot : this.name.length;
-    return html`<span class="void-file-chip-stem">${this.name.slice(0, cut)}</span>${cut < this.name.length ? html`<span class="void-file-chip-extension">${this.name.slice(cut)}</span>` : nothing}`;
+    const stem = this.name.slice(0, cut);
+    const extension = this.name.slice(cut);
+    const [start, tail] = extension ? splitLtrEnd(stem) : [stem, ''];
+    return html`<span class="void-file-chip-stem">${start}</span>${tail ? html`<span class="void-file-chip-stem void-file-chip-tail">${tail}</span>` : nothing}${extension ? html`<span class="void-file-chip-extension">${extension}</span>` : nothing}`;
   }
 
   private _renderDetail(uploading: boolean) {
-    if (this.error) return html`<span class="void-file-chip-detail void-file-chip-error">${this.error}</span>`;
+    if (this.error) return html`<span class="void-file-chip-detail void-file-chip-error" dir="auto">${this.error}</span>`;
     let text = '';
     if (uploading) {
       text = this.progressText || (this.progress === '' ? msg(this, 'fileChip.uploading') : this._percent());
     } else if (this.bytes !== null && !Number.isNaN(this.bytes)) {
       text = formatBytes(this.bytes, localeOf(this));
     }
-    return text ? html`<span class="void-file-chip-detail">${text}</span>` : nothing;
+    return text ? html`<span class="void-file-chip-detail" dir="auto">${text}</span>` : nothing;
   }
 
   private get _amount(): number {

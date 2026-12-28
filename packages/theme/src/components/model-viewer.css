@@ -11,7 +11,7 @@
    --void-model-viewer-surface        Fill of the frame, behind the part.
    --void-model-viewer-border         Edge colour of the frame.
    --void-model-viewer-radius         Corner radius of the frame.
-   --void-model-viewer-height         Setting: height of the view, without the line below it (24rem by default). */
+   --void-model-viewer-height         Setting: height of the view and of the poster, without the line below it (24rem by default). */
 
 void-model-viewer {
   --_void-model-viewer-body: var(--void-model-viewer-body-surface, color-mix(in srgb, var(--void-color-text) 50%, var(--void-color-bg)));
@@ -63,6 +63,45 @@ void-model-viewer > canvas:focus-visible {
   outline-offset: calc(var(--void-focus-ring-width) * -1);
 }
 
+/* The author's picture, where the part will be. The canvas waits behind it: it
+   has its size there, and neither the pointer, the keys nor a screen reader
+   finds an empty view. */
+void-model-viewer-poster {
+  flex: none;
+  display: block;
+  inline-size: 100%;
+  block-size: var(--void-model-viewer-height, 24rem);
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
+  overflow: clip;
+}
+
+void-model-viewer-poster picture {
+  display: contents;
+}
+
+void-model-viewer-poster img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+
+void-model-viewer[data-drawn] > void-model-viewer-poster {
+  display: none;
+}
+
+void-model-viewer:has(> void-model-viewer-poster) {
+  position: relative;
+}
+
+void-model-viewer:not([data-drawn]):has(> void-model-viewer-poster) > canvas {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  visibility: hidden;
+}
+
 /* The line below the view: the caption, the dimensions, the author's buttons. */
 void-model-viewer-caption,
 void-model-viewer > [data-void-model-viewer='size'],
@@ -97,6 +136,41 @@ void-model-viewer > [data-void-model-viewer='problem']:empty {
 
 void-model-viewer[state='error'] > [data-void-model-viewer='problem'] {
   color: var(--void-color-error);
+}
+
+void-model-viewer[data-incomplete] > [data-void-model-viewer='problem'] {
+  color: var(--void-color-warning);
+}
+
+/* A view that waits, or has a poster, measures the same before and after the
+   part is drawn: the line of the dimensions is there from the start, and what
+   the component has to say goes in it. */
+void-model-viewer:is([loading='lazy'], :has(> void-model-viewer-poster)) > [data-void-model-viewer='problem'] {
+  order: 2;
+  flex: 0 1 auto;
+}
+
+void-model-viewer:is([loading='lazy'], :has(> void-model-viewer-poster)) > [data-void-model-viewer='size']:empty::before,
+void-model-viewer:is([loading='lazy'], :has(> void-model-viewer-poster)):not(:defined, [hide-dimensions])::after {
+  content: '\200b';
+}
+
+void-model-viewer:is([loading='lazy'], :has(> void-model-viewer-poster)) > [data-void-model-viewer='problem']:not(:empty) + [data-void-model-viewer='size']:empty {
+  display: none;
+}
+
+/* Without dimensions there may be no such line: the message is only spoken. */
+void-model-viewer[hide-dimensions][state='loading']:is([loading='lazy'], :has(> void-model-viewer-poster)) > [data-void-model-viewer='problem'] {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+/* The view itself, until the script that draws it has loaded. */
+void-model-viewer[loading='lazy']:not(:defined, :has(> void-model-viewer-poster))::before {
+  content: '';
+  flex: none;
+  inline-size: 100%;
+  block-size: var(--void-model-viewer-height, 24rem);
 }
 
 void-model-viewer-actions {

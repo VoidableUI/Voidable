@@ -11,8 +11,25 @@ Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'
 
 - **Styles.** The components set their state (a progress fill, a slider position, chart colours) through the CSSOM, which a policy allows, never through `style="…"` attributes or `<style>` elements. The toast's live regions take their rule from a constructable stylesheet. Your own `style` attributes are still yours to allow or remove.
 - **Scripts.** Nothing uses `eval`, `new Function` or a worker. The optional autoloader imports its component modules from the folder it was loaded from, so they fall under `script-src 'self'`.
-- **Opt-in packages.** The [model viewer](/guides/model-viewer/) reads large files in a worker from its own files, which `script-src 'self'` allows.
+- **Opt-in packages.** The [model viewer](/guides/model-viewer/) reads large files in a worker from its own files, which `script-src 'self'` allows. Its STEP reader is WebAssembly: an application that shows STEP files adds `'wasm-unsafe-eval'` to `script-src`, which allows WebAssembly and not `eval`.
 - **Images.** The theme draws some icons (the chevrons of the select, accordion, collapsible and multiselect) as CSS masks from `data:` SVG, so it needs `img-src data:`. Without it those icons do not appear.
 - **Fonts and network.** The theme uses system fonts and loads nothing from another origin.
 
-A browser test serves every component under this policy and fails on any `securitypolicyviolation` event, in Chromium, Firefox and WebKit.
+## Trusted Types
+
+The components of `@voidable/ui` also work on a page that enforces [Trusted Types](https://developer.mozilla.org/en-US/docs/Web/API/Trusted_Types_API), including dialogs, drawers and toasts. They write no strings to `innerHTML`. Lit creates one policy, `lit-html`, for its own templates, so name it if you list the policies you allow:
+
+```text
+Content-Security-Policy: require-trusted-types-for 'script'; trusted-types lit-html
+```
+
+Add `'allow-duplicates'` if the page loads more than one copy of Lit.
+
+Two opt-in packages use a library that writes strings itself:
+
+- **[Mermaid](/guides/mermaid/#trusted-types).** Mermaid writes the stylesheet of a diagram as a string. Without a `default` policy that lets it through, `<void-mermaid>` shows the source instead of the diagram.
+- **[Model viewer](/guides/model-viewer/).** STL and OBJ files work. The 3MF loader of three.js parses XML from a string, so without a `default` policy that lets it through a 3MF file ends in `void-error`.
+
+## How it is tested
+
+Browser tests serve every component under the strict policy and under Trusted Types, and fail on any `securitypolicyviolation` event, in Chromium, Firefox and WebKit.

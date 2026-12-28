@@ -10,7 +10,7 @@ const meta: Meta = {
   parameters: {
     docs: {
       description: {
-        component: 'Scrollable image or content galleries for product photo viewers, onboarding flows, and featured content sliders. Supports autoplay, looping, and keyboard navigation.',
+        component: 'Scrollable image or content galleries for product photo viewers, onboarding flows, and featured content sliders. Supports autoplay, looping, and keyboard navigation. A screen reader hears "Slide 2 of 3" when the slide changes, except by autoplay, and arrow keys pressed in a field on a slide stay with the field.',
       },
     },
   },
@@ -93,6 +93,24 @@ export const Autoplay: Story = {
         </void-carousel-item>
         <void-carousel-item>
           <div style="${slideStyle} background: var(--void-color-bg-elevated);">Auto 3</div>
+        </void-carousel-item>
+      </void-carousel-content>
+      <void-carousel-previous aria-label="Previous slide"></void-carousel-previous>
+      <void-carousel-next aria-label="Next slide"></void-carousel-next>
+      <void-carousel-indicators></void-carousel-indicators>
+    </void-carousel>
+  `,
+};
+
+export const FieldsOnSlides: Story = {
+  render: () => html`
+    <void-carousel aria-label="Feedback">
+      <void-carousel-content>
+        <void-carousel-item>
+          <div style="${slideStyle}"><void-input aria-label="What went well" placeholder="What went well"></void-input></div>
+        </void-carousel-item>
+        <void-carousel-item>
+          <div style="${slideStyle}"><void-input aria-label="What to improve" placeholder="What to improve"></void-input></div>
         </void-carousel-item>
       </void-carousel-content>
       <void-carousel-previous aria-label="Previous slide"></void-carousel-previous>

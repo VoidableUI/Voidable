@@ -10,12 +10,21 @@ const LATEST = '#log void-log-view-latest > button';
 
 const numbered = (n: number, from = 0) => Array.from({ length: n }, (_, i) => `line ${from + i}`);
 
+/**
+ * Waits until #log has drawn what it was given. It draws in an animation frame, and `settle` stops waiting for one
+ * after 250 ms: an engine that has just started may take longer, and until then the log has no height to scroll.
+ */
+async function drawn(page: Page): Promise<void> {
+  await expect.poll(() => page.evaluate(() => (document.getElementById('log') as any)._frame), { message: 'the log has no drawing left to do' }).toBe(0);
+}
+
 /** Appends to #log and waits for the drawing. */
 async function append(page: Page, ...chunks: unknown[]): Promise<void> {
   await page.evaluate((items) => {
     for (const item of items) (document.getElementById('log') as any).append(item);
   }, chunks);
   await settle(page);
+  await drawn(page);
 }
 
 const get = <T>(page: Page, property: string) => page.evaluate((p) => (document.getElementById('log') as any)[p] as T, property);
@@ -38,6 +47,21 @@ const firstInView = (page: Page) =>
     const row = [...b.querySelectorAll('[data-void-log-line]')].find((r) => r.getBoundingClientRect().top >= edge - 1);
     return row?.querySelector('[data-void-log-text]')?.textContent;
   });
+
+/** The height of a line. */
+const lineHeight = (page: Page) => page.locator(BODY).evaluate((b) => parseFloat(getComputedStyle(b).lineHeight));
+
+/** Scrolls a log of `numbered` lines to its middle, waits until the lines there are drawn and returns the first one in view. */
+async function scrollToMiddle(page: Page): Promise<string> {
+  const line = await page.locator(BODY).evaluate((b) => {
+    b.scrollTop = b.scrollHeight / 2;
+    const { paddingTop, lineHeight } = getComputedStyle(b);
+    return `line ${Math.ceil((b.scrollTop - parseFloat(paddingTop) - 1) / parseFloat(lineHeight))}`;
+  });
+  expect(line, 'the log scrolled away from its first line').not.toMatch(/^line -?0$/);
+  await expect.poll(() => firstInView(page)).toBe(line);
+  return line;
+}
 
 /** The text a copy of the current selection puts on the clipboard. */
 const copied = (page: Page) =>
@@ -65,10 +89,8 @@ test.describe('appending', () => {
     await append(page, numbered(10_000));
     expect(await get(page, 'lineCount')).toBe(10_000);
     expect(await page.locator('#log [data-void-log-line]').count()).toBeLessThan(80);
-    await page.locator(BODY).evaluate((b) => (b.scrollTop = b.scrollHeight / 2));
-    await settle(page);
-    const { top, line } = await page.locator(BODY).evaluate((b) => ({ top: b.scrollTop - parseFloat(getComputedStyle(b).paddingTop), line: parseFloat(getComputedStyle(b).lineHeight) }));
-    expect(await firstInView(page)).toBe(`line ${Math.ceil((top - 1) / line)}`);
+    await scrollToMiddle(page);
+    expect(await page.locator('#log [data-void-log-line]').count()).toBeLessThan(80);
   });
 
   test('a chunk without a newline stays open, per stream, and colours carry over', async ({ page }) => {
@@ -87,11 +109,13 @@ test.describe('appending', () => {
   test('max-lines drops the oldest and keeps the reader in place', async ({ page }) => {
     await page.evaluate(() => ((document.getElementById('log') as any).maxLines = 500));
     await append(page, numbered(500));
-    await page.locator(BODY).evaluate((b) => (b.scrollTop = b.scrollHeight / 2));
-    await settle(page);
-    const before = await firstInView(page);
+    const before = await scrollToMiddle(page);
+    const { top } = await place(page);
     await append(page, numbered(50, 500));
     expect(await get(page, 'lineCount')).toBe(500);
+    // The lines are taken out of the drawing once the reader has been still for a moment, and the log scrolls by as much.
+    const shorter = top - 50 * (await lineHeight(page));
+    await expect.poll(async () => Math.abs((await place(page)).top - shorter)).toBeLessThanOrEqual(1);
     expect(await firstInView(page)).toBe(before);
     expect(await get<string>(page, 'text')).toMatch(/^line 50\n/);
   });
@@ -139,6 +163,7 @@ test.describe('following', () => {
       more();
     });
     await settle(page);
+    await expect(page.locator('#log [data-void-log-line]').last()).toBeInViewport();
     await page.locator(BODY).hover();
     await page.mouse.wheel(0, -200);
     await expect(page.locator('#log')).not.toHaveAttribute('follow');
@@ -157,6 +182,7 @@ test.describe('following', () => {
       more();
     });
     await settle(page);
+    await expect(page.locator('#log [data-void-log-line]').last()).toBeInViewport();
     const lineNumber = async () => Number((await firstInView(page))!.slice(5));
     await page.locator(BODY).hover();
     await page.mouse.wheel(0, -200);
@@ -346,12 +372,9 @@ test.describe('copying', () => {
     await page.mouse.move(from.x + 1, from.y + from.height / 2);
     await page.mouse.down();
     await page.mouse.move(from.x + 5, from.y + from.height / 2);
-    // Far enough that line 2 would not be drawn if it held no end of the selection. In WebKit a turn of the wheel is
-    // cut short while a button is held, in any scrolling box, so it is turned until the log is there.
-    await expect.poll(async () => { await page.mouse.wheel(0, 4000); return (await place(page)).top; }, { intervals: [50] }).toBeGreaterThan(1000);
-    await atRest(page);
-    await settle(page);
-    const last = (await firstInView(page))!;
+    // Far enough that line 2 would not be drawn if it held no end of the selection. Not with the wheel: while a button
+    // is held WebKit cuts every turn of it short, in any scrolling box, so how far it gets depends on the machine.
+    const last = await scrollToMiddle(page);
     const n = Number(last.slice(5)) + 3;
     const to = await at(`line ${n}`);
     await page.mouse.move(to.x + to.width + 40, to.y + to.height / 2, { steps: 4 });

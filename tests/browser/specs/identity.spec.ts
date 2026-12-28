@@ -1,0 +1,133 @@
+// SPDX-License-Identifier: MIT
+//
+// void-identity (avatar, name, caption): one size for all of it, an avatar's
+// own size wins, long text is cut off, and it takes part in rows, cells and
+// trees as the text alone does.
+import { test, expect, load, settle, type Page } from '../helpers/test';
+
+const LONG = 'A caption that is far too long for the place it is in, so it has to be cut off at the end of the line';
+const identity = (attrs = '', avatar = '', name = '<span>Ada Okafor</span>', caption = 'Design lead') =>
+  `<void-identity ${attrs}><void-avatar initials="AO" ${avatar} aria-hidden="true"></void-avatar><void-row-text>${name}<span data-void-type="caption">${caption}</span></void-row-text></void-identity>`;
+
+async function show(page: Page, html: string) {
+  await load(page, 'blank');
+  await page.evaluate((h) => {
+    document.documentElement.dataset.animSpeed = 'off';
+    document.body.innerHTML = h;
+  }, html);
+  await settle(page);
+}
+
+const width = (page: Page, selector: string) => page.locator(selector).evaluate((e) => e.getBoundingClientRect().width);
+
+test('the size of the identity is the size of its avatar, unless the avatar has its own', async ({ page }) => {
+  await show(page, `
+    <div id="none">${identity()}</div>
+    ${(['sm', 'md', 'lg'] as const).map((s) => `<div id="${s}">${identity(`size="${s}"`)}</div>
+      ${['sm', 'md', 'lg'].map((a) => `<div id="${s}-${a}">${identity(`size="${s}"`, `size="${a}"`)}</div>`).join('')}`).join('')}
+    <void-avatar id="alone" initials="AO"></void-avatar>`);
+  const px = { sm: 28, md: 40, lg: 56 };
+  expect(await width(page, '#none void-avatar')).toBe(px.md);
+  expect(await width(page, '#alone')).toBe(px.md);
+  for (const s of ['sm', 'md', 'lg'] as const) {
+    expect(await width(page, `#${s} void-avatar`), `identity ${s}`).toBe(px[s]);
+    for (const a of ['sm', 'md', 'lg'] as const) {
+      expect(await width(page, `#${s}-${a} void-avatar`), `identity ${s}, avatar ${a}`).toBe(px[a]);
+    }
+  }
+  // Set from script, to the default too.
+  await page.locator('#sm void-avatar').evaluate((e: HTMLElement & { size?: string }) => { e.size = 'md'; });
+  await settle(page);
+  expect(await width(page, '#sm void-avatar')).toBe(px.md);
+
+  const weight = (id: string) => page.locator(`#${id} void-row-text > :first-child`).evaluate((e) => getComputedStyle(e).fontWeight);
+  expect([await weight('sm'), await weight('md'), await weight('lg')]).toEqual(['400', '500', '500']);
+});
+
+for (const size of ['sm', 'md', 'lg']) {
+  test(`a long name and caption are cut off and never widen the page (${size})`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const long = identity(`size="${size}"`, '', `<span>${LONG}</span>`, LONG);
+    await show(page, `<div id="alone">${long}</div>
+      <void-rows><void-row id="row">${long}<span data-void-type="caption">10:42</span></void-row></void-rows>
+      <void-list><void-list-item id="item">${long}</void-list-item></void-list>`);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    for (const id of ['alone', 'row', 'item']) {
+      const lines = await page.locator(`#${id} void-row-text > *`).evaluateAll((els) => els.map((e) => ({ cut: e.scrollWidth > e.clientWidth, lines: e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight) })));
+      for (const l of lines) {
+        expect(l.cut, id).toBe(true);
+        expect(l.lines, id).toBeCloseTo(1, 1);
+      }
+    }
+    // The time stays beside the identity, on its line.
+    const [a, b] = await Promise.all(['#row void-identity', '#row > span'].map(async (s) => (await page.locator(s).boundingBox())!));
+    expect(b.x).toBeGreaterThanOrEqual(a.x + a.width);
+  });
+}
+
+test('in a table cell the text wraps, and does not widen the column', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await show(page, `<void-table><table><tbody><tr><td id="cell">${identity('', '', `<span>${LONG}</span>`, LONG)}</td><td>Lead</td></tr></tbody></table></void-table>`);
+  expect(await width(page, '#cell')).toBeLessThanOrEqual(390);
+  expect(await page.locator('#cell void-row-text > *').evaluateAll((els) => els.some((e) => e.scrollWidth > e.clientWidth))).toBe(false);
+});
+
+test('a link in the name covers the row, the cell or the identity it is in, and nothing outside it', async ({ page }) => {
+  const link = (to: string) => identity('', '', `<a href="#${to}">Ada Okafor</a>`);
+  await show(page, `<p id="before">Text before</p>
+    <void-rows><void-row id="row">${link('row')}<void-badge>Active</void-badge></void-row></void-rows>
+    <void-table><table><tbody><tr><td id="cell">${link('cell')}</td><td id="next">Lead</td></tr></tbody></table></void-table>
+    <div id="alone">${link('alone')}</div>`);
+  const hit = (selector: string, x: 'start' | 'end') =>
+    page.locator(selector).evaluate((e, side) => {
+      const r = e.getBoundingClientRect();
+      return document.elementFromPoint(side === 'start' ? r.left + 3 : r.right - 3, r.top + r.height / 2)?.closest('a')?.getAttribute('href') ?? null;
+    }, x);
+  for (const [selector, to] of [['#row', '#row'], ['#cell', '#cell'], ['#alone void-identity', '#alone']]) {
+    expect(await hit(selector, 'start'), `${selector}, over the avatar`).toBe(to);
+    expect(await hit(selector, 'end'), `${selector}, its end`).toBe(to);
+  }
+  expect(await hit('#next', 'start')).toBeNull();
+  expect(await hit('#before', 'start')).toBeNull();
+});
+
+for (const dir of ['ltr', 'rtl'] as const) {
+  test(`a tree item takes an avatar beside both lines: a click on it, or around it, is a click on the item (${dir})`, async ({ page }) => {
+    const item = (v: string, size: string, more = '') => `<void-tree-item value="${v}" id="${v}"><void-avatar initials="AO" ${size} aria-hidden="true"></void-avatar><void-tree-item-label>${v}</void-tree-item-label>${more}</void-tree-item>`;
+    const second = '<void-tree-item-description>Design lead</void-tree-item-description>';
+    const group = `<void-tree-group>${item('child', '', second)}</void-tree-group>`;
+    await show(page, `<div dir="${dir}"><void-tree aria-label="Team" style="max-inline-size: 20rem">
+      ${item('md', '', second + group)}${item('sm', 'size="sm"', second)}${item('lg', 'size="lg"', second)}${item('one', '')}
+      <void-tree-item value="plain" id="plain"><void-tree-item-label>plain</void-tree-item-label></void-tree-item></void-tree></div>`);
+    const tree = page.locator('void-tree');
+    for (const [id, px] of [['md', 40], ['sm', 28], ['lg', 56], ['one', 40]] as const) {
+      const row = (await page.locator(`#${id}`).boundingBox())!;
+      const avatar = (await page.locator(`#${id} > void-avatar`).boundingBox())!;
+      const label = (await page.locator(`#${id} > void-tree-item-label`).boundingBox())!;
+      expect(avatar.width, id).toBe(px);
+      expect(row.height, `${id}: the row holds the avatar`).toBeGreaterThanOrEqual(px);
+      if (dir === 'ltr') expect(label.x, id).toBeGreaterThanOrEqual(avatar.x + avatar.width);
+      else expect(label.x + label.width, id).toBeLessThanOrEqual(avatar.x);
+      await page.locator(`#${id} > void-avatar`).click();
+      await expect(tree, `${id}: a click on the avatar selects`).toHaveJSProperty('value', id);
+    }
+    await expect(page.locator('#md'), 'a click on the avatar of a branch does not open it').not.toHaveAttribute('open');
+    await expect(page.locator('#one')).toHaveAccessibleName('one');
+
+    // Just above the avatar is the row, and the chevron is what comes before it.
+    const box = (await page.locator('#md > void-avatar').boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y - 2);
+    await expect(tree).toHaveJSProperty('value', 'md');
+    await expect(page.locator('#md')).not.toHaveAttribute('open');
+    const row = (await page.locator('#md').boundingBox())!;
+    const chevron = dir === 'ltr' ? row.x + 12 : row.x + row.width - 12;
+    // The top of the chevron's column belongs to it as well.
+    await page.mouse.click(chevron, row.y + 3);
+    await expect(page.locator('#md')).toHaveAttribute('open');
+    await expect(tree).toHaveJSProperty('value', 'md');
+    // The indent beside the open group is not the chevron.
+    const child = (await page.locator('#child').boundingBox())!;
+    await page.mouse.click(dir === 'ltr' ? row.x + 2 : row.x + row.width - 2, child.y + child.height / 2);
+    await expect(page.locator('#md')).toHaveAttribute('open');
+  });
+}

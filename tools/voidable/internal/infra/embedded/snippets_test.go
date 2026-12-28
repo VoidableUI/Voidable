@@ -2,6 +2,7 @@ package embedded
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/VoidableUI/Voidable/tools/voidable/internal/domain"
@@ -30,6 +31,34 @@ func TestEveryComponentHasAnExample(t *testing.T) {
 		}
 		for _, f := range findings {
 			t.Errorf("%s snippet: %v", tag, f)
+		}
+	}
+}
+
+// TestSnippetsKeepTheirWhiteSpace checks that the renderer adds no white space
+// to text and takes none from it, in every language: inside a line of code it
+// is content, and JSX drops a line break between a word and an element.
+func TestSnippetsKeepTheirWhiteSpace(t *testing.T) {
+	ctx := context.Background()
+	lib, err := domain.NewLibrary(ctx, Source{}, Source{}, Source{}, scan.Fragments{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range []struct{ tag, want string }{
+		{"void-diff", `>timeout: <del>30</del></`},
+		{"void-code", "<pre><code>\n    <"},
+		{"void-code", `>  "Hello, " + name</`},
+		{"void-code", "\n  </code></pre>\n"},
+		{"void-image", `>Ada Lovelace <time datetime="2026-12-14T10:42:00Z">10:42</time></`},
+	} {
+		for _, lang := range domain.SnippetLangs {
+			sn, err := lib.Snippet(ctx, tt.tag, lang)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(sn.Code, tt.want) {
+				t.Errorf("%s in %s: missing %q in\n%s", tt.tag, lang, tt.want, sn.Code)
+			}
 		}
 	}
 }

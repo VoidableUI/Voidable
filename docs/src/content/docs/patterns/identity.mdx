@@ -1,0 +1,189 @@
+---
+title: Identity
+description: A person, an agent or a thing as an avatar with a name and a caption beside it, in three sizes, for history lists, pickers, tables and trees. Markup and live examples.
+---
+
+import Example from '../../../components/Example.astro';
+
+`<void-identity>` says who or what a line is about: a [`<void-avatar>`](/components/avatar/), a name and a caption under it. Put it in a `<void-row>`, a `<void-list-item>`, a `<void-option>` or a table cell, or use it alone.
+
+export const history = `
+<void-rows>
+  <void-row>
+    <void-identity>
+      <void-avatar initials="AO" aria-hidden="true"></void-avatar>
+      <void-row-text>
+        <span>Ada Okafor</span>
+        <span data-void-type="caption">Changed the role of Runa Kvist to editor</span>
+      </void-row-text>
+    </void-identity>
+    <span data-void-type="caption">10:42</span>
+  </void-row>
+  <void-row>
+    <void-identity>
+      <void-avatar initials="NB" aria-hidden="true"></void-avatar>
+      <void-row-text>
+        <span>Night build</span>
+        <span data-void-type="caption">Published the nightly report</span>
+      </void-row-text>
+    </void-identity>
+    <span data-void-type="caption">02:00</span>
+  </void-row>
+  <void-row>
+    <void-identity>
+      <void-avatar initials="IC" aria-hidden="true"></void-avatar>
+      <void-row-text>
+        <span>Inês Carvalho</span>
+        <span data-void-type="caption">Invited three people to Research</span>
+      </void-row-text>
+    </void-identity>
+    <span data-void-type="caption">Yesterday</span>
+  </void-row>
+</void-rows>`;
+
+export const historyErb = `
+<void-rows>
+  <% @events.each do |event| %>
+    <void-row>
+      <void-identity>
+        <void-avatar initials="<%= event.actor.initials %>" src="<%= event.actor.photo_url %>" aria-hidden="true"></void-avatar>
+        <void-row-text>
+          <span><%= event.actor.name %></span>
+          <span data-void-type="caption"><%= event.summary %></span>
+        </void-row-text>
+      </void-identity>
+      <span data-void-type="caption"><%= l event.created_at, format: :short %></span>
+    </void-row>
+  <% end %>
+</void-rows>`;
+
+export const historyJsx = `
+import { Avatar } from '@voidable/ui-react';
+
+<void-rows>
+  {events.map((event) => (
+    <void-row key={event.id}>
+      <void-identity>
+        <Avatar initials={event.actor.initials} src={event.actor.photo} aria-hidden="true" />
+        <void-row-text>
+          <span>{event.actor.name}</span>
+          <span data-void-type="caption">{event.summary}</span>
+        </void-row-text>
+      </void-identity>
+      <span data-void-type="caption">{event.time}</span>
+    </void-row>
+  ))}
+</void-rows>`;
+
+<Example html={history} erb={historyErb} jsx={historyJsx} />
+
+- **Hide the avatar from assistive technology** with `aria-hidden="true"`. The name is written beside it, so a screen reader says it once.
+- **Each line is cut off with its own ellipsis** when there is no room, so a row keeps its height. In a table cell the text wraps instead. Give the identity the width it needs, or put text that must be read in full somewhere else.
+- **One name and one caption.** What belongs at the end of the line (a time, a badge, a button) goes beside the identity in the row, not inside it.
+
+## Sizes
+
+`size` is `sm`, `md` (default) or `lg`, and sets the avatar, the text and the space between them together. `sm` is the compact form for dense lists: a small avatar and a name in the regular weight.
+
+export const sizes = `
+<void-stack>
+  <void-identity size="sm">
+    <void-avatar initials="AO" aria-hidden="true"></void-avatar>
+    <void-row-text>
+      <span>Ada Okafor</span>
+      <span data-void-type="caption">Design lead</span>
+    </void-row-text>
+  </void-identity>
+  <void-identity>
+    <void-avatar initials="AO" aria-hidden="true"></void-avatar>
+    <void-row-text>
+      <span>Ada Okafor</span>
+      <span data-void-type="caption">Design lead</span>
+    </void-row-text>
+  </void-identity>
+  <void-identity size="lg">
+    <void-avatar initials="AO" aria-hidden="true"></void-avatar>
+    <void-row-text>
+      <span>Ada Okafor</span>
+      <span data-void-type="caption">Design lead</span>
+    </void-row-text>
+  </void-identity>
+</void-stack>`;
+
+<Example html={sizes} />
+
+You do not repeat the size on the avatar. To change the avatar alone, give it a `size` of its own, which wins:
+
+export const tuned = `
+<void-identity>
+  <void-avatar initials="AO" size="sm" aria-hidden="true"></void-avatar>
+  <void-row-text>
+    <span>Ada Okafor</span>
+    <span data-void-type="caption">Design lead</span>
+  </void-row-text>
+</void-identity>`;
+
+<Example html={tuned} />
+
+## In a list to choose from
+
+On a selected or hovered row the avatar's circle takes a tint of the row's text colour, so it stays visible on the fill, and both lines take the row's colour.
+
+export const people = `
+<void-list style="max-inline-size: 22rem;">
+  <void-list-item interactive>
+    <void-identity>
+      <void-avatar initials="RK" aria-hidden="true"></void-avatar>
+      <void-row-text>
+        <span>Runa Kvist</span>
+        <span data-void-type="caption">runa@meridian.example</span>
+      </void-row-text>
+    </void-identity>
+  </void-list-item>
+  <void-list-item interactive selected>
+    <void-identity>
+      <void-avatar initials="AO" aria-hidden="true"></void-avatar>
+      <void-row-text>
+        <span>Ada Okafor</span>
+        <span data-void-type="caption">ada@meridian.example</span>
+      </void-row-text>
+    </void-identity>
+  </void-list-item>
+  <void-list-item interactive>
+    <void-identity>
+      <void-avatar initials="IC" aria-hidden="true"></void-avatar>
+      <void-row-text>
+        <span>Inês Carvalho</span>
+        <span data-void-type="caption">ines@meridian.example</span>
+      </void-row-text>
+    </void-identity>
+  </void-list-item>
+</void-list>`;
+
+<Example html={people} />
+
+In a [combobox](/components/combobox/) or a multiselect, write the identity in the `<void-option>` and set the option's `label` to the name, which is what the field shows once it is chosen.
+
+## A row that is a link
+
+Put the one `<a href>` or `<button>` around the name, as in [any row](/patterns/card-grid/#a-row-that-is-a-link-or-a-button). The whole row is then the link, avatar included.
+
+export const linked = `
+<void-rows>
+  <void-row>
+    <void-identity>
+      <void-avatar initials="AO" aria-hidden="true"></void-avatar>
+      <void-row-text>
+        <a href="/people/ada">Ada Okafor</a>
+        <span data-void-type="caption">Design lead</span>
+      </void-row-text>
+    </void-identity>
+    <void-badge color="success" variant="outline">Active</void-badge>
+  </void-row>
+</void-rows>`;
+
+<Example html={linked} />
+
+## In a tree
+
+A `<void-tree-item>` has its own label and description, so it takes the avatar and not a `<void-identity>`: write the `<void-avatar>` before the label. See [avatars in a tree](/components/tree/#an-avatar).

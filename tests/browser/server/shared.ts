@@ -4,6 +4,7 @@
 // errors, and a few helpers that wait on components rather than on time.
 // Imported by server/<app>/*.spec.ts.
 import { test as base, expect, type Page } from '@playwright/test';
+import { expectNoOtherHosts, watchOtherHosts } from '../helpers/other-hosts';
 
 export { expect };
 export { expectedFailure } from '../helpers/test';
@@ -14,6 +15,8 @@ type Fixtures = {
   errors: string[];
   /** Console errors a test expects (matched by substring) and does not want to fail on. */
   allowErrors: string[];
+  /** Fails the test when a page asks another host for anything. `allowErrors` does not apply to it. */
+  otherHosts: string[];
   /** VOID_CPU_THROTTLE=<rate>: Chromium runs the page that many times slower, as on a slow CI runner. Off by default. */
   cpuThrottle: void;
 };
@@ -31,17 +34,20 @@ export const test = base.extend<Fixtures>({
     },
     { auto: true },
   ],
+  otherHosts: [
+    async ({ context }, use) => {
+      const seen = watchOtherHosts(context);
+      await use(seen);
+      expectNoOtherHosts(seen);
+    },
+    { auto: true },
+  ],
   // A new array for every test: a test that pushes to it must not change the next one.
   allowErrors: async ({}, use) => use([]),
   errors: [
     async ({ page, allowErrors }, use) => {
       const errors: string[] = [];
       page.on('pageerror', (e) => errors.push(e.message));
-      // CI must never depend on a published or CDN-hosted build of this library: no request for this library's packages (@voidable/*) leaves the local app. Third-party assets such as icon fonts are not ours to forbid.
-      page.on('request', (r) => {
-        const u = new URL(r.url());
-        if (/^https?:$/.test(u.protocol) && u.hostname !== '127.0.0.1' && u.hostname !== 'localhost' && /voidable/i.test(r.url())) errors.push(`request for Voidable from a remote host: ${r.url()}`);
-      });
       page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
       await use(errors);
       const unexpected = errors.filter((e) => !allowErrors.some((a) => e.includes(a)));

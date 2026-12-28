@@ -120,8 +120,10 @@ void-tags-input[variant="filled"] .void-tags-input-tag[data-color] {
 }
 
 .void-tags-input-field {
-  flex: 1 1 auto;
+  flex: 1 1 content;
   min-width: 4rem;
+  /* A percentage lets the control get narrower than the browser's 20-character input. */
+  width: 100%;
   padding: 0;
   border: none;
   background: transparent;

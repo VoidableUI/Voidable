@@ -158,7 +158,7 @@ describe('VoidCarousel', () => {
 
     it('renders no viewport or track and moves no node: the author elements are the DOM', () => {
       expect(el.querySelector('.void-carousel-viewport, .void-carousel-track')).toBeNull();
-      expect(Array.from(el.children).map(c => c.localName)).toEqual([
+      expect(Array.from(el.children).filter(c => !c.hasAttribute('data-void-announcer')).map(c => c.localName)).toEqual([
         'void-carousel-content', 'void-carousel-previous', 'void-carousel-next', 'void-carousel-indicators',
       ]);
       expect(el.querySelectorAll('void-carousel-content > void-carousel-item')).toHaveLength(3);
@@ -170,22 +170,6 @@ describe('VoidCarousel', () => {
       const dots = indicators.querySelectorAll('button');
       expect(dots).toHaveLength(3);
       expect(dots[0]!.getAttribute('role')).toBe('tab');
-    });
-
-    it('is a polite live region for the slides, and not while it rotates by itself', async () => {
-      const el = createCarousel(3);
-      await mount(el, document.body);
-      const content = el.querySelector('void-carousel-content')!;
-      expect(el.getAttribute('role')).toBe('region');
-      expect(el.getAttribute('aria-roledescription')).toBe('carousel');
-      expect(content.getAttribute('aria-live')).toBe('polite');
-      el.autoplay = true;
-      await el.updateComplete;
-      expect(content.getAttribute('aria-live')).toBe('off');
-      el.autoplay = false;
-      await el.updateComplete;
-      expect(content.getAttribute('aria-live')).toBe('polite');
-      el.remove();
     });
 
     it('gives each slide a group role, a slide role description and a numbered label unless it has its own', async () => {
@@ -482,6 +466,108 @@ describe('VoidCarousel', () => {
       el.dispatchEvent(new MouseEvent('mouseleave'));
       vi.advanceTimersByTime(1000);
       await el.updateComplete;
+      expect(el.index).toBe(1);
+    });
+  });
+
+  describe('status', () => {
+    const statuses = (el: Element) => el.querySelectorAll<HTMLElement>(':scope > [role="status"]');
+    const said = (el: Element) => statuses(el)[0]!.textContent;
+
+    it('is polite and empty on load, also when it starts on a later slide; the slides are no live region', async () => {
+      const el = createCarousel(3, { active: 2 });
+      await mount(el, container);
+      expect(statuses(el)).toHaveLength(1);
+      expect(statuses(el)[0]!.getAttribute('aria-live')).toBe('polite');
+      expect(said(el)).toBe('');
+      expect(el.querySelector('void-carousel-content')!.hasAttribute('aria-live')).toBe(false);
+    });
+
+    it('says which slide is shown after an arrow, a dot, a key and a set index', async () => {
+      const el = createCarousel(3, { loop: true });
+      await mount(el, container);
+      nextOf(el).click();
+      await el.updateComplete;
+      expect(said(el)).toBe('Slide 2 of 3');
+      el.querySelectorAll<HTMLElement>('void-carousel-indicators > button')[2]!.click();
+      await el.updateComplete;
+      expect(said(el)).toBe('Slide 3 of 3');
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      await el.updateComplete;
+      expect(said(el)).toBe('Slide 1 of 3');
+      el.index = 1;
+      await el.updateComplete;
+      expect(said(el)).toBe('Slide 2 of 3');
+      el.index = 7;
+      await el.updateComplete;
+      expect(said(el)).toBe('');
+    });
+
+    it('is silent while autoplay moves the slides, and speaks for the user', async () => {
+      vi.useFakeTimers();
+      try {
+        const el = createCarousel(3);
+        el.autoplay = true;
+        el.interval = 1000;
+        await mount(el, container);
+        vi.advanceTimersByTime(1000);
+        await el.updateComplete;
+        expect(el.index).toBe(1);
+        expect(said(el)).toBe('');
+        nextOf(el).click();
+        await el.updateComplete;
+        expect(said(el)).toBe('Slide 3 of 3');
+        // A tick at the last slide changes nothing, and does not silence the next press.
+        vi.advanceTimersByTime(1000);
+        await el.updateComplete;
+        prevOf(el).click();
+        await el.updateComplete;
+        expect(said(el)).toBe('Slide 2 of 3');
+        // What the user was told goes when the slides move on by themselves.
+        vi.advanceTimersByTime(1000);
+        await el.updateComplete;
+        expect(el.index).toBe(2);
+        expect(said(el)).toBe('');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('goes into server markup before a morph, once, and is adopted empty from a snapshot', async () => {
+      const el = createCarousel(3);
+      await mount(el, container);
+      nextOf(el).click();
+      await el.updateComplete;
+      const server = createCarousel(3);
+      el.voidBeforeMorph(server);
+      el.voidBeforeMorph(server);
+      expect(statuses(server)).toHaveLength(1);
+      expect(said(server)).toBe('Slide 2 of 3');
+      const restored = el.cloneNode(true) as VoidCarousel;
+      await mount(restored, container);
+      expect(statuses(restored)).toHaveLength(1);
+      expect(said(restored)).toBe('');
+    });
+  });
+
+  describe('keys of what is on a slide', () => {
+    it.each(['<input>', '<textarea></textarea>', '<select></select>', '<video></video>', '<div contenteditable="true"><b>x</b></div>', '<div role="slider"></div>'])('are left to %s', async (html) => {
+      const el = createCarousel(3, { loop: true });
+      el.querySelector('void-carousel-item')!.innerHTML = html;
+      await mount(el, container);
+      const target = el.querySelector('void-carousel-item b') ?? el.querySelector('void-carousel-item')!.firstElementChild!;
+      const key = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, composed: true, cancelable: true });
+      target.dispatchEvent(key);
+      expect(key.defaultPrevented).toBe(false);
+      expect(el.index).toBe(0);
+    });
+
+    it('move the slides from a link or a button on one, also when the carousel itself is inside an editor', async () => {
+      container.setAttribute('contenteditable', 'true');
+      const el = createCarousel(3);
+      el.querySelector('void-carousel-item')!.innerHTML = '<a href="#x">Link</a>';
+      await mount(el, container);
+      el.querySelector('a')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
       expect(el.index).toBe(1);
     });
   });

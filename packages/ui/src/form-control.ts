@@ -3,6 +3,7 @@ import { property, state } from 'lit/decorators.js';
 import type { ReactiveElement } from 'lit';
 import type { VoidElement } from './base.js';
 import { NativeLabelController } from './native-label.js';
+import { FIELD_INVALID, InvalidMark } from './invalid-mark.js';
 
 /*
  * Form participation for Void UI controls.
@@ -26,7 +27,9 @@ import { NativeLabelController } from './native-label.js';
  *     control. The browser has by then reset the control (real reset) or left
  *     it alone (cancelled reset), whichever listener cancelled. For that to be
  *     right the native control's own defaults (defaultValue, defaultChecked,
- *     option defaultSelected) are set to the host's initial state.
+ *     option defaultSelected) are set to the host's initial state. Except for a
+ *     password: a native default is an attribute, which the whole page can
+ *     read, so the host keeps that one in memory and restores it after a reset.
  *     <fieldset disabled> and disabled groups are observed on the ancestors.
  *     Pass-through containers (radio-group, checkbox-group) forward `name`,
  *     `disabled`, `required` and `form` to child controls of this kind and
@@ -128,12 +131,6 @@ function clone<T>(v: T): T {
   return (Array.isArray(v) ? [...v] : v) as T;
 }
 
-/**
- * Set by a `void-field` with an error on the control it marks `aria-invalid`: the control's own value of
- * that attribute, put back when the error goes.
- */
-const FIELD_INVALID = 'data-void-field-invalid';
-
 const FOCUSABLE =
   'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -161,6 +158,11 @@ export declare class VoidFormControl {
   protected formCaptureDefault(): void;
   /** Hook: validity of the host itself, or null when always valid. */
   protected formValidity(): FormValidityResult | null;
+  /**
+   * Hook: the element assistive technology reads as the control, which carries `aria-invalid` when the host submits
+   * for itself. Defaults to the host when it has a role.
+   */
+  protected formInvalidTarget(): Element | null;
   /** Push the current value, validity and ARIA state to the form now. */
   protected formSync(): void;
 }
@@ -173,12 +175,21 @@ export declare class VoidNativeFormControl extends VoidFormControl {
   protected formSyncNative(): void;
   /** Hook: make the native control's default (reset target) equal `state`. */
   protected formWriteNativeDefault(state: unknown): void;
+  /**
+   * Hook: the reset target must not be written into the page (a password), where the native control's default is
+   * an attribute. The host then keeps it in memory and restores it itself. Defaults to false.
+   */
+  protected formKeepsDefault(): boolean;
   /** Writes the captured reset target again (native controls that arrived after it was written). */
   protected formRewriteNativeDefault(): void;
   /** Hook: after a reset, mirror the native control's state into the host (no events). */
   protected formReadNative(): void;
   /** Hook: the native control that owns form association. */
   protected formNativeControl(): HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null;
+  /** Hook: every native control whose validity is this component's. Defaults to the one of formNativeControl(). */
+  protected formNativeControls(): Array<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>;
+  /** Hook: the host is the element assistive technology reads, so it carries `aria-invalid`. Defaults to false. */
+  protected formHostInvalid(): boolean;
   /** Treat the control as untouched again: it is not exposed as invalid until the user edits it or a check fails. */
   protected formForgetInteraction(): void;
 }
@@ -209,6 +220,8 @@ const formSubmissionOrUndefined = Symbol('formSubmissionOrUndefined');
 const onFormReset = Symbol('onFormReset');
 const listenForReset = Symbol('listenForReset');
 const interacted = Symbol('interacted');
+const hostInvalid = Symbol('hostInvalid');
+const invalidMark = Symbol('invalidMark');
 
 function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
   class Core extends Base {
@@ -226,6 +239,8 @@ function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
     #syncKey: string | undefined = undefined;
     /** Like :user-invalid — only expose aria-invalid after interaction or a failed submit. */
     [interacted] = false;
+    /** `aria-invalid` on the host, or on what formInvalidTarget() names. */
+    [invalidMark] = new InvalidMark(() => this[interacted] && this[hostInvalid]());
     #ancestorObserver: MutationObserver | null = null;
     /** The validation anchor of the current invalid state, which focus on the host is passed on to. */
     #validationAnchor: HTMLElement | undefined = undefined;
@@ -348,6 +363,15 @@ function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
       return null;
     }
 
+    protected formInvalidTarget(): Element | null {
+      return this.hasAttribute('role') ? this : null;
+    }
+
+    /** Whether the host is invalid now. */
+    [hostInvalid](): boolean {
+      return !this.formDisabled && this.formValidity() !== null;
+    }
+
     /** Submission for (b); undefined means the host never calls setFormValue. */
     [formSubmissionOrUndefined](): FormSubmission | undefined {
       return undefined;
@@ -403,6 +427,10 @@ function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
         ? submission.map((v: string | File) => (typeof v === 'string' ? v : [v.name, v.size, v.lastModified]))
         : submission;
 
+      // A native control inside has the verdict in (a), which exposes it itself. Not behind the key below: the
+      // target can be another element than last time (chrome rebuilt after a morph).
+      if (submission !== undefined) this[invalidMark].sync(this.formInvalidTarget(), this[interacted]);
+
       const key = JSON.stringify([
         this.name, entries, state, disabled, required, this[interacted],
         validity ? [validity.flags, validity.message] : null,
@@ -431,10 +459,7 @@ function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
         }
       }
       // Only hosts that carry a role are what assistive tech reads.
-      if (this.hasAttribute('role')) {
-        this.#setAria('aria-required', required ? 'true' : null);
-        this.#setAria('aria-invalid', validity && this[interacted] ? 'true' : null);
-      }
+      if (this.hasAttribute('role')) this.#setAria('aria-required', required ? 'true' : null);
     }
 
     #anchor(validity: FormValidityResult): HTMLElement | undefined {
@@ -543,7 +568,7 @@ export function NativeFormControl<T extends Constructor<VoidElement>>(Base: T) {
           const control = this.formNativeControl();
           if (this.#nativeDefaultPending && control) {
             this.#nativeDefaultPending = false;
-            this.formWriteNativeDefault(this.#nativeDefault);
+            this.#writeDefault();
           } else if (this.#nativeDefaultPending && !this.#nativeDefaultRetry) {
             // The native control belongs to children that render after this
             // host (radios in a group): try again once they have.
@@ -552,14 +577,14 @@ export function NativeFormControl<T extends Constructor<VoidElement>>(Base: T) {
               this.#nativeDefaultRetry = false;
               if (this.#nativeDefaultPending && this.formNativeControl()) {
                 this.#nativeDefaultPending = false;
-                this.formWriteNativeDefault(this.#nativeDefault);
+                this.#writeDefault();
               }
             }, 0);
           }
           // A native control rebuilt after its chrome was lost (a morph without
           // the pre-morph hook) gets the reset target again.
           if (!this.#nativeDefaultPending && control && control !== this.#nativeDefaultControl) {
-            if (this.#nativeDefaultControl) this.formWriteNativeDefault(this.#nativeDefault);
+            if (this.#nativeDefaultControl) this.#writeDefault();
             this.#nativeDefaultControl = control;
           }
           // The owning form can change with the `form` attribute.
@@ -580,7 +605,7 @@ export function NativeFormControl<T extends Constructor<VoidElement>>(Base: T) {
      * (letters typed in a number field leave it empty).
      */
     #onNativeValidity = (e: Event): void => {
-      if (e.target !== this.formNativeControl()) return;
+      if (!this.formNativeControls().some((c) => c === e.target)) return;
       if (e.type === 'input') this.#edited = true;
       else if (e.type === 'invalid' || this.#edited) {
         this[interacted] = true;
@@ -600,10 +625,21 @@ export function NativeFormControl<T extends Constructor<VoidElement>>(Base: T) {
       this.#syncInvalid();
     }
 
-    /** Writes `aria-invalid` on the native control from the component's `error` and the browser's validation. */
+    override [hostInvalid](): boolean {
+      return this.formNativeControls().some((c) => c.willValidate !== false && !c.validity.valid);
+    }
+
+    /**
+     * Writes `aria-invalid` from the component's `error` and the browser's validation: on the native control,
+     * or on the host where that is what assistive tech reads.
+     */
     #syncInvalid(): void {
+      if (this.formHostInvalid()) {
+        this[invalidMark].sync(this, this[interacted]);
+        return;
+      }
       const control = this.formNativeControl();
-      // The hidden input of a checkbox or a radio is not what assistive tech reads.
+      // The hidden input of a radio is not what assistive tech reads, and its group carries the state.
       if (!control || control.getAttribute('aria-hidden') === 'true') return;
       const invalid = Boolean((this as { error?: string }).error)
         || (this[interacted] && control.willValidate !== false && !control.validity.valid);
@@ -626,19 +662,26 @@ export function NativeFormControl<T extends Constructor<VoidElement>>(Base: T) {
       this.#nativeDefaultPending = true;
       if (this.hasUpdated && this.formNativeControl()) {
         this.#nativeDefaultPending = false;
-        this.formWriteNativeDefault(this.#nativeDefault);
+        this.#writeDefault();
       }
     }
 
     /**
      * Mirror, don't restore: run after the reset has finished (a new task, so
      * also after a reset triggered by a native reset button) and copy whatever
-     * the native control now holds. A cancelled reset changed nothing.
+     * the native control now holds. A cancelled reset changed nothing. A control
+     * whose default is kept in memory was emptied: it gets that default back.
      */
     override [onFormReset](e: Event): void {
       setTimeout(() => {
         if (!e.defaultPrevented) this.formForgetInteraction();
-        this.formReadNative();
+        if (!e.defaultPrevented && this.formKeepsDefault()) {
+          this.formRestore(this.#nativeDefault);
+          // Also when the host held the default already and so did not change.
+          this.formSyncNative();
+        } else {
+          this.formReadNative();
+        }
         this.formSync();
       }, 0);
     }
@@ -650,6 +693,23 @@ export function NativeFormControl<T extends Constructor<VoidElement>>(Base: T) {
 
     protected formSyncNative(): void {}
 
+    protected formKeepsDefault(): boolean {
+      return false;
+    }
+
+    #writeDefault(): void {
+      if (!this.formKeepsDefault()) {
+        this.formWriteNativeDefault(this.#nativeDefault);
+        return;
+      }
+      const control = this.formNativeControl();
+      if (!control?.hasAttribute('value')) return;
+      // A control nobody edited since its last reset shows its default, so removing that empties it.
+      const { value } = control;
+      control.removeAttribute('value');
+      if (control.value !== value) control.value = value;
+    }
+
     protected formWriteNativeDefault(state: unknown): void {
       void state;
     }
@@ -659,13 +719,22 @@ export function NativeFormControl<T extends Constructor<VoidElement>>(Base: T) {
      * after it was written (children re-created by `innerHTML`, a framework).
      */
     protected formRewriteNativeDefault(): void {
-      if (!this.#nativeDefaultPending && this.#nativeDefault !== undefined) this.formWriteNativeDefault(this.#nativeDefault);
+      if (!this.#nativeDefaultPending && this.#nativeDefault !== undefined) this.#writeDefault();
     }
 
     protected formReadNative(): void {}
 
     protected formNativeControl(): HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null {
       return this.querySelector('input, select, textarea');
+    }
+
+    protected formNativeControls(): Array<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement> {
+      const control = this.formNativeControl();
+      return control ? [control] : [];
+    }
+
+    protected formHostInvalid(): boolean {
+      return false;
     }
   }
   return Native as unknown as Constructor<VoidNativeFormControl> & T;

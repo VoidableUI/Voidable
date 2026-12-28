@@ -52,4 +52,6 @@ Colours and font come from the theme where the element is, and the diagram is re
 
 Mermaid runs with `securityLevel: 'strict'` and without HTML labels, and a diagram's own front matter or `%%{init}%%` directive cannot change that. Sources that could load a resource (URLs in styles, images, `themeCSS`) are refused, and the SVG is sanitized with DOMPurify. None of this is configurable. Links in diagrams are removed.
 
+On a page that enforces Trusted Types, Mermaid's own stylesheet string needs a `default` policy that lets it through; without one the element shows the source. The [Mermaid guide](https://voidable.dev/guides/mermaid/#trusted-types) has the policy.
+
 Mermaid is imported when the first diagram is drawn. Its configuration is global: an application that also calls `mermaid.initialize` shares it.

@@ -60,7 +60,7 @@ Each renamed attribute renamed its property, its React prop and its HEEx attribu
 
 - **Sides in the reading direction**: the sidebar `side` and the action input `icon-side` take `start` and `end`, not `left` and `right` (the default is still the side the text starts on for the sidebar and the end for the action input). `voidable check` reports `side="left"` as `side="start"`, `icon-side="right"` as `icon-side="end"` and so on. The drawer keeps `left`, `right`, `top` and `bottom` as screen edges and also takes `start` and `end`.
 - **Properties**: `position` is `side` (popover, tooltip, hover card, dropdown menu, sidebar), `placement` (toast container, indicator) or `iconSide` (action input, with `tooltipPosition` now `tooltipSide`); `direction` is `orientation` (scroll area); `active` is `index` (carousel) and `current` (nav menu item); `showValues` is `showValue` (charts); skeleton `variant` is `shape`. A default-true boolean became its `hide*` opposite: `closable` is `hideClose`, `showValue` on the gauge is `hideValue`, `tickMin` / `tickMax` are `hideTickMin` / `hideTickMax`, `showInput` is `hideInput`, `icon` on the error fallback is `hideIcon`, `bordered` on the nav bar is `hideBorder`. Bar chart `stagger` is a number only (`0`, not `false`).
-- **`value` follows the control**: on an input, textarea, action input, compose input, select, combobox, multiselect, checkbox group, radio group, slider, gauge, PIN input, tags input and toggle, the `value` attribute used to stay at the value the markup wrote; it now reflects the current value (a JSON array for a list), so `form.reset()` still returns to the starting value but code that read `getAttribute('value')` as "the initial value" now reads the current one. Where you need the starting value, read it before the user acts or keep it in your own state. A password field and a masked PIN input keep the attribute at the initial value.
+- **`value` follows the control**: on an input, textarea, action input, compose input, select, combobox, multiselect, checkbox group, radio group, slider, gauge, PIN input, tags input and toggle, the `value` attribute used to stay at the value the markup wrote; it now reflects the current value (a JSON array for a list), so `form.reset()` still returns to the starting value but code that read `getAttribute('value')` as "the initial value" now reads the current one. Where you need the starting value, read it before the user acts or keep it in your own state. A password field and a masked PIN input write the value to no attribute; one in their markup stays as written.
 - **CSS**: a selector on an old attribute (`void-toast-container[position="top-left"]`, `void-dialog[closable="false"]`, `void-nav-bar[bordered]`, `void-nav-menu-item[active]`) matches nothing now; select the new attribute (`[placement="top-left"]`, `[hide-close]`, `:not([hide-border])`, `[current]`).
 - **React**: the props follow the properties (`<Popover side="top">`, `<Dialog hideClose>`, `<Gauge hideValue>`, `<ColorPicker compact>`).
 - **Phoenix LiveView**: the function components follow the attributes in snake case (`<.popover side="top">`, `<.dialog hide_close>`, `<.toast_container placement="top-left">`).
@@ -230,7 +230,7 @@ These changes make the role and name each component exposes match the WAI-ARIA p
 - **Banner** is never `role="banner"` (the page header landmark, which is invalid inside `<main>` and more than once). It follows the alert: `role="alert"` for the `error` and `warning` colours, `role="status"` for every other colour. Write `role="region"` with an `aria-label` to make it a landmark; a role you write is kept.
 - **Nav bar** stays `role="navigation"`. It adds no role when it sits inside a `<nav>` or an element with a role, or already wraps a `<nav>`, so landmarks never nest (a bar around a `<nav>` used to make two). With more than one navigation landmark on a page, name each with `aria-label`; with one, a name is optional.
 - **Stat** is a `group` named by its `label` (it was an unnamed `figure`), and has no role without a label.
-- **Carousel** slides are named `1 of 4`, not `Slide 1 of 4`, which a reader said twice with the "slide" role description; the slides are not a live region while `autoplay` is on.
+- **Carousel** slides are named `1 of 4`, not `Slide 1 of 4`, which a reader said twice with the "slide" role description.
 - **Card title** is unchanged and still not a heading, because its level depends on the page: write the heading element you want inside it, `<void-card-title><h3>Billing</h3></void-card-title>`.
 - **Names the checker asks for.** `voidable check` (rule `missing-name`) and the development warnings now report a `<void-carousel>`, `<void-table>`, `<void-panel>` and `<void-hamburger>` with no name, and a `<void-progress>` as before. Name a carousel and a hamburger with `aria-label` (say what they show and what they open: `aria-label="Main navigation"`); a panel by its `<void-panel-title>` part or `aria-label`; a table by a `<caption>` in the native table or by `aria-label` (or `label`) on the `<void-table>`, which the component copies onto the table. A hamburger with no name is still called "Menu" (and "Close menu" while open); with your name it keeps that name while open, because `aria-expanded` says the rest.
 - **Hamburger `void-open` reason**: Enter and Space now report `keyboard`, as every other overlay does, and a click still reports `trigger`. A handler that compared `detail.reason` with `trigger` to mean "the user opened it" must accept both; `void-close` is still `trigger`.
@@ -298,6 +298,12 @@ Nothing breaks. `<void-tree>` and `<void-tree-item>` are new: a WAI-ARIA tree vi
 
 Nothing breaks. `<void-tree-item-description>` after the label of a `<void-tree-item>` is a caption under it: the row grows to hold both lines, each with its own ellipsis, and the item is described by it. Items without one look as before. If you made a second line yourself by overriding `--void-tree-item-height` and the label's layout, remove those rules. React adds `TreeItemDescription`. See [Tree](/components/tree/#a-second-line).
 
+## Identity, and avatars in a tree
+
+- [`<void-identity>`](/patterns/identity/) is new: an avatar with a name and a caption beside it, in three sizes. It is CSS only. A `<void-tree-item>` takes a `<void-avatar>` [before its label](/components/tree/#an-avatar), and a click on it is a click on the item.
+- **`void-avatar` without a `size`.** Breaking: it no longer writes `size="md"` on itself, and its `size` property is `undefined` until you set it, so that an identity can give it a size. It looks as before. A selector such as `void-avatar[size="md"]` now matches only an avatar you gave that size.
+- An avatar on a selected, highlighted or hovered row takes a tint of the row's text colour. Its circle used to be the colour of the row's fill, and disappeared.
+
 ## Rows that wrap
 
 Nothing breaks, but rows look different on narrow screens. `<void-row>` now wraps: its `<void-row-text>` starts from `--void-rows-label-width` (10rem) instead of the length of its text, so a long caption wraps inside the text column and the control stays beside it, and a row narrower than that width plus its control puts the control on a second line. A control is never wider than its row. If you added `flex-wrap: wrap` to rows yourself, you can remove it. Rows with nothing but short text and a value look the same as before.
@@ -330,7 +336,11 @@ The lightbox of `<void-image>` looks different: it is a dark, translucent layer 
 
 **Breaking:** `--void-image-scrim` is now `--void-lightbox-scrim`, one setting for the lightbox of both. The lightbox's own elements are classed `void-lightbox-viewer-*` where they were `void-image-viewer-*`; they are not API, but a stylesheet or a test that named them needs the new names.
 
+Pictures in the lightbox can be [enlarged](/components/image/#zoom): it has Zoom out, Fit to window and Zoom in buttons while it shows a `<void-image>`, and takes a pinch, a double tap or double click, Ctrl + wheel and the keys `+`, `-` and `0`. While a picture is enlarged the arrow keys move it instead of browsing. On a narrow window the buttons are below the picture, which is a little less tall when it is alone. A locale of your own can add the messages `image.zoomIn`, `image.zoomOut`, `image.fit`, `image.zoom` and `image.fitted`.
+
 `<void-file-chip progress-text="Finishing…">` shows your own words in place of the percentage while the file uploads. React: `progressText`, HEEx: `progress_text`. The chip's `error` is now shown whole: a long message wraps, and the chip grows in height.
+
+`<void-file-chip-actions>` inside a chip holds your own controls, such as [a button that opens a menu](/components/file-chip/#an-options-menu). Pressing them does not download the file. React: `FileChipActions`. Anything else written inside a chip is now reported by `voidable check` and the development warnings.
 
 `<void-compose-input allow-empty>` lets a message be files alone: while it is set, an empty composer sends, and `void-submit` carries `detail.value === ''`. Set it while the application holds files ready to send. React: `allowEmpty`, HEEx: `allow_empty`.
 
@@ -369,3 +379,27 @@ Nothing breaks. `<void-combobox manual>` lists options only for what was typed: 
 ## Log view
 
 Nothing breaks. [`<void-log-view>`](/components/log-view/) is new: a live log that stays responsive at 100,000 lines. Add lines with `append()`; `follow` keeps it at the end, the parts add search, a copy button and a way back to the end, and ANSI colours are drawn with the theme's inks. For a block of text that does not grow, `<void-code>` is still the element.
+
+## Carousel announcements and keys
+
+Nothing breaks. `<void-carousel>` says "Slide 2 of 5" to a screen reader when another slide is shown, through a visually hidden status it adds. The status is empty on load and silent while `autoplay` moves the slides. Before, `<void-carousel-content>` was the live region and nothing was announced; it has no `aria-live` any more. If you added a status of your own to say it, remove it. Arrow keys pressed in a field, an editor or a media player on a slide stay with it instead of changing the slide. A locale of your own can add the message `carousel.status`.
+
+## Navigation menu
+
+**Breaking:** `<void-nav-menu>` is site navigation and no longer has the roles of an application menu. The host is a `navigation` landmark (a `group` inside a `<nav>` or another navigation landmark; a role you write is kept) instead of a `menubar`, its links are links and its buttons are buttons with `aria-expanded` and `aria-controls`, without `menuitem` and `aria-haspopup`, and a panel has no `menu` role. Tests that look for `menubar`, `menuitem` or `menu` in it look for `navigation`, `link` and `button` now. Name the menu with `aria-label` when the page has more than one navigation landmark.
+
+A panel is now an [overlay](/components/overlays/): it is shown in the top layer, flips at the edges of the window and is `display: none` while closed. Remove CSS of your own that positions `<void-nav-menu-content>` (`top`, `left`, `inset`). `void-open` and `void-close` also fire when `open` is set from script (reason `api`), and a `void-close` the user caused can be cancelled. A panel stays open when the pointer leaves it while focus is inside.
+
+## Pictures in the emoji picker
+
+Nothing breaks. `<void-emoji-picker>` takes `custom`: pictures (`{ value, label, src }`) added to the built-in catalog in a tab of their own, found by the search and by `quick`. An entry of `emojis` takes `src` too. For a set too large to send at once, `manual` has the application answer `void-input` and `void-load-more`. See [Emoji Picker](/components/emoji-picker/#your-own-pictures). React: `custom` and `manual`; HEEx: the same. A locale of your own can add the message `emojiPicker.cat.custom`.
+
+## Sticker picker
+
+Nothing breaks. [`<void-sticker-picker>`](/components/sticker-picker/) is a new component: a searchable grid of larger pictures your application supplies, with category tabs, the keyboard movement and `manual` paging of the emoji picker, and a `<void-sticker-picker-empty>` part for an empty set. Only the pictures in sight load and play. React: `StickerPicker` and `StickerPickerEmpty`, HEEx: `<.sticker_picker>`. A locale of your own can add the `stickerPicker.*` messages.
+
+A page that loads the theme's stylesheets one by one, from source, needs `components/picker-grid.css` beside `components/emoji-picker.css`; the built per-component files hold both.
+
+## Scrollbars over the last line
+
+Nothing breaks. Where the system draws scrollbars over the content (macOS, touch screens), a sideways scrollbar lay on the last row of a wide table and took the presses meant for its text. `<void-table scrollable>`, `<void-code>`, `<void-diff>`, `<void-log-view>` and a `<void-scroll-area>` that scrolls sideways now leave `--void-scrollbar-room` (16px) under their last line, only while they overflow and only where the bar takes no room of its own. They are taller there by up to that much. Set `--void-scrollbar-room: 0px` on `:root` or on one element to turn it off.

@@ -33,6 +33,18 @@ export const voidLayers = () =>
     .filter((s) => s.startsWith('components.void.'));
 
 export const read = (f) => fs.readFileSync(f, 'utf8');
+
+/**
+ * Writes a generated file under src/. The @voidable/ui build reads src/ while the theme
+ * builds, so an unchanged file is left alone and a changed one is renamed into place: a
+ * reader sees the old file or the new one, never a truncated one.
+ */
+export function writeSource(file, text) {
+  if (fs.existsSync(file) && read(file) === text) return;
+  const tmp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, text);
+  fs.renameSync(tmp, file);
+}
 export const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '');
 
 /** `[{ file, layer }]` for every `@import './x.css' layer(l)` in src/core.css, in order. */
@@ -88,9 +100,9 @@ export function tagsOfCss(cssText, file = '') {
   return tags;
 }
 
-/** Component stylesheets: src/components/*.css, by name. `overlay` is shared, not a component. */
+/** Component stylesheets: src/components/*.css, by name. `overlay` and `picker-grid` are shared, not components. */
 export const componentNames = () => listCss('components').map((f) => path.basename(f, '.css'));
-export const SHARED = new Set(['overlay']);
+export const SHARED = new Set(['overlay', 'picker-grid']);
 
 /**
  * tag -> module name, from the `customElements.get('void-x')` guard every
@@ -151,6 +163,7 @@ export function dependenciesOf(name, ownerOfTag) {
   const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   const deps = new Set();
   if (/from\s+'\.\.\/overlay\.js'/.test(code)) deps.add('overlay');
+  if (/from\s+'\.\.\/picker-grid\.js'/.test(code)) deps.add('picker-grid');
   // The lightbox of an image is the one of <void-lightbox>: its viewer, an overlay, is styled there.
   if (/from\s+'\.\.\/lightbox\.js'/.test(code)) {
     deps.add('overlay');
@@ -398,7 +411,7 @@ export function splitByComponent(cssText, file, ownerOfTag, ownerOfClass) {
 // ── Component tokens and skins ──────────────────────────────────────────────
 
 /** Owners that hold inputs of a surface or shared mechanics, not component tokens. */
-export const NOT_TOKEN_OWNERS = new Set(['media', 'media-content', 'glass', 'overlay']);
+export const NOT_TOKEN_OWNERS = new Set(['media', 'media-content', 'glass', 'overlay', 'picker-grid']);
 
 /** Custom properties the components set from TypeScript: state, not tokens. */
 export function runtimeProperties() {

@@ -107,3 +107,12 @@ export const WithActions: Story = {
     </div>
   `,
 };
+
+export const CloseOnRightClick: Story = {
+  render: () => html`
+    <void-alert color="info" close-on-right-click>
+      <void-alert-description>Right-click anywhere on this alert to close it.</void-alert-description>
+      <void-alert-close><button type="button" aria-label="Dismiss">&times;</button></void-alert-close>
+    </void-alert>
+  `,
+};

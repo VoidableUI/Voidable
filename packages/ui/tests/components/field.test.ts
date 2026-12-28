@@ -128,6 +128,38 @@ describe('VoidField accessibility wiring', () => {
     f.remove();
   });
 
+  it('has one polite live region before there is a message, and puts only the error in it', async () => {
+    const f = await make('<input>', { helper: 'Hint' });
+    const region = f.querySelector('[aria-live="polite"]')!;
+    expect(f.querySelectorAll('[aria-live]')).toHaveLength(1);
+    expect(region.textContent).toBe('');
+    // The theme takes it out of the flow with :empty, which white space would defeat.
+    expect(region.matches(':empty')).toBe(true);
+    f.error = 'Required';
+    await f.updateComplete;
+    expect(f.querySelector('[aria-live]')).toBe(region);
+    expect(region.textContent).toBe('Required');
+    expect(f.querySelector('.void-field-helper')).toBeNull();
+    f.error = '';
+    await f.updateComplete;
+    expect(region.matches(':empty')).toBe(true);
+    expect(f.querySelector('.void-field-helper')!.closest('[aria-live]')).toBeNull();
+    f.remove();
+  });
+
+  it('keeps its live region across a morph', async () => {
+    const f = await make('<input>');
+    const region = f.querySelector('[aria-live]')!;
+    f.voidBeforeMorph();
+    f.setAttribute('error', 'Required');
+    await f.updateComplete;
+    await new Promise((r) => setTimeout(r));
+    expect(f.querySelectorAll('[aria-live]')).toHaveLength(1);
+    expect(f.querySelector('[aria-live]')).toBe(region);
+    expect(region.textContent).toBe('Required');
+    f.remove();
+  });
+
   it('preserves consumer aria-describedby tokens', async () => {
     const f = await make('<input aria-describedby="extra">', { helper: 'Hint' });
     const tokens = f.querySelector('input')!.getAttribute('aria-describedby')!.split(' ');

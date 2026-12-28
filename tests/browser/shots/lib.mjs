@@ -79,8 +79,8 @@ export function pageMarkup(root, page) {
     if (page.nav) bar = bar.replace(`data-nav="${page.nav}"`, `data-nav="${page.nav}" aria-current="page"`);
     if (page.overlay) bar = bar.replace('<void-nav-bar>', '<void-nav-bar data-void-surface="media">');
   }
-  // Photographs are served from /media.
-  const markup = `${bar}${body}`.replaceAll('src="media/', 'src="/media/').replaceAll('thumbnail="media/', 'thumbnail="/media/').replaceAll('poster="media/', 'poster="/media/');
+  // Pictures are served from /media, whichever attribute names them, or JSON in one (stickers).
+  const markup = `${bar}${body}`.replaceAll('"media/', '"/media/');
   const shell = page.nav === false ? markup : `<void-shell${page.overlay ? ' nav="overlay"' : ''}>${markup}</void-shell>`;
   return { html: shell, fallback };
 }

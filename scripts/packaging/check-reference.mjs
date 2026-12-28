@@ -27,6 +27,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from '../release/lib.mjs';
 import { componentTokenNames, knobNames, roleTokenNames, skinNames, themeNames, tokenNames } from '../../packages/theme/dist/names.js';
+import { readAddonTokens } from '../../packages/theme/scripts/addon-tokens.mjs';
 import { buildReference, loadSupplement } from '../../packages/ui/cem/reference.js';
 
 const errors = [];
@@ -83,8 +84,9 @@ if (!existsSync(bin)) {
 
   // The theming side: nothing missing, nothing invented.
   const shown = new Set(refs.flatMap((r) => r.componentTokens.map((t) => t.name)));
-  for (const n of componentTokenNames) if (!shown.has(n)) err(`voidable ref shows ${n} on no element`);
-  for (const n of shown) if (!componentTokenNames.includes(n)) err(`voidable ref shows ${n}, which @voidable/theme does not have`);
+  const componentNames = [...componentTokenNames, ...readAddonTokens().tokens.map((t) => t.name)];
+  for (const n of componentNames) if (!shown.has(n)) err(`voidable ref shows ${n} on no element`);
+  for (const n of shown) if (!componentNames.includes(n)) err(`voidable ref shows ${n}, which neither @voidable/theme nor an add-on package has`);
   const known = new Set([...tokenNames, ...componentTokenNames]);
   const overview = execFileSync(bin, ['ref', 'theming'], { encoding: 'utf8' });
   const theming = llms.slice(llms.indexOf('\n## Theming\n'), llms.indexOf('\n## Where the full reference is\n'));

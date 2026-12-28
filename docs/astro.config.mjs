@@ -18,6 +18,8 @@ export default defineConfig({
   // turns every table in the docs into a paragraph of pipes.
   markdown: { gfm: true },
   vite: {
+    // The whole library is one script here, and Lighthouse asks for a source map from 500 KiB of script on.
+    build: { sourcemap: true },
     resolve: {
       alias: {
         // Before '@voidable/ui', which would otherwise swallow it as a prefix.
@@ -102,6 +104,7 @@ export default defineConfig({
             { label: '3D models', slug: 'guides/model-viewer' },
             { label: 'A2UI surfaces', slug: 'guides/a2ui' },
             { label: 'A2UI conformance', slug: 'guides/a2ui-conformance' },
+            { label: 'Web platform conformance', slug: 'guides/web-platform-conformance' },
             { label: 'API conventions', slug: 'guides/conventions' },
             { label: 'Upgrading to 0.8', slug: 'guides/upgrading' },
             { label: 'Road to 1.0', slug: 'guides/road-to-1-0' },
@@ -132,6 +135,7 @@ export default defineConfig({
             { label: 'Labels', slug: 'patterns/labels' },
             { label: 'Figure', slug: 'patterns/figure' },
             { label: 'Description list', slug: 'patterns/description-list' },
+            { label: 'Identity', slug: 'patterns/identity' },
             { label: 'State', slug: 'patterns/state' },
             { label: 'Empty state', slug: 'patterns/empty-state' },
             { label: 'Prose', slug: 'patterns/prose' },

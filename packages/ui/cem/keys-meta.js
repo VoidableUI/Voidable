@@ -52,6 +52,20 @@ export const keysMeta = {
     essential: ['activate'],
     browser: [['Tab, Shift + Tab', 'Moves between the quick-reactions row, search box, skin-tone group, category tabs, and the emoji grid.']],
   },
+  'void-sticker-picker': {
+    intro: 'Pattern: 2D grid (`role="grid"`) with one tab stop in the grid (`roving tabindex`), and an optional search input and category tabs above.',
+    actions: {
+      previousColumn: 'Moves focus to the previous sticker in the row (wraps to the previous row). In right-to-left pages the default is Right Arrow.',
+      nextColumn: 'Moves focus to the next sticker in the row (wraps to the next row). In right-to-left pages the default is Left Arrow.',
+      previousRow: 'Moves focus one row up in the grid.',
+      nextRow: 'Moves focus one row down in the grid.',
+      startOfRow: 'Moves focus to the first sticker in the current row.',
+      endOfRow: 'Moves focus to the last sticker in the current row.',
+      activate: 'Selects the focused sticker and fires `void-select`.',
+    },
+    essential: ['activate'],
+    browser: [['Tab, Shift + Tab', 'Moves between the search box, category tabs, and the sticker grid.']],
+  },
   'void-hamburger': {
     actions: { activate: 'Opens or closes the navigation it controls.' },
     essential: ['activate'],
@@ -192,7 +206,7 @@ export const keysMeta = {
     essential: ['activate'],
   },
   'void-nav-menu': {
-    intro: 'Pattern: [menubar](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/). Each entry is a button or a link; hovering opens its panel too. A vertical menu (`orientation="vertical"`) starts with Down Arrow and Up Arrow instead.',
+    intro: 'Pattern: [disclosure navigation](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/). Each entry is a button or a link and its own tab stop; hovering opens its panel too, and Tab goes from the button into the open panel. A vertical menu (`orientation="vertical"`) starts with Down Arrow and Up Arrow instead.',
     actions: {
       next: 'Moves focus to the next entry, wrapping at the ends. In right-to-left pages the horizontal default is Left Arrow.',
       previous: 'Moves focus to the previous entry, wrapping at the ends.',
@@ -201,7 +215,7 @@ export const keysMeta = {
     browser: [['Enter, Space', 'On a button entry, opens or closes its panel; on a link, follows it.']],
   },
   'void-carousel': {
-    intro: 'With focus inside the carousel. A vertical carousel (`orientation="vertical"`) starts with Down Arrow and Up Arrow instead.',
+    intro: 'With focus inside the carousel. A vertical carousel (`orientation="vertical"`) starts with Down Arrow and Up Arrow instead. Keys pressed in a field or a media player on a slide are left to it.',
     actions: {
       next: 'Goes to the next slide. In right-to-left pages the horizontal default is Left Arrow.',
       previous: 'Goes to the previous slide.',
@@ -330,14 +344,21 @@ export const keysMeta = {
   'void-image': {
     intro: 'The button over an image that opens (`lightbox`, `lightbox-group`) is native. The lightbox is a modal: a native `<dialog>` opened with `showModal()`. The keys below act while it is open, on the image it was opened from: set `keys` on each image of a group, or for all of them with `configureKeys("void-image", …)`.',
     actions: {
-      next: 'Shows the next image of the group (or `<void-lightbox>` element of it); stops at the last. In right-to-left pages the default is Left Arrow.',
-      previous: 'Shows the previous image of the group (or `<void-lightbox>` element of it); stops at the first. In right-to-left pages the default is Right Arrow.',
+      next: 'Shows the next image of the group (or `<void-lightbox>` element of it); stops at the last. Not while the picture is enlarged: the arrows move it then. In right-to-left pages the default is Left Arrow.',
+      previous: 'Shows the previous image of the group (or `<void-lightbox>` element of it); stops at the first. Not while the picture is enlarged. In right-to-left pages the default is Right Arrow.',
+      zoomIn: 'Enlarges the picture on show by half, around the middle of the view.',
+      zoomOut: 'Makes the enlarged picture smaller by a third, down to the whole picture fitted to the window.',
+      zoomFit: 'Shows the whole picture again.',
+      panLeft: 'While the picture is enlarged, shows what is further left, up to its edge. Browsing goes on with the Previous and Next buttons, or once the picture is fitted.',
+      panRight: 'While the picture is enlarged, shows what is further right, up to its edge.',
+      panUp: 'While the picture is enlarged, shows what is further up, up to its edge. A header or caption that has the focus and scrolls keeps the key.',
+      panDown: 'While the picture is enlarged, shows what is further down, up to its edge. A header or caption that has the focus and scrolls keeps the key.',
       close: 'Closes the lightbox (`void-close` with `reason` `escape`) and returns focus to the image it was opened from, unless a listener calls `preventDefault()` on `void-close`.',
     },
     essential: ['close'],
     browser: [
       ['Enter, Space (on an image that opens)', 'Opens the lightbox, with the focus on its close button.'],
-      ['Tab, Shift + Tab (in the lightbox)', 'Move between its download, close, previous and next buttons; the page behind it cannot be reached.'],
+      ['Tab, Shift + Tab (in the lightbox)', 'Move between its zoom, download, close, previous and next buttons; the page behind it cannot be reached.'],
     ],
   },
   'void-lightbox': {
@@ -345,6 +366,13 @@ export const keysMeta = {
     actions: {
       next: 'Shows the next element of the group; stops at the last. Not while the focus is inside the content. In right-to-left pages the default is Left Arrow.',
       previous: 'Shows the previous element of the group; stops at the first. Not while the focus is inside the content. In right-to-left pages the default is Right Arrow.',
+      zoomIn: 'While a picture of the gallery is on show, enlarges it by half, around the middle of the view.',
+      zoomOut: 'Makes the enlarged picture smaller by a third, down to the whole picture fitted to the window.',
+      zoomFit: 'Shows the whole picture again.',
+      panLeft: 'While the picture is enlarged, shows what is further left, up to its edge. Browsing goes on with the Previous and Next buttons, or once the picture is fitted.',
+      panRight: 'While the picture is enlarged, shows what is further right, up to its edge.',
+      panUp: 'While the picture is enlarged, shows what is further up, up to its edge. A header or caption that has the focus and scrolls keeps the key.',
+      panDown: 'While the picture is enlarged, shows what is further down, up to its edge. A header or caption that has the focus and scrolls keeps the key.',
       close: 'Closes the lightbox (`void-close` with `reason` `escape`) and returns focus to the trigger it was opened from, unless a listener calls `preventDefault()` on `void-close`. Inside an iframe in the content, Escape is the iframe\'s.',
     },
     essential: ['close'],
@@ -370,7 +398,7 @@ export const keysMeta = {
     ],
   },
   'void-tooltip': {
-    intro: 'Pattern: [tooltip](https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/). The trigger is described by the bubble with `aria-describedby`; the bubble never takes focus.',
+    intro: 'Pattern: [tooltip](https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/). The trigger is described by the bubble with `aria-describedby`, unless the bubble only repeats its accessible name; the bubble never takes focus.',
     actions: { close: 'Hides the tooltip without moving focus.' },
     browser: [
       ['Tab (onto the trigger)', 'Shows the tooltip at once, without the `delay` (keyboard focus only, not a click).'],
@@ -384,6 +412,13 @@ export const keysMeta = {
       seekForward: 'Seeks forward by `seek-step` seconds (5 by default); stops at the end.',
       next: 'In the open lightbox, shows the next element of the group (the video pauses); stops at the last. Not while the focus is on the video, where the arrows seek. In right-to-left pages the default is Left Arrow.',
       previous: 'In the open lightbox, shows the previous element of the group (the video pauses); stops at the first. Not while the focus is on the video, where the arrows seek. In right-to-left pages the default is Right Arrow.',
+      zoomIn: 'While a picture of the gallery is on show, enlarges it by half, around the middle of the view.',
+      zoomOut: 'Makes the enlarged picture smaller by a third, down to the whole picture fitted to the window.',
+      zoomFit: 'Shows the whole picture again.',
+      panLeft: 'While the picture is enlarged, shows what is further left, up to its edge. Browsing goes on with the Previous and Next buttons, or once the picture is fitted.',
+      panRight: 'While the picture is enlarged, shows what is further right, up to its edge.',
+      panUp: 'While the picture is enlarged, shows what is further up, up to its edge. A header or caption that has the focus and scrolls keeps the key.',
+      panDown: 'While the picture is enlarged, shows what is further down, up to its edge. A header or caption that has the focus and scrolls keeps the key.',
       close: 'Closes the lightbox (`void-close` with `reason` `escape`), pauses the video and returns focus to the expand button, unless a listener calls `preventDefault()` on `void-close`.',
     },
     essential: ['close'],

@@ -15,7 +15,8 @@ export function inertCss(css: string): string {
     .replace(/\b(url|src|image)\s*\((?!\s*["']?#)/gi, 'blocked(');
 }
 
-export function sanitizeSvg(svg: string): string {
+/** The sanitized SVG as nodes, not markup: a page that enforces Trusted Types refuses a string in `innerHTML`. */
+export function sanitizeSvg(svg: string): DocumentFragment {
   // A private instance, so these hooks never affect Mermaid's own sanitizing.
   const purify = DOMPurify(window);
   purify.addHook('uponSanitizeAttribute', (_node, data) => {
@@ -32,9 +33,12 @@ export function sanitizeSvg(svg: string): string {
   purify.addHook('uponSanitizeElement', (node, data) => {
     if (data.tagName === 'style' && node.textContent) node.textContent = inertCss(node.textContent);
   });
-  return purify.sanitize(svg, {
+  const clean = purify.sanitize(svg, {
     USE_PROFILES: { svg: true, svgFilters: true },
     ADD_TAGS: ['style', 'use'],
     FORBID_TAGS: ['foreignObject', 'script', 'image', 'feImage'],
+    RETURN_DOM_FRAGMENT: true,
   });
+  if (!clean) throw new Error('The diagram could not be sanitized.');
+  return clean;
 }

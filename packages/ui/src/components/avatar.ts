@@ -16,8 +16,11 @@ export class VoidAvatar extends VoidElement {
   @property({ type: String, reflect: true }) alt: string = '';
   /** One to three letters shown when there is no image. Used as the accessible name when `alt` is empty. */
   @property({ type: String, reflect: true }) initials: string = '';
-  /** Size step: `sm`, `md` (default) or `lg`. */
-  @property({ type: String, reflect: true }) size: 'sm' | 'md' | 'lg' = 'md';
+  /**
+   * Size step: `sm`, `md` or `lg`. Without one the avatar takes the size of the `<void-identity>` it is in,
+   * and is `md` anywhere else.
+   */
+  @property({ type: String, reflect: true }) size?: 'sm' | 'md' | 'lg';
 
   connectedCallback(): void {
     super.connectedCallback();

@@ -1,11 +1,12 @@
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 import { projectionApi } from './projection-api.js';
 import { actionFor, isImeKey } from './keys.js';
+import { REGISTRY_KEY } from './top-modal.js';
 
 /**
  * The shared overlay model behind every Void UI component that opens something
  * on top of the page: dialog, drawer, popover, hover-card, dropdown-menu,
- * tooltip, the combobox / multiselect / date-picker panels and the toast
+ * nav-menu, tooltip, the combobox / multiselect / date-picker panels and the toast
  * container.
  *
  * The platform does the heavy lifting:
@@ -39,8 +40,10 @@ import { actionFor, isImeKey } from './keys.js';
  *   events they do not bubble, so a tooltip or select closing inside a dialog is
  *   never mistaken for the dialog closing.
  * - **Morph resilience**: if the surface was taken out of the document and put
- *   back (a morph without `Element.moveBefore`), or rebuilt by recovery, an open
- *   overlay is shown again with focus kept where it was.
+ *   back (a morph without `Element.moveBefore`), rebuilt by recovery, or dropped
+ *   from the top layer by a move (`moveBefore` in Firefox, for a surface in a
+ *   shadow root), an open overlay is shown again with focus kept where it was,
+ *   below the overlays that were above it.
  *
  * Document listeners exist only while at least one overlay is open, and all
  * shared state lives on the document (not in module scope).
@@ -99,6 +102,11 @@ export interface OverlayOptions {
   placement?: () => { side: OverlaySide; align: OverlayAlign };
   /** Whether Escape, outside presses and the close button may close it (default: always). */
   closable?: () => boolean;
+  /**
+   * The element whose key actions (`keys`, `configureKeys`) say which key closes the overlay, when that is not the
+   * host: an entry of a navigation menu is closed by its menu's `close`. Default: the host.
+   */
+  keyHost?: () => HTMLElement | null | undefined;
   /**
    * What receives focus when the overlay opens. Return `null` to use the default
    * for the kind, `false` to leave focus where it is.
@@ -205,6 +213,9 @@ const plainStyle = (el: HTMLElement, property: string, value: string | null): vo
 /** Marks a surface shown again while open, for one frame: the theme drops its entry transition. */
 const RESHOW_ATTR = 'data-void-reshow';
 
+/** Marks a surface whose entry transition has begun, until it closes: the theme lets no other transition start. */
+const ENTERED_ATTR = 'data-void-entered';
+
 function isShown(surface: HTMLElement, modal: boolean): boolean {
   if (modal) {
     const dialog = surface as HTMLDialogElement;
@@ -259,7 +270,6 @@ function nextId(prefix: string): string {
 
 // ── Per-document registry ───────────────────────────────────────────────────
 
-const REGISTRY_KEY = Symbol.for('@voidable/ui:overlays');
 type RegistryDocument = Document & { [REGISTRY_KEY]?: OverlayRegistry };
 
 /** Saved inline styles of the root element while scroll is locked. */
@@ -283,6 +293,9 @@ class OverlayRegistry {
 
   /** The user got here with a press (mouse, touch, pen) and not a key. Set as an overlay opens, then by input while one is open. */
   pressed = false;
+
+  /** An open overlay is being shown again: the focus changes that causes are not the user leaving an overlay. */
+  reshowing = false;
 
   constructor(private readonly _doc: Document) {}
 
@@ -480,7 +493,7 @@ class OverlayRegistry {
     if (e.defaultPrevented || isImeKey(e)) return;
     const top = this.top();
     if (!top) return;
-    if (actionFor(top.host, e) !== 'close') {
+    if (actionFor(top.keyHost, e) !== 'close') {
       // Escape with `close` unbound: the browser's own close request (a modal's `<dialog>`, a non-modal overlay's
       // CloseWatcher) must not close it either.
       if (e.key === 'Escape' && notTransient(top)) e.preventDefault();
@@ -510,6 +523,7 @@ class OverlayRegistry {
 
   /** Focus moving out of non-modal overlays closes them (down to the one that holds focus). */
   private _onFocusin = (e: FocusEvent): void => {
+    if (this.reshowing) return;
     const hostTarget = e.target as Node | null;
     const path = e.composedPath?.() ?? [];
     const target = (path[0] ?? hostTarget) as Node | null;
@@ -682,6 +696,11 @@ export class OverlayController implements ReactiveController {
     return this._anchorEl;
   }
 
+  /** The element whose key actions decide which key closes the overlay. */
+  get keyHost(): HTMLElement {
+    return this._o.keyHost?.() ?? this.host;
+  }
+
   private get _registry(): OverlayRegistry {
     return OverlayRegistry.of(this.host.ownerDocument);
   }
@@ -775,6 +794,22 @@ export class OverlayController implements ReactiveController {
     this._sync();
   }
 
+  /**
+   * The host, or an element around it, was moved with `Element.moveBefore`. An open surface that lost the top layer
+   * (Firefox, in a shadow root) is shown again. One that kept it is styled anew by Chromium, which would run the
+   * entry transition once more: it gets the mark of a reshow.
+   */
+  hostMoved(): void {
+    const surface = this._surface;
+    if (!this._active || !surface) return;
+    if (!isShown(surface, this._modal)) {
+      this._sync();
+      return;
+    }
+    this._markReshow(surface);
+    this._settleReshow(surface);
+  }
+
   private _sync(): void {
     const host = this.host;
     if (!host.isConnected) return;
@@ -802,6 +837,7 @@ export class OverlayController implements ReactiveController {
       previous.removeEventListener('submit', this._onSubmit);
       previous.removeEventListener('toggle', this._onToggle);
       previous.removeEventListener('focusin', this._onSurfaceFocus);
+      previous.removeEventListener('transitionrun', this._onEntryRun);
     }
     this._surface = surface;
     // Through the attribute hook, so a component with explicit parts owns the id
@@ -884,7 +920,10 @@ export class OverlayController implements ReactiveController {
       try {
         if (!matchesSafe(surface, ':popover-open')) {
           surface.showPopover();
-          if (!reshow) this._watchFade(surface);
+          if (!reshow) {
+            surface.addEventListener('transitionrun', this._onEntryRun);
+            this._watchFade(surface);
+          }
           // Shown again after a morph took it out of the document: the item
           // that had focus inside can take it back now.
           projectionApi.current?.restoreParkedFocus(surface.ownerDocument);
@@ -896,6 +935,20 @@ export class OverlayController implements ReactiveController {
       surface.hidden = false;
     }
   }
+
+  /**
+   * WebKit: when the entry transition of a surface with position-try fallbacks
+   * ends, it starts again, which shows as a flicker, and later openings have
+   * none. Once the entry runs, the surface is marked with `data-void-entered`
+   * until it closes, and while it is open the theme gives it transitions of no
+   * duration: the one that runs keeps its own, and no other can start.
+   */
+  private readonly _onEntryRun = (e: Event): void => {
+    const surface = this._surface;
+    if (!surface || e.target !== surface) return;
+    surface.removeEventListener('transitionrun', this._onEntryRun);
+    if (this._active) this._attr(surface, ENTERED_ATTR, '');
+  };
 
   /**
    * Firefox: when anchor positioning picks a position-try fallback (a flipped
@@ -940,23 +993,59 @@ export class OverlayController implements ReactiveController {
     }
   }
 
-  /** The surface lost its shown state while open (taken out of the document by a morph, or rebuilt). */
+  /** The surface lost its shown state while open (taken out of the document by a morph, moved, or rebuilt). */
   private _reshow(surface: HTMLElement): void {
     const doc = this.host.ownerDocument;
     const focused = doc.activeElement as HTMLElement | null;
-    const keep = focused && this.inSurface(focused) ? focused : null;
+    const registry = this._registry;
+    // Shown again, the surface goes to the top of the top layer: what was above it has to follow.
+    const above = registry.stack
+      .slice(registry.stack.indexOf(this) + 1)
+      .filter(c => c._surface && isShown(c._surface, c._modal));
+    const keep = focused && [this, ...above].some(c => c.inSurface(focused)) ? focused : null;
     const api = projectionApi.current;
     const parked = this._modal && !keep && !!api?.isFocusParked(this.host);
-    this._markReshow(surface);
-    this._show(surface, true);
-    this._settleReshow(surface);
-    if (keep && doc.activeElement !== keep && keep.isConnected) this._registry.focus(keep, { preventScroll: true });
+    const refocus = (): void => {
+      if (keep && doc.activeElement !== keep && keep.isConnected) registry.focus(keep, { preventScroll: true });
+    };
+    // So that a field does not take the blur for the user leaving it (and commit, or close its list).
+    if (keep) api?.parkFocus(keep);
+    const nested = registry.reshowing;
+    registry.reshowing = true;
+    try {
+      this._markReshow(surface);
+      this._show(surface, true);
+      this._settleReshow(surface);
+      refocus();
+      for (const c of above) {
+        c._raise();
+        refocus();
+      }
+    } finally {
+      registry.reshowing = nested;
+    }
+    if (keep) api?.restoreParkedFocus(doc);
     // showModal() focused the first control; a morph holds the focus of the one the user was in.
     const first = parked ? (doc.activeElement as HTMLElement | null) : null;
     if (first && first !== doc.body) {
       first.blur();
       if (!api!.restoreParkedFocus(doc)) this._registry.focus(first, { preventScroll: true });
     }
+  }
+
+  /** Puts the shown surface back on top of the top layer, which only hiding and showing it does. */
+  private _raise(): void {
+    const surface = this._surface;
+    if (!surface) return;
+    this._markReshow(surface);
+    this._reshowing = true;
+    try {
+      this._hide(surface);
+    } finally {
+      this._reshowing = false;
+    }
+    this._show(surface, true);
+    this._settleReshow(surface);
   }
 
   /**
@@ -1012,7 +1101,11 @@ export class OverlayController implements ReactiveController {
     this._unwatchClose();
     if (this._checkFrame) doc.defaultView?.cancelAnimationFrame(this._checkFrame);
     this._checkFrame = 0;
-    if (surface) this._hide(surface);
+    if (surface) {
+      this._hide(surface);
+      surface.removeEventListener('transitionrun', this._onEntryRun);
+      this._attr(surface, ENTERED_ATTR, null);
+    }
     this._registry.remove(this);
     if (this._locked) {
       this._locked = false;
@@ -1308,7 +1401,7 @@ export class OverlayController implements ReactiveController {
       | { report?: (w: { kind: string; tag: string; subject: string; message: string; element?: Element }) => void }
       | undefined;
     if (!dev?.report) return;
-    const s = surface.getBoundingClientRect();
+    const s = placedRect(surface);
     const a = anchor.getBoundingClientRect();
     if (!s.width || !s.height || !a.width || !a.height) return;
     const horizontal = side === 'top' || side === 'bottom';
@@ -1328,7 +1421,7 @@ export class OverlayController implements ReactiveController {
   }
 
   private _overflows(surface: HTMLElement): boolean {
-    const r = surface.getBoundingClientRect();
+    const r = placedRect(surface);
     const root = surface.ownerDocument.documentElement;
     const w = root.clientWidth;
     const h = root.clientHeight;
@@ -1360,11 +1453,13 @@ export class OverlayController implements ReactiveController {
     const style = getComputedStyle(surface);
     const gap = parseLength(style.getPropertyValue('--void-overlay-gap'), surface);
     const rtl = getComputedStyle(anchor).direction === 'rtl';
+    // `left` and `right` are sides in the reading direction, as the CSS placement has them.
+    const mirrored: OverlaySide = rtl && side === 'left' ? 'right' : rtl && side === 'right' ? 'left' : side;
     const placed = placeOverlay(
       rect,
       { width: surface.offsetWidth, height: surface.offsetHeight },
       { width: root.clientWidth, height: root.clientHeight },
-      side,
+      mirrored,
       align,
       gap,
       rtl
@@ -1373,6 +1468,15 @@ export class OverlayController implements ReactiveController {
     this._css(surface, '--void-overlay-y', `${placed.y}px`);
     this._attr(surface, 'data-void-placed', placed.side);
   }
+}
+
+/** Where `surface` is placed: its box without the `translate` it may be sliding in with (px lengths). */
+function placedRect(surface: HTMLElement): DOMRect {
+  const r = surface.getBoundingClientRect();
+  const [x = 0, y = 0] = (getComputedStyle(surface).translate || '')
+    .split(' ')
+    .map(v => (v.endsWith('px') ? parseFloat(v) : 0));
+  return new DOMRect(r.x - x, r.y - y, r.width, r.height);
 }
 
 /** @internal Test hook: forces the JavaScript positioner in `doc` (as if anchor positioning were missing). */
