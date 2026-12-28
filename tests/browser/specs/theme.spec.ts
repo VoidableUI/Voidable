@@ -140,26 +140,17 @@ test('every keyboard stop on the kitchen page shows a focus indicator of 3:1', a
     if (!key) break;
     if (seen.has(key)) continue;
     seen.add(key);
-    // The nearest ancestor with a box: a trigger part around the control is display: contents.
-    const shotTarget = await page.evaluateHandle(() => {
-      let el = document.activeElement!.parentElement!;
-      while (el.parentElement && !el.getClientRects().length) el = el.parentElement;
-      return el;
-    });
-    const focusedShot = await shotTarget.screenshot();
-    // 2. Blur, and let a popup that opened on focus close again. Only a popup closes on blur:
-    // an open disclosure or tree item stays expanded.
-    await page.evaluate(() => (window as any).__focusProbe.a.blur());
-    await page.waitForFunction(() => {
-      const owner = (window as any).__focusProbe.a.closest('[aria-expanded]');
-      return !owner?.matches('[aria-haspopup], [role="combobox"]') || owner.getAttribute('aria-expanded') !== 'true';
-    });
-    await settle(page);
-    const blurredShot = await shotTarget.screenshot();
-    // 3. Find what changed, and its contrast.
-    const r = await page.evaluate(() => {
+    // 2. Blur, let a popup that opened on focus close again, and find what changed, and its contrast.
+    // Only a popup closes on blur: an open disclosure or tree item stays expanded.
+    // One call for the whole step: a round trip per part is slow in WebKit.
+    const r = await page.evaluate(async () => {
       const { rgba, over, bgOf, ratio } = (window as any).__color;
       const p = (window as any).__focusProbe;
+      p.a.blur();
+      const owner = p.a.closest('[aria-expanded]');
+      const popup = owner?.matches('[aria-haspopup], [role="combobox"]');
+      while (popup && owner.getAttribute('aria-expanded') === 'true') await new Promise(requestAnimationFrame);
+      await (window as any).__settle(document);
       const blurred = p.snap();
       for (let k = 0; k < p.els.length; k++) {
         const f = p.focused[k], u = blurred[k];
@@ -175,10 +166,21 @@ test('every keyboard stop on the kitchen page shows a focus indicator of 3:1', a
       }
       return { ok: false, how: 'no visible change on focus' };
     });
+    // 3. Drawn where computed styles cannot see it (a range thumb, a pseudo-element): accept a pixel change.
+    // Only these stops are photographed: two screenshots of every stop took most of this test's time.
+    // The nearest ancestor with a box: a trigger part around the control is display: contents.
+    const shotTarget = r.how === 'no visible change on focus' && (await page.evaluateHandle(() => {
+      let el = (window as any).__focusProbe.a.parentElement as HTMLElement;
+      while (el.parentElement && !el.getClientRects().length) el = el.parentElement;
+      return el;
+    }));
+    const blurredShot = shotTarget && (await shotTarget.screenshot());
     await page.evaluate(() => (window as any).__focusProbe.a.focus());
-    // Drawn where computed styles cannot see it (a range thumb, a pseudo-element): accept a pixel change.
-    if (!r.ok && r.how === 'no visible change on focus' && !focusedShot.equals(blurredShot)) continue;
-    // The compose-input is checked by its own expected-failure test below.
+    if (shotTarget && blurredShot) {
+      await settle(page);
+      if (!(await shotTarget.screenshot()).equals(blurredShot)) continue;
+    }
+    // The compose-input is checked by its own test below.
     if (!r.ok && !key.includes('void-compose-input')) problems.push(`${key.slice(0, 80)}: ${r.how}`);
   }
   expect(seen.size, 'keyboard stops visited').toBeGreaterThan(40);
