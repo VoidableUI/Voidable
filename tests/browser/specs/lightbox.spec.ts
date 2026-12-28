@@ -139,31 +139,40 @@ test.describe('void-lightbox', () => {
       });
       const picture = await places();
       const zoom = await box('.void-lightbox-viewer-zoom');
+      const body = await box('.void-lightbox-viewer-body');
       if (size.width > 640) {
-        // In the bar, before the count.
-        expect(zoom.x + zoom.width).toBeLessThanOrEqual(picture.count.x);
-        expect(zoom.y).toBeCloseTo(picture.close.y, 0);
+        // A row of its own under the bar, its end under Close, as far below as the buttons are apart.
+        const [out, fit] = [await box('.void-lightbox-viewer-zoom-out'), await box('.void-lightbox-viewer-fit')];
+        expect(zoom.x + zoom.width).toBeCloseTo(picture.close.x + picture.close.width, 0);
+        expect(zoom.y - picture.close.y - picture.close.height).toBeCloseTo(fit.x - out.x - out.width, 0);
+        expect(out.height).toBeCloseTo(picture.close.height, 0);
+        expect(picture.count.x + picture.count.width).toBeLessThanOrEqual(picture.download.x);
       } else {
         // Below the picture, in the middle of the window.
         expect(zoom.x + zoom.width / 2).toBeCloseTo(size.width / 2, 0);
         expect(zoom.y).toBeGreaterThan(size.height / 2);
       }
 
-      // Back from Close, which has the focus, to the first button of the bar.
+      // Close has the focus: Download is before it, the zoom buttons after it, from the start to the end.
+      await page.keyboard.press('Shift+Tab');
+      await expect(viewer(page, 'a').getByRole('link', { name: 'Download image' })).toBeFocused();
       const xs: number[] = [];
-      for (const name of ['Close', 'Download image', 'Zoom in', 'Fit to window', 'Zoom out']) {
-        if (name !== 'Close') await page.keyboard.press('Shift+Tab');
+      for (const name of ['Close', 'Zoom out', 'Fit to window', 'Zoom in']) {
+        await page.keyboard.press('Tab');
         const control = viewer(page, 'a').locator(`[aria-label="${name}"]`);
         await expect(control).toBeFocused();
-        xs.push((await control.boundingBox())!.x);
+        if (name !== 'Close') xs.push((await control.boundingBox())!.x);
       }
-      if (size.width > 640) expect(xs).toEqual([...xs].sort((a, b) => b - a));
+      expect(xs).toEqual([...xs].sort((x, y) => x - y));
 
       await page.keyboard.press('ArrowRight');
       await expect(viewer(page, 'a').locator('#doc-content')).toBeVisible();
       await expect(viewer(page, 'a').locator('.void-lightbox-viewer-zoom')).toHaveCount(0);
       await settle(page);
       expect(await places()).toEqual(picture);
+      // A document has the room of the row too.
+      expect(await box('.void-lightbox-viewer-body')).toEqual(body);
+      if (size.width > 640) expect((await box('.void-lightbox-viewer-content')).y).toBeLessThan(zoom.y + zoom.height);
       await page.keyboard.press('ArrowLeft');
       await expect(viewer(page, 'a').locator('.void-lightbox-viewer-zoom')).toBeVisible();
       await settle(page);

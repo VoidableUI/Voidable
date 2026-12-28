@@ -476,13 +476,6 @@ export abstract class LightboxElement extends VoidElement {
       <div class="void-lightbox-viewer-bar">
         ${slot('header')}
         <span class="void-lightbox-viewer-title" aria-hidden="true" ?hidden=${shown._has('header')}>${this.open ? shown._name() : ''}</span>
-        ${shown._isPicture()
-          ? html`<div class="void-lightbox-viewer-zoom">
-              ${zoomButton('zoom-out', 'image.zoomOut', !zoom.enlarged, () => zoom.step(-1))}
-              ${zoomButton('fit', 'image.fit', !zoom.enlarged, () => zoom.fit())}
-              ${zoomButton('zoom-in', 'image.zoomIn', zoom.atMost, () => zoom.step(1))}
-            </div>`
-          : nothing}
         ${gallery.length > 1 ? html`<span class="void-lightbox-viewer-count" aria-hidden="true">${n(index + 1)} / ${n(gallery.length)}</span>` : nothing}
         ${download
           ? html`<a
@@ -497,6 +490,13 @@ export abstract class LightboxElement extends VoidElement {
           : nothing}
         <button type="button" class="void-lightbox-viewer-close" aria-label=${msg(this, 'close')} @click=${this._close}></button>
       </div>
+      ${shown._isPicture()
+        ? html`<div class="void-lightbox-viewer-zoom">
+            ${zoomButton('zoom-out', 'image.zoomOut', !zoom.enlarged, () => zoom.step(-1))}
+            ${zoomButton('fit', 'image.fit', !zoom.enlarged, () => zoom.fit())}
+            ${zoomButton('zoom-in', 'image.zoomIn', zoom.atMost, () => zoom.step(1))}
+          </div>`
+        : nothing}
       <div class="void-lightbox-viewer-body">
         <div class="void-lightbox-viewer-stage">
           ${keyed(shown, shown._renderLarge?.(this.open) ?? nothing)}

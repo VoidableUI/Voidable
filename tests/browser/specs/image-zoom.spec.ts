@@ -265,6 +265,40 @@ test.describe('zoom', () => {
     expect((await box(page, 'solo')).width).toBeGreaterThan(fitted.width * 2);
   });
 
+  for (const dir of ['ltr', 'rtl']) {
+    test(`on a wide window a fitted picture leaves the row of the zoom buttons free, an enlarged one goes on under them, ${dir}`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.evaluate((d) => (document.documentElement.dir = d), dir);
+      const fitted = await open(page, 'one');
+      const zoom = await box(page, 'one', '.void-lightbox-viewer-zoom');
+      const close = await box(page, 'one', '.void-lightbox-viewer-close');
+      const bar = await box(page, 'one', '.void-lightbox-viewer-bar');
+      expect(fitted.y).toBeGreaterThanOrEqual(zoom.y + zoom.height);
+      expect(zoom.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+      if (dir === 'rtl') expect(zoom.x).toBeCloseTo(close.x, 0);
+      else expect(zoom.x + zoom.width).toBeCloseTo(close.x + close.width, 0);
+
+      for (let i = 0; i < 20 && !(await button(page, 'Zoom in').getAttribute('aria-disabled')); i++) {
+        await button(page, 'Zoom in').click();
+        await settle(page);
+      }
+      const big = await box(page, 'one');
+      const s = await stage(page, 'one');
+      expect(s.width).toBe(1440);
+      expect(s.y).toBeLessThan(zoom.y + zoom.height);
+      expect(big.x).toBeLessThanOrEqual(zoom.x);
+      expect(big.x + big.width).toBeGreaterThanOrEqual(zoom.x + zoom.width);
+      // Over the picture, where they were, and still the ones that are pressed.
+      expect(await box(page, 'one', '.void-lightbox-viewer-zoom')).toEqual(zoom);
+      for (const part of ['zoom-out', 'fit', 'zoom-in']) {
+        const c = centre(await box(page, 'one', `.void-lightbox-viewer-${part}`));
+        expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)!.className, c)).toBe(`void-lightbox-viewer-${part}`);
+      }
+      await button(page, 'Fit to window').click();
+      expect(await box(page, 'one')).toEqual(fitted);
+    });
+  }
+
   test('browsing, closing and opening again start fitted', async ({ page }) => {
     const fitted = await open(page, 'one');
     await page.keyboard.press('+');
