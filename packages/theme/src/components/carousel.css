@@ -91,9 +91,10 @@ void-carousel-next {
   width: var(--_void-carousel-control);
   height: var(--_void-carousel-control);
   box-sizing: border-box;
-  border: 1px solid var(--void-color-border);
+  border: 1px solid var(--void-color-border-control);
   border-radius: var(--void-radius-full);
-  background: var(--void-color-bg);
+  /* Shows as a button beside a slide and on one. Mixed into an opaque colour: a picture may lie behind it. */
+  background: color-mix(in srgb, var(--void-color-text) 10%, var(--void-color-bg-elevated));
   color: var(--void-color-text);
   cursor: pointer;
   /* Quick taps are presses, not a double tap that zooms the page. */
@@ -135,8 +136,8 @@ void-carousel-next:empty::before {
 
 void-carousel-previous:hover:not([aria-disabled="true"]),
 void-carousel-next:hover:not([aria-disabled="true"]) {
-  background: var(--void-color-bg-hover);
-  border-color: var(--void-color-border-strong);
+  background: color-mix(in srgb, var(--void-color-text) 22%, var(--void-color-bg-elevated));
+  border-color: var(--void-color-text);
 }
 
 void-carousel-previous:focus-visible,

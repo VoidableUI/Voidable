@@ -319,3 +319,48 @@ test.describe('touch', () => {
     await expect.poll(async () => (await changes(page)).length).toBeGreaterThan(before);
   });
 });
+
+for (const theme of ['dark', 'light']) {
+  test(`the arrows are drawn as buttons on any slide, and hover shows (${theme})`, async ({ page }) => {
+    await mount(page, `${carousel('index="1"')}<void-media id="media"></void-media>`, `?theme=${theme}`);
+    /** Fill, edge over the fill and page, as painted: [r, g, b, alpha]. */
+    const look = () =>
+      page.locator('void-carousel-next').evaluate((el) => {
+        const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })!;
+        const paint = (...colors: string[]) => {
+          ctx.clearRect(0, 0, 1, 1);
+          for (const c of colors) {
+            ctx.fillStyle = c;
+            ctx.fillRect(0, 0, 1, 1);
+          }
+          return [...ctx.getImageData(0, 0, 1, 1).data];
+        };
+        const s = getComputedStyle(el);
+        const bg = getComputedStyle(document.body).backgroundColor;
+        return { fill: paint(s.backgroundColor), edge: paint(s.backgroundColor, s.borderTopColor), glyph: paint(s.backgroundColor, s.color), page: paint(bg) };
+      });
+    const luminance = (c: number[]) => {
+      const [r, g, b] = c.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const contrast = (a: number[], b: number[]) => {
+      const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+      return (hi! + 0.05) / (lo! + 0.05);
+    };
+
+    const rest = await look();
+    expect(rest.page[3], 'the page has a colour to compare with').toBe(255);
+    expect(contrast(rest.fill, rest.page), 'the fill is not the colour of the page').toBeGreaterThan(1.15);
+    expect(contrast(rest.edge, rest.page), 'the edge').toBeGreaterThanOrEqual(3);
+    expect(contrast(rest.glyph, rest.fill), 'the arrow on its fill').toBeGreaterThanOrEqual(3);
+
+    await page.locator('void-carousel-next').hover();
+    await expect.poll(async () => contrast((await look()).fill, rest.fill), 'hover').toBeGreaterThan(1.15);
+    await page.mouse.move(0, 0);
+
+    // Over a picture: on a media surface the page colour is translucent, the arrows are not.
+    await page.evaluate(() => document.getElementById('media')!.append(document.getElementById('box')!));
+    await settle(page);
+    await expect.poll(async () => (await look()).fill[3], 'opaque over a picture').toBe(255);
+  });
+}
