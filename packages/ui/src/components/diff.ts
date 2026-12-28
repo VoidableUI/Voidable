@@ -66,7 +66,9 @@ const lineNumber = (value: string | null): number | null => {
  * a hunk holds `<void-diff-row>`s of two `<void-diff-cell>`s (`side="left"` and `side="right"`, `kind` `del`,
  * `add`, `context` or `empty` for the spacer, `line` its number); the two cells of a row share a grid row, so a
  * wrapped line keeps its partner level with no measuring. Inside a line, wrap the words that changed in native
- * `<ins>` and `<del>`, and any spans of a syntax highlighter (coloured with the `--void-color-syntax-*` tokens).
+ * `<ins>` and `<del>`. The opt-in package `@voidable/highlight` colours the code in the page (by the `language`, or
+ * the file name in the title); the spans of another syntax highlighter are left as they are (colour them with the
+ * `--void-color-syntax-*` tokens).
  *
  * Wrap the hunks in `<void-diff-body>` and the body becomes the sideways scroller instead of the element, so the
  * title and actions stick to the top of the page (or of a scrolling pane) while the lines scroll by. Between
@@ -107,6 +109,11 @@ export class VoidDiff extends VoidElement {
   @property({ reflect: true }) layout: 'unified' | 'split' = 'unified';
   /** Show the line numbers the lines carry: `old` and `new` in two columns before the marker (split: each cell's `line`). */
   @property({ type: Boolean, reflect: true, attribute: 'line-numbers' }) lineNumbers = false;
+  /**
+   * The language of the code (`python`, `bash`, `tsx`), for `@voidable/highlight`, which does the colouring.
+   * Without it that package reads the file name in the title. Does nothing on its own.
+   */
+  @property({ type: String }) language?: string;
   /** Wrap long lines instead of scrolling sideways. */
   @property({ type: Boolean, reflect: true }) wrap = false;
   /** The title toggles the lines: closed unless `open` is set. Find-in-page opens a closed diff. */

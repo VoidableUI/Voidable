@@ -40,6 +40,11 @@ export const Indeterminate: Story = {
   args: { indeterminate: true },
 };
 
+/** The mixed state wins over `checked`: the box draws the dash, as a native checkbox does. */
+export const CheckedAndIndeterminate: Story = {
+  args: { checked: true, indeterminate: true },
+};
+
 export const Colors: Story = {
   render: () => html`
     <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center;">

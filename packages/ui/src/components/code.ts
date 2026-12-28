@@ -21,7 +21,8 @@ const COPIED_MS = 2000;
  * component renders nothing and never moves or rewrites what you wrote, so the markup is the same before and
  * after the script loads and survives a morph or a re-render.
  *
- * No syntax highlighter is included. Highlight on the server or with any library and put the result inside the
+ * No syntax highlighter is included. Import the opt-in package `@voidable/highlight` and the code is coloured in
+ * the page (name its `language`), or highlight on the server or with any library and put the result inside the
  * `<code>` (or inside each line): the spans, and the classes your highlighter's stylesheet colours, are left as
  * they are, and copying takes the text without them.
  *
@@ -38,6 +39,11 @@ export class VoidCode extends VoidElement {
    * line's own `number` attribute replaces what is shown for it (an excerpt that starts at line 40).
    */
   @property({ type: Boolean, reflect: true, attribute: 'line-numbers' }) lineNumbers = false;
+  /**
+   * The language of the code (`python`, `bash`, `tsx`), for `@voidable/highlight`, which does the colouring.
+   * Without it that package reads the `#!` line, then the file name in the title. Does nothing on its own.
+   */
+  @property({ type: String }) language?: string;
   /** Wrap long lines instead of scrolling sideways. */
   @property({ type: Boolean, reflect: true }) wrap = false;
 

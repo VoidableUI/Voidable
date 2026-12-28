@@ -16,6 +16,8 @@ const CASES: { name: string; html: string; surface: string; mode: 'anchor' | 'fi
   { name: 'multiselect', surface: 'void-multiselect-content', mode: 'anchor', html: `<void-multiselect id="o" aria-label="Pick"><void-multiselect-content>${ITEMS}</void-multiselect-content></void-multiselect>` },
   // Its calendar is removed as it closes.
   { name: 'date picker', surface: '.void-date-picker-dropdown', mode: 'anchor', exits: false, html: '<void-date-picker id="o" aria-label="Day"></void-date-picker>' },
+  // Opens on keyboard focus of the link, and is removed as it closes.
+  { name: 'whole name of a file chip', surface: '.void-file-chip-whole-name', mode: 'anchor', exits: false, html: `<void-file-chip id="o" name="${'a-long-name-'.repeat(8)}.pdf" href="#f"></void-file-chip>` },
   { name: 'compose suggestions', surface: 'void-compose-input-suggestions', mode: 'fixed', html: `<void-compose-input id="o" aria-label="Message"><void-compose-input-suggestions>${ITEMS}</void-compose-input-suggestions></void-compose-input>` },
 ];
 
@@ -31,7 +33,12 @@ const open = (page: Page, surface: string) =>
       if (e.target === find() && e.propertyName === 'opacity') runs[shown() ? 'opening' : 'closing']++;
     };
     document.addEventListener('transitionrun', count);
-    host.open = true;
+    if ('open' in host) host.open = true;
+    else {
+      const link = (host as HTMLElement).querySelector('a')!;
+      link.blur();
+      link.focus();
+    }
     // Still for a few frames, so that an entry played a second time is seen.
     for (let quiet = 0, end = performance.now() + 5000; quiet < 10 && performance.now() < end; await frame()) {
       quiet = shown() && !find()!.getAnimations().length ? quiet + 1 : 0;
@@ -56,6 +63,8 @@ for (const c of CASES) {
         { html: c.html, flipped },
       );
       await settle(page);
+      // Focus from a script counts as keyboard focus after a key press.
+      await page.keyboard.press('Shift');
       // Firefox and WebKit take a closed popover away at once, whatever its transition.
       const once = { entries: 1, exits: browserName === 'chromium' && c.exits !== false ? 1 : 0, opacity: '1', mode: c.mode };
       expect([await open(page, c.surface), await open(page, c.surface), await open(page, c.surface)]).toEqual([once, once, once]);

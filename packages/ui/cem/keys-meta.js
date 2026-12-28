@@ -397,6 +397,14 @@ export const keysMeta = {
       ['Tab (into the card)', 'Reach links and controls inside the open card; the card closes after `close-delay` once focus has left both trigger and card.'],
     ],
   },
+  'void-file-chip': {
+    actions: { close: 'Hides the whole name of the file, shown while the link or a button of a chip with a shortened name has keyboard focus. Focus stays where it is.' },
+    browser: [
+      ['Tab, Shift + Tab', 'Move between the download link, Retry and the remove button. If the name is shortened, the whole of it is shown over the chip.'],
+      ['Enter (on the link)', 'Downloads the file.'],
+      ['Enter, Space (on a button)', 'Presses it.'],
+    ],
+  },
   'void-tooltip': {
     intro: 'Pattern: [tooltip](https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/). The trigger is described by the bubble with `aria-describedby`, unless the bubble only repeats its accessible name; the bubble never takes focus.',
     actions: { close: 'Hides the tooltip without moving focus.' },

@@ -122,6 +122,11 @@ export interface OverlayOptions {
   attr?: (el: Element, name: string, value: string | null) => void;
   /** Same as `attr` for inline style properties (anchor names, positioner coordinates). */
   style?: (el: HTMLElement, property: string, value: string | null) => void;
+  /**
+   * `false` for an overlay that is a detail of the component and not a state of it (the whole name of a file chip):
+   * no `void-open` or `void-close` is dispatched. Default: they are.
+   */
+  events?: boolean;
 }
 
 /** Same as a native `<dialog>`'s `cancel`: not cancelable for programmatic changes. */
@@ -729,11 +734,15 @@ export class OverlayController implements ReactiveController {
       cancelable: USER_REASONS.has(reason),
       detail: { reason },
     });
-    this.host.dispatchEvent(event);
-    if (event.defaultPrevented) return false;
+    if (!this._announce(event)) return false;
     this._closeReason = reason;
     this._o.setOpen(false);
     return true;
+  }
+
+  /** Dispatches `void-open` or `void-close` on the host, unless the component has none; false when a listener cancelled it. */
+  private _announce(event: CustomEvent<OverlayOpenDetail | OverlayCloseDetail>): boolean {
+    return this._o.events === false || this.host.dispatchEvent(event);
   }
 
   /** Toggles from the trigger. */
@@ -881,7 +890,7 @@ export class OverlayController implements ReactiveController {
     const reason = this._openReason;
     this._openReason = 'api';
     this._focusInitial(surface, reason);
-    this.host.dispatchEvent(
+    this._announce(
       new CustomEvent<OverlayOpenDetail>('void-open', { bubbles: false, detail: { reason } })
     );
   }
@@ -1120,7 +1129,7 @@ export class OverlayController implements ReactiveController {
     this._opener = null;
     this._mode = null;
     if (!announced && this.host.isConnected) {
-      this.host.dispatchEvent(
+      this._announce(
         new CustomEvent<OverlayCloseDetail>('void-close', { bubbles: false, detail: { reason } })
       );
     }
@@ -1145,7 +1154,7 @@ export class OverlayController implements ReactiveController {
   private _closeForParent(): void {
     if (!this._o.isOpen()) return;
     this._closeReason = 'parent';
-    this.host.dispatchEvent(
+    this._announce(
       new CustomEvent<OverlayCloseDetail>('void-close', { bubbles: false, detail: { reason: 'parent' } })
     );
     this._o.setOpen(false);

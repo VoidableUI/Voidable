@@ -310,7 +310,7 @@
 
   /* ── Syntax ──
      Inks for the spans of a syntax highlighter in void-code and void-diff
-     (Voidable ships no highlighter: map its classes to these). Each is a
+     (@voidable/highlight uses them; map the classes of another to these). Each is a
      status colour, or the secondary text, moved toward the foreground
      (20% on white, 55% on black, where the fills of a diff are lighter
      than the page), so it follows the scheme, the page tint
