@@ -1,0 +1,17 @@
+/* The theme's layer order, declared first (as in @voidable/theme's layers.css) so that loading this
+   file before @voidable/theme cannot create components.void.components ahead of the theme's other layers. */
+@layer theme, base, components.void.reset, components.void.tokens, components.void.themes, components.void.type, components.void.components, components.void.patterns, components.void.skins, components.void.a11y, utilities;
+
+/* Colour only: a block has the same size before and after it is highlighted. */
+@layer components.void.components {
+  .void-tok-keyword { color: var(--void-color-syntax-keyword); }
+  .void-tok-string { color: var(--void-color-syntax-string); }
+  .void-tok-comment { color: var(--void-color-syntax-comment); }
+  .void-tok-number { color: var(--void-color-syntax-number); }
+  .void-tok-function { color: var(--void-color-syntax-function); }
+  .void-tok-type { color: var(--void-color-syntax-type); }
+  .void-tok-operator { color: var(--void-color-syntax-operator); }
+  .void-tok-punctuation { color: var(--void-color-syntax-punctuation); }
+  .void-tok-inserted { color: var(--void-color-diff-ins); }
+  .void-tok-deleted { color: var(--void-color-diff-del); }
+}
