@@ -14,6 +14,17 @@ async function measure(page: Page, id: string): Promise<Row & { width: number }>
     const row = document.getElementById(rowId)!;
     const list = document.getElementById('list')!.getBoundingClientRect();
     const rtl = getComputedStyle(row).direction === 'rtl';
+    // The boxes of the text alone: an element in the value has a box of its own, at another height.
+    const lines = (el: Element) => {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const rects: DOMRect[] = [];
+      while (walker.nextNode()) {
+        const range = document.createRange();
+        range.selectNodeContents(walker.currentNode);
+        rects.push(...range.getClientRects());
+      }
+      return rects;
+    };
     const side = (el: Element) => {
       const range = document.createRange();
       range.selectNodeContents(el);
@@ -21,7 +32,7 @@ async function measure(page: Page, id: string): Promise<Row & { width: number }>
       const left = Math.min(...rects.map((r) => r.left));
       const right = Math.max(...rects.map((r) => r.right));
       return {
-        lines: new Set(rects.map((r) => Math.round(r.top))).size,
+        lines: new Set(lines(el).map((r) => Math.round(r.top))).size,
         left: rtl ? list.right - right : left - list.left,
         right: rtl ? list.right - left : right - list.left,
       };
@@ -48,7 +59,7 @@ for (const width of [390, 320]) {
       test('the page does not scroll sideways and every pair stays inside the list', async ({ page }) => {
         const root = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
         expect(root[0]).toBeLessThanOrEqual(root[1]!);
-        for (const id of ['fits', 'long-label', 'long-value', 'both', 'word-label', 'word-value', 'word-both', 'two-values']) {
+        for (const id of ['fits', 'long-label', 'nowrap-value', 'state-value', 'long-value', 'both', 'word-label', 'word-value', 'word-both', 'two-values']) {
           const row = await measure(page, id);
           expect(row.label.left, id).toBeGreaterThanOrEqual(-0.5);
           expect(row.value.left - row.label.right, id).toBeGreaterThanOrEqual(row.gap - 0.5);
@@ -56,7 +67,8 @@ for (const width of [390, 320]) {
         }
       });
 
-      for (const id of ['long-label', 'word-label']) {
+      // The value has an ordinary space, then cannot break, then is not text.
+      for (const id of ['long-label', 'nowrap-value', 'state-value', 'word-label']) {
         test(`${id}: the label wraps and the value keeps one line at the end of the row`, async ({ page }) => {
           const { label, value, width: list } = await measure(page, id);
           expect(label.lines).toBeGreaterThan(1);
