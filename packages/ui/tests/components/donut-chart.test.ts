@@ -2,7 +2,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { VoidElement } from '../../src/base.js';
 import { VoidDonutChart, type DonutChartData } from '../../src/components/donut-chart.js';
-import { mount, settle } from '../helpers/chart.js';
+import { advance, controlFrames, mount, settle } from '../helpers/chart.js';
 
 const TAG = 'void-donut-chart';
 const TAU = 2 * Math.PI;
@@ -536,20 +536,39 @@ describe('VoidDonutChart', () => {
     });
 
     it('sweeps in progressively on entrance, then settles', async () => {
+      controlFrames();
       const el = document.createElement(TAG) as VoidDonutChart;
       el.style.setProperty('--void-duration-chart-enter', '100');
       el.data = four;
       document.body.appendChild(el);
-      await el.updateComplete;
-      await sleep(40);
-      await el.updateComplete;
+      await advance(el, 40);
       expect(el.querySelector('svg')!.getAttribute('data-phase')).toBe('animating');
       const midSweep = segs(el).reduce((s, p) => s + arc(p, 220).sweep, 0);
+      expect(midSweep).toBeGreaterThan(0);
       expect(midSweep).toBeLessThan(TAU - 0.05);
-      await sleep(300);
-      await el.updateComplete;
+      await advance(el, 100);
       expect(el.querySelector('svg')!.getAttribute('data-phase')).toBe('idle');
       expect(segs(el).reduce((s, p) => s + arc(p, 220).sweep, 0)).toBeCloseTo(TAU, 1);
+    });
+
+    it('shows the final state at once when --void-duration-chart-enter is 0', async () => {
+      const el = document.createElement(TAG) as VoidDonutChart;
+      el.style.setProperty('--void-duration-chart-enter', '0');
+      el.data = four;
+      document.body.appendChild(el);
+      await settle(el);
+      expect(el.querySelector('svg')!.getAttribute('data-phase')).toBe('idle');
+      expect(segs(el).reduce((s, p) => s + arc(p, 220).sweep, 0)).toBeCloseTo(TAU, 1);
+    });
+
+    it.each(['', 'none'])('animates for the default duration when --void-duration-chart-enter is "%s"', async (value) => {
+      const el = document.createElement(TAG) as VoidDonutChart;
+      el.style.setProperty('--void-duration-chart-enter', value);
+      el.data = four;
+      document.body.appendChild(el);
+      await settle(el);
+      expect(el.querySelector('svg')!.getAttribute('data-phase')).toBe('animating');
+      el.remove();
     });
 
     it('can be removed mid-animation without throwing', async () => {

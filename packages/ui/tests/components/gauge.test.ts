@@ -2,7 +2,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { VoidElement } from '../../src/base.js';
 import { VoidGauge, type GaugeData, type GaugeZone } from '../../src/components/gauge.js';
-import { mount, settle, noAnimation } from '../helpers/chart.js';
+import { advance, controlFrames, mount, noAnimation, settle } from '../helpers/chart.js';
 
 const TAG = 'void-gauge';
 const PI = Math.PI;
@@ -881,19 +881,17 @@ describe('VoidGauge', () => {
     });
 
     it('counts up while animating, then settles on the value', async () => {
+      controlFrames();
       const el = document.createElement(TAG) as VoidGauge;
       el.style.setProperty('--void-duration-chart-enter', '120');
       el.value = 100;
       document.body.appendChild(el);
-      await el.updateComplete;
-      await sleep(50);
-      await el.updateComplete;
+      await advance(el, 50);
       expect(q(el, 'svg')!.getAttribute('data-phase')).toBe('animating');
       const mid = Number(centerText(el));
       expect(mid).toBeGreaterThan(0);
       expect(mid).toBeLessThan(100);
-      await sleep(400);
-      await el.updateComplete;
+      await advance(el, 120);
       expect(q(el, 'svg')!.getAttribute('data-phase')).toBe('idle');
       expect(centerText(el)).toBe('100');
     });
@@ -905,6 +903,26 @@ describe('VoidGauge', () => {
       await settle(el);
       expect(q(el, 'svg')!.getAttribute('data-phase')).toBe('idle');
       expect(qa(el, '.void-gauge-segment')).toHaveLength(2);
+    });
+
+    it('shows the final state at once when --void-duration-chart-enter is 0', async () => {
+      const el = document.createElement(TAG) as VoidGauge;
+      el.style.setProperty('--void-duration-chart-enter', '0');
+      el.value = 60;
+      document.body.appendChild(el);
+      await settle(el);
+      expect(el.querySelector('svg')!.getAttribute('data-phase')).toBe('idle');
+      expect(centerText(el)).toBe('60');
+    });
+
+    it.each(['', 'none'])('animates for the default duration when --void-duration-chart-enter is "%s"', async (value) => {
+      const el = document.createElement(TAG) as VoidGauge;
+      el.style.setProperty('--void-duration-chart-enter', value);
+      el.value = 60;
+      document.body.appendChild(el);
+      await settle(el);
+      expect(el.querySelector('svg')!.getAttribute('data-phase')).toBe('animating');
+      el.remove();
     });
 
     it('can be removed mid-animation without throwing', async () => {

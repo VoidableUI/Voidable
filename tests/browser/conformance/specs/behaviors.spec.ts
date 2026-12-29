@@ -96,56 +96,107 @@ test.describe('entry and exit', () => {
   const DRAWER: Overlay = { name: 'drawer', host: '#drw', surface: 'dialog', modal: true };
   const POPOVER: Overlay = { name: 'popover', host: '#pop-default', surface: 'void-popover-content', modal: false };
 
+  type Reading = { shown: boolean; opacity: number; backdrop: number; moving: string[] };
   /**
-   * Sets `open` and reads the surface on every frame until nothing of it is transitioning; the first reading is after the change.
+   * Sets `open` and reads the surface at once, then on every frame until nothing of it is transitioning.
+   * `start` and `middle` are read with its transitions, and those of its backdrop, paused as they begin and set
+   * to their first moment and to halfway: however few frames a busy machine paints, they are the same. They are
+   * null when nothing transitions. The transitions then run on from halfway.
    * `opacity` and `backdrop` are how opaque each is drawn, 0 to 1, whatever fades it: its opacity, an opacity() filter, or
    * the alpha of its colour as a share of the most it reaches (in WebKit the theme fades a dialog in with the last two).
    */
-  const run = (page: Page, o: Overlay, open: boolean) =>
+  const run = (page: Page, o: Overlay, open: boolean): Promise<{ start: Reading | null; middle: Reading | null; frames: Reading[] }> =>
     page.evaluate(
       async ({ o, open }) => {
         const host = document.querySelector(o.host) as HTMLElement & { open: boolean; updateComplete: Promise<unknown> };
         const surface = (host.shadowRoot ?? host).querySelector(o.surface) as HTMLElement;
         const filtered = (cs: CSSStyleDeclaration) => Number(cs.opacity) * Number(/^opacity\(([\d.e-]+)\)$/.exec(cs.filter)?.[1] ?? 1);
         const alpha = (color: string) => Number(/(?:\/\s*|^rgba\(.*,\s*)([\d.e-]+)\)$/.exec(color)?.[1] ?? 1);
-        const tints: number[] = [];
-        const out: { shown: boolean; opacity: number; backdrop: number; moving: string[] }[] = [];
+        const read = () => {
+          const cs = getComputedStyle(surface);
+          const moving = surface.getAnimations().filter((a) => a.playState !== 'finished').map((a) => (a as CSSTransition).transitionProperty);
+          const bd = getComputedStyle(surface, '::backdrop');
+          return {
+            shown: cs.display !== 'none',
+            opacity: filtered(cs),
+            backdrop: o.modal ? Number(bd.opacity) : 1,
+            tint: o.modal ? alpha(bd.backgroundColor) : 1,
+            moving,
+          };
+        };
         host.open = open;
         await host.updateComplete;
+        const frames = [read()];
+        const held = new Set<Animation>();
+        const seek = (a: Animation, share: number) => {
+          const { delay = 0, duration } = a.effect!.getTiming();
+          a.currentTime = delay + Number(duration) * share;
+        };
+        /** Pauses the transitions of the surface and its ::backdrop, not those of what is inside it, halfway. */
+        const hold = () => {
+          for (const a of surface.getAnimations({ subtree: true })) {
+            if (!(a instanceof CSSTransition) || (a.effect as KeyframeEffect).target !== surface || held.has(a)) continue;
+            a.pause();
+            seek(a, 0.5);
+            held.add(a);
+          }
+        };
+        hold();
+        // Chromium makes the ::backdrop, and starts its transition, only in the next frame. Look right after that frame,
+        // not in the one that follows: on a slow machine the transition could be over by then. A theme may have none.
+        const backdropHeld = () => [...held].some((a) => (a.effect as KeyframeEffect).pseudoElement === '::backdrop');
+        for (let i = 0; open && o.modal && held.size && i < 10 && !backdropHeld(); i++) {
+          await new Promise<void>((resolve) =>
+            requestAnimationFrame(() => {
+              const { port1, port2 } = new MessageChannel();
+              port1.onmessage = () => resolve();
+              port2.postMessage(null);
+            }),
+          );
+          hold();
+          frames.push(read());
+        }
+        const at = (share: number) => {
+          for (const a of held) {
+            // At its very start `overlay` is still none: the surface is not in the top layer yet and has no ::backdrop.
+            if ((a as CSSTransition).transitionProperty !== 'overlay') seek(a, share);
+          }
+          return read();
+        };
+        const start = held.size ? at(0) : null;
+        const middle = held.size ? at(0.5) : null;
+        for (const a of held) a.play();
         for (let i = 0; i < 300; i++) {
           await new Promise((r) => requestAnimationFrame(r));
-          const cs = getComputedStyle(surface);
-          const moving = surface.getAnimations().filter((a) => a.playState === 'running').map((a) => (a as CSSTransition).transitionProperty);
-          const bd = getComputedStyle(surface, '::backdrop');
-          tints.push(o.modal ? alpha(bd.backgroundColor) : 1);
-          out.push({ shown: cs.display !== 'none', opacity: filtered(cs), backdrop: o.modal ? Number(bd.opacity) : 1, moving });
-          if (i > 2 && !moving.length) break;
+          frames.push(read());
+          if (i > 2 && !frames.at(-1)!.moving.length) break;
         }
-        const full = Math.max(...tints);
-        return out.map((f, i) => ({ ...f, backdrop: f.backdrop * (full ? tints[i] / full : 1) }));
+        const full = Math.max(...frames.map((f) => f.tint));
+        const share = ({ tint, ...f }: ReturnType<typeof read>) => ({ ...f, backdrop: f.backdrop * (full ? tint / full : 1) });
+        return { start: start && share(start), middle: middle && share(middle), frames: frames.map(share) };
       },
       { o, open },
     );
-  /** Slower than it ships, so that a busy machine still paints frames in the middle. */
-  const slow = (page: Page) => page.evaluate(() => document.documentElement.style.setProperty('--void-anim-scale', '2'));
   const between = (n: number) => n > 0 && n < 1;
 
   test.beforeEach(({ page }) => load(page, '/overlays'));
 
   for (const [id, o] of [['animate-to-from-top-layer/77d46a46', DIALOG], ['animate-to-from-top-layer/12acf246', POPOVER]] as const) {
     test(`${id}: a ${o.name} fades in from its starting style`, async ({ page }) => {
-      await slow(page);
-      const frames = await run(page, o, true);
+      const { start, middle, frames } = await run(page, o, true);
       expect(frames.every((f) => f.shown)).toBe(true);
-      expect(frames.some((f) => between(f.opacity) && f.moving.some((m) => m === 'opacity' || m === 'filter')), JSON.stringify(frames.slice(0, 5))).toBe(true);
+      expect(start, 'nothing transitions').not.toBeNull();
+      expect(start).toMatchObject({ shown: true, opacity: 0 });
+      expect(between(middle!.opacity) && middle!.moving.some((m) => m === 'opacity' || m === 'filter'), JSON.stringify(middle)).toBe(true);
       expect(frames.at(-1)).toMatchObject({ opacity: 1, moving: [] });
     });
   }
 
   test('animate-to-from-top-layer/fafca6e8: the backdrop of a dialog fades with it', async ({ page }) => {
-    await slow(page);
-    const opening = await run(page, DIALOG, true);
-    expect(opening.some((f) => between(f.backdrop))).toBe(true);
+    const { start, middle } = await run(page, DIALOG, true);
+    expect(start, 'nothing transitions').not.toBeNull();
+    expect(start!.backdrop).toBe(0);
+    expect(between(middle!.backdrop), JSON.stringify(middle)).toBe(true);
     await expect.poll(() => page.locator('#dlg').locator('dialog').evaluate((d) => getComputedStyle(d, '::backdrop').opacity)).toBe('1');
   });
 
@@ -170,11 +221,10 @@ test.describe('entry and exit', () => {
     // Playwright's Firefox and WebKit hide even the plain <dialog> at once; there the overlay just has to be gone.
     const supported = await exits(page);
     if (browserName === 'chromium') expect(supported).toBe(true);
-    await slow(page);
     for (const [o, property] of [[DIALOG, 'opacity'], [DRAWER, 'translate'], [POPOVER, 'opacity']] as const) {
       await run(page, o, true);
-      const frames = await run(page, o, false);
-      expect(frames.some((f) => f.shown && f.moving.includes(property)), `${o.name}: ${JSON.stringify(frames.slice(0, 5))}`).toBe(supported);
+      const { middle, frames } = await run(page, o, false);
+      expect(!!middle?.shown && middle.moving.includes(property), `${o.name}: ${JSON.stringify(middle)}`).toBe(supported);
       expect(frames.at(-1)!.shown, o.name).toBe(false);
     }
   });
@@ -203,14 +253,14 @@ test.describe('entry and exit', () => {
   test('motion/713f84f3: with reduced motion overlays open at once, and look the same once open', async ({ page }) => {
     for (const o of [DIALOG, DRAWER, POPOVER]) {
       await page.emulateMedia({ reducedMotion: 'no-preference' });
-      const usual = (await run(page, o, true)).at(-1)!;
+      const usual = (await run(page, o, true)).frames.at(-1)!;
       expect(usual, o.name).toMatchObject({ shown: true, opacity: 1 });
       await run(page, o, false);
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      const frames = await run(page, o, true);
+      const { frames } = await run(page, o, true);
       expect(frames.flatMap((f) => f.moving), o.name).toEqual([]);
       expect(frames.map((f) => f.opacity), o.name).toEqual(frames.map(() => usual.opacity));
-      expect((await run(page, o, false)).at(-1)!.shown, o.name).toBe(false);
+      expect((await run(page, o, false)).frames.at(-1)!.shown, o.name).toBe(false);
     }
   });
 
