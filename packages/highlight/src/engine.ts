@@ -12,6 +12,9 @@ import type { Tokenizer } from './tokenize.js';
  * a language looks like never depends on which others the page has loaded.
  */
 export function createTokenizer(grammars: readonly IRawGrammar[]): Tokenizer {
+  // An application that leaves a grammar out may put an empty module in its place. That is no grammar.
+  const own = grammars[0] as Partial<IRawGrammar> | null | undefined;
+  if (!own?.scopeName || !own.patterns?.length) throw new Error('The module holds no grammar');
   // `forgiving`: a pattern the engine cannot translate matches nothing instead of throwing.
   const engine = createJavaScriptRegexEngine({ forgiving: true });
   const registry = new Registry({
@@ -22,7 +25,7 @@ export function createTokenizer(grammars: readonly IRawGrammar[]): Tokenizer {
     },
     loadGrammar: (scope) => grammars.find((g) => g.scopeName === scope) ?? null,
   });
-  const grammar = registry.loadGrammar(grammars[0]!.scopeName);
-  if (!grammar) throw new Error(`No grammar for ${grammars[0]!.scopeName}`);
+  const grammar = registry.loadGrammar(own.scopeName);
+  if (!grammar) throw new Error(`No grammar for ${own.scopeName}`);
   return { grammar, initial: INITIAL, kinds: kindsOf(registry.getColorMap()) };
 }

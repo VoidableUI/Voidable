@@ -55,6 +55,8 @@ export abstract class Highlighter<H extends Host> implements ReactiveController 
   /** Counts the texts: work for an older one is dropped. */
   private _generation = 0;
   private _language: string | undefined;
+  /** The languages whose grammar did not load. This element does not ask for them again. */
+  private readonly _failed = new Set<HighlightLanguage>();
 
   constructor(protected readonly _host: H) {
     _host.addController(this);
@@ -109,12 +111,13 @@ export abstract class Highlighter<H extends Host> implements ReactiveController 
       const end = performance.now() + NOW_MS;
       let done = true;
       const whole = work?.every((lines) => {
-        done = lines.run(end - performance.now()) && !lines.missing.length && done;
+        done = lines.run(end - performance.now()) && !this._missing([lines]).length && done;
         return lines.whole;
       });
       if (whole) this._colour(passages, work!);
       else this._plain();
-      if (!whole || !done) void this._later(generation, language, passages, sources);
+      // Without its own grammar there is no work, and nothing to wait for once that has failed.
+      if ((!whole || !done) && (tokenizer || !this._failed.has(language))) void this._later(generation, language, passages, sources);
     }
     // What was written here is not news.
     this._observer?.takeRecords();
@@ -195,17 +198,7 @@ export abstract class Highlighter<H extends Host> implements ReactiveController 
 
   private async _later(generation: number, language: HighlightLanguage, passages: Passage[], sources: string[]): Promise<void> {
     const stopped = (): boolean => generation !== this._generation;
-    const load = async (languages: HighlightLanguage[]): Promise<Tokenizer | null> => {
-      try {
-        return await Promise.any(languages.map(loadTokenizer));
-      } catch (error) {
-        // The network, most often: the code stays as it is, and the next block tries again.
-        const [cause] = (error as AggregateError).errors as unknown[];
-        console.warn(`[voidable] The ${languages.join(', ')} grammar of @voidable/highlight did not load.`, cause);
-        return null;
-      }
-    };
-    const tokenizer = await load([language]);
+    const tokenizer = await this._load(language).catch(() => null);
     if (!tokenizer || stopped()) return;
     const work = this._start(tokenizer, language, passages, sources);
     for (;;) {
@@ -220,8 +213,30 @@ export abstract class Highlighter<H extends Host> implements ReactiveController 
       this._colour(passages, work);
       this._observer?.takeRecords();
       // Then the code in heredocs, as each grammar comes.
-      const missing = [...new Set(work.flatMap((lines) => lines.missing))];
-      if (!missing.length || !(await load(missing)) || stopped()) return;
+      const missing = this._missing(work);
+      if (!missing.length) return;
+      const came = await Promise.any(missing.map((one) => this._load(one))).catch(() => null);
+      if (!came || stopped()) return;
+    }
+  }
+
+  /** The languages of heredocs that are still to be loaded. */
+  private _missing(work: readonly LineTokenizer[]): HighlightLanguage[] {
+    return [...new Set(work.flatMap((lines) => lines.missing))].filter((language) => !this._failed.has(language));
+  }
+
+  /** Loads a language, and warns the first time that it does not load for this element. */
+  private async _load(language: HighlightLanguage): Promise<Tokenizer> {
+    try {
+      return await loadTokenizer(language);
+    } catch (error) {
+      // The network, or an application that leaves the grammar out: the code stays as it is, and the next block
+      // tries again. Texts that came while it was loading all end up here.
+      if (!this._failed.has(language)) {
+        this._failed.add(language);
+        console.warn(`[voidable] The ${language} grammar of @voidable/highlight did not load.`, error);
+      }
+      throw error;
     }
   }
 

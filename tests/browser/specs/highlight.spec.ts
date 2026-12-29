@@ -243,6 +243,46 @@ test('a heredoc whose grammar does not load looks like a string', async ({ page,
   expect(await tokens(page, id, 'function')).toContain('echo');
 });
 
+test('a heredoc whose grammar is left out is asked for once, however often the text changes', async ({ page, allowPageErrors }) => {
+  allowPageErrors.value = true;
+  let asked = 0;
+  await page.route(/ruby\.grammar-/, (route) => {
+    asked++;
+    return route.abort();
+  });
+  await ready(page);
+  const warnings: string[] = [];
+  page.on('console', (m) => m.type() === 'warning' && m.text().includes('[voidable]') && warnings.push(m.text()));
+  const id = await add(page, 'ruby <<EOF\ndef a', 'bash');
+  // Some of the changes come while it is loading, and most after it has failed.
+  const write = (from: number) =>
+    page.evaluate(async ([x, first]) => {
+      const node = document.querySelector(`#${x} code`)!.firstChild as Text;
+      let source = document.querySelector(`#${x} code`)!.textContent!;
+      for (let i = 0; i < 30; i++) {
+        source += `\ndef m${Number(first) + i}`;
+        node.data = source;
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
+    }, [id, from] as const);
+  await write(0);
+  await expect.poll(() => warnings.length).toBe(1);
+  await write(30);
+  expect(asked).toBe(1);
+  expect(warnings).toHaveLength(1);
+  expect(warnings[0]).toContain('ruby');
+  expect(await tokens(page, id, 'function')).toEqual(['ruby']);
+  expect((await tokens(page, id, 'string')).join('')).toContain('def m59');
+  // Another grammar that is needed later still comes.
+  await page.evaluate((x) => {
+    const code = document.querySelector(`#${x} code`)!;
+    (code.firstChild as Text).data = `${code.textContent}\nEOF\ncat > a.go <<EOF\npackage main\nEOF\necho a`;
+  }, id);
+  await expect(page.locator(`#${id} .void-tok-keyword`)).toHaveText(['package']);
+  expect(await tokens(page, id, 'function')).toEqual(['ruby', 'cat', 'echo']);
+  expect([asked, warnings.length]).toEqual([1, 1]);
+});
+
 test('a heredoc that is being written, and one in a diff', async ({ page }) => {
   await ready(page);
   const id = await add(page, 'cat > a.py <<EOF\nimport os', 'bash');
