@@ -3,7 +3,7 @@
 //
 // Verify a packed npm tarball before it is published:
 //
-//   node scripts/release/inspect-npm.mjs dist/voidable-ui-react-0.8.0.tgz 0.8.0
+//   node scripts/release/inspect-npm.mjs dist/voidable-ui-react-0.8.0.tgz 0.8.0 [oldest compatible version]
 //
 // The packed package.json must carry the release version, and every
 // @voidable/* dependency must be exactly that version (no workspace: protocol,
@@ -11,11 +11,14 @@
 // Every file the package.json points at (main, module, types, bin and each
 // target in exports) must be in the tarball: a package packed before its build
 // has a valid package.json and none of the files it promises.
+// The version entry of the theme and the core must carry the release version and
+// the oldest compatible one: a package built before the stamp says 0.0.0.
 import { execFileSync } from 'node:child_process';
+import { VERSION_ENTRIES, versionPairProblem } from './lib.mjs';
 
 const FIELDS = ['dependencies', 'peerDependencies', 'optionalDependencies', 'devDependencies'];
 
-export function inspect(tgz, version) {
+export async function inspect(tgz, version, compatibleSince) {
   const pkg = JSON.parse(execFileSync('tar', ['-xzOf', tgz, 'package/package.json'], { encoding: 'utf8' }));
   const errors = [];
   if (pkg.version !== version) errors.push(`version is ${pkg.version}, expected ${version}`);
@@ -36,6 +39,15 @@ export function inspect(tgz, version) {
       if (![...files].some((f) => f.startsWith(head) && f.endsWith(tail))) errors.push(`nothing in the tarball matches ${target}`);
     } else if (!files.has(rel)) errors.push(`${target} is referenced by package.json but is not in the tarball`);
   }
+  const entry = VERSION_ENTRIES.find((e) => e.name === pkg.name);
+  if (entry && files.has(entry.packed)) {
+    // Loaded as an application would load it. The entry imports nothing, so its text alone is the module.
+    const code = execFileSync('tar', ['-xzOf', tgz, `package/${entry.packed}`], { encoding: 'utf8' });
+    const loaded = await import(`data:text/javascript,${encodeURIComponent(code)}`);
+    const problem = versionPairProblem(loaded, version);
+    if (problem) errors.push(`${entry.packed}: ${problem}`);
+    else if (compatibleSince && loaded.compatibleSince !== compatibleSince) errors.push(`${entry.packed}: compatibleSince is ${loaded.compatibleSince}, expected ${compatibleSince}`);
+  } else if (entry) errors.push(`${entry.packed} is not in the tarball`);
   return { name: pkg.name, version: pkg.version, siblings, errors };
 }
 
@@ -52,8 +64,8 @@ export function entryPoints(pkg) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const [tgz, version] = process.argv.slice(2);
-  const r = inspect(tgz, version);
+  const [tgz, version, compatibleSince] = process.argv.slice(2);
+  const r = await inspect(tgz, version, compatibleSince);
   console.log(`${r.name}@${r.version}${r.siblings.length ? `  ${r.siblings.join(' ')}` : ''}`);
   if (r.errors.length) {
     for (const e of r.errors) console.error(`ERROR: ${tgz}: ${e}`);

@@ -12,6 +12,65 @@ The shell owns the design system and pushes it down into components. This means 
 
 That constraint drove every major decision in Voidable.
 
+### Check a bundle before you load it
+
+A service that is delivered on its own was built against some version of Voidable, and runs on the one the shell has loaded. While Voidable is at 0.x a minor release may rename or remove API, so equal major versions say nothing. Each of the two packages therefore has a small entry that says what is loaded:
+
+| Export of `@voidable/ui/version` and `@voidable/theme/version` | What it is |
+|---|---|
+| `version` | The version of the loaded release |
+| `compatibleSince` | The oldest version whose documented API still works unchanged in it: the last release with a breaking change |
+
+A bundle built with version X suits the shell when `compatibleSince <= X <= version`, for both packages. Compare the numbers, not the strings: as text, `0.9.0` sorts after `0.10.0`.
+
+The bundle has to state its versions in a file the shell can read before it runs any of the bundle's code. Write them when you build the bundle; at run time the entry would tell the bundle about the shell's copy, not its own:
+
+```js
+// In the build of the service (Node)
+import { writeFileSync } from 'node:fs';
+import { version as ui } from '@voidable/ui/version';
+import { version as theme } from '@voidable/theme/version';
+
+writeFileSync('dist/voidable.json', JSON.stringify({ ui, theme }));
+```
+
+```js
+// In the shell
+import * as ui from '@voidable/ui/version';
+import * as theme from '@voidable/theme/version';
+
+/** [major, minor, patch], or null for anything that is not a released version. */
+function release(value) {
+  if (typeof value !== 'string' || value === '0.0.0') return null;
+  const match = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.exec(value);
+  return match && match.slice(1).map(Number);
+}
+
+const atMost = (a, b) => {
+  const i = a.findIndex((n, part) => n !== b[part]);
+  return i < 0 || a[i] < b[i];
+};
+
+function suits(builtWith, loaded) {
+  const built = release(builtWith);
+  const oldest = release(loaded.compatibleSince);
+  const current = release(loaded.version);
+  if (!built || !oldest || !current) return false;
+  return atMost(oldest, built) && atMost(built, current);
+}
+
+const builtWith = await (await fetch('/services/billing/voidable.json')).json();
+if (suits(builtWith.ui, ui) && suits(builtWith.theme, theme)) {
+  await import('/services/billing/entry.js');
+} else {
+  // Say that the service needs another version, and leave the rest of the page working.
+}
+```
+
+**Refuse the bundle when any of the versions is missing, malformed or `0.0.0`.** `0.0.0` is what both exports hold in a build of the repository that is not a release, so it says nothing about the API.
+
+Both packages are always released together, and `compatibleSince` is the same in the two: a breaking change in any published package raises it. Check each anyway, because a page can load the script and the stylesheet from different releases. Nothing else in the library imports these entries, so a page that does not ask loads nothing more.
+
 ## Light DOM
 
 Components override `createRenderRoot()` to render into the Light DOM:

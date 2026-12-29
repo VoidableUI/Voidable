@@ -30,6 +30,16 @@ export const RELEASE_PATHSPECS = [
   '.github/workflows/release.yml',
 ];
 
+// The published packages alone: a breaking change counts only when its commit touches these.
+export const PACKAGE_PATHSPECS = RELEASE_PATHSPECS.filter((p) => p !== '.github/workflows/release.yml');
+
+// The entries that tell an application which release is loaded (`@voidable/ui/version`,
+// `@voidable/theme/version`): the source file the release stamps and the file the package ships.
+export const VERSION_ENTRIES = [
+  { name: '@voidable/theme', source: 'packages/theme/build/version.js', packed: 'dist/version.js' },
+  { name: '@voidable/ui', source: 'packages/ui/src/version.ts', packed: 'dist/version.js' },
+];
+
 // Paths whose changes redeploy the docs site and Storybook even without a release.
 export const PAGES_PATHSPECS = ['docs', 'packages/storybook'];
 
@@ -95,6 +105,17 @@ export function compare(a, b) {
   const [x, y] = [parse(a), parse(b)];
   for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i];
   return 0;
+}
+
+/** Why the pair of a release cannot be right, or null. */
+export function versionPairProblem({ version, compatibleSince }, expected) {
+  if (version !== expected) return `version is ${version ?? '(missing)'}, expected ${expected}`;
+  if (!SEMVER.test(compatibleSince ?? '')) return `compatibleSince is ${compatibleSince ?? '(missing)'}, not a version`;
+  if (expected === PLACEHOLDER ? compatibleSince !== PLACEHOLDER : compatibleSince === PLACEHOLDER) {
+    return `compatibleSince is ${compatibleSince} beside version ${version}`;
+  }
+  if (compare(compatibleSince, version) > 0) return `compatibleSince ${compatibleSince} is above version ${version}`;
+  return null;
 }
 
 export function read(rel) {
