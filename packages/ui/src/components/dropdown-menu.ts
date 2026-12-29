@@ -7,6 +7,7 @@ import { activateKeys } from '../keymaps/activation.js';
 import { dropdownMenuKeys, dropdownPanelKeys, dropdownTriggerKeys } from '../keymaps/menu.js';
 import { OverlayController } from '../overlay.js';
 import { PartsController, triggerControl } from '../parts.js';
+import { TouchScroll } from '../touch-scroll.js';
 
 /**
  * Trigger-anchored action menu for table row actions, toolbar overflow menus, and context menus.
@@ -230,17 +231,23 @@ export class VoidDropdownMenuItem extends VoidElement {
   /** Keep the menu open when this item is chosen (checkbox-style or repeatable items). */
   @property({ type: Boolean, reflect: true, attribute: 'keep-open' }) keepOpen = false;
 
+  /** Tells a tap from a touch that was scrolling; there while connected. */
+  private _touch: TouchScroll | null = null;
+
   connectedCallback(): void {
     super.connectedCallback();
     this.setHostAttribute('role', 'menuitem');
     // Items are reached with the arrow keys, not Tab (roving focus inside the menu).
     this.setHostAttribute('tabindex', '-1');
+    this._touch ??= TouchScroll.watch(this);
     this.addEventListener('click', this._handleClick);
   }
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
     this.removeEventListener('click', this._handleClick);
+    this._touch?.release();
+    this._touch = null;
   }
 
   updated(changed: Map<string, unknown>): void {
@@ -249,11 +256,12 @@ export class VoidDropdownMenuItem extends VoidElement {
     }
   }
 
-  private _handleClick = (e: Event): void => {
+  private _handleClick = (e: MouseEvent): void => {
     if (this.disabled) {
       e.stopImmediatePropagation();
       return;
     }
+    if (this._touch?.scrolled(e)) return;
     this.dispatchEvent(new CustomEvent('void-select', {
       bubbles: true,
       composed: true,

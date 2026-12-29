@@ -1,5 +1,6 @@
 import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
+import { TouchScroll } from '../touch-scroll.js';
 
 /** Structured item list for menus, option sets, and content feeds with consistent spacing and optional dividers. */
 export class VoidList extends VoidElement {
@@ -28,13 +29,31 @@ export class VoidListItem extends VoidElement {
   @property({ type: Boolean, reflect: true }) disabled = false;
   /**
    * Make the item behave like a button: a hover and focus style, and a click fires `void-click`. Without
-   * it the item is static and fires nothing.
+   * it the item is static and fires nothing. A touch that scrolls the list is not a click.
    */
   @property({ type: Boolean, reflect: true }) interactive = false;
+
+  /** Tells a tap from a touch that was scrolling; there while connected and `interactive`. */
+  private _touch: TouchScroll | null = null;
 
   connectedCallback(): void {
     super.connectedCallback();
     this.setHostAttribute('role', 'listitem');
+    this._watchTouch();
+  }
+
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._releaseTouch();
+  }
+
+  private _watchTouch(): void {
+    if (this.interactive && this.isConnected) this._touch ??= TouchScroll.watch(this);
+  }
+
+  private _releaseTouch(): void {
+    this._touch?.release();
+    this._touch = null;
   }
 
   protected override updated(_changed: Map<string, unknown>): void {
@@ -42,14 +61,21 @@ export class VoidListItem extends VoidElement {
     if (_changed.has('interactive')) {
       if (this.interactive) {
         this.addEventListener('click', this._handleClick);
+        this._watchTouch();
       } else {
         this.removeEventListener('click', this._handleClick);
+        this._releaseTouch();
       }
     }
   }
 
-  private _handleClick = (): void => {
+  private _handleClick = (e: MouseEvent): void => {
     if (this.disabled) return;
+    if (this._touch?.scrolled(e)) {
+      // Nor does a link in the row open.
+      e.preventDefault();
+      return;
+    }
     this.dispatchEvent(new CustomEvent('void-click', {
       bubbles: true,
       composed: true,

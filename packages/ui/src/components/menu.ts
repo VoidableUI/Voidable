@@ -7,6 +7,7 @@ import { activateKeys } from '../keymaps/activation.js';
 import { menuKeys } from '../keymaps/menu.js';
 import { PartsController } from '../parts.js';
 import { msg } from '../messages.js';
+import { TouchScroll } from '../touch-scroll.js';
 
 /**
  * Always-visible menu panel for command palettes, side panels, and searchable action lists.
@@ -266,17 +267,23 @@ export class VoidMenuItem extends VoidElement {
   /** Dim the item, skip it in keyboard navigation and stop it firing `void-select`. */
   @property({ type: Boolean, reflect: true }) disabled = false;
 
+  /** Tells a tap from a touch that was scrolling; there while connected. */
+  private _touch: TouchScroll | null = null;
+
   connectedCallback(): void {
     super.connectedCallback();
     this.setHostAttribute('role', 'menuitem');
     // Roving tabindex: the owning menu makes one item its tab stop (see _setTabStop).
     this.setHostAttribute('tabindex', '-1');
+    this._touch ??= TouchScroll.watch(this);
     this.addEventListener('click', this._handleClick);
   }
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
     this.removeEventListener('click', this._handleClick);
+    this._touch?.release();
+    this._touch = null;
   }
 
   updated(changed: Map<string, unknown>): void {
@@ -292,11 +299,12 @@ export class VoidMenuItem extends VoidElement {
     this.setHostAttribute('tabindex', stop && !this.disabled ? '0' : '-1');
   }
 
-  private _handleClick = (e: Event): void => {
+  private _handleClick = (e: MouseEvent): void => {
     if (this.disabled) {
       e.stopImmediatePropagation();
       return;
     }
+    if (this._touch?.scrolled(e)) return;
     this.dispatchEvent(new CustomEvent('void-select', {
       bubbles: true,
       composed: true,

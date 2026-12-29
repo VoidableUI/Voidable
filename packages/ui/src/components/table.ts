@@ -7,6 +7,7 @@ import { keysConverter, type KeyOverrides } from '../keys.js';
 import { tableKeys } from '../keymaps/table.js';
 import { localeOf, msg } from '../messages.js';
 import { scrollbarCovers } from '../overflow.js';
+import { TouchScroll } from '../touch-scroll.js';
 
 /** A list of row values in a `value` attribute: a JSON array; empty is no attribute at all (a plain table carries none). */
 const rowValues: ComplexAttributeConverter<string[]> = {
@@ -312,6 +313,9 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
   #wroteRole = false;
   #stackStyled = false;
 
+  /** Tells a tap from a touch that was scrolling; there while connected. */
+  #touch: TouchScroll | null = null;
+
   override connectedCallback(): void {
     super.connectedCallback();
     this.#mutations ??= new MutationObserver((records) => this.#noticeMutations(records));
@@ -326,6 +330,7 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
       ],
     });
     this.addEventListener('click', this.#onClickCapture, true);
+    this.#touch ??= TouchScroll.watch(this);
     this.addEventListener('click', this.#onClick);
     this.addEventListener('change', this.#onChange);
     this.addEventListener('void-change', this.#onVoidChange);
@@ -357,6 +362,8 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
     this.removeEventListener('scroll', this.#onScroll);
     this.removeEventListener('click', this.#onClickCapture, true);
     this.removeEventListener('click', this.#onClick);
+    this.#touch?.release();
+    this.#touch = null;
     this.removeEventListener('change', this.#onChange);
     this.removeEventListener('void-change', this.#onVoidChange);
     this.removeEventListener('input', this.#onInput);
@@ -1040,7 +1047,7 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
     if (!(t instanceof Element)) return;
     const th = t.closest('th[data-sort]');
     if (th && t.closest('button') && this.#owns(th) && th.closest('table') === this.#table) {
-      this.#activateSort(th);
+      if (!this.#touch?.scrolled(e)) this.#activateSort(th);
       return;
     }
     const part = t.closest('void-table-select-all');

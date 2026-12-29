@@ -10,6 +10,7 @@ import { OverlayController, type OverlayCloseReason, type OverlayOpenReason } fr
 import { PartsController } from '../parts.js';
 import { ProjectionController } from '../projection.js';
 import { valueList } from '../value-list.js';
+import { TouchScroll } from '../touch-scroll.js';
 import { optionLabel, revealOption, syncGroups, VoidOption } from './option.js';
 
 export type { VoidOption };
@@ -178,10 +179,14 @@ export class VoidMultiselect extends InternalsFormControl(VoidElement) {
     return this.value;
   }
 
+  /** Tells a tap from a touch that was scrolling; there while connected. */
+  private _touch: TouchScroll | null = null;
+
   connectedCallback(): void {
     super.connectedCallback();
     this.addEventListener('focusout', this._onFocusOut);
     this.addEventListener('mousedown', this._onPointerDown);
+    this._touch ??= TouchScroll.watch(this);
     this.addEventListener('click', this._onClick);
   }
 
@@ -190,6 +195,8 @@ export class VoidMultiselect extends InternalsFormControl(VoidElement) {
     this.removeEventListener('focusout', this._onFocusOut);
     this.removeEventListener('mousedown', this._onPointerDown);
     this.removeEventListener('click', this._onClick);
+    this._touch?.release();
+    this._touch = null;
   }
 
   protected override willUpdate(changed: Map<string, unknown>): void {
@@ -318,7 +325,7 @@ export class VoidMultiselect extends InternalsFormControl(VoidElement) {
     const content = this._content();
     if (content?.contains(t)) {
       const opt = t.closest('void-option') as VoidOption | null;
-      if (opt && !opt.disabled && this._options.includes(opt)) this._toggleOption(opt);
+      if (opt && !opt.disabled && this._options.includes(opt) && !this._touch?.scrolled(e)) this._toggleOption(opt);
       return;
     }
     if (this._trigger()?.contains(t)) {

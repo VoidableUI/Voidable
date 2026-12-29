@@ -1,0 +1,24 @@
+<style>
+  .box { height: 300px; overflow: auto; width: 320px; border: 1px solid; }
+  .box void-list-item { min-height: 40px; }
+</style>
+<main>
+  <h1>A touch that scrolls</h1>
+  <div id="one" class="box" role="region" aria-label="One scroller" tabindex="0"><void-list id="rows"></void-list></div>
+  <div id="outer" class="box" role="region" aria-label="Nested scrollers" tabindex="0">
+    <p style="height: 60px">Above</p>
+    <div id="inner" class="box" style="height: 200px; width: 280px" role="region" aria-label="Inner scroller" tabindex="0"><void-list id="nested"></void-list></div>
+    <p style="height: 900px">Below</p>
+  </div>
+  <div style="width: 320px">
+    <void-tabs id="tabs" value="0"><void-tabs-list aria-label="Many tabs"><void-tabs-trigger value="0">Tab 0</void-tabs-trigger><void-tabs-trigger value="1">Tab 1</void-tabs-trigger><void-tabs-trigger value="2">Tab 2</void-tabs-trigger><void-tabs-trigger value="3">Tab 3</void-tabs-trigger><void-tabs-trigger value="4">Tab 4</void-tabs-trigger><void-tabs-trigger value="5">Tab 5</void-tabs-trigger><void-tabs-trigger value="6">Tab 6</void-tabs-trigger><void-tabs-trigger value="7">Tab 7</void-tabs-trigger></void-tabs-list><void-tabs-content value="0">Panel 0</void-tabs-content><void-tabs-content value="1">Panel 1</void-tabs-content><void-tabs-content value="2">Panel 2</void-tabs-content><void-tabs-content value="3">Panel 3</void-tabs-content><void-tabs-content value="4">Panel 4</void-tabs-content><void-tabs-content value="5">Panel 5</void-tabs-content><void-tabs-content value="6">Panel 6</void-tabs-content><void-tabs-content value="7">Panel 7</void-tabs-content></void-tabs>
+    <void-table id="table" aria-label="Sorted"><table><thead><tr><th data-sort="text">A long column name</th></tr></thead><tbody><tr><td>One</td></tr><tr><td>Two</td></tr></tbody></table></void-table>
+  </div>
+  <div id="buttons" class="box" role="region" aria-label="Buttons" tabindex="0"></div>
+</main>
+<script>
+  for (const id of ['rows', 'nested']) {
+    document.getElementById(id).innerHTML = Array.from({ length: 200 }, (_, i) => `<void-list-item interactive>Row ${i}</void-list-item>`).join('');
+  }
+  document.getElementById('buttons').innerHTML = Array.from({ length: 100 }, (_, i) => `<p><void-button>Button ${i}</void-button></p>`).join('');
+</script>

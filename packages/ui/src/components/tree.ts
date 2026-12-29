@@ -5,6 +5,7 @@ import { actionFor, Typeahead } from '../keyboard.js';
 import { keysConverter, type KeyOverrides } from '../keys.js';
 import { treeKeys } from '../keymaps/tree.js';
 import { PartsController } from '../parts.js';
+import { TouchScroll } from '../touch-scroll.js';
 
 const ITEM = 'void-tree-item';
 const LABEL = 'void-tree-item-label';
@@ -73,9 +74,13 @@ export class VoidTree extends VoidElement {
   /** Selection has been read from the items' `selected` attribute once. */
   private _adopted = false;
 
+  /** Tells a tap from a touch that was scrolling; there while connected. */
+  private _touch: TouchScroll | null = null;
+
   connectedCallback(): void {
     super.connectedCallback();
     this.setHostAttribute('role', 'tree');
+    this._touch ??= TouchScroll.watch(this);
     this.addEventListener('click', this._onClick);
     this.addEventListener('keydown', this._onKeydown);
     this.addEventListener('focusin', this._onFocusin);
@@ -85,6 +90,8 @@ export class VoidTree extends VoidElement {
   disconnectedCallback(): void {
     super.disconnectedCallback();
     this.removeEventListener('click', this._onClick);
+    this._touch?.release();
+    this._touch = null;
     this.removeEventListener('keydown', this._onKeydown);
     this.removeEventListener('focusin', this._onFocusin);
     this._typeahead.reset();
@@ -192,7 +199,7 @@ export class VoidTree extends VoidElement {
   private _onClick = (e: MouseEvent): void => {
     if (e.defaultPrevented) return;
     const item = this._itemOf(e.target);
-    if (!item || item.disabled) return;
+    if (!item || item.disabled || this._touch?.scrolled(e)) return;
     const target = e.target as Element;
     // A link or a button in the item does its own thing.
     if (target.closest(CONTROL) && item.contains(target.closest(CONTROL))) return;
