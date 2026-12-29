@@ -8,7 +8,7 @@ import { ChartBox, placeLabels, plotArea, tickCount } from './charts/axis.js';
 import { guard } from 'lit/directives/guard.js';
 import { useProjection } from '../projection.js';
 import { readChartInput, normalizeSeriesData, dataTable, seriesTable, chartLocale, type ChartSource } from './charts/data.js';
-import { numberToken } from './charts/motion.js';
+import { durationToken, numberToken } from './charts/motion.js';
 
 useProjection();
 
@@ -162,8 +162,8 @@ export class VoidBarChart extends VoidElement {
     cancelAnimationFrame(this._rafHandle);
     const cs = getComputedStyle(this);
     const scale = numberToken(cs, '--void-anim-scale', 1);
-    const baseDur = numberToken(cs, '--void-duration-chart-enter', 700);
-    const baseStg = numberToken(cs, '--void-stagger-chart-bars', 40);
+    const baseDur = durationToken(cs, '--void-duration-chart-enter', 700);
+    const baseStg = durationToken(cs, '--void-stagger-chart-bars', 40);
     this._animDuration = baseDur * scale;
     if (this.stagger === null || Number.isNaN(this.stagger)) {
       this._staggerMs = baseStg * scale;

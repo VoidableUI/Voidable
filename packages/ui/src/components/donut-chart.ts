@@ -7,7 +7,7 @@ import { arcPath } from './charts/shape.js';
 import { guard } from 'lit/directives/guard.js';
 import { useProjection } from '../projection.js';
 import { readChartInput, normalizeSegments, isRecord, dataTable, segmentsTable, chartLocale, type ChartSource } from './charts/data.js';
-import { numberToken } from './charts/motion.js';
+import { durationToken, numberToken } from './charts/motion.js';
 
 useProjection();
 
@@ -242,7 +242,7 @@ export class VoidDonutChart extends VoidElement {
     cancelAnimationFrame(this._rafHandle);
     const cs = getComputedStyle(this);
     const scale = numberToken(cs, '--void-anim-scale', 1);
-    const baseDur = numberToken(cs, '--void-duration-chart-enter', 700);
+    const baseDur = durationToken(cs, '--void-duration-chart-enter', 700);
     this._animDuration = baseDur * scale;
 
     this._animFrom = fromValues;
