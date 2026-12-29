@@ -24,6 +24,8 @@ Import it once: every `<void-code>` and `<void-diff>` is coloured.
 
 Without a `language`, the `#!` line decides, then the file name in the `<void-code-title>`. When neither names a language the package has, the code stays plain.
 
+A heredoc in shell code is coloured in the language it contains, from its `#!` line, the file it is written to, the command that reads it or its delimiter (`<<SQL`).
+
 ```html
 <void-diff>
   <void-diff-title>src/app.js</void-diff-title>

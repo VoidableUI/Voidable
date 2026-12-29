@@ -5,6 +5,7 @@
 - Import once: `@voidable/highlight` and `@voidable/highlight/styles.css`, alongside `@voidable/theme`; `@voidable/ui` and `lit` are peer dependencies
 - Effect: every `<void-code>` and `<void-diff>` is coloured, also those added later, and again when its text changes. No other markup is needed
 - Language: `<void-code language="python">`; without it the `#!` line, then the file name in `<void-code-title>`. Otherwise the code stays plain: the content is never guessed at
+- Heredocs in bash, sh and zsh code are coloured in their own language, with no markup: from the `#!` line of the body, then the file it is written to (`cat > app.py <<EOF`, `tee`), then the command that reads it (`python3 - <<EOF`, `psql <<EOF`), then the delimiter (`<<SQL`, `<<PYEOF`). Otherwise they look like a string
 - Diffs: `<void-diff language="python">`, or the file name in `<void-diff-title>` (no `#!` line); unified and split. Write each line as plain text, with changed words in `<ins>` and `<del>`. The old and the new side are read apart, each hunk on its own; a comment that started before the hunk is known when the hunk shows the line that ends with `*/`
 - React `<Diff language="ts">`, HEEx `<.diff language="elixir">`, ERB and Blade `<void-diff language="ruby">`: import the package once in the JavaScript entry
 - Languages: bash, sh, zsh, fish, python, go, rust, typescript, tsx, javascript, json, yaml, toml, html, css, sql, dockerfile, diff, markdown, protobuf, elixir, ruby, php, nix; and their usual short names (`py`, `ts`, `js`, `yml`, `md`, `rb`)
