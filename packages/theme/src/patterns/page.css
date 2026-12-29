@@ -199,6 +199,16 @@ void-table td:last-child > void-actions {
   justify-content: flex-end;
 }
 
+/* In a stacked row (table.css, the same query) they start on the edge of the
+   row's text and wrap: a phone has no room for a long line of them. */
+@container (max-width: 1em) {
+  void-table[stack] td[data-stack="actions"] > void-actions {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: max(var(--void-space-2), calc((var(--void-hit-target) - var(--void-control-height-sm)) / 2));
+  }
+}
+
 /* ── void-section: a titled part of a page ──
      <void-section>
        <void-section-head>
