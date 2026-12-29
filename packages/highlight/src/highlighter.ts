@@ -107,11 +107,14 @@ export abstract class Highlighter<H extends Host> implements ReactiveController 
       const tokenizer = loadedTokenizer(language);
       const work = tokenizer && this._start(tokenizer, language, passages, sources);
       const end = performance.now() + NOW_MS;
-      if (work?.every((lines) => lines.run(end - performance.now()))) this._colour(passages, work);
-      else {
-        this._plain();
-        void this._later(generation, language, passages, sources);
-      }
+      let done = true;
+      const whole = work?.every((lines) => {
+        done = lines.run(end - performance.now()) && !lines.missing.length && done;
+        return lines.whole;
+      });
+      if (whole) this._colour(passages, work!);
+      else this._plain();
+      if (!whole || !done) void this._later(generation, language, passages, sources);
     }
     // What was written here is not news.
     this._observer?.takeRecords();
@@ -192,26 +195,34 @@ export abstract class Highlighter<H extends Host> implements ReactiveController 
 
   private async _later(generation: number, language: HighlightLanguage, passages: Passage[], sources: string[]): Promise<void> {
     const stopped = (): boolean => generation !== this._generation;
-    let tokenizer: Tokenizer;
-    try {
-      tokenizer = await loadTokenizer(language);
-    } catch (error) {
-      // The network, most often: the code stays plain, and the next block tries again.
-      console.warn(`[voidable] The ${language} grammar of @voidable/highlight did not load.`, error);
-      return;
-    }
-    if (stopped()) return;
+    const load = async (languages: HighlightLanguage[]): Promise<Tokenizer | null> => {
+      try {
+        return await Promise.any(languages.map(loadTokenizer));
+      } catch (error) {
+        // The network, most often: the code stays as it is, and the next block tries again.
+        const [cause] = (error as AggregateError).errors as unknown[];
+        console.warn(`[voidable] The ${languages.join(', ')} grammar of @voidable/highlight did not load.`, cause);
+        return null;
+      }
+    };
+    const tokenizer = await load([language]);
+    if (!tokenizer || stopped()) return;
     const work = this._start(tokenizer, language, passages, sources);
-    for (const lines of work) if (!(await lines.finish(stopped)) || stopped()) return;
-    // A change made just now has not been reported yet: it is, after this, and starts over.
-    if (passages.some(({ runs }) => runs.some((run) => run.some((node) => !node.isConnected)))) return;
-    const records = this._observer?.takeRecords() ?? [];
-    if (records.some((record) => this._concerns(record.target))) {
-      this._refresh(records);
-      return;
+    for (;;) {
+      for (const lines of work) if (!(await lines.finish(stopped)) || stopped()) return;
+      // A change made just now has not been reported yet: it is, after this, and starts over.
+      if (passages.some(({ runs }) => runs.some((run) => run.some((node) => !node.isConnected)))) return;
+      const records = this._observer?.takeRecords() ?? [];
+      if (records.some((record) => this._concerns(record.target))) {
+        this._refresh(records);
+        return;
+      }
+      this._colour(passages, work);
+      this._observer?.takeRecords();
+      // Then the code in heredocs, as each grammar comes.
+      const missing = [...new Set(work.flatMap((lines) => lines.missing))];
+      if (!missing.length || !(await load(missing)) || stopped()) return;
     }
-    this._colour(passages, work);
-    this._observer?.takeRecords();
   }
 
   /** Shows the tokens in place of the text. Only text nodes and class names are written, never markup. */

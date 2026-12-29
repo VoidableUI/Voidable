@@ -93,6 +93,32 @@ if __name__ == "__main__":
         report = read(Path(name))
         print(f"{report.path}: {sum(report.words.values()):,} words", report.top())`;
 
+const HEREDOCS = `#!/usr/bin/env bash
+set -euo pipefail
+
+cat > /etc/udev/rules.d/99-disk.rules <<'UDEVEOF'
+SUBSYSTEM=="block", ACTION=="add", RUN+="/usr/local/bin/disk-report"
+UDEVEOF
+
+cat > /usr/local/bin/disk-report <<'EOF'
+#!/usr/bin/env python3
+"""Shows how full each disk is."""
+import shutil
+
+for path in ("/", "/home"):
+    usage = shutil.disk_usage(path)
+    print(f"{path}: {usage.used / usage.total:.0%}")
+EOF
+
+sudo tee /etc/disk-report.json > /dev/null <<EOF
+{ "warn": 80, "notify": ["ops@example.com"] }
+EOF
+
+psql reports <<-SQL
+	SELECT path, max(used) FROM disks GROUP BY path; -- the peak
+SQL
+echo "Installed"`;
+
 const TYPESCRIPT = `export async function load<T>(id: string): Promise<T | null> {
   const response = await fetch(\`/api/items/\${id}\`);
   return response.ok ? ((await response.json()) as T) : null; // gone
@@ -130,6 +156,16 @@ export const Python: Story = {
     <void-code line-numbers style="max-width: 44rem">
       <void-code-copy><button type="button"></button></void-code-copy>
       <pre><code>${PYTHON.split('\n').map((line) => html`<void-code-line>${line}</void-code-line>`)}</code></pre>
+    </void-code>
+  `,
+};
+
+/** Heredocs in their own languages. The first has none that is known. */
+export const Heredocs: Story = {
+  render: () => html`
+    <void-code style="max-width: 44rem">
+      <void-code-copy><button type="button"></button></void-code-copy>
+      <pre><code>${HEREDOCS}</code></pre>
     </void-code>
   `,
 };

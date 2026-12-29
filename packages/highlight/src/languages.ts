@@ -88,10 +88,13 @@ export function resolveLanguage(name: string): HighlightLanguage | null {
   return byName.get(name.trim().toLowerCase()) ?? null;
 }
 
+/** Whether a language is read with the shell grammar. */
+export const isShell = (language: HighlightLanguage): boolean => (LANGUAGES[language].load as readonly Load[]).includes(shell);
+
 const base = (path: string): string => path.slice(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1);
 
-/** `python3.12` and `/usr/bin/python` are both `python`. */
-const interpreter = (word: string): HighlightLanguage | null =>
+/** The language a program runs: `python3.12` and `/usr/bin/python` are both `python`. */
+export const resolveInterpreter = (word: string): HighlightLanguage | null =>
   byInterpreter.get(base(word).toLowerCase().replace(/[\d.]+$/, '')) ?? null;
 
 /** The language of the `#!` line, which must be the first line. */
@@ -108,7 +111,7 @@ function fromShebang(source: string): HighlightLanguage | null {
     // Its second line names the real one: `#! nix-shell -i python3 -p python3`.
     program = /^#!\s*nix-shell\s.*?-i\s+(\S+)/.exec(second)?.[1] ?? '';
   }
-  return interpreter(program);
+  return resolveInterpreter(program);
 }
 
 function fromFileName(path: string): HighlightLanguage | null {

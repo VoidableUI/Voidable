@@ -199,6 +199,85 @@ test('a grammar that does not load leaves the code plain', async ({ page, allowP
   expect(await page.locator(`#${first} code`).innerHTML()).toBe('puts "a"');
 });
 
+const HEREDOC = `cat > a.go <<EOF\nEOF\ncat > a.rules <<'A'\ndef a\nA\nruby - <<'EOF' > a.php\ndef greet = "hi"\nx = "open\nEOF\necho "after"`;
+
+test('a heredoc has the colours of its language, when its grammar comes', async ({ page }) => {
+  const requests = await ready(page);
+  const before = requests.length;
+  let arrive = (): void => {};
+  const held = new Promise<void>((resolve) => (arrive = resolve));
+  await page.route(/ruby\.grammar-/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  const id = await add(page, HEREDOC, 'bash');
+  // Until then, those of a string.
+  await expect(page.locator(`#${id} .void-tok-string`).filter({ hasText: 'def greet' })).toHaveText(['def greet = "hi"']);
+  await expect(page.locator(`#${id} .void-tok-keyword`)).toHaveCount(0);
+  // It is never plain on the way.
+  await page.evaluate((x) => {
+    const w = window as any;
+    w.plain = 0;
+    const code = document.querySelector(`#${x} code`)!;
+    new MutationObserver(() => (w.plain += code.querySelector('.void-tok-function') ? 0 : 1)).observe(code, { childList: true, subtree: true });
+  }, id);
+  arrive();
+  await expect(page.locator(`#${id} .void-tok-keyword`)).toHaveText(['def']);
+  expect(await tokens(page, id, 'string')).toEqual(expect.arrayContaining(['"hi"', '"open', 'def a', '"after"']));
+  expect(await page.locator(`#${id} code`).evaluate((code) => code.textContent)).toBe(HEREDOC);
+  expect(await page.evaluate(() => (window as any).plain)).toBe(0);
+  // No other grammar was asked for: not that of the empty body, nor that of a file the body does not go to.
+  const asked = requests.slice(before).flatMap((p) => /\/([\w-]+)\.grammar-/.exec(p)?.[1] ?? []);
+  expect(asked).toEqual(['ruby']);
+  expect(await page.evaluate(() => (window as any).__csp)).toEqual([]);
+});
+
+test('a heredoc whose grammar does not load looks like a string', async ({ page, allowPageErrors }) => {
+  allowPageErrors.value = true;
+  await page.route(/ruby\.grammar-/, (route) => route.abort());
+  await ready(page);
+  const warned = page.waitForEvent('console', (m) => m.type() === 'warning' && m.text().includes('ruby'));
+  const id = await add(page, HEREDOC, 'bash');
+  await warned;
+  expect(await tokens(page, id, 'string')).toContain('def greet = "hi"');
+  expect(await tokens(page, id, 'function')).toContain('echo');
+});
+
+test('a heredoc that is being written, and one in a diff', async ({ page }) => {
+  await ready(page);
+  const id = await add(page, 'cat > a.py <<EOF\nimport os', 'bash');
+  await expect(page.locator(`#${id} .void-tok-keyword`)).toHaveText(['import']);
+  const missed = await page.evaluate(async (x) => {
+    const code = document.querySelector(`#${x} code`)!;
+    const node = code.firstChild as Text;
+    let source = 'cat > a.py <<EOF\nimport os';
+    let count = 0;
+    for (let i = 1; i <= 40; i++) {
+      source += `\nimport m${i}`;
+      node.data = source;
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      if (code.querySelectorAll('.void-tok-keyword').length !== i + 1 || code.textContent !== source) count++;
+    }
+    return count;
+  }, id);
+  expect(missed).toBe(0);
+
+  await page.evaluate(() => {
+    const diff = document.createElement('void-diff');
+    diff.id = 'heredoc-diff';
+    diff.setAttribute('language', 'sh');
+    const hunk = diff.appendChild(document.createElement('void-diff-hunk'));
+    for (const [kind, text] of [['del', 'cat > a.css <<EOF'], ['add', 'cat > a.py <<EOF'], ['', 'import os'], ['', 'EOF'], ['del', 'import a'], ['add', 'if true; then']]) {
+      const line = hunk.appendChild(document.createElement('void-diff-line'));
+      if (kind) line.setAttribute('kind', kind);
+      line.textContent = text!;
+    }
+    document.getElementById('extra')!.append(diff);
+  });
+  // The line of both files is as in the new one, and what is after the heredoc is shell on both sides.
+  await expect(page.locator('#heredoc-diff .void-tok-keyword')).toHaveText(['import', 'if', 'then']);
+});
+
 test('hostile source stays text', async ({ page }) => {
   await ready(page);
   for (const language of ['html', 'markdown', 'php', 'js', 'bash', 'yaml']) {
