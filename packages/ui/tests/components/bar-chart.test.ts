@@ -2,7 +2,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { VoidElement } from '../../src/base.js';
 import { VoidBarChart, type BarChartData } from '../../src/components/bar-chart.js';
-import { mount, settle } from '../helpers/chart.js';
+import { advance, controlFrames, mount, settle } from '../helpers/chart.js';
 
 const TAG = 'void-bar-chart';
 
@@ -470,32 +470,29 @@ describe('VoidBarChart', () => {
     });
 
     it('animates (phase "animating") when a duration is configured, then settles', async () => {
+      controlFrames();
       const el = document.createElement(TAG) as VoidBarChart;
       el.style.setProperty('--void-duration-chart-enter', '60');
       el.style.setProperty('--void-stagger-chart-bars', '0');
       el.data = sample;
       document.body.appendChild(el);
-      await el.updateComplete;
-      await sleep(25);
-      await el.updateComplete;
+      await advance(el, 25);
       expect(el.querySelector('svg')!.getAttribute('data-phase')).toBe('animating');
-      await sleep(250);
-      await el.updateComplete;
+      await advance(el, 250);
       expect(el.querySelector('svg')!.getAttribute('data-phase')).toBe('idle');
       const hs = bars(el).map((r) => num(r, 'height'));
       expect(hs[2]! / hs[0]!).toBeCloseTo(3, 5);
     });
 
     it('stagger delays later bars (stagger=0 starts them together)', async () => {
+      controlFrames();
       const make = async (stagger: number) => {
         const el = document.createElement(TAG) as VoidBarChart;
         el.style.setProperty('--void-duration-chart-enter', '40');
         el.stagger = stagger;
         el.data = { series: [{ name: 'A', values: [3, 3] }] };
         document.body.appendChild(el);
-        await el.updateComplete;
-        await sleep(150);
-        await el.updateComplete;
+        await advance(el, 150);
         return bars(el).map((r) => num(r, 'height'));
       };
       const staggered = await make(100000);
@@ -509,14 +506,13 @@ describe('VoidBarChart', () => {
     it('morphs from the previous values when data changes rather than from zero', async () => {
       const el = await mount<VoidBarChart>(TAG, { data: { series: [{ name: 'A', values: [2, 2] }] } });
       const old = num(bars(el)[1]!, 'height');
+      controlFrames();
       el.style.setProperty('--void-anim-scale', '1');
       el.style.setProperty('--void-duration-chart-enter', '40');
       el.style.setProperty('--void-stagger-chart-bars', '100000');
       el.stagger = null;
       el.data = { series: [{ name: 'A', values: [2, 4] }] };
-      await settle(el);
-      await sleep(150);
-      await el.updateComplete;
+      await advance(el, 150);
       // bar 0 has finished (value unchanged); bar 1 is held at its previous height
       // because its stagger start time is far in the future.
       expect(num(bars(el)[1]!, 'height')).toBeCloseTo(old, 5);
