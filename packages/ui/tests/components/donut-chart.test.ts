@@ -552,6 +552,26 @@ describe('VoidDonutChart', () => {
       expect(segs(el).reduce((s, p) => s + arc(p, 220).sweep, 0)).toBeCloseTo(TAU, 1);
     });
 
+    it('shows the final state at once when --void-duration-chart-enter is 0', async () => {
+      const el = document.createElement(TAG) as VoidDonutChart;
+      el.style.setProperty('--void-duration-chart-enter', '0');
+      el.data = four;
+      document.body.appendChild(el);
+      await settle(el);
+      expect(el.querySelector('svg')!.getAttribute('data-phase')).toBe('idle');
+      expect(segs(el).reduce((s, p) => s + arc(p, 220).sweep, 0)).toBeCloseTo(TAU, 1);
+    });
+
+    it.each(['', 'none'])('animates for the default duration when --void-duration-chart-enter is "%s"', async (value) => {
+      const el = document.createElement(TAG) as VoidDonutChart;
+      el.style.setProperty('--void-duration-chart-enter', value);
+      el.data = four;
+      document.body.appendChild(el);
+      await settle(el);
+      expect(el.querySelector('svg')!.getAttribute('data-phase')).toBe('animating');
+      el.remove();
+    });
+
     it('can be removed mid-animation without throwing', async () => {
       const el = document.createElement(TAG) as VoidDonutChart;
       el.style.setProperty('--void-duration-chart-enter', '200');
