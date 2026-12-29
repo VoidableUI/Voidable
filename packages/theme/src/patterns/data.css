@@ -215,7 +215,8 @@ void-state[pulse]::before {
      </void-description-list>
 
    Default: one pair per row, label left and value right, a hairline
-   between rows. layout="grid" stacks each label over its value and
+   between rows. A pair too long for its row wraps inside it: each side can
+   have half the row, plus what the other side leaves. layout="grid" stacks each label over its value and
    sets the pairs in columns ("2", "3" or "4"). */
 void-description-list {
   display: block;
@@ -229,8 +230,14 @@ void-description-list > dl {
   border-top: var(--void-description-list-rule-edge, var(--void-rule-edge));
 }
 
+/* The columns grow from nothing, equally, until each is as wide as its text:
+   a short label keeps its width beside a long value, and a short value beside
+   a long label. Flex items would shrink in proportion to their length, which
+   breaks the short one too. */
 void-description-list > dl > div {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, max-content);
   align-items: baseline;
   justify-content: space-between;
   gap: var(--void-gap-inside);
@@ -245,7 +252,6 @@ void-description-list:not([layout="grid"]) > dl > div:last-child {
 }
 
 void-description-list dt {
-  flex: none;
   font-family: var(--void-type-label-family);
   font-size: var(--void-type-label-size);
   line-height: var(--void-type-label-leading);
@@ -253,6 +259,11 @@ void-description-list dt {
   letter-spacing: var(--void-type-label-tracking);
   text-transform: var(--void-type-label-case);
   color: var(--void-type-label-color);
+}
+
+/* A word longer than its column breaks. */
+void-description-list:not([layout="grid"]) dt {
+  overflow-wrap: anywhere;
 }
 
 void-description-list dd {
@@ -269,12 +280,8 @@ void-description-list dd {
    not as wide as the longest label, so two lists on a page line up with
    each other; a longer label wraps inside it. */
 void-description-list[justify="start"]:not([layout="grid"]) > dl > div {
-  display: grid;
+  grid-auto-flow: row;
   grid-template-columns: minmax(0, min(var(--void-description-list-label-width, 12rem), 40%)) minmax(0, 1fr);
-}
-
-void-description-list[justify="start"]:not([layout="grid"]) dt {
-  overflow-wrap: anywhere;
 }
 
 void-description-list[justify="start"] dd {
@@ -299,6 +306,7 @@ void-description-list[layout="grid"][columns="3"] > dl { grid-template-columns: 
 void-description-list[layout="grid"][columns="4"] > dl { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
 void-description-list[layout="grid"] > dl > div {
+  display: flex;
   flex-direction: column;
   align-items: stretch;
   justify-content: flex-start;
