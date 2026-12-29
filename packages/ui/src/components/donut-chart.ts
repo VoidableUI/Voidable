@@ -264,7 +264,8 @@ export class VoidDonutChart extends VoidElement {
   }
 
   private _tick = (now: number) => {
-    const elapsed = now - this._animStart;
+    // On a busy page a frame can carry a time from before the start.
+    const elapsed = Math.max(0, now - this._animStart);
     const t = Math.min(elapsed / this._animDuration, 1);
     const e = easeOutCubic(t);
 

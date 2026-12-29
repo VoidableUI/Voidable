@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, onTestFinished, vi } from 'vitest';
 import { VoidElement } from '../../src/base.js';
 import { VoidGauge, type GaugeData, type GaugeZone } from '../../src/components/gauge.js';
 import { advance, controlFrames, mount, noAnimation, settle } from '../helpers/chart.js';
@@ -922,6 +922,23 @@ describe('VoidGauge', () => {
       document.body.appendChild(el);
       await settle(el);
       expect(el.querySelector('svg')!.getAttribute('data-phase')).toBe('animating');
+      el.remove();
+    });
+
+    it('does not run backwards when a frame carries a time from before the start', async () => {
+      const el = document.createElement(TAG) as VoidGauge;
+      el.style.setProperty('--void-duration-chart-enter', '700ms');
+      const frames: FrameRequestCallback[] = [];
+      const raf = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((cb) => frames.push(cb));
+      onTestFinished(() => raf.mockRestore());
+      el.value = 60;
+      document.body.appendChild(el);
+      await el.updateComplete;
+      frames.shift()!(performance.now());
+      frames.shift()!(performance.now() - 100);
+      await el.updateComplete;
+      expect(el.querySelector('svg')!.getAttribute('data-phase')).toBe('animating');
+      expect(centerText(el)).toBe('0');
       el.remove();
     });
 
