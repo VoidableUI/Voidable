@@ -14,18 +14,36 @@ const CHARTS = [
   { tag: 'void-gauge', attrs: `value="60"` },
 ];
 
-/** Adds the chart on the paused clock and runs the frames of its first 100 ms. */
+/**
+ * Adds the chart on the paused clock and runs the frames of its first 100 ms. The bar and line charts are drawn at
+ * their real width, which they get from a `ResizeObserver`: the paused clock does not hold that back, so it can
+ * report after those frames, and the chart would change its width between two readings. The clock therefore waits
+ * for a report to an observer of the test's own, which comes right after the one to the chart's older observer.
+ */
 async function appear(page: Page, tag: string, attrs: string, style = ''): Promise<void> {
   await load(page, '/charts');
   await page.clock.install();
   await page.clock.pauseAt(Date.now() + 60_000);
   await page.evaluate(
-    ([tag, attrs, style]) => {
+    async ([tag, attrs, style]) => {
       document.getElementById('root')!.insertAdjacentHTML('beforeend', `<${tag} id="c" aria-label="Chart" style="width: 220px; ${style}" ${attrs}></${tag}>`);
+      const chart = document.getElementById('c') as HTMLElement & { updateComplete: Promise<unknown> };
+      await chart.updateComplete;
+      await new Promise<void>((resolve) => {
+        const observer = new ResizeObserver(() => {
+          observer.disconnect();
+          resolve();
+        });
+        observer.observe(chart.querySelector('svg')!);
+      });
     },
     [tag, attrs, style] as const,
   );
   await page.clock.runFor(100);
+  if (/bar|line/.test(tag)) {
+    const width = await page.locator('#c svg').evaluate((svg: SVGSVGElement) => svg.viewBox.baseVal.width - svg.getBoundingClientRect().width);
+    expect(width, 'the chart is drawn at its real width').toBeCloseTo(0, 0);
+  }
 }
 
 /** What is drawn, without the phase it is marked with. The line chart is revealed through a style of the `<svg>`. */
