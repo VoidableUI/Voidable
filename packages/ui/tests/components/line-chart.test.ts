@@ -2,7 +2,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { VoidElement } from '../../src/base.js';
 import { VoidLineChart, type LineChartData } from '../../src/components/line-chart.js';
-import { mount, settle } from '../helpers/chart.js';
+import { advance, controlFrames, mount, settle } from '../helpers/chart.js';
 
 const TAG = 'void-line-chart';
 
@@ -559,28 +559,50 @@ describe('VoidLineChart', () => {
     });
 
     it('reveals progressively on entrance, then settles', async () => {
+      controlFrames();
       const el = document.createElement(TAG) as VoidLineChart;
       el.style.setProperty('--void-duration-chart-enter', '80');
       el.data = sample;
       document.body.appendChild(el);
-      await el.updateComplete;
-      await sleep(40);
-      await el.updateComplete;
+      await advance(el, 40);
       expect(el.querySelector('svg')!.getAttribute('data-phase')).toBe('animating');
-      await sleep(300);
-      await el.updateComplete;
+      const mid = Number(/--reveal: ([\d.]+)/.exec(reveal(el)!)![1]);
+      expect(mid).toBeGreaterThan(0);
+      expect(mid).toBeLessThan(1);
+      await advance(el, 80);
       expect(el.querySelector('svg')!.getAttribute('data-phase')).toBe('idle');
       expect(reveal(el)).toContain('--reveal: 1');
     });
 
     it('does not re-hide the line when data changes (only entrance reveals)', async () => {
       const el = await mount<VoidLineChart>(TAG, { data: sample });
+      controlFrames();
       el.style.setProperty('--void-anim-scale', '1');
       el.style.setProperty('--void-duration-chart-enter', '300');
       el.data = { series: [{ name: 'A', values: [5, 1, 4] }] };
-      await settle(el);
+      await advance(el, 40);
       expect(el.querySelector('svg')!.getAttribute('data-phase')).toBe('animating');
       expect(reveal(el)).toContain('--reveal: 1');
+      el.remove();
+    });
+
+    it('shows the final state at once when --void-duration-chart-enter is 0', async () => {
+      const el = document.createElement(TAG) as VoidLineChart;
+      el.style.setProperty('--void-duration-chart-enter', '0');
+      el.data = sample;
+      document.body.appendChild(el);
+      await settle(el);
+      expect(el.querySelector('svg')!.getAttribute('data-phase')).toBe('idle');
+      expect(reveal(el)).toContain('--reveal: 1');
+    });
+
+    it.each(['', 'none'])('animates for the default duration when --void-duration-chart-enter is "%s"', async (value) => {
+      const el = document.createElement(TAG) as VoidLineChart;
+      el.style.setProperty('--void-duration-chart-enter', value);
+      el.data = sample;
+      document.body.appendChild(el);
+      await settle(el);
+      expect(el.querySelector('svg')!.getAttribute('data-phase')).toBe('animating');
       el.remove();
     });
 
