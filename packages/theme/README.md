@@ -122,6 +122,8 @@ Every token, resolved for each theme and skin in both colour schemes, for tools 
 | `@voidable/theme/names` | `tokenNames`, `roleTokenNames`, `componentTokenNames`, `componentTokens`, `knobNames`, `themeNames`, `skinNames`, `cssVar()`, and the types `TokenName`, `RoleTokenName`, `ComponentTokenName`, `KnobName`, `ThemeName`, `SkinName` |
 | `@voidable/theme/skin` | `expandSkin(css, name)`: a skin source written out for every scope of the theme |
 
+`@voidable/theme/version` exports `version` and `compatibleSince`, the oldest version whose documented API still works unchanged in this one: what a host needs to [check a bundle before it loads it](https://voidable.dev/getting-started/design-philosophy/#check-a-bundle-before-you-load-it).
+
 `<theme>` is a theme or skin name, `<scheme>` is `dark` or `light`: `@voidable/theme/dtcg/dune.light.tokens.json`. The values are computed at build time and tested to equal what Chromium computes from the CSS.
 
 ```css

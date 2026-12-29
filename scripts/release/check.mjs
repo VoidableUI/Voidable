@@ -7,13 +7,14 @@
 //
 //   - every stamped field (npm package.json files, the gem's VERSION, mix.exs)
 //     holds the placeholder 0.0.0, or with `--stamped X.Y.Z` holds X.Y.Z;
+//   - the version entries hold one oldest compatible version, 0.0.0 or at most X.Y.Z;
 //   - every internal @voidable/* dependency is `workspace:*`, which pnpm packs
 //     as the exact sibling version;
 //   - the gemspec takes its version from VERSION and composer.json has none;
 //   - no tracked file hand-types a version of a Voidable package (CDN URLs,
 //     demo pins, install snippets, constants in the gem).
-import { GEM, HEX, COMPOSER, PLACEHOLDER, SEMVER, git, npmPackages, read } from './lib.mjs';
-import { current } from './stamp.mjs';
+import { GEM, HEX, COMPOSER, PLACEHOLDER, SEMVER, git, npmPackages, read, versionPairProblem } from './lib.mjs';
+import { current, currentCompatible } from './stamp.mjs';
 
 const DEP_FIELDS = ['dependencies', 'peerDependencies', 'devDependencies', 'optionalDependencies'];
 const NPM_NAME = /^@voidable\//;
@@ -51,6 +52,13 @@ export function check({ stamped } = {}) {
 
   for (const { file, version } of current()) {
     if (version !== expected) err(file, `version is ${version ?? '(missing)'}, expected ${expected}${stamped ? '' : ' (the committed placeholder; releases stamp the real version)'}`);
+  }
+
+  const compatible = currentCompatible();
+  for (const { file, compatibleSince } of compatible) {
+    const problem = versionPairProblem({ version: expected, compatibleSince }, expected);
+    if (problem) err(file, problem);
+    else if (compatibleSince !== compatible[0].compatibleSince) err(file, `compatibleSince is ${compatibleSince}, but ${compatible[0].compatibleSince} in ${compatible[0].file}`);
   }
 
   // Internal dependencies in every workspace manifest.

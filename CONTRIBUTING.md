@@ -140,7 +140,7 @@ Releasing is automatic on merge, and every package shares one version number: th
 
 The highest bump wins. Docs-only pushes release nothing but redeploy the docs site and Storybook. The first unified release is 0.8.0 (above every earlier per-package version); after that the tags are plain `vX.Y.Z`.
 
-**Nothing to bump by hand.** Every `package.json`, the gem's `VERSION` and `mix.exs` carry the placeholder `0.0.0` in the repository. The workflow stamps the computed version into its checkout before building, `pnpm pack` turns each `workspace:*` dependency into that exact version, and the gem's CDN pins derive from its own version. Composer needs no stamp: Packagist reads the tag on the `VoidableUI/laravel` mirror. `mise run lint:versions` (part of `mise run ci`) fails if a manifest holds a real version or a file hand-types one (a CDN URL, a Gemfile or `mix.exs` requirement, a demo pin): link to the latest release, derive the number, or leave it out.
+**Nothing to bump by hand.** Every `package.json`, the gem's `VERSION` and `mix.exs` carry the placeholder `0.0.0` in the repository. The workflow stamps the computed version into its checkout before building, `pnpm pack` turns each `workspace:*` dependency into that exact version, and the gem's CDN pins derive from its own version. Composer needs no stamp: Packagist reads the tag on the `VoidableUI/laravel` mirror. `mise run lint:versions` (part of `mise run ci`) fails if a manifest holds a real version or a file hand-types one (a CDN URL, a Gemfile or `mix.exs` requirement, a demo pin): link to the latest release, derive the number, or leave it out. The entries `@voidable/ui/version` and `@voidable/theme/version` are stamped too, with the version and the oldest version compatible with it (see [Breaking changes](#breaking-changes)).
 
 **What a release does**, in order: CI once; create and push the `vX.Y.Z` tag; publish `@voidable/theme` and `@voidable/ui`; publish the four npm adapters; push the gem, publish the Hex package and split `voidable/laravel` to its mirror; create the GitHub release with notes generated from the commits since the previous release; deploy the docs and Storybook.
 
@@ -157,6 +157,12 @@ Fix the cause, then either use **Re-run failed jobs** on the failed run, or run 
 ### Breaking changes
 
 Do not mark commits with `type!:` or a `BREAKING CHANGE:` / `BREAKING-CHANGE:` footer. Those markers fail CI (the `breaking-changes` job, on the pull request and on the push) and stop the release before it tags, unless the owner has authorized the change by setting the admin-only repository variable `ALLOW_MAJOR_BUMP=true` (unset again after that release). Describe a breaking change with a `Breaking (0.x):` line in the commit body and an ordinary `feat:` or `fix:` subject; the release notes and the upgrade guide carry it from there.
+
+**A missing line has a cost.** The release derives `compatibleSince` from these lines: the last release with a breaking commit under a published package. Applications read it from `@voidable/ui/version` and `@voidable/theme/version` to decide whether a separately delivered bundle suits the Voidable they run. Leave the line out of a commit that renames, removes or changes documented API, and they load a bundle that does not work. The published version cannot be corrected afterwards, only followed by another.
+
+- Start the line with `Breaking (0.x):`, in the body of a commit that touches the published package. In a pull request description alone, or in a commit that changes only docs or tests outside `packages/`, it does not count.
+- Write no such line when nothing breaks, not even `Breaking (0.x): none`: every line counts, and one too many makes applications refuse bundles that would work.
+- `node scripts/release/version.mjs compatible-since` prints what the next release would say.
 
 Check a branch before pushing with `mise run check:breaking` (default range `origin/master..HEAD`; pass another as `mise run check:breaking -- <range>`).
 

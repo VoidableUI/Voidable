@@ -44,6 +44,10 @@
     "./names": {
       "types": "./dist/names.d.ts",
       "default": "./dist/names.js"
+    },
+    "./version": {
+      "types": "./dist/version.d.ts",
+      "default": "./dist/version.js"
     }
   },
   "files": ["src", "dist"],

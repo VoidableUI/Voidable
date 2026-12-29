@@ -9,6 +9,7 @@
 # Prints key=value lines (and appends them to $GITHUB_OUTPUT when set):
 #   release       true when this commit releases (see version.mjs)
 #   version, tag  the unified version and its vX.Y.Z tag
+#   compatible_since  the oldest version whose documented API still works in this one
 #   previous_tag  where the release notes start
 #   dry_run       true for a manual dry run
 #   publish       true when the package jobs run (a release, or any dry run)

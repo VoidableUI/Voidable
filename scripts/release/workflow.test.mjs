@@ -56,6 +56,13 @@ test('the publishing jobs keep the needs they had', () => {
   assert.deepEqual(J['pages-deploy'].needs, ['plan', 'pages-build']);
 });
 
+test('every job that stamps its checkout, which has no history, gets the oldest compatible version from the plan', () => {
+  assert.match(J.plan.text, /compatible_since: \$\{\{ steps\.plan\.outputs\.compatible_since \}\}/);
+  for (const name of ['npm-core', 'npm-adapters', 'gem', 'hex', 'binaries']) {
+    assert.ok(J[name].text.includes('COMPATIBLE_SINCE: ${{ needs.plan.outputs.compatible_since }}'), name);
+  }
+});
+
 test('Pages deploys only after the check, made in the same job, that no newer version is released', () => {
   const steps = J['pages-deploy'].text.split(/^(?= {6}- )/m).slice(1);
   const check = steps.findIndex((s) => s.includes('run: scripts/release/pages-check.sh'));

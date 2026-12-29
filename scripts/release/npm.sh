@@ -7,6 +7,8 @@
 #   VERSION=0.8.0 scripts/release/npm.sh adapters  # the four @voidable/ui-* adapters
 #   VERSION=0.8.0 scripts/release/npm.sh all
 #
+# COMPATIBLE_SINCE is the oldest compatible version, from the release plan;
+# without it, it is read from the commits, which needs the whole history.
 # DRY_RUN defaults to true: nothing is published unless DRY_RUN=false.
 # Tarballs land in $OUT (default release-artifacts/npm). A version already on
 # the registry is skipped, so a re-run after a partial failure continues.
@@ -32,7 +34,8 @@ mapfile -t PACKAGES < <(GROUP="$GROUP" node --input-type=module -e "
   }")
 [ "${#PACKAGES[@]}" -gt 0 ] || { echo "no packages for group $GROUP" >&2; exit 1; }
 
-node scripts/release/stamp.mjs "$VERSION"
+COMPATIBLE_SINCE="${COMPATIBLE_SINCE:-$(node scripts/release/version.mjs compatible-since "$VERSION")}"
+node scripts/release/stamp.mjs "$VERSION" "$COMPATIBLE_SINCE"
 node scripts/release/check.mjs --stamped "$VERSION"
 
 # Every adapter needs the core's build output (types). Every package in the
@@ -54,7 +57,7 @@ for entry in "${PACKAGES[@]}"; do
   # pnpm pack rewrites workspace:* to the exact stamped sibling version.
   (cd "$dir" && pnpm pack --pack-destination "$OUT" >/dev/null)
   [ -f "$tgz" ] || { echo "pnpm pack did not produce $tgz" >&2; exit 1; }
-  node scripts/release/inspect-npm.mjs "$tgz" "$VERSION"
+  node scripts/release/inspect-npm.mjs "$tgz" "$VERSION" "$COMPATIBLE_SINCE"
 
   if [ "$(node scripts/release/registry.mjs published npm "$name" "$VERSION")" = "true" ]; then
     summary+=("skip     $name@$VERSION (already on npm)")

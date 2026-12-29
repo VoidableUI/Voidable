@@ -185,6 +185,10 @@ Dialog and drawer are native `<dialog>` elements opened with `showModal()`, so t
 
 Every overlay takes `open`, `side` and `align` where it is anchored, and fires `void-open` and `void-close` with a `reason` (`escape`, `outside`, `select`, `api`, ...). These two events do not bubble, and `void-close` can be cancelled when the user caused it. Browser baseline for overlays: the Popover API (Chrome 114, Firefox 125, Safari 17); for the whole library see [Browser support](https://voidable.dev/guides/browser-support/). Details on the [docs site](https://voidable.dev/components/overlays/).
 
+## Which version is loaded
+
+`@voidable/ui/version` exports `version` and `compatibleSince`, the oldest version whose documented API still works unchanged in this one. A host that loads separately delivered bundles checks them with it: see [Check a bundle before you load it](https://voidable.dev/getting-started/design-philosophy/#check-a-bundle-before-you-load-it).
+
 ## For AI agents
 
 The package carries its own reference, generated from the Custom Elements Manifest at build time, so an agent with only `node_modules/@voidable/ui` has it:

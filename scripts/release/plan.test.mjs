@@ -144,3 +144,53 @@ test('pages_changed follows docs and storybook paths in the push', () => {
   assert.equal(planIn(r.dir, ['--before', b]).pages_changed, 'false');
   assert.equal(planIn(r.dir, ['--before', '0000000000000000000000000000000000000000']).pages_changed, 'true');
 });
+
+test('compatible_since is the last release with a breaking commit in a published package', () => {
+  const r = scratchRepo();
+  const since = () => planIn(r.dir).compatible_since;
+  r.commit('packages/ui/a', 'feat(ui): a');
+  assert.equal(since(), '0.8.0'); // the first release has nothing before it
+  r.run('tag', 'v0.8.0');
+  r.commit('packages/ui/b', 'fix(ui): b');
+  assert.equal(planIn(r.dir).version, '0.8.1');
+  assert.equal(since(), '0.8.0');
+  r.run('tag', 'v0.8.1');
+
+  // Any published package counts, and the release that contains the commit is the answer.
+  r.commit('packages/react/c', 'feat(react): c\n\nBreaking (0.x): d is gone.');
+  r.commit('packages/ui/e', 'fix(ui): e');
+  assert.equal(since(), '0.9.0');
+  r.run('tag', 'v0.9.0');
+  assert.equal(since(), '0.9.0'); // resuming at the tag
+
+  // Numbers, not text: 0.10.0 is after 0.9.0. A release without a breaking commit keeps the earlier value.
+  r.commit('packages/theme/f', 'feat(theme): f');
+  assert.equal(planIn(r.dir).version, '0.10.0');
+  assert.equal(since(), '0.9.0');
+  r.run('tag', 'v0.10.0');
+  r.commit('packages/theme/g', 'fix(theme): g');
+  assert.equal(since(), '0.9.0');
+});
+
+test('a breaking line in a commit that touches no published package does not count', () => {
+  const r = scratchRepo();
+  r.commit('packages/ui/a', 'feat(ui): a');
+  r.run('tag', 'v0.8.0');
+  for (const path of ['docs/x.mdx', 'packages/storybook/y', 'packages/hotwire/demo/z', '.github/workflows/release.yml']) {
+    r.commit(path, 'fix: w\n\nBreaking (0.x): not in a package.');
+  }
+  const p = planIn(r.dir);
+  assert.equal(p.version, '0.8.1');
+  assert.equal(p.compatible_since, '0.8.0');
+});
+
+test('compatible-since refuses a shallow checkout instead of guessing', () => {
+  const r = scratchRepo();
+  r.commit('packages/ui/a', 'feat(ui): a');
+  r.commit('packages/ui/b', 'feat(ui): b');
+  const shallow = mkdtempSync(join(tmpdir(), 'voidable-release-'));
+  scratch.push(shallow);
+  execFileSync('git', ['clone', '-q', '--depth', '1', `file://${r.dir}`, shallow], { stdio: 'pipe' });
+  const run = () => execFileSync('node', [join(here, 'version.mjs'), 'compatible-since', '0.9.0'], { stdio: 'pipe', env: { ...process.env, VOIDABLE_RELEASE_GIT_DIR: shallow } });
+  assert.throws(run, /shallow/);
+});
