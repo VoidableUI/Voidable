@@ -204,8 +204,27 @@ test('STEP: the reader from an address the application gives, and one that is no
   expect(await add(page, 'elsewhere', { src: '/models/fixture.step' })).toMatchObject({ type: 'void-load', format: 'step' });
 });
 
+/**
+ * Keeps the next worker reading for as long as it lives: it runs, but the file sent to it does not arrive. Without
+ * this a small file can be read before the test has done anything about it. The workers after it are left alone.
+ * Returns a wait for the moment the file is sent.
+ */
+async function neverFinishReading(page: Page): Promise<() => Promise<void>> {
+  await page.evaluate(() => {
+    const { postMessage } = Worker.prototype;
+    (window as any).fileSent = new Promise<void>((resolve) => {
+      Worker.prototype.postMessage = () => {
+        Worker.prototype.postMessage = postMessage;
+        resolve();
+      };
+    });
+  });
+  return () => page.evaluate(() => (window as any).fileSent);
+}
+
 test('STEP: another part takes the place of one that is still being read', async ({ page }) => {
   await open(page);
+  const fileSent = await neverFinishReading(page);
   const worker = page.waitForEvent('worker');
   await page.evaluate(() => {
     const el = document.createElement('void-model-viewer');
@@ -213,10 +232,10 @@ test('STEP: another part takes the place of one that is still being read', async
     el.setAttribute('src', '/models/fixture.step');
     document.getElementById('extra')!.append(el);
   });
-  const reading = await worker;
-  const closed = reading.waitForEvent('close');
+  await worker;
+  await fileSent();
   await page.locator('#swapped').evaluate((el) => el.setAttribute('src', '/models/dial.3mf'));
-  await closed;
+  await expect.poll(() => page.workers().length, 'the worker is closed').toBe(0);
   await expect(page.locator('#swapped')).toHaveAttribute('state', 'rendered');
   await frames(page);
   expect((await events(page, 'swapped')).map(({ type, format }) => [type, format])).toEqual([['void-load', '3mf']]);
@@ -314,13 +333,14 @@ test('STEP, lazy with a poster: no reader and no worker before it is near, and n
   go();
 
   // Out of sight while the worker reads: the worker ends.
+  const fileSent = await neverFinishReading(page);
   const worker = page.waitForEvent('worker');
   await far.evaluate((el) => el.scrollIntoView());
-  const closed = (await worker).waitForEvent('close');
+  await worker;
+  await fileSent();
   await page.evaluate(() => scrollTo(0, 0));
   await expect(far).toHaveAttribute('state', 'waiting');
-  await closed;
-  await expect.poll(() => page.workers().length).toBe(0);
+  await expect.poll(() => page.workers().length, 'the worker is closed').toBe(0);
 
   // And it still loads, once it stays.
   await far.evaluate((el) => el.scrollIntoView());
