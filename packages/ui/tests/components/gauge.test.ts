@@ -905,6 +905,26 @@ describe('VoidGauge', () => {
       expect(qa(el, '.void-gauge-segment')).toHaveLength(2);
     });
 
+    it('shows the final state at once when --void-duration-chart-enter is 0', async () => {
+      const el = document.createElement(TAG) as VoidGauge;
+      el.style.setProperty('--void-duration-chart-enter', '0');
+      el.value = 60;
+      document.body.appendChild(el);
+      await settle(el);
+      expect(el.querySelector('svg')!.getAttribute('data-phase')).toBe('idle');
+      expect(centerText(el)).toBe('60');
+    });
+
+    it.each(['', 'none'])('animates for the default duration when --void-duration-chart-enter is "%s"', async (value) => {
+      const el = document.createElement(TAG) as VoidGauge;
+      el.style.setProperty('--void-duration-chart-enter', value);
+      el.value = 60;
+      document.body.appendChild(el);
+      await settle(el);
+      expect(el.querySelector('svg')!.getAttribute('data-phase')).toBe('animating');
+      el.remove();
+    });
+
     it('can be removed mid-animation without throwing', async () => {
       const el = document.createElement(TAG) as VoidGauge;
       el.style.setProperty('--void-duration-chart-enter', '200');

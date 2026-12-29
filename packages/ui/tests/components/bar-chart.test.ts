@@ -518,6 +518,59 @@ describe('VoidBarChart', () => {
       expect(num(bars(el)[1]!, 'height')).toBeCloseTo(old, 5);
     });
 
+    it('shows the final state at once when --void-duration-chart-enter is 0', async () => {
+      const el = document.createElement(TAG) as VoidBarChart;
+      el.style.setProperty('--void-duration-chart-enter', '0');
+      el.data = sample;
+      document.body.appendChild(el);
+      await settle(el);
+      expect(el.querySelector('svg')!.getAttribute('data-phase')).toBe('idle');
+      const hs = bars(el).map((r) => num(r, 'height'));
+      expect(hs[0]).toBeGreaterThan(0);
+      expect(hs[2]! / hs[0]!).toBeCloseTo(3, 5);
+    });
+
+    it.each(['', 'none'])('animates for the default duration when --void-duration-chart-enter is "%s"', async (value) => {
+      const el = document.createElement(TAG) as VoidBarChart;
+      el.style.setProperty('--void-duration-chart-enter', value);
+      el.data = sample;
+      document.body.appendChild(el);
+      await settle(el);
+      expect(el.querySelector('svg')!.getAttribute('data-phase')).toBe('animating');
+      el.remove();
+    });
+
+    it('starts all bars together when --void-stagger-chart-bars is 0', async () => {
+      const el = document.createElement(TAG) as VoidBarChart;
+      el.style.setProperty('--void-duration-chart-enter', '10000');
+      el.style.setProperty('--void-stagger-chart-bars', '0');
+      el.data = { series: [{ name: 'A', values: [3, 3, 3] }] };
+      document.body.appendChild(el);
+      await settle(el);
+      await sleep(100);
+      await el.updateComplete;
+      expect(el.querySelector('svg')!.getAttribute('data-phase')).toBe('animating');
+      const hs = bars(el).map((r) => num(r, 'height'));
+      expect(hs[0]).toBeGreaterThan(0);
+      expect(hs[1]).toBe(hs[0]);
+      expect(hs[2]).toBe(hs[0]);
+      el.remove();
+    });
+
+    it.each(['', 'none'])('staggers the bars by the default when --void-stagger-chart-bars is "%s"', async (value) => {
+      const el = document.createElement(TAG) as VoidBarChart;
+      el.style.setProperty('--void-duration-chart-enter', '10000');
+      el.style.setProperty('--void-stagger-chart-bars', value);
+      el.data = { series: [{ name: 'A', values: [3, 3, 3] }] };
+      document.body.appendChild(el);
+      await settle(el);
+      await sleep(100);
+      await el.updateComplete;
+      const hs = bars(el).map((r) => num(r, 'height'));
+      expect(hs[0]).toBeGreaterThan(hs[1]!);
+      el.remove();
+    });
+
     it('can be removed mid-animation without throwing', async () => {
       const el = document.createElement(TAG) as VoidBarChart;
       el.style.setProperty('--void-duration-chart-enter', '200');

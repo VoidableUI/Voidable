@@ -586,6 +586,26 @@ describe('VoidLineChart', () => {
       el.remove();
     });
 
+    it('shows the final state at once when --void-duration-chart-enter is 0', async () => {
+      const el = document.createElement(TAG) as VoidLineChart;
+      el.style.setProperty('--void-duration-chart-enter', '0');
+      el.data = sample;
+      document.body.appendChild(el);
+      await settle(el);
+      expect(el.querySelector('svg')!.getAttribute('data-phase')).toBe('idle');
+      expect(reveal(el)).toContain('--reveal: 1');
+    });
+
+    it.each(['', 'none'])('animates for the default duration when --void-duration-chart-enter is "%s"', async (value) => {
+      const el = document.createElement(TAG) as VoidLineChart;
+      el.style.setProperty('--void-duration-chart-enter', value);
+      el.data = sample;
+      document.body.appendChild(el);
+      await settle(el);
+      expect(el.querySelector('svg')!.getAttribute('data-phase')).toBe('animating');
+      el.remove();
+    });
+
     it('can be removed mid-animation without throwing', async () => {
       const el = document.createElement(TAG) as VoidLineChart;
       el.style.setProperty('--void-duration-chart-enter', '200');

@@ -9,6 +9,7 @@ import {
   readChartInput, normalizeSegments, isRecord, dataTable, segmentsTable, tableNumbers, chartLocale,
   type ChartSource, type ChartTable,
 } from './charts/data.js';
+import { numberToken } from './charts/motion.js';
 
 useProjection();
 
@@ -551,9 +552,8 @@ export class VoidGauge extends VoidElement {
   ) {
     cancelAnimationFrame(this._rafHandle);
     const cs = getComputedStyle(this);
-    const scaleStr = cs.getPropertyValue('--void-anim-scale').trim();
-    const scale = scaleStr === '' ? 1 : parseFloat(scaleStr);
-    const baseDur = parseFloat(cs.getPropertyValue('--void-duration-chart-enter')) || 700;
+    const scale = numberToken(cs, '--void-anim-scale', 1);
+    const baseDur = numberToken(cs, '--void-duration-chart-enter', 700);
     this._animDuration = baseDur * scale;
 
     this._segmentsFrom = fromSegs;
