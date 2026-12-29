@@ -6,7 +6,8 @@ import type { ReactiveController, ReactiveControllerHost } from 'lit';
  * The close part wraps the author's own control. Pressing it fires `void-close`
  * (cancelable, not bubbling; each notice dispatches it from its own source) and
  * the notice removes itself. With `close-on-right-click` a right-click does the
- * same ({@link RightClickDismiss}). When focus was inside the notice, it would
+ * same ({@link RightClickDismiss}), and touch gestures can too (`TouchDismiss`, in
+ * `touch-dismiss.ts`). When focus was inside the notice, it would
  * fall to the document body with the node, so it moves first to the next
  * focusable element after the notice in document order (where the reader's
  * attention continues), or the last one before it when nothing follows. A toast

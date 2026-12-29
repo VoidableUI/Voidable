@@ -88,3 +88,12 @@ export const CloseOnRightClick: Story = {
     </void-banner>
   `,
 };
+
+export const CloseWithTouch: Story = {
+  render: () => html`
+    <void-banner color="info" close-on-swipe close-on-two-finger-tap>
+      <void-banner-description>On a touch screen, swipe this banner sideways or tap it with two fingers to close it.</void-banner-description>
+      <void-banner-close><button type="button" aria-label="Dismiss">&times;</button></void-banner-close>
+    </void-banner>
+  `,
+};

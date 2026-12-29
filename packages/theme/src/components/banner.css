@@ -103,3 +103,24 @@ void-banner:not([variant="filled"]):is([color="default"], :not([color])) {
     min-block-size: var(--void-hit-target);
   }
 }
+
+/* Closing with a swipe: the banner follows the finger and fades (offset and
+   progress written by the component) and goes back when let go too early.
+   Sideways drags are the component's, the browser keeps vertical scrolling
+   and pinch zoom. */
+void-banner[close-on-swipe]:has(> void-banner-close) {
+  touch-action: pan-y pinch-zoom;
+  transition:
+    translate var(--void-duration-normal) var(--void-ease-out),
+    opacity var(--void-duration-normal) var(--void-ease-out);
+}
+
+void-banner[data-void-swiping][close-on-swipe]:has(> void-banner-close) {
+  transition: none;
+  translate: var(--_void-swipe-x, 0px) 0;
+  opacity: calc(1 - 0.5 * var(--_void-swipe-progress, 0));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  void-banner[data-void-swiping][close-on-swipe]:has(> void-banner-close) { translate: none; }
+}

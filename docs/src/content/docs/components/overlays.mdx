@@ -61,7 +61,8 @@ Each overlay fires `void-open` when it opens and `void-close` when it closes. Bo
 | `trigger` | A second click on the trigger |
 | `close-button` | The close button of a dialog or drawer, or the control in a close part (toast, banner, alert) |
 | `context-menu` | A right-click, or a long press that opens the context menu, on a toast, banner or alert with `close-on-right-click` |
-| `swipe` | A touch swipe of a drawer toward its edge |
+| `swipe` | A touch swipe of a drawer toward its edge, or to the left or right on a toast, banner or alert with `close-on-swipe` |
+| `two-finger-tap` | A tap with two fingers on a toast, banner or alert with `close-on-two-finger-tap` |
 | `select` | An item or a date was chosen |
 | `hover` | The pointer left a tooltip or hover card and its trigger |
 | `form` | A `<form method="dialog">` inside the dialog was submitted |
@@ -94,6 +95,8 @@ Open overlays form a stack. Escape and outside presses always go to the **topmos
 
 **Swipe a drawer away.** On a touch screen a drawer follows a finger dragged toward its edge (`side`; `start` and `end` follow the reading direction) and closes when it is let go past about a third of its size or flicked. A finger that comes back before it lifts is not a flick: short of that distance, the drawer snaps back. The close is a `void-close` with reason `swipe`, cancelable like any other user close: a cancelled one snaps the drawer back. `hide-close` turns the gesture off. Content that scrolls the same way scrolls first (a bottom sheet's body closes from its top only), and a drag that starts on a slider, an `<input type="range">` or anything inside an element with `data-void-no-swipe` belongs to that control. A mouse drag never closes a drawer, and with `prefers-reduced-motion: reduce` the drawer closes without sliding with the finger. The theme moves the surface (`void-drawer[data-void-swiping]`); the component writes no style.
 
+Toasts, banners and alerts can close with a swipe too, where you ask for it: see [Dismiss controls](/guides/composition/#dismiss-controls).
+
 The same gesture is exported for a panel you write yourself, such as a sidebar that is an off-canvas panel on small screens:
 
 ```js
@@ -106,7 +109,7 @@ const detach = attachSwipeDismiss(sidebar, {
 });
 ```
 
-It moves the element with its inline `translate` while dragging (`translate: false` leaves that to you, with `onProgress(progress, offsetPx)`), and takes `threshold` (fraction of the size, default `0.35`) and `velocity` (px/ms, default `0.45`). Call the returned function to remove it.
+It moves the element with its inline `translate` while dragging (`translate: false` leaves that to you, with `onProgress(progress, offsetPx)`), and takes `threshold` (fraction of the size, default `0.35`), `maxDistance` (the most px that may be, for a wide element) and `velocity` (px/ms, default `0.45`). `side: 'horizontal'` dismisses to the left and to the right. Where one such element sits in another, a drag belongs to the inner one. Call the returned function to remove it.
 
 **Back closes the top overlay.** A dialog, a drawer and a lightbox are native modal `<dialog>`s, so the Back gesture of Android (and of an installed web app) closes them. Popovers, menus, navigation menu panels and pickers get the same through the browser's `CloseWatcher` where it has one (Chromium): Back closes the topmost of them, as Escape would (reason `escape`, cancelable, refused by `hide-close`). Unbinding Escape with `keys='{"close":[]}'` keeps the browser from closing the overlay on Escape as well. Tooltips and hover cards take no part.
 

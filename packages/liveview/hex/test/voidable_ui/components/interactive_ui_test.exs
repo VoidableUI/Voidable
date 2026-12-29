@@ -132,7 +132,7 @@ defmodule VoidableUI.Components.InteractiveUITest do
 
       html =
         rendered_to_string(~H"""
-        <VoidableUI.Components.alert color="red" variant="outlined" close_on_right_click>
+        <VoidableUI.Components.alert color="red" variant="outlined" close_on_right_click close_on_swipe close_on_two_finger_tap>
           Err
         </VoidableUI.Components.alert>
         """)
@@ -140,6 +140,8 @@ defmodule VoidableUI.Components.InteractiveUITest do
       assert html =~ ~s(color="red")
       assert html =~ ~s(variant="outlined")
       assert html =~ " close-on-right-click"
+      assert html =~ " close-on-swipe"
+      assert html =~ " close-on-two-finger-tap"
     end
 
     test "omits nil-default attributes when not set" do
@@ -153,6 +155,8 @@ defmodule VoidableUI.Components.InteractiveUITest do
       refute html =~ "color="
       refute html =~ "variant="
       refute html =~ "close-on-right-click"
+      refute html =~ "close-on-swipe"
+      refute html =~ "close-on-two-finger-tap"
     end
 
     test "renders the close part the author writes and has no dismissible attribute" do
@@ -619,7 +623,7 @@ defmodule VoidableUI.Components.InteractiveUITest do
 
       html =
         rendered_to_string(~H"""
-        <VoidableUI.Components.toast color="success" duration={5000} close_on_right_click>
+        <VoidableUI.Components.toast color="success" duration={5000} close_on_right_click close_on_swipe close_on_two_finger_tap>
           Msg
         </VoidableUI.Components.toast>
         """)
@@ -627,6 +631,8 @@ defmodule VoidableUI.Components.InteractiveUITest do
       assert html =~ ~s(color="success")
       assert html =~ ~s(duration="5000")
       assert html =~ " close-on-right-click"
+      assert html =~ " close-on-swipe"
+      assert html =~ " close-on-two-finger-tap"
     end
 
     test "omits nil-default attributes when not set" do
@@ -640,6 +646,8 @@ defmodule VoidableUI.Components.InteractiveUITest do
       refute html =~ "color="
       refute html =~ "duration="
       refute html =~ "close-on-right-click"
+      refute html =~ "close-on-swipe"
+      refute html =~ "close-on-two-finger-tap"
     end
 
     test "renders the parts the author writes, with no structure of its own" do

@@ -468,7 +468,7 @@ defmodule VoidableUI.Components.StaticContainerTest do
 
     html =
       rendered_to_string(~H"""
-      <VoidableUI.Components.banner color="info" variant="filled" close_on_right_click>
+      <VoidableUI.Components.banner color="info" variant="filled" close_on_right_click close_on_swipe close_on_two_finger_tap>
         Important message
       </VoidableUI.Components.banner>
       """)
@@ -477,6 +477,8 @@ defmodule VoidableUI.Components.StaticContainerTest do
     assert html =~ ~s(color="info")
     assert html =~ ~s(variant="filled")
     assert html =~ " close-on-right-click"
+    assert html =~ " close-on-swipe"
+    assert html =~ " close-on-two-finger-tap"
     refute html =~ "dismissable"
     assert html =~ "Important message"
   end
@@ -509,6 +511,8 @@ defmodule VoidableUI.Components.StaticContainerTest do
     refute html =~ "variant="
     refute html =~ "dismissable"
     refute html =~ "close-on-right-click"
+    refute html =~ "close-on-swipe"
+    refute html =~ "close-on-two-finger-tap"
     assert html =~ "Plain banner"
   end
 
