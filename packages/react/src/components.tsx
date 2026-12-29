@@ -446,7 +446,11 @@ export const Alert = wrapWc<VoidAlert, {
   variant?: 'subtle' | 'filled';
   /** A right-click on the alert closes it (reason `context-menu`); needs an `<AlertClose>`. */
   closeOnRightClick?: boolean;
-} & VoidEvents<{ Close: { reason: 'close-button' | 'context-menu' } }>>('void-alert', 'Alert');
+  /** A touch swipe to the left or right closes the alert (reason `swipe`); needs an `<AlertClose>`. */
+  closeOnSwipe?: boolean;
+  /** A tap with two fingers closes the alert (reason `two-finger-tap`); needs an `<AlertClose>`. */
+  closeOnTwoFingerTap?: boolean;
+} & VoidEvents<{ Close: { reason: 'close-button' | 'context-menu' | 'swipe' | 'two-finger-tap' } }>>('void-alert', 'Alert');
 
 export const Tag = wrapWc<VoidTag, {
   color?: 'default' | 'error' | 'warning' | 'caution' | 'success' | 'info' | 'notice' | 'highlight';
@@ -662,7 +666,11 @@ export const Toast = wrapWc<VoidToast, {
   duration?: number;
   /** A right-click on the toast closes it (reason `context-menu`); needs a `<ToastClose>`. */
   closeOnRightClick?: boolean;
-} & VoidEvents<{ Close: { reason: 'close-button' | 'context-menu' | 'timeout' | 'api' } }>>('void-toast', 'Toast');
+  /** A touch swipe to the left or right closes the toast (reason `swipe`); needs a `<ToastClose>`. */
+  closeOnSwipe?: boolean;
+  /** A tap with two fingers closes the toast (reason `two-finger-tap`); needs a `<ToastClose>`. */
+  closeOnTwoFingerTap?: boolean;
+} & VoidEvents<{ Close: { reason: 'close-button' | 'context-menu' | 'swipe' | 'two-finger-tap' | 'timeout' | 'api' } }>>('void-toast', 'Toast');
 
 export const ToastContainer = wrapWc<VoidToastContainer, {
   placement?: 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left' | 'top-center' | 'bottom-center' | 'inline';
@@ -731,7 +739,11 @@ export const Banner = wrapWc<VoidBanner, {
   variant?: 'subtle' | 'filled';
   /** A right-click on the banner closes it (reason `context-menu`); needs a `<BannerClose>`. */
   closeOnRightClick?: boolean;
-} & VoidEvents<{ Close: { reason: 'close-button' | 'context-menu' } }>>('void-banner', 'Banner');
+  /** A touch swipe to the left or right closes the banner (reason `swipe`); needs a `<BannerClose>`. */
+  closeOnSwipe?: boolean;
+  /** A tap with two fingers closes the banner (reason `two-finger-tap`); needs a `<BannerClose>`. */
+  closeOnTwoFingerTap?: boolean;
+} & VoidEvents<{ Close: { reason: 'close-button' | 'context-menu' | 'swipe' | 'two-finger-tap' } }>>('void-banner', 'Banner');
 
 export const ScrollArea = wrapWc<VoidScrollArea, {
   maxHeight?: string;

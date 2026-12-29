@@ -122,3 +122,23 @@ void-alert:not([variant="filled"]):is([color="default"], :not([color])) {
     min-block-size: var(--void-hit-target);
   }
 }
+
+/* Closing with a swipe: the alert follows the finger and fades (offset and
+   progress written by the component) and goes back when let go too early.
+   Sideways drags are the component's, the browser keeps vertical scrolling. */
+void-alert[close-on-swipe]:has(> void-alert-close) {
+  touch-action: pan-y;
+  transition:
+    translate var(--void-duration-normal) var(--void-ease-out),
+    opacity var(--void-duration-normal) var(--void-ease-out);
+}
+
+void-alert[data-void-swiping][close-on-swipe]:has(> void-alert-close) {
+  transition: none;
+  translate: var(--_void-swipe-x, 0px) 0;
+  opacity: calc(1 - 0.5 * var(--_void-swipe-progress, 0));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  void-alert[data-void-swiping][close-on-swipe]:has(> void-alert-close) { translate: none; }
+}

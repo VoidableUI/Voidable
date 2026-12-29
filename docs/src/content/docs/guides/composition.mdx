@@ -67,7 +67,16 @@ An alert, a banner and a toast can be dismissed, and the control that does it is
 </void-banner>
 ```
 
-Pressing the control fires `void-close` with `reason` `close-button` (it does not bubble; `preventDefault()` keeps the element on the page) and removes the element. Without a `-close` part there is no control, so the element cannot be dismissed (a toast still closes itself after its `duration`). All three can also close on a right-click: set `close-on-right-click`, which needs the `-close` part and closes with `reason` `context-menu`. The browser's menu still opens on text the user selected in the element and on its links, buttons and fields. The component renders no button of its own, and no shadow root, so the page, the framework and a server morph all see the control as ordinary markup. If focus was inside the element when it closed, it moves to the next focusable element after it (or the last one before it), so keyboard users are not sent back to the top of the page.
+Pressing the control fires `void-close` with `reason` `close-button` (it does not bubble; `preventDefault()` keeps the element on the page) and removes the element. Without a `-close` part there is no control, so the element cannot be dismissed (a toast still closes itself after its `duration`). All three can also close on a right-click: set `close-on-right-click`, which needs the `-close` part and closes with `reason` `context-menu`. The browser's menu still opens on text the user selected in the element and on its links, buttons and fields.
+
+On a touch screen, two more attributes close all three without aiming at the small control. Both are off by default, need the `-close` part and can be cancelled like the control's own close:
+
+- `close-on-swipe`: a one-finger swipe to the left or right (`reason` `swipe`). The element follows the finger and fades. Let go too early, or with the close cancelled, it goes back. Vertical scrolling and one-finger taps on its buttons and links still work, and a mouse drag still selects text. A drag that starts on a slider or inside `data-void-no-swipe` is left alone.
+- `close-on-two-finger-tap`: a short tap with two fingers (`reason` `two-finger-tap`). A pinch or a two-finger drag does nothing.
+
+A gesture is an addition for people who can make it, so the control stays. A toast's timer waits while a finger is on a toast that has one of the two.
+
+The component renders no button of its own, and no shadow root, so the page, the framework and a server morph all see the control as ordinary markup. If focus was inside the element when it closed, it moves to the next focusable element after it (or the last one before it), so keyboard users are not sent back to the top of the page.
 
 ## Pickers
 

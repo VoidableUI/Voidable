@@ -154,3 +154,23 @@ void-toast-close > button:focus-visible {
     min-block-size: var(--void-hit-target);
   }
 }
+
+/* Closing with a swipe: the toast follows the finger and fades (offset and
+   progress written by the component) and goes back when let go too early.
+   Sideways drags are the component's, the browser keeps vertical scrolling. */
+void-toast[close-on-swipe]:has(> void-toast-close) {
+  touch-action: pan-y;
+  transition:
+    translate var(--void-duration-normal) var(--void-ease-out),
+    opacity var(--void-duration-normal) var(--void-ease-out);
+}
+
+void-toast[data-void-swiping][close-on-swipe]:has(> void-toast-close) {
+  transition: none;
+  translate: var(--_void-swipe-x, 0px) 0;
+  opacity: calc(1 - 0.5 * var(--_void-swipe-progress, 0));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  void-toast[data-void-swiping][close-on-swipe]:has(> void-toast-close) { translate: none; }
+}

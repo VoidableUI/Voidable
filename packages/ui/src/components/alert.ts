@@ -2,6 +2,7 @@ import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
 import { PartsController } from '../parts.js';
 import { RightClickDismiss, closeControlPressed, removeWithFocus } from '../dismiss.js';
+import { TouchDismiss } from '../touch-dismiss.js';
 
 /**
  * Inline contextual message for form validation feedback, permission warnings, and system status notices.
@@ -15,8 +16,9 @@ import { RightClickDismiss, closeControlPressed, removeWithFocus } from '../dism
  * `<button type="button" aria-label="Dismiss">`); pressing it fires `void-close` and, unless that is cancelled, removes the alert (focus inside
  * it moves on to the next focusable element). Without a close part the alert cannot be dismissed.
  *
- * @fires {CustomEvent<{ reason: 'close-button' | 'context-menu' }>} void-close - The close control was pressed, or the
- *   alert was right-clicked (`close-on-right-click`). Cancelable: `preventDefault()` keeps the alert;
+ * @fires {CustomEvent<{ reason: 'close-button' | 'context-menu' | 'swipe' | 'two-finger-tap' }>} void-close - The close
+ *   control was pressed, or the alert was right-clicked (`close-on-right-click`), swiped (`close-on-swipe`) or tapped
+ *   with two fingers (`close-on-two-finger-tap`). Cancelable: `preventDefault()` keeps the alert;
  *   otherwise it removes itself afterwards. Does not bubble.
  */
 export class VoidAlert extends VoidElement {
@@ -37,6 +39,19 @@ export class VoidAlert extends VoidElement {
    */
   @property({ type: Boolean, reflect: true, attribute: 'close-on-right-click' })
   closeOnRightClick = false;
+  /**
+   * A one-finger swipe to the left or right on a touch screen closes the alert. Off by default. Needs a
+   * `<void-alert-close>` part: an alert without one ignores it. A swipe that is too short, or whose `void-close` is
+   * cancelled, puts it back. Scrolling up and down still works, and a mouse drag still selects text.
+   */
+  @property({ type: Boolean, reflect: true, attribute: 'close-on-swipe' })
+  closeOnSwipe = false;
+  /**
+   * A short tap with two fingers on a touch screen closes the alert. Off by default. Needs a `<void-alert-close>` part:
+   * an alert without one ignores it. A pinch or a drag with two fingers does nothing.
+   */
+  @property({ type: Boolean, reflect: true, attribute: 'close-on-two-finger-tap' })
+  closeOnTwoFingerTap = false;
 
   protected readonly _parts = new PartsController(this, {
     tags: ['void-alert-title', 'void-alert-description', 'void-alert-actions', 'void-alert-close'],
@@ -44,6 +59,11 @@ export class VoidAlert extends VoidElement {
   });
 
   protected readonly _rightClick = new RightClickDismiss(this, () => this._parts.one('void-alert-close'), () => this._close('context-menu'));
+
+  protected readonly _touch = new TouchDismiss(this, {
+    closePart: () => this._parts.one('void-alert-close'),
+    close: reason => this._close(reason),
+  });
 
   connectedCallback(): void {
     super.connectedCallback();
@@ -81,7 +101,7 @@ export class VoidAlert extends VoidElement {
   };
 
   /** Fires `void-close`; unless a listener cancels it, the alert removes itself. */
-  private _close(reason: 'close-button' | 'context-menu'): void {
+  private _close(reason: 'close-button' | 'context-menu' | 'swipe' | 'two-finger-tap'): void {
     const go = this.dispatchEvent(new CustomEvent('void-close', { bubbles: false, cancelable: true, detail: { reason } }));
     if (go) removeWithFocus(this);
   }

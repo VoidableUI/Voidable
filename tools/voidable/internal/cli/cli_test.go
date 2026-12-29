@@ -176,6 +176,12 @@ func TestCheckFixtures(t *testing.T) {
 			`parts.html:59:1: [missing-part] close-on-right-click on <void-banner> does nothing without a <void-banner-close>, and there is none`,
 			`parts.html:60:22: [unknown-attribute] unknown attribute src on <void-sticker-picker>; put the pictures in stickers`,
 			`parts.html:60:1: [part-misuse] <void-sticker-picker> has 2 <void-sticker-picker-empty> parts; it takes at most 1`,
+			`parts.html:61:1: [missing-part] close-on-swipe on <void-toast> does nothing without a <void-toast-close>, and there is none`,
+			`parts.html:61:1: [missing-part] close-on-two-finger-tap on <void-toast> does nothing without a <void-toast-close>, and there is none`,
+			`parts.html:62:1: [missing-part] close-on-swipe on <void-alert> does nothing without a <void-alert-close>, and there is none`,
+			`parts.html:62:1: [missing-part] close-on-two-finger-tap on <void-alert> does nothing without a <void-alert-close>, and there is none`,
+			`parts.html:63:1: [missing-part] close-on-swipe on <void-banner> does nothing without a <void-banner-close>, and there is none`,
+			`parts.html:63:1: [missing-part] close-on-two-finger-tap on <void-banner> does nothing without a <void-banner-close>, and there is none`,
 		}, nil},
 		{"skin.css", []string{
 			`skin.css:3:3: [unknown-token] unknown token --void-mine-heavy; a working value of the skin is named --_void-mine-*`,

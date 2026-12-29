@@ -93,6 +93,18 @@ export const requiredChildren = {
  * @type {Record<string, Record<string, string>>}
  */
 export const attributeHints = {
+  ...Object.fromEntries(
+    ['void-alert', 'void-banner', 'void-toast'].map(tag => [
+      tag,
+      {
+        swipeable: 'write close-on-swipe',
+        'swipe-to-close': 'write close-on-swipe',
+        'swipe-to-dismiss': 'write close-on-swipe',
+        'close-on-two-finger-touch': 'write close-on-two-finger-tap',
+        'two-finger-tap': 'write close-on-two-finger-tap',
+      },
+    ]),
+  ),
   'void-deck': {
     current: 'write value="<name of the item to show>"',
     index: 'write value="<name of the item to show>"; each <void-deck-item> has a name',
@@ -486,7 +498,7 @@ export const parts = {
         tag: 'void-alert-close',
         max: 1,
         control: true,
-        neededBy: ['close-on-right-click'],
+        neededBy: ['close-on-right-click', 'close-on-swipe', 'close-on-two-finger-tap'],
         description: 'Wraps the one control that dismisses the alert (a <button aria-label="Dismiss">); pressing it fires void-close and removes the alert. Without it the alert cannot be dismissed.',
       },
     ],
@@ -770,7 +782,7 @@ export const parts = {
         tag: 'void-banner-close',
         max: 1,
         control: true,
-        neededBy: ['close-on-right-click'],
+        neededBy: ['close-on-right-click', 'close-on-swipe', 'close-on-two-finger-tap'],
         description: 'Wraps the one control that dismisses the banner (a <button aria-label="Dismiss">); pressing it fires void-close and removes the banner. Without it the banner cannot be dismissed.',
       },
     ],
@@ -795,7 +807,7 @@ export const parts = {
         tag: 'void-toast-close',
         max: 1,
         control: true,
-        neededBy: ['close-on-right-click'],
+        neededBy: ['close-on-right-click', 'close-on-swipe', 'close-on-two-finger-tap'],
         description: 'Wraps the one control that dismisses the toast (a <button aria-label="Dismiss">); pressing it fires void-close and removes the toast. Without it only the timer closes the toast.',
       },
     ],

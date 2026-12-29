@@ -104,3 +104,49 @@ describe('attachSwipeDismiss release', () => {
     expect(frames(16, [100, 200, 130]), 'back below the threshold').toBe(false);
   });
 });
+
+describe('attachSwipeDismiss to either side', () => {
+  const drag = (moves: number[], options: { maxDistance?: number } = {}, hold = 300) => {
+    const onDismiss = vi.fn();
+    const offsets: number[] = [];
+    detach?.();
+    detach = attachSwipeDismiss(el, { side: 'horizontal', onDismiss, onProgress: (p, o) => p !== null && offsets.push(o), ...options });
+    send('touchstart', 0, 500, 500);
+    moves.forEach((d, i) => send('touchmove', (i + 1) * 16, 500 + d, 500));
+    send('touchend', moves.length * 16 + hold, 500 + moves[moves.length - 1], 500);
+    return { dismissed: onDismiss.mock.calls.length, offsets };
+  };
+
+  it('goes the way the drag starts, with a signed offset', () => {
+    expect(drag([50, 150])).toEqual({ dismissed: 1, offsets: [50, 150] });
+    expect(drag([-50, -150])).toEqual({ dismissed: 1, offsets: [-50, -150] });
+  });
+
+  it('does not turn round: back past the start is no travel', () => {
+    expect(drag([50, -200])).toEqual({ dismissed: 0, offsets: [50, expect.closeTo(0)] });
+  });
+
+  it('maxDistance caps the distance threshold, and only lowers it', () => {
+    expect(drag([50, 80]).dismissed).toBe(0);
+    expect(drag([50, 80], { maxDistance: 72 }).dismissed).toBe(1);
+    expect(drag([50, 71], { maxDistance: 72 }).dismissed).toBe(0);
+    expect(drag([50, 150], { maxDistance: 1000 }).dismissed).toBe(1);
+  });
+
+  it('leaves the drag to an element inside it that takes it', () => {
+    const outer = vi.fn();
+    const detachOuter = attachSwipeDismiss(document.body, { side: 'right', onDismiss: outer, maxDistance: 72 });
+    try {
+      expect(drag([50, 150]).dismissed).toBe(1);
+      expect(outer).not.toHaveBeenCalled();
+      detach?.();
+      detach = undefined;
+      send('touchstart', 0, 500, 500);
+      send('touchmove', 16, 650, 500);
+      send('touchend', 32, 650, 500);
+      expect(outer).toHaveBeenCalledTimes(1);
+    } finally {
+      detachOuter();
+    }
+  });
+});
