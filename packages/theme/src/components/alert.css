@@ -125,9 +125,10 @@ void-alert:not([variant="filled"]):is([color="default"], :not([color])) {
 
 /* Closing with a swipe: the alert follows the finger and fades (offset and
    progress written by the component) and goes back when let go too early.
-   Sideways drags are the component's, the browser keeps vertical scrolling. */
+   Sideways drags are the component's, the browser keeps vertical scrolling
+   and pinch zoom. */
 void-alert[close-on-swipe]:has(> void-alert-close) {
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   transition:
     translate var(--void-duration-normal) var(--void-ease-out),
     opacity var(--void-duration-normal) var(--void-ease-out);

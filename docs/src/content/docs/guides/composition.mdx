@@ -71,7 +71,7 @@ Pressing the control fires `void-close` with `reason` `close-button` (it does no
 
 On a touch screen, two more attributes close all three without aiming at the small control. Both are off by default, need the `-close` part and can be cancelled like the control's own close:
 
-- `close-on-swipe`: a one-finger swipe to the left or right (`reason` `swipe`). The element follows the finger and fades. Let go too early, or with the close cancelled, it goes back. Vertical scrolling and one-finger taps on its buttons and links still work, and a mouse drag still selects text. A drag that starts on a slider or inside `data-void-no-swipe` is left alone.
+- `close-on-swipe`: a one-finger swipe to the left or right (`reason` `swipe`). The element follows the finger and fades. Let go too early, or with the close cancelled, it goes back. Vertical scrolling, pinch zoom and one-finger taps on its buttons and links still work, and a mouse drag still selects text. A drag that starts on a slider or inside `data-void-no-swipe` is left alone. An alert or a banner in the page can widen the page while it moves to the right; `overflow-x: clip` on an element around it prevents that.
 - `close-on-two-finger-tap`: a short tap with two fingers (`reason` `two-finger-tap`). A pinch or a two-finger drag does nothing.
 
 A gesture is an addition for people who can make it, so the control stays. A toast's timer waits while a finger is on a toast that has one of the two.
