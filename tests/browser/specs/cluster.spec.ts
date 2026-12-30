@@ -103,7 +103,9 @@ test('gap, justify and valign', async ({ page }) => {
     if (value) el.setAttribute(name!, value);
     const [a, b] = [...el.children].map((c) => c.getBoundingClientRect());
     const box = el.getBoundingClientRect();
-    return { gap: Math.round(b.left - a.right), start: Math.round(a.left - box.left), end: Math.round(box.right - b.right), top: Math.round(b.top - a.top), bottom: Math.round(a.bottom - b.bottom), align: getComputedStyle(el).alignItems };
+    // + 0: Math.round gives -0 for a hair below zero, which toBe(0) refuses.
+    const round = (n: number) => Math.round(n) + 0;
+    return { gap: round(b.left - a.right), start: round(a.left - box.left), end: round(box.right - b.right), top: round(b.top - a.top), bottom: round(a.bottom - b.bottom), align: getComputedStyle(el).alignItems };
   }, [name, value]);
 
   const plain = await style('gap', null);
