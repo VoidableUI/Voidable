@@ -76,9 +76,9 @@ describe('holdPause', () => {
 
   it('leaves a play started on the focused native controls alone', () => {
     const { el, state, engine } = video();
-    el.tabIndex = 0;
     holdPause(el);
-    el.focus();
+    // happy-dom does not match these pseudo-classes; the browser spec has the real focus.
+    el.matches = (selector: string) => selector.includes(':focus-within');
     engine();
     expect(state.paused).toBe(false);
   });

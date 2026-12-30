@@ -55,3 +55,16 @@ for (const [id, name] of [['player', 'a <void-player>'], ['plain', 'a <void-ligh
     expect(await page.evaluate((id) => Object.hasOwn(document.getElementById(`${id}-video`)!, 'play'), id), 'its own play() is back').toBe(false);
   });
 }
+
+test('the video plays when the user starts it on its own controls right after the lightbox closed', async ({ page }) => {
+  await load(page, '/lightbox-pause');
+  await closeWhileSeeking(page, 'player');
+  // The native controls start it past its play() too: the focus on them says that it was the user.
+  await page.evaluate(() => {
+    const m = document.getElementById('player-video') as HTMLVideoElement;
+    m.controls = true;
+    m.tabIndex = 0;
+    m.focus();
+  });
+  expect(await start(page, 'player', 'engine')).toBe(false);
+});
