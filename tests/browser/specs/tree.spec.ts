@@ -41,15 +41,19 @@ test('exposes a tree of treeitems with groups, expanded state and names', async 
   await mount(page);
   const tree = page.getByRole('tree', { name: 'Files' });
   await expect(tree).toBeVisible();
-  await expect(tree.getByRole('treeitem', { name: 'src', exact: true })).toHaveAttribute('aria-expanded', 'true');
+  await expect(tree.getByRole('treeitem', { name: 'src 3', exact: true })).toHaveAttribute('aria-expanded', 'true');
   await expect(tree.getByRole('treeitem', { name: 'lib', exact: true })).toHaveAttribute('aria-expanded', 'false');
   await expect(tree.getByRole('treeitem', { name: 'README.md' })).not.toHaveAttribute('aria-expanded');
   await expect(tree.getByRole('treeitem', { name: 'off', exact: true })).toHaveAttribute('aria-disabled', 'true');
   await expect(item(page, 'src').locator('> void-tree-group')).toHaveAttribute('role', 'group');
   await expect(item(page, 'src/lib').locator('> void-tree-group')).toBeHidden(); // closed
-  // The name of a branch is its label, not the text of everything nested in it.
-  const name = await item(page, 'src').evaluate((el) => document.getElementById(el.getAttribute('aria-labelledby')!)!.textContent);
-  expect(name).toBe('src');
+  // The name of a branch is its own label and meta, not the text of everything nested in it.
+  await expect(item(page, 'src')).toHaveAccessibleName('src 3');
+  // A count that comes or goes later is in the name, or no longer.
+  await item(page, 'src').evaluate((el) => el.querySelector(':scope > void-tree-item-meta')!.remove());
+  await expect(item(page, 'src')).toHaveAccessibleName('src');
+  await item(page, 'readme').evaluate((el) => el.insertAdjacentHTML('beforeend', '<void-tree-item-meta>new</void-tree-item-meta>'));
+  await expect(item(page, 'readme')).toHaveAccessibleName('README.md new');
   await expect(page.locator('#deep')).toBeHidden();
 });
 
@@ -378,7 +382,7 @@ test('--void-tree-item-height is the least height of a two-line row', async ({ p
 
 test('a description describes the item; a click on it selects, and one level with it on the chevron toggles', async ({ page }) => {
   await mount(page, TEAM);
-  const design = page.getByRole('treeitem', { name: 'Design', exact: true });
+  const design = page.getByRole('treeitem', { name: 'Design 12', exact: true });
   await expect(design).toHaveAccessibleDescription('Brand, product and research for every team in the company');
   const line = design.locator('> void-tree-item-description');
   await line.click();

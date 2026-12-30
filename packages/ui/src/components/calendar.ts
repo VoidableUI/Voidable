@@ -241,7 +241,7 @@ export class VoidCalendar extends InternalsFormControl(VoidElement) {
         <button
           type="button"
           class="void-calendar-title"
-          aria-label=${msg(this, 'calendar.chooseMonth')}
+          aria-label=${`${monthLabel}, ${msg(this, 'calendar.chooseMonth')}`}
           ?disabled=${this.disabled}
           @click=${this._showMonths}
         >${monthLabel}</button>
@@ -361,6 +361,7 @@ export class VoidCalendar extends InternalsFormControl(VoidElement) {
       index: i,
       name: fmt.format(new Date(2024, i, 1)),
     }));
+    const yearLabel = numberFormat(this._locale).format(this._viewYear);
 
     return html`
       <div class="void-calendar-header">
@@ -376,10 +377,10 @@ export class VoidCalendar extends InternalsFormControl(VoidElement) {
         <button
           type="button"
           class="void-calendar-title"
-          aria-label=${msg(this, 'calendar.chooseYear')}
+          aria-label=${`${yearLabel}, ${msg(this, 'calendar.chooseYear')}`}
           ?disabled=${this.disabled}
           @click=${this._showYears}
-        >${numberFormat(this._locale).format(this._viewYear)}</button>
+        >${yearLabel}</button>
         <button
           type="button"
           class="void-calendar-nav"

@@ -416,9 +416,31 @@ Nothing breaks. When the browser refuses the clipboard, the copy button of `<voi
 
 A change to the default look; no markup changes. In the actions of a stacked row of `<void-table stack>`, a `ghost` button is drawn as an outline button, because a phone has no hover to show that it is one. Its box, not its label, starts on the edge of the row's text, the buttons are a little further apart, and a long row of them wraps, also inside `<void-actions>`. Everywhere else a ghost button still draws nothing at rest. See [Table](/components/table/#column-roles).
 
+## Names that hold the visible text
+
+Some accessible names now hold the text the control shows, so that someone using speech input can say what they see (WCAG 2.5.3). Nothing looks different; a test that looks for the exact old name needs the new one.
+
+| Control | Before | Now |
+| --- | --- | --- |
+| Drop zone of `<void-file-upload aria-label="Photo">`, also when named by `aria-labelledby` or a `<label>` | `Photo` | `Photo, Drop files here or browse` |
+| Month button of `<void-calendar>` and `<void-date-picker>` | `Switch to month picker` | `November 2026, Switch to month picker` |
+| Year button of the month picker | `Switch to year picker` | `2026, Switch to year picker` |
+| `<void-tree-item>` with a `<void-tree-item-meta>` | `src` | `src 3` |
+
 ## Groups of fields
 
 Nothing breaks. [`<void-fieldset>`](/patterns/fieldset/) is a new CSS-only pattern around a native `<fieldset>` and its `<legend>`, with an optional frame (`variant="bordered"`). Use it in place of a `<void-card role="group">` around form fields: `<fieldset disabled>` disables every control inside. A page that loads the theme's stylesheets one by one needs `patterns/form.css`.
+
+## List items from the keyboard
+
+An `interactive` `<void-list-item>` can be reached with Tab and pressed with Enter or Space; before, only a pointer could press it. No markup changes, but roles do:
+
+- **An interactive item is a button.** It has `role="button"` and a tab stop, and its `<void-list>` is a `group` instead of a `list`. A test that looks for `getByRole('listitem')` on such an item looks for `button` now. Give the list an `aria-label`.
+- **An item with a link or a button in it is still a list item**, with no tab stop of its own. That control is what the keyboard reaches, and pressing it fires `void-click` as before.
+- **`selected` is exposed** as `aria-current="true"`, on static items too.
+- **Remove your own workaround.** A `tabindex` you wrote on the item is replaced, and a `keydown` listener that presses it would press it twice.
+
+The key can be moved or switched off with `keys`, see [Customising keys](/components/keyboard/#customising-keys).
 
 ## Helper text of a field
 

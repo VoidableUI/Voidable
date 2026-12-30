@@ -1,4 +1,5 @@
 import { LitElement, ReactiveElement, type PropertyDeclaration, type PropertyValues } from 'lit';
+import { uid } from './keyboard.js';
 import { PROJECTION_KEY, projectionApi } from './projection-api.js';
 import type { ProjectionController } from './projection.js';
 import { DEV_KEY, REPAIR_LIMIT, REPAIR_WINDOW, mayRepair, type DevHook, type Repairs } from './repair.js';
@@ -197,6 +198,13 @@ export class VoidElement extends LitElement {
    */
   static labelTarget?: string;
 
+  /**
+   * With `labelTarget`, for a control that shows text of its own: a selector, inside the control, for that text.
+   * The host's name then goes before it instead of replacing it, so the name holds the visible words that
+   * someone using speech input says (WCAG 2.5.3).
+   */
+  static labelText?: string;
+
   static override get observedAttributes(): string[] {
     const names = super.observedAttributes;
     return (this as typeof VoidElement).labelTarget ? [...names, 'aria-label', 'aria-labelledby'] : names;
@@ -250,6 +258,19 @@ export class VoidElement extends LitElement {
     }
   }
 
+  /** The host's name for the control `el`, with the control's own visible text after it (see `labelText`). */
+  #withOwnText(name: 'aria-label' | 'aria-labelledby', value: string, el: Element): string {
+    const selector = (this.constructor as typeof VoidElement).labelText;
+    const part = selector ? el.querySelector(selector) : null;
+    const text = part?.textContent?.replace(/\s+/g, ' ').trim();
+    if (!part || !text) return value;
+    if (name === 'aria-labelledby') {
+      part.id ||= uid('void-label-text');
+      return value.split(/\s+/).includes(part.id) ? value : `${value} ${part.id}`;
+    }
+    return value.toLowerCase().includes(text.toLowerCase()) ? value : `${value}, ${text}`;
+  }
+
   #applyHostLabel(): void {
     const state = this.#hostLabel;
     const selector = (this.constructor as typeof VoidElement).labelTarget;
@@ -266,7 +287,8 @@ export class VoidElement extends LitElement {
       let written = state.written.get(el);
       if (!written) state.written.set(el, (written = { 'aria-label': null, 'aria-labelledby': null, default: null }));
       for (const name of ['aria-label', 'aria-labelledby'] as const) {
-        const want = name === 'aria-label' ? state[name] ?? state.native : state[name];
+        const own = name === 'aria-label' ? state[name] ?? state.native : state[name];
+        const want = own === null ? null : this.#withOwnText(name, own, el);
         const current = el.getAttribute(name);
         // Someone else (void-field) labelled the control itself: theirs stays.
         if (name === 'aria-labelledby' && current !== null && current !== written[name]) continue;

@@ -663,7 +663,7 @@ test.describe('forced colours', () => {
     <void-calendar value="2026-11-10"></void-calendar>
     <void-emoji-picker></void-emoji-picker>
     <void-sticker-picker stickers='[{"value":"s","label":"S","src":"data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7","category":"C"}]'></void-sticker-picker>
-    <void-list aria-label="People"><void-list-item interactive>Grace</void-list-item><void-list-item interactive selected tabindex="0">Ada</void-list-item></void-list>
+    <void-list aria-label="People"><void-list-item interactive>Grace</void-list-item><void-list-item interactive selected>Ada</void-list-item></void-list>
     <void-tabs value="a"><void-tabs-list aria-label="T"><void-tabs-trigger value="a">One</void-tabs-trigger><void-tabs-trigger value="b">Two</void-tabs-trigger></void-tabs-list><void-tabs-content value="a">1</void-tabs-content><void-tabs-content value="b">2</void-tabs-content></void-tabs>
     <void-nav-links aria-label="Sections"><a href="#a" aria-current="page">Overview</a><a href="#b">Settings</a></void-nav-links>
     <void-nav-links orientation="vertical" aria-label="Pages"><a href="#c" aria-current="page">Overview</a><a href="#d">Settings</a></void-nav-links>

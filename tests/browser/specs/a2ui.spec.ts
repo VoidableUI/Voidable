@@ -4,10 +4,9 @@
 // void-button wraps and stays inside its card, while a short label keeps the control height.
 // Both stylesheet orders (the A2UI rules sit in the theme's components layer either way), both
 // schemes, both directions, at three widths.
-import { createRequire } from 'node:module';
 import { test, expect, settle, type Locator, type Page } from '../helpers/test';
+import { addAxe } from '../helpers/axe';
 
-const require = createRequire(import.meta.url);
 
 const ORDERS = ['theme-first', 'a2ui-first'] as const;
 const SCHEMES = ['dark', 'light'] as const;
@@ -243,7 +242,7 @@ for (const scheme of SCHEMES) {
     expect(colors.texts).toEqual([colors.muted, colors.muted, colors.muted]);
     for (const [caption, button] of colors.buttons) expect(caption).toBe(button);
 
-    await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
+    await addAxe(page);
     const contrast = await page.evaluate(async () => {
       const r = await (window as any).axe.run('#muted', { runOnly: ['color-contrast'] });
       const targets = (list: any[]) => list.flatMap((v) => v.nodes.map((n: any) => n.target.join(' ')));

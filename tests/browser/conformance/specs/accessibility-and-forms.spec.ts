@@ -5,10 +5,9 @@
 // ../manifest.json, which holds the full text; what an existing spec already
 // proves is mapped there and not repeated here. The structural checks run over
 // /kitchen, the page with every component.
-import { createRequire } from 'node:module';
 import { test, expect, load, settle, expectedFailure, type Page } from '../../helpers/test';
+import { addAxe } from '../../helpers/axe';
 
-const require = createRequire(import.meta.url);
 
 const mount = async (page: Page, html: string) => {
   await load(page, '/blank');
@@ -260,7 +259,7 @@ test.describe('focus and pointer', () => {
   test('accessibility/1d8dce69: every target is 24 by 24 pixels, or has that much room to itself', async ({ page }) => {
     expectedFailure('untracked:targets-under-24px', 'the carousel indicators and the compact colour field are smaller and too close to their neighbours');
     await load(page, '/kitchen');
-    await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
+    await addAxe(page);
     const small = await page.evaluate(async () => {
       const { violations } = await (window as any).axe.run(document, { runOnly: { type: 'rule', values: ['target-size'] }, resultTypes: ['violations'] });
       return violations.flatMap((v: any) => v.nodes.map((n: any) => n.html.slice(0, 120)));

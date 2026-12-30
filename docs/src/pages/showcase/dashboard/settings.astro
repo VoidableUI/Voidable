@@ -36,7 +36,7 @@ const tokens = [
   <div class="content-area">
     <void-split ratio="aside">
       <void-stack sticky>
-        <void-list id="settings-nav" role="list" aria-label="Settings sections">
+        <void-list id="settings-nav" aria-label="Settings sections">
           {sections.map((s, i) => (
             <void-list-item interactive {...flag('selected', i === 0)} data-target={s.id}>{s.label}</void-list-item>
           ))}

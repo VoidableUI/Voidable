@@ -442,6 +442,12 @@ void-row-text :is(a[href], button):focus-visible::after {
   outline-offset: calc(var(--void-focus-ring-offset) * -1);
 }
 
+@media (forced-colors: active) {
+  void-row-text :is(a[href], button):focus-visible::after {
+    outline-color: Highlight;
+  }
+}
+
 @media (hover: hover) {
   void-row:has(> :is(void-row-text, void-identity) :is(a[href], button:not(:disabled))):hover {
     background: var(--void-rows-surface-hover, var(--void-color-bg-hover));

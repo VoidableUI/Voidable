@@ -47,6 +47,12 @@ void-radio:hover .void-radio-circle {
   border-color: var(--_void-tone);
 }
 
+/* The element has the focus, and the ring goes round the circle only: without
+   this the browser draws a second one round the element, label included. */
+void-radio:focus-visible {
+  outline: none;
+}
+
 void-radio:focus-visible .void-radio-circle {
   outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
   outline-offset: var(--void-focus-ring-offset);

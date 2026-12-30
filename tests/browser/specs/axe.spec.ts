@@ -13,6 +13,7 @@
 // Chromium only: the rules are engine-independent and one baseline is enough
 // to review; the other engines' accessibility trees are covered elsewhere.
 import { test, expect, load, settle, type Page } from '../helpers/test';
+import { addAxe } from '../helpers/axe';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
@@ -29,7 +30,7 @@ test.skip(({ browserName }) => browserName !== 'chromium', 'axe runs on Chromium
 test.describe.configure({ mode: 'serial' });
 
 async function axe(page: Page): Promise<Counts> {
-  await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
+  await addAxe(page);
   return page.evaluate(async () => {
     const result = await (window as any).axe.run(document, {
       runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] },

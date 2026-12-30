@@ -49,6 +49,7 @@ export const keyMaps: Record<string, KeyMap> = {
   'void-hover-card': overlayKeys,
   'void-image': imageKeys,
   'void-lightbox': lightboxKeys,
+  'void-list-item': activateKeys,
   'void-log-view': logViewKeys,
   'void-menu': menuKeys,
   'void-menu-item': activateKeys,

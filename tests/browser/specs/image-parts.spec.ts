@@ -3,10 +3,9 @@
 // The lightbox of an image as a layer over the page, with the application's own header and caption
 // (<void-image-header>, <void-image-caption>): what is drawn, whose nodes they are, the gallery, focus and
 // keys, live changes, React, and server morphs while it is open.
-import { createRequire } from 'node:module';
 import { test, expect, load, settle, expectAnimationsDone, expectPerceivable, focusedId, scrollLocked, type Page } from '../helpers/test';
+import { addAxe } from '../helpers/axe';
 
-const require = createRequire(import.meta.url);
 const viewer = (page: Page, id: string) => page.locator(`#${id} > .void-lightbox-viewer`);
 const large = (page: Page, id: string) => page.locator(`#${id} .void-lightbox-viewer-stage > img`);
 const close = (page: Page) => page.getByRole('button', { name: 'Close' });
@@ -435,7 +434,7 @@ test.describe('the layer over the page', () => {
 
   test('axe finds nothing with the lightbox open, in either scheme and at either width', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'the rules are the same in every engine');
-    await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
+    await addAxe(page);
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 844 });
       for (const scheme of ['dark', 'light']) {

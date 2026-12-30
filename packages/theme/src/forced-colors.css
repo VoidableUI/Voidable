@@ -7,7 +7,19 @@
    ============================================================ */
 
 @media (forced-colors: active) {
-  /* The focus outline is in reset.css, scoped to the theme's own elements. */
+  /* The focus outline is in reset.css, scoped to the theme's own elements. It
+     leaves out the controls whose ring is drawn by a part, by the host or by a
+     pseudo-element (RING_ELSEWHERE in scripts/build.mjs): their own ring takes
+     the same colour here (a linked row has it in patterns/data.css). */
+  void-checkbox:focus-visible .void-checkbox-box,
+  void-radio:focus-visible .void-radio-circle,
+  void-switch:focus-visible .void-switch-track,
+  void-tree-item:focus-visible::after,
+  void-button:has(> :is(a, button):focus-visible),
+  void-file-chip:has(> .void-file-chip-text > a.void-file-chip-name:focus-visible),
+  void-card-title :is(a[href], button):focus-visible::after {
+    outline-color: Highlight;
+  }
 
   /* Control boundaries in explicit system colours (translucent
      border colours would otherwise rely on UA remapping alone). */
