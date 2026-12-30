@@ -358,6 +358,40 @@ export const scenarios: Scenario[] = [
     ],
   },
   {
+    id: 'list-item-interactive',
+    title: 'An interactive list item is a button that says when it is the current one, and pressing it works',
+    page: '/sr-list',
+    steps: [
+      { reach: { role: 'button', name: 'Profile', current: true, group: { role: 'group', name: 'Sections' } }, by: 'control' },
+      { reach: { role: 'button', name: 'Notifications', current: false }, by: 'control' },
+      { act: true },
+      {
+        check: async (page) => {
+          await expect(page.getByRole('button', { name: 'Notifications' })).toHaveAttribute('aria-current', 'true');
+          await expect(page.getByRole('button', { name: 'Profile' })).not.toHaveAttribute('aria-current');
+        },
+        note: 'the pressed item is the current one, and the one before is not',
+      },
+      { reach: { role: 'button', name: 'Billing', disabled: true }, by: { VoiceOver: 'control', NVDA: 'next' } },
+    ],
+  },
+  {
+    id: 'list-item-link',
+    title: 'An interactive list item with a link in it is one link in a list, not a button around it',
+    page: '/sr-list',
+    steps: [
+      { reach: { role: 'link', name: 'Order 1041' }, by: 'link' },
+      {
+        check: async (page) => {
+          await expect(page.locator('#orders').getByRole('listitem'), 'two list items').toHaveCount(2);
+          await expect(page.locator('#orders').getByRole('button'), 'no button around a link').toHaveCount(0);
+        },
+        note: 'the list holds two items and no button',
+      },
+      { reach: { role: 'link', name: 'Order 1042', current: true, spoken: ['order 1042'] }, by: 'link' },
+    ],
+  },
+  {
     id: 'sidebar-resize',
     title: 'The separator of a resizable sidebar announces its width, and the new width when it changes',
     page: '/sr-sidebar',

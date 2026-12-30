@@ -766,7 +766,7 @@ export const Identity: Story = {
       </void-section>
       <void-section>
         <void-section-head><h2>Add people</h2></void-section-head>
-        <void-list>
+        <void-list aria-label="People to add">
           <void-list-item interactive><void-identity><void-avatar initials="RK" aria-hidden="true"></void-avatar><void-row-text><span>Runa Kvist</span><span data-void-type="caption">runa@meridian.example</span></void-row-text></void-identity></void-list-item>
           <void-list-item interactive selected><void-identity><void-avatar initials="AO" aria-hidden="true"></void-avatar><void-row-text><span>Ada Okafor</span><span data-void-type="caption">ada@meridian.example</span></void-row-text></void-identity></void-list-item>
         </void-list>

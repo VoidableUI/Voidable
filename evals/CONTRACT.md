@@ -58,7 +58,7 @@ How to find every Voidable element and read its state the way a user, an agent d
 | `void-line-chart` | figure | aria-label attribute, which is also the caption of its data table | show-table (reflected)<br>data: a JSON attribute or the property; the property is not reflected (the data can be large) | — |
 | `void-list` | list | none | — | — |
 | `void-list-detail` | — | none (a layout; the list and the detail hold their own landmarks and headings) | open (reflected) while an item is open; in one column it hides the void-list-detail-list part (display: none), and without it the void-list-detail-content part is hidden<br>the control in the void-list-detail-back part is drawn only in one column | — |
-| `void-list-item` | listitem | text content | selected (reflected)<br>disabled (reflected) | interactive items stay role="listitem": "selected" has no ARIA equivalent |
+| `void-list-item` | listitem | text content | role="button" with a tab stop while interactive, unless it holds a link, button or other control of its own; no role beside such a button<br>selected (reflected) -> aria-current="true"<br>disabled (reflected) -> aria-disabled="true" while it is a button | — |
 | `void-log-view` | inner | its void-log-view-body part is role="log", aria-labelledby the void-log-view-title part, or aria-label from the author (moved from the host onto the body), or "Log" (the logView.log message). Empty buttons are named "Previous match", "Next match", "Copy log" and "Jump to latest", the search input "Search the log" | follow (reflected): on while the log stays at its end, off after the user scrolls up or goes to a match<br>show-time (reflected)<br>copy-time (reflected)<br>max-lines (reflected)<br>copied on the void-log-view-copy part for two seconds after a copy, failed when the browser refused it; a polite live region says "Copied" or "Could not copy", and the position of a search match<br>the current match is a native <mark aria-current="true">; every other match in view is a <mark><br>a line from stderr starts with a role="img" named "Error output"<br>the text property is the whole log as plain text; lineCount, matchCount and matchIndex are properties | only the lines in view (and a few around them) are in the DOM and in the accessibility tree: read the text property for the whole log<br>new lines are not announced (aria-live="off"): a log may add hundreds a second |
 | `void-menu` | — | aria-label on the host, copied to the void-menu-content part (default "Menu") | open (reflected)<br>role="menu" on the void-menu-content part<br>empty attribute on the host while a search matches nothing | — |
 | `void-menu-group` | group | its void-menu-group-label part (aria-labelledby) | — | — |
@@ -116,7 +116,7 @@ Every control with a `value` reflects it to the `value` attribute whenever it ch
 - Withheld while it is a secret (3): `void-action-input`, `void-input`, `void-pin-input`. A `type="password"` field and a `mask`ed PIN input keep their text out of the attribute (readable by every script, devtools panel, DOM snapshot and session recorder); there it holds only what the markup wrote.
 - Excluded, `void-file-upload`: the value is a list of File objects the browser only lets a user choose: it has no string form, a file name is private to the page and would leak into the markup, and scripts cannot assign it. The void-change detail carries the files.
 
-## Gaps (35)
+## Gaps (34)
 
 - `void-accordion`: no group role or name; the items are only found by their trigger buttons
 - `void-action-input`: host has no role; void-action is its only signal for the action
@@ -143,7 +143,6 @@ Every control with a `value` reflects it to the `value` attribute whenever it ch
 - `void-hamburger`: aria-controls is not set; void-open reason is trigger for a click and keyboard for Enter and Space, void-close is always trigger
 - `void-hover-card`: the card is a visual preview: the trigger gets no aria-expanded, and the void-hover-card-content part has no role
 - `void-indicator`: the name does not include the count
-- `void-list-item`: interactive items stay role="listitem": "selected" has no ARIA equivalent
 - `void-nav-bar`: no role is added inside a <nav> or an element with a role, or around a <nav>, so landmarks never nest; a role the author writes is kept
 - `void-nav-menu`: role="group" inside a <nav> or another navigation landmark, so landmarks never nest; a role the author writes is kept
 - `void-option`: selected is the initial choice: the current choice is aria-selected, not the attribute
