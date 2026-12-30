@@ -550,7 +550,7 @@ const renderTextField: A2uiComponentRenderer = (node, ctx) => {
     const next = e.target instanceof HTMLInputElement ? e.target.value : value;
     // Sync the binding first so detail.value and detail.dataModel hold the live text.
     writeBinding(props.value, next);
-    if (!ctx.emitSubmit(node.componentId, next)) e.preventDefault();
+    if (!ctx.emitSubmit(node.componentId, next, node)) e.preventDefault();
   };
 
   const inputType = variant === 'number' ? 'number' : variant === 'obscured' ? 'password' : 'text';

@@ -12,9 +12,12 @@ export {
   type A2uiMarkdownResult,
   type A2uiRenderContext,
   type A2uiRendererMap,
+  type A2uiWaitingLookup,
   type VoidA2uiActionDetail,
   type VoidA2uiErrorDetail,
   type VoidA2uiMessageDetail,
   type VoidA2uiOpenUrlDetail,
   type VoidA2uiSubmitDetail,
+  type VoidA2uiWaitingDetail,
 } from './types.js';
+export type { A2uiAgentCalls } from './lookups.js';

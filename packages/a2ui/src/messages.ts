@@ -1,6 +1,7 @@
 export const defaultA2uiMessages = {
   'modal.defaultTitle': 'Dialog',
   'password.blocked': 'Password input is disabled by default',
+  'lookup.failed': 'Couldn’t get an answer. Try again.',
   'error.invalidPayload': 'Invalid A2UI payload',
   'error.blockedUrl': 'Blocked unsafe media URL',
   'error.invalidSvgPath': 'Blocked invalid or oversized SVG path',

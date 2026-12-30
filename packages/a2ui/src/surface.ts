@@ -3,6 +3,7 @@ import {
   effect,
   getValue,
   isComponentNode,
+  isWritable,
   MessageProcessor,
   peekValue,
   RELAXED_VALIDATION,
@@ -24,13 +25,14 @@ import {
 import { A2uiExpressionError } from '@a2ui/web_core/errors';
 import { basicCatalog as v09BasicCatalog, OpenUrlApi as OpenUrlApiV09 } from '@a2ui/web_core/v0_9';
 import { basicCatalog as v10BasicCatalog, OpenUrlApi as OpenUrlApiV10 } from '@a2ui/web_core/v1_0';
-import { LitElement, nothing } from 'lit';
+import { html, LitElement, nothing } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import { allowCycles, CycleSafeResolver } from './cycles.js';
 import { componentOf, takeCallContext, trackCalls } from './faults.js';
+import { LookupHold, pathsOverlap, type A2uiAgentCalls, type LookupOwner } from './lookups.js';
 import { a2uiMsg, type A2uiMessageKey } from './messages.js';
 import { componentAttrs, defaultRenderers } from './renderers.js';
-import { readProps, unwrapValue } from './values.js';
+import { readProps, unwrapString, unwrapValue } from './values.js';
 import {
   DEFAULT_MAX_DEPTH,
   DEFAULT_MAX_NODES,
@@ -41,11 +43,13 @@ import type {
   A2uiMarkdownRenderer,
   A2uiRenderContext,
   A2uiRendererMap,
+  A2uiWaitingLookup,
   VoidA2uiActionDetail,
   VoidA2uiErrorDetail,
   VoidA2uiMessageDetail,
   VoidA2uiOpenUrlDetail,
   VoidA2uiSubmitDetail,
+  VoidA2uiWaitingDetail,
 } from './types.js';
 
 type OutboundMessage = Parameters<OutboundMessageListener>[0];
@@ -166,12 +170,30 @@ function collectReachableNodes(
   }
 }
 
+/** The data path a single-line `TextField` writes to. */
+function enterPath(node: ComponentNode): string | undefined {
+  if (node.type !== 'TextField') return undefined;
+  const { variant, value } = readProps(node);
+  return unwrapString(variant) === 'longText' ? undefined : writtenPath(node, value);
+}
+
+function writtenPath(node: ComponentNode, value: unknown): string | undefined {
+  return isWritable(value as never) ? node.context?.dataContext.resolvePath((value as { path: string }).path) : undefined;
+}
+
+/** Whether `value` holds a call of the function `name`. */
+function callsFunction(value: unknown, name: string): boolean {
+  if (value === null || typeof value !== 'object') return false;
+  return (value as { '@call'?: unknown })['@call'] === name || Object.values(value).some((v) => callsFunction(v, name));
+}
+
 /**
  * Light-DOM surface renderer for A2UI v0.9 and v1.0 payloads using Voidable UI elements.
  *
  * @attr {string} surface-id - Target A2UI surface ID (defaults to first active surface).
  * @attr {string} payload - JSON-encoded A2UI message payload (read-only, unreflected, never throws).
  * @attr {boolean} strict - Enforce `@a2ui/web_core` strict schema validation (default: false).
+ * @attr {"action" | "live" | "off"} agent-calls - When a binding that calls an agent function is sent: when the user presses Enter or a lookup button, also after a pause in typing, or never (default: action).
  * @attr {boolean} allow-password-fields - Allow `TextField` with `variant="obscured"` (refused by default).
  * @attr {number} long-text-rows - Least lines of a `longText` `TextField` (default: 3).
  * @attr {number} long-text-max-rows - Most lines a `longText` `TextField` grows to before it scrolls (default: 12).
@@ -182,10 +204,11 @@ function collectReachableNodes(
  * @fires {CustomEvent<VoidA2uiMessageDetail>} void-a2ui-message - Every renderer-to-agent message as the A2UI v1.0 envelope (`action`, `callAgentFunction`, `rendererFunctionResponse`, `error`); forward `detail.message` to the agent. Cancelable: cancelling a `callAgentFunction` claims it (otherwise it fails at once).
  * @fires {CustomEvent<VoidA2uiActionDetail>} void-a2ui-action - A user interacted with an A2UI action component.
  * @fires {CustomEvent<VoidA2uiSubmitDetail>} void-a2ui-submit - The user pressed Enter in a single-line `TextField` (cancelable; cancelling prevents the keydown's default).
+ * @fires {CustomEvent<VoidA2uiWaitingDetail>} void-a2ui-waiting - The lookups that wait for the user changed; `sendWaitingLookups()` sends them.
  * @fires {CustomEvent<VoidA2uiOpenUrlDetail>} void-a2ui-open-url - The user activated something that opens an address (cancelable; cancelling keeps it from opening).
  * @fires {CustomEvent<VoidA2uiErrorDetail>} void-a2ui-error - Validation, security, or rendering error on the surface.
  */
-export class VoidA2uiSurface extends LitElement {
+export class VoidA2uiSurface extends LitElement implements LookupOwner {
   static override properties = {
     payload: { attribute: false },
     processor: { attribute: false },
@@ -195,6 +218,7 @@ export class VoidA2uiSurface extends LitElement {
     icons: { attribute: false },
     markdownRenderer: { attribute: false },
     strict: { type: Boolean },
+    agentCalls: { type: String, attribute: 'agent-calls' },
     allowPasswordFields: { type: Boolean, attribute: 'allow-password-fields' },
     longTextRows: { type: Number, attribute: 'long-text-rows' },
     longTextMaxRows: { type: Number, attribute: 'long-text-max-rows' },
@@ -215,6 +239,8 @@ export class VoidA2uiSurface extends LitElement {
   declare icons: Record<string, A2uiIconSpec> | undefined;
   declare markdownRenderer: A2uiMarkdownRenderer | null | undefined;
   declare strict: boolean;
+  /** Any other value counts as `action`. */
+  declare agentCalls: A2uiAgentCalls;
   declare allowPasswordFields: boolean;
   declare longTextRows: number | undefined;
   declare longTextMaxRows: number | undefined;
@@ -228,6 +254,12 @@ export class VoidA2uiSurface extends LitElement {
   private _activeProcessor: MessageProcessor<ComponentApi> | null = null;
   private _boundSurface: SurfaceModel<ComponentApi, FunctionImplementation> | null = null;
   private _resolver: CycleSafeResolver | null = null;
+  private _lookups: LookupHold | null = null;
+  /** The last `void-a2ui-waiting`, so that typing in a waiting lookup is not news. */
+  private _announced = '[]';
+  private _announcing = false;
+  /** Bindings are evaluated once more with the same data: their errors are known. */
+  private _repeating = false;
   private _disposeEffect: (() => void) | null = null;
   private _subs: Subscription[] = [];
   private _surfaceErrorSub: Subscription | null = null;
@@ -268,6 +300,7 @@ export class VoidA2uiSurface extends LitElement {
     this.icons = undefined;
     this.markdownRenderer = undefined;
     this.strict = false;
+    this.agentCalls = 'action';
     this.allowPasswordFields = false;
     this.longTextRows = undefined;
     this.longTextMaxRows = undefined;
@@ -328,6 +361,8 @@ export class VoidA2uiSurface extends LitElement {
       !this.processor &&
       this._ownedProcessor !== null &&
       (this._ownedWith.strict !== this.strict || this._ownedWith.catalogs !== this.catalogs);
+
+    if (changed.has('agentCalls')) this._lookups?.modeChanged();
 
     if (changed.has('processor') || rebuildOwned) {
       if (rebuildOwned) {
@@ -401,6 +436,81 @@ export class VoidA2uiSurface extends LitElement {
     const data = surface.dataModel.get<unknown>('/');
     if (data === undefined || data === null) return {};
     return structuredClone(data) as Record<string, unknown>;
+  }
+
+  /** The lookups (agent functions in bindings) that wait for the user to act; none with `agent-calls="off"`. */
+  get waitingLookups(): A2uiWaitingLookup[] {
+    const waiting = this._lookups?.waiting ?? [];
+    if (waiting.length === 0) return [];
+    const nodes = this._nodes();
+    return waiting.map((lookup) => {
+      const { name, context, site } = lookup;
+      const componentId = componentOf(this._contexts, context);
+      const hasTrigger = nodes.some((node) => {
+        const path = enterPath(node);
+        if (path !== undefined) return [...site.paths].some((read) => pathsOverlap(read, path));
+        const at = node.context?.dataContext.path;
+        return node.type === 'Button' && at !== undefined && pathsOverlap(at, context.path)
+          && callsFunction(node.context?.componentModel.properties.action, name);
+      });
+      return { functionName: name, ...(componentId === undefined ? {} : { componentId }), hasTrigger };
+    });
+  }
+
+  /**
+   * Sends every lookup that waits, once, with the values of now; returns how many. For a button of the application's own
+   * beside a card whose lookup has no field and no button (`hasTrigger` is `false`): call it when the user presses it.
+   */
+  sendWaitingLookups(): number {
+    return this._lookups?.sendAll() ?? 0;
+  }
+
+  /** @internal */
+  lookupsChanged(): void {
+    this.requestUpdate();
+    if (this._announcing) return;
+    this._announcing = true;
+    // The components of a new card are not in the tree yet.
+    queueMicrotask(() => {
+      this._announcing = false;
+      const lookups = this.waitingLookups;
+      // An edited lookup moves to the end.
+      const announced = JSON.stringify(lookups.map((lookup) => JSON.stringify(lookup)).sort());
+      if (announced === this._announced) return;
+      this._announced = announced;
+      this.dispatchEvent(
+        new CustomEvent<VoidA2uiWaitingDetail>('void-a2ui-waiting', {
+          bubbles: true,
+          composed: true,
+          detail: { surfaceId: this._boundSurface?.id ?? this.surfaceId ?? '', lookups },
+        }),
+      );
+    });
+  }
+
+  /** @internal */
+  reevaluate(): void {
+    if (!this._boundSurface) return;
+    this._repeating = true;
+    try {
+      this._resolve(this._boundSurface);
+    } finally {
+      this._repeating = false;
+    }
+    this.requestUpdate();
+  }
+
+  /** The components in the tree. Their data contexts are known afterwards. */
+  private _nodes(): ComponentNode[] {
+    const nodes: ComponentNode[] = [];
+    const root = this._resolver && peekValue(this._resolver.rootNode);
+    if (root) {
+      collectReachableNodes(root, (node) => {
+        nodes.push(node);
+        if (node.context) this._contexts.set(node.context.dataContext, node.componentId);
+      }, new Set<string>());
+    }
+    return nodes;
   }
 
   /** Compute advertised renderer capabilities including registered catalogs. */
@@ -509,7 +619,10 @@ export class VoidA2uiSurface extends LitElement {
   ): void {
     this._teardownSurface();
     this._boundSurface = surface;
+    this._lookups = LookupHold.for(surface);
+    this._lookups.join(this);
     this._surfaceErrorSub = surface.onError.subscribe((err: A2uiErrorPayload) => {
+      if (this._repeating) return;
       if ((this._binding || this._applying) && isMissingValue(err) && !hasData(surface)) {
         this._awaitingData = true;
         return;
@@ -567,12 +680,7 @@ export class VoidA2uiSurface extends LitElement {
     if (this._unplaced.length === 0) return;
     const unplaced = this._unplaced;
     this._unplaced = [];
-    const root = this._resolver && peekValue(this._resolver.rootNode);
-    if (root) {
-      collectReachableNodes(root, (node) => {
-        if (node.context) this._contexts.set(node.context.dataContext, node.componentId);
-      }, new Set<string>());
-    }
+    this._nodes();
     for (const { detail, context } of unplaced) {
       const componentId = componentOf(this._contexts, context);
       this._emitError(componentId === undefined ? detail : { ...detail, componentId });
@@ -622,6 +730,10 @@ export class VoidA2uiSurface extends LitElement {
     this._dataSub = null;
     this._awaitingData = false;
     this._cycles = [];
+    const lookups = this._lookups;
+    this._lookups = null;
+    lookups?.leave(this);
+    if (lookups) this.lookupsChanged();
     this._boundSurface = null;
     this._modalOpen.clear();
   }
@@ -678,7 +790,15 @@ export class VoidA2uiSurface extends LitElement {
     }
   }
 
-  private _emitSubmit(sourceComponentId: string, value: string): boolean {
+  private _emitSubmit(sourceComponentId: string, value: string, field?: ComponentNode): boolean {
+    let node = field;
+    if (!node) {
+      const drawn = this._nodes().filter((n) => n.componentId === sourceComponentId);
+      if (drawn.length === 1) node = drawn[0];
+    }
+    const path = node && writtenPath(node, readProps(node).value);
+    // Before the event: a listener may change the data or replace the card.
+    const lookups = path === undefined ? [] : this._lookups?.enter(path) ?? [];
     const detail: VoidA2uiSubmitDetail = {
       surfaceId: this._boundSurface?.id ?? this.surfaceId ?? '',
       sourceComponentId,
@@ -687,6 +807,7 @@ export class VoidA2uiSurface extends LitElement {
       ...(this._activeProcessor
         ? { dataModel: this._activeProcessor.getRendererDataModel() }
         : {}),
+      lookups,
     };
     return this.dispatchEvent(
       new CustomEvent<VoidA2uiSubmitDetail>('void-a2ui-submit', {
@@ -781,6 +902,12 @@ export class VoidA2uiSurface extends LitElement {
 
     const msgFn = (key: A2uiMessageKey) => a2uiMsg(this, key);
 
+    // A call sees views of its component's context, which have it as prototype.
+    const failed = new Set<object>();
+    for (const { context } of this._lookups?.failed ?? []) {
+      for (let at: object | null = context; at; at = Object.getPrototypeOf(at) as object | null) failed.add(at);
+    }
+
     const ctx: A2uiRenderContext = {
       surfaceId,
       elementId: (node) => `${this._uid}-${encodeURIComponent(node.id)}`,
@@ -793,7 +920,7 @@ export class VoidA2uiSurface extends LitElement {
         }
       },
       reportError: (detail) => this._emitError(detail),
-      emitSubmit: (sourceComponentId, value) => this._emitSubmit(sourceComponentId, value),
+      emitSubmit: (sourceComponentId, value, node) => this._emitSubmit(sourceComponentId, value, node),
       msg: msgFn,
       allowPasswordFields: Boolean(this.allowPasswordFields),
       longTextRows: this.longTextRows,
@@ -844,7 +971,9 @@ export class VoidA2uiSurface extends LitElement {
         }
         // Subscribe to node props lazily by peeking during render; reactive updates come from effect().
         void readProps(node);
-        return renderer(node, ctx, depth);
+        const drawn = renderer(node, ctx, depth);
+        if (!node.context || !failed.has(node.context.dataContext)) return drawn;
+        return html`${drawn}<p class="void-a2ui-notice" role="status">${msgFn('lookup.failed')}</p>`;
       },
     };
 

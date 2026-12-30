@@ -99,7 +99,7 @@ await Promise.all([
   }),
   // The A2UI surface renderer and its stylesheet: specs/a2ui.spec.ts.
   // window.VoidA2ui is what an app's own renderer needs (the renderer hook).
-  iife('a2ui', `import { defaultRenderers, readProps, unwrapString } from '@voidable/a2ui'; import { html, nothing, render } from '../../packages/a2ui/node_modules/lit/index.js'; window.VoidA2ui = { defaultRenderers, readProps, unwrapString, html, nothing, render };`),
+  iife('a2ui', `import { defaultRenderers, readProps, unwrapString } from '@voidable/a2ui'; import { html, nothing, render } from '../../packages/a2ui/node_modules/lit/index.js'; import { AgentFunction } from '../../packages/a2ui/node_modules/@a2ui/web_core/src/index.js'; import { basicCatalog } from '../../packages/a2ui/node_modules/@a2ui/web_core/src/v1_0/index.js'; window.VoidA2ui = { AgentFunction, basicCatalog, defaultRenderers, readProps, unwrapString, html, nothing, render };`),
   esbuild.build({
     ...common,
     entryPoints: [require.resolve('@voidable/a2ui/styles.css')],

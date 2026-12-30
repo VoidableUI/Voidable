@@ -55,6 +55,7 @@ surface.addEventListener('void-a2ui-message', (event) => {
 - `surface-id` (`surfaceId`): Target surface ID (defaults to the first created surface).
 - `processor`: Optional shared `@a2ui/web_core` `MessageProcessor` instance.
 - `strict` (`boolean`, default `false`): Check every message against the A2UI schemas and the catalog. A surface may still arrive in parts: a placeholder stands for a child that is yet to come.
+- `agent-calls` (`agentCalls`: `'action'`, `'live'` or `'off'`, default `'action'`): When a binding that calls an agent function is sent ([lookups](#lookups)). The app's decision; the agent cannot set it.
 - `allow-password-fields` (`allowPasswordFields`, default `false`): Password inputs (`variant="obscured"`) are refused by default unless explicitly opted in.
 - `long-text-rows` (`longTextRows`), `long-text-max-rows` (`longTextMaxRows`): Least and most lines of a `longText` `TextField`, unset by default (3 and 12). The app's layout decision; the agent cannot set it ([more](#changing-the-long-text-field)).
 - `max-depth` (`maxDepth`, default `32`), `max-nodes` (`maxNodes`, default `1000`), `max-svg-path-length` (`maxSvgPathLength`, default `2048`).
@@ -64,11 +65,12 @@ surface.addEventListener('void-a2ui-message', (event) => {
 ### Events
 
 - **`void-a2ui-message`** (`CustomEvent<VoidA2uiMessageDetail>`): Bubbling, composed, cancelable. Every renderer-to-agent message, in the exact A2UI v1.0 envelope (`{ version: '1.0', action | callAgentFunction | rendererFunctionResponse | error }`, valid against `renderer_to_agent.json`; the tests check it). `detail.message` is what the app forwards; `detail.dataModel` holds the data model of every surface with `sendDataModel` (absent otherwise, and on `error`). Wired by default on the surface's own processor.
-  - **Function calls.** A `callAgentFunction` waits for the agent's answer, so the app must claim it with `event.preventDefault()`, forward it, and feed the reply back with `surface.processPayload([{ version: '1.0', agentFunctionResponse: { functionCallId, value } }])`. An unclaimed call fails at once (`void-a2ui-error`), never after the 30 s timeout. The function must be declared in a catalog as an `AgentFunction` (`catalogs` property). A `callRendererFunction` from the agent is answered by the surface itself with a `rendererFunctionResponse` on this event.
-  - **Data model edits are local.** A2UI has no message per edit or keystroke: the data model reaches the agent with the next action (as `dataModel`), or on `void-a2ui-submit`.
+  - **Function calls.** A `callAgentFunction` waits for the agent's answer, so the app must claim it with `event.preventDefault()`, forward it, and feed the reply back with `surface.processPayload([{ version: '1.0', agentFunctionResponse: { functionCallId, value } }])`. An unclaimed call fails at once (`void-a2ui-error`), never after the 30 s timeout. Declare the function in a catalog as an `AgentFunction` (`catalogs` property), so that its arguments are checked; from v1.0, a function no catalog declares goes to the agent as well. When a call in a binding is sent is up to `agent-calls` ([lookups](#lookups)). A `callRendererFunction` from the agent is answered by the surface itself with a `rendererFunctionResponse` on this event.
+  - **Edits stay local until the user acts.** A2UI has no message per edit or keystroke: the data model reaches the agent with the next action (as `dataModel`). The one other way out is a [lookup](#lookups), which carries the text it reads: by default on Enter or a press on its button, and only with `agent-calls="live"` after typing.
   - **Several surfaces.** One element renders one surface. For several surfaces in one payload, share a processor (`createVoidA2uiProcessor({ outboundListener, unifiedOutbound: true })`, set as `processor` on each element, each with its own `surface-id`); the app then owns the outbound listener and `void-a2ui-message` is not dispatched.
 - **`void-a2ui-action`** (`CustomEvent<VoidA2uiActionDetail>`): Bubbling, composed event emitted when a user invokes an A2UI action (`{ name, surfaceId, sourceComponentId, timestamp, context, catalogId?, dataModel?, userMessage?, metadata? }`); `void-a2ui-message` carries the same action in the spec's envelope.
-- **`void-a2ui-submit`** (`CustomEvent<VoidA2uiSubmitDetail>`): Bubbling, composed, cancelable event emitted when the user presses unmodified `Enter` in a single-line `TextField` (`shortText`, `number`, `obscured`; never `longText`, never during IME composition or with Shift, Ctrl, Meta or Alt held) (`{ surfaceId, sourceComponentId, value, timestamp, dataModel? }`). The field's binding is written before dispatch, so `value` and `dataModel` hold the live text. Calling `preventDefault()` on it cancels the `keydown`. It adds nothing to the A2UI catalog, so `strict` payloads stay valid.
+- **`void-a2ui-submit`** (`CustomEvent<VoidA2uiSubmitDetail>`): Bubbling, composed, cancelable event emitted when the user presses unmodified `Enter` in a single-line `TextField` (`shortText`, `number`, `obscured`; never `longText`, never during IME composition or with Shift, Ctrl, Meta or Alt held) (`{ surfaceId, sourceComponentId, value, timestamp, lookups, dataModel? }`). `lookups` names the [lookups](#lookups) that read this field (`{ functionName, sent }`, `sent` when this Enter sent it), and is empty for a field without any. The field's binding is written before dispatch, so `value` and `dataModel` hold the live text. Calling `preventDefault()` on it cancels the `keydown`. It adds nothing to the A2UI catalog, so `strict` payloads stay valid.
+- **`void-a2ui-waiting`** (`CustomEvent<VoidA2uiWaitingDetail>`): Bubbling, composed event emitted when the [lookups](#lookups) that wait for the user change (`{ surfaceId, lookups: { functionName, componentId?, hasTrigger }[] }`; empty once none waits). It never carries typed text, and typing alone does not repeat it.
 - **`void-a2ui-open-url`** (`CustomEvent<VoidA2uiOpenUrlDetail>`): Bubbling, composed, cancelable event emitted when the user activates the catalog's `openUrl` (`{ url, surfaceId }`; only http, https, mailto and tel get this far). Without a listener the address opens in a new tab. Call `preventDefault()` to show the address first, or to refuse it. With a `processor` of your own, pass `openUrl` to `createVoidA2uiProcessor` instead.
 - **`void-a2ui-error`** (`CustomEvent<VoidA2uiErrorDetail>`): Bubbling, composed event emitted on validation, security, or rendering rejections (`{ code, message, surfaceId?, componentId?, functionCallId?, details? }`; `functionCallId` is set when the error is the answer to a failed agent function call, and the `error` envelope then names the call, not the surface). One failure is one `error` envelope on `void-a2ui-message`.
   - **Which component.** `componentId` is the A2UI ID of the component whose expression failed, in a property, a check, an action's function or a `List` template (there the template's component, once for all its rows with the same message), also when typing or new data evaluates it again. Two components with the same fault are two events. The `error` envelope carries the same `componentId`, which A2UI 1.0 allows as a further member beside `code`, `message` and `surfaceId`; at most ten components per fault are sent to the agent in one go, while the event fires for all of them.
@@ -79,7 +81,40 @@ surface.addEventListener('void-a2ui-message', (event) => {
 
 - **`getDataModel()`**: what the agent may see: the data model of every surface on the processor that sets `sendDataModel` (`renderer_data_model.json`), or `undefined` when none does. This is what `void-a2ui-message` carries.
 - **`getSurfaceData()`**: a copy of the bound surface's current data (`/`), typed text included, whether or not the surface sets `sendDataModel`; `undefined` when no surface is bound. It is for the app's own use, for example to carry typed text over when a new surface replaces the card: it may hold text from obscured (password) fields, so never send it to the agent unless the surface asked for that. It is never put on `void-a2ui-message`. Changing the copy does not change the surface; write data back with `processPayload([{ version: '1.0', updateDataModel: { surfaceId, path: '/', value } }])`.
+- **`waitingLookups`** (read-only property) and **`sendWaitingLookups()`**: the [lookups](#lookups) that wait for the user, and a method that sends them all and returns how many it sent.
 - **`processPayload(messages)`**, **`getCapabilities(options?)`**.
+
+### Lookups
+
+A lookup is an agent function in a binding, such as a `Text` whose value is `lookup(q)`, where `q` is what the user types. Its arguments leave for the agent, so the surface holds it back until the user acts. `agent-calls` says what counts:
+
+- **`action`** (default): it is sent once, with the values of that moment, when the user presses Enter in a single-line field it reads, or presses a lookup button: one whose own action calls the same function (in a `List`, the button of the same row). The button's own call and the binding's are then one call. Other buttons, such as Cancel, send no lookup.
+- **`live`**: as `action`, and an edit by the user also sends the lookups that read the edited data, after 400 ms without another edit. Leaving `live` cancels what has not been sent.
+- **`off`**: lookups are never sent, and are not errors. For people who may read the card but not act on it. It is about bindings only: a button's own action still works.
+
+With all three, nothing is sent when a card opens, when its element is mounted again, for a new version of the card, for text the app or the agent put in, or when `agent-calls` changes. A function declared with `requiresUserActivation: true` is never sent by typing, also not with `live`; Enter or its button sends it.
+
+The answer goes into the card: it is neither submitted nor closed, and the field keeps its text and focus. The same text shows the answer it had, without another call; a press on the lookup button asks again. When the agent refuses, or does not answer in 30 s, the card says that the lookup failed, `void-a2ui-error` fires with the `functionCallId`, and the user can try again with the same text or another.
+
+**Submitting on Enter.** An app that takes `void-a2ui-submit` as "send the card" leaves a field with a lookup alone, also when the user presses Enter a second time and nothing is sent (`sent: false`):
+
+```ts
+surface.addEventListener('void-a2ui-submit', (event) => {
+  if (event.detail.lookups.length > 0) return; // Enter looks something up here
+  submitCard(event.detail);
+});
+```
+
+**A lookup without a field or a button.** Nothing in such a card can send it (`hasTrigger` is `false`), so the app offers a button of its own:
+
+```ts
+surface.addEventListener('void-a2ui-waiting', (event) => {
+  loadButton.hidden = event.detail.lookups.every((lookup) => lookup.hasTrigger);
+});
+loadButton.addEventListener('click', () => surface.sendWaitingLookups());
+```
+
+With a `processor` that `createVoidA2uiProcessor` did not make, lookups are held back in the same way, except that a function with `requiresUserActivation` in a binding is refused with an `EXPRESSION_ERROR`.
 
 ### Replacing a card
 
@@ -127,7 +162,7 @@ surface.renderers = {
 
 A2UI's `TextField` has no property for the number of lines or for submitting with Enter, so an agent cannot ask for either, and the renderer adds no properties of its own to the catalog. By default a `longText` field grows with its text from 3 to 12 lines and then scrolls, and Enter starts a new line. The app that shows the surface can change both.
 
-**Submit on Enter.** Wrap the built-in renderer: the label, the checks and the accessibility stay. `ctx.emitSubmit` fires `void-a2ui-submit`, as Enter in a single-line field does. Shift+Enter still starts a new line, and Enter that ends an IME composition is left alone.
+**Submit on Enter.** Wrap the built-in renderer: the label, the checks and the accessibility stay. `ctx.emitSubmit` fires `void-a2ui-submit` and sends the field's [lookups](#lookups), as Enter in a single-line field does. Shift+Enter still starts a new line, and Enter that ends an IME composition is left alone.
 
 ```ts
 import { html } from 'lit';
@@ -141,7 +176,7 @@ surface.renderers = {
       if (e.key !== 'Enter' || e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
       if (e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
       e.preventDefault(); // no line break
-      ctx.emitSubmit(node.componentId, (e.target as HTMLTextAreaElement).value);
+      ctx.emitSubmit(node.componentId, (e.target as HTMLTextAreaElement).value, node);
     };
     return html`<div style="display: contents" @keydown=${onKeydown}>${field}</div>`;
   },
