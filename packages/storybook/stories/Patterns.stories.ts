@@ -368,7 +368,7 @@ export const LinkRows: Story = {
 // the count when it changes.
 const countChanges = (event: Event) => {
   const main = (event.currentTarget as HTMLElement).closest('main')!;
-  const count = main.querySelectorAll('void-switch[checked]').length;
+  const count = [...main.querySelectorAll('void-switch')].filter((el) => (el as HTMLElement & { checked: boolean }).checked).length;
   const text = count === 1 ? '1 unsaved change' : `${count} unsaved changes`;
   main.querySelector('void-save-bar')!.toggleAttribute('hidden', count === 0);
   main.querySelector('void-save-bar p')!.textContent = text;
