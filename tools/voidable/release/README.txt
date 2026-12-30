@@ -6,7 +6,7 @@ reference, a markup checker, snippet generators, an MCP server for AI agents
 and the library files themselves, all offline.
 
   voidable version                      what you have: version, commit, build date
-  voidable ref [void-button]            list the elements, or show one
+  voidable ref [void-button]            list the elements, or show one (void- is optional)
   voidable check <file or dir>          find mistakes in void-* markup
   voidable gen snippet void-button --lang html
   voidable mcp                          MCP server on stdio (voidable_ref, voidable_check, voidable_snippet, the skill)

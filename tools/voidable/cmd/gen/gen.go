@@ -99,7 +99,9 @@ func newSnippetCmd(lib LibraryProvider) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "snippet <tag>",
 		Short: "Emit an example usage of one element (--lang html|jsx|heex|erb|blade)",
-		Args:  cobra.MaximumNArgs(1),
+		Long: "Prints a working example of one element. The void- prefix is optional: " +
+			"`gen snippet dialog` shows void-dialog.",
+		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if all {
 				l, err := lib(cmd.Context())

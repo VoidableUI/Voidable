@@ -2,6 +2,7 @@ package domain
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -79,6 +80,50 @@ func TestSuggest(t *testing.T) {
 				t.Errorf("Suggest(%q) = %q, want %q", tt.name, got, tt.want)
 			}
 		})
+	}
+}
+
+func TestSuggestTags(t *testing.T) {
+	tags := []string{"void-bar-chart", "void-button", "void-card", "void-donut-chart", "void-dropdown-menu", "void-line-chart", "void-nav-bar", "void-pie-chart", "void-tabs", "void-tag"}
+	tests := []struct {
+		name string
+		want string
+	}{
+		{"buton", "void-button"},
+		{"void-buton", "void-button"},
+		{"void_button", "void-button"},
+		{"NavBar", "void-nav-bar"},
+		{"tab", "void-tabs void-tag"},
+		{"dropdown", "void-dropdown-menu"},
+		{"chart", "void-bar-chart void-pie-chart void-line-chart"},
+		{"icon-button", "void-button"},
+		{"drpdwn-menu", "void-dropdown-menu"},
+		{"crad", "void-card"},
+		{"nonsense-widget", ""},
+		{"void-", ""},
+		{"", ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := strings.Join(SuggestTags(tt.name, tags), " "); got != tt.want {
+				t.Errorf("SuggestTags(%q) = %q, want %q", tt.name, got, tt.want)
+			}
+		})
+	}
+}
+
+// TestLookupExactTagWins: a tag that is in the catalog as written is never
+// read as the short form of another one.
+func TestLookupExactTagWins(t *testing.T) {
+	l := &Library{cat: NewCatalog("test", []Element{{Tag: "void-card"}, {Tag: "void-void-card"}, {Tag: "void-void-row"}})}
+	for name, want := range map[string]string{"void-card": "void-card", "card": "void-card", "void-row": "void-void-row"} {
+		e, err := l.Lookup(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if e.Tag != want {
+			t.Errorf("Lookup(%q) = %s, want %s", name, e.Tag, want)
+		}
 	}
 }
 
