@@ -108,6 +108,43 @@
     background-clip: content-box;
   }
 
+  /* The same for the box of a text field, wherever its edge is the error colour
+     otherwise. An input or textarea inside a box that has the edge has a void-
+     class and none of its own. */
+  void-input[error]:not([error=""]) input,
+  void-textarea[error]:not([error=""]) textarea,
+  void-select[error]:not([error=""]) select,
+  void-combobox[error]:not([error=""]) .void-combobox-input,
+  void-multiselect[error]:not([error=""]) .void-multiselect-trigger,
+  void-date-picker[error]:not([error=""]) .void-date-picker-input,
+  void-date-picker[color="error"] .void-date-picker-input,
+  void-number-input[color="error"],
+  void-action-input[color="error"],
+  void-tags-input[color="error"] .void-tags-input,
+  void-pin-input[color="error"] .void-pin-cell,
+  void-field[error]:not([error=""]) input:not([class*="void-"], [type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="image"], [type="button"], [type="submit"], [type="reset"]),
+  void-field[error]:not([error=""]) textarea:not([class*="void-"]),
+  void-field[error]:not([error=""]) select,
+  void-field[error]:not([error=""]) .void-combobox-input,
+  void-field[error]:not([error=""]) .void-multiselect-trigger,
+  void-field[error]:not([error=""]) .void-date-picker-input,
+  void-field[error]:not([error=""]) .void-tags-input,
+  void-field[error]:not([error=""]) .void-pin-cell,
+  void-field[error]:not([error=""]) .void-color-picker-field,
+  void-field[error]:not([error=""]) void-number-input,
+  void-field[error]:not([error=""]) void-action-input,
+  void-field[error]:not([error=""]) void-compose-input {
+    border: 2px dashed ButtonText;
+  }
+
+  /* The drop zone is dashed at rest: with an error its edge is twice as thick,
+     taken out of the padding so the text does not move. */
+  void-file-upload[error]:not([error=""]) .void-file-upload-dropzone,
+  void-field[error]:not([error=""]) .void-file-upload-dropzone {
+    border: 4px dashed ButtonText;
+    padding: calc(var(--void-space-6) - 2px);
+  }
+
   /* Selected state: backgrounds and accent colours are remapped, so a selected
      tab, segment or day would match the unselected ones. System colours are
      preserved, so mark selection with Highlight / HighlightText. */
@@ -121,6 +158,11 @@
   void-tabs-trigger:is([active], [aria-selected="true"]) {
     color: Highlight;
     border-bottom-color: Highlight;
+  }
+
+  void-tabs-trigger[disabled],
+  void-tree-item[disabled] > :is(void-tree-item-label, void-tree-item-description, void-tree-item-meta) {
+    color: GrayText;
   }
 
   /* Selected rows may hold anything (secondary text, badges, links, buttons).
@@ -183,6 +225,13 @@
     padding-block-start: calc(var(--void-space-1) - var(--void-control-border-width));
   }
 
+  /* The button is disabled because it leads nowhere, and the browser greys it. */
+  .void-pagination-btn[aria-current="page"]:disabled {
+    border-color: ButtonText;
+    border-block-end-color: Highlight;
+    color: ButtonText;
+  }
+
   /* A pressed reaction or toggle is focusable and its label may be an emoji or
      an icon, so it takes the same bar, inside the focus ring, and no fill behind
      the label. */
@@ -208,12 +257,84 @@
     padding-block-start: 2px;
   }
 
+  /* A day of the next or previous month can be chosen, so it is not grey: it is
+     lighter, at 4.5:1 or more, and at full strength while it has the ring. */
+  .void-calendar-day.outside:not(.selected, :disabled, :focus-visible) {
+    opacity: 0.6;
+  }
+
   /* The current step differs from the next ones only by the colour of its
      circle. It is never focused, so the outline is free: a second line inside
      the border, in Highlight. */
   .void-stepper-step[data-state="active"] .void-stepper-circle {
     outline: 2px solid Highlight;
     outline-offset: -4px;
+  }
+
+  .void-stepper-connector {
+    background: CanvasText;
+  }
+
+  .void-stepper-connector[data-state="completed"] {
+    background: Highlight;
+  }
+
+  /* The status is a colour, which is gone here: a full dot is online, a half
+     one is away, and a ring is offline. Drawn with borders, not opted out of
+     forcing: Firefox takes the system colours of what opts out from the page's
+     own colour scheme, and would swap the two. */
+  void-status-dot {
+    box-sizing: border-box;
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
+
+  void-status-dot[status="online"] {
+    background: CanvasText;
+  }
+
+  void-status-dot:is([status="away"], [status="caution"]) {
+    border-inline-start-width: 0.25rem;
+  }
+
+  .void-indicator-dot,
+  void-indicator[ping] .void-indicator-dot::before {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+
+  .void-hamburger-line {
+    background: ButtonText;
+  }
+
+  /* The colours are what the control is for, so they stay. */
+  .void-color-picker-area,
+  .void-color-picker-hue,
+  .void-color-picker-preview,
+  .void-color-picker-field-swatch,
+  .void-color-picker-compact-swatch,
+  .void-color-picker-swatch {
+    border-color: ButtonText;
+    forced-color-adjust: none;
+  }
+
+  .void-color-picker-field-separator {
+    background: ButtonText;
+  }
+
+  /* The remove button of a tag and the carousel button at an end are faded, and
+     their focus ring with them. */
+  .void-tag-close:focus-visible,
+  .void-tags-input-tag-remove:focus-visible {
+    opacity: 1;
+  }
+
+  void-carousel-previous[aria-disabled="true"],
+  void-carousel-next[aria-disabled="true"] {
+    border-color: GrayText;
+    color: GrayText;
+    opacity: 1;
   }
 
   /* A carousel dot is a background only, so without a border no dot shows at
@@ -295,10 +416,24 @@
     forced-color-adjust: none;
   }
 
-  void-splitter-separator:hover,
-  void-splitter-separator[dragging],
-  void-splitter-separator:focus-visible {
+  /* The line, and the grip in the middle of it. */
+  void-splitter-separator,
+  void-splitter-separator::after {
+    background: ButtonText;
+  }
+
+  void-splitter-separator:is(:hover, [dragging], :focus-visible),
+  void-splitter-separator:is(:hover, [dragging], :focus-visible)::after {
     background: Highlight;
+  }
+
+  void-splitter[disabled] > void-splitter-separator {
+    opacity: 1;
+  }
+
+  void-splitter[disabled] > void-splitter-separator,
+  void-splitter[disabled] > void-splitter-separator::after {
+    background: GrayText;
   }
 
   void-segmented-control:is([disabled], [aria-disabled="true"]) {
@@ -359,6 +494,12 @@
     forced-color-adjust: none;
   }
 
+  /* The border takes all of a 2px track: 4px leaves room for the fill. */
+  void-slider[size="sm"] input[type="range"] {
+    --_void-slider-track: 4px;
+    height: 4px;
+  }
+
   void-slider input[type="range"]:nth-child(n of :where(:dir(rtl))) {
     background: linear-gradient(
       to left,
@@ -372,9 +513,9 @@
     border: 2px solid ButtonText;
   }
 
+  /* Firefox draws its track over the input, which has the fill and the edge. */
   void-slider input[type="range"]::-moz-range-track {
-    background: Canvas;
-    border: 1px solid ButtonText;
+    background: transparent;
   }
 
   void-slider input[type="range"]::-moz-range-thumb {
