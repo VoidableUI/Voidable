@@ -1,0 +1,97 @@
+---
+title: Cluster
+description: void-cluster is a row of badges, tags, states or short metadata that wraps, on a page, in a card or in a table cell, with a named gap.
+---
+
+import Example from '../../../components/Example.astro';
+
+`<void-cluster>` puts small things side by side and wraps them onto the next line when there is no room: badges, tags, [states](/patterns/state/), short metadata. It is the horizontal counterpart of [`<void-stack>`](/patterns/section/#side-by-side).
+
+export const basic = `
+<void-cluster>
+  <void-state color="success">Online</void-state>
+  <void-badge variant="outline">Beta</void-badge>
+  <void-tag>S band</void-tag>
+  <void-tag>X band</void-tag>
+  <void-tag>Ka band</void-tag>
+</void-cluster>`;
+
+export const basicErb = `
+<void-cluster>
+  <void-state color="<%= state_color(@station) %>"><%= @station.state.humanize %></void-state>
+  <% @station.bands.each do |band| %>
+    <void-tag><%= band %></void-tag>
+  <% end %>
+</void-cluster>`;
+
+export const basicJsx = `
+<void-cluster>
+  <void-state color={station.stateColor}>{station.state}</void-state>
+  {station.bands.map((band) => <Tag key={band}>{band}</Tag>)}
+</void-cluster>`;
+
+<Example html={basic} erb={basicErb} jsx={basicJsx} />
+
+## In a table cell
+
+A cluster in a [table](/components/table/) cell starts on the edge of the column and wraps inside it, so a row with many tags gets taller and the table does not get wider than the screen.
+
+export const table = `
+<void-table aria-label="Stations">
+  <table>
+    <thead><tr><th>Station</th><th>Bands</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Svalbard 1</td>
+        <td>
+          <void-cluster>
+            <void-tag size="sm">S band</void-tag>
+            <void-tag size="sm">X band</void-tag>
+            <void-tag size="sm">Ka band</void-tag>
+            <void-tag size="sm">Uplink</void-tag>
+            <void-tag size="sm">Downlink</void-tag>
+            <void-tag size="sm">Ranging</void-tag>
+          </void-cluster>
+        </td>
+      </tr>
+      <tr>
+        <td>Troll</td>
+        <td><void-cluster><void-tag size="sm">S band</void-tag></void-cluster></td>
+      </tr>
+    </tbody>
+  </table>
+</void-table>`;
+
+<Example html={table} />
+
+## Metadata
+
+`gap="inside"` separates things that have no outline of their own, such as a state and two captions.
+
+export const metadata = `
+<void-cluster gap="inside">
+  <void-state color="success">Tracking</void-state>
+  <span data-void-type="caption">41.7° elevation</span>
+  <span data-void-type="caption">Updated 14:03</span>
+</void-cluster>`;
+
+<Example html={metadata} />
+
+## Cluster or actions
+
+- **`void-cluster`**: things to read. It always wraps, and starts at the start of the line.
+- **[`void-actions`](/patterns/page-head/)**: buttons. In a table cell it stays on one line, and in the last column it sits at the end of the row.
+
+A long badge or tag that does not fit on a line of its own wraps inside itself in a cluster. At the end of a `<void-section-head>` a cluster takes at most half of the head, and below 30rem it drops under the heading.
+
+## Reference
+
+| Attribute | Values |
+|---|---|
+| `gap` | `tight` 8px (default), `inside` 16px, `stack` 24px: between items and between lines |
+| `justify` | `start` (default), `center`, `end`, `between` |
+| `valign` | `start`, `center` (default), `baseline`, `end` |
+
+A cluster is as wide as its container, so `justify` has room to work with. There is no `align` attribute: browsers still apply that old HTML attribute to unknown elements.
+
+A cluster has no role. When the tags are a list that a screen reader should count, give it `role="list"` and each item `role="listitem"`.
