@@ -489,7 +489,7 @@ describe('VoidComposeInput', () => {
             <void-button type="submit">Send</void-button>
           </void-compose-input-actions>
           <void-compose-input-suggestions>
-            <void-option value="ada">Ada</void-option>
+            <void-option value="ada" tabindex="0">Ada</void-option>
             <void-option value="alan">Alan</void-option>
             <void-option value="grace" disabled>Grace</void-option>
           </void-compose-input-suggestions>
@@ -506,6 +506,8 @@ describe('VoidComposeInput', () => {
       expect(ta.hasAttribute('aria-activedescendant')).toBe(false);
       expect(suggestions.getAttribute('role')).toBe('listbox');
       expect(suggestions.getAttribute('popover')).toBe('manual');
+      expect(suggestions.getAttribute('tabindex')).toBe('-1');
+      expect(opts.map(o => o.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']);
 
       el.open = true;
       await el.updateComplete;
