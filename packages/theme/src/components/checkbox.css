@@ -88,6 +88,27 @@ void-checkbox:is([disabled], [aria-disabled="true"]) {
   cursor: not-allowed;
 }
 
+/* ── Invalid ──
+   The error edge of a text field. A filled box keeps its fill, set off from the
+   edge by a gap: on the fill itself the edge would not show, and a fill in the
+   error colour is what color="error" draws. A required group that is not met
+   marks one box for assistive technology, but every box is part of the answer. */
+:is(
+  void-checkbox[aria-invalid="true"],
+  void-checkbox-group[aria-invalid="true"],
+  void-checkbox-group[required]:has(void-checkbox[aria-invalid="true"]):not(:has(void-checkbox[checked])),
+  void-field[error]:not([error=""])
+) .void-checkbox-box {
+  padding: 1.5px;
+  border-color: var(--void-color-error);
+  background-clip: content-box;
+}
+
+/* The mark keeps its size over the smaller fill. */
+.void-checkbox-box svg {
+  flex-shrink: 0;
+}
+
 /* ── Touch targets ──
    Under a coarse pointer the hit area grows to --void-hit-target (44px,
    WCAG 2.5.5) without moving or resizing anything drawn: an empty ::after

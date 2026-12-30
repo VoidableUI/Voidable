@@ -86,6 +86,28 @@
     background: ButtonText;
   }
 
+  /* The error edge is a colour, which is gone here: the edge is dashed, and
+     thick enough for the dashes to show. The fill of a checked one keeps its
+     gap, which the background above took away. */
+  :is(
+    void-checkbox[aria-invalid="true"],
+    void-checkbox-group[aria-invalid="true"],
+    void-checkbox-group[required]:has(void-checkbox[aria-invalid="true"]):not(:has(void-checkbox[checked])),
+    void-field[error]:not([error=""])
+  ) .void-checkbox-box,
+  :is(
+    void-radio[aria-invalid="true"],
+    void-radio-group[aria-invalid="true"],
+    void-field[error]:not([error=""])
+  ) .void-radio-circle,
+  :is(
+    void-switch[aria-invalid="true"],
+    void-field[error]:not([error=""])
+  ) .void-switch-track {
+    border: 2px dashed ButtonText;
+    background-clip: content-box;
+  }
+
   /* Selected state: backgrounds and accent colours are remapped, so a selected
      tab, segment or day would match the unselected ones. System colours are
      preserved, so mark selection with Highlight / HighlightText. */
@@ -316,5 +338,31 @@
   void-slider input[type="range"]::-moz-range-thumb {
     background: Highlight;
     border: 2px solid ButtonText;
+  }
+
+  :is(
+    void-slider[aria-invalid="true"],
+    void-field[error]:not([error=""]) void-slider,
+    void-slider:has(> input[aria-invalid="true"])
+  ) > input[type="range"] {
+    --_void-slider-gap: inset 0 0 0 1.5px Canvas;
+  }
+
+  :is(
+    void-slider[aria-invalid="true"],
+    void-field[error]:not([error=""]) void-slider,
+    void-slider:has(> input[aria-invalid="true"])
+  ) > input[type="range"]::-webkit-slider-thumb {
+    border: 2px dashed ButtonText;
+    background-clip: padding-box;
+  }
+
+  :is(
+    void-slider[aria-invalid="true"],
+    void-field[error]:not([error=""]) void-slider,
+    void-slider:has(> input[aria-invalid="true"])
+  ) > input[type="range"]::-moz-range-thumb {
+    border: 2px dashed ButtonText;
+    background-clip: padding-box;
   }
 }

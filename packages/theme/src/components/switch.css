@@ -100,6 +100,18 @@ void-switch:is([disabled], [aria-disabled="true"]) {
   cursor: not-allowed;
 }
 
+/* ── Invalid ──
+   The error edge of a text field around the track, with a gap between it and
+   the fill of a switch that is on (see checkbox.css). */
+:is(
+  void-switch[aria-invalid="true"],
+  void-field[error]:not([error=""])
+) .void-switch-track {
+  padding: 1px;
+  border-color: var(--void-color-error);
+  background-clip: content-box;
+}
+
 /* ── Touch targets ──
    Under a coarse pointer the hit area grows to --void-hit-target (44px,
    WCAG 2.5.5) without moving or resizing anything drawn: an empty ::after
