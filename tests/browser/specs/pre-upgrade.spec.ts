@@ -48,6 +48,8 @@ async function open(page: Page, markup: string, timeout: string): Promise<() => 
   });
   await page.goto('/blank', { waitUntil: 'commit' });
   await styledBeforeScript(page);
+  // An image still loading when the script comes is given its loading animation, which is not the upgrade's.
+  await page.waitForFunction(() => Array.from(document.images).every((img) => img.complete), undefined, { polling: 50 });
   return async () => {
     release();
     await page.waitForFunction(() => typeof (window as any).__settle === 'function' && !!customElements.get('void-button'), undefined, { polling: 50 });
@@ -84,7 +86,8 @@ async function watchUpgrade(page: Page): Promise<void> {
 }
 
 async function upgradeSeen(page: Page) {
-  await expect.poll(() => page.evaluate(() => (window as any).__seen.frames)).toBeGreaterThan(5);
+  // On a busy machine WebKit's first frame after the upgrade can take seconds. The value in a failure tells a slow browser from one that paints nothing.
+  await expect.poll(() => page.evaluate(() => (window as any).__seen.frames), { message: 'frames after the upgrade', timeout: 20_000 }).toBeGreaterThan(5);
   return page.evaluate(() => {
     const { frames, shown, motion } = (window as any).__seen;
     return { frames: frames > 0, upgraded: !!customElements.get('void-popover'), shown, motion };

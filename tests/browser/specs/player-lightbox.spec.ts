@@ -321,7 +321,8 @@ test.describe('void-player with a lightbox', () => {
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowRight');
     await expect.poll(async () => (await video(page, 'v1-video')).time).toBeCloseTo(10, 0);
-    await media(page, 'v1-video', 'm.currentTime = 6');
+    // The player hears of a new place from `seeking`, which a new link drops when it comes before the event.
+    await media(page, 'v1-video', 'return new Promise((done) => { m.addEventListener("seeking", () => done(), { once: true }); m.currentTime = 6; })');
     await expect.poll(async () => (await video(page, 'v1-video')).time).toBeCloseTo(6, 1);
     await media(page, 'v1-video', 'm.src = "/files/clip.webm?sig=2&v1"');
     await expect.poll(() => video(page, 'v1-video')).toMatchObject({ src: 'sig=2&v1', paused: true });

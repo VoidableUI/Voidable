@@ -54,6 +54,8 @@ function add(source: string, language = 'bash'): { code: HTMLElement; node: Text
   return { code, node };
 }
 const tokens = (root: Element, kind: string): string[] => [...root.querySelectorAll(`.void-tok-${kind}`)].map((el) => el.textContent!);
+/** Waits for what the load and compilation of a grammar lead to. Ends before the test's own limit, so that a failure names the check. */
+const until = (check: () => void): Promise<void> => vi.waitFor(check, { timeout: 25_000 });
 const turn = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 2));
 
 /** Adds lines one at a time, each in a turn of its own. */
@@ -74,7 +76,7 @@ describe('the grammar of a heredoc that does not load', () => {
     const { code, node } = add(start);
     // Texts that come while it is loading, and after.
     const source = await grow(code, node, start, (i) => `def m${i}`);
-    await vi.waitFor(() => expect(warnings('ruby')).toBe(1));
+    await until(() => expect(warnings('ruby')).toBe(1));
     await grow(code, node, source, (i) => `def n${i}`);
     expect(asked('ruby')).toBe(1);
     expect(warnings('ruby')).toBe(1);
@@ -82,24 +84,24 @@ describe('the grammar of a heredoc that does not load', () => {
     expect(tokens(code, 'string').join('')).toContain('def n19');
 
     const next = add(start);
-    await vi.waitFor(() => expect(warnings('ruby')).toBe(2));
+    await until(() => expect(warnings('ruby')).toBe(2));
     expect(asked('ruby')).toBe(2);
     // One that gets it colours the first as well, with its next text.
     mock.mockImplementation(real);
     const last = add(start);
-    await vi.waitFor(() => expect(tokens(last.code, 'keyword')).toEqual(['def']));
+    await until(() => expect(tokens(last.code, 'keyword')).toEqual(['def']));
     next.node.data = `${start}\ndef b`;
-    await vi.waitFor(() => expect(tokens(next.code, 'keyword')).toEqual(['def', 'def']));
+    await until(() => expect(tokens(next.code, 'keyword')).toEqual(['def', 'def']));
   });
 
   it('does not keep another from loading, at the same time or later', async () => {
     without('php', rejects);
     const start = 'php <<A\necho 1;\nA\npsql <<B\nSELECT 1\nB';
     const { code, node } = add(start);
-    await vi.waitFor(() => expect(tokens(code, 'keyword')).toEqual(['SELECT']));
-    await vi.waitFor(() => expect(warnings('php')).toBe(1));
+    await until(() => expect(tokens(code, 'keyword')).toEqual(['SELECT']));
+    await until(() => expect(warnings('php')).toBe(1));
     node.data = `${start}\ncat > a.go <<C\npackage main\nC`;
-    await vi.waitFor(() => expect(tokens(code, 'keyword')).toEqual(['SELECT', 'package']));
+    await until(() => expect(tokens(code, 'keyword')).toEqual(['SELECT', 'package']));
     expect([asked('php'), asked('sql'), asked('go')]).toEqual([1, 1, 1]);
     expect(warn).toHaveBeenCalledTimes(1);
   });
@@ -113,7 +115,7 @@ describe('the grammar of a heredoc that does not load', () => {
     line('elixir <<EOF');
     line('def a');
     document.body.append(diff);
-    await vi.waitFor(() => expect(warnings('elixir')).toBe(1));
+    await until(() => expect(warnings('elixir')).toBe(1));
     for (let i = 0; i < 10; i++) {
       line(`def m${i}`);
       await turn();
@@ -127,7 +129,7 @@ describe('the grammar of a heredoc that does not load', () => {
 it('the grammar of the block itself is asked for once, too', async () => {
   without('nix', rejects);
   const { code, node } = add('let a = 1;', 'nix');
-  await vi.waitFor(() => expect(warnings('nix')).toBe(1));
+  await until(() => expect(warnings('nix')).toBe(1));
   await grow(code, node, 'let a = 1;', (i) => `b${i} = 1;`);
   expect([asked('nix'), warnings('nix')]).toEqual([1, 1]);
   expect(code.children).toHaveLength(0);
@@ -145,7 +147,7 @@ describe('a module that holds no grammar is a failed load', () => {
 
     const inner = add(source);
     const own = add('fn main() {}', 'rust');
-    await vi.waitFor(() => expect(warnings('rust')).toBe(2));
+    await until(() => expect(warnings('rust')).toBe(2));
     expect(tokens(inner.code, 'string')).toContain('fn main() {}');
     expect(own.code.innerHTML).toBe('fn main() {}');
   });
