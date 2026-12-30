@@ -12,6 +12,9 @@
      at the normal size only a page under 256px gets here. */
   void-page {
     container: void-page / inline-size;
+    /* A size container has no width of its own content. Where a parent asks for
+       it (float, fit-content), the page would shrink to its padding. */
+    contain-intrinsic-inline-size: min(16rem, 100vw - 4rem);
   }
 
   @container void-page (max-width: 16rem) {

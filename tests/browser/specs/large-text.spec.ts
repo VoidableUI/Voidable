@@ -45,3 +45,18 @@ for (const width of [390, 320]) {
     expect(m.figuresPerRow).toBe(2);
   });
 }
+
+for (const size of ['100%', '200%']) {
+  test(`text at ${size} on a phone: a page in a parent as wide as its content does not collapse`, async ({ page }) => {
+    await page.evaluate((size) => {
+      document.documentElement.style.fontSize = size;
+      const main = document.querySelector('main')!;
+      main.style.cssText = 'position: absolute; inset-inline-start: 0; inline-size: auto';
+      main.querySelector('void-page')!.innerHTML = '<p>Text</p>';
+    }, size);
+    await settle(page);
+    const width = await page.locator('void-page').evaluate((el) => el.getBoundingClientRect().width);
+    expect(width).toBeGreaterThan(250);
+    expect(width).toBeLessThanOrEqual(390);
+  });
+}
