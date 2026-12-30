@@ -411,3 +411,7 @@ Nothing breaks. When the browser refuses the clipboard, the copy button of `<voi
 ## Row actions of a stacked table
 
 A change to the default look; no markup changes. In the actions of a stacked row of `<void-table stack>`, a `ghost` button is drawn as an outline button, because a phone has no hover to show that it is one. Its box, not its label, starts on the edge of the row's text, the buttons are a little further apart, and a long row of them wraps, also inside `<void-actions>`. Everywhere else a ghost button still draws nothing at rest. See [Table](/components/table/#column-roles).
+
+## Helper text of a field
+
+`<void-field-helper>` inside a `<void-field>` holds [helper text](/components/field/#helper-text) with inline code, a link or a live preview, which the `helper` attribute can't. It describes the control and gives way to an `error`, as the attribute's text does. React: `FieldHelper`. If a field has both, the part is shown.
