@@ -94,12 +94,15 @@ for (const colorScheme of ['light', 'dark'] as const) {
         <void-stepper value="1" steps="Cart,Pay,Ship"></void-stepper>
         <void-splitter style="block-size: 60px"><void-splitter-item>a</void-splitter-item><void-splitter-separator></void-splitter-separator><void-splitter-item>b</void-splitter-item></void-splitter>
         <void-indicator><void-button>A</void-button></void-indicator>
+        <void-state id="empty-state" color="success"></void-state>
         <void-slider size="sm" value="50"></void-slider><br><void-slider id="medium" value="50"></void-slider>`);
       expect.soft(await share(page, '.void-hamburger-lines', 'ButtonText'), 'hamburger').toBeGreaterThan(0.3);
       expect.soft(await share(page, '.void-stepper-connector[data-state="completed"]', 'Highlight'), 'line to a completed step').toBeGreaterThan(0.4);
       expect.soft(await share(page, '.void-stepper-connector:not([data-state="completed"])', 'CanvasText'), 'line to a next step').toBeGreaterThan(0.4);
       expect.soft(await share(page, 'void-splitter-separator', 'ButtonText'), 'splitter line').toBeGreaterThan(0.4);
       expect.soft(await share(page, '.void-indicator-dot', 'Highlight'), 'indicator').toBeGreaterThan(0.3);
+      // Without its text, all that is in the box is the dot.
+      expect.soft(await share(page, '#empty-state', 'CanvasText'), 'dot of a state').toBeGreaterThan(0.1);
       expect.soft(await share(page, 'void-slider input', 'Highlight'), 'fill of the small slider').toBeGreaterThan(0.15);
       expect.soft(await share(page, '#medium input', 'Highlight'), 'fill of the slider').toBeGreaterThan(0.15);
     });
