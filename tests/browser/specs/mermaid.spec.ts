@@ -2,6 +2,7 @@
 //
 // `@voidable/mermaid`: diagrams drawn by the real Mermaid, and the guarantees about untrusted source.
 import { test, expect, type Page } from '../helpers/test';
+import { addAxe } from '../helpers/axe';
 
 const flow = '#flow';
 
@@ -208,7 +209,7 @@ test('a parse error shows the source and leaves nothing on <body>', async ({ pag
 test('has no axe violations in either scheme', async ({ page }) => {
   for (const theme of ['dark', 'light']) {
     await open(page, theme);
-    await page.addScriptTag({ url: '/build/axe.js' });
+    await addAxe(page);
     const violations = await page.evaluate(async () => {
       const result = await (window as any).axe.run(document.querySelector('main'));
       return result.violations.map((v: any) => `${v.id}: ${v.nodes.map((n: any) => n.target).join(' ')}`);

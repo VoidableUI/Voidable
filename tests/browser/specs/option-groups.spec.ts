@@ -2,10 +2,9 @@
 //
 // <void-option-group> in a combobox and a multiselect: options under headings that keys, typing, filtering and
 // the mouse treat as one list, announced as named groups, and kept through server morphs.
-import { createRequire } from 'node:module';
 import { test, expect, load, settle, type Page } from '../helpers/test';
+import { addAxe } from '../helpers/axe';
 
-const require = createRequire(import.meta.url);
 
 const active = (page: Page, id: string) => page.locator(`#${id} void-option[active]`);
 
@@ -23,7 +22,7 @@ test.describe('option groups', () => {
     await expect(list.getByRole('option')).toHaveCount(6);
     // axe reads colours, so not before the list has faded in.
     await expect(page.locator('#combo void-combobox-content')).toHaveCSS('opacity', '1');
-    await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
+    await addAxe(page);
     const violations = await page.evaluate(async () => (await (window as any).axe.run('#combo')).violations.map((v: { id: string }) => v.id));
     expect(violations).toEqual([]);
   });

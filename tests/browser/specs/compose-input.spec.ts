@@ -4,6 +4,7 @@
 // field labelling/error/description wiring, focusable disabled Send button
 // with reason (#105), editable sending state with Stop action, and form submit.
 import { test, expect, load, settle, type Page } from '../helpers/test';
+import { addAxe } from '../helpers/axe';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -493,7 +494,7 @@ test('autocomplete suggestions pass axe-core checks while open', async ({ page }
   `);
 
   await expect(page.locator('void-compose-input-suggestions')).toBeVisible();
-  await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
+  await addAxe(page);
   const violations = await page.evaluate(async () => {
     const result = await (window as any).axe.run(document, {
       runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] },
@@ -1122,18 +1123,18 @@ const optionInView = (page: Page, value: string) => page.evaluate((v) => {
   return opt.top >= list.top - 1 && opt.bottom <= list.bottom + 1;
 }, value);
 
-test('a scrolling suggestion list has no scrollable-region-focusable violation', async ({ page }) => {
+test('a scrolling suggestion list passes axe', async ({ page }) => {
   await openLongList(page);
-  // axe 4.14.1, because 4.11.4 (the rest of the suite) reports the list whatever tabindex the options have.
-  await page.addScriptTag({ path: require.resolve('axe-core-4.14/axe.min.js') });
-  // This rule alone: Firefox's content process crashes in this version's label-title-only on this page.
+  await addAxe(page);
   const result = await page.evaluate(async () => {
-    const { violations, incomplete } = await (window as any).axe.run(document, { runOnly: ['scrollable-region-focusable'] });
-    const tags = (rules: any[]) => rules.flatMap(rule => rule.nodes.map((n: any) => n.html.match(/^<([\w-]+)/)[1]));
-    return { violations: tags(violations), incomplete: tags(incomplete) };
+    const { violations, incomplete } = await (window as any).axe.run(document, {
+      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] },
+    });
+    const found = (rules: any[]) => rules.flatMap(rule => rule.nodes.map((n: any) => `${rule.id} ${n.html.match(/^<([\w-]+)/)[1]}`));
+    return { violations: found(violations), scrolls: found(incomplete).filter(f => f.startsWith('scrollable-region-focusable')) };
   });
   // "Needs review" shows that axe looked at the list: one it skipped would be in neither.
-  expect(result).toEqual({ violations: [], incomplete: ['void-compose-input-suggestions'] });
+  expect(result).toEqual({ violations: [], scrolls: ['scrollable-region-focusable void-compose-input-suggestions'] });
 });
 
 test('arrow keys bring the last option of a scrolling suggestion list into view', async ({ page }) => {

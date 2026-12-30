@@ -64,6 +64,7 @@ These are real, current findings, not a complete audit.
 - The `void-color-picker` host is a focusable widget around native controls.
 - The viewport of `void-scroll-area` cannot be scrolled by keyboard unless its content is focusable.
 - Several targets are smaller than 24 by 24 CSS pixels in their drawn box: sidebar and breadcrumb links, carousel indicators, the compact colour input. Under a coarse pointer the breadcrumb links and carousel indicators now have a larger hit area (see Target size above); with a mouse they are unchanged.
+- An open branch of `void-tree` is reported by axe-core 4.14.1 (`label-content-name-mismatch`), because that version counts the text of the nested items as text of the branch. The branch is named by its own label and count, so this is [a fault in axe](https://github.com/dequelabs/axe-core/issues/5505), fixed after 4.14.1.
 - Under the Slab skin a selected list item is inverted, and controls and chips written inside it (badges, tags, outline and ghost buttons) keep the colours of the page and fall below 4.5:1 there. Plain text in the item is fine.
 
 **From real screen readers.** The first scripted runs of VoiceOver (macOS, Safari engine) and NVDA (Windows, Chromium) found these. The accessibility tree is correct in each case; what the reader says is not. They are being worked on, and fixes made so far are attempts that have not yet been confirmed by a real run (issue 75):

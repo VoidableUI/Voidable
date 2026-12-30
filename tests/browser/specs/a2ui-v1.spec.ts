@@ -2,10 +2,9 @@
 //
 // `@voidable/a2ui`: what A2UI 1.0 asks of a renderer, in a real browser: names and descriptions as the accessibility
 // tree has them, Markdown, dates with a zone, warnings, choices as radio buttons and chips, openUrl, and the layout.
-import { createRequire } from 'node:module';
 import { test, expect, settle, type Page } from '../helpers/test';
+import { addAxe } from '../helpers/axe';
 
-const require = createRequire(import.meta.url);
 
 async function open(page: Page, scheme = 'dark', width = 1280): Promise<void> {
   await page.setViewportSize({ width, height: 1000 });
@@ -227,7 +226,7 @@ for (const scheme of ['dark', 'light']) {
   for (const width of [1280, 375]) {
     test(`is accessible and stays in its card (${scheme}, ${width}px)`, async ({ page }, info) => {
       await open(page, scheme, width);
-      await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
+      await addAxe(page);
       const violations = await page.evaluate(async () =>
         (await (window as any).axe.run('void-a2ui-surface')).violations.map((v: any) => `${v.id}: ${v.nodes.map((n: any) => n.target).join(' ')}`),
       );

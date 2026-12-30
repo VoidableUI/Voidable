@@ -24,6 +24,8 @@ export class VoidFileUpload extends InternalsFormControl(VoidElement) {
 
   /** The host's `aria-label` / `aria-labelledby` name the inner control. */
   static override labelTarget = '.void-file-upload-dropzone';
+  /** Its prompt stays in the name, after the host's. */
+  static override labelText = '.void-file-upload-text';
 
   /**
    * Comma-separated file types the zone takes, as on a native file input: extensions (`.pdf`), MIME
