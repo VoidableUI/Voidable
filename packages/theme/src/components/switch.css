@@ -33,6 +33,19 @@ void-switch[block] {
               border-color var(--void-duration-fast) var(--void-ease-in-out);
 }
 
+/* A line of text with no width, so that the control stands on the baseline of
+   its label and not on an edge of the track (see radio.css). */
+.void-switch-track::before {
+  content: "\200b";
+}
+
+/* Not part of the control's name. */
+@supports (content: "a" / "b") {
+  .void-switch-track::before {
+    content: "\200b" / "";
+  }
+}
+
 void-switch[block] .void-switch-track {
   margin-inline-start: auto;
 }
