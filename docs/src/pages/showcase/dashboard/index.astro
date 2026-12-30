@@ -93,13 +93,17 @@ const passes = [
     <!-- Toolbar row -->
     <div class="toolbar-row">
       <span class="toolbar-label">View</span>
-      <void-toggle variant="outline" size="sm" pressed>Live</void-toggle>
-      <void-toggle variant="outline" size="sm">Alerts</void-toggle>
-      <void-toggle variant="outline" size="sm">Compare</void-toggle>
+      <void-segmented-control size="sm" value="live" aria-label="View">
+        <void-segmented-control-item value="live">Live</void-segmented-control-item>
+        <void-segmented-control-item value="alerts">Alerts</void-segmented-control-item>
+        <void-segmented-control-item value="compare">Compare</void-segmented-control-item>
+      </void-segmented-control>
       <void-divider orientation="vertical"></void-divider>
       <span class="toolbar-label">Layer</span>
-      <void-toggle variant="outline" size="sm" pressed>P99</void-toggle>
-      <void-toggle variant="outline" size="sm">P50</void-toggle>
+      <void-segmented-control size="sm" value="p99" aria-label="Layer">
+        <void-segmented-control-item value="p99">P99</void-segmented-control-item>
+        <void-segmented-control-item value="p50">P50</void-segmented-control-item>
+      </void-segmented-control>
       <div class="toolbar-spacer"></div>
       <void-popover side="bottom">
         <void-popover-trigger><void-button variant="outline" size="md">

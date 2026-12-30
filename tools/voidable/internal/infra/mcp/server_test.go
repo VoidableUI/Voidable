@@ -21,7 +21,7 @@ func newServices(t *testing.T) Services {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return Services{Library: lib, Checker: domain.NewChecker(lib, scan.Scanner{}, scan.Scanner{})}
+	return Services{Library: lib, Checker: domain.NewChecker(lib, scan.Scanner{}, scan.Scanner{}), Design: domain.NewDesignChecker(lib, scan.Scanner{})}
 }
 
 type rpcResponse struct {
@@ -96,7 +96,7 @@ func TestStdioSession(t *testing.T) {
 	send(`{"jsonrpc":"2.0","method":"notifications/initialized"}`)
 
 	list := call(2, `{"jsonrpc":"2.0","id":2,"method":"tools/list"}`)
-	for _, name := range []string{"voidable_ref", "voidable_check", "voidable_snippet"} {
+	for _, name := range []string{"voidable_ref", "voidable_check", "voidable_design_check", "voidable_snippet"} {
 		if !strings.Contains(string(list.Result), `"name":"`+name+`"`) {
 			t.Errorf("tools/list missing %s", name)
 		}
@@ -113,6 +113,9 @@ func TestStdioSession(t *testing.T) {
 <void-sidebar collapsedwidth="4rem" />`},
 			false, []string{"input:1:14: [invalid-value] color=\"primary\"", "input:2:15: [unknown-attribute] unknown attribute collapsedwidth", "did you mean collapsed-width"}},
 		{"check clean", "voidable_check", map[string]any{"markup": `<void-button variant="filled">Go</void-button>`}, false, []string{"ok"}},
+		{"check says nothing of design", "voidable_check", map[string]any{"markup": fiveActions}, false, []string{"ok"}},
+		{"design check", "voidable_design_check", map[string]any{"markup": fiveActions}, false, []string{"input:1:1: [crowded-actions]"}},
+		{"design check clean", "voidable_design_check", map[string]any{"markup": `<void-actions><void-button>Share</void-button></void-actions>`}, false, []string{"ok"}},
 		{"ref index", "voidable_ref", map[string]any{}, false, []string{"void-button ", "void-select "}},
 		{"ref tag", "voidable_ref", map[string]any{"tag": "void-slider"}, false, []string{"show-value: boolean (prop showValue)", "void-change detail={ value: number }"}},
 		{"ref tokens", "voidable_ref", map[string]any{"tag": "void-card"}, false, []string{" --void-card-shadow =var(--void-container-shadow) # Shadow of the default card."}},
@@ -152,3 +155,5 @@ func itoa(i int) string {
 	b, _ := json.Marshal(i)
 	return string(b)
 }
+
+var fiveActions = "<void-actions>" + strings.Repeat("<void-button>Share</void-button>", 5) + "</void-actions>"

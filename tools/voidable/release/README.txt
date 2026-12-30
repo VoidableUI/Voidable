@@ -8,8 +8,10 @@ and the library files themselves, all offline.
   voidable version                      what you have: version, commit, build date
   voidable ref [void-button]            list the elements, or show one (void- is optional)
   voidable check <file or dir>          find mistakes in void-* markup
+  voidable design-check [file or dir]   optional advice on our design conventions
   voidable gen snippet void-button --lang html
-  voidable mcp                          MCP server on stdio (voidable_ref, voidable_check, voidable_snippet, the skill)
+  voidable mcp                          MCP server on stdio (voidable_ref, voidable_check,
+                                        voidable_design_check, voidable_snippet, the skill)
   voidable install --dir public/vendor/voidable
                                         copy the built library and theme into a project
   voidable skill install                write the Agent Skill to .claude/skills/voidable

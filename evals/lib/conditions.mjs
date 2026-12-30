@@ -5,7 +5,7 @@
 //   ref    the `voidable ref` index in context plus a voidable_ref lookup tool
 //   skill  the generated Agent Skill (SKILL.md) in context plus the tools an
 //          agent with `voidable mcp` has: voidable_ref, voidable_check,
-//          voidable_snippet, and reading the skill's reference files
+//          voidable_design_check, voidable_snippet, and reading the skill's reference files
 //
 // Every condition gets the same project description and the same write_file
 // tool, so the only difference between conditions is Voidable knowledge.
@@ -108,6 +108,21 @@ export function buildContext(condition, task, ws, cache = {}) {
           additionalProperties: false,
         },
         run: ({ markup, lang }) => record('voidable_check', { lang, bytes: markup.length }, voidable.checkText(markup, lang || 'html')),
+      }),
+      betaTool({
+        name: 'voidable_design_check',
+        description:
+          "Optional: advice on Void UI's design conventions, such as at most four controls in a row of actions. It judges markup that is technically right, so a finding is a recommendation, not an error; voidable_check is what validates markup. Returns one finding per line, or \"ok\".",
+        inputSchema: {
+          type: 'object',
+          properties: {
+            markup: { type: 'string', description: 'Source text to check.' },
+            lang: { type: 'string', enum: Object.values(voidable.CHECK_LANG).filter((v, i, a) => a.indexOf(v) === i), description: 'Dialect of the markup (default html).' },
+          },
+          required: ['markup'],
+          additionalProperties: false,
+        },
+        run: ({ markup, lang }) => record('voidable_design_check', { lang, bytes: markup.length }, voidable.designCheckText(markup, lang || 'html')),
       }),
       betaTool({
         name: 'voidable_snippet',

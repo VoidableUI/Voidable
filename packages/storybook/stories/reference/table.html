@@ -25,15 +25,14 @@
           <void-segmented-control-item value="attention">Attention</void-segmented-control-item>
         </void-segmented-control>
         <void-spacer></void-spacer>
-        <void-button variant="ghost" aria-label="Refresh">
-          <svg viewBox="0 0 16 16" aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6"/></svg>
-        </void-button>
-        <void-button variant="ghost" aria-label="Choose columns">
-          <svg viewBox="0 0 16 16" aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 3h11v10h-11zM6.2 3v10M9.8 3v10"/></svg>
-        </void-button>
-        <void-button variant="ghost" aria-label="Download as CSV">
-          <svg viewBox="0 0 16 16" aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v8M4.8 7.6 8 10.8l3.2-3.2M2.5 13.5h11"/></svg>
-        </void-button>
+        <void-dropdown-menu align="end">
+          <void-dropdown-menu-trigger><void-button variant="ghost" aria-label="More actions"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.25"></circle><circle cx="8" cy="8" r="1.25"></circle><circle cx="13" cy="8" r="1.25"></circle></svg></void-button></void-dropdown-menu-trigger>
+          <void-dropdown-menu-content>
+            <void-dropdown-menu-item value="refresh">Refresh</void-dropdown-menu-item>
+            <void-dropdown-menu-item value="columns">Choose columns</void-dropdown-menu-item>
+            <void-dropdown-menu-item value="csv">Download as CSV</void-dropdown-menu-item>
+          </void-dropdown-menu-content>
+        </void-dropdown-menu>
       </void-toolbar>
 
       <void-table hoverable stack="56rem" aria-label="Team members">

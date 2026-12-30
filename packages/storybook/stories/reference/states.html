@@ -9,7 +9,7 @@
     <void-section gap="stack">
       <void-section>
         <span data-void-type="label">Rest</span>
-        <void-actions>
+        <void-cluster>
           <void-button variant="filled">Filled</void-button>
           <void-button>Outline</void-button>
           <void-button variant="ghost">Ghost</void-button>
@@ -25,12 +25,12 @@
           <void-tag removable>Tag</void-tag>
           <void-file-chip name="notes.txt" bytes="1200" href="#file" removable></void-file-chip>
           <a href="#link">A link</a>
-        </void-actions>
+        </void-cluster>
       </void-section>
 
       <void-section>
         <span data-void-type="label">Hover</span>
-        <void-actions data-force="hover">
+        <void-cluster data-force="hover">
           <void-button variant="filled">Filled</void-button>
           <void-button>Outline</void-button>
           <void-button variant="ghost">Ghost</void-button>
@@ -46,12 +46,12 @@
           <void-tag removable>Tag</void-tag>
           <void-file-chip name="notes.txt" bytes="1200" href="#file" removable></void-file-chip>
           <a href="#link">A link</a>
-        </void-actions>
+        </void-cluster>
       </void-section>
 
       <void-section>
         <span data-void-type="label">Focus visible</span>
-        <void-actions data-force="focus-visible">
+        <void-cluster data-force="focus-visible">
           <void-button variant="filled">Filled</void-button>
           <void-button>Outline</void-button>
           <void-button variant="ghost">Ghost</void-button>
@@ -67,12 +67,12 @@
           <void-tag removable>Tag</void-tag>
           <void-file-chip name="notes.txt" bytes="1200" href="#file" removable></void-file-chip>
           <a href="#link">A link</a>
-        </void-actions>
+        </void-cluster>
       </void-section>
 
       <void-section>
         <span data-void-type="label">Active (pressed)</span>
-        <void-actions data-force="hover active">
+        <void-cluster data-force="hover active">
           <void-button variant="filled">Filled</void-button>
           <void-button>Outline</void-button>
           <void-button variant="ghost">Ghost</void-button>
@@ -88,12 +88,12 @@
           <void-tag removable>Tag</void-tag>
           <void-file-chip name="notes.txt" bytes="1200" href="#file" removable></void-file-chip>
           <a href="#link">A link</a>
-        </void-actions>
+        </void-cluster>
       </void-section>
 
       <void-section>
         <span data-void-type="label">Disabled</span>
-        <void-actions>
+        <void-cluster>
           <void-button variant="filled" disabled>Filled</void-button>
           <void-button disabled>Outline</void-button>
           <void-button variant="ghost" disabled>Ghost</void-button>
@@ -109,12 +109,12 @@
           <void-tag removable>Tag</void-tag>
           <void-file-chip name="notes.txt" bytes="1200" href="#file" removable></void-file-chip>
           <a href="#link">A link</a>
-        </void-actions>
+        </void-cluster>
       </void-section>
 
       <void-section>
         <span data-void-type="label">Invalid</span>
-        <void-actions>
+        <void-cluster>
           <void-button variant="filled">Filled</void-button>
           <void-button>Outline</void-button>
           <void-button variant="ghost">Ghost</void-button>
@@ -130,19 +130,19 @@
           <void-tag removable>Tag</void-tag>
           <void-file-chip name="notes.txt" bytes="1200" href="#file" removable></void-file-chip>
           <a href="#link">A link</a>
-        </void-actions>
+        </void-cluster>
       </void-section>
 
       <void-section>
         <span data-void-type="label">Invalid choices in a field</span>
-        <void-actions>
+        <void-cluster>
           <void-field label="Plan" error="Choose another plan."><void-radio-group name="st-plan" value="b" orientation="horizontal"><void-radio value="a">Basic</void-radio><void-radio value="b">Pro</void-radio></void-radio-group></void-field>
           <void-field label="Days" error="Choose two days."><void-checkbox-group name="st-days" value='["mon"]' orientation="horizontal"><void-checkbox value="mon">Monday</void-checkbox><void-checkbox value="tue">Tuesday</void-checkbox></void-checkbox-group></void-field>
           <void-field label="Terms" error="Accept the terms."><void-checkbox>I accept</void-checkbox></void-field>
           <void-field label="Public access" error="Not on this plan."><void-switch checked></void-switch></void-field>
           <void-field label="Alerts" error="Turn alerts on."><void-switch></void-switch></void-field>
           <void-field label="Volume" error="Too loud."><void-slider value="80"></void-slider></void-field>
-        </void-actions>
+        </void-cluster>
       </void-section>
 
       <void-section>
