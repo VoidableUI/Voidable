@@ -1,0 +1,143 @@
+---
+title: Fieldset
+description: void-fieldset styles a native fieldset and its legend as a named group of fields, which can be disabled together.
+---
+
+import Example from '../../../components/Example.astro';
+
+`<void-fieldset>` is a named group of fields in a form. It wraps a native `<fieldset>` with its `<legend>` first. The browser does the work: a screen reader announces the legend as the name of the group, and `<fieldset disabled>` disables every control inside. The pattern sets the legend as a [label](/patterns/labels/) and spaces the fields.
+
+export const plain = `
+<void-fieldset>
+  <fieldset>
+    <legend>Antenna</legend>
+    <void-field label="Name">
+      <void-input name="antenna[name]" value="Kiruna 3"></void-input>
+    </void-field>
+    <void-switch name="antenna[tracking]" value="yes" checked>Track automatically</void-switch>
+  </fieldset>
+</void-fieldset>`;
+
+export const plainErb = `
+<void-fieldset>
+  <fieldset>
+    <legend>Antenna</legend>
+    <void-field label="Name">
+      <void-input name="antenna[name]" value="<%= @antenna.name %>"></void-input>
+    </void-field>
+    <void-switch name="antenna[tracking]" value="yes" <%= "checked" if @antenna.tracking? %>>Track automatically</void-switch>
+  </fieldset>
+</void-fieldset>`;
+
+export const plainJsx = `
+<void-fieldset>
+  <fieldset>
+    <legend>Antenna</legend>
+    <Field label="Name">
+      <Input name="antenna[name]" value={antenna.name} />
+    </Field>
+    <Switch name="antenna[tracking]" value="yes" checked={antenna.tracking}>Track automatically</Switch>
+  </fieldset>
+</void-fieldset>`;
+
+<Example html={plain} erb={plainErb} jsx={plainJsx} />
+
+## With a frame
+
+`variant="bordered"` draws a line around the group, as it does on a card. Use it when a group has to stand apart from the fields around it.
+
+export const bordered = `
+<void-fieldset variant="bordered">
+  <fieldset>
+    <legend>Billing contact</legend>
+    <void-field label="Name">
+      <void-input name="contact[name]"></void-input>
+    </void-field>
+    <void-field label="Email">
+      <void-input type="email" name="contact[email]"></void-input>
+    </void-field>
+  </fieldset>
+</void-fieldset>`;
+
+export const borderedErb = `
+<void-fieldset variant="bordered">
+  <fieldset>
+    <legend>Billing contact</legend>
+    <void-field label="Name">
+      <void-input name="contact[name]" value="<%= @contact.name %>"></void-input>
+    </void-field>
+    <void-field label="Email">
+      <void-input type="email" name="contact[email]" value="<%= @contact.email %>"></void-input>
+    </void-field>
+  </fieldset>
+</void-fieldset>`;
+
+export const borderedJsx = `
+<void-fieldset variant="bordered">
+  <fieldset>
+    <legend>Billing contact</legend>
+    <Field label="Name">
+      <Input name="contact[name]" value={contact.name} />
+    </Field>
+    <Field label="Email">
+      <Input type="email" name="contact[email]" value={contact.email} />
+    </Field>
+  </fieldset>
+</void-fieldset>`;
+
+<Example html={bordered} erb={borderedErb} jsx={borderedJsx} />
+
+## Disabled
+
+Put `disabled` on the `<fieldset>`, not on `<void-fieldset>`. Every control inside stops reacting, leaves the tab order and is not submitted. Remove it and they come back; a control with a `disabled` of its own stays disabled.
+
+export const disabled = `
+<void-fieldset>
+  <fieldset disabled>
+    <legend>Antenna</legend>
+    <void-field label="Name">
+      <void-input name="antenna[name]" value="Kiruna 3"></void-input>
+    </void-field>
+    <void-switch name="antenna[tracking]" value="yes" checked>Track automatically</void-switch>
+  </fieldset>
+</void-fieldset>`;
+
+export const disabledErb = `
+<void-fieldset>
+  <fieldset <%= "disabled" unless @antenna.editable? %>>
+    <legend>Antenna</legend>
+    <void-field label="Name">
+      <void-input name="antenna[name]" value="<%= @antenna.name %>"></void-input>
+    </void-field>
+    <void-switch name="antenna[tracking]" value="yes" <%= "checked" if @antenna.tracking? %>>Track automatically</void-switch>
+  </fieldset>
+</void-fieldset>`;
+
+export const disabledJsx = `
+<void-fieldset>
+  <fieldset disabled={!antenna.editable}>
+    <legend>Antenna</legend>
+    <Field label="Name">
+      <Input name="antenna[name]" value={antenna.name} />
+    </Field>
+    <Switch name="antenna[tracking]" value="yes" checked={antenna.tracking}>Track automatically</Switch>
+  </fieldset>
+</void-fieldset>`;
+
+<Example html={disabled} erb={disabledErb} jsx={disabledJsx} />
+
+## Several groups
+
+Groups that follow each other are a group apart (`--void-gap-group`), and the fields in one are a stack apart (`--void-gap-stack`). That holds directly in a `<form>`, and in a `<void-page>`, `<void-section>` or `<void-stack>`. In a flex or grid container of your own, its gap is added to the space between groups.
+
+## Reference
+
+| Element | Attribute | Values |
+|---|---|---|
+| `void-fieldset` | `variant` | `default`: no frame. `bordered`: a line around the group. |
+
+## Which one
+
+- **Fields that belong together**, or that are disabled together: a fieldset.
+- **A titled part of a page**, with a heading that belongs in its outline: a [section](/patterns/section/).
+- **One set of radios or checkboxes**: `void-radio-group` or `void-checkbox-group` with a `label`. They are named groups already.
