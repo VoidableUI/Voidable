@@ -145,11 +145,11 @@ void-combobox[allow-custom] void-combobox-content[empty] {
   display: none;
 }
 
-void-combobox[disabled] {
+void-combobox:is([disabled], [aria-disabled="true"]) {
   opacity: 0.5;
   pointer-events: none;
 }
-void-combobox[disabled] .void-combobox-input {
+void-combobox:is([disabled], [aria-disabled="true"]) .void-combobox-input {
   background: var(--void-field-surface-disabled);
   cursor: not-allowed;
 }

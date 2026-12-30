@@ -44,6 +44,16 @@ export const Required: Story = {
   `,
 };
 
+/** Helper text with inline code and a link, in the `void-field-helper` part. */
+export const WithHelperPart: Story = {
+  render: () => html`
+    <void-field label="Host name">
+      <void-input name="host" placeholder="web-1"></void-input>
+      <void-field-helper>Lower case letters, digits and hyphens, such as <code>web-1</code>. <a href="#names">Naming rules</a></void-field-helper>
+    </void-field>
+  `,
+};
+
 export const WithSelect: Story = {
   render: () => html`
     <void-field label="Country" helper="Select your country of residence">

@@ -182,6 +182,8 @@ func TestCheckFixtures(t *testing.T) {
 			`parts.html:62:1: [missing-part] close-on-two-finger-tap on <void-alert> does nothing without a <void-alert-close>, and there is none`,
 			`parts.html:63:1: [missing-part] close-on-swipe on <void-banner> does nothing without a <void-banner-close>, and there is none`,
 			`parts.html:63:1: [missing-part] close-on-two-finger-tap on <void-banner> does nothing without a <void-banner-close>, and there is none`,
+			`parts.html:64:1: [part-misuse] <void-field> has 2 <void-field-helper> parts; it takes at most 1`,
+			`parts.html:65:13: [invalid-parent] <void-field-helper> is not valid inside <void-stack>; it belongs in <void-field>`,
 		}, nil},
 		{"skin.css", []string{
 			`skin.css:3:3: [unknown-token] unknown token --void-mine-heavy; a working value of the skin is named --_void-mine-*`,
@@ -358,7 +360,7 @@ func TestRefAndGen(t *testing.T) {
 		{[]string{"ref", "void-button", "--format", "json"}, []string{`"tag": "void-button"`, `"values": [`}},
 		{[]string{"ref", "void-tabs"}, []string{"keys (rebind or switch off", "next: Right Arrow (Left Arrow in right-to-left text)"}},
 		{[]string{"ref", "void-dialog", "--format", "markdown"}, []string{"| Action | Default keys | What it does |", "| `close` (essential) | Escape |"}},
-		{[]string{"ref", "--size"}, []string{"text     index", "253 elements"}},
+		{[]string{"ref", "--size"}, []string{"text     index", "256 elements"}},
 		{[]string{"gen", "snippet", "void-dialog", "--lang", "jsx"}, []string{`<void-dialog size="sm" onvoid-close=`, `<void-dialog-title>Delete project</void-dialog-title>`, `<void-button color="error" variant="filled">Delete</void-button>`}},
 		{[]string{"gen", "snippet", "void-dropdown-menu", "--lang", "erb"}, []string{`data-action="void-select->my-controller#handle"`}},
 		{[]string{"gen", "heex"}, []string{"defmodule VoidableUI.Components do", "def status_dot(assigns) do"}},

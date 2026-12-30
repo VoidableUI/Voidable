@@ -79,12 +79,12 @@ void-editable[editing] .void-editable-input {
 }
 
 /* Disabled */
-void-editable[disabled] .void-editable-preview {
+void-editable:is([disabled], [aria-disabled="true"]) .void-editable-preview {
   cursor: default;
   opacity: 0.5;
 }
 
-void-editable[disabled] .void-editable-preview:hover {
+void-editable:is([disabled], [aria-disabled="true"]) .void-editable-preview:hover {
   border-color: transparent;
   background: transparent;
   text-decoration: underline dotted var(--void-color-border-focus);

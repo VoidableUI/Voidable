@@ -115,7 +115,7 @@ const minutes = ['-55', '-50', '-45', '-40', '-35', '-30', '-25', '-20', '-15', 
                   ? <void-state color="success">online</void-state>
                   : <void-badge color={stateColor[node.state]} variant="outline">{node.state}</void-badge>}</td>
                 <td>{node.region}</td>
-                <td><void-actions>{node.bands.map((b) => <void-tag size="sm">{b}</void-tag>)}</void-actions></td>
+                <td><void-cluster>{node.bands.map((b) => <void-tag size="sm">{b}</void-tag>)}</void-cluster></td>
                 <td data-sort-value={node.latency ?? ''}>{fmt(node.latency, 'ms')}</td>
                 <td data-sort-value={node.throughput}>{node.throughput ? `${node.throughput} Mbit/s` : '—'}</td>
                 <td data-sort-value={node.distance ?? ''}>{fmt(node.distance, 'km')}</td>

@@ -180,6 +180,33 @@
       ]
     },
     {
+      "tag": "void-cluster",
+      "description": "Row of badges, tags, void-state or short metadata that wraps, with a named gap: the horizontal counterpart of void-stack. Safe in a card, a header or a table cell. Buttons go in void-actions. CSS only.",
+      "hints": {
+        "align": "browsers still apply the old HTML align attribute; write valign (across the line) or justify (along it)"
+      },
+      "attributes": [
+        {
+          "name": "gap",
+          "type": "'tight' | 'inside' | 'stack'",
+          "default": "tight",
+          "description": "tight 8px, inside 16px, stack 24px at the default knobs, between items and between lines"
+        },
+        {
+          "name": "justify",
+          "type": "'start' | 'center' | 'end' | 'between'",
+          "default": "start",
+          "description": "where the items of a line sit; between spreads them over it"
+        },
+        {
+          "name": "valign",
+          "type": "'start' | 'center' | 'baseline' | 'end'",
+          "default": "center",
+          "description": "how items of different heights line up on a line"
+        }
+      ]
+    },
+    {
       "tag": "void-figures",
       "description": "Row of void-figure children divided by hairlines. Two columns below 48rem.",
       "attributes": [
@@ -266,6 +293,23 @@
           "type": "'end' | 'start'",
           "default": "end",
           "description": "rows: end puts each value at the end of its row (numbers, codes); start begins every value on one line after a label column (text, links, states)"
+        }
+      ]
+    },
+    {
+      "tag": "void-fieldset",
+      "description": "A named group of fields in a form. Wraps a native <fieldset> whose first child is its <legend>; disabled goes on the <fieldset> and disables every control inside.",
+      "hints": {
+        "disabled": "put disabled on the <fieldset> inside",
+        "legend": "write a <legend> as the first child of the <fieldset> inside",
+        "label": "write a <legend> as the first child of the <fieldset> inside"
+      },
+      "attributes": [
+        {
+          "name": "variant",
+          "type": "'default' | 'bordered'",
+          "default": "default",
+          "description": "default has no frame; bordered draws a line around the group"
         }
       ]
     },

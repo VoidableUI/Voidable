@@ -277,6 +277,10 @@ Nothing breaks. Two new components and one CSS-only pattern are added:
 
 Nothing breaks. [`<void-board>`](/patterns/board/) is a new CSS-only pattern for kanban boards: `<void-board-column>` lanes side by side, each with a `<void-board-column-head>` (a heading, a count, actions) and its cards, scrolling sideways instead of wrapping like `<void-card-grid>`. Columns are `--void-board-column-width` wide (18rem, at most 85% of the board) and snap to the start edge; with `--void-board-height` each column scrolls its cards under a head that stays in view. An empty column shows a dashed area. The development warnings and `voidable check` know the three tags.
 
+## Cluster
+
+Nothing breaks. [`<void-cluster>`](/patterns/cluster/) is a new CSS-only pattern for a row of badges, tags, states or short metadata that wraps, also in a table cell. Use it where such a row was in `<void-actions>`: that pattern is for buttons, and in a table cell it does not wrap.
+
 ## Names of the number input's buttons
 
 - **`void-number-input`.** Its two buttons are named after the field: "Increase Seats" and "Decrease Seats", or "Increase" and "Decrease" when the field has no name. They were "Increment" and "Decrement" on every field. A test that finds a button by its old name needs the new one, and one that finds the field by a partial label (`getByLabel('Seats')`) now matches the buttons as well: use `getByRole('spinbutton', { name: 'Seats' })`.
@@ -422,3 +426,11 @@ Some accessible names now hold the text the control shows, so that someone using
 | Month button of `<void-calendar>` and `<void-date-picker>` | `Switch to month picker` | `November 2026, Switch to month picker` |
 | Year button of the month picker | `Switch to year picker` | `2026, Switch to year picker` |
 | `<void-tree-item>` with a `<void-tree-item-meta>` | `src` | `src 3` |
+
+## Groups of fields
+
+Nothing breaks. [`<void-fieldset>`](/patterns/fieldset/) is a new CSS-only pattern around a native `<fieldset>` and its `<legend>`, with an optional frame (`variant="bordered"`). Use it in place of a `<void-card role="group">` around form fields: `<fieldset disabled>` disables every control inside. A page that loads the theme's stylesheets one by one needs `patterns/form.css`.
+
+## Helper text of a field
+
+`<void-field-helper>` inside a `<void-field>` holds [helper text](/components/field/#helper-text) with inline code, a link or a live preview, which the `helper` attribute can't. It describes the control and gives way to an `error`, as the attribute's text does. React: `FieldHelper`. If a field has both, the part is shown.

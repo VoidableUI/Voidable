@@ -152,6 +152,24 @@
           </void-actions>
         </void-section>
         <void-section>
+          <span data-void-type="label">Cluster</span>
+          <void-cluster gap="inside">
+            <void-state color="success">Online</void-state>
+            <void-badge variant="outline" color="info">Preview</void-badge>
+            <span data-void-type="caption">Updated 14:03</span>
+          </void-cluster>
+          <void-cluster justify="between"><void-tag>S band</void-tag><void-tag>X band</void-tag><void-tag>Ka band</void-tag></void-cluster>
+          <void-table aria-label="Bands of each station">
+            <table>
+              <thead><tr><th>Station</th><th>Bands</th></tr></thead>
+              <tbody>
+                <tr><td>Svalbard 1</td><td><void-cluster><void-tag size="sm">S band</void-tag><void-tag size="sm">X band</void-tag><void-tag size="sm">Ka band</void-tag><void-tag size="sm">Uplink</void-tag><void-tag size="sm">Downlink</void-tag><void-tag size="sm">Ranging</void-tag></void-cluster></td></tr>
+                <tr><td>Troll</td><td><void-cluster><void-badge size="sm" variant="outline" color="warning">Degraded</void-badge><void-tag size="sm">S band</void-tag></void-cluster></td></tr>
+              </tbody>
+            </table>
+          </void-table>
+        </void-section>
+        <void-section>
           <span data-void-type="label">Avatar sizes</span>
           <void-actions>
             <void-avatar initials="AB" size="sm"></void-avatar>
@@ -363,6 +381,31 @@
           <void-field label="Field with error" error="This one is not valid."><void-input value="Wrong"></void-input></void-field>
           <void-field label="Required" required><void-input placeholder="Required"></void-input></void-field>
         </void-stack>
+        <void-split>
+          <void-stack gap="group">
+            <void-fieldset>
+              <fieldset>
+                <legend>Fieldset</legend>
+                <void-field label="Name"><void-input value="Kiruna 3"></void-input></void-field>
+                <void-switch checked>Track automatically</void-switch>
+              </fieldset>
+            </void-fieldset>
+            <void-fieldset>
+              <fieldset disabled>
+                <legend>Disabled fieldset</legend>
+                <void-field label="Name"><void-input value="Kiruna 3"></void-input></void-field>
+                <void-switch checked>Track automatically</void-switch>
+              </fieldset>
+            </void-fieldset>
+          </void-stack>
+          <void-fieldset variant="bordered">
+            <fieldset>
+              <legend>Bordered fieldset</legend>
+              <void-field label="Name"><void-input value="Kiruna 3"></void-input></void-field>
+              <void-switch checked>Track automatically</void-switch>
+            </fieldset>
+          </void-fieldset>
+        </void-split>
       </void-section>
 
       <void-section gap="stack">
