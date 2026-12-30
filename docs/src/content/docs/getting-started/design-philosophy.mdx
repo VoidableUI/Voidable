@@ -14,16 +14,18 @@ That constraint drove every major decision in Voidable.
 
 ### Check a bundle before you load it
 
-A service that is delivered on its own was built against some version of Voidable, and runs on the one the shell has loaded. While Voidable is at 0.x a minor release may rename or remove API, so equal major versions say nothing. Each of the two packages therefore has a small entry that says what is loaded:
+A service that is delivered on its own was built against some version of Voidable, and runs on the one the shell has loaded. While Voidable is at 0.x a minor release may rename or remove API, so equal major versions say nothing. Each of the two packages therefore has a small entry that says what is loaded.
+
+Use it to warn, not to refuse. Load the bundle whatever the check says, and when the versions do not match, tell the person that parts of the app may look or work wrong, and which side to update. Most of a bundle built for another version usually still works, and nobody should lose an app over a version number.
 
 | Export of `@voidable/ui/version` and `@voidable/theme/version` | What it is |
 |---|---|
 | `version` | The version of the loaded release |
 | `compatibleSince` | The oldest version whose documented API still works unchanged in it: the last release with a breaking change |
 
-A bundle built with version X suits the shell when `compatibleSince <= X <= version`, for both packages. Compare the numbers, not the strings: as text, `0.9.0` sorts after `0.10.0`.
+A bundle built with version X suits the shell when `compatibleSince <= X <= version`, for both packages. Below `compatibleSince` the bundle is the older side, and it is the one to update; above `version` the shell is. Compare the numbers, not the strings: as text, `0.9.0` sorts after `0.10.0`.
 
-The bundle has to state its versions in a file the shell can read before it runs any of the bundle's code. Write them when you build the bundle; at run time the entry would tell the bundle about the shell's copy, not its own:
+The bundle has to state its versions in a file the shell can read without running any of the bundle's code. Write them when you build the bundle; at run time the entry would tell the bundle about the shell's copy, not its own:
 
 ```js
 // In the build of the service (Node)
@@ -32,6 +34,16 @@ import { version as ui } from '@voidable/ui/version';
 import { version as theme } from '@voidable/theme/version';
 
 writeFileSync('dist/voidable.json', JSON.stringify({ ui, theme }));
+```
+
+In the page of the shell, the warning sits above the place of the service, and does not block it:
+
+```html
+<void-alert id="billing-warning" color="warning" hidden>
+  <void-alert-description></void-alert-description>
+  <void-alert-close><button type="button" aria-label="Dismiss">&times;</button></void-alert-close>
+</void-alert>
+<div id="billing"></div>
 ```
 
 ```js
@@ -46,28 +58,56 @@ function release(value) {
   return match && match.slice(1).map(Number);
 }
 
-const atMost = (a, b) => {
+const below = (a, b) => {
   const i = a.findIndex((n, part) => n !== b[part]);
-  return i < 0 || a[i] < b[i];
+  return i >= 0 && a[i] < b[i];
 };
 
+/** 'ok', 'bundle-older', 'shell-older' or 'unknown', for one of the two packages. */
 function suits(builtWith, loaded) {
   const built = release(builtWith);
   const oldest = release(loaded.compatibleSince);
   const current = release(loaded.version);
-  if (!built || !oldest || !current) return false;
-  return atMost(oldest, built) && atMost(built, current);
+  if (!built || !oldest || !current) return 'unknown';
+  if (below(built, oldest)) return 'bundle-older';
+  if (below(current, built)) return 'shell-older';
+  return 'ok';
 }
 
-const builtWith = await (await fetch('/services/billing/voidable.json')).json();
-if (suits(builtWith.ui, ui) && suits(builtWith.theme, theme)) {
+const warnings = {
+  'bundle-older': 'Billing was built for an older version of this app. Parts of it may look or work wrong until Billing is updated.',
+  'shell-older': 'Billing was built for a newer version of this app. Parts of it may look or work wrong until this app is updated.',
+  unknown: 'Could not check whether Billing matches this version of the app. Parts of it may look or work wrong.',
+};
+
+async function warnAboutVersions() {
+  // No file, or one that cannot be read, is 'unknown' too.
+  const builtWith = await fetch('/services/billing/voidable.json').then((r) => r.json()).catch(() => null);
+  const results = [suits(builtWith?.ui, ui), suits(builtWith?.theme, theme)];
+  const problem = Object.keys(warnings).find((result) => results.includes(result));
+  if (!problem) return;
+  const alert = document.querySelector('#billing-warning');
+  alert.querySelector('void-alert-description').textContent = warnings[problem];
+  alert.hidden = false;
+}
+
+warnAboutVersions(); // Not awaited: the check never holds up the bundle.
+
+try {
   await import('/services/billing/entry.js');
-} else {
-  // Say that the service needs another version, and leave the rest of the page working.
+} catch {
+  const failed = document.createElement('void-error-fallback');
+  failed.heading = 'Billing could not be loaded';
+  failed.message = 'The rest of the app still works. Reload the page to try again.';
+  document.querySelector('#billing').replaceChildren(failed);
 }
 ```
 
-**Refuse the bundle when any of the versions is missing, malformed or `0.0.0`.** `0.0.0` is what both exports hold in a build of the repository that is not a release, so it says nothing about the API.
+**A version that is missing, malformed or `0.0.0` means "unknown": load the bundle, and warn that it could not be checked.** `0.0.0` is what both exports hold in a build of the repository that is not a release, so it is normal in development and says nothing about the API.
+
+**Put an error boundary around the bundle,** so that one that fails shows a message in its own place and the rest of the shell stays usable. The `try` above catches a bundle that fails while it loads; for one that fails later, while it renders, use the error boundary of your framework. [`void-error-fallback`](/components/error-fallback/) is the message to show in both.
+
+Refuse a bundle only when the shell cannot run it at all, because the interface between the two is a different one, or when its file fails an integrity check; both checks are the shell's own, not Voidable's.
 
 Both packages are always released together, and `compatibleSince` is the same in the two: a breaking change in any published package raises it. Check each anyway, because a page can load the script and the stylesheet from different releases. Nothing else in the library imports these entries, so a page that does not ask loads nothing more.
 

@@ -1,7 +1,8 @@
 /**
- * Which release of the library is loaded, for a host that has to decide whether a separately delivered bundle suits it
+ * Which release of the library is loaded, for a host that checks whether a separately delivered bundle suits it
  * (`@voidable/ui/version`). A bundle built with version X suits when `compatibleSince <= X <= version`, compared as
- * numbers. Both are `0.0.0` in a build that is not a release: refuse the bundle then.
+ * numbers. Otherwise load it and warn that parts of it may look or work wrong. Both are `0.0.0` in a build that is not
+ * a release: load the bundle then too, and warn that it could not be checked.
  *
  * No other module imports this one, so a page that does not ask pays nothing. The release writes the values
  * (scripts/release/stamp.mjs). Do not edit them.

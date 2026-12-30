@@ -37,8 +37,8 @@ import {
 const RANK = { patch: 1, minor: 2, major: 3 };
 const HEADER = /^(?<type>[A-Za-z]+)(?:\((?<scope>[^()\r\n]*)\))?(?<bang>!)?: \S/;
 const BREAKING_FOOTER = /^BREAKING[ -]CHANGE: /m;
-// Looser than the documented form (case, spaces, a list marker): a line that is missed makes a host load a bundle that
-// does not work, one too many only makes it refuse a bundle.
+// Looser than the documented form (case, spaces, a list marker): a line that is missed means that a host
+// shows no warning for a bundle that breaks, one too many only means a needless warning.
 const BREAKING_0X = /^[ \t]*(?:[-*][ \t]+)?Breaking[ \t]*\(0\.x\)[ \t]*:/im;
 
 /** Release level of one commit message, or null if it does not release. */

@@ -162,10 +162,10 @@ Fix the cause, then either use **Re-run failed jobs** on the failed run, or run 
 
 Do not mark commits with `type!:` or a `BREAKING CHANGE:` / `BREAKING-CHANGE:` footer. Those markers fail CI (the `breaking-changes` job, on the pull request and on the push) and stop the release before it tags, unless the owner has authorized the change by setting the admin-only repository variable `ALLOW_MAJOR_BUMP=true` (unset again after that release). Describe a breaking change with a `Breaking (0.x):` line in the commit body and an ordinary `feat:` or `fix:` subject; the release notes and the upgrade guide carry it from there.
 
-**A missing line has a cost.** The release derives `compatibleSince` from these lines: the last release with a breaking commit under a published package. Applications read it from `@voidable/ui/version` and `@voidable/theme/version` to decide whether a separately delivered bundle suits the Voidable they run. Leave the line out of a commit that renames, removes or changes documented API, and they load a bundle that does not work. The published version cannot be corrected afterwards, only followed by another.
+**A missing line has a cost.** The release derives `compatibleSince` from these lines: the last release with a breaking commit under a published package. Applications read it from `@voidable/ui/version` and `@voidable/theme/version` to warn when a separately delivered bundle does not suit the Voidable they run. Leave the line out of a commit that renames, removes or changes documented API, and they show no warning for a bundle that breaks. The published version cannot be corrected afterwards, only followed by another.
 
 - Start the line with `Breaking (0.x):`, in the body of a commit that touches the published package. In a pull request description alone, or in a commit that changes only docs or tests outside `packages/`, it does not count.
-- Write no such line when nothing breaks, not even `Breaking (0.x): none`: every line counts, and one too many makes applications refuse bundles that would work.
+- Write no such line when nothing breaks, not even `Breaking (0.x): none`: every line counts, and one too many makes applications show a needless warning for bundles that work.
 - `node scripts/release/version.mjs compatible-since` prints what the next release would say.
 
 Check a branch before pushing with `mise run check:breaking` (default range `origin/master..HEAD`; pass another as `mise run check:breaking -- <range>`).
