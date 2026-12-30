@@ -46,8 +46,29 @@ test('shows Markdown, a date in the reader\'s zone and a warning', async ({ page
   await when.fill('2026-11-01T08:00');
   expect(await when.evaluate((el: HTMLInputElement) => el.validity.rangeUnderflow)).toBe(true);
 
-  await expect(page.locator('.void-field-helper')).toHaveText('Not a work address');
+  await expect(page.locator('void-field-helper')).toHaveText('Not a work address');
   await expect(page.getByRole('textbox', { name: 'Billing email' })).not.toHaveAttribute('aria-invalid', 'true');
+});
+
+test('a warning goes and comes back with the data, in the field that is there', async ({ page }) => {
+  await open(page);
+  const mail = page.getByRole('textbox', { name: 'Billing email' });
+  const helper = page.locator('void-field-helper');
+  await mail.focus();
+  const check = async (value: Record<string, unknown>) => {
+    await page.evaluate((value) => (document.getElementById('card') as any).processPayload([{ version: '1.0', updateDataModel: { surfaceId: 'card', path: '/mailCheck', value } }]), value);
+    await settle(page);
+  };
+  await check({ valid: true });
+  await expect(helper).toHaveCount(0);
+  await check({ valid: false, severity: 'warning', message: 'Looks unusual' });
+  await expect(helper).toHaveText('Looks unusual');
+  await check({ valid: false, severity: 'error', message: 'Not an address' });
+  await expect(helper).toHaveCount(0);
+  await expect(page.locator('.void-field-error')).toHaveText('Not an address');
+  await check({ valid: true });
+  await expect(page.locator('.void-field-error')).toHaveCount(0);
+  await expect(mail).toBeFocused();
 });
 
 test('a single choice is a radio group, chips are toggles', async ({ page }) => {

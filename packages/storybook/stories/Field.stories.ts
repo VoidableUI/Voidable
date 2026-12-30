@@ -22,8 +22,9 @@ type Story = StoryObj;
 
 export const Default: Story = {
   render: (args) => html`
-    <void-field label=${args.label || 'Email'} helper=${args.helper || 'We will never share your email.'} ?required=${args.required} error=${args.error || ''}>
+    <void-field label=${args.label || 'Email'} ?required=${args.required} error=${args.error || ''}>
       <void-input placeholder="Enter your email..." type="email"></void-input>
+      <void-field-helper>We will never share your email.</void-field-helper>
     </void-field>
   `,
 };
@@ -61,8 +62,9 @@ export const ChoicesWithError: Story = {
 
 export const Required: Story = {
   render: () => html`
-    <void-field label="Full Name" required helper="Enter your legal name">
+    <void-field label="Full Name" required>
       <void-input placeholder="John Doe"></void-input>
+      <void-field-helper>Enter your legal name</void-field-helper>
     </void-field>
   `,
 };
@@ -79,7 +81,7 @@ export const WithHelperPart: Story = {
 
 export const WithSelect: Story = {
   render: () => html`
-    <void-field label="Country" helper="Select your country of residence">
+    <void-field label="Country">
       <void-select>
         <select>
           <option value="">Choose...</option>
@@ -88,14 +90,16 @@ export const WithSelect: Story = {
           <option value="ca">Canada</option>
         </select>
       </void-select>
+      <void-field-helper>Select your country of residence</void-field-helper>
     </void-field>
   `,
 };
 
 export const WithTextarea: Story = {
   render: () => html`
-    <void-field label="Bio" helper="Tell us about yourself">
+    <void-field label="Bio">
       <void-textarea placeholder="Write something..."></void-textarea>
+      <void-field-helper>Tell us about yourself</void-field-helper>
     </void-field>
   `,
 };

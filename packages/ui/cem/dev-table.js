@@ -121,6 +121,7 @@ for (const mod of manifest.modules) {
       entry.l = {};
       if (r.attributes) entry.l.a = r.attributes;
       if (r.values) entry.l.v = r.values;
+      if (r.since?.attributes) entry.l.s = r.since.attributes;
       if (r.events) {
         entry.l.e = r.events;
         for (const [name, advice] of Object.entries(r.events)) renamedEvents[name] ??= advice;

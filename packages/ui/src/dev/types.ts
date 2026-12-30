@@ -50,6 +50,8 @@ export interface DevRenamedAttribute {
 export interface DevRenamed {
   /** Old attribute -> its replacement. */
   a?: Readonly<Record<string, DevRenamedAttribute>>;
+  /** Old attribute -> the release that renamed or removed it, when that is not 0.8. */
+  s?: Readonly<Record<string, string>>;
   /** Attribute -> { old value -> new value }. */
   v?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   /** Old event name -> what to listen for instead. */
