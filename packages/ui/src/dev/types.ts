@@ -72,9 +72,9 @@ export interface DevParts {
   s: string;
   /** Advice for loose children: the implicit form the parts replaced. */
   l?: string;
-  /** The parts, in canonical order (`a`: attributes of the component that do nothing without the part; `o`: the
+  /** The parts, in canonical order (`a`: attributes of the component that do nothing without the part, or with `w` should not be used without it, and why; `o`: the
    * control it wraps opens the component; `u`: it is such a control itself, and what to write instead of making it another component's). */
-  n: ReadonlyArray<{ t: string; r?: 1; x?: number; c?: 1; o?: 1; u?: string; a?: readonly string[] }>;
+  n: ReadonlyArray<{ t: string; r?: 1; x?: number; c?: 1; o?: 1; u?: string; a?: readonly string[]; w?: string }>;
 }
 
 /** The sources of an accessible name for one tag (cem/supplement.js `accessibleName`). */

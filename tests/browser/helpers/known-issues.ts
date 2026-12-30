@@ -15,8 +15,6 @@
 export const KNOWN_ISSUES = {
   'untracked:slider-track-contrast':
     'The unfilled part of the track of void-slider is drawn with --void-color-border, the faint divider colour, well under 3:1 against the page, so a user with low vision cannot see where the range ends. Found by conformance/specs/form-controls-and-security.spec.ts.',
-  'untracked:carousel-autoplay-pause':
-    'A <void-carousel autoplay> has no way to pause it: it stops only while a pointer is over it and goes on when the pointer leaves, so keyboard, touch and screen reader users cannot stop slides that move by themselves (WCAG 2.2.2). It does not stop while focus is inside it either. Found by conformance/specs/behaviors.spec.ts.',
   'untracked:carousel-dots':
     'The dots of a <void-carousel> are 8px wide with 8px between them (packages/theme/src/components/carousel.css), too small and too close for a 24px target (WCAG 2.5.8), also under a coarse pointer along the row; and a dot that is not current is drawn in --void-color-border, far below 3:1 against the page (WCAG 1.4.11). Found by conformance/specs/components-a-to-m.spec.ts.',
   'untracked:drawer-exit-transition':

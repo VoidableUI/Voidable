@@ -43,6 +43,9 @@ type Part struct {
 	Sole string `json:"sole,omitempty"`
 	// NeededBy are attributes of the owner that do nothing without the part.
 	NeededBy []string `json:"neededBy,omitempty"`
+	// NeededWhy is for attributes that do work without the part but should
+	// not be used so: what is wrong then, and the markup to add.
+	NeededWhy string `json:"neededWhy,omitempty"`
 	// Anywhere: the part may sit inside other components in its owner, not
 	// only where the owner is the nearest void-* element.
 	Anywhere bool `json:"anywhere,omitempty"`

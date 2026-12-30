@@ -145,6 +145,20 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expectDrawn(page, [['multiselect check', `${option}[aria-selected="true"]`, 'after', 'HighlightText']]);
     });
 
+    test('carousel pause and play', async ({ page }) => {
+      await load(page, '/blank');
+      await page.evaluate(() => {
+        document.getElementById('root')!.innerHTML = `<void-carousel aria-label="Photos" autoplay loop interval="60000"><void-carousel-pause><button type="button"></button></void-carousel-pause><void-carousel-content><void-carousel-item><div style="height: 80px">One</div></void-carousel-item><void-carousel-item>Two</void-carousel-item></void-carousel-content></void-carousel>`;
+      });
+      await settle(page);
+      const button = 'void-carousel-pause > button';
+      await expectDrawn(page, [['pause', button, 'before', 'ButtonText']]);
+      await page.locator(button).click();
+      await expectDrawn(page, [['play', `void-carousel-pause[paused] > button`, 'before', 'ButtonText']]);
+      await page.locator(button).evaluate((el) => { (el as HTMLButtonElement).disabled = true; });
+      await expectDrawn(page, [['disabled', button, 'before', 'GrayText']]);
+    });
+
     test('log view', async ({ page }) => {
       await load(page, '/log-view');
       await page.evaluate(() => document.getElementById('log')!.removeAttribute('follow'));

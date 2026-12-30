@@ -71,7 +71,9 @@ test.describe('roles of the static elements', () => {
     await expect(region.getByRole('status')).toHaveText('');
     await page.getByRole('button', { name: 'Next slide' }).click();
     await expect(region.getByRole('status')).toHaveText('Slide 2 of 2');
-    // Silent while the slides move by themselves.
+    // Silent while the slides move by themselves, which they do once the pointer and focus are elsewhere.
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur());
     await page.evaluate(() => Object.assign(document.getElementById('c')!, { loop: true, interval: 50, autoplay: true }));
     await expect(region.getByRole('status')).toHaveText('');
     await page.evaluate(() => ((document.getElementById('c') as any).autoplay = false));

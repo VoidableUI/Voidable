@@ -146,10 +146,23 @@ describe('the shared overlay stack', () => {
       expect(d.open).toBe(false);
     };
 
-    it('also when it comes late (a touch sends it as the finger lifts), and only that one', async () => {
+    it('also when it comes late (a touch sends it as the finger lifts)', async () => {
       await closeByBackdrop();
       await new Promise(done => setTimeout(done, 5));
       expect(mousedown()).toBe(true);
+    });
+
+    it('and lets a click through that no pointer made', async () => {
+      await closeByBackdrop();
+      const clicked = vi.fn();
+      document.body.addEventListener('click', clicked, { once: true });
+      document.body.click();
+      expect(clicked).toHaveBeenCalledOnce();
+    });
+
+    it('but nothing after a key', async () => {
+      await closeByBackdrop();
+      press('Enter');
       expect(mousedown()).toBe(false);
     });
 
@@ -158,7 +171,7 @@ describe('the shared overlay stack', () => {
       pointerdown(document.body);
       expect(mousedown()).toBe(false);
       await closeByBackdrop();
-      document.body.dispatchEvent(new Event('pointercancel', { bubbles: true }));
+      document.body.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }));
       expect(mousedown()).toBe(false);
     });
   });

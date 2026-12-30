@@ -394,12 +394,19 @@
     background: LinkText;
   }
 
+  /* GrayText says that it is disabled. */
+  void-carousel-pause > button:disabled {
+    opacity: 1;
+  }
+
   void-code-copy > button::before,
+  void-carousel-pause > button::before,
   :is(void-log-view-previous, void-log-view-next, void-log-view-copy, void-log-view-latest) > button::before {
     background: ButtonText;
   }
 
   void-code-copy > button:disabled::before,
+  void-carousel-pause > button:disabled::before,
   :is(void-log-view-previous, void-log-view-next, void-log-view-copy, void-log-view-latest) > button:disabled::before {
     background: GrayText;
   }

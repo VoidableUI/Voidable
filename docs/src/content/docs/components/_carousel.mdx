@@ -1,0 +1,72 @@
+---
+title: Carousel
+---
+
+import Example from '../../../components/Example.astro';
+
+## Autoplay
+
+`autoplay` moves to the next slide every `interval` milliseconds. Put a `<void-carousel-pause>` around a button before the content, so that everyone can stop it. Leave the button empty and the theme draws the icon and the carousel names it, in the language of the page.
+
+export const autoplay = `
+<void-carousel aria-label="Screenshots" autoplay loop interval="4000">
+  <void-carousel-pause><button type="button"></button></void-carousel-pause>
+  <void-carousel-content>
+    <void-carousel-item><div style="height: 10rem; display: grid; place-items: center;">Overview</div></void-carousel-item>
+    <void-carousel-item><div style="height: 10rem; display: grid; place-items: center;">Reports</div></void-carousel-item>
+    <void-carousel-item><div style="height: 10rem; display: grid; place-items: center;">Settings</div></void-carousel-item>
+  </void-carousel-content>
+  <void-carousel-previous aria-label="Previous slide"></void-carousel-previous>
+  <void-carousel-next aria-label="Next slide"></void-carousel-next>
+  <void-carousel-indicators></void-carousel-indicators>
+</void-carousel>`;
+
+export const autoplayJsx = `
+import { Carousel, CarouselPause, CarouselContent, CarouselItem } from '@voidable/ui-react';
+
+<Carousel aria-label="Screenshots" autoplay loop interval={4000}>
+  <CarouselPause><button type="button" /></CarouselPause>
+  <CarouselContent>
+    <CarouselItem>Overview</CarouselItem>
+    <CarouselItem>Reports</CarouselItem>
+  </CarouselContent>
+</Carousel>`;
+
+export const autoplayHeex = `
+<.carousel aria-label="Screenshots" autoplay loop interval={4000}>
+  <void-carousel-pause><button type="button"></button></void-carousel-pause>
+  <void-carousel-content>
+    <void-carousel-item>Overview</void-carousel-item>
+    <void-carousel-item>Reports</void-carousel-item>
+  </void-carousel-content>
+</.carousel>`;
+
+export const autoplayErb = `
+<void-carousel aria-label="Screenshots" autoplay loop interval="4000">
+  <void-carousel-pause><button type="button"></button></void-carousel-pause>
+  <void-carousel-content>
+    <% @screenshots.each do |screenshot| %>
+      <void-carousel-item><%= image_tag screenshot.url, alt: screenshot.alt %></void-carousel-item>
+    <% end %>
+  </void-carousel-content>
+</void-carousel>`;
+
+export const autoplayBlade = `
+<x-voidable::carousel aria-label="Screenshots" autoplay loop interval="4000">
+  <void-carousel-pause><button type="button"></button></void-carousel-pause>
+  <void-carousel-content>
+    <void-carousel-item>Overview</void-carousel-item>
+    <void-carousel-item>Reports</void-carousel-item>
+  </void-carousel-content>
+</x-voidable::carousel>`;
+
+<Example html={autoplay} erb={autoplayErb} jsx={autoplayJsx} heex={autoplayHeex} blade={autoplayBlade} />
+
+- **The button switches between pause and play.** Its name changes from "Pause slides" to "Play slides" (messages `carousel.pause` and `carousel.play`), and the part has the attribute `paused` while the slides are paused.
+- **A name of your own stays as it is.** Give the button a name that is true in both states, such as `Pause`: `aria-pressed` then says whether the slides are paused.
+- **The slides wait** while the pointer is over the carousel, focus is inside it or a finger is on it, and go on afterwards. Once paused with the button, they stay so until the user presses play. Pressing play moves them at once, although the pointer and focus are still on the button.
+- **`paused` on the carousel** is the same state. Write it to start paused.
+- **With `prefers-reduced-motion`,** a carousel with the button starts paused, and play starts it. Without the button it runs, because nobody could start it.
+- **Without `autoplay`** the part is hidden.
+
+`voidable check` and the development warnings report `autoplay` without the part.

@@ -29,6 +29,8 @@ registerMessages('fr', {
   'carousel.indicators': 'Indicateurs de diapositives',
   'carousel.slides': 'Diapositives',
   'carousel.status': ({ index, count }) => `Diapositive ${index} sur ${count}`,
+  'carousel.pause': 'Mettre les diapositives en pause',
+  'carousel.play': 'Lire les diapositives',
   'chart.bar': 'Graphique à barres',
   'chart.line': 'Graphique en courbes',
   'chart.donut': 'Graphique en anneau',

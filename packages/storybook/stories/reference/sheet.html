@@ -727,6 +727,22 @@
       </void-section>
 
       <void-section>
+        <void-section-head><h2>Carousel</h2></void-section-head>
+        <div style="max-width: 32rem">
+          <void-carousel aria-label="Survey photos" autoplay paused loop>
+            <void-carousel-pause><button type="button"></button></void-carousel-pause>
+            <void-carousel-content>
+              <void-carousel-item><div style="height: 10rem; display: grid; place-items: center; background: var(--void-color-bg-secondary)">First pass</div></void-carousel-item>
+              <void-carousel-item><div style="height: 10rem; display: grid; place-items: center; background: var(--void-color-bg-elevated)">Second pass</div></void-carousel-item>
+            </void-carousel-content>
+            <void-carousel-previous aria-label="Previous slide"></void-carousel-previous>
+            <void-carousel-next aria-label="Next slide"></void-carousel-next>
+            <void-carousel-indicators></void-carousel-indicators>
+          </void-carousel>
+        </div>
+      </void-section>
+
+      <void-section>
         <void-section-head><h2>Audio and video</h2></void-section-head>
         <void-actions>
           <void-player><audio controls preload="none" aria-label="Interview"></audio></void-player>

@@ -89,7 +89,9 @@ for (const script of [false, true]) {
     test('a panel larger than a phone stays on the screen and scrolls inside', async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 500 });
       await mount(page, `<void-nav-menu aria-label="Site">${item('one', '<div style="width: 36rem; height: 60rem">Wide</div>')}</void-nav-menu>`, { script });
-      await page.locator('#one-t').click();
+      // By key: this panel covers its button, so on a slow machine a mouse on its way to a click opens it by hovering
+      // and then has nothing left to press.
+      await page.locator('#one-t').press('Enter');
       expectOnScreen(await placed(page, 'one'));
       const scrolled = await page.locator('#one-p').evaluate((el) => {
         el.scrollTo(9999, 9999);

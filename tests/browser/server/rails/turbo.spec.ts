@@ -12,6 +12,17 @@ const lab = async (page: Page) => {
   await ready(page);
 };
 
+/**
+ * Waits until Turbo's visit to lab page `name` is over, not only shown: a cached preview has the page's text while
+ * the response is still arriving. Leaving a visit before that is unsafe in Turbo itself, with no component on the
+ * page: it throws an uncaught AbortError, or, when the visit took over a request prefetched on hover, still draws
+ * its page over the next one.
+ */
+const visited = async (page: Page, name: 'one' | 'two') => {
+  await expect(page.locator('#lab-page')).toHaveText(`Turbo lab, page ${name}`);
+  await expect(page.locator('html')).not.toHaveAttribute('aria-busy');
+};
+
 test.describe('Turbo Drive', () => {
   test.beforeEach(async ({ page }) => {
     await lab(page);
@@ -88,9 +99,9 @@ test.describe('Turbo Drive', () => {
     const nodes = await page.evaluate(() => document.getElementsByTagName('*').length);
     for (let i = 0; i < 5; i++) {
       await page.click('#to-two');
-      await expect(page.locator('#lab-page')).toHaveText('Turbo lab, page two');
+      await visited(page, 'two');
       await page.goBack();
-      await expect(page.locator('#lab-page')).toHaveText('Turbo lab, page one');
+      await visited(page, 'one');
       await settle(page);
     }
     expect(await signature(page, '#a-controls')).toEqual(fresh);
@@ -100,13 +111,15 @@ test.describe('Turbo Drive', () => {
 
   test('a visit to the same page from the layout keeps working after history navigation', async ({ page }) => {
     await page.click('#to-two');
+    await visited(page, 'two');
     await page.click('#to-one');
-    await expect(page.locator('#lab-page')).toHaveText('Turbo lab, page one');
+    await visited(page, 'one');
     await page.goBack();
+    await visited(page, 'two');
     await page.goBack();
-    await expect(page.locator('#lab-page')).toHaveText('Turbo lab, page one');
+    await visited(page, 'one');
     await page.goForward();
-    await expect(page.locator('#lab-page')).toHaveText('Turbo lab, page two');
+    await visited(page, 'two');
     await settle(page);
     await expect(page.getByRole('textbox', { name: 'Title' })).toHaveCount(1);
   });
