@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
 // void-field-helper: helper text of a field that can hold inline code, a link or a control. It describes the
-// control, gives way to an error, and looks exactly like the text of the `helper` attribute.
+// control, gives way to an error, and looks the same wherever in the field it is written.
 import { test, expect, load, settle, styledBeforeScript, type Page } from '../helpers/test';
 
 const RICH = '<void-field-helper>Such as <code>web-1</code>. <a href="#names">Naming rules</a></void-field-helper>';
@@ -57,6 +57,26 @@ test('a part that arrives late or is removed is followed', async ({ page }) => {
   await expect(input(page)).not.toHaveAttribute('aria-describedby', /./);
 });
 
+test('a Lit template adds and takes away the part', async ({ page }) => {
+  await load(page, '/blank');
+  await page.addScriptTag({ url: '/build/a2ui.js' });
+  const draw = async (hint: string) => {
+    await page.evaluate((hint) => {
+      const { html, nothing, render } = (window as any).VoidA2ui;
+      render(
+        html`<void-field id="f" label="Host"><void-input></void-input>${hint ? html`<void-field-helper>${hint}</void-field-helper>` : nothing}</void-field>`,
+        document.getElementById('root')!,
+      );
+    }, hint);
+    await settle(page);
+  };
+  for (const hint of ['Hint', '', 'Other hint', '']) {
+    await draw(hint);
+    await expect(part(page)).toHaveCount(hint ? 1 : 0);
+    await expect(input(page)).toHaveAccessibleDescription(hint);
+  }
+});
+
 test('a morph keeps the part, its id and the focus of the control', async ({ page }) => {
   await mount(page, `<void-input name="host"></void-input>${RICH}`);
   await input(page).focus();
@@ -86,7 +106,7 @@ test('a morph keeps the part, its id and the focus of the control', async ({ pag
   await expect(input(page)).toHaveAccessibleDescription('Such as web-2. Naming rules');
 });
 
-test('looks like the text of the helper attribute, wherever it is written', async ({ page }) => {
+test('looks the same wherever it is written, as small as the error that takes its place', async ({ page }) => {
   const look = (sel: string) =>
     page.locator(sel).evaluate((el) => {
       const r = el.getBoundingClientRect();
@@ -95,15 +115,17 @@ test('looks like the text of the helper attribute, wherever it is written', asyn
       return [r.x, r.y, r.width, r.height, field.height, s.fontFamily, s.fontSize, s.lineHeight, s.fontWeight, s.color, s.letterSpacing, s.textTransform, s.display, s.margin];
     });
   const TEXT = 'Work address, long enough that it takes more than one line of the field';
-  await mount(page, '<void-input name="a"></void-input>', `helper="${TEXT}"`);
-  const text = await look('#f > .void-field-helper');
+  await mount(page, '<void-input name="a"></void-input>', `error="${TEXT}"`);
+  const type = (sel: string) => page.locator(sel).evaluate((el) => { const s = getComputedStyle(el); return [s.fontFamily, s.fontSize, s.lineHeight, s.fontWeight, el.getBoundingClientRect().height]; });
+  const error = await type('#f .void-field-error');
   await mount(page, `<void-input name="a"></void-input><void-field-helper>${TEXT}</void-field-helper>`);
-  expect(await look('#f > void-field-helper')).toEqual(text);
+  const text = await look('#f > void-field-helper');
+  expect(await type('#f > void-field-helper')).toEqual(error);
   await mount(page, `<void-field-helper>${TEXT}</void-field-helper><void-input name="a"></void-input>`);
   expect(await look('#f > void-field-helper')).toEqual(text);
 });
 
-test('before the script has run it is after the control, gives way to an error and wins over the attribute', async ({ page }) => {
+test('before the script has run it is after the control and gives way to an error', async ({ page }) => {
   let release!: () => void;
   const held = new Promise<void>((r) => (release = r));
   await page.route('**/build/ui.js', async (route) => {
@@ -112,7 +134,7 @@ test('before the script has run it is after the control, gives way to an error a
   });
   await page.route('**/blank', async (route) => {
     const response = await route.fetch();
-    const body = `<void-field id="f" label="Host" helper="Plain"><void-field-helper>Part</void-field-helper><input name="a"></void-field><void-field id="e" error="Taken"><input name="b"><void-field-helper>Part</void-field-helper></void-field><p id="after">After</p>`;
+    const body = `<void-field id="f" label="Host"><void-field-helper>Part</void-field-helper><input name="a"></void-field><void-field id="e" error="Taken"><input name="b"><void-field-helper>Part</void-field-helper></void-field><p id="after">After</p>`;
     await route.fulfill({ response, body: (await response.text()).replace(/<body[^>]*>/, (tag) => tag + body) });
   });
   await page.goto('/blank', { waitUntil: 'commit' });
@@ -122,10 +144,9 @@ test('before the script has run it is after the control, gives way to an error a
     return {
       defined: !!customElements.get('void-field'),
       below: part.getBoundingClientRect().top >= document.querySelector('#f input')!.getBoundingClientRect().bottom,
-      attribute: getComputedStyle(document.getElementById('f')!, '::after').content,
       withError: getComputedStyle(document.querySelector('#e void-field-helper')!).display,
     };
   });
-  expect(state).toEqual({ defined: false, below: true, attribute: 'none', withError: 'none' });
+  expect(state).toEqual({ defined: false, below: true, withError: 'none' });
   release();
 });

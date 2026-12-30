@@ -85,7 +85,7 @@ export const WithValue: Story = {
 export const CustomValue: Story = {
   name: 'Custom value (allow-custom)',
   render: () => html`
-    <void-field label="Model" helper="Pick a model or type any model ID">
+    <void-field label="Model">
       <void-combobox name="model" allow-custom value="my-fine-tuned-model" placeholder="Model ID">
         <void-combobox-content>
           <void-option value="large-2">Large 2</void-option>
@@ -93,6 +93,7 @@ export const CustomValue: Story = {
           <void-option value="small-2">Small 2</void-option>
         </void-combobox-content>
       </void-combobox>
+      <void-field-helper>Pick a model or type any model ID</void-field-helper>
     </void-field>
   `,
 };
@@ -128,10 +129,11 @@ export const SearchOnly: Story = {
     };
     return html`
       <div style="max-width: 400px;">
-        <void-field label="Assignee" helper="Type a name to search 2,000 people">
+        <void-field label="Assignee">
           <void-combobox name="assignee" manual placeholder="Search people" @void-input=${search}>
             <void-combobox-content></void-combobox-content>
           </void-combobox>
+          <void-field-helper>Type a name to search 2,000 people</void-field-helper>
         </void-field>
       </div>
     `;

@@ -230,8 +230,9 @@ const minutes = ['-55', '-50', '-45', '-40', '-35', '-30', '-25', '-20', '-15', 
                 </select>
               </void-select>
             </void-field>
-            <void-field label="Minimum elevation" helper="Degrees above the horizon.">
+            <void-field label="Minimum elevation">
               <void-number-input name="elevation" value="5" min="0" max="45" step="1"></void-number-input>
+              <void-field-helper>Degrees above the horizon.</void-field-helper>
             </void-field>
           </void-split>
           <void-checkbox-group label="Bands" name="bands">

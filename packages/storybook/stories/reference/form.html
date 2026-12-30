@@ -9,8 +9,9 @@
     <form onsubmit="return false">
       <void-section gap="stack">
         <h2>Identity</h2>
-        <void-field label="Name" required helper="Shown in schedules and alerts.">
+        <void-field label="Name" required>
           <void-input name="name" value="Kiruna 3"></void-input>
+          <void-field-helper>Shown in schedules and alerts.</void-field-helper>
         </void-field>
         <void-split>
           <void-field label="Region">
@@ -26,8 +27,9 @@
             <void-input name="code" value="KRN"></void-input>
           </void-field>
         </void-split>
-        <void-field label="Notes" helper="Access instructions, contacts, anything the operator on call should know.">
+        <void-field label="Notes">
           <void-textarea name="notes" rows="3" placeholder="Optional"></void-textarea>
+          <void-field-helper>Access instructions, contacts, anything the operator on call should know.</void-field-helper>
         </void-field>
       </void-section>
 

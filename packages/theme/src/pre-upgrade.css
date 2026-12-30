@@ -252,20 +252,14 @@ void-carousel[orientation="vertical"]:not(:defined) > void-carousel-content {
 }
 
 /* ── Field ─────────────────────────────────────────────────────────────────
-   Label, helper and error are attributes: show them where the component will
-   render them. A helper part is on the page already: it goes after the control
+   Label and error are attributes: show them where the component will render
+   them. A helper part is on the page already: it goes after the control
    and gives way to an error, and to nothing else. */
 void-field:not(:defined)[label]::before {
   content: attr(label);
   font-size: var(--void-text-sm);
   font-weight: var(--void-weight-medium);
   color: var(--void-color-text);
-}
-
-void-field:not(:defined)[helper]:not([error]:not([error=""])):not(:has(> void-field-helper))::after {
-  content: attr(helper);
-  font-size: var(--void-text-xs);
-  color: var(--void-color-text-muted);
 }
 
 void-field:not(:defined)[error]:not([error=""])::after {

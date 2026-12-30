@@ -338,7 +338,8 @@ describe('renamed in 0.8 (#23)', () => {
       a: { side: ['top', 'right', 'bottom', 'left'], align: ['start', 'center', 'end'], variant: ['quiet', 'filled'], stagger: 2 },
       e: ['void-open', 'void-close'],
       l: {
-        a: { position: { to: 'side', values: { 'bottom-end': 'side="bottom" align="end"' } }, closable: { values: { false: 'hide-close' }, fix: 'remove it' } },
+        a: { position: { to: 'side', values: { 'bottom-end': 'side="bottom" align="end"' } }, closable: { values: { false: 'hide-close' }, fix: 'remove it' }, hint: { fix: 'write the part' } },
+        s: { hint: '0.79' },
         v: { variant: { subtle: 'quiet' }, stagger: { false: '0' } },
         e: { 'void-toggle': 'listen for void-open and void-close' },
       },
@@ -352,6 +353,7 @@ describe('renamed in 0.8 (#23)', () => {
     ['<void-popover position="bottom-end"></void-popover>', 'position', 'Write side="bottom" align="end" instead.'],
     ['<void-popover closable="false"></void-popover>', 'closable', 'Write hide-close instead.'],
     ['<void-popover closable></void-popover>', 'closable', 'was removed in Void UI 0.8, so it does nothing. Instead remove it.'],
+    ['<void-popover hint="Text"></void-popover>', 'hint', 'hint="Text" was removed in Void UI 0.79, so it does nothing. Instead write the part.'],
     ['<void-popover variant="subtle"></void-popover>', 'variant', 'Write variant="quiet" instead.'],
     ['<void-popover stagger="false"></void-popover>', 'stagger', 'Write stagger="0" instead.'],
   ])('%s reports the replacement', (html, name, text) => {

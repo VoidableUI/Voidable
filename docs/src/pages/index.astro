@@ -884,8 +884,9 @@ const ogImage = new URL('/og.png', canonical).href;
               <void-stepper steps="Account, Preferences, Review" value="1"></void-stepper>
             </div>
             <div class="form-grid">
-              <void-field label="Display name" helper="How others see you">
+              <void-field label="Display name">
                 <void-input placeholder="Jane Smith" value="Jane Smith"></void-input>
+                <void-field-helper>How others see you</void-field-helper>
               </void-field>
               <void-field label="Email" error="This email is already taken">
                 <void-input type="email" placeholder="you@example.com" value="jane@taken.com" error="taken"></void-input>

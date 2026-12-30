@@ -216,11 +216,12 @@ const ogImage = new URL('/og.png', canonical).href;
                 <output data-out="--void-radius"></output>
               </div>
               <void-switch id="tb-pill" class="tb-switch">Pill-shaped controls</void-switch>
-              <void-field label="Structure" helper="A skin changes structure with role and component tokens: what a container is, where the lines are. It combines with any knobs.">
+              <void-field label="Structure">
                 <void-segmented-control id="tb-skin" value="none" aria-label="Structure">
                   <void-segmented-control-item value="none">Hairline</void-segmented-control-item>
                   {skins.map((s) => <void-segmented-control-item value={s.id}>{s.label}</void-segmented-control-item>)}
                 </void-segmented-control>
+                <void-field-helper>A skin changes structure with role and component tokens: what a container is, where the lines are. It combines with any knobs.</void-field-helper>
               </void-field>
             </section>
 
@@ -247,13 +248,14 @@ const ogImage = new URL('/og.png', canonical).href;
                   </select>
                 </void-select>
               </void-field>
-              <void-field label="Monospace" helper="Labels, code and ids.">
+              <void-field label="Monospace">
                 <void-select data-font="--void-font-mono">
                   <select>
                     {Object.entries(fontStacks['--void-font-mono']).map(([key, f]) => <option value={key}>{f.label}</option>)}
                     <option value="custom" hidden>Custom</option>
                   </select>
                 </void-select>
+                <void-field-helper>Labels, code and ids.</void-field-helper>
               </void-field>
               <div class="tb-knob" data-row="--void-font-size">
                 <void-field label="Text size"><void-slider data-knob="--void-font-size" min={knob('--void-font-size').min} max={knob('--void-font-size').max} step={knob('--void-font-size').step}></void-slider></void-field>
@@ -264,7 +266,7 @@ const ogImage = new URL('/og.png', canonical).href;
             <section class="tb-group">
               <h2 data-void-type="label">Motion</h2>
               <div class="tb-knob" data-row="--void-anim-scale">
-                <void-field label="Animation" helper="Your system's reduced-motion setting always wins."><void-slider data-knob="--void-anim-scale" min="0" max="2" step="0.1"></void-slider></void-field>
+                <void-field label="Animation"><void-slider data-knob="--void-anim-scale" min="0" max="2" step="0.1"></void-slider><void-field-helper>Your system's reduced-motion setting always wins.</void-field-helper></void-field>
                 <output data-out="--void-anim-scale"></output>
               </div>
             </section>
@@ -339,8 +341,9 @@ const ogImage = new URL('/og.png', canonical).href;
                 </void-actions>
               </void-tabs-content>
               <void-tabs-content value="link">
-                <void-field label="A link to this theme" helper="Every knob is a parameter named after it (--void-radius is radius), so a person or an agent can also write this link by hand.">
+                <void-field label="A link to this theme">
                   <void-input id="tb-url" readonly></void-input>
+                  <void-field-helper>Every knob is a parameter named after it (--void-radius is radius), so a person or an agent can also write this link by hand.</void-field-helper>
                 </void-field>
                 <void-actions>
                   <void-button id="tb-copy-link-2" variant="filled"><span class="tb-icon" set:html={iconLink} /><span data-label>Copy link</span></void-button>
@@ -364,8 +367,9 @@ const ogImage = new URL('/og.png', canonical).href;
             </void-tabs>
 
             <void-stack class="tb-use">
-              <void-field label="Name" helper="Optional. A named theme applies where you put data-void-theme; without a name it applies to the whole page.">
+              <void-field label="Name">
                 <void-input id="tb-name" placeholder="acme"></void-input>
+                <void-field-helper>Optional. A named theme applies where you put data-void-theme; without a name it applies to the whole page.</void-field-helper>
               </void-field>
               <div>
                 <span data-void-type="label">Use it</span>

@@ -21,13 +21,14 @@ test.beforeEach(async ({ page }) => load(page, '/blank'));
 
 test('void-field labels and describes the textarea alongside compose-input-description', async ({ page }) => {
   await mount(page, `
-    <void-field label="Message" helper="Visible to team">
+    <void-field label="Message">
       <void-compose-input name="body" placeholder="Write a note...">
         <void-compose-input-description>Enter to send, Shift+Enter for a new line.</void-compose-input-description>
         <void-compose-input-actions>
           <void-button variant="filled" size="sm" type="submit">Send</void-button>
         </void-compose-input-actions>
       </void-compose-input>
+      <void-field-helper>Visible to team</void-field-helper>
     </void-field>
   `);
 
@@ -35,7 +36,7 @@ test('void-field labels and describes the textarea alongside compose-input-descr
   await expect(ta).toBeVisible();
   const described = await ta.getAttribute('aria-describedby');
   const descId = await page.locator('void-compose-input-description').getAttribute('id');
-  const helperId = await page.locator('.void-field-helper').getAttribute('id');
+  const helperId = await page.locator('void-field-helper').getAttribute('id');
   expect(descId).toBeTruthy();
   expect(helperId).toBeTruthy();
   expect(described?.split(/\s+/)).toContain(descId);

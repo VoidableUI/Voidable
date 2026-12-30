@@ -57,7 +57,7 @@ async function boundaries(page: Page): Promise<Record<string, number | string>> 
 const TEXT: [string, string][] = [
   ['body text', 'main h1'],
   ['field label', 'void-field label, void-field .void-field-label'],
-  ['field helper', 'void-field .void-field-helper, void-field [class*=helper]'],
+  ['field helper', 'void-field > void-field-helper'],
   ['field error', 'void-field .void-field-error, void-field [class*=error]'],
   ['input value', 'void-field[label="With error"] input'],
   ['outline button', 'void-button[color=default]:not([variant=filled]):not([disabled])'],
