@@ -358,11 +358,20 @@ export const scenarios: Scenario[] = [
     ],
   },
   {
+    id: 'list-item-group',
+    title: 'A list of interactive items is a group, announced by its name on the way in',
+    page: '/sr-list',
+    // Item by item, not by control: quick navigation in VoiceOver passes over the group (list-item-interactive).
+    steps: [{ reach: { role: 'group', name: 'Sections' }, by: 'next' }],
+  },
+  {
     id: 'list-item-interactive',
     title: 'An interactive list item is a button that says when it is the current one, and pressing it works',
     page: '/sr-list',
     steps: [
-      { reach: { role: 'button', name: 'Profile', current: true, group: { role: 'group', name: 'Sections' } }, by: 'control' },
+      // VoiceOver, jumping straight to a control, says "Profile current item button" without the group it is in, as with
+      // the radio group above. It says the group on the way in: list-item-group. NVDA says it here.
+      { reach: { role: 'button', name: 'Profile', current: true, group: { role: 'group', name: 'Sections' }, spoken: { VoiceOver: [/\bcurrent\b/] } }, by: 'control' },
       { reach: { role: 'button', name: 'Notifications', current: false }, by: 'control' },
       { act: true },
       {
