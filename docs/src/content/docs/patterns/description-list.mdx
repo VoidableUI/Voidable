@@ -188,7 +188,7 @@ A row wraps. The text column starts 10rem wide whatever it says, and takes the r
 
 ### A state word and a control
 
-The end of a row can hold more than one thing: put them in `<void-actions>`. A `<void-state>` beside a small button says what the thing is doing and offers the one action on it; they sit a tight gap apart on the row's centre line. When the last button is a `ghost` one, its label ends on the row's edge, in line with the values and switches of the other rows.
+The end of a row can hold more than one thing: put them in `<void-actions>`. A `<void-state>` beside a small button says what the thing is doing and offers the one action on it; they sit a tight gap apart on the row's centre line. When the last button is a `ghost` one, its label ends on the row's edge, in line with the values and switches of the other rows. On a touch screen, where no hover can show that it is a button, a `ghost` button that is the only button of its row is drawn as an outline one, and its box ends on the edge.
 
 export const stateRow = `
 <void-rows>

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
 //
 // A ghost button draws nothing at rest: owner decision. No fill, no border, no
-// shadow, in any theme, skin, colour or place but one: in the actions of a
-// stacked table row it has the box of an outline button, because a phone has no
-// hover to show that it is a button (owner decision too). If this test fails,
-// the change is wrong, not the test.
+// shadow, in any theme, skin, colour or place but two: in the actions of a
+// stacked table row, and alone at the end of a void-row where nothing can hover,
+// it has the box of an outline button, because a phone has no hover to show that
+// it is a button (owner decision too). If this test fails, the change is wrong,
+// not the test.
 //
 // Reads the built CSS (run the build first) and needs no browser: for a ghost
 // button of each colour and state it works out which declarations win (layer,
@@ -80,15 +81,23 @@ function aboutButtons(sel) {
 }
 
 /**
- * The one exception: a rule of the theme's table that reaches only the actions of a stacked row. Its subject must
- * carry exactly this condition, inside the container query that stacks the table; a wider one is not excepted.
+ * The two exceptions: rules that reach only the actions of a stacked table row, and only the one button at the end of
+ * a void-row where nothing can hover. The subject must carry exactly this condition, directly inside this query; a
+ * wider one is not excepted.
  */
-// The build writes the query `(max-width: 1em)` of table.css as `(width <= 1em)`.
-const STACKED_ACTIONS = 'void-table[stack] td[data-stack="actions"] *';
-function inStackedActions(sel, container) {
+const LONE = ':is(void-row, void-row > void-actions:last-child) > :last-child:not(:is(void-button, :has(void-button)) ~ *)';
+const TRIGGERS = ':is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger, void-hover-card-trigger)';
+const EXCEPTIONS = {
+  // The build writes the query `(max-width: 1em)` of table.css as `(width <= 1em)`.
+  stacked: { query: 'container (width <= 1em)', where: ['void-table[stack] td[data-stack="actions"] *'] },
+  row: { query: 'media (any-hover: none)', where: [LONE, `${LONE} > ${TRIGGERS} > *`] },
+};
+const plain = (s) => s.toString().trim().replace(/\s+/g, ' ');
+/** The name of the exception a rule belongs to, or null. */
+function exception(sel, query) {
   const at = sel.nodes.findLastIndex((n) => n.type === 'combinator');
-  return container === '(width <= 1em)' && sel.nodes.slice(at + 1).some((n) =>
-    n.type === 'pseudo' && n.value === ':where' && n.nodes.length === 1 && n.nodes[0].toString().trim().replace(/\s+/g, ' ') === STACKED_ACTIONS);
+  const carries = (where) => sel.nodes.slice(at + 1).some((n) => n.type === 'pseudo' && n.value === ':where' && n.nodes.map(plain).join(', ') === where.join(', '));
+  return Object.keys(EXCEPTIONS).find((name) => EXCEPTIONS[name].query === query && carries(EXCEPTIONS[name].where)) ?? null;
 }
 
 function specificity(sel) {
@@ -169,12 +178,12 @@ function collect(files) {
       }
       if (node.type !== 'rule') return;
       let layer = null;
-      let container = null;
+      let query = null;
       for (let p = node.parent; p && p.type !== 'root'; p = p.parent) {
         if (p.type !== 'atrule') continue;
         if (/keyframes$/i.test(p.name)) return;
         if (p.name === 'media' && /forced-colors:\s*active/.test(p.params)) return;
-        if (p.name === 'container' && container === null) container = p.params.trim();
+        if (/^(container|media)$/.test(p.name)) query ??= `${p.name} ${p.params.trim()}`;
         if (p.name === 'layer' && layer === null) layer = p.params.trim();
       }
       const at = (order += 1);
@@ -184,7 +193,7 @@ function collect(files) {
         root.each((sel) => {
           if (!aboutButtons(sel)) return;
           const decls = node.nodes.filter((d) => d.type === 'decl' && (d.prop.startsWith('--') || paints(d.prop, d.value).length));
-          if (decls.length) out.push({ sel, stacked: inStackedActions(sel, container), spec: specificity(sel), layer, order: [sheet, at], decls, where: `${file}:${node.source.start.line} ${sel.toString().trim().replace(/\s+/g, ' ')}` });
+          if (decls.length) out.push({ sel, except: exception(sel, query), spec: specificity(sel), layer, order: [sheet, at], decls, where: `${file}:${node.source.start.line} ${sel.toString().trim().replace(/\s+/g, ' ')}` });
         });
       }).processSync(node.selector);
     });
@@ -219,10 +228,10 @@ const buttons = COLORS.flatMap((c) =>
 // The attribute is reflected, so color="default" is what an upgraded button has; before that there is none.
 buttons.push({ attrs: { variant: 'ghost' }, known: KNOWN });
 
-/** Every way a resting ghost button would draw something with these stylesheets, outside the actions of a stacked row. */
+/** Every way a resting ghost button would draw something with these stylesheets, outside the two exceptions. */
 function drawn(files) {
   const { rules: all, rank } = collect(files);
-  const rules = all.filter((r) => !r.stacked);
+  const rules = all.filter((r) => !r.except);
   const problems = new Set();
   for (const el of buttons) {
     for (const pseudo of [null, '::before', '::after']) {
@@ -262,12 +271,21 @@ for (const file of [...sheets('themes'), ...sheets('skins')]) {
   });
 }
 
-test('in the actions of a stacked table row a ghost button has an edge, in every colour and state', () => {
+/** Whether a ghost button has an edge on every side where only the rules of this exception are added. */
+function edges(name) {
   const { rules, rank } = collect(['void.css']);
-  assert.ok(rules.some((r) => r.stacked), 'no rule for the actions of a stacked row in dist/void.css');
-  for (const el of buttons) {
-    const won = cascade(rules.filter((r) => matchSelector(r.sel, el, null) >= (r.stacked ? 1 : 2)), rank);
+  assert.ok(rules.some((r) => r.except === name), `no rule for the exception "${name}" in dist/void.css`);
+  return buttons.map((el) => {
+    const won = cascade(rules.filter((r) => (r.except ? r.except === name && matchSelector(r.sel, el, null) >= 1 : matchSelector(r.sel, el, null) === 2)), rank);
     const env = Object.fromEntries(Object.entries(won).filter(([k]) => k.startsWith('--')).map(([k, x]) => [k, x.value]));
-    for (const side of SIDES) assert.ok(!nothing(privateValue(won[`border-${side}`].value, env)), `${JSON.stringify(el.attrs)}: no ${side} edge (${won[`border-${side}`].r.where})`);
-  }
+    return { el, drawn: SIDES.filter((side) => !nothing(privateValue(won[`border-${side}`].value, env))) };
+  });
+}
+
+test('in the actions of a stacked table row a ghost button has an edge, in every colour and state', () => {
+  for (const { el, drawn } of edges('stacked')) assert.deepEqual(drawn, SIDES, JSON.stringify(el.attrs));
+});
+
+test('alone in a void-row where nothing can hover a ghost button has an edge, in every colour and state, unless it is icon-only', () => {
+  for (const { el, drawn } of edges('row')) assert.deepEqual(drawn, 'icon-only' in el.attrs ? [] : SIDES, JSON.stringify(el.attrs));
 });
