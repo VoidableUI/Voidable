@@ -72,6 +72,7 @@ describe('void-a2ui-message', () => {
     const { el, details } = await show(
       [{ id: 'root', component: 'Text', text: LOOKUP }],
     );
+    el.sendWaitingLookups();
     await wait();
     const call = details.find((d) => 'callAgentFunction' in d.message);
     expect(call, 'a callAgentFunction envelope').toBeTruthy();
@@ -93,6 +94,7 @@ describe('void-a2ui-message', () => {
       { version: '1.0', createSurface: { surfaceId: 's', catalogId: VOID_A2UI_CATALOG_IDS.v1_0, components: [{ id: 'root', component: 'Text', text: LOOKUP }] } },
     ]);
     await el.updateComplete;
+    el.sendWaitingLookups();
     await wait(100);
     expect(errors.length).toBeGreaterThan(0);
   });
@@ -160,7 +162,7 @@ describe('one failure, one envelope', () => {
     await el.updateComplete;
     await wait();
     for (const d of details) expect(validate(d.message), JSON.stringify(validate.errors)).toBe(true);
-    return { el, errors, messages: details.map((d) => d.message), sent: details.map((d) => d.message.error as Record<string, unknown>) };
+    return { el, details, errors, messages: details.map((d) => d.message), sent: details.map((d) => d.message.error as Record<string, unknown>) };
   }
 
   for (const strict of [false, true]) {
@@ -200,9 +202,12 @@ describe('one failure, one envelope', () => {
     });
 
     it(`sends a function call the agent failed once, naming the call (strict ${strict})`, async () => {
-      const { el, messages } = await apply(strict, [
+      const { el, details } = await apply(strict, [
         { version: '1.0', updateComponents: { surfaceId: 's', components: [{ id: 'root', component: 'Text', text: LOOKUP }] } },
       ]);
+      el.sendWaitingLookups();
+      await wait();
+      const messages = details.map((d) => d.message);
       const calls = messages.filter((m) => 'callAgentFunction' in m);
       expect(calls).toHaveLength(1);
       const { functionCallId } = calls[0]!.callAgentFunction as { functionCallId: string };

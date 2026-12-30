@@ -1,6 +1,6 @@
 ---
 title: A2UI surfaces
-description: void-a2ui-surface, from the opt-in @voidable/a2ui package, draws A2UI payloads with Voidable elements. Setup, the long text field, and changing a component through the renderer hook.
+description: void-a2ui-surface, from the opt-in @voidable/a2ui package, draws A2UI payloads with Voidable elements. Setup, when typed text reaches the agent, the long text field, and changing a component through the renderer hook.
 ---
 
 `<void-a2ui-surface>` draws [A2UI](https://a2ui.org/) v1.0 (and v0.9) payloads with Voidable elements. It is in its own package.
@@ -22,6 +22,40 @@ surface.addEventListener('void-a2ui-message', (e) => send(e.detail.message, e.de
 
 Every property, event and method is in the [package README](https://github.com/VoidableUI/Voidable/blob/master/packages/a2ui/README.md), and what the official test suite says is on [A2UI conformance](/guides/a2ui-conformance/).
 
+## Lookups
+
+A card can show the answer of an agent function, such as a `Text` whose value is `lookup(q)`, where `q` is what the user types. The surface holds such a lookup back until the user acts. The application chooses what counts with `agent-calls`; the card cannot.
+
+| `agent-calls` | A lookup is sent |
+| --- | --- |
+| `action` (default) | when the user presses Enter in a single-line field it reads, or a button whose own action calls the same function |
+| `live` | also after a short pause in typing |
+| `off` | never, for people who may read the card but not act on it |
+
+Nothing is sent when the card opens, for text that was already there, or when the setting changes. A function declared with `requiresUserActivation` is never sent by typing.
+
+```html
+<void-a2ui-surface agent-calls="live"></void-a2ui-surface>
+```
+
+If your application submits the card on Enter, leave a field with a lookup alone:
+
+```ts
+surface.addEventListener('void-a2ui-submit', (e) => {
+  if (e.detail.lookups.length > 0) return; // Enter looks something up here
+  submitCard(e.detail);
+});
+```
+
+A card may hold a lookup but no field or button to send it. `void-a2ui-waiting` tells you (`hasTrigger` is `false`), and `surface.sendWaitingLookups()` sends it from a button of your own:
+
+```ts
+surface.addEventListener('void-a2ui-waiting', (e) => {
+  loadButton.hidden = e.detail.lookups.every((lookup) => lookup.hasTrigger);
+});
+loadButton.addEventListener('click', () => surface.sendWaitingLookups());
+```
+
 ## Long text fields
 
 A2UI's `TextField` has no property for the number of lines or for submitting with Enter, so an agent cannot ask for either, and the renderer adds no properties of its own to the catalog. By default a `longText` field grows with its text from 3 to 12 lines and then scrolls, and Enter starts a new line. The app that shows the surface can change both.
@@ -42,7 +76,7 @@ surface.renderers = {
       if (e.key !== 'Enter' || e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
       if (e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
       e.preventDefault(); // no line break
-      ctx.emitSubmit(node.componentId, (e.target as HTMLTextAreaElement).value);
+      ctx.emitSubmit(node.componentId, (e.target as HTMLTextAreaElement).value, node);
     };
     return html`<div style="display: contents" @keydown=${onKeydown}>${field}</div>`;
   },

@@ -6,6 +6,7 @@ import type {
   FunctionImplementation,
   SurfaceModel,
 } from '@a2ui/web_core';
+import { holdActivatedFunctions } from './lookups.js';
 
 type Surface = SurfaceModel<ComponentApi, FunctionImplementation>;
 
@@ -26,6 +27,7 @@ type TrackedCatalog = { [CALLS]?: CallState };
 export function trackCalls<C extends Catalog<ComponentApi>>(catalog: C): C {
   // A copy, not a wrapper: a call inside another one (`formatString`) goes to the catalog the first one ran in.
   const copy = catalog.copyWith({}) as unknown as C;
+  holdActivatedFunctions(copy);
   const invoke = copy.invoker;
   const calls: CallState = { running: [] };
   Object.defineProperty(copy, CALLS, { value: calls });

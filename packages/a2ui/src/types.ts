@@ -50,6 +50,27 @@ export interface VoidA2uiSubmitDetail {
   timestamp: string;
   /** Current surface data model snapshot (already holding `value`) formatted for the active protocol version. */
   dataModel?: Record<string, unknown>;
+  /**
+   * The lookups (agent functions in bindings) that read this field, empty when there are none; `sent` when this Enter
+   * sent it. An application that submits the card on Enter leaves an Enter with lookups alone.
+   */
+  lookups: { functionName: string; sent: boolean }[];
+}
+
+export interface A2uiWaitingLookup {
+  /** The agent function the lookup calls. */
+  functionName: string;
+  /** The component whose binding holds it, when known. */
+  componentId?: string;
+  /** Whether the card itself has a single-line field or a button that sends it. */
+  hasTrigger: boolean;
+}
+
+export interface VoidA2uiWaitingDetail {
+  /** Surface ID of the card. */
+  surfaceId: string;
+  /** The lookups that wait now; empty once none does. */
+  lookups: A2uiWaitingLookup[];
 }
 
 export interface VoidA2uiOpenUrlDetail {
@@ -89,8 +110,11 @@ export interface A2uiRenderContext {
   readonly isModalOpen: (nodeId: string) => boolean;
   readonly setModalOpen: (nodeId: string, open: boolean) => void;
   readonly reportError: (detail: VoidA2uiErrorDetail) => void;
-  /** Dispatches `void-a2ui-submit`; returns `false` when a listener cancelled it. */
-  readonly emitSubmit: (sourceComponentId: string, value: string) => boolean;
+  /**
+   * Sends the lookups that read the field, as Enter in a single-line field does, and dispatches `void-a2ui-submit`;
+   * returns `false` when a listener cancelled it. Pass `node` when the field may be in a `List` template.
+   */
+  readonly emitSubmit: (sourceComponentId: string, value: string, node?: ComponentNode) => boolean;
   readonly msg: (key: A2uiMessageKey) => string;
   readonly allowPasswordFields: boolean;
   /** The host's `long-text-rows` as set, unchecked; the built-in `TextField` uses 3 when it is not a number of 1 or more. */

@@ -1,0 +1,63 @@
+<!doctype html>
+<!-- @voidable/a2ui: agent functions in bindings. Query: ?calls=action|live|off, ?fn=lookup|guarded (declared with
+     requiresUserActivation), ?theme=dark|light. The agent is the test: window.__calls, __answer and __refuse. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>a2ui lookups</title>
+<script src="/build/harness.js"></script>
+<script>document.documentElement.setAttribute('data-theme', new URLSearchParams(location.search).get('theme') || 'dark');</script>
+<link rel="stylesheet" href="/build/theme.css">
+<link rel="stylesheet" href="/build/a2ui.css">
+<script defer src="/build/ui.js"></script>
+<script defer src="/build/a2ui.js"></script>
+</head>
+<body>
+<main style="padding: 1rem; max-width: 40rem">
+  <h1>A2UI lookups</h1>
+  <void-a2ui-surface id="card"></void-a2ui-surface>
+</main>
+<script>
+  const query = new URLSearchParams(location.search);
+  const lookup = { '@call': query.get('fn') || 'lookup', args: { q: { '@path': '/q' } } };
+  const button = (id, text, action) => [{ id, component: 'Button', child: `${id}Text`, action }, { id: `${id}Text`, component: 'Text', text }];
+  const components = [
+    { id: 'root', component: 'Card', child: 'col' },
+    { id: 'col', component: 'Column', children: ['q', 'answer', 'actions'] },
+    { id: 'q', component: 'TextField', label: 'Customer', value: { '@path': '/q' } },
+    { id: 'answer', component: 'Text', text: lookup },
+    { id: 'actions', component: 'Row', children: ['find', 'cancel'] },
+    ...button('find', 'Look up', { functionCall: lookup }),
+    ...button('cancel', 'Cancel', { event: { name: 'cancel' } }),
+  ];
+  window.__calls = [];
+  window.__actions = [];
+  window.__errors = [];
+  window.__submits = [];
+  addEventListener('void-a2ui-message', (e) => {
+    const { callAgentFunction: call, action } = e.detail.message;
+    if (action) window.__actions.push(action.name);
+    if (!call) return;
+    e.preventDefault();
+    window.__calls.push({ id: call.functionCallId, args: call.callFunction.args });
+  });
+  addEventListener('void-a2ui-error', (e) => window.__errors.push(e.detail));
+  addEventListener('void-a2ui-submit', (e) => window.__submits.push(e.detail.lookups));
+  const respond = (n, rest) => document.getElementById('card').processPayload([
+    { version: '1.0', agentFunctionResponse: { functionCallId: window.__calls[n].id, ...rest } },
+  ]);
+  window.__answer = (n, value) => respond(n, { value });
+  window.__refuse = (n) => respond(n, { error: { code: 'FAILED', message: 'No.' } });
+  addEventListener('DOMContentLoaded', () => {
+    const { AgentFunction, basicCatalog } = window.VoidA2ui;
+    const agentFunctions = ['lookup', 'guarded'].map((name) =>
+      new AgentFunction({ name, returnType: 'string', handler: () => '', requiresUserActivation: name === 'guarded' }));
+    const card = document.getElementById('card');
+    card.agentCalls = query.get('calls') || 'action';
+    card.catalogs = [basicCatalog.copyWith({ agentFunctions })];
+    card.payload = [{ version: '1.0', createSurface: { surfaceId: 'card', catalogId: basicCatalog.id, components, dataModel: { q: 'draft' } } }];
+  });
+</script>
+</body>
+</html>
