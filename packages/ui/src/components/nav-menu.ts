@@ -97,10 +97,13 @@ export class VoidNavMenu extends VoidElement {
     }
   };
 
-  /** The items of this menu (not of a menu nested inside one of its panels). */
+  /**
+   * The items of this menu (not of a menu nested inside one of its panels). An item that is open in the markup opens
+   * while it is upgraded, before the items after it are: those are left out until they are upgraded too.
+   */
   private _getItems(): VoidNavMenuItem[] {
-    return Array.from(this.querySelectorAll<VoidNavMenuItem>('void-nav-menu-item')).filter(
-      item => item.closest('void-nav-menu') === this,
+    return Array.from(this.querySelectorAll('void-nav-menu-item')).filter(
+      (item): item is VoidNavMenuItem => item instanceof VoidNavMenuItem && item.closest('void-nav-menu') === this,
     );
   }
 }
