@@ -36,6 +36,20 @@ void-radio input[type="radio"] {
               border-color var(--void-duration-fast) var(--void-ease-in-out);
 }
 
+/* A line of text with no width, centred in the circle as the label is beside
+   it: the control stands on the baseline of its label, checked or not. Without
+   it the baseline is an edge of the circle or of the dot. */
+.void-radio-circle::before {
+  content: "\200b";
+}
+
+/* Not part of the control's name. */
+@supports (content: "a" / "b") {
+  .void-radio-circle::before {
+    content: "\200b" / "";
+  }
+}
+
 .void-radio-dot {
   width: 0.5rem;
   height: 0.5rem;

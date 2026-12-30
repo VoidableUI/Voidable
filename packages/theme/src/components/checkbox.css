@@ -37,6 +37,19 @@ void-checkbox input[type="checkbox"] {
               border-color var(--void-duration-fast) var(--void-ease-in-out);
 }
 
+/* A line of text with no width, so that the control stands on the baseline of
+   its label and not on an edge of the box (see radio.css). */
+.void-checkbox-box::before {
+  content: "\200b";
+}
+
+/* Not part of the control's name. */
+@supports (content: "a" / "b") {
+  .void-checkbox-box::before {
+    content: "\200b" / "";
+  }
+}
+
 .void-checkbox-box svg {
   width: 0.75rem;
   height: 0.75rem;
