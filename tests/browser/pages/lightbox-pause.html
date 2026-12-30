@@ -1,10 +1,14 @@
 <void-page>
-  <p>Each test plays one of the two videos: the other one loads nothing.</p>
-  <void-player id="player" lightbox label="In a player">
-    <video id="player-video" muted loop preload="none" width="320" height="180" src="/files/clip.webm?sig=1&player"></video>
+  <p>One gallery. Each test plays one of the three: the others load nothing.</p>
+  <void-player id="player" lightbox lightbox-group="g" label="In a player">
+    <video id="player-media" muted loop preload="none" width="320" height="180" src="/files/clip.webm?sig=1&player"></video>
   </void-player>
-  <void-lightbox id="plain" label="On its own">
+  <void-lightbox id="plain" lightbox-group="g" label="On its own">
     <void-lightbox-trigger><button type="button">On its own</button></void-lightbox-trigger>
-    <void-lightbox-content><video id="plain-video" muted loop preload="none" width="320" height="180" src="/files/clip.webm?sig=1&plain"></video></void-lightbox-content>
+    <void-lightbox-content><video id="plain-media" muted loop preload="none" width="320" height="180" src="/files/clip.webm?sig=1&plain"></video></void-lightbox-content>
+  </void-lightbox>
+  <void-lightbox id="sound" lightbox-group="g" label="A sound">
+    <void-lightbox-trigger><button type="button">A sound</button></void-lightbox-trigger>
+    <void-lightbox-content><audio id="sound-media" controls muted loop preload="none" src="/files/tone.wav?sig=1&sound"></audio></void-lightbox-content>
   </void-lightbox>
 </void-page>

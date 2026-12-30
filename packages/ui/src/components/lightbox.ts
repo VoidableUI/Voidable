@@ -25,7 +25,8 @@ useProjection();
  * iframe in it loads again when it moves. `<void-lightbox-header>` and `<void-lightbox-caption>` are shown above and
  * below it, as on `<void-image>`.
  *
- * A `<video>` in the content is paused when the lightbox closes or the user browses away from it.
+ * A `<video>` or `<audio>` in the content is paused when the lightbox closes or the user browses away from it, before
+ * `void-hide` fires: to keep it playing, call its `play()` there.
  *
  * To load the content only when it is seen, listen for `void-show` and `void-hide` on this element: they fire when
  * the lightbox opens on it, when the user browses to it or away from it, and when the lightbox closes. While it is
@@ -73,9 +74,9 @@ export class VoidLightbox extends LightboxElement {
     return this._name() || msg(this, 'lightbox.viewer');
   }
 
-  /** The content is not on the page: a video in it would play on, with its sound, where nobody can see or stop it. */
+  /** The content is not on the page: a video or audio in it would play on where nobody can see or stop it. */
   protected override _onLeave(): void {
-    for (const video of this._content()?.querySelectorAll('video') ?? []) holdPause(video);
+    for (const media of this._content()?.querySelectorAll<HTMLMediaElement>('video, audio') ?? []) holdPause(media);
   }
 
   protected override _onShown(shown: boolean): void {

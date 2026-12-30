@@ -498,12 +498,14 @@ Nothing breaks, and no carousel looks different until you add the button. Put a 
 
 See [Carousel](/components/carousel/#autoplay).
 
-## A video in a lightbox stops when the lightbox leaves it
+## Video and audio in a lightbox stop when the lightbox leaves them
 
-A `<video>` written straight into a `<void-lightbox-content>` is now paused when the lightbox closes or browses to another element, as the video of a `<void-player>` is. Before, it played on, with its sound, in content that is not on the page. No markup changes. To keep one playing, call its `play()` when `void-hide` fires:
+A `<video>` or `<audio>` written straight into a `<void-lightbox-content>` is now paused when the lightbox closes or browses to another element, as the video of a `<void-player>` is. Before, it played on, with its sound, in content that is not on the page. No markup changes. To keep one playing, call its `play()` when `void-hide` fires, which is after the pause:
 
 ```js
 lightbox.addEventListener('void-hide', () => video.play());
 ```
+
+When the user closes a lightbox, `void-hide` now fires after the parts of the element are back in it, as it already did after `open = false` and after browsing. A listener that looked for them in the lightbox's `<dialog>` finds them in the element instead.
 
 See [Lightbox](/components/lightbox/).
