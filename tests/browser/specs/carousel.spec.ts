@@ -142,6 +142,61 @@ test('a resize, a change of direction and a move in the document keep the slide'
   expect(await changes(page)).toEqual([]);
 });
 
+test('a window that shrinks and grows back within a frame keeps the slide', async ({ page }) => {
+  await mount(page, carousel('index="2"'));
+  const at = await page.evaluate(async () => {
+    const box = document.getElementById('box')!;
+    const content = box.querySelector('void-carousel-content')!;
+    // Between two frames, as the browser does it: nothing but the scroll position tells of the small size.
+    await (window as any).__frame();
+    box.style.width = '0';
+    const lost = content.scrollLeft;
+    box.style.width = '400px';
+    window.dispatchEvent(new Event('resize'));
+    return lost;
+  });
+  expect(at, 'the small size takes the content to the first slide').toBe(0);
+  await settle(page);
+  await expectAt(page, 2);
+  expect(await changes(page)).toEqual([]);
+});
+
+test('a window that shrinks and grows back keeps a slide that was reached in one step', async ({ page }) => {
+  await mount(page, carousel());
+  await page.locator('void-carousel-content').evaluate((content) => {
+    (window as any).scrolls = 0;
+    content.addEventListener('scroll', () => (window as any).scrolls++);
+    content.scrollTo({ left: 800, behavior: 'instant' });
+  });
+  await expectAt(page, 2);
+  await settle(page);
+  expect(await page.evaluate(() => (window as any).scrolls), 'one step is one scroll event').toBe(1);
+  await page.evaluate(async () => {
+    const box = document.getElementById('box')!;
+    await (window as any).__frame();
+    box.style.width = '0';
+    void box.querySelector('void-carousel-content')!.scrollLeft;
+    box.style.width = '400px';
+    window.dispatchEvent(new Event('resize'));
+  });
+  await settle(page);
+  await expectAt(page, 2);
+  expect(await changes(page)).toEqual([{ value: 2, index: 2, previous: 0 }]);
+});
+
+test('a resize of the window during a scroll leaves the scroll alone', async ({ page }) => {
+  await mount(page, carousel());
+  const at = await page.locator('void-carousel-content').evaluate(async (content: HTMLElement) => {
+    // Free to stop between two slides, where a finger would hold it.
+    content.style.scrollSnapType = 'none';
+    content.scrollLeft = 120;
+    await (window as any).__frame();
+    window.dispatchEvent(new Event('resize'));
+    return content.scrollLeft;
+  });
+  expect(at).toBe(120);
+});
+
 test('slides that come and go leave index as it is, within the slides there are', async ({ page }) => {
   await mount(page, carousel('index="2"'));
   await page.locator('void-carousel-content').evaluate((el) => {
