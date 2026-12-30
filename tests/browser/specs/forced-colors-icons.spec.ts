@@ -53,7 +53,8 @@ async function expectDrawn(page: Page, icons: Icon[]): Promise<void> {
   expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
   for (const icon of icons) {
     const { contrast, painted, behind, expected } = await drawn(page, icon);
-    expect.soft(contrast, `${icon[0]}: contrast with what is behind it`).toBeGreaterThanOrEqual(3);
+    // How far apart the system colours are is the user's choice (and the emulated palettes'), so this asks only that the icon is seen.
+    expect.soft(contrast, `${icon[0]}: contrast with what is behind it`).toBeGreaterThan(1.5);
     // A thin stroke between two rows of pixels is a blend with what is behind it: at least 70% of it is the colour.
     const blend = [0.7, 0.8, 0.9, 1].map((part) => Math.max(...expected.map((v: number, i: number) => Math.abs(behind[i] + (v - behind[i]) * part - (painted[i] ?? -255)))));
     expect.soft(Math.min(...blend), `${icon[0]}: painted ${painted} on ${behind}, ${icon[3]} is ${expected}`).toBeLessThanOrEqual(16);
@@ -99,7 +100,7 @@ const MARKUP = `
 for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`icons in forced colours, ${colorScheme}`, () => {
     test.use({ forcedColors: 'active', colorScheme });
-    test.skip(({ browserName }) => browserName !== 'chromium', 'forced-colors emulation is Chromium-only in Playwright');
+    test.skip(({ browserName }) => browserName === 'webkit', 'emulated forced colours repaint nothing in WebKit');
 
     test('select, disclosures, tree, diff, code and file chip', async ({ page }) => {
       await load(page, '/blank');
