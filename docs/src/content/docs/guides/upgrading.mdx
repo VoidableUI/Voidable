@@ -384,6 +384,14 @@ Nothing breaks. `<void-combobox manual>` lists options only for what was typed: 
 
 Nothing breaks. [`<void-log-view>`](/components/log-view/) is new: a live log that stays responsive at 100,000 lines. Add lines with `append()`; `follow` keeps it at the end, the parts add search, a copy button and a way back to the end, and ANSI colours are drawn with the theme's inks. For a block of text that does not grow, `<void-code>` is still the element.
 
+## Carousel slides scroll
+
+The slides of [`<void-carousel>`](/components/carousel/) are now a scroller that snaps to a slide, not a row moved by a transform. They can be swiped on a touch screen and scrolled with a wheel or trackpad, every slide can be reached before the script arrives, and focus that moves to a link on another slide brings that slide into view. `index` follows, and `void-change` fires for a swipe or a scroll as it does for the arrows and dots. A swipe stops at both ends, also with `loop`.
+
+- **Breaking:** the custom property `--void-carousel-offset` is gone. CSS that moved the slides with it should set the size of `void-carousel-item` instead; the content scrolls to it.
+- `<void-carousel-content>` is a tab stop with the role `group` and the name "Slides" (message `carousel.slides`; add it to a locale of your own). Your own `role`, `aria-label` or `tabindex` on it stays.
+- In a vertical carousel on a touch screen the arrows stand above and below the slides again; they lay over them.
+
 ## Carousel announcements and keys
 
 Nothing breaks. `<void-carousel>` says "Slide 2 of 5" to a screen reader when another slide is shown, through a visually hidden status it adds. The status is empty on load and silent while `autoplay` moves the slides. Before, `<void-carousel-content>` was the live region and nothing was announced; it has no `aria-live` any more. If you added a status of your own to say it, remove it. Arrow keys pressed in a field, an editor or a media player on a slide stay with it instead of changing the slide. A locale of your own can add the message `carousel.status`.

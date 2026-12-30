@@ -7,28 +7,39 @@ void-carousel {
   --_void-carousel-dot: 0.5rem;
 }
 
-/* ── Slides: the content part is the window, the items slide inside it ── */
+/* ── Slides: the content part is a scroller that snaps to a slide, so it can be swiped, and works without the
+   script. Its scrollbar is hidden: the arrows and dots say where you are. The component sets
+   --_void-carousel-overflow to hold the slides still while a field on one handles a key. ── */
 
 void-carousel-content {
   display: flex;
-  overflow: hidden;
   order: -1;
+  overflow-x: var(--_void-carousel-overflow, auto);
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  touch-action: manipulation;
+}
+
+/* Safari before 18.2 */
+void-carousel-content::-webkit-scrollbar { display: none; }
+
+void-carousel-content:focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: var(--void-focus-ring-offset);
 }
 
 void-carousel-item {
   flex: 0 0 100%;
   min-width: 0;
   overflow: hidden;
-  transition: transform var(--void-duration-slow) var(--void-ease-in-out);
+  scroll-snap-align: start;
+  /* One swipe, one slide */
+  scroll-snap-stop: always;
 }
 
-void-carousel[orientation="horizontal"] void-carousel-item {
-  transform: translateX(calc(var(--_void-dir, 1) * var(--void-carousel-offset, 0) * -100%));
-}
-
-/* The items lay out from the right in RTL, so the slide runs the other way and the arrows mirror. */
-void-carousel:nth-child(n of :where(:dir(rtl))) { --_void-dir: -1; }
-
+/* The arrows mirror in RTL. */
 void-carousel:not([orientation="vertical"]):nth-child(n of :where(:dir(rtl))) :is(void-carousel-previous, void-carousel-next):empty::before {
   scale: -1 1;
 }
@@ -42,12 +53,15 @@ void-carousel[orientation="vertical"] void-carousel-content {
   flex: 1;
   min-height: 0;
   flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: var(--_void-carousel-overflow, auto);
+  overscroll-behavior: auto contain;
+  scroll-snap-type: y mandatory;
 }
 
 void-carousel[orientation="vertical"] void-carousel-item {
   min-height: 0;
   height: 100%;
-  transform: translateY(calc(var(--void-carousel-offset, 0) * -100%));
 }
 
 /* The polite status the component adds ("Slide 2 of 5"). */
@@ -77,9 +91,10 @@ void-carousel-next {
   width: var(--_void-carousel-control);
   height: var(--_void-carousel-control);
   box-sizing: border-box;
-  border: 1px solid var(--void-color-border);
+  border: 1px solid var(--void-color-border-control);
   border-radius: var(--void-radius-full);
-  background: var(--void-color-bg);
+  /* Shows as a button beside a slide and on one. Mixed into an opaque colour: a picture may lie behind it. */
+  background: color-mix(in srgb, var(--void-color-text) 10%, var(--void-color-bg-elevated));
   color: var(--void-color-text);
   cursor: pointer;
   /* Quick taps are presses, not a double tap that zooms the page. */
@@ -121,8 +136,8 @@ void-carousel-next:empty::before {
 
 void-carousel-previous:hover:not([aria-disabled="true"]),
 void-carousel-next:hover:not([aria-disabled="true"]) {
-  background: var(--void-color-bg-hover);
-  border-color: var(--void-color-border-strong);
+  background: color-mix(in srgb, var(--void-color-text) 22%, var(--void-color-bg-elevated));
+  border-color: var(--void-color-text);
 }
 
 void-carousel-previous:focus-visible,
@@ -142,6 +157,8 @@ void-carousel-next[aria-disabled="true"] {
 void-carousel[orientation="vertical"] void-carousel-previous,
 void-carousel[orientation="vertical"] void-carousel-next {
   position: static;
+  /* Under a coarse pointer they are positioned: without this they would lie over the slides. */
+  inset: auto;
   transform: none;
   align-self: center;
 }

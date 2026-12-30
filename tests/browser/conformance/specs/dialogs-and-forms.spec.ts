@@ -237,13 +237,13 @@ test.describe('text scaling', () => {
     await page.addStyleTag({ content: `html { font-size: ${percent}% }` });
     await settle(page);
   };
-  /** Boxes that cut their text off, leaving out those that hide it on purpose (closed, off-screen slide, screen-reader only). */
+  /** Boxes that cut their text off, leaving out those that hide it on purpose (closed, screen-reader only). */
   const clipped = (page: Page) =>
     page.evaluate(() =>
       [...document.querySelectorAll('body *')]
         .filter((el) => {
           if (!el.checkVisibility() || !el.textContent!.trim() || el.closest('svg')) return false;
-          if (el.clientHeight === 0 || el.clientWidth <= 1 || el.localName === 'void-carousel-content') return false;
+          if (el.clientHeight === 0 || el.clientWidth <= 1) return false;
           const cs = getComputedStyle(el);
           const cuts = (v: string) => v === 'hidden' || v === 'clip';
           return (cuts(cs.overflowY) && el.scrollHeight > el.clientHeight + 1) || (cuts(cs.overflowX) && el.scrollWidth > el.clientWidth + 1);

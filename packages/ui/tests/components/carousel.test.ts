@@ -231,8 +231,14 @@ describe('VoidCarousel', () => {
       expect(slides[2].hasAttribute('active')).toBe(false);
     });
 
-    it('sets --void-carousel-offset custom property', () => {
-      expect(el.style.getPropertyValue('--void-carousel-offset')).toBe('0');
+    it('makes the content a named group and a tab stop, and keeps what the author wrote', async () => {
+      const content = el.querySelector('void-carousel-content')!;
+      expect(['role', 'aria-label', 'tabindex'].map(a => content.getAttribute(a))).toEqual(['group', 'Slides', '0']);
+      const own = createCarousel(2);
+      own.querySelector('void-carousel-content')!.setAttribute('aria-label', 'Photos');
+      own.querySelector('void-carousel-content')!.setAttribute('tabindex', '-1');
+      await mount(own, container);
+      expect(['aria-label', 'tabindex'].map(a => own.querySelector('void-carousel-content')!.getAttribute(a))).toEqual(['Photos', '-1']);
     });
   });
 
