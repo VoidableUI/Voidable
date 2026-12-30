@@ -16,6 +16,9 @@ void-gauge {
 }
 
 void-gauge svg {
+  /* The drawing is laid out from the left in every page: a direction of its
+     own keeps its labels on their side and a minus before its number. */
+  direction: ltr;
   display: block;
   width: 100%;
   height: auto;

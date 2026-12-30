@@ -25,6 +25,19 @@
   :where(:root[data-void-narrow="sm"]) void-figures > void-figure:last-child:nth-child(2n + 1) {
     grid-column: 1 / -1;
   }
+
+  /* Large text on a phone (page.css, the same query): one figure to a row. */
+  @container void-page (max-width: 16rem) {
+    :where(:root[data-void-narrow="sm"]) void-figures > void-figure:nth-child(n):nth-child(n) {
+      grid-column: 1 / -1;
+      padding-inline-start: var(--void-figure-padding, 0);
+      border-inline-start: 0;
+    }
+
+    :where(:root[data-void-narrow="sm"]) void-figures > void-figure:nth-child(n + 2) {
+      border-top: var(--_void-figures-rule);
+    }
+  }
 }
 
 @media (max-width: 48rem) {
@@ -51,6 +64,19 @@
   :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-figures > void-figure:last-child:nth-child(2n + 1) {
     grid-column: 1 / -1;
   }
+
+  /* Large text on a phone (page.css, the same query): one figure to a row. */
+  @container void-page (max-width: 16rem) {
+    :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-figures > void-figure:nth-child(n):nth-child(n) {
+      grid-column: 1 / -1;
+      padding-inline-start: var(--void-figure-padding, 0);
+      border-inline-start: 0;
+    }
+
+    :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-figures > void-figure:nth-child(n + 2) {
+      border-top: var(--_void-figures-rule);
+    }
+  }
 }
 
 @media (max-width: 64rem) {
@@ -76,6 +102,19 @@
 
   :where(:root[data-void-narrow="lg"]) void-figures > void-figure:last-child:nth-child(2n + 1) {
     grid-column: 1 / -1;
+  }
+
+  /* Large text on a phone (page.css, the same query): one figure to a row. */
+  @container void-page (max-width: 16rem) {
+    :where(:root[data-void-narrow="lg"]) void-figures > void-figure:nth-child(n):nth-child(n) {
+      grid-column: 1 / -1;
+      padding-inline-start: var(--void-figure-padding, 0);
+      border-inline-start: 0;
+    }
+
+    :where(:root[data-void-narrow="lg"]) void-figures > void-figure:nth-child(n + 2) {
+      border-top: var(--_void-figures-rule);
+    }
   }
 }
 

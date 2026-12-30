@@ -240,6 +240,110 @@ test.describe('right-to-left layout', () => {
   });
 });
 
+// What does not mirror: code, drawings and numbers read from the left in every page.
+test.describe('left-to-right content in a right-to-left page', () => {
+  test.beforeEach(async ({ page }) => {
+    await load(page, '/rtl');
+  });
+
+  /** Where the drawn arrow of a carousel button points, from the corner its two borders meet in. */
+  const pointsTo = (page: Page, sel: string) =>
+    page.evaluate((s) => {
+      const cs = getComputedStyle(document.querySelector(s)!, '::before');
+      const w = (side: string) => parseFloat(cs.getPropertyValue(`border-${side}-width`));
+      const m = new DOMMatrix(cs.transform);
+      const mirror = cs.scale.startsWith('-1') ? -1 : 1;
+      const corner = { x: w('right') - w('left'), y: w('bottom') - w('top') };
+      const x = (m.a * corner.x + m.c * corner.y) * mirror;
+      const y = m.b * corner.x + m.d * corner.y;
+      return Math.abs(x) > Math.abs(y) ? (x < 0 ? 'left' : 'right') : y < 0 ? 'up' : 'down';
+    }, sel);
+
+  test('carousel: the arrows point along the slides', async ({ page }) => {
+    for (const dir of DIRS) {
+      await setDir(page, dir);
+      expect(await pointsTo(page, '#kb-car-prev'), `previous (${dir})`).toBe(dir === 'ltr' ? 'left' : 'right');
+      expect(await pointsTo(page, '#kb-car-next'), `next (${dir})`).toBe(dir === 'ltr' ? 'right' : 'left');
+      expect(await pointsTo(page, '#vcar-prev'), `vertical previous (${dir})`).toBe('up');
+      expect(await pointsTo(page, '#vcar-next'), `vertical next (${dir})`).toBe('down');
+    }
+  });
+
+  test('diff without a body: opens at the start of the lines, its header in the reading direction', async ({ page }) => {
+    for (const dir of DIRS) {
+      const m = await boxes(page, dir, { diff: '#diff', line: '#diff void-diff-line', title: '#diff-title', actions: '#diff-actions' });
+      expect(m.line.r - m.line.l, `the lines are wider than the diff (${dir})`).toBeGreaterThan(m.diff.r - m.diff.l + 50);
+      expect(Math.abs(m.line.l - m.diff.l), `the gutter is in view (${dir})`).toBeLessThan(3);
+      expect(gaps(dir, m.title, m.diff).start, `title at the start (${dir})`).toBeLessThan(3);
+      expect(gaps(dir, m.actions, m.diff).end, `actions at the end (${dir})`).toBeLessThan(3);
+      // The header stays in view while the lines scroll sideways.
+      const after = await page.evaluate(() => {
+        const box = (id: string) => { const r = document.getElementById(id)!.getBoundingClientRect(); return { l: r.left, r: r.right }; };
+        const diff = document.getElementById('diff')!;
+        diff.scrollLeft = 80;
+        const out = { scrolled: diff.scrollLeft, title: box('diff-title'), actions: box('diff-actions') };
+        diff.scrollLeft = 0;
+        return out;
+      });
+      expect(after.scrolled, `scrolls (${dir})`).toBeGreaterThan(50);
+      expect(Math.abs(after.title.l - m.title.l), `title stays (${dir})`).toBeLessThan(2);
+      expect(Math.abs(after.actions.l - m.actions.l), `actions stay (${dir})`).toBeLessThan(2);
+    }
+  });
+
+  test('charts: the labels of the y axis stand beside the plot', async ({ page }) => {
+    await page.evaluate(() => {
+      for (const id of ['line', 'bar']) (document.getElementById(id) as any).data = { labels: ['a', 'b', 'c'], series: [{ name: 's', values: [1000, 3000, 2000] }] };
+    });
+    for (const dir of DIRS) {
+      await setDir(page, dir);
+      for (const kind of ['line', 'bar']) {
+        const m = await page.evaluate((k) => {
+          const chart = document.getElementById(k)!;
+          const labels = [...chart.querySelectorAll(`.void-${k}-chart-y-axis text`)].map((t) => t.getBoundingClientRect().right);
+          return { n: labels.length, label: Math.max(...labels), plot: chart.querySelector(`.void-${k}-chart-grid line`)!.getBoundingClientRect().left };
+        }, kind);
+        expect(m.n, `${kind} has labels (${dir})`).toBeGreaterThan(1);
+        expect(m.label, `${kind} (${dir})`).toBeLessThan(m.plot);
+      }
+    }
+  });
+
+  test('log view: the padding of the header mirrors', async ({ page }) => {
+    const padding = () => page.evaluate(() => { const s = getComputedStyle(document.getElementById('log-head')!); return [s.paddingLeft, s.paddingRight]; });
+    await setDir(page, 'ltr');
+    const [left, right] = await padding();
+    expect(left).not.toBe(right);
+    await setDir(page, 'rtl');
+    expect(await padding()).toEqual([right, left]);
+  });
+
+  test('signed numbers keep the sign before the number', async ({ page }) => {
+    /** Left edges of single characters, in the order they are written. */
+    const xs = (sel: string, at: number[]) =>
+      page.evaluate(([s, is]) => {
+        const walk = document.createTreeWalker(document.querySelector(s as string)!, NodeFilter.SHOW_TEXT);
+        let node = walk.nextNode() as Text;
+        while (!node.data.trim()) node = walk.nextNode() as Text;
+        return (is as number[]).map((i) => { const r = document.createRange(); r.setStart(node, i); r.setEnd(node, i + 1); return r.getBoundingClientRect().left; });
+      }, [sel, at] as const);
+    for (const dir of DIRS) {
+      await setDir(page, dir);
+      for (const [sel, at] of [['.void-stat-value', [0, 1]], ['.void-stat-delta', [0, 1, 5]], ['#meta', [0, 1, 3, 4]], ['#diff-count', [0, 1, 3, 4]]] as [string, number[]][]) {
+        const got = await xs(sel, at);
+        expect(got, `${sel} (${dir})`).toEqual([...got].sort((a, b) => a - b));
+      }
+    }
+    // Still at the start edge of the stat (now the right), under its label.
+    const m = await page.evaluate(() => {
+      const text = (sel: string) => { const r = document.createRange(); r.selectNodeContents(document.querySelector(sel)!); return r.getBoundingClientRect().right; };
+      return { label: text('.void-stat-label'), value: text('.void-stat-value'), delta: text('.void-stat-delta') };
+    });
+    expect(Math.abs(m.label - m.value)).toBeLessThan(3);
+    expect(Math.abs(m.label - m.delta)).toBeLessThan(3);
+  });
+});
+
 // Arrow keys follow the reading direction (#29). In left-to-right ArrowRight
 // moves to the next item; in right-to-left ArrowLeft does. Up and Down never swap.
 test.describe('right-to-left keyboard', () => {

@@ -60,6 +60,10 @@ export default {
 };
 ```
 
+Some things are written from the left in every page, and stay so: code, a diff (its title and actions follow the page), the lines of a log, and the drawing of a chart, with its axis on the left. A stat's value and delta, a tree item's meta text and a count in a diff's actions keep the order of their own text, so `+12.4%` keeps its plus in front.
+
+Text you write yourself follows the page. In a right-to-left page the browser moves a sign or a symbol at its start to the other end: `@ada` is drawn as `ada@`, and `-3` as `3-`. Put such text in `<bdi>`, as in `<a href="/users/ada"><bdi>@ada</bdi></a>`, or give its element `dir="auto"`.
+
 What does not follow yet:
 
 - Glyphs: the pagination `«` and `»`, the breadcrumb separator you supply and the default `→` of `void-delta` are written text and do not mirror.

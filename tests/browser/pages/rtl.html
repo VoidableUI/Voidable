@@ -42,3 +42,13 @@
   <div style="display: flex; justify-content: center; gap: 8rem; padding: 0 8rem"><void-popover id="kb-pop-left" side="left"><void-popover-trigger><button id="kb-pop-left-t">Left</button></void-popover-trigger><void-popover-content><div style="width: 6rem">left content</div></void-popover-content></void-popover><void-popover id="kb-pop-right" side="right"><void-popover-trigger><button id="kb-pop-right-t">Right</button></void-popover-trigger><void-popover-content><div style="width: 6rem">right content</div></void-popover-content></void-popover></div>
   <void-sidebar id="kb-sb-end" side="end" style="height: 4rem"><a href="#a">Link</a></void-sidebar>
 </section>
+
+<section id="ltr-content" style="padding: 1rem; display: flex; flex-direction: column; gap: 1rem; max-width: 20rem">
+  <void-carousel id="vcar" orientation="vertical" aria-label="Vertical slides" style="height: 12rem"><void-carousel-content><void-carousel-item>1</void-carousel-item><void-carousel-item>2</void-carousel-item></void-carousel-content><void-carousel-previous id="vcar-prev" aria-label="Previous slide"></void-carousel-previous><void-carousel-next id="vcar-next" aria-label="Next slide"></void-carousel-next></void-carousel>
+  <void-diff id="diff" line-numbers aria-label="Changes"><void-diff-title id="diff-title">a.js</void-diff-title><void-diff-actions id="diff-actions"><span id="diff-count">+2 −1</span></void-diff-actions><void-diff-hunk><void-diff-line kind="add" new="1">const message = 'a line much longer than the box is wide, so that the diff scrolls sideways';</void-diff-line></void-diff-hunk></void-diff>
+  <void-line-chart id="line" aria-label="Line" height="160"></void-line-chart>
+  <void-bar-chart id="bar" aria-label="Bars" height="160"></void-bar-chart>
+  <void-log-view id="log" aria-label="Log"><void-log-view-header id="log-head"><void-log-view-title>build</void-log-view-title></void-log-view-header></void-log-view>
+  <void-stat id="stat" label="Change" value="-3" delta="+12.4%"></void-stat>
+  <void-tree aria-label="Files"><void-tree-item value="a"><void-tree-item-label>a.ts</void-tree-item-label><void-tree-item-meta id="meta">+4 −1</void-tree-item-meta></void-tree-item></void-tree>
+</section>

@@ -30,7 +30,8 @@ void-log-view-header {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--void-space-1);
-  padding: var(--void-space-1) var(--void-space-1) var(--void-space-1) var(--_void-log-view-padding);
+  padding-block: var(--void-space-1);
+  padding-inline: var(--_void-log-view-padding) var(--void-space-1);
   border-block-end: var(--void-rule-head);
 }
 

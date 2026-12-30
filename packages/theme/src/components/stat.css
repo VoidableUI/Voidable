@@ -54,6 +54,14 @@ void-stat {
   color: var(--void-type-caption-color);
 }
 
+/* In RTL a figure keeps the order of its own text ("+12.4%", "-3"), and stays
+   on the right, where its label is. */
+void-stat:nth-child(n of :where(:dir(rtl))) :is(.void-stat-value, .void-stat-delta) {
+  display: block;
+  unicode-bidi: plaintext;
+  text-align: right; /* physical: `start` would follow the text, not the page */
+}
+
 .void-stat-description {
   font-family: var(--void-font-sans);
   font-size: var(--void-text-sm);
