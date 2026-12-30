@@ -405,7 +405,7 @@ describe('a lookup that fails', () => {
       await s.enter();
       if (how === 'an error from the agent') await s.refuse();
       else await s.pause(30_000);
-      expect(s.notice()).toMatch(/try again/);
+      expect(s.notice()).toBe('Couldn’t get an answer. Try again.');
       expect(s.errors).toHaveLength(1);
       expect(s.errors[0]).toMatchObject({ code: 'EXPRESSION_ERROR', functionCallId: s.calls[0]!.id });
       expect(s.el.getSurfaceData()).toEqual({ q: 'ada' });
@@ -414,7 +414,7 @@ describe('a lookup that fails', () => {
       expect(s.calls).toHaveLength(2);
       expect(s.notice()).toBeNull();
       await s.refuse();
-      expect(s.notice()).toMatch(/try again/);
+      expect(s.notice()).toBe('Couldn’t get an answer. Try again.');
       // And another one.
       await s.type('bob');
       expect(s.notice()).toBeNull();
@@ -429,7 +429,7 @@ describe('a lookup that fails', () => {
     const s = await show(card(field(), answerText(), ...button('go', { functionCall: LOOKUP })), { q: 'ada' });
     await s.press('go');
     await s.refuse();
-    expect(s.notice()).toMatch(/try again/);
+    expect(s.notice()).toBe('Couldn’t get an answer. Try again.');
     await s.press('go');
     expect(s.calls).toHaveLength(2);
     await s.answer('Ada');
@@ -456,7 +456,7 @@ describe('a lookup that fails', () => {
     await s.enter();
     expect(s.calls).toHaveLength(claim);
     expect(s.errors).toHaveLength(1);
-    expect(s.notice()).toMatch(/try again/);
+    expect(s.notice()).toBe('Couldn’t get an answer. Try again.');
     await s.type('bob');
     await s.enter();
     await s.answer('Bob');
