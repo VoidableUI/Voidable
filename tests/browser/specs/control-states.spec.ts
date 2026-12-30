@@ -52,14 +52,6 @@ const NOT_DRAWN: Record<string, string> = {
 
 const ERROR = 'only the message of the void-field turns red, not the control';
 const DEFECTS: Record<string, string> = {
-  'void-checkbox invalid': 'no rule for the invalid state in checkbox.css',
-  'void-checkbox error': ERROR,
-  'void-checkbox-group error': ERROR,
-  'void-radio invalid': 'no rule for the invalid state in radio.css',
-  'void-radio error': ERROR,
-  'void-radio-group error': ERROR,
-  'void-switch error': ERROR,
-  'void-slider error': ERROR,
   'void-segmented-control error': ERROR,
   'void-toggle-group error': ERROR,
   'void-calendar error': ERROR,
