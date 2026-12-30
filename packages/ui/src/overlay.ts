@@ -528,31 +528,47 @@ class OverlayRegistry {
    * Cancelling the `touchend` makes the browser send none of it, also not to a frame, which no listener here would
    * hear. It goes to the element the touch began on, even one that is no longer in the document.
    *
-   * Not every press ends in a `click`, so it is also over when the browser takes the touch for a scroll, and when
-   * something else begins: the next press (not a second finger beside this one) or a key.
+   * It is over when the press is: with the `click`, with the last finger, or, as Firefox sends no `click` for a mouse
+   * that went down on the dialog and up on the page, right after the `pointerup` of a mouse. Where none of these
+   * comes, it is over when the browser takes the touch for a scroll, and when the next press (not a second finger
+   * beside this one) or a key begins.
    */
   private _holdPress(down: PointerEvent): void {
     const doc = this._doc;
     const start = down.composedPath?.()[0] ?? down.target;
-    const types = ['mousedown', 'click', 'contextmenu', 'pointercancel', 'pointerdown', 'keydown'] as const;
+    const types = ['mousedown', 'click', 'contextmenu', 'pointerup', 'pointercancel', 'pointerdown', 'keydown'] as const;
+    const done = (): void => {
+      for (const type of types) doc.removeEventListener(type, next, true);
+      start?.removeEventListener('touchend', lift);
+    };
     const lift = (e: Event): void => {
       if (e.cancelable) e.preventDefault();
+      if (!(e as TouchEvent).touches?.length) done();
     };
     const next = (e: Event): void => {
       const { type } = e;
       const other = (e as PointerEvent).pointerId !== down.pointerId;
-      if (other && (type === 'pointercancel' || (type === 'pointerdown' && !(e as PointerEvent).isPrimary))) return;
-      // Not a click no pointer made: a script's is not trusted, and one of a key or a screen reader has `detail` 0.
-      const own = type === 'mousedown' || type === 'contextmenu' || (type === 'click' && e.isTrusted && (e as MouseEvent).detail > 0);
-      if (own) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        if (type !== 'click') return;
-      } else if (type === 'click') return;
-      for (const t of types) doc.removeEventListener(t, next, true);
-      start?.removeEventListener('touchend', lift);
+      switch (type) {
+        case 'click':
+          // Not one that no pointer made: a script's is not trusted, and one of a key or a screen reader has `detail` 0.
+          if (!e.isTrusted || !(e as MouseEvent).detail) return;
+          done();
+          break;
+        case 'mousedown':
+        case 'contextmenu':
+          break;
+        case 'pointerup':
+          // A mouse sends its `click` in the same task.
+          if (!other && down.pointerType === 'mouse') doc.defaultView?.setTimeout(done);
+          return;
+        default:
+          if (!other || type === 'keydown' || (type === 'pointerdown' && (e as PointerEvent).isPrimary)) done();
+          return;
+      }
+      e.preventDefault();
+      e.stopImmediatePropagation();
     };
-    for (const t of types) doc.addEventListener(t, next, true);
+    for (const type of types) doc.addEventListener(type, next, true);
     start?.addEventListener('touchend', lift, { passive: false });
   }
 
