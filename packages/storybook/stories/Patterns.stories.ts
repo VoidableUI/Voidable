@@ -16,7 +16,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'CSS-only elements for the frame and the parts of a page: void-shell, void-page, void-page-head, void-section, void-figures, void-description-list, void-rows, void-state and void-empty. Compose them; write no layout CSS.',
+          'CSS-only elements for the frame and the parts of a page: void-shell, void-page, void-page-head, void-section, void-cluster, void-figures, void-description-list, void-rows, void-state and void-empty. Compose them; write no layout CSS.',
       },
     },
   },
@@ -605,6 +605,46 @@ export const RowsWithTone: Story = {
           <span data-void-type="code">14:03:40</span>
         </void-row>
       </void-rows>
+    `),
+};
+
+// Badges, tags, states and short metadata in a row that wraps: on the page,
+// in a card and in a table cell. Each gap, justify and valign once.
+export const Cluster: Story = {
+  render: () =>
+    inPage(html`
+      <void-section>
+        <void-section-head>
+          <h2>Svalbard 1</h2>
+          <void-cluster><void-badge variant="outline" color="success">Online</void-badge><void-badge variant="outline">Polar</void-badge></void-cluster>
+        </void-section-head>
+        <void-cluster gap="inside">
+          <void-state color="success">Tracking</void-state>
+          <span data-void-type="caption">41.7° elevation</span>
+          <span data-void-type="caption">Updated 14:03</span>
+        </void-cluster>
+        <void-cluster>
+          ${['S band', 'X band', 'Ka band', 'Uplink', 'Downlink', 'Ranging', 'Polar orbit', 'Night shift', 'Radome', 'Redundant power'].map((t) => html`<void-tag>${t}</void-tag>`)}
+        </void-cluster>
+      </void-section>
+      <void-section>
+        <void-section-head><h2>In a table</h2></void-section-head>
+        <void-table aria-label="Stations">
+          <table>
+            <thead><tr><th>Station</th><th>Bands</th></tr></thead>
+            <tbody>
+              <tr><td>Svalbard 1</td><td><void-cluster><void-tag size="sm">S band</void-tag><void-tag size="sm">X band</void-tag><void-tag size="sm">Ka band</void-tag><void-tag size="sm">Uplink</void-tag><void-tag size="sm">Ranging</void-tag></void-cluster></td></tr>
+              <tr><td>Troll</td><td><void-cluster><void-tag size="sm">S band</void-tag></void-cluster></td></tr>
+            </tbody>
+          </table>
+        </void-table>
+      </void-section>
+      <void-section>
+        <void-section-head><h2>Gap, justify and valign</h2></void-section-head>
+        ${['tight', 'inside', 'stack'].map((gap) => html`<void-cluster gap=${gap}><void-tag>gap</void-tag><void-tag>${gap}</void-tag><void-tag>three</void-tag></void-cluster>`)}
+        ${['start', 'center', 'end', 'between'].map((justify) => html`<void-cluster justify=${justify}><void-tag>justify</void-tag><void-tag>${justify}</void-tag><void-tag>three</void-tag></void-cluster>`)}
+        ${['start', 'center', 'baseline', 'end'].map((valign) => html`<void-cluster valign=${valign}><void-badge size="lg">valign</void-badge><void-badge size="sm">${valign}</void-badge><span>text</span></void-cluster>`)}
+      </void-section>
     `),
 };
 

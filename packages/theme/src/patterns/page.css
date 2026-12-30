@@ -295,6 +295,12 @@ void-section-head > :not(h2, h3, h4, p) {
   align-self: baseline;
 }
 
+/* A cluster at the end of the head wraps at half its width: the column would
+   otherwise grow to the whole row of badges and leave the heading nothing. */
+void-section-head:has(> void-cluster) {
+  grid-template-columns: minmax(0, 1fr) fit-content(50%);
+}
+
 /* An action does not make the head taller: a head with a button is as tall
    as one without, so headings and the hairline of a `divided` section stay
    on one line across a page. The actions take no height of their own and
@@ -355,6 +361,47 @@ void-stack[gap="stack"]   { gap: var(--void-gap-stack); }
 void-stack[gap="group"]   { gap: var(--void-gap-group); }
 void-stack[gap="section"] { gap: var(--void-gap-section); }
 
+/* ── void-cluster: small things in a row that wraps ──
+     <void-cluster>
+       <void-badge>Beta</void-badge>
+       <void-tag>X band</void-tag>
+       <void-state color="success">Online</void-state>
+     </void-cluster>
+   The horizontal counterpart of void-stack, for badges, tags, states and
+   short metadata. It takes the width it is given and wraps, in a table cell
+   too; buttons go in void-actions. */
+void-cluster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--void-gap-tight);
+  min-width: 0;
+}
+
+void-cluster[gap="inside"] { gap: var(--void-gap-inside); }
+void-cluster[gap="stack"]  { gap: var(--void-gap-stack); }
+
+void-cluster[justify="center"]  { justify-content: center; }
+void-cluster[justify="end"]     { justify-content: flex-end; }
+void-cluster[justify="between"] { justify-content: space-between; }
+
+void-cluster[valign="start"]    { align-items: flex-start; }
+void-cluster[valign="baseline"] { align-items: baseline; }
+void-cluster[valign="end"]      { align-items: flex-end; }
+
+/* Not min-width: 0, which would undo the least width of a badge. */
+void-cluster > * {
+  max-width: 100%;
+}
+
+/* A badge or a tag is one line everywhere else. Here one that is longer than
+   the whole line wraps inside itself instead of leaving the container. */
+void-cluster > :is(void-badge, void-tag) {
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: var(--void-leading-tight);
+}
+
 /* ── void-card-grid: cards in as many columns as fit ──
      <void-card-grid>
        <void-card>…</void-card>
@@ -394,6 +441,13 @@ void-split > [sticky] {
     grid-column: 1;
     grid-row: auto;
     block-size: auto;
+    margin-top: var(--void-gap-tight);
+  }
+
+  /* And so does a cluster, with the whole line to wrap in. */
+  void-section-head > void-cluster {
+    grid-column: 1 / -1;
+    grid-row: auto;
     margin-top: var(--void-gap-tight);
   }
 }
