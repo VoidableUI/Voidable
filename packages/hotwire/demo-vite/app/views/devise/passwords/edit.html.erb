@@ -9,8 +9,9 @@
 
           <%= f.hidden_field :reset_password_token %>
 
-          <void-field label="New password" helper="6 characters minimum">
+          <void-field label="New password">
             <void-action-input type="password" name="<%= resource_name %>[password]" icon="eye" action-label="Toggle visibility" autofocus autocomplete="new-password"></void-action-input>
+            <void-field-helper>6 characters minimum</void-field-helper>
           </void-field>
 
           <void-field label="Confirm new password">

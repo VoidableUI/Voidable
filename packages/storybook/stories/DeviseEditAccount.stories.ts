@@ -62,16 +62,18 @@ export const Default: Story = {
                 <void-input type="email" value="user@example.com" autocomplete="email"></void-input>
               </void-field>
 
-              <void-field label="New password" helper="Leave blank if you don't want to change it">
+              <void-field label="New password">
                 <void-action-input type="password" icon="eye" action-label="Toggle visibility" autocomplete="new-password" @void-action=${togglePasswordVisibility}></void-action-input>
+                <void-field-helper>Leave blank if you don't want to change it</void-field-helper>
               </void-field>
 
               <void-field label="Confirm new password">
                 <void-action-input type="password" icon="eye" action-label="Toggle visibility" autocomplete="new-password" @void-action=${togglePasswordVisibility}></void-action-input>
               </void-field>
 
-              <void-field label="Current password" helper="We need your current password to confirm changes">
+              <void-field label="Current password">
                 <void-action-input type="password" icon="eye" action-label="Toggle visibility" autocomplete="current-password" @void-action=${togglePasswordVisibility}></void-action-input>
+                <void-field-helper>We need your current password to confirm changes</void-field-helper>
               </void-field>
 
               <div style="padding-top: var(--void-space-2);">
@@ -120,16 +122,18 @@ export const WithPendingReconfirmation: Story = {
 
               <void-alert><void-alert-description>Currently waiting confirmation for: new@example.com</void-alert-description></void-alert>
 
-              <void-field label="New password" helper="Leave blank if you don't want to change it">
+              <void-field label="New password">
                 <void-action-input type="password" icon="eye" action-label="Toggle visibility" autocomplete="new-password" @void-action=${togglePasswordVisibility}></void-action-input>
+                <void-field-helper>Leave blank if you don't want to change it</void-field-helper>
               </void-field>
 
               <void-field label="Confirm new password">
                 <void-action-input type="password" icon="eye" action-label="Toggle visibility" autocomplete="new-password" @void-action=${togglePasswordVisibility}></void-action-input>
               </void-field>
 
-              <void-field label="Current password" helper="We need your current password to confirm changes">
+              <void-field label="Current password">
                 <void-action-input type="password" icon="eye" action-label="Toggle visibility" autocomplete="current-password" @void-action=${togglePasswordVisibility}></void-action-input>
+                <void-field-helper>We need your current password to confirm changes</void-field-helper>
               </void-field>
 
               <div style="padding-top: var(--void-space-2);">
@@ -185,16 +189,18 @@ export const WithErrors: Story = {
                 <void-input type="email" value="user@example.com" autocomplete="email"></void-input>
               </void-field>
 
-              <void-field label="New password" helper="Leave blank if you don't want to change it">
+              <void-field label="New password">
                 <void-action-input type="password" icon="eye" action-label="Toggle visibility" autocomplete="new-password" @void-action=${togglePasswordVisibility}></void-action-input>
+                <void-field-helper>Leave blank if you don't want to change it</void-field-helper>
               </void-field>
 
               <void-field label="Confirm new password">
                 <void-action-input type="password" icon="eye" action-label="Toggle visibility" autocomplete="new-password" @void-action=${togglePasswordVisibility}></void-action-input>
               </void-field>
 
-              <void-field label="Current password" helper="We need your current password to confirm changes" error="is invalid">
+              <void-field label="Current password" error="is invalid">
                 <void-action-input type="password" icon="eye" action-label="Toggle visibility" autocomplete="current-password" @void-action=${togglePasswordVisibility}></void-action-input>
+                <void-field-helper>We need your current password to confirm changes</void-field-helper>
               </void-field>
 
               <div style="padding-top: var(--void-space-2);">

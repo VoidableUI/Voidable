@@ -313,14 +313,14 @@ test.describe('text scaling', () => {
       document.getElementById('root')!.innerHTML = `<div style="width: 20rem; max-width: 100%">
         <void-alert><void-alert-title>${text}</void-alert-title><void-alert-description>${text}</void-alert-description></void-alert>
         <void-card><void-card-header><void-card-title>${text}</void-card-title></void-card-header><void-card-body>${text}</void-card-body></void-card>
-        <void-field label="${text}" helper="${text}"><void-input></void-input></void-field>
+        <void-field label="${text}"><void-input></void-input><void-field-helper>${text}</void-field-helper></void-field>
         <void-checkbox>${text}</void-checkbox></div>`;
     }, text);
     await page.setViewportSize({ width: 640, height: 800 });
     await scale(page, 200);
     expect(await clipped(page)).toEqual([]);
     const oneLine = await page.evaluate(() =>
-      ['void-alert-title', 'void-alert-description', 'void-card-title', 'void-card-body', '.void-field-label', '.void-field-helper', 'void-checkbox'].filter((s) => {
+      ['void-alert-title', 'void-alert-description', 'void-card-title', 'void-card-body', '.void-field-label', 'void-field-helper', 'void-checkbox'].filter((s) => {
         const el = document.querySelector(s)!;
         return el.getBoundingClientRect().height < parseFloat(getComputedStyle(el).fontSize) * 2;
       }),

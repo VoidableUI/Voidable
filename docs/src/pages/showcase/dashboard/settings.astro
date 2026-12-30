@@ -54,12 +54,13 @@ const tokens = [
               <void-field label="Network name" required>
                 <void-input name="name" value="Meridian Network" required></void-input>
               </void-field>
-              <void-field label="Operations email" helper="Alerts and invoices are sent here.">
+              <void-field label="Operations email">
                 <void-input name="email" type="email" value="ops@meridian.example"></void-input>
+                <void-field-helper>Alerts and invoices are sent here.</void-field-helper>
               </void-field>
             </void-split>
             <void-split>
-              <void-field label="Time zone" helper="Pass times are always also shown in UTC.">
+              <void-field label="Time zone">
                 <void-combobox name="timezone" value="Europe/Oslo" placeholder="Search time zones">
                   <void-combobox-content>
                     <void-option value="UTC">UTC</void-option>
@@ -70,6 +71,7 @@ const tokens = [
                     <void-option value="Pacific/Auckland">Pacific/Auckland</void-option>
                   </void-combobox-content>
                 </void-combobox>
+                <void-field-helper>Pass times are always also shown in UTC.</void-field-helper>
               </void-field>
               <void-field label="Units">
                 <void-select>
@@ -80,8 +82,9 @@ const tokens = [
                 </void-select>
               </void-field>
             </void-split>
-            <void-field label="Description" helper="Shown on the status page.">
+            <void-field label="Description">
               <void-textarea name="description" autosize rows="2" max-rows="6" value="Fourteen ground stations on three continents, serving a constellation of thirty satellites in polar and inclined orbits."></void-textarea>
+              <void-field-helper>Shown on the status page.</void-field-helper>
             </void-field>
           </void-stack>
         </void-section>
@@ -93,19 +96,23 @@ const tokens = [
           </void-section-head>
           <void-stack>
             <void-split>
-              <void-field label="Latency alert threshold" helper="P99 round trip, in milliseconds.">
+              <void-field label="Latency alert threshold">
                 <void-slider name="latency" value="100" min="20" max="250" step="10" show-value></void-slider>
+                <void-field-helper>P99 round trip, in milliseconds.</void-field-helper>
               </void-field>
-              <void-field label="Minimum elevation" helper="Degrees above the horizon.">
+              <void-field label="Minimum elevation">
                 <void-slider name="elevation" value="5" min="0" max="45" step="1" show-value></void-slider>
+                <void-field-helper>Degrees above the horizon.</void-field-helper>
               </void-field>
             </void-split>
             <void-split>
-              <void-field label="Maximum link distance" helper="Slant range, in kilometres. Longer links are not scheduled.">
+              <void-field label="Maximum link distance">
                 <void-number-input name="distance" value="2500" min="500" max="3500" step="100"></void-number-input>
+                <void-field-helper>Slant range, in kilometres. Longer links are not scheduled.</void-field-helper>
               </void-field>
-              <void-field label="Heartbeat interval" helper="Seconds between heartbeats.">
+              <void-field label="Heartbeat interval">
                 <void-number-input name="heartbeat" value="30" min="5" max="300" step="5"></void-number-input>
+                <void-field-helper>Seconds between heartbeats.</void-field-helper>
               </void-field>
             </void-split>
             <void-checkbox-group label="Bands enabled by default" name="bands" orientation="horizontal">
@@ -118,8 +125,9 @@ const tokens = [
               <void-radio value="keep">Keep its passes and alert the operator</void-radio>
               <void-radio value="hold">Hold its passes until someone decides</void-radio>
             </void-radio-group>
-            <void-field label="Labels" helper="Added to every new node. Press Enter after each.">
+            <void-field label="Labels">
               <void-tags-input name="labels" value='["production","meridian"]' placeholder="Add a label"></void-tags-input>
+              <void-field-helper>Added to every new node. Press Enter after each.</void-field-helper>
             </void-field>
           </void-stack>
         </void-section>

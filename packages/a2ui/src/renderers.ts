@@ -89,6 +89,32 @@ class SyncValueDirective extends Directive {
 /** Sets `value` also while the control has focus: for a control that is picked from, not typed in. */
 const syncValue = directive(SyncValueDirective);
 
+class HelperTextDirective extends Directive {
+  private _helper: HTMLElement | null = null;
+  update(part: ElementPart, [text]: [string]) {
+    const field = part.element;
+    if (!text) {
+      this._helper?.remove();
+      this._helper = null;
+      return nothing;
+    }
+    this._helper ??= field.ownerDocument.createElement('void-field-helper');
+    if (this._helper.textContent !== text) this._helper.textContent = text;
+    // In front: Lit clears what is behind its marker when it first draws the control. The field shows it after.
+    if (!field.contains(this._helper)) field.prepend(this._helper);
+    return nothing;
+  }
+  render(_text: string) {
+    return nothing;
+  }
+}
+
+/**
+ * The `<void-field-helper>` of a field, there only while there is a text. Not a conditional in the template: on a
+ * surface that got new data the old part then stayed (tests/browser/specs/a2ui-v1.spec.ts).
+ */
+const helperText = directive(HelperTextDirective);
+
 /**
  * A control in its field. An explicit accessible name replaces the visible label for assistive technology, so the
  * label is then a native one beside the field, which a control with its own `aria-label` is not named by.
@@ -104,12 +130,12 @@ function renderField(
   const error = firstValidationError(props);
   const hint = validationHint(props);
   if (!access.label || !label) {
-    return html`<void-field label=${label} error=${error} helper=${hint} ${componentAttrs(node)}>${control(nothing, access)}</void-field>`;
+    return html`<void-field label=${label} error=${error} ${componentAttrs(node)} ${helperText(hint)}>${control(nothing, access)}</void-field>`;
   }
   const id = ctx.elementId(node);
   return html`<div class="void-a2ui-field" ${componentAttrs(node)}>
     <label class="void-field-label" for=${id}>${label}</label>
-    <void-field error=${error} helper=${hint}>${control(id, access)}</void-field>
+    <void-field error=${error} ${helperText(hint)}>${control(id, access)}</void-field>
   </div>`;
 }
 

@@ -570,7 +570,6 @@ export const RadioGroup = wrapWc<VoidRadioGroup, {
 export const Field = wrapWc<VoidField, {
   label?: string;
   error?: string;
-  helper?: string;
   required?: boolean;
 }>('void-field', 'Field');
 

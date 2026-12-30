@@ -12,11 +12,19 @@
 //
 //   id        the directory name in a capture and the `--page` filter
 //   title     the label in the gallery
-//   group     a heading in the gallery: screens, sheet or overlays
+//   group     a heading in the gallery: screens, sheet, overlays or variants
 //   files     reference/<name>.html, concatenated in order
+//   states    instead of files: a page of STATE_PAGES in reference/controls.js, every control in every state it has
 //   nav       the data-nav entry to mark current in the bar (null: no bar entry), or false: no bar
 //   overlay   put the bar over the first section (the page opens on a photograph)
+//   fit       photographed in a viewport as tall as the page, for a long page that places nothing by the viewport:
+//             without it Chromium collapses the viewport on most photographs of one, and it is taken again (takeShot).
+//             it also turns forced colours off, so every page in them has it.
+//             'reload' loads the page again in that viewport: what is open from the start and lies below the first
+//             screen would have moved into it
 //   smoke     part of the small subset captured when no theme or component file changed
+//   variant   the condition it is photographed under (VARIANTS)
+//   looks     the only looks it is photographed in; every one without it
 //   setup     runs in the page after it settled, before the photograph
 
 /** @typedef {import('@playwright/test').Page} Page */
@@ -33,6 +41,12 @@ const open = (id) => async (page) => {
     if (el) el.open = true;
   }, id);
 };
+
+/** Fails when something on the page of open controls is closed: one that takes focus closes the others. */
+async function allOpen(page) {
+  const closed = await page.evaluate(() => [...document.querySelectorAll('[data-state]')].filter((cell) => !cell.querySelector(':popover-open, void-color-picker[open], fieldset[disabled]')).map((cell) => cell.dataset.state));
+  if (closed.length) throw new Error(`closed on the page of open controls: ${closed.join(', ')}`);
+}
 
 /** Pictures that load when they come into sight: scroll to each grid, wait for its pictures, scroll back. */
 async function loadLazyPictures(page) {
@@ -60,7 +74,7 @@ const enlarged = (id) => async (page) => {
   for (let i = 0; i < 3; i++) await page.keyboard.press('+');
 };
 
-/** @type {Array<{id:string,title:string,group:'screens'|'sheet'|'overlays',files:string[],nav?:string|null|false,overlay?:boolean,smoke?:boolean,setup?:(page:Page)=>Promise<void>}>} */
+/** @type {Array<{id:string,title:string,group:'screens'|'sheet'|'overlays'|'variants',files?:string[],states?:string,nav?:string|null|false,overlay?:boolean,fit?:boolean|'reload',smoke?:boolean,variant?:{dir?:string,forcedColors?:'active',text?:number},looks?:string[],setup?:(page:Page)=>Promise<void>}>} */
 export const PAGES = [
   { id: 'overview', title: 'Dashboard: figures, table, alert', group: 'screens', files: ['overview'], nav: 'overview', smoke: true },
   { id: 'table', title: 'Queue: toolbar, selection, table, pagination', group: 'screens', files: ['table'], nav: 'table' },
@@ -77,8 +91,12 @@ export const PAGES = [
   { id: 'chat', title: 'Chat: tinted sidebar, channel bar with quiet actions, composer', group: 'screens', files: ['chat'], nav: false },
   { id: 'empty', title: 'Empty states', group: 'screens', files: ['empty'], nav: null },
   { id: 'live', title: 'Imagery: bar over a photograph, glass panel', group: 'screens', files: ['live'], nav: 'live', overlay: true },
-  { id: 'sheet', title: 'Component sheet: variants, sizes, eight colours', group: 'sheet', files: ['sheet'], nav: false, smoke: true, setup: loadLazyPictures },
+  { id: 'sheet', title: 'Component sheet: variants, sizes, eight colours', group: 'sheet', files: ['sheet'], nav: false, fit: true, smoke: true, setup: loadLazyPictures },
   { id: 'states', title: 'Interaction states: hover, focus, pressed, disabled, invalid', group: 'sheet', files: ['states'], nav: false },
+  { id: 'states-fields', title: 'States: every field in every state', group: 'sheet', states: 'fields', nav: false, fit: true },
+  { id: 'states-choices', title: 'States: every button and choice in every state', group: 'sheet', states: 'choices', nav: false, fit: true },
+  { id: 'states-more', title: 'States: every other control in every state', group: 'sheet', states: 'more', nav: false, fit: true },
+  { id: 'states-open', title: 'States: what opens over the page', group: 'sheet', states: 'open', nav: false, fit: 'reload', setup: allOpen },
   { id: 'ov-dialog', title: 'Overlay: dialog', group: 'overlays', files: ['overlays'], nav: false, setup: async (page) => click(page, '#ov-dialog-trigger') },
   { id: 'ov-drawer', title: 'Overlay: drawer', group: 'overlays', files: ['overlays'], nav: false, setup: async (page) => click(page, '#ov-drawer-trigger') },
   { id: 'ov-image', title: 'Overlay: image lightbox', group: 'overlays', files: ['lightbox'], nav: false, setup: open('ov-image') },
@@ -137,11 +155,31 @@ export const PAGES = [
         const { toast } = window.VoidUI;
         toast({ title: 'Pass scheduled', description: 'MRD-0412 is assigned to Kiruna 3.', color: 'success', duration: 0 });
         toast({ title: 'Link degraded', description: 'Tromsø 2 is on its backup link.', color: 'warning', duration: 0 });
-        toast({ title: 'Upload failed', description: 'The file is larger than 20 MB.', color: 'error', duration: 0 });
+        toast({ title: 'Upload failed', description: 'The file is larger than 20 MB.', color: 'error', duration: 0, actions: [{ label: 'Choose another' }] });
       });
     },
   },
 ];
+
+/**
+ * A few pages under another condition a user can have, in the default theme only: the page `rtl-form` is `form`
+ * written right to left.
+ *
+ *   dir            the direction of the document
+ *   forcedColors   high contrast: the system's colours replace the theme's
+ *   text           the browser's text size, in percent
+ */
+const VARIANTS = [
+  { id: 'rtl', title: 'Right to left', variant: { dir: 'rtl' }, pages: ['form', 'table', 'chat', 'sheet', 'states-fields', 'states-choices', 'states-more', 'states-open'] },
+  { id: 'contrast', title: 'Forced colours', variant: { forcedColors: 'active' }, pages: ['form', 'sheet', 'states-fields', 'states-choices', 'states-more', 'states-open'] },
+  { id: 'text-200', title: 'Text at 200%', variant: { text: 200 }, pages: ['overview', 'table', 'form', 'settings', 'states-choices'] },
+];
+for (const { id, title, variant, pages } of VARIANTS) {
+  for (const page of pages) {
+    const def = PAGES.find((p) => p.id === page);
+    PAGES.push({ ...def, id: `${id}-${page}`, title: `${title}: ${def.title}`, group: 'variants', smoke: false, ...(variant.forcedColors && { fit: def.fit ?? true }), variant, looks: ['void'] });
+  }
+}
 
 /** Looks (a theme, or a skin on the default theme) in the small subset. */
 export const SMOKE_LOOKS = ['void', 'skin-loft'];

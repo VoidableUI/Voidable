@@ -34,8 +34,9 @@ export const Default: Story = {
             <h1 style="margin: 0 0 var(--void-space-5) 0; font-family: var(--void-font-sans); font-size: var(--void-text-xl); font-weight: var(--void-weight-bold); color: var(--void-color-text);">Change your password</h1>
 
             <form style="display: flex; flex-direction: column; gap: var(--void-space-4);">
-              <void-field label="New password" helper="6 characters minimum">
+              <void-field label="New password">
                 <void-action-input type="password" icon="eye" action-label="Toggle visibility" autocomplete="new-password" @void-action=${togglePasswordVisibility}></void-action-input>
+                <void-field-helper>6 characters minimum</void-field-helper>
               </void-field>
 
               <void-field label="Confirm new password">
@@ -82,8 +83,9 @@ export const WithErrors: Story = {
                 </void-alert-description>
               </void-alert>
 
-              <void-field label="New password" helper="6 characters minimum" error="is too short (minimum is 6 characters)">
+              <void-field label="New password" error="is too short (minimum is 6 characters)">
                 <void-action-input type="password" icon="eye" action-label="Toggle visibility" autocomplete="new-password" @void-action=${togglePasswordVisibility}></void-action-input>
+                <void-field-helper>6 characters minimum</void-field-helper>
               </void-field>
 
               <void-field label="Confirm new password">

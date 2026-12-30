@@ -144,6 +144,12 @@ test('a server closes while a connection that never carried a request is open', 
   await closeServer(server);
 });
 
+test('a page under another condition is photographed in the default theme only', () => {
+  const looks = ['void', 'paper'].map((id) => ({ id, kind: 'theme', name: id }));
+  const of = (page) => [...new Set(plan(parseArgs(['--out', scratch, '--page', page]), looks).map((j) => j.look.id))];
+  assert.deepEqual([of('form'), of('rtl-form'), of('contrast-form'), of('text-200-form')], [['void', 'paper'], ['void'], ['void'], ['void']]);
+});
+
 test('every image belongs to exactly one of the parts CI photographs', () => {
   const ids = Array.from({ length: 600 }, (_, i) => `components-thing-${i}--default`);
   const shards = PARTS.map((p) => parsePart(p).stories).filter(Boolean);

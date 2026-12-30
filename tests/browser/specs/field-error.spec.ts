@@ -92,9 +92,11 @@ test.describe('announcing the message', () => {
     const plain = await heights();
     expect(plain.field).toBe(plain.control);
 
-    await mount(page, 'helper="Work address"');
+    await mount(page);
+    await page.evaluate(() => document.getElementById('f')!.insertAdjacentHTML('beforeend', '<void-field-helper>Work address</void-field-helper>'));
+    await settle(page);
     const box = (s: string) => page.locator(`#f ${s}`).evaluate((el) => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.height]; });
-    const helper = await box('.void-field-helper');
+    const helper = await box('void-field-helper');
     await setError(page, 'Not an address');
     expect(await box('.void-field-error')).toEqual(helper);
   });
