@@ -1,6 +1,7 @@
 import { html, nothing, type PropertyValues } from 'lit';
 import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
+import { dropCopiedError, errorId } from '../error-message.js';
 import { InvalidMark } from '../invalid-mark.js';
 import { NativeLabelController } from '../native-label.js';
 import { PartsController } from '../parts.js';
@@ -29,11 +30,13 @@ export class VoidSelect extends VoidElement {
   /** Size step: `sm`, `md` (default) or `lg`. */
   @property({ type: String, reflect: true }) size: 'sm' | 'md' | 'lg' = 'md';
   /**
-   * Mark the select invalid: it gets the error styling, `aria-invalid` and the message under it. Inside a
-   * `void-field`, set `error` on the field instead, which shows the message. `aria-invalid` also follows the
-   * browser's own validation (`required`) once the user has chosen an option or a submit was blocked.
+   * Mark the select invalid: it gets the error styling, `aria-invalid` and the message under it, which
+   * describes the select and is announced when it appears or changes. Inside a `void-field`, set `error` on
+   * the `void-field` instead. `aria-invalid` also follows the browser's own validation (`required`) once
+   * the user has chosen an option or a submit was blocked.
    */
   @property({ type: String, reflect: true }) error = '';
+  private readonly _errorId = errorId('void-select');
 
   // ── The choice ──
   //
@@ -159,6 +162,9 @@ export class VoidSelect extends VoidElement {
     this._observe(select);
     if (!select) return;
     this._syncInvalid();
+    dropCopiedError(select, this._errorId);
+    // Not claimed in this pass, the token is taken off again.
+    if (this.error) this._parts.token(select, 'aria-describedby', this._errorId);
     this._watchForm(select.form);
     // A morph through the adapters reconciles in its own microtask.
     if (this._morphQueued) return;
@@ -231,7 +237,10 @@ export class VoidSelect extends VoidElement {
 
   protected override updated(changed: Map<string, unknown>): void {
     super.updated(changed);
-    if (changed.has('error')) this._syncInvalid();
+    if (changed.has('error')) {
+      this._syncInvalid();
+      this._parts.sync();
+    }
     this._flush();
   }
 
@@ -260,7 +269,7 @@ export class VoidSelect extends VoidElement {
   };
 
   render() {
-    return this.error ? html`<span class="void-select-error">${this.error}</span>` : nothing;
+    return this.error ? html`<span class="void-select-error" id=${this._errorId} role="alert">${this.error}</span>` : nothing;
   }
 
   /** The user picked in the native select. */

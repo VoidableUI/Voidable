@@ -2,6 +2,7 @@ import { html, nothing } from 'lit';
 import { live } from 'lit/directives/live.js';
 import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
+import { describeByError, errorId } from '../error-message.js';
 import { msg } from '../messages.js';
 import { InternalsFormControl } from '../form-control.js';
 import { OverlayController, type OverlayCloseReason } from '../overlay.js';
@@ -97,11 +98,12 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
   /** Size step: `sm`, `md` (default) or `lg`. */
   @property({ type: String, reflect: true }) size: 'sm' | 'md' | 'lg' = 'md';
   /**
-   * Mark the field invalid: it gets the error styling, `aria-invalid` and the message under it. Inside a
-   * `void-field`, set `error` on the `void-field` instead, which also describes the field by the message
-   * and announces it.
+   * Mark the field invalid: it gets the error styling, `aria-invalid` and the message under it, which
+   * describes the field and is announced when it appears or changes. Inside a `void-field`, set `error` on
+   * the `void-field` instead.
    */
   @property({ type: String, reflect: true }) error = '';
+  private readonly _errorId = errorId('void-combobox');
   @property({ type: String, reflect: true }) name = '';
   /** Whether the option list is showing. Reflected, so it can be read (and set) from markup. */
   @property({ type: Boolean, reflect: true }) open = false;
@@ -253,6 +255,7 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
 
   protected override updated(changed: Map<string, unknown>): void {
     super.updated(changed);
+    describeByError(this._input(), this._errorId, !!this.error);
     this._wiring = true;
     try {
       this._parts.sync();
@@ -361,7 +364,7 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
         @keydown=${this._onInputKeydown}
         @blur=${this._onInputBlur}
       />
-      ${this.error ? html`<span class="void-combobox-error">${this.error}</span>` : nothing}
+      ${this.error ? html`<span class="void-combobox-error" id=${this._errorId} role="alert">${this.error}</span>` : nothing}
       ${this.manual ? html`<span class="void-combobox-status" role="status">${this._status(listed)}</span>` : nothing}
     `;
   }

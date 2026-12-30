@@ -1,6 +1,7 @@
 import { html, nothing } from 'lit';
 import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
+import { describeByError, errorId } from '../error-message.js';
 import { msg } from '../messages.js';
 import { InternalsFormControl, type FormSubmission } from '../form-control.js';
 import { actionFor, edgeEnabled, stepEnabled, Typeahead } from '../keyboard.js';
@@ -89,11 +90,12 @@ export class VoidMultiselect extends InternalsFormControl(VoidElement) {
   /** Size step: `sm`, `md` (default) or `lg`. */
   @property({ type: String, reflect: true }) size: 'sm' | 'md' | 'lg' = 'md';
   /**
-   * Mark the control invalid: it gets the error styling, `aria-invalid` and the message under it. Inside
-   * a `void-field`, set `error` on the `void-field` instead, which also describes the control by the message
-   * and announces it.
+   * Mark the control invalid: it gets the error styling, `aria-invalid` and the message under it, which
+   * describes the control and is announced when it appears or changes. Inside a `void-field`, set `error` on
+   * the `void-field` instead.
    */
   @property({ type: String, reflect: true }) error = '';
+  private readonly _errorId = errorId('void-multiselect');
   @property({ type: String, reflect: true }) name = '';
   /** Whether the option list is showing. Reflected, so it can be read (and set) from markup. */
   @property({ type: Boolean, reflect: true }) open = false;
@@ -216,6 +218,7 @@ export class VoidMultiselect extends InternalsFormControl(VoidElement) {
 
   protected override updated(changed: Map<string, unknown>): void {
     super.updated(changed);
+    describeByError(this._trigger(), this._errorId, !!this.error);
     this._wiring = true;
     try {
       this._parts.sync();
@@ -302,7 +305,7 @@ export class VoidMultiselect extends InternalsFormControl(VoidElement) {
           : html`<span class="void-multiselect-placeholder" aria-hidden="true">${this._hint}</span>`
         }
       </div>
-      ${this.error ? html`<span class="void-multiselect-error">${this.error}</span>` : nothing}
+      ${this.error ? html`<span class="void-multiselect-error" id=${this._errorId} role="alert">${this.error}</span>` : nothing}
     `;
   }
   /* eslint-enable lit-a11y/role-supports-aria-attr */

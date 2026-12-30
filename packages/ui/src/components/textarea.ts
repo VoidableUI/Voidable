@@ -5,6 +5,7 @@ import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
 import { nativeAutocorrect, type Autocorrect } from '../autocorrect.js';
 import { writeSpellcheck, type Spellcheck } from '../spellcheck.js';
+import { describeByError, errorId } from '../error-message.js';
 import { NativeFormControl } from '../form-control.js';
 import { useProjection } from '../projection.js';
 
@@ -75,12 +76,13 @@ export class VoidTextarea extends NativeFormControl(VoidElement) {
   /** Size step: `sm`, `md` (default) or `lg`; sets the text size and padding. */
   @property({ type: String, reflect: true }) size: 'sm' | 'md' | 'lg' = 'md';
   /**
-   * Mark the box invalid: it gets the error styling, `aria-invalid` and the message under it. Inside a
-   * `void-field`, set `error` on the `void-field` instead, which also describes the box by the message and
-   * announces it. `aria-invalid` also follows the
-   * browser's own validation (`required`, `minlength`), once an edited box loses focus or a submit is blocked.
+   * Mark the box invalid: it gets the error styling, `aria-invalid` and the message under it, which
+   * describes the box and is announced when it appears or changes. Inside a `void-field`, set `error` on
+   * the `void-field` instead. `aria-invalid` also follows the browser's own validation (`required`,
+   * `minlength`), once an edited box loses focus or a submit is blocked.
    */
   @property({ type: String, reflect: true }) error = '';
+  private readonly _errorId = errorId('void-textarea');
 
   /** Autofill hint forwarded to the native control (`autocomplete`), e.g. `current-password`, `one-time-code`, `email`. */
   @property({ type: String, reflect: true }) autocomplete = '';
@@ -139,6 +141,7 @@ export class VoidTextarea extends NativeFormControl(VoidElement) {
 
   protected override updated(changed: Map<PropertyKey, unknown>): void {
     super.updated(changed);
+    describeByError(this.formNativeControl(), this._errorId, !!this.error);
     if (!this.autosize && !this.#fitted && !this.#observer) return;
     if (changed.has('autosize') || changed.has('resize')) this.#checkResize();
     if (['autosize', 'value', 'rows', 'maxRows', 'size'].some((k) => changed.has(k))) this.#sync(true);
@@ -225,7 +228,7 @@ export class VoidTextarea extends NativeFormControl(VoidElement) {
         @change=${this._onChange}
       ></textarea>
       ${this.autosize && !fieldSizing() ? html`<span class="void-textarea-sizer" aria-hidden="true"></span>` : nothing}
-      ${this.error ? html`<span class="void-textarea-error">${this.error}</span>` : ''}
+      ${this.error ? html`<span class="void-textarea-error" id=${this._errorId} role="alert">${this.error}</span>` : ''}
     `;
   }
 

@@ -4,6 +4,7 @@ import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
 import { nativeAutocorrect, type Autocorrect } from '../autocorrect.js';
 import { writeSpellcheck, type Spellcheck } from '../spellcheck.js';
+import { describeByError, errorId } from '../error-message.js';
 import { NativeFormControl } from '../form-control.js';
 import { isImeKey } from '../keys.js';
 import { SecretValue, dropReflectedValue } from '../secret-value.js';
@@ -57,12 +58,13 @@ export class VoidInput extends NativeFormControl(VoidElement) {
    */
   @property({ type: String, reflect: true }) size: 'sm' | 'md' | 'lg' = 'md';
   /**
-   * Mark the field invalid: it gets the error styling, `aria-invalid` and the message under it. Inside a
-   * `void-field`, set `error` on the `void-field` instead, which also describes the field by the message
-   * and announces it. `aria-invalid` also follows the browser's own validation (`required`, `type`,
+   * Mark the field invalid: it gets the error styling, `aria-invalid` and the message under it, which
+   * describes the field and is announced when it appears or changes. Inside a `void-field`, set `error` on
+   * the `void-field` instead. `aria-invalid` also follows the browser's own validation (`required`, `type`,
    * `pattern`), once an edited field loses focus or a submit is blocked.
    */
   @property({ type: String, reflect: true }) error = '';
+  private readonly _errorId = errorId('void-input');
 
   /** Autofill hint forwarded to the native control (`autocomplete`), e.g. `current-password`, `one-time-code`, `email`. */
   @property({ type: String, reflect: true }) autocomplete = '';
@@ -112,6 +114,7 @@ export class VoidInput extends NativeFormControl(VoidElement) {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
+    describeByError(this.formNativeControl(), this._errorId, !!this.error);
     // A field turned into a password field takes back what it wrote as text: the reflected value and the reset target.
     if (this.type === 'password' && changed.get('type') !== undefined) {
       dropReflectedValue(this);
@@ -144,7 +147,7 @@ export class VoidInput extends NativeFormControl(VoidElement) {
         @change=${this._onChange}
         @keydown=${this._onKeydown}
       />
-      ${this.error ? html`<span class="void-input-error">${this.error}</span>` : ''}
+      ${this.error ? html`<span class="void-input-error" id=${this._errorId} role="alert">${this.error}</span>` : ''}
     `;
   }
 
