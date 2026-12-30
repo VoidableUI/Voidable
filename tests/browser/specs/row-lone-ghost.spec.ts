@@ -144,3 +144,23 @@ test('a coloured one has an edge of its tone, at 3:1 on the page', async ({ brow
     await page.context().close();
   }
 });
+
+test('in a disabled fieldset it looks as when it is disabled itself', async ({ browser, baseURL }) => {
+  for (const scheme of ['dark', 'light']) {
+    const page = await open(browser, baseURL, true, { scheme });
+    await page.evaluate(() => {
+      const row = (attrs: string) => `<void-rows><void-row><void-row-text><span>Svalbard 1</span></void-row-text><void-button variant="ghost" size="sm" ${attrs}>Pause</void-button></void-row></void-rows>`;
+      document.getElementById('root')!.innerHTML = `<div id="own">${row('disabled')}</div><fieldset id="set" disabled>${row('')}</fieldset>`;
+    });
+    await settle(page);
+    const look = (at: string) =>
+      page.locator(`${at} void-button`).evaluate((el) => {
+        const s = getComputedStyle(el);
+        return { fill: s.backgroundColor, edge: s.borderTopColor, shadow: s.boxShadow, colour: s.color, opacity: s.opacity, cursor: s.cursor };
+      });
+    const own = await look('#own');
+    expect(own.opacity, scheme).toBe('0.5');
+    expect(await look('#set'), scheme).toEqual(own);
+    await page.context().close();
+  }
+});

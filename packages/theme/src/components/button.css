@@ -322,6 +322,8 @@ void-button[variant="ghost"][aria-disabled="true"]:not([disabled]):where(
 
   /* Unavailable but focusable: the faint edge an outline button has then. */
   void-button[variant="ghost"][aria-disabled="true"]:not([disabled]):where(
+    :not(fieldset[disabled] > :not(legend:first-of-type), fieldset[disabled] > :not(legend:first-of-type) *)
+  ):where(
     :is(void-row, void-row > void-actions:last-child) > :last-child:not(:is(void-button, :has(void-button)) ~ *),
     :is(void-row, void-row > void-actions:last-child) > :last-child:not(:is(void-button, :has(void-button)) ~ *) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger, void-hover-card-trigger) > *
   ):where(:not([icon-only][aria-label], [aria-label]:not(:defined):has(> :is(svg, i):only-child))) {
