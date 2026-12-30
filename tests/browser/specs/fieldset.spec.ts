@@ -4,6 +4,9 @@
 // a disabled fieldset disables every control inside and gives them back, groups
 // are the same distance apart wherever they stand, and the bordered frame and
 // the legend are drawn under every skin and in forced colours.
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { test, expect, load, settle, type Page } from '../helpers/test';
 
 async function show(page: Page, html: string) {
@@ -140,17 +143,29 @@ test('a long legend and a wide control do not make a phone scroll sideways', asy
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
+// A skin may hide a container's edge (Loft does): the frame must not go with it.
+const SKINS = join(dirname(fileURLToPath(import.meta.url)), '../../../packages/theme/dist/skins');
 for (const skin of ['', 'loft', 'slab']) {
   test(`the bordered frame is a visible line under ${skin || 'no skin'}`, async ({ page }) => {
     await show(page, group('<void-switch>On</void-switch>', 'variant="bordered"'));
-    if (skin) await page.evaluate((s) => { document.documentElement.dataset.voidSkin = s; }, skin);
+    if (skin) {
+      const before = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--void-container-shadow'));
+      await page.addStyleTag({ content: readFileSync(join(SKINS, `${skin}.css`), 'utf8') });
+      await page.evaluate((s) => { document.documentElement.dataset.voidSkin = s; }, skin);
+      const after = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--void-container-shadow'));
+      expect(after, 'the skin applies').not.toBe(before);
+    }
     const line = await page.locator('void-fieldset').evaluate((f) => {
       const s = getComputedStyle(f);
-      return { width: parseFloat(s.borderTopWidth), style: s.borderTopStyle, color: s.borderTopColor };
+      // Painted, so that every colour syntax reads as the same four bytes.
+      const c = document.createElement('canvas').getContext('2d')!;
+      c.fillStyle = s.borderTopColor;
+      c.fillRect(0, 0, 1, 1);
+      return { width: parseFloat(s.borderTopWidth), style: s.borderTopStyle, alpha: c.getImageData(0, 0, 1, 1).data[3] };
     });
     expect(line.width).toBeGreaterThanOrEqual(1);
     expect(line.style).toBe('solid');
-    expect(line.color).not.toMatch(/transparent|, 0\)|\/ 0\)/);
+    expect(line.alpha, 'the line has a colour').toBeGreaterThan(10);
   });
 }
 
