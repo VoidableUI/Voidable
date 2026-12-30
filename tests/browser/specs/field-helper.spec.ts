@@ -57,23 +57,107 @@ test('a part that arrives late or is removed is followed', async ({ page }) => {
   await expect(input(page)).not.toHaveAttribute('aria-describedby', /./);
 });
 
-test('a Lit template adds and takes away the part', async ({ page }) => {
+// The template is made once, as in an application: one written in each `page.evaluate` is a new template every time,
+// and Lit then draws a new field instead of updating the one that is there.
+const litField = async (page: Page) => {
   await load(page, '/blank');
   await page.addScriptTag({ url: '/build/a2ui.js' });
-  const draw = async (hint: string) => {
-    await page.evaluate((hint) => {
-      const { html, nothing, render } = (window as any).VoidA2ui;
-      render(
-        html`<void-field id="f" label="Host"><void-input></void-input>${hint ? html`<void-field-helper>${hint}</void-field-helper>` : nothing}</void-field>`,
-        document.getElementById('root')!,
-      );
-    }, hint);
+  await page.evaluate(() => {
+    const { html, nothing, render } = (window as any).VoidA2ui;
+    const forms: Record<string, (part: unknown, control: unknown) => unknown> = {
+      after: (part) => html`<void-field id="f" label="Host"><void-input></void-input>${part}</void-field>`,
+      before: (part) => html`<void-field id="f" label="Host">${part}<void-input></void-input></void-field>`,
+      'after a binding': (part, control) => html`<void-field id="f" label="Host">${control}${part}</void-field>`,
+      'before a binding': (part, control) => html`<void-field id="f" label="Host">${part}${control}</void-field>`,
+      'among lines': (part) => html`<void-field id="f" label="Host">
+        <void-input></void-input>
+        ${part}
+      </void-field>`,
+    };
+    const part = (hint: string) => (hint ? html`<void-field-helper>${hint}</void-field-helper>` : nothing);
+    const control = () => html`<void-input></void-input>`;
+    (window as any).draw = (form: string, ...hints: string[]) => {
+      for (const hint of hints) render(forms[form]!(part(hint), control()), document.getElementById('root')!);
+    };
+  });
+  return async (form: string, ...hints: string[]) => {
+    await page.evaluate(([form, ...hints]) => (window as any).draw(form, ...hints), [form, ...hints]);
     await settle(page);
   };
-  for (const hint of ['Hint', '', 'Other hint', '']) {
-    await draw(hint);
-    await expect(part(page)).toHaveCount(hint ? 1 : 0);
-    await expect(input(page)).toHaveAccessibleDescription(hint);
+};
+
+for (const form of ['after', 'before', 'after a binding', 'before a binding', 'among lines']) {
+  test(`a conditional in a Lit template adds and takes away the part: ${form}`, async ({ page }) => {
+    const draw = await litField(page);
+    await draw(form, '');
+    const field = await page.locator('#f').elementHandle();
+    await input(page).focus();
+    for (const hint of ['Hint', '', 'Other hint', 'Changed hint', '']) {
+      await draw(form, hint);
+      await expect(part(page)).toHaveText(hint ? [hint] : []);
+      await expect(input(page)).toHaveAccessibleDescription(hint);
+    }
+    // Drawn several times before the field has seen any of it.
+    await draw(form, 'One', '', 'Two', '');
+    await expect(part(page)).toHaveCount(0);
+    await draw(form, 'Three', '', 'Four');
+    await expect(part(page)).toHaveText(['Four']);
+    expect(await page.locator('#f').evaluate((el, field) => el === field, field)).toBe(true);
+    await expect(input(page)).toBeFocused();
+  });
+}
+
+test('a conditional still takes the part away after a morph and after the field was moved', async ({ page }) => {
+  const draw = await litField(page);
+  await draw('before', 'Hint');
+  // For the morph the part is where it was written, and no stand-in is left.
+  const order = await page.evaluate(async () => {
+    const f = document.getElementById('f') as any;
+    f.voidBeforeMorph(f.cloneNode(true));
+    const order = Array.from(f.childNodes as NodeListOf<ChildNode>).map((n) => (n.nodeType === 8 ? 'comment' : n.nodeName.toLowerCase()));
+    await f.updateComplete;
+    document.body.append(document.getElementById('root')!);
+    return order;
+  });
+  expect(order).toEqual(['comment', 'void-field-helper', 'void-input']);
+  await settle(page);
+  await expect(part(page)).toHaveText(['Hint']);
+  await draw('before', '');
+  await expect(part(page)).toHaveCount(0);
+  await draw('before', 'Hint');
+  await expect(part(page)).toHaveText(['Hint']);
+});
+
+test('a copy of a drawn field has the part once, and no stand-in of the original', async ({ page }) => {
+  const draw = await litField(page);
+  await draw('before', 'Hint');
+  await page.evaluate(() => {
+    const f = document.getElementById('f')!;
+    const copy = f.cloneNode(true) as Element;
+    copy.id = 'copy';
+    f.after(copy);
+  });
+  await settle(page);
+  await expect(page.locator('#copy > void-field-helper')).toHaveText(['Hint']);
+  await expect(page.locator('#copy input')).toHaveAccessibleDescription('Hint');
+  await page.locator('#copy > void-field-helper').evaluate((el) => el.remove());
+  await settle(page);
+  expect(await page.locator('#copy').evaluate((el) => el.innerHTML.includes('void-moved'))).toBe(false);
+  await expect(part(page)).toHaveText(['Hint']);
+});
+
+test('a conditional takes away the actions of a file chip', async ({ page }) => {
+  await litField(page);
+  const actions = page.locator('#c void-file-chip-actions');
+  await page.evaluate(() => {
+    const { html, nothing, render } = (window as any).VoidA2ui;
+    (window as any).chip = (on: boolean) =>
+      render(html`<void-file-chip id="c" name="a.pdf">${on ? html`<void-file-chip-actions><button>Open</button></void-file-chip-actions>` : nothing}<!-- end --></void-file-chip>`, document.getElementById('root')!);
+  });
+  for (const on of [true, false, true, false]) {
+    await page.evaluate((on) => (window as any).chip(on), on);
+    await settle(page);
+    await expect(actions).toHaveCount(on ? 1 : 0);
   }
 });
 

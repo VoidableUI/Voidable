@@ -66,6 +66,7 @@ test('a warning goes and comes back with the data, in the field that is there', 
   await check({ valid: false, severity: 'error', message: 'Not an address' });
   await expect(helper).toHaveCount(0);
   await expect(page.locator('.void-field-error')).toHaveText('Not an address');
+  await expect(mail).not.toHaveAccessibleDescription(/Looks unusual/);
   await check({ valid: true });
   await expect(page.locator('.void-field-error')).toHaveCount(0);
   await expect(mail).toBeFocused();

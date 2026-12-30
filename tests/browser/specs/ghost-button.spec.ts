@@ -2,9 +2,10 @@
 //
 // Ghost draws nothing at rest: owner decision. No fill, no border, no shadow,
 // in any theme, skin, scheme, colour, size or place, and nothing left behind
-// after a tap. One exception, held by table-stack-actions.spec.ts: the actions
-// of a stacked table row. If a test here fails, the change is wrong,
-// not the test. The fill belongs to hover and press.
+// after a tap. Two exceptions: the actions of a stacked table row, held by
+// table-stack-actions.spec.ts, and the only button at the end of a void-row
+// where nothing can hover, held by row-lone-ghost.spec.ts. If a test here
+// fails, the change is wrong, not the test. The fill belongs to hover and press.
 //
 // The themes and skins come from the theme package's generated export list, so
 // a new one is covered without touching this file. The same rule is checked on

@@ -283,6 +283,33 @@ test.describe('header and caption', () => {
   });
 });
 
+test('a conditional in a Lit template takes a caption away while the lightbox shows it', async ({ page }) => {
+  await load(page, '/blank');
+  await page.addScriptTag({ url: '/build/a2ui.js' });
+  await page.evaluate(() => {
+    const { html, nothing, render } = (window as any).VoidA2ui;
+    // Made once, as in an application: a template written in each evaluate would draw a new image every time.
+    (window as any).draw = (caption: string) =>
+      render(html`<void-image id="lit" lightbox><img src="/files/image.png?w=1200&h=800" alt="Plan" style="width: 8rem"><void-image-header>Plan</void-image-header>${caption ? html`<void-image-caption>${caption}</void-image-caption>` : nothing}<!-- end --></void-image>`, document.getElementById('root')!);
+  });
+  const caption = page.locator('#lit void-image-caption');
+  const draw = async (text: string) => {
+    await page.evaluate((text) => (window as any).draw(text), text);
+    await settle(page);
+    await expect(caption).toHaveText(text ? [text] : []);
+  };
+  await draw('First');
+  await open(page, 'lit');
+  await expect(page.locator('#lit dialog void-image-caption')).toHaveText('First');
+  await draw('');
+  await draw('Second');
+  await expect(page.locator('#lit dialog void-image-caption')).toHaveText('Second');
+  await page.evaluate(() => ((document.getElementById('lit') as any).open = false));
+  await expect(page.locator('#lit > void-image-caption')).toHaveText('Second');
+  await draw('');
+  await expect(page.locator('#lit void-image-header')).toHaveCount(1);
+});
+
 test.describe('the layer over the page', () => {
   test.beforeEach(async ({ page }) => {
     await load(page, '/image-parts');
