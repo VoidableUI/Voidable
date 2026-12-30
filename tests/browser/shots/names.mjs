@@ -27,6 +27,19 @@ export function nameImages(images, limit = NAMED) {
   return lines;
 }
 
+/**
+ * What a run says about pictures not reliably taken: a line that counts and explains them, then one for each with the
+ * sides of a comparison it is about. Beyond `limit` they are counted. Nothing when there are none.
+ */
+export function unreliableNote(images, limit = Infinity) {
+  if (!images.length) return [];
+  return [
+    `${images.length} image(s) not reliably taken: Chromium collapsed the page during every take, so an open overlay may be on the wrong side. The last take was kept:`,
+    ...images.slice(0, limit).map((i) => `${i.page} / ${i.look} / ${i.scheme} / ${i.width}px${Array.isArray(i.unreliable) ? ` (${i.unreliable.join(' and ')})` : ''}`),
+    ...(images.length > limit ? [`and ${images.length - limit} more`] : []),
+  ];
+}
+
 /** The most characters of names in an annotation of expected changes: GitHub cuts a message at 64 KB. */
 export const NAMED_CHARS = 50_000;
 

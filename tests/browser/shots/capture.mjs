@@ -29,7 +29,7 @@ import { MAX_TAKES, launch, newContext, takeShot } from './browser.mjs';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { SCHEMES, TOOLING_ROOT, WIDTHS, pageDocument, serveReference } from './lib.mjs';
-import { safeName } from './names.mjs';
+import { safeName, unreliableNote } from './names.mjs';
 import { parsePart } from './parts.mjs';
 import { Phases } from './phases.mjs';
 import { PAGES, SMOKE_LOOKS } from './pages.mjs';
@@ -157,6 +157,7 @@ async function checkForced(page, scheme) {
   if (drawn.color === 'rgb(1, 2, 3)' || drawn.backgroundColor !== canvas) throw new Error(`not drawn in forced colours (${scheme}): text ${drawn.color} on ${drawn.backgroundColor}`);
 }
 
+/** `unreliable` in the result says that every take went wrong and the last one was kept (see `takeShot`). */
 export async function photograph(browser, base, job, outFile, take = 1) {
   const { page: def, look, scheme, width } = job;
   const context = await newContext(browser, { width, scheme, forcedColors: def.variant?.forcedColors });
@@ -180,10 +181,11 @@ export async function photograph(browser, base, job, outFile, take = 1) {
     // Fonts may be requested late by what setup opened.
     await page.evaluate(() => document.fonts.ready);
     mkdirSync(join(outFile, '..'), { recursive: true });
-    if (!(await takeShot(page, outFile)) && take < MAX_TAKES) return await photograph(browser, base, job, outFile, take + 1);
+    const reliable = await takeShot(page, outFile);
+    if (!reliable && take < MAX_TAKES) return await photograph(browser, base, job, outFile, take + 1);
     if (def.variant?.forcedColors) await checkForced(page, scheme);
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
-    return { errors, height };
+    return { errors, height, ...(reliable ? {} : { unreliable: true }) };
   } finally {
     await context.close();
   }
@@ -210,8 +212,8 @@ export async function capture(opts, { phases = new Phases(), side = '' } = {}) {
       const rel = fileOf(job);
       const finished = phases.start(rel);
       try {
-        const { errors, height } = await photograph(browser, server.url, job, join(opts.out, rel));
-        shots.push({ page: job.page.id, look: job.look.id, scheme: job.scheme, width: job.width, file: rel, height, ...(errors.length ? { errors } : {}) });
+        const { errors, height, unreliable } = await photograph(browser, server.url, job, join(opts.out, rel));
+        shots.push({ page: job.page.id, look: job.look.id, scheme: job.scheme, width: job.width, file: rel, height, ...(unreliable ? { unreliable } : {}), ...(errors.length ? { errors } : {}) });
         if (errors.length) failures.push(`${rel}: ${errors.join('; ')}`);
       } catch (err) {
         failures.push(`${rel}: ${err.message.split('\n')[0]}`);
@@ -258,6 +260,8 @@ export async function capture(opts, { phases = new Phases(), side = '' } = {}) {
   writeFileSync(join(opts.out, 'manifest.json'), `${JSON.stringify(manifest, null, 1)}\n`);
   console.log(`${shots.length} screenshots in ${manifest.seconds}s -> ${opts.out}`);
   if (fallback.length) console.log(`note: ${fallback.join(', ')} use the markup of this checkout: the photographed ref has no such reference file`);
+  const note = unreliableNote(shots.filter((s) => s.unreliable));
+  if (note.length) console.warn(note.join('\n  '));
   if (failures.length) console.error(`${failures.length} problem(s):\n  ${failures.join('\n  ')}`);
   if (broken.length) console.error(`${broken.length} image(s) not taken, the story throws:\n  ${broken.join('\n  ')}`);
   return { manifest, failures, broken };
@@ -267,12 +271,14 @@ export async function capture(opts, { phases = new Phases(), side = '' } = {}) {
  * Photographs some images of a checkout again, `rounds` times each, with as many pages at once as a capture.
  * `shots` are items with page, look, scheme and width; the files are outDir/<round>/<the file a capture writes>.
  * Storybook must be built in `root` already (the capture did).
+ * Resolves to the files (as a capture names them) of which a retake is `unreliable` (see `takeShot`).
  */
 export async function recapture(root, outDir, shots, { rounds, jobs, phases = null, signal = null }) {
   const isStory = (s) => s.page.startsWith('story:');
   rmSync(outDir, { recursive: true, force: true });
   const browser = await launch();
   const failures = [];
+  const unreliable = new Set();
   try {
     const pages = shots.filter((s) => !isStory(s));
     if (pages.length) {
@@ -288,7 +294,8 @@ export async function recapture(root, outDir, shots, { rounds, jobs, phases = nu
           const rel = `${round}/${fileOf(job)}`;
           const finished = phases?.start(rel);
           try {
-            const { errors } = await photograph(browser, server.url, job, join(outDir, rel));
+            const { errors, unreliable: wrong } = await photograph(browser, server.url, job, join(outDir, rel));
+            if (wrong) unreliable.add(fileOf(job));
             if (errors.length) failures.push(`${rel}: ${errors.join('; ')}`);
           } catch (err) {
             failures.push(`${rel}: ${err.message.split('\n')[0]}`);
@@ -306,11 +313,13 @@ export async function recapture(root, outDir, shots, { rounds, jobs, phases = nu
       const only = new Set(stories.map((s) => `${s.page.slice('story:'.length)}.${s.scheme}.${s.width}`));
       const r = await photographStories(browser, root, outDir, { jobs, only, rounds, phases, signal });
       failures.push(...r.failures, ...r.broken);
+      for (const s of r.shots) if (s.unreliable) unreliable.add(s.file.replace(/^\d+\//, ''));
     }
   } finally {
     await browser.close();
   }
   if (failures.length) throw new Error(`${failures.length} image(s) could not be photographed again:\n  ${failures.join('\n  ')}`);
+  return unreliable;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

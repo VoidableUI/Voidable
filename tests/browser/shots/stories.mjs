@@ -68,6 +68,7 @@ function storyDone() {
 /**
  * The shots of every story: [{ id, title, scheme, width, file }], written under outDir/stories/.
  * `shard` ({ index, count }) takes one shard of the stories (parts.mjs).
+ * A shot is `unreliable` when every take of it went wrong and the last one was kept (`takeShot` in browser.mjs).
  * `broken` lists the ones not photographed because the story throws.
  * A retake names its images in `only` (a set of "<story id>.<scheme>.<width>") and photographs them `rounds`
  * times, each round under outDir/<round>/.
@@ -121,12 +122,13 @@ export async function photographStories(browser, root, outDir, { look = 'void', 
           await document.fonts.ready;
           if (window.__settle) await window.__settle(document);
         });
-        if (!(await takeShot(page, join(outDir, rel))) && take < MAX_TAKES) {
+        const reliable = await takeShot(page, join(outDir, rel));
+        if (!reliable && take < MAX_TAKES) {
           queue.push({ ...item, take: take + 1 });
           continue;
         }
         const height = await page.evaluate(() => document.documentElement.scrollHeight);
-        shots.push({ page: `story:${s.id}`, look, scheme, width, file: rel, height, group: 'stories', title: s.title ? `${s.title} / ${s.name}` : s.id });
+        shots.push({ page: `story:${s.id}`, look, scheme, width, file: rel, height, group: 'stories', title: s.title ? `${s.title} / ${s.name}` : s.id, ...(reliable ? {} : { unreliable: true }) });
       } catch (err) {
         failures.push(`${rel}: ${String(err.message).split('\n')[0]}`);
       } finally {

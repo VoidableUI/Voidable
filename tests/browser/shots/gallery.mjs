@@ -103,7 +103,7 @@ async function writeGallery({ opts, items, manifest, baseManifest }) {
     widths: manifest.widths,
     fallbackMarkup: manifest.fallbackMarkup ?? [],
     generated: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC',
-    summary: { stories: publish.filter((i) => i.page.startsWith('story:')).length, storiesChanged: publish.filter((i) => i.page.startsWith('story:') && i.status === 'changed').length, total: publish.length, changed: count('changed'), slight: count('slight'), unstable: count('unstable'), added: count('added'), removed: count('removed'), same: count('same') },
+    summary: { stories: publish.filter((i) => i.page.startsWith('story:')).length, storiesChanged: publish.filter((i) => i.page.startsWith('story:') && i.status === 'changed').length, total: publish.length, changed: count('changed'), slight: count('slight'), unstable: count('unstable'), unreliable: publish.filter((i) => i.unreliable).length, added: count('added'), removed: count('removed'), same: count('same') },
     baseSeconds: baseManifest?.seconds,
     items: publish,
   };
