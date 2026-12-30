@@ -97,8 +97,9 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
   /** Size step: `sm`, `md` (default) or `lg`. */
   @property({ type: String, reflect: true }) size: 'sm' | 'md' | 'lg' = 'md';
   /**
-   * Mark the field invalid: it gets the error styling and `aria-invalid`. The message itself is shown by
-   * the wrapping `void-field`.
+   * Mark the field invalid: it gets the error styling, `aria-invalid` and the message under it. Inside a
+   * `void-field`, set `error` on the `void-field` instead, which also describes the field by the message
+   * and announces it.
    */
   @property({ type: String, reflect: true }) error = '';
   @property({ type: String, reflect: true }) name = '';

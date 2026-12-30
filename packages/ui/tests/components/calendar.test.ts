@@ -1030,7 +1030,9 @@ describe('VoidDatePicker typed entry', () => {
     await type('06/15/2026');
     await blur();
     expect(el.error).toBe('Server says no');
-    expect(el.querySelector('.void-date-picker-error')).toBeNull();
+    const message = el.querySelector('.void-date-picker-error')!;
+    expect(message.textContent).toBe('Server says no');
+    expect(input().getAttribute('aria-describedby')).toBe(message.id);
   });
 
   it('picking a day in the calendar discards a refused text', async () => {

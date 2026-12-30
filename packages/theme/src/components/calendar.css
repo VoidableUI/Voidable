@@ -302,7 +302,7 @@ void-calendar[size="lg"] .void-calendar-year {
 void-date-picker {
   display: inline-flex;
   flex-direction: column;
-  gap: var(--void-space-1);
+  gap: var(--void-space-1h);
   font-family: var(--void-font-sans);
   position: relative;
 }
@@ -350,7 +350,13 @@ void-date-picker {
   box-shadow: 0 0 0 1px var(--void-color-border-focus);
 }
 
-.void-date-picker-input:disabled {
+void-date-picker:is([disabled], [aria-disabled="true"]) {
+  pointer-events: none;
+}
+
+/* The field and its button fade, each once, as a disabled void-input does. The host must not fade as well:
+   the two would multiply, and an error message under the field keeps its full colour. */
+void-date-picker:is([disabled], [aria-disabled="true"]) .void-date-picker-input {
   background: var(--void-field-surface-disabled);
   opacity: 0.5;
   cursor: not-allowed;
@@ -384,7 +390,7 @@ void-date-picker {
   color: var(--void-color-text);
 }
 
-.void-date-picker-icon:disabled {
+void-date-picker:is([disabled], [aria-disabled="true"]) .void-date-picker-icon {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -410,8 +416,10 @@ void-date-picker[open] .void-date-picker-input {
   padding: var(--void-space-2);
 }
 
-/* The message for a date typed into the field that was not taken. */
+/* The host is as wide as its content: a long message wraps under the field instead of widening it. */
 .void-date-picker-error {
+  inline-size: 0;
+  min-inline-size: 100%;
   color: var(--void-color-error);
   font-size: var(--void-type-caption-size);
   line-height: var(--void-type-caption-leading);
@@ -468,13 +476,6 @@ void-date-picker[color="notice"] .void-date-picker-input {
 }
 void-date-picker[color="notice"] .void-date-picker-input:focus {
   box-shadow: 0 0 0 1px var(--void-color-notice);
-}
-
-/* ── Disabled ── */
-
-void-date-picker:is([disabled], [aria-disabled="true"]) {
-  opacity: 0.5;
-  pointer-events: none;
 }
 
 /* ── Size variants ── */
