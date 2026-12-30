@@ -186,18 +186,24 @@ for (const name of ['toast', 'alert', 'banner']) {
 
     test('a vertical drag on it scrolls the page', async ({ page }) => {
       await put(page, name, BOTH);
+      // Room above, so an alert and a banner, which move with the page, are still in view when it is scrolled.
+      await page.evaluate(() => (document.body.style.paddingTop = '100px'));
+      await page.evaluate(() => addEventListener('scrollend', () => ((window as any).__ends = ((window as any).__ends ?? 0) + 1)));
+      const ends = () => page.evaluate(() => (window as any).__ends ?? 0);
+      const scrolled = () => page.evaluate(() => scrollY);
       const from = await centre(page, text);
       await input(page, line({ x: from.x, y: from.y + 200 }, 0, -200));
-      const free = await page.evaluate(() => scrollY);
-      expect(free, 'a drag on the page scrolls it').toBeGreaterThan(50);
+      // A quick drag ends in a fling, which goes on through a `scrollTo`: wait until it is over.
+      await expect.poll(ends, 'a drag on the page scrolls it').toBe(1);
+      expect(await scrolled()).toBeGreaterThan(50);
       await page.evaluate(() => scrollTo(0, 100));
-      await settle(page);
-      // Finger down moves the page up; an alert and a banner have moved with it.
+      await expect.poll(ends).toBe(2);
+      expect(await scrolled()).toBe(100);
       const on = await centre(page, text);
-      if (on.y > 0) {
-        await input(page, line(on, 5, 80));
-        expect(await page.evaluate(() => scrollY)).toBeLessThan(100);
-      }
+      expect(on.y, 'the notice is in view').toBeGreaterThan(0);
+      // Finger down moves the page up.
+      await input(page, line(on, 5, 80));
+      await expect.poll(scrolled, 'a drag on the notice scrolls the page').toBeLessThan(100);
       expect(await log(page)).toEqual([]);
       await expect(notice(page)).toHaveCount(1);
     });
