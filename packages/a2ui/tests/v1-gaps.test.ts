@@ -220,11 +220,35 @@ describe('checks, choices and links', () => {
         v: { valid: false, message: 'Over budget', severity },
       });
     let { el } = await field('warning');
-    expect(el.querySelector('.void-field-helper')?.textContent).toBe('Over budget');
+    expect(el.querySelector('void-field-helper')?.textContent).toBe('Over budget');
     expect(el.querySelector('input')?.getAttribute('aria-invalid')).not.toBe('true');
     ({ el } = await field('error'));
     expect(el.querySelector('.void-field-error')?.textContent).toBe('Over budget');
     expect(el.querySelector('input')?.getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('adds, changes and removes the warning of a field that stays', async () => {
+    const check = (message: string, severity = 'warning') => ({ valid: !message, message, severity });
+    const { el, update } = await show(
+      [{ id: 'root', component: 'TextField', label: 'Plan', value: { '@path': '/n' }, '@checks': [{ condition: { '@path': '/v' } }] }],
+      { n: 'a', v: check('') },
+    );
+    const input = el.querySelector('input')!;
+    const helper = () => el.querySelector('void-field-helper');
+    expect(helper()).toBeNull();
+    for (const text of ['Over budget', 'Far over budget']) {
+      await update('/v', check(text));
+      expect(el.querySelectorAll('void-field-helper')).toHaveLength(1);
+      expect(helper()!.textContent).toBe(text);
+      expect(input.getAttribute('aria-describedby')).toBe(helper()!.id);
+    }
+    await update('/v', check('Too much', 'error'));
+    expect(helper()).toBeNull();
+    expect(el.querySelector('.void-field-error')?.textContent).toBe('Too much');
+    await update('/v', check(''));
+    expect(helper()).toBeNull();
+    expect(input.hasAttribute('aria-describedby')).toBe(false);
+    expect(el.querySelector('input')).toBe(input);
   });
 
   const options = [

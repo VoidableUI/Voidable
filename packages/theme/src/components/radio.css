@@ -47,6 +47,12 @@ void-radio:hover .void-radio-circle {
   border-color: var(--_void-tone);
 }
 
+/* The element has the focus, and the ring goes round the circle only: without
+   this the browser draws a second one round the element, label included. */
+void-radio:focus-visible {
+  outline: none;
+}
+
 void-radio:focus-visible .void-radio-circle {
   outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
   outline-offset: var(--void-focus-ring-offset);
@@ -72,10 +78,24 @@ void-radio[size="lg"] { font-size: var(--void-text-base); }
 void-radio[size="lg"] .void-radio-circle { width: 1.375rem; height: 1.375rem; }
 void-radio[size="lg"] .void-radio-dot { width: 0.625rem; height: 0.625rem; }
 
-void-radio[disabled] {
+void-radio:is([disabled], [aria-disabled="true"]) {
   opacity: 0.5;
   pointer-events: none;
   cursor: not-allowed;
+}
+
+/* ── Invalid ──
+   The error edge of a text field, with a gap between it and the fill of the
+   chosen radio (see checkbox.css). The group is what is invalid, so all its
+   circles have the edge. */
+:is(
+  void-radio[aria-invalid="true"],
+  void-radio-group[aria-invalid="true"],
+  void-field[error]:not([error=""])
+) .void-radio-circle {
+  padding: 1.5px;
+  border-color: var(--void-color-error);
+  background-clip: content-box;
 }
 
 /* ── Touch targets ──

@@ -166,13 +166,13 @@ void-action-input:where([color="error"], [color="warning"], [color="caution"], [
 }
 
 /* Disabled state */
-void-action-input[disabled] {
+void-action-input:is([disabled], [aria-disabled="true"]) {
   background: var(--void-field-surface-disabled);
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-void-action-input[disabled] input.void-action-input-field {
+void-action-input:is([disabled], [aria-disabled="true"]) input.void-action-input-field {
   cursor: not-allowed;
   pointer-events: none;
 }

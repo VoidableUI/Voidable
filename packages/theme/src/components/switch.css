@@ -58,6 +58,12 @@ void-switch[checked] .void-switch-thumb {
   background: var(--void-color-text-on-accent);
 }
 
+/* The element has the focus, and the ring goes round the track only: without
+   this the browser draws a second one round the element, label included. */
+void-switch:focus-visible {
+  outline: none;
+}
+
 void-switch:focus-visible .void-switch-track {
   outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
   outline-offset: var(--void-focus-ring-offset);
@@ -88,10 +94,22 @@ void-switch[size="lg"][checked] .void-switch-thumb { transform: translateX(calc(
 /* The thumb slides towards the end edge, so the shift flips in RTL. */
 void-switch:nth-child(n of :where(:dir(rtl))) { --_void-dir: -1; }
 
-void-switch[disabled] {
+void-switch:is([disabled], [aria-disabled="true"]) {
   opacity: 0.5;
   pointer-events: none;
   cursor: not-allowed;
+}
+
+/* ── Invalid ──
+   The error edge of a text field around the track, with a gap between it and
+   the fill of a switch that is on (see checkbox.css). */
+:is(
+  void-switch[aria-invalid="true"],
+  void-field[error]:not([error=""])
+) .void-switch-track {
+  padding: 1px;
+  border-color: var(--void-color-error);
+  background-clip: content-box;
 }
 
 /* ── Touch targets ──

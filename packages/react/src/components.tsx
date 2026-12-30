@@ -349,7 +349,7 @@ export const KEYED_TAGS = [
   'void-checkbox', 'void-collapsible', 'void-combobox', 'void-compose-input', 'void-date-picker', 'void-dialog',
   'void-diff',
   'void-drawer', 'void-dropdown-menu', 'void-dropdown-menu-item', 'void-editable', 'void-emoji-picker', 'void-file-chip', 'void-file-upload', 'void-hamburger',
-  'void-hover-card', 'void-image', 'void-lightbox', 'void-log-view', 'void-menu', 'void-menu-item', 'void-multiselect', 'void-nav-menu', 'void-number-input',
+  'void-hover-card', 'void-image', 'void-lightbox', 'void-list-item', 'void-log-view', 'void-menu', 'void-menu-item', 'void-multiselect', 'void-nav-menu', 'void-number-input',
   'void-pin-input', 'void-player', 'void-popover', 'void-radio', 'void-reaction', 'void-segmented-control', 'void-segmented-control-item', 'void-sidebar', 'void-splitter', 'void-sticker-picker', 'void-switch',
   'void-table', 'void-tabs', 'void-tags-input', 'void-toggle', 'void-toggle-group', 'void-toolbar', 'void-tooltip', 'void-tree',
 ] as const;
@@ -446,7 +446,11 @@ export const Alert = wrapWc<VoidAlert, {
   variant?: 'subtle' | 'filled';
   /** A right-click on the alert closes it (reason `context-menu`); needs an `<AlertClose>`. */
   closeOnRightClick?: boolean;
-} & VoidEvents<{ Close: { reason: 'close-button' | 'context-menu' } }>>('void-alert', 'Alert');
+  /** A touch swipe to the left or right closes the alert (reason `swipe`); needs an `<AlertClose>`. */
+  closeOnSwipe?: boolean;
+  /** A tap with two fingers closes the alert (reason `two-finger-tap`); needs an `<AlertClose>`. */
+  closeOnTwoFingerTap?: boolean;
+} & VoidEvents<{ Close: { reason: 'close-button' | 'context-menu' | 'swipe' | 'two-finger-tap' } }>>('void-alert', 'Alert');
 
 export const Tag = wrapWc<VoidTag, {
   color?: 'default' | 'error' | 'warning' | 'caution' | 'success' | 'info' | 'notice' | 'highlight';
@@ -566,7 +570,6 @@ export const RadioGroup = wrapWc<VoidRadioGroup, {
 export const Field = wrapWc<VoidField, {
   label?: string;
   error?: string;
-  helper?: string;
   required?: boolean;
 }>('void-field', 'Field');
 
@@ -655,6 +658,7 @@ export const ListItem = wrapWc<VoidListItem, {
   selected?: boolean;
   disabled?: boolean;
   interactive?: boolean;
+  keys?: KeyOverrides | null;
 } & VoidEvents<{ Click: Record<string, never> }>>('void-list-item', 'ListItem');
 
 export const Toast = wrapWc<VoidToast, {
@@ -662,7 +666,11 @@ export const Toast = wrapWc<VoidToast, {
   duration?: number;
   /** A right-click on the toast closes it (reason `context-menu`); needs a `<ToastClose>`. */
   closeOnRightClick?: boolean;
-} & VoidEvents<{ Close: { reason: 'close-button' | 'context-menu' | 'timeout' | 'api' } }>>('void-toast', 'Toast');
+  /** A touch swipe to the left or right closes the toast (reason `swipe`); needs a `<ToastClose>`. */
+  closeOnSwipe?: boolean;
+  /** A tap with two fingers closes the toast (reason `two-finger-tap`); needs a `<ToastClose>`. */
+  closeOnTwoFingerTap?: boolean;
+} & VoidEvents<{ Close: { reason: 'close-button' | 'context-menu' | 'swipe' | 'two-finger-tap' | 'timeout' | 'api' } }>>('void-toast', 'Toast');
 
 export const ToastContainer = wrapWc<VoidToastContainer, {
   placement?: 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left' | 'top-center' | 'bottom-center' | 'inline';
@@ -731,7 +739,11 @@ export const Banner = wrapWc<VoidBanner, {
   variant?: 'subtle' | 'filled';
   /** A right-click on the banner closes it (reason `context-menu`); needs a `<BannerClose>`. */
   closeOnRightClick?: boolean;
-} & VoidEvents<{ Close: { reason: 'close-button' | 'context-menu' } }>>('void-banner', 'Banner');
+  /** A touch swipe to the left or right closes the banner (reason `swipe`); needs a `<BannerClose>`. */
+  closeOnSwipe?: boolean;
+  /** A tap with two fingers closes the banner (reason `two-finger-tap`); needs a `<BannerClose>`. */
+  closeOnTwoFingerTap?: boolean;
+} & VoidEvents<{ Close: { reason: 'close-button' | 'context-menu' | 'swipe' | 'two-finger-tap' } }>>('void-banner', 'Banner');
 
 export const ScrollArea = wrapWc<VoidScrollArea, {
   maxHeight?: string;

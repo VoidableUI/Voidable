@@ -4,6 +4,7 @@ import { actionFor, edgeEnabled, stepEnabled } from '../keyboard.js';
 import { keysConverter, type KeyOverrides } from '../keys.js';
 import { tabsKeys } from '../keymaps/tabs.js';
 import { PartsController } from '../parts.js';
+import { TouchScroll } from '../touch-scroll.js';
 
 const LIST = 'void-tabs-list';
 const TRIGGER = 'void-tabs-trigger';
@@ -86,8 +87,12 @@ export class VoidTabs extends VoidElement {
   private _edgeRow: HTMLElement | null = null;
   private _edgeObserver: ResizeObserver | null = null;
 
+  /** Tells a tap from a touch that was scrolling; there while connected. */
+  private _touch: TouchScroll | null = null;
+
   connectedCallback(): void {
     super.connectedCallback();
+    this._touch ??= TouchScroll.watch(this);
     this.addEventListener('click', this._onClick);
     this.addEventListener('keydown', this._onKeydown);
   }
@@ -95,6 +100,8 @@ export class VoidTabs extends VoidElement {
   disconnectedCallback(): void {
     super.disconnectedCallback();
     this.removeEventListener('click', this._onClick);
+    this._touch?.release();
+    this._touch = null;
     this.removeEventListener('keydown', this._onKeydown);
     // A row taken out of the document loses its scroll position, so reconnecting starts over.
     this._rowObserver?.disconnect();
@@ -283,9 +290,9 @@ export class VoidTabs extends VoidElement {
     return trigger && this._parts.owns(trigger) ? trigger : null;
   }
 
-  private _onClick = (e: Event): void => {
+  private _onClick = (e: MouseEvent): void => {
     const trigger = this._triggerOf(e.target);
-    if (trigger) this._select(trigger);
+    if (trigger && !this._touch?.scrolled(e)) this._select(trigger);
   };
 
   private _onKeydown = (e: KeyboardEvent): void => {

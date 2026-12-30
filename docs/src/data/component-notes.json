@@ -2,7 +2,7 @@
   "void-button": {
     "group": "forms",
     "events": {
-      "void-click": "Fires after an enabled button is activated, once any form submit or reset it does has run. Not fired while the button is disabled. A native `click` listener works too."
+      "void-click": "Fires after an enabled button is activated, once any form submit or reset it does has run. Not fired while the button is disabled, nor for a touch that was scrolling. A native `click` listener works too, but hears every click the browser sends."
     },
     "children": "The label: text, or text with an icon. For an icon-only button put an `aria-label` on the button. A link (`<a href>`) or a native `<button>` can go inside to make a link that looks like a button: the inner element is then the one control (the host has no role and no tab stop, and draws the focus ring when the link has focus). `disabled` marks the link `aria-disabled=\"true\"`, takes it out of the tab order and stops it navigating. `aria-disabled=\"true\"` on the button instead keeps the link focusable and passes the button's `aria-describedby` on to it."
   },
@@ -73,7 +73,7 @@
   },
   "void-field": {
     "group": "forms",
-    "children": "Exactly one control: a `void-input`, `void-select`, `void-textarea` or another form control. The `label`, `helper` and `error` attributes supply the text around it."
+    "children": "Exactly one control: a `void-input`, `void-select`, `void-textarea` or another form control. Optionally one `void-field-helper` with the helper text. The `label` and `error` attributes supply the rest of the text around it."
   },
   "void-file-upload": {
     "group": "forms",
@@ -395,13 +395,14 @@
   },
   "void-list": {
     "group": "data-display",
-    "children": "Takes `void-list-item` children."
+    "children": "Takes `void-list-item` children. The list has `role=\"list\"`, or `role=\"group\"` once an item in it is a button (`interactive`, with no control of its own), because ARIA allows no button directly in a list. Give such a list an `aria-label`."
   },
   "void-list-item": {
     "group": "data-display",
     "events": {
-      "void-click": "Fires when an `interactive` item is activated."
-    }
+      "void-click": "Fires when an `interactive` item is activated: a click, Enter or Space, or a press of a link or button in it. A touch that scrolls the list, or stops it while it still moves, does not activate the item, and a link in the item does not open."
+    },
+    "children": "Any content. An `interactive` item is a button to the keyboard and to assistive technology, so its content is read as one name. For an item with a link or a button in it, that control is the tab stop and the item is a plain list item: make it the control that does what the item does."
   },
   "void-tree": {
     "group": "navigation",
@@ -481,16 +482,16 @@
   "void-alert": {
     "group": "feedback",
     "events": {
-      "void-close": "Fires when the alert is dismissed, just before it removes itself from the page. `detail.reason` is `close-button` (the control in its `void-alert-close` part) or `context-menu` (a right-click, with `close-on-right-click`). Cancelable: `preventDefault()` keeps the alert. Does not bubble."
+      "void-close": "Fires when the alert is dismissed, just before it removes itself from the page. `detail.reason` is `close-button` (the control in its `void-alert-close` part), `context-menu` (a right-click, with `close-on-right-click`), `swipe` (with `close-on-swipe`) or `two-finger-tap` (with `close-on-two-finger-tap`). Cancelable: `preventDefault()` keeps the alert. Does not bubble."
     },
-    "children": "Explicit parts, in this order: `void-alert-title` (optional, short), `void-alert-description` (the message, with any inline markup, such as a link), `void-alert-actions` (optional buttons or links such as Retry, small by default, in a row below the text at the trailing edge, before the close part so Tab reads title, actions, close) and `void-alert-close` (optional; wraps the one control that dismisses the alert, and without it the alert cannot be dismissed). With `close-on-right-click`, a right-click on an alert that has a close part closes it too; the browser's menu still opens on text the user selected in the alert and on its links, buttons and fields."
+    "children": "Explicit parts, in this order: `void-alert-title` (optional, short), `void-alert-description` (the message, with any inline markup, such as a link), `void-alert-actions` (optional buttons or links such as Retry, small by default, in a row below the text at the trailing edge, before the close part so Tab reads title, actions, close) and `void-alert-close` (optional; wraps the one control that dismisses the alert, and without it the alert cannot be dismissed). With `close-on-right-click`, a right-click on an alert that has a close part closes it too; the browser's menu still opens on text the user selected in the alert and on its links, buttons and fields. On a touch screen, `close-on-swipe` closes an alert that has a close part with a swipe to the left or right, and `close-on-two-finger-tap` with a short tap of two fingers; keep the close control, since not everyone can make a gesture."
   },
   "void-banner": {
     "group": "feedback",
     "events": {
-      "void-close": "Fires on the banner when it is dismissed, just before it removes itself from the page. `detail.reason` is `close-button` (the control in its `void-banner-close` part) or `context-menu` (a right-click, with `close-on-right-click`). Does not bubble; `preventDefault()` keeps the banner."
+      "void-close": "Fires on the banner when it is dismissed, just before it removes itself from the page. `detail.reason` is `close-button` (the control in its `void-banner-close` part), `context-menu` (a right-click, with `close-on-right-click`), `swipe` (with `close-on-swipe`) or `two-finger-tap` (with `close-on-two-finger-tap`). Does not bubble; `preventDefault()` keeps the banner."
     },
-    "children": "Explicit parts, in this order: `void-banner-title` (optional, short), `void-banner-description` (the message, with any inline markup such as a link), `void-banner-actions` (optional buttons) and `void-banner-close` (optional; wraps the one control that dismisses the banner, and without it the banner cannot be dismissed). With `close-on-right-click`, a right-click on a banner that has a close part closes it too; the browser's menu still opens on text the user selected in the banner and on its links, buttons and fields."
+    "children": "Explicit parts, in this order: `void-banner-title` (optional, short), `void-banner-description` (the message, with any inline markup such as a link), `void-banner-actions` (optional buttons) and `void-banner-close` (optional; wraps the one control that dismisses the banner, and without it the banner cannot be dismissed). With `close-on-right-click`, a right-click on a banner that has a close part closes it too; the browser's menu still opens on text the user selected in the banner and on its links, buttons and fields. On a touch screen, `close-on-swipe` closes a banner that has a close part with a swipe to the left or right, and `close-on-two-finger-tap` with a short tap of two fingers; keep the close control, since not everyone can make a gesture."
   },
   "void-error-fallback": {
     "group": "feedback",
@@ -512,9 +513,9 @@
   "void-toast": {
     "group": "feedback",
     "events": {
-      "void-close": "Fires on the toast when it closes, just before it removes itself from the page. `detail.reason` is `close-button` (its `void-toast-close` part), `context-menu` (a right-click, with `close-on-right-click`), `timeout` or `api` (`close()`). For the first two, `preventDefault()` keeps the toast. Does not bubble."
+      "void-close": "Fires on the toast when it closes, just before it removes itself from the page. `detail.reason` is `close-button` (its `void-toast-close` part), `context-menu` (a right-click, with `close-on-right-click`), `swipe` (with `close-on-swipe`), `two-finger-tap` (with `close-on-two-finger-tap`), `timeout` or `api` (`close()`). For all but the last two, `preventDefault()` keeps the toast. Does not bubble."
     },
-    "children": "Explicit parts, in this order: `void-toast-title` (optional, short), `void-toast-description` (the message), `void-toast-actions` (optional buttons) and `void-toast-close` (optional; wraps the one control that dismisses the toast). `toast({ title, description, actions })` writes the same parts. With `close-on-right-click` (`closeOnRightClick: true` for `toast()`), a right-click on a toast that has a close part closes it too; the browser's menu still opens on text the user selected in the toast and on its links, buttons and fields."
+    "children": "Explicit parts, in this order: `void-toast-title` (optional, short), `void-toast-description` (the message), `void-toast-actions` (optional buttons) and `void-toast-close` (optional; wraps the one control that dismisses the toast). `toast({ title, description, actions })` writes the same parts. With `close-on-right-click` (`closeOnRightClick: true` for `toast()`), a right-click on a toast that has a close part closes it too; the browser's menu still opens on text the user selected in the toast and on its links, buttons and fields. On a touch screen, `close-on-swipe` closes a toast that has a close part with a swipe to the left or right, and `close-on-two-finger-tap` with a short tap of two fingers (`closeOnSwipe` and `closeOnTwoFingerTap` for `toast()`); keep the close control, since not everyone can make a gesture."
   },
   "void-toast-container": {
     "group": "feedback",

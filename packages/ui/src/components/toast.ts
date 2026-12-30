@@ -2,6 +2,7 @@ import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
 import { PartsController } from '../parts.js';
 import { FOCUSABLE, RightClickDismiss, canTakeFocus, closeControlPressed, focusSuccessor, isFocusable, removeWithFocus } from '../dismiss.js';
+import { TouchDismiss } from '../touch-dismiss.js';
 import { msg, nameHost } from '../messages.js';
 import { topModal } from '../top-modal.js';
 
@@ -48,9 +49,10 @@ function adoptAnnouncerStyles(root: ShadowRoot): void {
  * container and one built by `toast()` are the same markup. Without a close part the toast cannot be dismissed by
  * the user (it still closes itself after `duration`).
  *
- * @fires {CustomEvent<{ reason: 'close-button' | 'context-menu' | 'timeout' | 'api' }>} void-close - The toast is closing, by its
- * close part, a right-click (`close-on-right-click`), its timer or `close()`; it removes itself afterwards. Does not
- * bubble. Cancelable for `close-button` and `context-menu`.
+ * @fires {CustomEvent<{ reason: 'close-button' | 'context-menu' | 'swipe' | 'two-finger-tap' | 'timeout' | 'api' }>} void-close - The
+ * toast is closing, by its close part, a right-click (`close-on-right-click`), a swipe (`close-on-swipe`), a two-finger
+ * tap (`close-on-two-finger-tap`), its timer or `close()`; it removes itself afterwards. Does not bubble. Cancelable
+ * except for `timeout` and `api`.
  */
 export class VoidToast extends VoidElement {
   /**
@@ -62,7 +64,7 @@ export class VoidToast extends VoidElement {
 
   /**
    * Milliseconds before the toast closes itself. Defaults to 5000; 0 keeps it until dismissed. The timer
-   * pauses while the pointer or focus is on the toast.
+   * pauses while the pointer or focus is on the toast, and during a touch gesture that can close it.
    */
   @property({ type: Number })
   duration = 5000;
@@ -74,6 +76,19 @@ export class VoidToast extends VoidElement {
    */
   @property({ type: Boolean, reflect: true, attribute: 'close-on-right-click' })
   closeOnRightClick = false;
+  /**
+   * A one-finger swipe to the left or right on a touch screen closes the toast. Off by default. Needs a
+   * `<void-toast-close>` part: a toast without one ignores it. A swipe that is too short, or whose `void-close` is
+   * cancelled, puts it back. Scrolling up and down still works, and a mouse drag still selects text.
+   */
+  @property({ type: Boolean, reflect: true, attribute: 'close-on-swipe' })
+  closeOnSwipe = false;
+  /**
+   * A short tap with two fingers on a touch screen closes the toast. Off by default. Needs a `<void-toast-close>` part:
+   * a toast without one ignores it. A pinch or a drag with two fingers does nothing.
+   */
+  @property({ type: Boolean, reflect: true, attribute: 'close-on-two-finger-tap' })
+  closeOnTwoFingerTap = false;
 
   protected readonly _parts = new PartsController(this, {
     tags: ['void-toast-title', 'void-toast-description', 'void-toast-actions', 'void-toast-close'],
@@ -82,11 +97,18 @@ export class VoidToast extends VoidElement {
 
   protected readonly _rightClick = new RightClickDismiss(this, () => this._parts.one('void-toast-close'), () => this._close('context-menu'));
 
+  protected readonly _touch = new TouchDismiss(this, {
+    closePart: () => this._parts.one('void-toast-close'),
+    close: reason => this._close(reason),
+    onHold: held => this._onHold(held),
+  });
+
   private _timer: ReturnType<typeof setTimeout> | undefined;
   private _remaining = 0;
   private _timerStart = 0;
   private _hovered = false;
   private _focused = false;
+  private _touched = false;
 
   connectedCallback() {
     super.connectedCallback();
@@ -98,6 +120,7 @@ export class VoidToast extends VoidElement {
     this.addEventListener('click', this._onClick);
     this._hovered = false;
     this._focused = false;
+    this._touched = false;
     if (this.duration > 0) {
       this._remaining = this.duration;
       this._startTimer();
@@ -162,12 +185,17 @@ export class VoidToast extends VoidElement {
   }
 
   private _resume(): void {
-    if (this._hovered || this._focused || this._timer !== undefined || this.duration <= 0) return;
+    if (this._hovered || this._focused || this._touched || this._timer !== undefined || this.duration <= 0) return;
     this._startTimer();
   }
 
   private _onEnter = (): void => { this._hovered = true; this._pause(); };
   private _onLeave = (): void => { this._hovered = false; this._resume(); };
+  private _onHold(held: boolean): void {
+    this._touched = held;
+    if (held) this._pause();
+    else if (this.isConnected) this._resume();
+  }
   private _onFocusIn = (): void => { this._focused = true; this._pause(); };
   private _onFocusOut = (e: FocusEvent): void => {
     if (e.relatedTarget instanceof Node && this.contains(e.relatedTarget)) return;
@@ -185,9 +213,9 @@ export class VoidToast extends VoidElement {
     this._close('api');
   }
 
-  /** Fires `void-close`; a listener may cancel a close the user asked for (the close part, a right-click), which keeps the toast. */
-  private _close(reason: 'close-button' | 'context-menu' | 'timeout' | 'api') {
-    const cancelable = reason === 'close-button' || reason === 'context-menu';
+  /** Fires `void-close`; a listener may cancel a close the user asked for (the close part, a right-click, a touch gesture), which keeps the toast. */
+  private _close(reason: 'close-button' | 'context-menu' | 'swipe' | 'two-finger-tap' | 'timeout' | 'api') {
+    const cancelable = reason !== 'timeout' && reason !== 'api';
     const go = this.dispatchEvent(new CustomEvent('void-close', { bubbles: false, cancelable, detail: { reason } }));
     if (!go) return;
     const container = this.parentElement instanceof VoidToastContainer ? this.parentElement : null;
@@ -462,6 +490,10 @@ export interface ToastOptions {
   dismissable?: boolean;
   /** The `close-on-right-click` attribute: a right-click on the toast closes it. Off by default; needs the close part. */
   closeOnRightClick?: boolean;
+  /** The `close-on-swipe` attribute: a touch swipe to the left or right closes the toast. Off by default; needs the close part. */
+  closeOnSwipe?: boolean;
+  /** The `close-on-two-finger-tap` attribute: a tap with two fingers closes the toast. Off by default; needs the close part. */
+  closeOnTwoFingerTap?: boolean;
 }
 
 /** Builds a detached `<void-toast>` with the parts an author would write. */
@@ -470,6 +502,8 @@ function buildToast(options: ToastOptions): VoidToast {
   if (options.color !== undefined) toast.color = options.color;
   if (options.duration !== undefined) toast.duration = options.duration;
   if (options.closeOnRightClick) toast.closeOnRightClick = true;
+  if (options.closeOnSwipe) toast.closeOnSwipe = true;
+  if (options.closeOnTwoFingerTap) toast.closeOnTwoFingerTap = true;
   const part = (tag: string, text?: string): HTMLElement => {
     const el = document.createElement(`void-toast-${tag}`);
     if (text !== undefined) el.textContent = text;

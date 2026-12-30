@@ -468,7 +468,7 @@ defmodule VoidableUI.Components.StaticContainerTest do
 
     html =
       rendered_to_string(~H"""
-      <VoidableUI.Components.banner color="info" variant="filled" close_on_right_click>
+      <VoidableUI.Components.banner color="info" variant="filled" close_on_right_click close_on_swipe close_on_two_finger_tap>
         Important message
       </VoidableUI.Components.banner>
       """)
@@ -477,6 +477,8 @@ defmodule VoidableUI.Components.StaticContainerTest do
     assert html =~ ~s(color="info")
     assert html =~ ~s(variant="filled")
     assert html =~ " close-on-right-click"
+    assert html =~ " close-on-swipe"
+    assert html =~ " close-on-two-finger-tap"
     refute html =~ "dismissable"
     assert html =~ "Important message"
   end
@@ -509,6 +511,8 @@ defmodule VoidableUI.Components.StaticContainerTest do
     refute html =~ "variant="
     refute html =~ "dismissable"
     refute html =~ "close-on-right-click"
+    refute html =~ "close-on-swipe"
+    refute html =~ "close-on-two-finger-tap"
     assert html =~ "Plain banner"
   end
 
@@ -604,7 +608,7 @@ defmodule VoidableUI.Components.StaticContainerTest do
 
     html =
       rendered_to_string(~H"""
-      <VoidableUI.Components.field label="Name" error="Required" helper="Enter your name" required={true}>
+      <VoidableUI.Components.field label="Name" error="Required" required={true}>
         <input />
       </VoidableUI.Components.field>
       """)
@@ -612,8 +616,22 @@ defmodule VoidableUI.Components.StaticContainerTest do
     assert html =~ "<void-field"
     assert html =~ ~s(label="Name")
     assert html =~ ~s(error="Required")
-    assert html =~ ~s(helper="Enter your name")
     assert html =~ "required"
+  end
+
+  test "field takes a helper part after the control" do
+    assigns = %{}
+
+    html =
+      rendered_to_string(~H"""
+      <VoidableUI.Components.field label="Host name">
+        <input />
+        <void-field-helper>Such as <code>web-1</code></void-field-helper>
+      </VoidableUI.Components.field>
+      """)
+
+    assert html =~ ~r{<void-field-helper>Such as <code>web-1</code></void-field-helper>\s*</void-field>}
+    refute html =~ "helper="
   end
 
   test "field omits nil attributes and false required" do

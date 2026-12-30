@@ -2,8 +2,8 @@
 //
 // void-log-view in a real browser: appending, following, search, ANSI colours, selection and copying, on
 // pages/log-view.html. Only the lines in view are in the DOM, so most of this can only be seen with real layout.
-import { createRequire } from 'node:module';
 import { test, expect, load, settle, type Page } from '../helpers/test';
+import { addAxe } from '../helpers/axe';
 
 const BODY = '#log void-log-view-body';
 const LATEST = '#log void-log-view-latest > button';
@@ -415,7 +415,7 @@ test('passes axe with every ink, in dark and light', async ({ page }) => {
   await append(page, [{ text: '\x1b[31mred\x1b[0m \x1b[34mblue\x1b[0m \x1b[2mdim\x1b[0m plain', stream: 'stderr', time: 0 }]);
   await page.locator('#log').evaluate((l) => { l.setAttribute('show-time', ''); (l as any).search('ink'); });
   await page.locator(BODY).evaluate((b) => (b.style.flexBasis = '600px'));
-  await page.addScriptTag({ path: createRequire(import.meta.url).resolve('axe-core/axe.min.js') });
+  await addAxe(page);
   for (const scheme of ['dark', 'light']) {
     await page.evaluate((s) => document.documentElement.setAttribute('data-theme', s), scheme);
     await settle(page);

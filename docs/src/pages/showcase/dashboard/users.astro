@@ -463,7 +463,7 @@ import DashboardLayout from '../../../components/showcase/DashboardLayout.astro'
         (d) => `
       <tr>
         <td>${d.device}</td>
-        <td><void-actions>${d.scopes.map((s) => `<void-tag size="sm">${s}</void-tag>`).join('')}</void-actions></td>
+        <td><void-cluster>${d.scopes.map((s) => `<void-tag size="sm">${s}</void-tag>`).join('')}</void-cluster></td>
         <td>${getStatusBadge(d.status)}</td>
         <td>${d.lastUsed}</td>
       </tr>`

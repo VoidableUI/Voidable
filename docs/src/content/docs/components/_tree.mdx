@@ -53,7 +53,7 @@ import { Tree, TreeItem, TreeItemLabel, TreeGroup } from '@voidable/ui-react';
 
 ## Changed files with statistics
 
-`<void-tree-item-meta>` stays visible at the inline end; a long label is cut off with an ellipsis instead. With `selection="none"` nothing is selected and Enter, Space and a click open and close branches, which suits a tree of links or a plain outline.
+`<void-tree-item-meta>` stays visible at the inline end; a long label is cut off with an ellipsis instead. Screen readers read it after the label, as part of the item's name. With `selection="none"` nothing is selected and Enter, Space and a click open and close branches, which suits a tree of links or a plain outline.
 
 export const changes = `
 <void-tree aria-label="Changed files" selection="none" style="max-inline-size: 18rem;">

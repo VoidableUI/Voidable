@@ -75,7 +75,21 @@ Neither fires `void-change`: that event is for a choice the user makes. Items ad
 
 ## Disabled controls
 
-`disabled` on a control, or on a `<fieldset disabled>` around it, stops the control reacting, takes it out of the tab order and removes it from the submission. A control inside a disabled fieldset is disabled without any attribute of its own; `void-button`, `void-toggle` and `void-hamburger` follow the fieldset too, as native buttons do. A disabled control carries `aria-disabled="true"`; an enabled one has no `aria-disabled` at all.
+`disabled` on a control, or on a `<fieldset disabled>` around it, stops the control reacting, takes it out of the tab order and removes it from the submission. A control inside a disabled fieldset is disabled without any attribute of its own; `void-button`, `void-toggle` and `void-hamburger` follow the fieldset too, as native buttons do. A disabled control carries `aria-disabled="true"`; an enabled one has no `aria-disabled` at all. The theme styles that state, so a form control looks the same whether its own `disabled`, a disabled fieldset or a disabled checkbox or radio group turned it off.
+
+To disable a whole part of a form, or to name one, wrap a native `<fieldset>` in [`<void-fieldset>`](/patterns/fieldset/). It styles the `<legend>` and spaces the fields; `disabled` stays on the `<fieldset>`:
+
+```html
+<void-fieldset>
+  <fieldset disabled>
+    <legend>Antenna</legend>
+    <void-field label="Name"><void-input name="name"></void-input></void-field>
+    <void-switch name="tracking" value="yes">Track automatically</void-switch>
+  </fieldset>
+</void-fieldset>
+```
+
+Do not build such a group from `<void-card role="group">`: a card has no legend and cannot disable the controls in it.
 
 ## Validation
 
@@ -96,6 +110,8 @@ The text controls (`void-input`, `void-textarea`, `void-action-input`, `void-com
 Put a control in `<void-field label="…">`, or give it a native `<label>`: one whose `for` is the `id` of the component, or one around it, names the control as it names a native one, and pressing it focuses the control (a checkbox, a radio or a switch is toggled). The name follows the label when its text changes. Without a visible label, write `aria-label` or `aria-labelledby` on the component as you would on a native control: on components that render their own control (`void-select`, `void-input`, `void-combobox`, `void-date-picker`, ...) it moves onto that control, which is the element a screen reader and `getByLabel` find. Set it again to rename, or to an empty string to take the name back.
 
 To show your own message, set `error` on the surrounding field. While it is set, the control inside is marked `aria-invalid` and described by the message, and removing the attribute clears both. A message that appears or changes while the page is open is also announced politely, so a user who has already moved on to the next field hears it; do not add a live region of your own for it.
+
+The control is drawn with an edge in the error colour: the box of a text field, a checkbox or a radio, the track of a switch, the thumb of a slider. One that is checked or on keeps its fill, with a gap between the fill and the edge. A checkbox, a radio group and a switch are also drawn so when you write `aria-invalid="true"` on them yourself, and a checkbox and a radio group after a blocked submit. In forced colours, where the error colour is not available, the edge of these controls is dashed.
 
 ```html
 <void-field label="Email" error="Enter a valid email address">

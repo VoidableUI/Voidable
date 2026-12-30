@@ -103,13 +103,14 @@ function renderField(
   const label = unwrapString(props.label);
   const error = firstValidationError(props);
   const hint = validationHint(props);
+  const helper = hint ? html`<void-field-helper>${hint}</void-field-helper>` : nothing;
   if (!access.label || !label) {
-    return html`<void-field label=${label} error=${error} helper=${hint} ${componentAttrs(node)}>${control(nothing, access)}</void-field>`;
+    return html`<void-field label=${label} error=${error} ${componentAttrs(node)}>${control(nothing, access)}${helper}</void-field>`;
   }
   const id = ctx.elementId(node);
   return html`<div class="void-a2ui-field" ${componentAttrs(node)}>
     <label class="void-field-label" for=${id}>${label}</label>
-    <void-field error=${error} helper=${hint}>${control(id, access)}</void-field>
+    <void-field error=${error}>${control(id, access)}${helper}</void-field>
   </div>`;
 }
 

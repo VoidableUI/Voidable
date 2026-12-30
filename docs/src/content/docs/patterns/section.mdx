@@ -95,8 +95,9 @@ export const form = `
     <h2>Identity</h2>
     <span data-void-type="label">Required</span>
   </void-section-head>
-  <void-field label="Station name" helper="Shown in schedules and alerts.">
+  <void-field label="Station name">
     <void-input value="Kiruna 3"></void-input>
+    <void-field-helper>Shown in schedules and alerts.</void-field-helper>
   </void-field>
   <void-field label="Site code">
     <void-input value="KRN-3"></void-input>
@@ -109,9 +110,10 @@ export const formErb = `
     <h2>Identity</h2>
     <span data-void-type="label">Required</span>
   </void-section-head>
-  <void-field label="Station name" helper="Shown in schedules and alerts."
+  <void-field label="Station name"
               error="<%= form.object.errors[:name].first %>">
     <void-input name="station[name]" value="<%= form.object.name %>"></void-input>
+    <void-field-helper>Shown in schedules and alerts.</void-field-helper>
   </void-field>
   <void-field label="Site code">
     <void-input name="station[code]" value="<%= form.object.code %>"></void-input>
@@ -124,8 +126,9 @@ export const formJsx = `
     <h2>Identity</h2>
     <span data-void-type="label">Required</span>
   </void-section-head>
-  <Field label="Station name" helper="Shown in schedules and alerts." error={errors.name}>
+  <Field label="Station name" error={errors.name}>
     <Input name="name" value={station.name} onVoidInput={onName} />
+    <FieldHelper>Shown in schedules and alerts.</FieldHelper>
   </Field>
   <Field label="Site code">
     <Input name="code" value={station.code} onVoidInput={onCode} />
@@ -136,7 +139,7 @@ export const formJsx = `
 
 ## Side by side
 
-`<void-split>` puts two things in columns that become one column below 48rem. `<void-stack>` stacks things with a named gap.
+`<void-split>` puts two things in columns that become one column below 48rem. `<void-stack>` stacks things with a named gap; for a row of badges or tags that wraps, use a [`<void-cluster>`](/patterns/cluster/).
 
 export const split = `
 <void-split ratio="2:1">

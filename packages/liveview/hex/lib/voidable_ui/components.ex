@@ -295,6 +295,14 @@ defmodule VoidableUI.Components do
     default: false,
     doc: "a right-click on the alert closes it; needs a `<void-alert-close>`"
 
+  attr :close_on_swipe, :boolean,
+    default: false,
+    doc: "a touch swipe to the left or right closes the alert; needs a `<void-alert-close>`"
+
+  attr :close_on_two_finger_tap, :boolean,
+    default: false,
+    doc: "a tap with two fingers closes the alert; needs a `<void-alert-close>`"
+
   attr :events, :any, default: nil, doc: @events_doc
   attr :rest, :global
   slot :inner_block, required: true
@@ -306,6 +314,8 @@ defmodule VoidableUI.Components do
       color={@color}
       variant={@variant}
       close-on-right-click={@close_on_right_click}
+      close-on-swipe={@close_on_swipe}
+      close-on-two-finger-tap={@close_on_two_finger_tap}
       phx-hook={void_hook(@events)}
       data-void-events={void_events(@events, "void-close")}
       {@rest}
@@ -637,10 +647,19 @@ defmodule VoidableUI.Components do
   # Field (wraps interactive children)
   # ---------------------------------------------------------------------------
 
-  @doc "Renders a `<void-field>` form field wrapper."
+  @doc """
+  Renders a `<void-field>` form field wrapper.
+
+  An optional `<void-field-helper>` after the control holds helper text: plain text, inline code, a link or a live
+  preview. It describes the control and is hidden while there is an `error`.
+
+      <.field label="Host name">
+        <.input name="host" />
+        <void-field-helper>Lower case, such as <code>web-1</code>.</void-field-helper>
+      </.field>
+  """
   attr :label, :string, default: nil
   attr :error, :string, default: nil
-  attr :helper, :string, default: nil
   attr :required, :boolean, default: false
   attr :rest, :global
   slot :inner_block, required: true
@@ -650,7 +669,6 @@ defmodule VoidableUI.Components do
     <void-field
       label={@label}
       error={@error}
-      helper={@helper}
       required={@required}
       {@rest}
     >
@@ -944,6 +962,14 @@ defmodule VoidableUI.Components do
     default: false,
     doc: "a right-click on the toast closes it; needs a `<void-toast-close>`"
 
+  attr :close_on_swipe, :boolean,
+    default: false,
+    doc: "a touch swipe to the left or right closes the toast; needs a `<void-toast-close>`"
+
+  attr :close_on_two_finger_tap, :boolean,
+    default: false,
+    doc: "a tap with two fingers closes the toast; needs a `<void-toast-close>`"
+
   attr :events, :any, default: nil, doc: @events_doc
   attr :rest, :global
   slot :inner_block, required: true
@@ -955,6 +981,8 @@ defmodule VoidableUI.Components do
       color={@color}
       duration={@duration}
       close-on-right-click={@close_on_right_click}
+      close-on-swipe={@close_on_swipe}
+      close-on-two-finger-tap={@close_on_two_finger_tap}
       phx-hook={void_hook(@events)}
       data-void-events={void_events(@events, "void-close")}
       {@rest}
@@ -1121,6 +1149,14 @@ defmodule VoidableUI.Components do
     default: false,
     doc: "a right-click on the banner closes it; needs a `<void-banner-close>`"
 
+  attr :close_on_swipe, :boolean,
+    default: false,
+    doc: "a touch swipe to the left or right closes the banner; needs a `<void-banner-close>`"
+
+  attr :close_on_two_finger_tap, :boolean,
+    default: false,
+    doc: "a tap with two fingers closes the banner; needs a `<void-banner-close>`"
+
   attr :rest, :global
   slot :inner_block, required: true
 
@@ -1130,6 +1166,8 @@ defmodule VoidableUI.Components do
       color={@color}
       variant={@variant}
       close-on-right-click={@close_on_right_click}
+      close-on-swipe={@close_on_swipe}
+      close-on-two-finger-tap={@close_on_two_finger_tap}
       {@rest}
     >
       {render_slot(@inner_block)}

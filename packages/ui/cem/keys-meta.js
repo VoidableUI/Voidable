@@ -34,6 +34,11 @@ export const keysMeta = {
     actions: { activate: 'Presses the toggle.' },
     essential: ['activate'],
   },
+  'void-list-item': {
+    intro: 'For an `interactive` item. One that holds a link or a button of its own leaves the keys to that control.',
+    actions: { activate: 'Presses the item (`void-click`).' },
+    essential: ['activate'],
+  },
   'void-reaction': {
     actions: { activate: 'Toggles the reaction and fires a cancelable `void-change`.' },
     essential: ['activate'],

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
 import { test, expect, load, settle, type Page } from '../helpers/test';
-import { createRequire } from 'node:module';
+import { addAxe } from '../helpers/axe';
 
-const require = createRequire(import.meta.url);
 
 async function mount(page: Page, html: string): Promise<void> {
   await page.evaluate((markup) => {
@@ -162,7 +161,7 @@ test('passes strict CSP and axe-core checks', async ({ page }) => {
       <void-splitter-item>Right</void-splitter-item>
     </void-splitter>
   `);
-  await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
+  await addAxe(page);
   const violations = await page.evaluate(async () => {
     const result = await (window as any).axe.run(document, {
       runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] },

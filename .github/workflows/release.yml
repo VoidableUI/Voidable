@@ -66,6 +66,7 @@ jobs:
       release: ${{ steps.plan.outputs.release }}
       version: ${{ steps.plan.outputs.version }}
       tag: ${{ steps.plan.outputs.tag }}
+      compatible_since: ${{ steps.plan.outputs.compatible_since }}
       previous_tag: ${{ steps.plan.outputs.previous_tag }}
       dry_run: ${{ steps.plan.outputs.dry_run }}
       publish: ${{ steps.plan.outputs.publish }}
@@ -153,6 +154,7 @@ jobs:
       - name: Build, pack and publish @voidable/theme and @voidable/ui
         env:
           VERSION: ${{ needs.plan.outputs.version }}
+          COMPATIBLE_SINCE: ${{ needs.plan.outputs.compatible_since }}
           DRY_RUN: ${{ needs.plan.outputs.dry_run }}
         run: mise run release:npm core
 
@@ -184,6 +186,7 @@ jobs:
       - name: Build, pack and publish the four adapters
         env:
           VERSION: ${{ needs.plan.outputs.version }}
+          COMPATIBLE_SINCE: ${{ needs.plan.outputs.compatible_since }}
           DRY_RUN: ${{ needs.plan.outputs.dry_run }}
         run: mise run release:npm adapters
 
@@ -227,6 +230,7 @@ jobs:
       - name: Test, build and push the gem
         env:
           VERSION: ${{ needs.plan.outputs.version }}
+          COMPATIBLE_SINCE: ${{ needs.plan.outputs.compatible_since }}
           DRY_RUN: ${{ needs.plan.outputs.dry_run }}
         run: mise run release:gem
 
@@ -272,6 +276,7 @@ jobs:
       - name: Test, build and publish the Hex package
         env:
           VERSION: ${{ needs.plan.outputs.version }}
+          COMPATIBLE_SINCE: ${{ needs.plan.outputs.compatible_since }}
           DRY_RUN: ${{ needs.plan.outputs.dry_run }}
           HEX_API_KEY: ${{ needs.plan.outputs.dry_run != 'true' && secrets.HEX_API_KEY || '' }}
         run: mise run release:hex
@@ -349,6 +354,7 @@ jobs:
       - name: Build, package and checksum the binaries
         env:
           VERSION: ${{ needs.plan.outputs.version }}
+          COMPATIBLE_SINCE: ${{ needs.plan.outputs.compatible_since }}
         run: mise run release:binaries
 
       # Not in a dry run: provenance for archives nobody will download is noise.

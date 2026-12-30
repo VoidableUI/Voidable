@@ -101,7 +101,7 @@ void-file-upload[error]:not([error=""]) .void-file-upload-dropzone {
   border-color: var(--void-color-error);
 }
 
-void-file-upload[disabled] .void-file-upload-dropzone {
+void-file-upload:is([disabled], [aria-disabled="true"]) .void-file-upload-dropzone {
   opacity: 0.5;
   cursor: not-allowed;
   pointer-events: none;

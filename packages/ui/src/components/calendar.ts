@@ -241,7 +241,7 @@ export class VoidCalendar extends InternalsFormControl(VoidElement) {
         <button
           type="button"
           class="void-calendar-title"
-          aria-label=${msg(this, 'calendar.chooseMonth')}
+          aria-label=${`${monthLabel}, ${msg(this, 'calendar.chooseMonth')}`}
           ?disabled=${this.disabled}
           @click=${this._showMonths}
         >${monthLabel}</button>
@@ -361,6 +361,7 @@ export class VoidCalendar extends InternalsFormControl(VoidElement) {
       index: i,
       name: fmt.format(new Date(2024, i, 1)),
     }));
+    const yearLabel = numberFormat(this._locale).format(this._viewYear);
 
     return html`
       <div class="void-calendar-header">
@@ -376,10 +377,10 @@ export class VoidCalendar extends InternalsFormControl(VoidElement) {
         <button
           type="button"
           class="void-calendar-title"
-          aria-label=${msg(this, 'calendar.chooseYear')}
+          aria-label=${`${yearLabel}, ${msg(this, 'calendar.chooseYear')}`}
           ?disabled=${this.disabled}
           @click=${this._showYears}
-        >${numberFormat(this._locale).format(this._viewYear)}</button>
+        >${yearLabel}</button>
         <button
           type="button"
           class="void-calendar-nav"
@@ -696,9 +697,10 @@ export class VoidDatePicker extends InternalsFormControl(VoidElement) {
   /** Status colour of the field: `default`, `error`, `warning`, `caution`, `success`, `info`, `notice` or `highlight`. */
   @property({ type: String, reflect: true }) color: 'default' | 'error' | 'warning' | 'caution' | 'success' | 'info' | 'notice' | 'highlight' = 'default';
   /**
-   * Mark the field invalid: it gets the error styling and `aria-invalid`. Set it for a server-side message;
-   * the field also sets it itself, with the reason, when a typed date is not taken, and clears what it set
-   * once a valid date is typed or picked. A message you set is left alone.
+   * Error message shown under the field; while it is set the field has the error styling, is `aria-invalid`
+   * and is described by the message. Set it for a server-side message; inside a `void-field`, set `error` on
+   * the `void-field` instead. The date picker also sets it itself, with the reason, when a typed date is not
+   * taken, and clears what it set once a valid date is typed or picked. A message you set is left alone.
    */
   @property({ type: String, reflect: true }) error = '';
 
@@ -745,7 +747,6 @@ export class VoidDatePicker extends InternalsFormControl(VoidElement) {
 
   render() {
     const display = this.value ? formatDisplay(this.value, this.format) : '';
-    const message = this._rejected && this.error === this._ownError ? this.error : '';
     return html`
       <div class="void-date-picker-anchor">
         <input
@@ -760,7 +761,7 @@ export class VoidDatePicker extends InternalsFormControl(VoidElement) {
           aria-expanded=${String(this.open)}
           aria-controls=${this._dropdownId}
           aria-invalid=${this.error ? 'true' : nothing}
-          aria-describedby=${message ? this._errorId : nothing}
+          aria-describedby=${this.error ? this._errorId : nothing}
           @input=${this._onInput}
           @blur=${this._commit}
           @click=${this._onInputClick}
@@ -782,7 +783,7 @@ export class VoidDatePicker extends InternalsFormControl(VoidElement) {
           </svg>
         </button>
       </div>
-      ${message ? html`<span class="void-date-picker-error" id=${this._errorId} role="alert">${message}</span>` : nothing}
+      ${this.error ? html`<span class="void-date-picker-error" id=${this._errorId} role="alert">${this.error}</span>` : nothing}
       ${this.open ? html`
         <div class="void-date-picker-dropdown" id=${this._dropdownId} role="dialog" aria-label=${msg(this, 'datePicker.dialog')} popover="manual">
           <void-calendar

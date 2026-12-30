@@ -54,7 +54,9 @@ The content of a collapsible and of an accordion item animates its height when `
 
 ## Dialogs and drawers
 
-`<void-dialog>` and `<void-drawer>` are the one place the library uses a shadow root. A modal needs the browser's native `<dialog>` and `showModal()` (the top layer, an inert page behind it, Escape and the backdrop), and that element has to contain the content. Rather than move your nodes into a rendered `<dialog>`, the component keeps a small shadow root, `<dialog part="surface">`, a close button and a `<slot>`, and your parts stay unmoved children of the host. The dialog is named and described by your `-title` and `-description` parts through ARIA element references. The theme styles the surface with `void-dialog::part(surface)` and its backdrop with `void-dialog::part(surface)::backdrop`.
+`<void-dialog>` and `<void-drawer>` keep their surface in a shadow root. A modal needs the browser's native `<dialog>` and `showModal()` (the top layer, an inert page behind it, Escape and the backdrop), and that element has to contain the content. Rather than move your nodes into a rendered `<dialog>`, the component keeps a small shadow root, `<dialog part="surface">`, a close button and a `<slot>`, and your parts stay unmoved children of the host. The dialog is named and described by your `-title` and `-description` parts through ARIA element references. The theme styles the surface with `void-dialog::part(surface)` and its backdrop with `void-dialog::part(surface)::backdrop`.
+
+The only other component with a shadow root is `<void-toast-container>`. It holds two visually hidden live regions, which announce the toasts, and a `<slot>`. A server morph or a snapshot restore therefore can't remove or duplicate the regions. Your toasts stay unmoved children of the container, and there is nothing in the shadow root to style.
 
 ## Dismiss controls
 
@@ -67,7 +69,16 @@ An alert, a banner and a toast can be dismissed, and the control that does it is
 </void-banner>
 ```
 
-Pressing the control fires `void-close` with `reason` `close-button` (it does not bubble; `preventDefault()` keeps the element on the page) and removes the element. Without a `-close` part there is no control, so the element cannot be dismissed (a toast still closes itself after its `duration`). All three can also close on a right-click: set `close-on-right-click`, which needs the `-close` part and closes with `reason` `context-menu`. The browser's menu still opens on text the user selected in the element and on its links, buttons and fields. The component renders no button of its own, and no shadow root, so the page, the framework and a server morph all see the control as ordinary markup. If focus was inside the element when it closed, it moves to the next focusable element after it (or the last one before it), so keyboard users are not sent back to the top of the page.
+Pressing the control fires `void-close` with `reason` `close-button` (it does not bubble; `preventDefault()` keeps the element on the page) and removes the element. Without a `-close` part there is no control, so the element cannot be dismissed (a toast still closes itself after its `duration`). All three can also close on a right-click: set `close-on-right-click`, which needs the `-close` part and closes with `reason` `context-menu`. The browser's menu still opens on text the user selected in the element and on its links, buttons and fields.
+
+On a touch screen, two more attributes close all three without aiming at the small control. Both are off by default, need the `-close` part and can be cancelled like the control's own close:
+
+- `close-on-swipe`: a one-finger swipe to the left or right (`reason` `swipe`). The element follows the finger and fades. Let go too early, or with the close cancelled, it goes back. Vertical scrolling, pinch zoom and one-finger taps on its buttons and links still work, and a mouse drag still selects text. A drag that starts on a slider or inside `data-void-no-swipe` is left alone. An alert or a banner in the page can widen the page while it moves to the right; `overflow-x: clip` on an element around it prevents that.
+- `close-on-two-finger-tap`: a short tap with two fingers (`reason` `two-finger-tap`). A pinch or a two-finger drag does nothing.
+
+A gesture is an addition for people who can make it, so the control stays. A toast's timer waits while a finger is on a toast that has one of the two.
+
+The component renders no button of its own, and no shadow root, so the page, the framework and a server morph all see the control as ordinary markup. If focus was inside the element when it closed, it moves to the next focusable element after it (or the last one before it), so keyboard users are not sent back to the top of the page.
 
 ## Pickers
 
@@ -190,6 +201,7 @@ The machine-readable form of this table is the `voidParts` entry of each compone
 | `<void-image>` | A native `<img>` (required), then `-header`, `-caption` | Shown only in the lightbox, above and below the picture; never on the page. The component moves them there while it shows the image, and back to their place. |
 | `<void-lightbox>` | `-trigger` (one control, required), `-header`, `-content` (required), `-caption` | `-content` is the large view, shown only in the lightbox, with `-header` above and `-caption` below; never on the page. The component moves them there while it shows the element (with `Element.moveBefore`, so an iframe keeps its state) and back to their place, and writes `active` on `-content` meanwhile. |
 | `<void-log-view>` | `-header` (holding `-title`, `-search`, `-count`, `-previous`, `-next`, `-copy`), `-body` (required, left empty), `-latest` | Lines are added with `append()`, never written as children. `-search` wraps a native `<input type="search">`; the button parts wrap one control each. |
+| `<void-field>` | `-helper` | Helper text with inline code, a link or a live preview, shown after the control and describing it; hidden while the field has an `error`. The label and the error stay attributes. The component holds the control in an element it renders; the part stays a child of the field. |
 | `<void-file-chip>` | `-actions` | Your own small controls, at the end of the chip before the remove button; pressing them does not download the file. The rest is rendered from attributes. The component moves the part into its place once, when it first renders, so that Tab follows what is drawn. |
 | `<void-code>` | `-title`, `-copy` (one control), then a native `<pre><code>` (required) holding the text or `<void-code-line>`s | The `<pre>` is the scroller. Lines are needed only for `line-numbers`. |
 | `<void-diff>` | `-title`, `-actions`, an optional `-body` around the rest, `-empty`, `-expand`s and `<void-diff-hunk>`s holding `-header` and `<void-diff-line kind old new>`s (or, split, `<void-diff-row>`s of two `<void-diff-cell side kind line>`s) and `-thread`s | The application computes the diff. Changed words are native `<ins>` and `<del>` inside a line. The body and a row are wrappers the checkers look through. |
@@ -222,9 +234,9 @@ What every component does today, and what it becomes. **Parts** components are c
 | nav-bar | Parts | None of its own: `void-brand`, `void-nav-links` and `void-spacer` in the bar | No parts |
 | breadcrumbs | Parts | `void-breadcrumbs-list` holding `void-breadcrumbs-item`, with separators drawn by CSS and the current page marked with `aria-current="page"` | Parts |
 | carousel, carousel-slide | Parts | `void-carousel-content` > `void-carousel-item`, then the optional `-previous`, `-next` and `-indicators` | Parts |
-| field | Projects the control between rendered label, helper and error | `void-field-label`, the control, `void-field-description`, `void-field-error` | Projects, and stays that way: the `label`, `helper` and `error` attributes are kept |
+| field | Projects the control between a rendered label and error, with one optional part | The control, then `void-field-helper` | Projects the control, and stays that way: the `label` and `error` attributes are kept; the helper text is a part |
 | checkbox-group, radio-group | Projects options below a rendered legend (`label`) | `void-checkbox-group-label` / `void-radio-group-label`, then the options | Projects, and stays that way, with field |
-| checkbox, radio | Projects the label text after a rendered native input | No parts: label as content | To convert (open: how, without a shadow root, since only the dialog and drawer have one) |
+| checkbox, radio | Projects the label text after a rendered native input | No parts: label as content | To convert (open: how, without a shadow root, since only the dialog, drawer and toast container have one) |
 | tag | Projects the label before a rendered remove button | Unchanged | Projects, and stays that way: not converted, and no shadow root |
 | scroll-area | Projects content into a rendered viewport | Unchanged | Projects, and stays that way: not converted, and no shadow root |
 | select | Native `<select>` written inside | Enhances the native `<select>` in place | Parts (no parts) |

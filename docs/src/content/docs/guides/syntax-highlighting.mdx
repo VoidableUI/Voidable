@@ -78,6 +78,45 @@ export const titled = `
 
 When none of these names a language the package has, the code stays plain. It never guesses the language from the content.
 
+## A heredoc in a shell script
+
+A heredoc in `bash`, `sh` or `zsh` code is coloured in the language it contains. Nothing has to be set.
+
+export const heredoc = `
+<void-code>
+  <void-code-copy><button type="button"></button></void-code-copy>
+  <pre><code>#!/usr/bin/env bash
+set -euo pipefail
+
+cat > /usr/local/bin/disk-report &lt;&lt;'EOF'
+#!/usr/bin/env python3
+"""Shows how full each disk is."""
+import shutil
+
+for path in ("/", "/home"):
+    usage = shutil.disk_usage(path)
+    print(f"{path}: {usage.used / usage.total:.0%}")
+EOF
+
+sudo tee /etc/disk-report.json > /dev/null &lt;&lt;EOF
+{ "warn": 80, "notify": ["ops@example.com"] }
+EOF
+
+chmod +x /usr/local/bin/disk-report
+echo "Installed"</code></pre>
+</void-code>`;
+
+<Example html={heredoc} />
+
+The first of these that names a language decides:
+
+1. **The `#!` line**, when it is the first line of the heredoc.
+2. **The file it is written to**: `cat > app.py <<EOF`, `sudo tee /etc/app.json <<EOF`.
+3. **The command that reads it**: `python3 - <<EOF`, `ssh host bash <<EOF`, and `psql`, `mysql` and `sqlite3` for SQL. In `python3 app.py <<EOF` the heredoc is the input of a program and not code.
+4. **The delimiter**: `<<SQL`, `<<PYEOF`, `<<JSON_EOF`.
+
+When none does, the heredoc has the colour of a string. Variables that the shell fills in have no colour of their own in a heredoc with a language.
+
 ## A diff
 
 A [`<void-diff>`](/components/diff/) is coloured in the same way, unified and split. The language is its `language`, or comes from the file name in the `<void-diff-title>`; a `#!` line does not count here. Write the text of each line as it is, with the changed words in `<ins>` and `<del>`.
@@ -188,7 +227,7 @@ export const diffBlade = `
 ## What it does to the page
 
 - **The text shows at once** and gets its colours when the grammar is there. Only the colour changes: nothing moves.
-- **Languages load when they are first used.** The tokenizer is about 36 kB (gzipped) and comes with the first one; most grammars are 1 to 16 kB more. Your bundler makes a file of each and your own server serves them: nothing is asked of another host.
+- **Languages load when they are first used.** The tokenizer is about 36 kB (gzipped) and comes with the first one; most grammars are 1 to 16 kB more. The language of a heredoc loads when there is one. Your bundler makes a file of each and your own server serves them: nothing is asked of another host.
 - **The source is only ever inserted as text**, in `<span>` elements with a class. There are no `style` attributes, no WebAssembly and no markup strings, so it works under a strict [Content-Security-Policy](/guides/content-security-policy/) and with Trusted Types.
 - **Copying gives the plain source**, with the button and with a selection.
 - **A block or a diff of more than 100,000 characters stays plain** (about 2,000 lines), and so does a line of more than 2,000, so a large file cannot hold up the page.

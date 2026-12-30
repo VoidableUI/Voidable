@@ -28,14 +28,23 @@ const { SRC, DIST } = L;
 const generatedOnly = process.argv.includes('--generated-only');
 
 // ── The one generated source file ───────────────────────────────────────────
+// Focused elements whose ring is drawn by another box: a part, the host or a
+// pseudo-element. forced-colors.css puts those rings in Highlight.
+const RING_ELSEWHERE = [
+  'void-checkbox', 'void-radio', 'void-switch', 'void-tree-item',
+  'void-button > :is(a, button)', 'a.void-file-chip-name',
+  ':is(void-card-title, void-row-text) :is(a[href], button)',
+];
 const FOCUS_RING = (tags) => {
   const roots = `:is(${L.resetRoots(tags).join(', ')})`;
   return `
 /* Forced colours: many components replace the outline with a shadow or a
    border colour for focus, and forced colours drop shadows. Restore a real
-   outline on every theme element; it wins over every \`outline: none\`. */
+   outline on every theme element; it wins over every \`outline: none\`.
+   Left out are the elements whose ring another box draws (the box of a
+   checkbox, the row of a tree item): they would have two. */
 @media (forced-colors: active) {
-  :where(${roots}, ${roots} *):focus-visible {
+  :where(${roots}, ${roots} *):not(:where(${RING_ELSEWHERE.join(', ')})):focus-visible {
     outline: var(--void-focus-ring-width, 2px) solid Highlight !important;
     outline-offset: var(--void-focus-ring-offset, 2px);
   }

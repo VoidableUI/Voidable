@@ -213,12 +213,12 @@ void-multiselect[error]:not([error=""]) .void-multiselect-trigger:focus-visible 
   line-height: var(--void-type-caption-leading);
 }
 
-void-multiselect[disabled] {
+void-multiselect:is([disabled], [aria-disabled="true"]) {
   opacity: 0.5;
   pointer-events: none;
 }
 
-void-multiselect[disabled] .void-multiselect-trigger {
+void-multiselect:is([disabled], [aria-disabled="true"]) .void-multiselect-trigger {
   background: var(--void-field-surface-disabled);
   cursor: not-allowed;
 }

@@ -5,6 +5,8 @@
 //
 //   node scripts/release/version.mjs plan     # key=value lines (GITHUB_OUTPUT format)
 //   node scripts/release/version.mjs next     # just the version
+//   node scripts/release/version.mjs compatible-since [version]
+//                                             # the oldest version compatible with it (default: next)
 //
 // Rules (conventional commits since the last `vX.Y.Z` tag, counting only
 // commits that touch RELEASE_PATHSPECS):
@@ -15,9 +17,14 @@
 // With no `vX.Y.Z` tag at all, the version is BOOTSTRAP_VERSION, which must
 // be above every legacy per-package tag. When HEAD already carries a
 // `vX.Y.Z` tag (a re-run after a partial failure) that version is reused.
+//
+// The oldest compatible version is the last release, this one included, with a
+// breaking commit under PACKAGE_PATHSPECS: a `Breaking (0.x):` line in the body,
+// `type!:` or BREAKING CHANGE. With none, it is the first `vX.Y.Z` release.
 import { appendFileSync } from 'node:fs';
 import {
   BOOTSTRAP_VERSION,
+  PACKAGE_PATHSPECS,
   PAGES_PATHSPECS,
   RELEASE_PATHSPECS,
   SEMVER,
@@ -30,6 +37,9 @@ import {
 const RANK = { patch: 1, minor: 2, major: 3 };
 const HEADER = /^(?<type>[A-Za-z]+)(?:\((?<scope>[^()\r\n]*)\))?(?<bang>!)?: \S/;
 const BREAKING_FOOTER = /^BREAKING[ -]CHANGE: /m;
+// Looser than the documented form (case, spaces, a list marker): a line that is missed makes a host load a bundle that
+// does not work, one too many only makes it refuse a bundle.
+const BREAKING_0X = /^[ \t]*(?:[-*][ \t]+)?Breaking[ \t]*\(0\.x\)[ \t]*:/im;
 
 /** Release level of one commit message, or null if it does not release. */
 export function classify(message) {
@@ -41,6 +51,11 @@ export function classify(message) {
   if (type === 'feat') return 'minor';
   if (type === 'fix' || type === 'perf' || type === 'revert') return 'patch';
   return null;
+}
+
+/** True when a commit message declares a breaking change, in any of its forms. */
+export function isBreaking(message) {
+  return classify(message) === 'major' || BREAKING_0X.test(message.replace(/\r\n/g, '\n').split('\n').slice(1).join('\n'));
 }
 
 /** Highest level among messages, or null. */
@@ -102,9 +117,32 @@ function lastUnifiedTag(ref) {
   }
 }
 
-function messagesSince(tag, head) {
-  const raw = git(['log', '--no-merges', '--full-history', '--format=%B%x1e', `${tag}..${head}`, '--', ...RELEASE_PATHSPECS]);
+function messagesSince(tag, head, pathspecs = RELEASE_PATHSPECS) {
+  const raw = git(['log', '--no-merges', '--full-history', '--format=%B%x1e', `${tag}..${head}`, '--', ...pathspecs]);
   return raw.split('\x1e').map((s) => s.trim()).filter(Boolean);
+}
+
+/**
+ * The oldest version whose documented API still works unchanged in `version`, released from `head`: the newest release,
+ * `version` included, that contains a breaking commit. Needs the whole history and its tags.
+ */
+export function compatibleSince(version, head = 'HEAD') {
+  if (git(['rev-parse', '--is-shallow-repository']) === 'true') {
+    throw new Error('the oldest compatible version needs the whole history; this checkout is shallow (set COMPATIBLE_SINCE from the release plan)');
+  }
+  const earlier = git(['tag', '--merged', head, '--list', 'v*'])
+    .split('\n')
+    .map((t) => t.slice(1))
+    .filter((v) => SEMVER.test(v) && compare(v, version) < 0)
+    .sort((a, b) => compare(b, a));
+  let release = version;
+  let ref = head;
+  for (const previous of earlier) {
+    if (messagesSince(`v${previous}`, ref, PACKAGE_PATHSPECS).some(isBreaking)) return release;
+    release = previous;
+    ref = `v${previous}`;
+  }
+  return release;
 }
 
 function touched(before, head, pathspecs) {
@@ -121,7 +159,7 @@ export function plan({ head = 'HEAD', before } = {}) {
   const sha = git(['rev-parse', head]);
   const atHead = unifiedTagsAt(sha);
   const allTags = (tryGit(['tag', '--list']) || '').split('\n').filter(Boolean);
-  const out = { sha, release: false, version: '', tag: '', previous_tag: '', reason: '' };
+  const out = { sha, release: false, version: '', tag: '', compatible_since: '', previous_tag: '', reason: '' };
 
   if (atHead.length) {
     out.tag = atHead[0];
@@ -150,6 +188,7 @@ export function plan({ head = 'HEAD', before } = {}) {
     out.tag = `v${out.version}`;
   }
 
+  out.compatible_since = compatibleSince(out.version, sha);
   out.pages_changed = before === undefined ? false : touched(before, sha, PAGES_PATHSPECS);
   return out;
 }
@@ -165,9 +204,17 @@ function main() {
     const i = rest.indexOf(name);
     return i >= 0 ? rest[i + 1] : undefined;
   };
+  if (cmd === 'compatible-since' && SEMVER.test(rest[0] || '')) {
+    process.stdout.write(`${compatibleSince(rest[0], opt('--head') || 'HEAD')}\n`);
+    return;
+  }
   const p = plan({ head: opt('--head') || 'HEAD', before: opt('--before') });
   if (cmd === 'next') {
     process.stdout.write(`${p.version}\n`);
+    return;
+  }
+  if (cmd === 'compatible-since') {
+    process.stdout.write(`${p.compatible_since}\n`);
     return;
   }
   if (cmd !== 'plan') throw new Error(`unknown command ${cmd}`);

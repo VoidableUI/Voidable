@@ -795,7 +795,7 @@ const ogImage = new URL('/og.png', canonical).href;
         <div class="feature-grid">
           <div class="feature-card">
             <div class="feature-card-title">Light DOM rendering</div>
-            <p class="feature-card-desc">Your children, classes and framework bindings stay where you wrote them, and your CSS reaches into components directly. Only the dialog and the drawer keep a small shadow root, for the native dialog they need.</p>
+            <p class="feature-card-desc">Your children, classes and framework bindings stay where you wrote them, and your CSS reaches into components directly. Only three components keep a small shadow root: the dialog and the drawer, for the native dialog they need, and the toast container, for two hidden live regions.</p>
           </div>
           <div class="feature-card">
             <div class="feature-card-title">Knob-driven theming</div>
@@ -884,8 +884,9 @@ const ogImage = new URL('/og.png', canonical).href;
               <void-stepper steps="Account, Preferences, Review" value="1"></void-stepper>
             </div>
             <div class="form-grid">
-              <void-field label="Display name" helper="How others see you">
+              <void-field label="Display name">
                 <void-input placeholder="Jane Smith" value="Jane Smith"></void-input>
+                <void-field-helper>How others see you</void-field-helper>
               </void-field>
               <void-field label="Email" error="This email is already taken">
                 <void-input type="email" placeholder="you@example.com" value="jane@taken.com" error="taken"></void-input>

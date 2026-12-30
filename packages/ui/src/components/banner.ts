@@ -2,6 +2,7 @@ import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
 import { PartsController } from '../parts.js';
 import { RightClickDismiss, closeControlPressed, removeWithFocus } from '../dismiss.js';
+import { TouchDismiss } from '../touch-dismiss.js';
 
 /**
  * Full-width site-level announcement for maintenance windows, cookie consent, and promotional messaging.
@@ -16,8 +17,9 @@ import { RightClickDismiss, closeControlPressed, removeWithFocus } from '../dism
  * close part wraps the one control the author writes (a `<void-button aria-label="Dismiss">`); pressing it fires
  * `void-close` and removes the banner (focus inside it moves on to the next focusable element). Without a close part the banner cannot be dismissed.
  *
- * @fires {CustomEvent<{ reason: 'close-button' | 'context-menu' }>} void-close - The close part was pressed, or the banner
- * was right-clicked (`close-on-right-click`); the banner removes itself afterwards unless a listener cancels the event.
+ * @fires {CustomEvent<{ reason: 'close-button' | 'context-menu' | 'swipe' | 'two-finger-tap' }>} void-close - The close
+ * part was pressed, or the banner was right-clicked (`close-on-right-click`), swiped (`close-on-swipe`) or tapped with
+ * two fingers (`close-on-two-finger-tap`); the banner removes itself afterwards unless a listener cancels the event.
  * Does not bubble.
  */
 export class VoidBanner extends VoidElement {
@@ -35,6 +37,19 @@ export class VoidBanner extends VoidElement {
    */
   @property({ type: Boolean, reflect: true, attribute: 'close-on-right-click' })
   closeOnRightClick = false;
+  /**
+   * A one-finger swipe to the left or right on a touch screen closes the banner. Off by default. Needs a
+   * `<void-banner-close>` part: a banner without one ignores it. A swipe that is too short, or whose `void-close` is
+   * cancelled, puts it back. Scrolling up and down still works, and a mouse drag still selects text.
+   */
+  @property({ type: Boolean, reflect: true, attribute: 'close-on-swipe' })
+  closeOnSwipe = false;
+  /**
+   * A short tap with two fingers on a touch screen closes the banner. Off by default. Needs a `<void-banner-close>` part:
+   * a banner without one ignores it. A pinch or a drag with two fingers does nothing.
+   */
+  @property({ type: Boolean, reflect: true, attribute: 'close-on-two-finger-tap' })
+  closeOnTwoFingerTap = false;
 
   protected readonly _parts = new PartsController(this, {
     tags: ['void-banner-title', 'void-banner-description', 'void-banner-actions', 'void-banner-close'],
@@ -42,6 +57,11 @@ export class VoidBanner extends VoidElement {
   });
 
   protected readonly _rightClick = new RightClickDismiss(this, () => this._parts.one('void-banner-close'), () => this._close('context-menu'));
+
+  protected readonly _touch = new TouchDismiss(this, {
+    closePart: () => this._parts.one('void-banner-close'),
+    close: reason => this._close(reason),
+  });
 
   connectedCallback(): void {
     super.connectedCallback();
@@ -75,7 +95,7 @@ export class VoidBanner extends VoidElement {
   };
 
   /** Fires `void-close`; unless a listener cancels it, the banner removes itself. */
-  private _close(reason: 'close-button' | 'context-menu'): void {
+  private _close(reason: 'close-button' | 'context-menu' | 'swipe' | 'two-finger-tap'): void {
     const go = this.dispatchEvent(new CustomEvent('void-close', { bubbles: false, cancelable: true, detail: { reason } }));
     if (go) removeWithFocus(this);
   }

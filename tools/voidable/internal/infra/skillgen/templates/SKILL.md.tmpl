@@ -139,8 +139,10 @@ A screen is assembled from named patterns. They are CSS-only elements (styled by
 | Lanes of cards side by side (kanban), scrolling sideways | `void-board` around `void-board-column`s, each a `void-board-column-head` (heading, count, actions) then `void-card`s |
 | A whole card that is a link or a button | ONE `<a href>` or `<button>` inside `void-card-title` (never wrap the card in `<a>`/`<button>`, never a second control in it) |
 | A vertical stack with a standard gap | `void-stack` (`gap` is `tight`, `inside`, `stack`, `group` or `section`) |
+| A row of badges, tags, states or short metadata | `void-cluster` (it wraps, also in a table cell; `gap` is `tight`, `inside` or `stack`; never `void-actions`, which is for buttons) |
 | A number with a unit, caption, change or progress | `void-figure`, in a `void-figures` row; `void-delta` for the change |
 | Labels and values | `void-description-list` around a native `<dl>` of `<div><dt>…</dt><dd>…</dd></div>` |
+| A named group of fields in a form | `void-fieldset` around a native `<fieldset>` with its `<legend>` first (`variant="bordered"` for a frame; `<fieldset disabled>` disables every control inside) |
 | One thing per line with a control or value at the end | `void-rows` > `void-row` > `void-row-text` + the control |
 | A person or an agent: avatar, name, caption | `void-identity` (`size` is `sm`, `md` or `lg`) around a `void-avatar aria-hidden="true"` and a `void-row-text`; in a tree, a `void-avatar` before the `void-tree-item-label` |
 | A whole row that is a link or a button | ONE `<a href>` or `<button>` inside `void-row-text` (never wrap the row, never a second control in it) |
@@ -270,7 +272,7 @@ Rules for a skin: no second rule and no selector naming a component (if the desi
 
 ## Composition
 
-Elements render into the light DOM: there is no shadow root, so your own CSS applies and children stay in the document.
+Elements render into the light DOM, so your own CSS applies and children stay in the document. Only `<void-dialog>`, `<void-drawer>` (for the native `<dialog>`) and `<void-toast-container>` (for two hidden live regions) have a shadow root, and your children stay outside it.
 
 - **Children are plain children.** Put content between the tags; nothing is moved or wrapped.
 - **Explicit parts.** Components with regions are written with one child element per region, named `<component>-<part>`: `-trigger`, `-content`, `-title`, `-description`, `-body`, `-actions`, `-header`, `-footer`, `-item`, `-list`, `-suggestions`. The parts are plain `void-*` tags with no JavaScript of their own; the component finds them and wires up roles, ids and ARIA. Each component reference lists its parts and the order they go in, and `voidable check` reports a missing part, a stray child and the old forms with the correct markup:
@@ -299,7 +301,7 @@ Elements render into the light DOM: there is no shadow root, so your own CSS app
 ## Forms
 
 - Form controls (`void-input`, `void-textarea`, `void-checkbox`, `void-radio`, `void-switch`, `void-slider`, `void-number-input`, `void-date-picker`, ...) declare `name`, `required` and `form`, and take part in native form submission, validation, reset and `<fieldset disabled>`. Use a normal `<form>` and `name` the controls; do not collect values by hand. `void-select` is the exception: its form attributes go on the native `<select>` inside it.
-- Labels, helper text and error messages belong to `<void-field label="Email" helper="..." error="...">` wrapped around the control. `label` is not an attribute of the controls themselves.
+- Labels and error messages belong to `<void-field label="Email" error="...">` wrapped around the control; helper text goes in a `<void-field-helper>` after the control, inside the field. `label` is not an attribute of the controls themselves.
 - Submit with `<void-button type="submit">`. Buttons default to `type="button"`.
 - `void-input` takes `type` of text, email, password, number, tel, url or search. Its other native attributes (`autocomplete`, `minlength`, types such as `time`) are not declared; the checker flags them.
 

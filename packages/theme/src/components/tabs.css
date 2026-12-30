@@ -385,8 +385,9 @@ void-tabs[variant="segmented"] void-tabs-trigger:not([active]):hover {
   }
 
   /* The open tab's outline runs where the focus ring would: draw the ring
-     inside it, so focus still shows on the selected tab. */
-  void-tabs-trigger[active]:focus-visible {
+     inside it, so focus still shows on the selected tab. (As specific as the
+     segmented rule above, which comes first.) */
+  void-tabs void-tabs-trigger[active]:focus-visible {
     outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
     outline-offset: calc(-2 * var(--void-focus-ring-width));
   }

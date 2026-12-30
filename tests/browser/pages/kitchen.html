@@ -24,7 +24,7 @@
   <section id="s-inputs">
     <h2>Inputs</h2>
     <div class="row">
-      <void-field label="Name" helper="Helper text"><void-input placeholder="Placeholder"></void-input></void-field>
+      <void-field label="Name"><void-input placeholder="Placeholder"></void-input><void-field-helper>Helper text</void-field-helper></void-field>
       <void-field label="With error" error="Something is wrong"><void-input value="bad"></void-input></void-field>
       <void-field label="Disabled"><void-input disabled value="disabled"></void-input></void-field>
     </div>
@@ -110,7 +110,7 @@ Compiled in 1.2 s</void-log-view-body><void-log-view-latest><button type="button
       <void-dropdown-menu><void-dropdown-menu-trigger><button>Menu</button></void-dropdown-menu-trigger><void-dropdown-menu-content><void-dropdown-menu-item>One</void-dropdown-menu-item></void-dropdown-menu-content></void-dropdown-menu>
       <void-hover-card><void-hover-card-trigger><a href="#h">Hover</a></void-hover-card-trigger><void-hover-card-content><div>Card</div></void-hover-card-content></void-hover-card>
     </div>
-    <void-scroll-area max-height="80px"><p>Line 1</p><p>Line 2</p><p>Line 3</p><p>Line 4</p></void-scroll-area>
+    <void-scroll-area max-height="60px"><p>Line 1</p><p>Line 2</p><p>Line 3</p><p>Line 4</p></void-scroll-area>
     <void-carousel aria-label="Slides"><void-carousel-content><void-carousel-item><div style="height: 80px">Slide 1</div></void-carousel-item><void-carousel-item><div style="height: 80px">Slide 2</div></void-carousel-item></void-carousel-content><void-carousel-previous aria-label="Previous slide"></void-carousel-previous><void-carousel-next aria-label="Next slide"></void-carousel-next><void-carousel-indicators></void-carousel-indicators></void-carousel>
     <void-error-fallback heading="Something broke" message="Try again" retryable></void-error-fallback>
     <void-error-fallback><void-error-fallback-title>Parts fallback</void-error-fallback-title><void-error-fallback-description>Written with parts.</void-error-fallback-description><void-error-fallback-actions><button type="button">Retry</button></void-error-fallback-actions></void-error-fallback>

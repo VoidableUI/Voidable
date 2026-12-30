@@ -1,19 +1,21 @@
 // SPDX-License-Identifier: MIT
 //
-// Row actions of a stacked void-table start on the edge of the row's text: the label of a ghost button,
-// which draws nothing at rest, and the box of a button that draws one, at any size, in both directions.
+// Row actions of a stacked void-table start with their box on the edge of the row's text, at any size, in
+// both directions. A ghost button has a box there too, that of an outline button, because a phone has no
+// hover to show that it is a button. Everywhere else it draws nothing at rest (ghost-button.spec.ts) and its
+// label is what lines up (alignment.spec.ts).
 import { test, expect, load, settle, type Page } from '../helpers/test';
 
 const ACTIONS: Record<string, string> = {
-  'ghost, small': '<void-button data-first="label" variant="ghost" size="sm">View</void-button><void-button variant="ghost" size="sm">Move</void-button>',
-  'ghost, the only one': '<void-button data-first="label" variant="ghost" size="sm">View</void-button>',
-  'ghost, default size': '<void-button data-first="label" variant="ghost">View</void-button>',
-  'ghost, large': '<void-button data-first="label" variant="ghost" size="lg">View</void-button>',
-  'ghost in void-actions': '<void-actions><void-button data-first="label" variant="ghost" size="sm">View</void-button><void-button size="sm">Move</void-button></void-actions>',
-  'ghost menu trigger': '<void-dropdown-menu><void-dropdown-menu-trigger><void-button data-first="label" variant="ghost" size="sm">More</void-button></void-dropdown-menu-trigger><void-dropdown-menu-content><void-dropdown-menu-item>Move</void-dropdown-menu-item></void-dropdown-menu-content></void-dropdown-menu>',
-  'ghost, icon only': '<void-button data-first="box" variant="ghost" size="sm" aria-label="View"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 8h12"/></svg></void-button>',
-  outline: '<void-button data-first="box" size="sm">View</void-button><void-button variant="ghost" size="sm">Move</void-button>',
-  filled: '<void-button data-first="box" variant="filled" size="sm">View</void-button>',
+  'ghost, small': '<void-button data-first variant="ghost" size="sm">View</void-button><void-button variant="ghost" size="sm">Move</void-button>',
+  'ghost, the only one': '<void-button data-first variant="ghost" size="sm">View</void-button>',
+  'ghost, default size': '<void-button data-first variant="ghost">View</void-button>',
+  'ghost, large': '<void-button data-first variant="ghost" size="lg">View</void-button>',
+  'ghost in void-actions': '<void-actions><void-button data-first variant="ghost" size="sm">View</void-button><void-button size="sm">Move</void-button></void-actions>',
+  'ghost menu trigger': '<void-dropdown-menu><void-dropdown-menu-trigger><void-button data-first variant="ghost" size="sm">More</void-button></void-dropdown-menu-trigger><void-dropdown-menu-content><void-dropdown-menu-item>Move</void-dropdown-menu-item></void-dropdown-menu-content></void-dropdown-menu>',
+  'ghost, icon only': '<void-button data-first variant="ghost" size="sm" aria-label="View"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 8h12"/></svg></void-button>',
+  outline: '<void-button data-first size="sm">View</void-button><void-button variant="ghost" size="sm">Move</void-button>',
+  filled: '<void-button data-first variant="filled" size="sm">View</void-button>',
 };
 
 async function open(page: Page, width: number, dir: string, skin: string | null, attrs: string): Promise<void> {
@@ -41,15 +43,7 @@ const offsets = (page: Page) =>
     for (const row of document.querySelectorAll<HTMLElement>('tr[data-case]')) {
       const text = row.querySelector('[data-text]')!.getBoundingClientRect();
       const button = row.querySelector<HTMLElement>('[data-first]')!;
-      let rect = button.getBoundingClientRect();
-      if (button.dataset.first === 'label') {
-        const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
-        let label = walker.nextNode();
-        while (label && !label.textContent!.trim()) label = walker.nextNode();
-        const range = document.createRange();
-        range.selectNodeContents(label!);
-        rect = range.getBoundingClientRect();
-      }
+      const rect = button.getBoundingClientRect();
       out[row.dataset.case!] = rtl ? text.right - rect.right : rect.left - text.left;
     }
     return out;
@@ -74,3 +68,53 @@ test('the first action of a table that is not stacked does not move', async ({ p
   const margins = await page.evaluate(() => [...document.querySelectorAll('[data-first]')].map((b) => getComputedStyle(b).marginInlineStart));
   expect(margins).toEqual(Object.keys(ACTIONS).map(() => '0px'));
 });
+
+/** What a button draws at rest. */
+const box = (page: Page, selector: string) =>
+  page.locator(selector).evaluate((b) => {
+    const s = getComputedStyle(b);
+    return { fill: s.backgroundColor, edge: s.borderTopColor, shadow: s.boxShadow };
+  });
+/** The same, once its transitions are over. */
+const rest = async (page: Page, selector: string) => {
+  await page.locator(selector).evaluate((b) => Promise.all(b.getAnimations().map((a) => a.finished.catch(() => {}))));
+  return box(page, selector);
+};
+const NOTHING = { fill: 'rgba(0, 0, 0, 0)', edge: 'rgba(0, 0, 0, 0)', shadow: 'none' };
+
+for (const scheme of ['dark', 'light']) {
+  for (const skin of [null, 'loft']) {
+    test(`a ghost button is drawn as an outline one only in the actions of a stacked row (${scheme}, skin: ${skin ?? 'none'})`, async ({ page }) => {
+      const cells = `<td>Deploy key</td><td><void-button id="value" variant="ghost" size="sm">Copy</void-button></td>
+        <td><void-button id="outline" size="sm">Open</void-button><void-popover><void-popover-trigger><void-button id="trigger" variant="ghost" size="sm">More</void-button></void-popover-trigger>
+        <void-popover-content><void-button id="overlay" variant="ghost" size="sm">Cancel</void-button></void-popover-content></void-popover><void-button id="ghost" variant="ghost" size="sm">Rotate</void-button></td>`;
+      await page.setViewportSize({ width: 390, height: 844 });
+      await load(page, '/blank');
+      await page.evaluate(
+        ({ scheme, skin, cells }) => {
+          document.documentElement.setAttribute('data-theme', scheme);
+          if (skin) document.documentElement.setAttribute('data-void-skin', skin);
+          document.body.innerHTML = `<main style="padding: 24px"><void-table stack aria-label="Keys"><table>
+            <thead><tr><th data-stack="title">Name</th><th>Value</th><th data-stack="actions">Actions</th></tr></thead><tbody><tr>${cells}</tr></tbody></table></void-table></main>`;
+        },
+        { scheme, skin, cells },
+      );
+      await settle(page);
+      // The colours fade in from the look the page had before: what counts is where they come to rest.
+      for (const id of ['#ghost', '#trigger']) {
+        await expect.poll(async () => ({ [id]: await box(page, id) })).toEqual({ [id]: await rest(page, '#outline') });
+      }
+      expect((await rest(page, '#outline')).edge).not.toBe(NOTHING.edge);
+      await expect.poll(() => box(page, '#value'), 'in another cell of the row').toEqual(NOTHING);
+      await page.locator('#trigger').click();
+      await expect(page.locator('#overlay')).toBeVisible();
+      await expect.poll(() => box(page, '#overlay'), 'in an overlay opened from the row').toEqual(NOTHING);
+
+      await page.keyboard.press('Escape');
+      await page.setViewportSize({ width: 1100, height: 844 });
+      await page.mouse.move(0, 0);
+      await settle(page);
+      for (const id of ['#ghost', '#trigger', '#value']) await expect.poll(() => box(page, id), `${id} in a table that is not stacked`).toEqual(NOTHING);
+    });
+  }
+}

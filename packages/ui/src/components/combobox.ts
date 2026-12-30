@@ -10,6 +10,7 @@ import { isFocusParked, ProjectionController } from '../projection.js';
 import { actionFor, edgeEnabled, stepEnabled } from '../keyboard.js';
 import { isImeKey, keysConverter, type KeyOverrides } from '../keys.js';
 import { comboboxKeys } from '../keymaps/pickers.js';
+import { TouchScroll } from '../touch-scroll.js';
 import { optionLabel, revealOption, syncGroups, VoidOption } from './option.js';
 
 /**
@@ -96,8 +97,9 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
   /** Size step: `sm`, `md` (default) or `lg`. */
   @property({ type: String, reflect: true }) size: 'sm' | 'md' | 'lg' = 'md';
   /**
-   * Mark the field invalid: it gets the error styling and `aria-invalid`. The message itself is shown by
-   * the wrapping `void-field`.
+   * Mark the field invalid: it gets the error styling, `aria-invalid` and the message under it. Inside a
+   * `void-field`, set `error` on the `void-field` instead, which also describes the field by the message
+   * and announces it.
    */
   @property({ type: String, reflect: true }) error = '';
   @property({ type: String, reflect: true }) name = '';
@@ -212,10 +214,14 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
   /** The markup wrote a `value` attribute (read before the reflected default can add one). */
   private _authoredValue: boolean | null = null;
 
+  /** Tells a tap from a touch that was scrolling; there while connected. */
+  private _touch: TouchScroll | null = null;
+
   override connectedCallback(): void {
     this._authoredValue ??= this.hasAttribute('value');
     super.connectedCallback();
-    // A press on an option chooses it; mousedown keeps focus in the input.
+    // A press on an option chooses it; mousedown keeps focus in the input. (A touch sends it when it ends.)
+    this._touch ??= TouchScroll.watch(this);
     this.addEventListener('mousedown', this._onPointerDown);
   }
 
@@ -363,6 +369,8 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.removeEventListener('mousedown', this._onPointerDown);
+    this._touch?.release();
+    this._touch = null;
     // A move (reorder, morph) reconnects in the same task and keeps the delay; a real removal ends it now.
     queueMicrotask(() => {
       if (this.isConnected || this._blurTimer === undefined) return;
@@ -384,7 +392,7 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
     if (!content || !content.contains(e.target as Node)) return;
     e.preventDefault();
     const opt = (e.target as Element).closest('void-option') as VoidOption | null;
-    if (opt && !opt.disabled && this._options.includes(opt)) this._selectOption(opt);
+    if (opt && !opt.disabled && this._options.includes(opt) && !this._touch?.scrolled(e)) this._selectOption(opt);
   };
 
   /** Closes the list through the overlay stack (so `void-close` carries the reason). */

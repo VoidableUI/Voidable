@@ -146,6 +146,23 @@ export const CloseOnRightClick: Story = {
   },
 };
 
+export const CloseWithTouch: Story = {
+  render: () => {
+    const show = () => {
+      VoidToastContainer.show({
+        description: 'On a touch screen, swipe this toast sideways or tap it with two fingers to close it.',
+        duration: 0,
+        closeOnSwipe: true,
+        closeOnTwoFingerTap: true,
+      });
+    };
+    return html`
+      <void-toast-container placement='bottom-right'></void-toast-container>
+      <button @click='${show}' style='padding: 0.5rem 1rem; cursor: pointer;'>Show Toast That Closes by Touch</button>
+    `;
+  },
+};
+
 export const Positions: Story = {
   render: () => {
     const showAt = (position: string) => {

@@ -12,7 +12,7 @@ async function put(page: Page, html: string): Promise<void> {
 
 const option = (tag: string) => `<${tag}-content><void-option value="a">A</void-option></${tag}-content>`;
 
-/** [tag, role of the named element, content] */
+/** [tag, role of the named element, content, the control's own visible text, which follows the label in its name] */
 const INNER = [
   ['void-number-input', 'spinbutton', ''],
   ['void-select', 'combobox', '<select><option>A</option></select>'],
@@ -26,7 +26,7 @@ const INNER = [
   ['void-action-input', 'textbox', ''],
   ['void-compose-input', 'textbox', ''],
   ['void-color-picker', 'textbox', ''],
-  ['void-file-upload', 'button', ''],
+  ['void-file-upload', 'button', '', ', Drop files here or browse'],
 ] as const;
 
 /** The host itself has the role. */
@@ -42,13 +42,13 @@ const HOSTS = [
   ['void-checkbox-group', 'group', '<void-checkbox value="a">A</void-checkbox>'],
 ] as const;
 
-for (const [tag, role, inner] of INNER) {
+for (const [tag, role, inner, own = ''] of INNER) {
   test(`${tag}: a label for it and a label around it name and focus the control inside`, async ({ page }) => {
     await put(page, `
       <label for="x"><span id="t1">Seats</span></label> <${tag} id="x">${inner}</${tag}>
       <label><span id="t2">Rows</span> <${tag} id="y">${inner}</${tag}></label>`);
     for (const [id, text, name] of [['x', 't1', 'Seats'], ['y', 't2', 'Rows']]) {
-      const control = page.locator(`#${id}`).getByRole(role, { name, exact: true });
+      const control = page.locator(`#${id}`).getByRole(role, { name: name + own, exact: true });
       await expect(control).toHaveCount(1);
       await page.locator(`#${text}`).click();
       // Chromium opens a select from a label around it, and focuses the option.

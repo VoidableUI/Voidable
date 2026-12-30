@@ -47,6 +47,10 @@
       "types": "./dist/keys.d.ts",
       "default": "./dist/keys.js"
     },
+    "./version": {
+      "types": "./dist/version.d.ts",
+      "default": "./dist/version.js"
+    },
     "./emoji-data": {
       "types": "./dist/emoji-data.d.ts",
       "default": "./dist/emoji-data.js"

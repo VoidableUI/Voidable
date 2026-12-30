@@ -277,6 +277,10 @@ Nothing breaks. Two new components and one CSS-only pattern are added:
 
 Nothing breaks. [`<void-board>`](/patterns/board/) is a new CSS-only pattern for kanban boards: `<void-board-column>` lanes side by side, each with a `<void-board-column-head>` (a heading, a count, actions) and its cards, scrolling sideways instead of wrapping like `<void-card-grid>`. Columns are `--void-board-column-width` wide (18rem, at most 85% of the board) and snap to the start edge; with `--void-board-height` each column scrolls its cards under a head that stays in view. An empty column shows a dashed area. The development warnings and `voidable check` know the three tags.
 
+## Cluster
+
+Nothing breaks. [`<void-cluster>`](/patterns/cluster/) is a new CSS-only pattern for a row of badges, tags, states or short metadata that wraps, also in a table cell. Use it where such a row was in `<void-actions>`: that pattern is for buttons, and in a table cell it does not wrap.
+
 ## Names of the number input's buttons
 
 - **`void-number-input`.** Its two buttons are named after the field: "Increase Seats" and "Decrease Seats", or "Increase" and "Decrease" when the field has no name. They were "Increment" and "Decrement" on every field. A test that finds a button by its old name needs the new one, and one that finds the field by a partial label (`getByLabel('Seats')`) now matches the buttons as well: use `getByRole('spinbutton', { name: 'Seats' })`.
@@ -415,3 +419,57 @@ Nothing breaks. Where the system draws scrollbars over the content (macOS, touch
 ## Copy that fails
 
 Nothing breaks. When the browser refuses the clipboard, the copy button of `<void-code>`, `<void-log-view>` and `<void-mermaid>` shows a cross in the error colour for two seconds and "Could not copy" is announced; before, nothing happened. The copy part carries `failed` for that time, as it carries `copied` after a copy that worked. `void-copy` still fires only for a copy that worked, and `copy()` resolves to `false`. A locale of your own can add the message `code.copyFailed` (`copyFailed` in `registerMermaidMessages`).
+
+## Row actions of a stacked table
+
+A change to the default look; no markup changes. In the actions of a stacked row of `<void-table stack>`, a `ghost` button is drawn as an outline button, because a phone has no hover to show that it is one. Its box, not its label, starts on the edge of the row's text, the buttons are a little further apart, and a long row of them wraps, also inside `<void-actions>`. Everywhere else a ghost button still draws nothing at rest. See [Table](/components/table/#column-roles).
+
+## Names that hold the visible text
+
+Some accessible names now hold the text the control shows, so that someone using speech input can say what they see (WCAG 2.5.3). Nothing looks different; a test that looks for the exact old name needs the new one.
+
+| Control | Before | Now |
+| --- | --- | --- |
+| Drop zone of `<void-file-upload aria-label="Photo">`, also when named by `aria-labelledby` or a `<label>` | `Photo` | `Photo, Drop files here or browse` |
+| Month button of `<void-calendar>` and `<void-date-picker>` | `Switch to month picker` | `November 2026, Switch to month picker` |
+| Year button of the month picker | `Switch to year picker` | `2026, Switch to year picker` |
+| `<void-tree-item>` with a `<void-tree-item-meta>` | `src` | `src 3` |
+
+## Groups of fields
+
+Nothing breaks. [`<void-fieldset>`](/patterns/fieldset/) is a new CSS-only pattern around a native `<fieldset>` and its `<legend>`, with an optional frame (`variant="bordered"`). Use it in place of a `<void-card role="group">` around form fields: `<fieldset disabled>` disables every control inside. A page that loads the theme's stylesheets one by one needs `patterns/form.css`.
+
+## List items from the keyboard
+
+An `interactive` `<void-list-item>` can be reached with Tab and pressed with Enter or Space; before, only a pointer could press it. No markup changes, but roles do:
+
+- **An interactive item is a button.** It has `role="button"` and a tab stop, and its `<void-list>` is a `group` instead of a `list`. A test that looks for `getByRole('listitem')` on such an item looks for `button` now. Give the list an `aria-label`.
+- **An item with a link or a button in it is still a list item**, with no tab stop of its own. That control is what the keyboard reaches, and pressing it fires `void-click` as before.
+- **`selected` is exposed** as `aria-current="true"`, on static items too.
+- **Remove your own workaround.** A `tabindex` you wrote on the item is replaced, and a `keydown` listener that presses it would press it twice.
+
+The key can be moved or switched off with `keys`, see [Customising keys](/components/keyboard/#customising-keys).
+
+## Helper text of a field
+
+Breaking: the `helper` attribute and property of `<void-field>` are removed. Write the text of `helper="We never share it."` in a `<void-field-helper>` after the control:
+
+```html
+<void-field label="Email">
+  <void-input type="email"></void-input>
+  <void-field-helper>We never share it.</void-field-helper>
+</void-field>
+```
+
+[The part](/components/field/#helper-text) can also hold inline code, a link or a live preview. It looks as the attribute's text did, describes the control and gives way to an `error`. In React, `<Field helper="...">` becomes a `<FieldHelper>` inside the `<Field>`; in Phoenix, `<.field>` has no `helper` any more, so write the part inside it. CSS or a test that looks for `.void-field-helper` now needs `void-field-helper`. `voidable check` and the development warnings report the attribute.
+
+## Date picker: disabled look and error message
+
+Two changes to how `<void-date-picker>` looks; no markup changes.
+
+- **Disabled, it looks like every other disabled field.** It was faded twice, to a quarter of its strength. Remove CSS of your own that made up for it.
+- **`error` shows its message under the field**, as on the other controls that have the attribute, and describes the field by it. Before, only the edge turned red, unless the date picker had written the message itself. If you set the same `error` on the date picker and on the `<void-field>` around it, the message now shows twice: keep the one on the `<void-field>`.
+
+## Ghost buttons in list rows on touch screens
+
+A change to the default look; no markup changes. Where no pointer can hover (a phone), a `ghost` button that is the only button at the end of a `<void-row>` is drawn as an outline button, because nothing else shows that it is one. That is a button directly in the row, in the `<void-actions>` that ends it, or as the trigger of a menu, popover, tooltip or hover card there. Its box, not its label, ends on the row's edge. A button beside another button and an icon-only button look as before, and so does every row where a mouse is in use. See [Button](/components/button/#ghost).

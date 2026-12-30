@@ -3,10 +3,9 @@
 // The lightbox of an image as a layer over the page, with the application's own header and caption
 // (<void-image-header>, <void-image-caption>): what is drawn, whose nodes they are, the gallery, focus and
 // keys, live changes, React, and server morphs while it is open.
-import { createRequire } from 'node:module';
 import { test, expect, load, settle, expectAnimationsDone, expectPerceivable, focusedId, scrollLocked, type Page } from '../helpers/test';
+import { addAxe } from '../helpers/axe';
 
-const require = createRequire(import.meta.url);
 const viewer = (page: Page, id: string) => page.locator(`#${id} > .void-lightbox-viewer`);
 const large = (page: Page, id: string) => page.locator(`#${id} .void-lightbox-viewer-stage > img`);
 const close = (page: Page) => page.getByRole('button', { name: 'Close' });
@@ -284,6 +283,33 @@ test.describe('header and caption', () => {
   });
 });
 
+test('a conditional in a Lit template takes a caption away while the lightbox shows it', async ({ page }) => {
+  await load(page, '/blank');
+  await page.addScriptTag({ url: '/build/a2ui.js' });
+  await page.evaluate(() => {
+    const { html, nothing, render } = (window as any).VoidA2ui;
+    // Made once, as in an application: a template written in each evaluate would draw a new image every time.
+    (window as any).draw = (caption: string) =>
+      render(html`<void-image id="lit" lightbox><img src="/files/image.png?w=1200&h=800" alt="Plan" style="width: 8rem"><void-image-header>Plan</void-image-header>${caption ? html`<void-image-caption>${caption}</void-image-caption>` : nothing}<!-- end --></void-image>`, document.getElementById('root')!);
+  });
+  const caption = page.locator('#lit void-image-caption');
+  const draw = async (text: string) => {
+    await page.evaluate((text) => (window as any).draw(text), text);
+    await settle(page);
+    await expect(caption).toHaveText(text ? [text] : []);
+  };
+  await draw('First');
+  await open(page, 'lit');
+  await expect(page.locator('#lit dialog void-image-caption')).toHaveText('First');
+  await draw('');
+  await draw('Second');
+  await expect(page.locator('#lit dialog void-image-caption')).toHaveText('Second');
+  await page.evaluate(() => ((document.getElementById('lit') as any).open = false));
+  await expect(page.locator('#lit > void-image-caption')).toHaveText('Second');
+  await draw('');
+  await expect(page.locator('#lit void-image-header')).toHaveCount(1);
+});
+
 test.describe('the layer over the page', () => {
   test.beforeEach(async ({ page }) => {
     await load(page, '/image-parts');
@@ -435,7 +461,7 @@ test.describe('the layer over the page', () => {
 
   test('axe finds nothing with the lightbox open, in either scheme and at either width', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'the rules are the same in every engine');
-    await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
+    await addAxe(page);
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 844 });
       for (const scheme of ['dark', 'light']) {

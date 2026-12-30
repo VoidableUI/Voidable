@@ -141,13 +141,14 @@ describe('VoidComposeInput', () => {
     it('links description via aria-describedby while keeping void-field label, error, and helper tokens', async () => {
       const wrap = document.createElement('div');
       wrap.innerHTML = `
-        <void-field label="Reply" helper="Visible to the channel">
+        <void-field label="Reply">
           <void-compose-input>
             <void-compose-input-description>Enter to send</void-compose-input-description>
             <void-compose-input-actions>
               <void-button type="submit">Send</void-button>
             </void-compose-input-actions>
           </void-compose-input>
+          <void-field-helper>Visible to the channel</void-field-helper>
         </void-field>
       `;
       document.body.appendChild(wrap);
@@ -159,7 +160,7 @@ describe('VoidComposeInput', () => {
 
       const ta = el.querySelector('textarea')!;
       const label = field.querySelector('label.void-field-label')!;
-      const fieldHelper = field.querySelector('.void-field-helper')!;
+      const fieldHelper = field.querySelector('void-field-helper')!;
       const desc = el.querySelector('void-compose-input-description')!;
       expect(label.getAttribute('for')).toBe(ta.id);
       expect(ta.getAttribute('aria-labelledby')).toBe(label.id);
@@ -489,7 +490,7 @@ describe('VoidComposeInput', () => {
             <void-button type="submit">Send</void-button>
           </void-compose-input-actions>
           <void-compose-input-suggestions>
-            <void-option value="ada">Ada</void-option>
+            <void-option value="ada" tabindex="0">Ada</void-option>
             <void-option value="alan">Alan</void-option>
             <void-option value="grace" disabled>Grace</void-option>
           </void-compose-input-suggestions>
@@ -506,6 +507,8 @@ describe('VoidComposeInput', () => {
       expect(ta.hasAttribute('aria-activedescendant')).toBe(false);
       expect(suggestions.getAttribute('role')).toBe('listbox');
       expect(suggestions.getAttribute('popover')).toBe('manual');
+      expect(suggestions.getAttribute('tabindex')).toBe('-1');
+      expect(opts.map(o => o.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']);
 
       el.open = true;
       await el.updateComplete;

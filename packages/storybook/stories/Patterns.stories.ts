@@ -16,7 +16,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'CSS-only elements for the frame and the parts of a page: void-shell, void-page, void-page-head, void-section, void-figures, void-description-list, void-rows, void-state and void-empty. Compose them; write no layout CSS.',
+          'CSS-only elements for the frame and the parts of a page: void-shell, void-page, void-page-head, void-section, void-cluster, void-figures, void-description-list, void-fieldset, void-rows, void-state and void-empty. Compose them; write no layout CSS.',
       },
     },
   },
@@ -180,7 +180,7 @@ export const Section: Story = {
           <h2>Identity</h2>
           <span data-void-type="label">Required</span>
         </void-section-head>
-        <void-field label="Station name" helper="Shown in schedules and alerts."><void-input value="Kiruna 3"></void-input></void-field>
+        <void-field label="Station name"><void-input value="Kiruna 3"></void-input><void-field-helper>Shown in schedules and alerts.</void-field-helper></void-field>
         <void-field label="Site code"><void-input value="KRN-3"></void-input></void-field>
         <void-actions justify="end">
           <void-button variant="ghost">Cancel</void-button>
@@ -456,6 +456,63 @@ export const Figures: Story = {
     `),
 };
 
+// Named groups of fields around a native fieldset: no frame, bordered, disabled.
+export const Fieldset: Story = {
+  render: () =>
+    inPage(html`
+      <form>
+        <void-fieldset>
+          <fieldset>
+            <legend>Antenna</legend>
+            <void-field label="Name"><void-input name="a-name" value="Kiruna 3"></void-input></void-field>
+            <void-field label="Band">
+              <void-select>
+                <select name="a-band"><option>S band</option><option>X band</option></select>
+              </void-select>
+            </void-field>
+            <void-switch name="a-auto" value="yes" checked>Track automatically</void-switch>
+          </fieldset>
+        </void-fieldset>
+        <void-fieldset>
+          <fieldset>
+            <legend>Backup antenna</legend>
+            <void-field label="Name"><void-input name="b-name" value="Kiruna 3"></void-input></void-field>
+            <void-field label="Band">
+              <void-select>
+                <select name="b-band"><option>S band</option><option>X band</option></select>
+              </void-select>
+            </void-field>
+            <void-switch name="b-auto" value="yes" checked>Track automatically</void-switch>
+          </fieldset>
+        </void-fieldset>
+        <void-fieldset variant="bordered">
+          <fieldset>
+            <legend>Receiver</legend>
+            <void-field label="Name"><void-input name="c-name" value="Kiruna 3"></void-input></void-field>
+            <void-field label="Band">
+              <void-select>
+                <select name="c-band"><option>S band</option><option>X band</option></select>
+              </void-select>
+            </void-field>
+            <void-switch name="c-auto" value="yes" checked>Track automatically</void-switch>
+          </fieldset>
+        </void-fieldset>
+        <void-fieldset variant="bordered">
+          <fieldset disabled>
+            <legend>Transmitter</legend>
+            <void-field label="Name"><void-input name="d-name" value="Kiruna 3"></void-input></void-field>
+            <void-field label="Band">
+              <void-select>
+                <select name="d-band"><option>S band</option><option>X band</option></select>
+              </void-select>
+            </void-field>
+            <void-switch name="d-auto" value="yes" checked>Track automatically</void-switch>
+          </fieldset>
+        </void-fieldset>
+      </form>
+    `),
+};
+
 // Labels and values around a native dl: rows, two columns of rows, a grid.
 export const DescriptionList: Story = {
   render: () =>
@@ -608,6 +665,46 @@ export const RowsWithTone: Story = {
     `),
 };
 
+// Badges, tags, states and short metadata in a row that wraps: on the page,
+// in a card and in a table cell. Each gap, justify and valign once.
+export const Cluster: Story = {
+  render: () =>
+    inPage(html`
+      <void-section>
+        <void-section-head>
+          <h2>Svalbard 1</h2>
+          <void-cluster><void-badge variant="outline" color="success">Online</void-badge><void-badge variant="outline">Polar</void-badge></void-cluster>
+        </void-section-head>
+        <void-cluster gap="inside">
+          <void-state color="success">Tracking</void-state>
+          <span data-void-type="caption">41.7° elevation</span>
+          <span data-void-type="caption">Updated 14:03</span>
+        </void-cluster>
+        <void-cluster>
+          ${['S band', 'X band', 'Ka band', 'Uplink', 'Downlink', 'Ranging', 'Polar orbit', 'Night shift', 'Radome', 'Redundant power'].map((t) => html`<void-tag>${t}</void-tag>`)}
+        </void-cluster>
+      </void-section>
+      <void-section>
+        <void-section-head><h2>In a table</h2></void-section-head>
+        <void-table aria-label="Stations">
+          <table>
+            <thead><tr><th>Station</th><th>Bands</th></tr></thead>
+            <tbody>
+              <tr><td>Svalbard 1</td><td><void-cluster><void-tag size="sm">S band</void-tag><void-tag size="sm">X band</void-tag><void-tag size="sm">Ka band</void-tag><void-tag size="sm">Uplink</void-tag><void-tag size="sm">Ranging</void-tag></void-cluster></td></tr>
+              <tr><td>Troll</td><td><void-cluster><void-tag size="sm">S band</void-tag></void-cluster></td></tr>
+            </tbody>
+          </table>
+        </void-table>
+      </void-section>
+      <void-section>
+        <void-section-head><h2>Gap, justify and valign</h2></void-section-head>
+        ${['tight', 'inside', 'stack'].map((gap) => html`<void-cluster gap=${gap}><void-tag>gap</void-tag><void-tag>${gap}</void-tag><void-tag>three</void-tag></void-cluster>`)}
+        ${['start', 'center', 'end', 'between'].map((justify) => html`<void-cluster justify=${justify}><void-tag>justify</void-tag><void-tag>${justify}</void-tag><void-tag>three</void-tag></void-cluster>`)}
+        ${['start', 'center', 'baseline', 'end'].map((valign) => html`<void-cluster valign=${valign}><void-badge size="lg">valign</void-badge><void-badge size="sm">${valign}</void-badge><span>text</span></void-cluster>`)}
+      </void-section>
+    `),
+};
+
 // A state as a dot and a word: colour is never the only signal.
 export const State: Story = {
   render: () =>
@@ -669,7 +766,7 @@ export const Identity: Story = {
       </void-section>
       <void-section>
         <void-section-head><h2>Add people</h2></void-section-head>
-        <void-list>
+        <void-list aria-label="People to add">
           <void-list-item interactive><void-identity><void-avatar initials="RK" aria-hidden="true"></void-avatar><void-row-text><span>Runa Kvist</span><span data-void-type="caption">runa@meridian.example</span></void-row-text></void-identity></void-list-item>
           <void-list-item interactive selected><void-identity><void-avatar initials="AO" aria-hidden="true"></void-avatar><void-row-text><span>Ada Okafor</span><span data-void-type="caption">ada@meridian.example</span></void-row-text></void-identity></void-list-item>
         </void-list>

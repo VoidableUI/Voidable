@@ -9,7 +9,7 @@ Buttons have three variants of one size: at every size step they share a height 
 |---|---|---|
 | `filled` | A solid fill in the accent colour | The one primary action in a view |
 | `outline` (default) | A control border, no fill at rest; a faint neutral fill on hover, a stronger one when pressed | Secondary actions |
-| `ghost` | Nothing at rest; a faint neutral fill on hover, a stronger one when pressed | Row actions in a table, toolbars of icon buttons, the quiet action beside a primary one |
+| `ghost` | Nothing at rest, except in the actions of a stacked table row and, on a touch screen, alone at the end of a list row; a faint neutral fill on hover, a stronger one when pressed | Row actions in a table, toolbars of icon buttons, the quiet action beside a primary one |
 
 ## Keyboard and click
 
@@ -45,7 +45,7 @@ On a link button the inner link or button is the control, so it gets the `aria-d
 
 ## Ghost
 
-A ghost button has no border and no fill until it is hovered, so several of them in a row read as text, not as a row of boxes. Its label is the normal text colour, its focus ring is the same as every other button's, and in forced-colours mode, where a fill does not show, it has the border every button has. On a touch screen the fill shows while the button is pressed and does not stay after the tap.
+A ghost button has no border and no fill until it is hovered, so several of them in a row read as text, not as a row of boxes. Its label is the normal text colour, its focus ring is the same as every other button's, and in forced-colours mode, where a fill does not show, it has the border every button has. On a touch screen the fill shows while the button is pressed and does not stay after the tap. In the actions of a [stacked table row](/components/table/#column-roles) it is drawn as an outline button, because a phone has no hover to show that it is one. For the same reason it is drawn so where it is the only button at the end of a [`<void-row>`](/patterns/description-list/#a-state-word-and-a-control) and no pointer can hover; beside another button, or as an icon-only button, it is not.
 
 <div class="vd-example not-content">
   <div class="vd-row">
@@ -86,7 +86,7 @@ A ghost button draws nothing at rest, so where it ends a line its **label**, not
 
 - the last thing in a `<void-row>`, a `<void-section-head>`, a `<void-page-head>` or a `<void-card-header>`, directly or as the last button of the `<void-actions>` that ends it;
 - the last button of `<void-actions justify="end">` anywhere: a pager, the buttons under a list;
-- the last button in the last cell of a table row.
+- the last button in the last cell of a table row, unless the row is [stacked](/components/table/#column-roles): there the button has a box, and the box is on the edge. The same goes for the only button of a `<void-row>` where no pointer can hover.
 
 ```html
 <!-- A pager under a list: "Older" ends on the column's edge -->

@@ -93,6 +93,18 @@ export const requiredChildren = {
  * @type {Record<string, Record<string, string>>}
  */
 export const attributeHints = {
+  ...Object.fromEntries(
+    ['void-alert', 'void-banner', 'void-toast'].map(tag => [
+      tag,
+      {
+        swipeable: 'write close-on-swipe',
+        'swipe-to-close': 'write close-on-swipe',
+        'swipe-to-dismiss': 'write close-on-swipe',
+        'close-on-two-finger-touch': 'write close-on-two-finger-tap',
+        'two-finger-tap': 'write close-on-two-finger-tap',
+      },
+    ]),
+  ),
   'void-deck': {
     current: 'write value="<name of the item to show>"',
     index: 'write value="<name of the item to show>"; each <void-deck-item> has a name',
@@ -486,7 +498,7 @@ export const parts = {
         tag: 'void-alert-close',
         max: 1,
         control: true,
-        neededBy: ['close-on-right-click'],
+        neededBy: ['close-on-right-click', 'close-on-swipe', 'close-on-two-finger-tap'],
         description: 'Wraps the one control that dismisses the alert (a <button aria-label="Dismiss">); pressing it fires void-close and removes the alert. Without it the alert cannot be dismissed.',
       },
     ],
@@ -770,7 +782,7 @@ export const parts = {
         tag: 'void-banner-close',
         max: 1,
         control: true,
-        neededBy: ['close-on-right-click'],
+        neededBy: ['close-on-right-click', 'close-on-swipe', 'close-on-two-finger-tap'],
         description: 'Wraps the one control that dismisses the banner (a <button aria-label="Dismiss">); pressing it fires void-close and removes the banner. Without it the banner cannot be dismissed.',
       },
     ],
@@ -795,7 +807,7 @@ export const parts = {
         tag: 'void-toast-close',
         max: 1,
         control: true,
-        neededBy: ['close-on-right-click'],
+        neededBy: ['close-on-right-click', 'close-on-swipe', 'close-on-two-finger-tap'],
         description: 'Wraps the one control that dismisses the toast (a <button aria-label="Dismiss">); pressing it fires void-close and removes the toast. Without it only the timer closes the toast.',
       },
     ],
@@ -1038,6 +1050,20 @@ export const parts = {
         children: 'any',
         description:
           'Shown (the component writes and removes `hidden`) while there are no stickers at all: a line of text and the button that adds the first one. A search without a match has its own message.',
+      },
+    ],
+  },
+  'void-field': {
+    children: 'any',
+    skeleton:
+      '<void-field label="Host name"><void-input name="host"></void-input><void-field-helper>Lower case, such as <code>web-1</code>.</void-field-helper></void-field>',
+    parts: [
+      {
+        tag: 'void-field-helper',
+        max: 1,
+        children: 'any',
+        description:
+          'Optional helper text after the control: text, inline code, a link, a live preview. Describes the control via aria-describedby; hidden while the field has an `error`.',
       },
     ],
   },
@@ -1440,6 +1466,11 @@ const INVERTED = (to) => ({
   fix: `remove it (it is the default); write ${to} to turn it off`,
 });
 export const renamed = {
+  // Helper text is a part, so that it can hold code, a link or a live preview.
+  'void-field': {
+    attributes: { helper: { fix: 'write the text after the control as <void-field-helper>text</void-field-helper>' } },
+    since: { attributes: { helper: '0.80' } },
+  },
   // Events (#23): void-toggle is gone wherever the state is `open`; every dismissal is a non-bubbling void-close.
   'void-hamburger': {
     attributes: { active: { to: 'open' } },

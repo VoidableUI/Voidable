@@ -5,6 +5,7 @@ import { actionFor, Typeahead } from '../keyboard.js';
 import { keysConverter, type KeyOverrides } from '../keys.js';
 import { treeKeys } from '../keymaps/tree.js';
 import { PartsController } from '../parts.js';
+import { TouchScroll } from '../touch-scroll.js';
 
 const ITEM = 'void-tree-item';
 const LABEL = 'void-tree-item-label';
@@ -73,9 +74,13 @@ export class VoidTree extends VoidElement {
   /** Selection has been read from the items' `selected` attribute once. */
   private _adopted = false;
 
+  /** Tells a tap from a touch that was scrolling; there while connected. */
+  private _touch: TouchScroll | null = null;
+
   connectedCallback(): void {
     super.connectedCallback();
     this.setHostAttribute('role', 'tree');
+    this._touch ??= TouchScroll.watch(this);
     this.addEventListener('click', this._onClick);
     this.addEventListener('keydown', this._onKeydown);
     this.addEventListener('focusin', this._onFocusin);
@@ -85,6 +90,8 @@ export class VoidTree extends VoidElement {
   disconnectedCallback(): void {
     super.disconnectedCallback();
     this.removeEventListener('click', this._onClick);
+    this._touch?.release();
+    this._touch = null;
     this.removeEventListener('keydown', this._onKeydown);
     this.removeEventListener('focusin', this._onFocusin);
     this._typeahead.reset();
@@ -192,7 +199,7 @@ export class VoidTree extends VoidElement {
   private _onClick = (e: MouseEvent): void => {
     if (e.defaultPrevented) return;
     const item = this._itemOf(e.target);
-    if (!item || item.disabled) return;
+    if (!item || item.disabled || this._touch?.scrolled(e)) return;
     const target = e.target as Element;
     // A link or a button in the item does its own thing.
     if (target.closest(CONTROL) && item.contains(target.closest(CONTROL))) return;
@@ -296,12 +303,12 @@ if (!customElements.get('void-tree')) {
  * One node of a `<void-tree>` (`role="treeitem"`): a `<void-tree-item-label>` (the text, with an optional leading
  * icon), an optional `<void-tree-item-description>` (a second line under it, which describes the item for assistive
  * technology), an optional `<void-avatar>` before the label (beside both lines; mark it `aria-hidden="true"`, the
- * label names the item), an optional `<void-tree-item-meta>` at the inline end (a badge, a count), and for a branch a
- * `<void-tree-group>` holding the nested items. An item with a group, or marked `expandable` (children not loaded
- * yet), is a branch: it carries `aria-expanded` and the theme draws a chevron before the label. A closed group is
- * hidden by the theme from the item's `open` attribute, before the script loads as well; where the browser supports
- * `hidden="until-found"` it also carries that, so find-in-page opens the branch (and every closed branch above it)
- * when it finds text inside.
+ * label names the item), an optional `<void-tree-item-meta>` at the inline end (a badge, a count; it is read after
+ * the label, as part of the name), and for a branch a `<void-tree-group>` holding the nested items. An item with a
+ * group, or marked `expandable` (children not loaded yet), is a branch: it carries `aria-expanded` and the theme
+ * draws a chevron before the label. A closed group is hidden by the theme from the item's `open` attribute, before
+ * the script loads as well; where the browser supports `hidden="until-found"` it also carries that, so find-in-page
+ * opens the branch (and every closed branch above it) when it finds text inside.
  *
  * @fires {CustomEvent<{ value: string; item: VoidTreeItem; reason: 'trigger' | 'keyboard' | 'find' }>} void-open - The
  *   branch opened: a click on its chevron, ArrowRight, Enter or Space with `selection="none"`, or find-in-page found
@@ -386,12 +393,14 @@ export class VoidTreeItem extends VoidElement {
   private _wire(): void {
     const label = this._parts.one(LABEL);
     const description = this._parts.one(DESCRIPTION);
+    const meta = this._parts.one(META);
     const group = this._parts.one(GROUP);
     const branch = this.expandable || !!group;
     this.setHostAttribute('aria-expanded', branch ? String(this.open) : null);
     this.setHostAttribute('aria-disabled', this.disabled ? 'true' : null);
-    // Named by its label alone: the name from content would also read every nested item.
-    this.setHostAttribute('aria-labelledby', label ? this._parts.id(label, 'void-tree-item-label') : null);
+    // Named by its own label and meta: the name from content would also read every nested item.
+    const name = label && [this._parts.id(label, 'void-tree-item-label'), meta && this._parts.id(meta, 'void-tree-item-meta')];
+    this.setHostAttribute('aria-labelledby', name ? name.filter(Boolean).join(' ') : null);
     if (description) this._parts.token(this, 'aria-describedby', this._parts.id(description, 'void-tree-item-description'));
     if (group) this._parts.set(group, 'role', 'group');
     this._closed.sync(group, this.open);

@@ -7,6 +7,7 @@ import { arcPath } from './charts/shape.js';
 import { guard } from 'lit/directives/guard.js';
 import { useProjection } from '../projection.js';
 import { readChartInput, normalizeSegments, isRecord, dataTable, segmentsTable, chartLocale, type ChartSource } from './charts/data.js';
+import { durationToken, numberToken } from './charts/motion.js';
 
 useProjection();
 
@@ -240,9 +241,8 @@ export class VoidDonutChart extends VoidElement {
   ) {
     cancelAnimationFrame(this._rafHandle);
     const cs = getComputedStyle(this);
-    const scaleStr = cs.getPropertyValue('--void-anim-scale').trim();
-    const scale = scaleStr === '' ? 1 : parseFloat(scaleStr);
-    const baseDur = parseFloat(cs.getPropertyValue('--void-duration-chart-enter')) || 700;
+    const scale = numberToken(cs, '--void-anim-scale', 1);
+    const baseDur = durationToken(cs, '--void-duration-chart-enter', 700);
     this._animDuration = baseDur * scale;
 
     this._animFrom = fromValues;
@@ -264,7 +264,8 @@ export class VoidDonutChart extends VoidElement {
   }
 
   private _tick = (now: number) => {
-    const elapsed = now - this._animStart;
+    // On a busy page a frame can carry a time from before the start.
+    const elapsed = Math.max(0, now - this._animStart);
     const t = Math.min(elapsed / this._animDuration, 1);
     const e = easeOutCubic(t);
 

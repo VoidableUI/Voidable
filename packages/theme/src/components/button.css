@@ -3,7 +3,9 @@
    Three variants, one size: outline (default), filled and ghost are
    the same height and padding at each size step, so buttons in a row
    line up whatever their variant. A ghost button draws nothing at rest;
-   where it ends a line its label, not its padding, is on the edge.
+   where it ends a line its label, not its padding, is on the edge. Only
+   in the actions of a stacked table row, and alone at the end of a
+   void-row where nothing can hover, is it drawn as an outline one.
    ============================================================ */
 
 /* @tokens void-button
@@ -13,7 +15,7 @@
    --void-button-font-weight  Weight of the label.
    --void-button-radius       Corner radius.
    --void-button-border       Edge colour of the default outline button. A coloured button keeps the edge of its tone; a filled one is its tone.
-   --void-button-shadow       Shadow of the outline and filled button at rest. A ghost button never casts one: it draws nothing at rest. */
+   --void-button-shadow       Shadow of the outline and filled button at rest. A ghost button casts none, except where it is drawn as an outline one: in the actions of a stacked table row, and alone at the end of a void-row where nothing can hover. */
 
 void-button {
   /* Tone system — base defaults to accent (monochrome white/black). The hover and
@@ -107,7 +109,10 @@ void-button[variant="filled"]:active {
    and no more: from 12% the label falls below 4.5:1 on the scrim over a
    white image. The values at rest are literals and not
    tokens, so no skin can give the button a box; test/ghost-rest.test.mjs
-   and ghost-button.spec.ts hold this. */
+   and ghost-button.spec.ts hold this. Two exceptions, because a phone has
+   no hover to show that it is a button: in the actions of a stacked table
+   row (table.css), and alone at the end of a void-row where nothing can
+   hover (below), it has the box of an outline button. */
 void-button[variant="ghost"] {
   --_void-tone-hover: color-mix(in srgb, var(--void-color-text) 8%, transparent);
   --_void-tone-active: color-mix(in srgb, var(--void-color-text) 11%, transparent);
@@ -136,6 +141,8 @@ void-button[variant="ghost"]:active {
    buttons of a form), directly or as the last button of the void-actions
    that ends the line. The button moves out by its own padding and border,
    whatever its size; its hover fill extends past the edge by that much.
+   Not where its box shows and lines up: in a stacked table row (table.css)
+   and alone in a void-row where nothing can hover (below).
    Not an icon-only button: the width of its icon is not known here, and its
    square is the shape that lines up. Zero specificity beyond the button's
    own, so `margin-inline-end: 0` on a ghost button turns it off. */
@@ -265,6 +272,56 @@ void-button[variant="ghost"][aria-disabled="true"]:not([disabled]) {
   --_void-tone-active: transparent;
   background: transparent;
   border-color: transparent;
+}
+
+/* ── Alone at the end of a void-row, where nothing can hover ──
+   A ghost button that is the only button of its row is plain text on a phone:
+   no hover shows that it is a button. So there it is drawn as the outline
+   button of its size, with the same tokens, as in the actions of a stacked
+   table row (table.css). Directly in the row, in the void-actions that ends
+   it, or as the trigger of a menu, popover, tooltip or hover card there. Not
+   beside another button, and not an icon-only one: its icon reads as a
+   control. No specificity beyond the variant's own, so press and the disabled
+   states still apply. Where any pointer can hover, nothing changes. */
+@media (any-hover: none) {
+  void-button[variant="ghost"]:where(
+    :is(void-row, void-row > void-actions:last-child) > :last-child:not(:is(void-button, :has(void-button)) ~ *),
+    :is(void-row, void-row > void-actions:last-child) > :last-child:not(:is(void-button, :has(void-button)) ~ *) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger, void-hover-card-trigger) > *
+  ):where(:not([icon-only][aria-label], [aria-label]:not(:defined):has(> :is(svg, i):only-child))) {
+    --_void-tone-hover: color-mix(in srgb, var(--void-color-text) 8%, var(--void-color-control-fill));
+    --_void-tone-active: color-mix(in srgb, var(--void-color-text) 11%, var(--void-color-control-fill));
+    background: var(--_void-tone-subtle);
+    border-color: var(--_void-tone-border);
+    box-shadow: var(--void-button-shadow, none);
+  }
+
+  /* 60% of the tone keeps the edge at 3:1 on every page. */
+  void-button[variant="ghost"][color]:not([color="default"]):where(
+    :is(void-row, void-row > void-actions:last-child) > :last-child:not(:is(void-button, :has(void-button)) ~ *),
+    :is(void-row, void-row > void-actions:last-child) > :last-child:not(:is(void-button, :has(void-button)) ~ *) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger, void-hover-card-trigger) > *
+  ):where(:not([icon-only][aria-label], [aria-label]:not(:defined):has(> :is(svg, i):only-child))) {
+    --_void-tone-border: color-mix(in srgb, var(--_void-tone) 60%, transparent);
+    --_void-tone-hover: color-mix(in srgb, var(--_void-tone) calc(var(--void-tone-tint) * 1.25), var(--void-color-control-fill));
+    --_void-tone-active: var(--_void-tone-hover);
+  }
+
+  /* Unavailable but focusable: the faint edge an outline button has then. */
+  void-button[variant="ghost"][aria-disabled="true"]:not([disabled]):where(
+    :is(void-row, void-row > void-actions:last-child) > :last-child:not(:is(void-button, :has(void-button)) ~ *),
+    :is(void-row, void-row > void-actions:last-child) > :last-child:not(:is(void-button, :has(void-button)) ~ *) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger, void-hover-card-trigger) > *
+  ):where(:not([icon-only][aria-label], [aria-label]:not(:defined):has(> :is(svg, i):only-child))) {
+    background: var(--_void-tone-subtle);
+    border-color: var(--void-color-border);
+    box-shadow: none;
+  }
+
+  /* Its box is what shows, so its box and not its label ends on the edge. */
+  void-button[variant="ghost"]:last-child:where(
+    :is(void-row, void-row > void-actions:last-child) > :last-child:not(:is(void-button, :has(void-button)) ~ *),
+    :is(void-row, void-row > void-actions:last-child) > :last-child:not(:is(void-button, :has(void-button)) ~ *) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger, void-hover-card-trigger) > *
+  ):where(:not([icon-only][aria-label], [aria-label]:not(:defined):has(> :is(svg, i):only-child))) {
+    margin-inline-end: 0;
+  }
 }
 
 /* ── Touch targets ──

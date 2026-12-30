@@ -2,10 +2,9 @@
 //
 // `@voidable/a2ui`: what A2UI 1.0 asks of a renderer, in a real browser: names and descriptions as the accessibility
 // tree has them, Markdown, dates with a zone, warnings, choices as radio buttons and chips, openUrl, and the layout.
-import { createRequire } from 'node:module';
 import { test, expect, settle, type Page } from '../helpers/test';
+import { addAxe } from '../helpers/axe';
 
-const require = createRequire(import.meta.url);
 
 async function open(page: Page, scheme = 'dark', width = 1280): Promise<void> {
   await page.setViewportSize({ width, height: 1000 });
@@ -47,8 +46,30 @@ test('shows Markdown, a date in the reader\'s zone and a warning', async ({ page
   await when.fill('2026-11-01T08:00');
   expect(await when.evaluate((el: HTMLInputElement) => el.validity.rangeUnderflow)).toBe(true);
 
-  await expect(page.locator('.void-field-helper')).toHaveText('Not a work address');
+  await expect(page.locator('void-field-helper')).toHaveText('Not a work address');
   await expect(page.getByRole('textbox', { name: 'Billing email' })).not.toHaveAttribute('aria-invalid', 'true');
+});
+
+test('a warning goes and comes back with the data, in the field that is there', async ({ page }) => {
+  await open(page);
+  const mail = page.getByRole('textbox', { name: 'Billing email' });
+  const helper = page.locator('void-field-helper');
+  await mail.focus();
+  const check = async (value: Record<string, unknown>) => {
+    await page.evaluate((value) => (document.getElementById('card') as any).processPayload([{ version: '1.0', updateDataModel: { surfaceId: 'card', path: '/mailCheck', value } }]), value);
+    await settle(page);
+  };
+  await check({ valid: true });
+  await expect(helper).toHaveCount(0);
+  await check({ valid: false, severity: 'warning', message: 'Looks unusual' });
+  await expect(helper).toHaveText('Looks unusual');
+  await check({ valid: false, severity: 'error', message: 'Not an address' });
+  await expect(helper).toHaveCount(0);
+  await expect(page.locator('.void-field-error')).toHaveText('Not an address');
+  await expect(mail).not.toHaveAccessibleDescription(/Looks unusual/);
+  await check({ valid: true });
+  await expect(page.locator('.void-field-error')).toHaveCount(0);
+  await expect(mail).toBeFocused();
 });
 
 test('a single choice is a radio group, chips are toggles', async ({ page }) => {
@@ -227,7 +248,7 @@ for (const scheme of ['dark', 'light']) {
   for (const width of [1280, 375]) {
     test(`is accessible and stays in its card (${scheme}, ${width}px)`, async ({ page }, info) => {
       await open(page, scheme, width);
-      await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
+      await addAxe(page);
       const violations = await page.evaluate(async () =>
         (await (window as any).axe.run('void-a2ui-surface')).violations.map((v: any) => `${v.id}: ${v.nodes.map((n: any) => n.target).join(' ')}`),
       );

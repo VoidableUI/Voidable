@@ -68,16 +68,24 @@ const measure = (page: Page, name: string) =>
 
 const height = (page: Page, selector: string) => page.locator(selector).evaluate((el) => el.getBoundingClientRect().height);
 
-/** Takes the table's bar by its thumb and drags it 100px to the right. */
+/**
+ * Takes the table's bar by its thumb and drags it 100px to the right; returns how far that scrolled the table.
+ *
+ * Chromium shows an overlay bar when the page loads and fades it out a moment later. Then it cannot be taken, on a plain
+ * element either, and the pointer alone does not bring it back: scrolling does, and the bar stays while the pointer is on it.
+ */
 async function dragBar(page: Page, up: number): Promise<number> {
+  const scrolled = () => page.locator('#wide').evaluate((el) => el.scrollLeft);
   const box = (await page.locator('#wide').boundingBox())!;
   const y = box.y + box.height - up;
   await page.mouse.move(box.x + 55, y - 20);
   await page.mouse.move(box.x + 60, y, { steps: 3 });
+  await page.mouse.wheel(20, 0);
+  await expect.poll(scrolled).toBe(20);
   await page.mouse.down();
   await page.mouse.move(box.x + 160, y, { steps: 5 });
   await page.mouse.up();
-  return page.locator('#wide').evaluate((el) => el.scrollLeft);
+  return (await scrolled()) - 20;
 }
 
 /** Presses near the start of the element's text, `up` px above the lower edge of its letters, and drags along it. */

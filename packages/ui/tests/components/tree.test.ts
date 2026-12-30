@@ -67,7 +67,7 @@ describe('void-tree', () => {
     const src = item('src');
     expect(src.getAttribute('role')).toBe('treeitem');
     expect(src.getAttribute('aria-expanded')).toBe('true');
-    expect(src.getAttribute('aria-labelledby')).toBe(src.querySelector('void-tree-item-label')!.id);
+    expect(src.getAttribute('aria-labelledby')).toBe(`${src.querySelector('void-tree-item-label')!.id} ${src.querySelector('void-tree-item-meta')!.id}`);
     expect(src.querySelector('void-tree-group')!.getAttribute('role')).toBe('group');
     expect(item('src/lib').getAttribute('aria-expanded')).toBe('false');
     expect(item('docs').getAttribute('aria-expanded')).toBe('false');

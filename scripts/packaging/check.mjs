@@ -11,6 +11,7 @@
 //   - every `exports` target exists in the tarball (wildcards match at least
 //     one file), `types` comes first in each condition block, and no two
 //     specifiers resolve to the same target;
+//   - the version entry of the theme and the core loads and holds the version of its package.json;
 //   - the manifest carries description, keywords, homepage, bugs, license,
 //     repository, sideEffects and publishConfig.
 //
@@ -20,7 +21,8 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ROOT, npmPackages } from '../release/lib.mjs';
+import { pathToFileURL } from 'node:url';
+import { ROOT, VERSION_ENTRIES, npmPackages, versionPairProblem } from '../release/lib.mjs';
 
 const tmp = mkdtempSync(join(tmpdir(), 'voidable-packaging-'));
 const errors = [];
@@ -112,6 +114,11 @@ try {
     checkManifest(name, pkg);
     checkExports(name, pkg, files);
     checkMaps(name, root, files);
+    const entry = VERSION_ENTRIES.find((e) => e.name === name);
+    if (entry && files.includes(entry.packed)) {
+      const problem = versionPairProblem(await import(pathToFileURL(join(root, entry.packed)).href), pkg.version);
+      if (problem) err(name, `${entry.packed}: ${problem}`);
+    } else if (entry) err(name, `${entry.packed} is not in the tarball`);
     run('pnpm', ['exec', 'publint', 'run', '--strict', tgz], name, 'publint');
     // A CSS-only package has no types or JavaScript for attw to resolve (nor do the llms.txt and reference.md entries), and a
     // package with both (the theme: stylesheets, and a module of token names) or assets (the WebAssembly of the model viewer)

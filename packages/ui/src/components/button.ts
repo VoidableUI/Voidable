@@ -4,6 +4,7 @@ import { KeyboardActivation } from '../keyboard-activation.js';
 import { keysConverter, type KeyOverrides } from '../keys.js';
 import { activateKeys } from '../keymaps/activation.js';
 import { isInDisabledFieldset, watchDisabledAncestors } from '../form-control.js';
+import { TouchScroll } from '../touch-scroll.js';
 
 /**
  * Action trigger for forms, dialogs, and toolbars; supports semantic color variants.
@@ -96,8 +97,12 @@ export class VoidButton extends VoidElement {
     return this.closest('form');
   }
 
+  /** Tells a tap from a touch that was scrolling; there while connected. */
+  private _touch: TouchScroll | null = null;
+
   connectedCallback(): void {
     super.connectedCallback();
+    this._touch ??= TouchScroll.watch(this);
     this.addEventListener('click', this._handleClick);
     this.addEventListener('click', this._blockDisabledControl, true);
     this._syncDisabledState(this.formDisabled);
@@ -116,6 +121,8 @@ export class VoidButton extends VoidElement {
   disconnectedCallback(): void {
     super.disconnectedCallback();
     this.removeEventListener('click', this._handleClick);
+    this._touch?.release();
+    this._touch = null;
     this.removeEventListener('click', this._blockDisabledControl, true);
     this._unwatch?.();
     this._unwatch = null;
@@ -255,11 +262,16 @@ export class VoidButton extends VoidElement {
     e.stopImmediatePropagation();
   };
 
-  private _handleClick = (e: Event): void => {
+  private _handleClick = (e: MouseEvent): void => {
     if (this._blocked) {
       // Also stops a disabled link button's link from navigating.
       e.preventDefault();
       e.stopImmediatePropagation();
+      return;
+    }
+    if (this._touch?.scrolled(e)) {
+      // Nor does the link or button inside it act.
+      e.preventDefault();
       return;
     }
     if (this.type === 'submit') {

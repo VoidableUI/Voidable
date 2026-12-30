@@ -1,6 +1,6 @@
 /**
  * Touch swipe-to-dismiss for a surface docked to a screen edge (`<void-drawer>`, or a responsive sidebar an
- * application writes itself).
+ * application writes itself), and for a notice that goes to either side (`<void-toast>`, `<void-alert>`, `<void-banner>`).
  *
  * Touch only: a mouse drag keeps selecting text. A drag that starts toward the dismiss edge and stays mostly along
  * its axis takes the gesture; anything else (a vertical scroll in a side drawer, a pinch, a drag inside a slider or a
@@ -8,11 +8,16 @@
  * far enough (`threshold`) or was flicked fast enough (`velocity`); otherwise it snaps back. A finger that was coming
  * back when it lifted did not flick, however fast it went out.
  *
+ * Of two nested elements that could both take a drag, the inner one does.
+ *
  * No module state: every attached element keeps its gesture in its own closure.
  */
 
-/** The edge a surface slides toward to be dismissed. `start` and `end` follow the reading direction. */
-export type SwipeDismissSide = 'left' | 'right' | 'start' | 'end' | 'top' | 'bottom';
+/**
+ * The edge a surface slides toward to be dismissed. `start` and `end` follow the reading direction; `horizontal` is
+ * left or right, whichever way the drag starts.
+ */
+export type SwipeDismissSide = 'left' | 'right' | 'start' | 'end' | 'top' | 'bottom' | 'horizontal';
 
 export interface SwipeDismissOptions {
   /** Edge the surface slides toward to dismiss; a function is read again at the start of every gesture. */
@@ -34,6 +39,8 @@ export interface SwipeDismissOptions {
   onProgress?: (progress: number | null, offsetPx: number) => void;
   /** Fraction of the element's extent along the axis a drag must cover to dismiss (default `0.35`). */
   threshold?: number;
+  /** Most px a drag must cover to dismiss, for an element so wide that `threshold` is a long way (default: no limit). */
+  maxDistance?: number;
   /**
    * Flick speed toward the dismiss edge, in px/ms, that dismisses whatever the distance (default `0.45`). The finger
    * must still be heading for the edge when it lifts.
@@ -66,6 +73,9 @@ function headingOut(samples: ReadonlyArray<{ d: number }>): boolean {
   return false;
 }
 
+/** Set on a touchmove that an element has taken as its drag, so that one around it leaves it alone. */
+const TAKEN = Symbol.for('voidable.swipe-taken');
+
 /** Where a touch never starts a swipe: controls that are dragged themselves. */
 const NO_SWIPE = 'input[type="range"], void-slider, [data-void-no-swipe]';
 const SCROLLS = /^(auto|scroll|overlay)$/;
@@ -77,7 +87,9 @@ interface Axis {
   sign: 1 | -1;
 }
 
-function resolveAxis(side: SwipeDismissSide, element: HTMLElement): Axis {
+/** `dx` is how far the finger has gone to the right: it picks the edge when both sides dismiss. */
+function resolveAxis(side: SwipeDismissSide, element: HTMLElement, dx: number): Axis {
+  if (side === 'horizontal') return { axis: 'x', sign: dx < 0 ? -1 : 1 };
   if (side === 'top') return { axis: 'y', sign: -1 };
   if (side === 'bottom') return { axis: 'y', sign: 1 };
   if (side === 'left') return { axis: 'x', sign: -1 };
@@ -114,6 +126,7 @@ function canScroll(el: Element, axis: 'x' | 'y', sign: 1 | -1): boolean {
 /** Attaches swipe-to-dismiss to `element`; returns a function that removes it (and undoes a drag in progress). */
 export function attachSwipeDismiss(element: HTMLElement, options: SwipeDismissOptions): () => void {
   const threshold = options.threshold ?? 0.35;
+  const maxDistance = options.maxDistance ?? Infinity;
   const velocity = options.velocity ?? 0.45;
   const moveElement = options.translate ?? true;
 
@@ -209,11 +222,12 @@ export function attachSwipeDismiss(element: HTMLElement, options: SwipeDismissOp
       const dx = t.clientX - startX;
       const dy = t.clientY - startY;
       if (Math.max(Math.abs(dx), Math.abs(dy)) < DEADZONE) return;
-      axis = resolveAxis(side(), element);
+      axis = resolveAxis(side(), element, dx);
       const main = axis.axis === 'x' ? dx : dy;
       const cross = axis.axis === 'x' ? dy : dx;
-      // Toward the edge, and more along the axis than across it; a drag that could scroll something is not ours.
-      if (main * axis.sign <= Math.abs(cross) || scrollerYields((main > 0 ? 1 : -1) as 1 | -1)) {
+      // Toward the edge, and more along the axis than across it; a drag that could scroll something, or that an
+      // element inside this one has taken, is not ours.
+      if (TAKEN in e || main * axis.sign <= Math.abs(cross) || scrollerYields((main > 0 ? 1 : -1) as 1 | -1)) {
         state = 'ignored';
         return;
       }
@@ -236,6 +250,7 @@ export function attachSwipeDismiss(element: HTMLElement, options: SwipeDismissOp
       }
     }
     if (e.cancelable) e.preventDefault();
+    Object.defineProperty(e, TAKEN, { value: true, configurable: true });
     offset = Math.max(0, along(t));
     const now = stamp(e);
     samples.push({ t: now, d: offset });
@@ -258,7 +273,7 @@ export function attachSwipeDismiss(element: HTMLElement, options: SwipeDismissOp
     const last = recent[recent.length - 1];
     const dt = recent.length > 1 ? last.t - first.t : 0;
     const speed = dt > 0 ? (last.d - first.d) / dt : 0;
-    const dismiss = offset >= extent * threshold || (speed >= velocity && offset >= MIN_FLICK && headingOut(recent));
+    const dismiss = offset >= Math.min(extent * threshold, maxDistance) || (speed >= velocity && offset >= MIN_FLICK && headingOut(recent));
     reset();
     if (dismiss) options.onDismiss();
   };

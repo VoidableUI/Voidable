@@ -162,6 +162,21 @@
     white-space: nowrap;
   }
 
+  /* Forced colours repaint a background to Canvas, and the icon is a mask over one. */
+  @media (forced-colors: active) {
+    void-mermaid-copy > button:empty::before,
+    void-mermaid-copy[failed] > button::before,
+    void-mermaid-copy[failed] > button:empty::before {
+      background: ButtonText;
+    }
+
+    void-mermaid-copy > button:disabled:empty::before,
+    void-mermaid-copy[failed] > button:disabled::before,
+    void-mermaid-copy[failed] > button:disabled:empty::before {
+      background: GrayText;
+    }
+  }
+
   @media (any-pointer: coarse) {
     void-mermaid-source-trigger > button::after,
     void-mermaid-copy > button::after {

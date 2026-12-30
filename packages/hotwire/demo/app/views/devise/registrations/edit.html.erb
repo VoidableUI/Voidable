@@ -15,16 +15,18 @@
             <void-alert><void-alert-description>Currently waiting confirmation for: <%= resource.unconfirmed_email %></void-alert-description></void-alert>
           <% end %>
 
-          <void-field label="New password" helper="Leave blank if you don't want to change it">
+          <void-field label="New password">
             <void-action-input type="password" name="<%= resource_name %>[password]" icon="eye" action-label="Toggle visibility" autocomplete="new-password"></void-action-input>
+            <void-field-helper>Leave blank if you don't want to change it</void-field-helper>
           </void-field>
 
           <void-field label="Confirm new password">
             <void-action-input type="password" name="<%= resource_name %>[password_confirmation]" icon="eye" action-label="Toggle visibility" autocomplete="new-password"></void-action-input>
           </void-field>
 
-          <void-field label="Current password" helper="We need your current password to confirm changes">
+          <void-field label="Current password">
             <void-action-input type="password" name="<%= resource_name %>[current_password]" icon="eye" action-label="Toggle visibility" autocomplete="current-password"></void-action-input>
+            <void-field-helper>We need your current password to confirm changes</void-field-helper>
           </void-field>
 
           <div class="devise-submit">

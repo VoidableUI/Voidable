@@ -157,6 +157,15 @@ export const DatePickerDisabled: Story = {
   `,
 };
 
+export const DatePickerWithError: Story = {
+  // The date picker's own attributes (color, placeholder, format, open) on top of the calendar's.
+  argTypes: argTypesFor('void-date-picker'),
+  name: 'Date Picker — Error',
+  render: () => html`
+    <void-date-picker aria-label="Start date" error="This day is taken. Choose another one." value="2024-06-15"></void-date-picker>
+  `,
+};
+
 export const DatePickerWithConstraints: Story = {
   // The date picker's own attributes (color, placeholder, format, open) on top of the calendar's.
   argTypes: argTypesFor('void-date-picker'),

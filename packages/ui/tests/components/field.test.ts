@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { VoidElement } from '../../src/base.js';
 import { VoidField } from '../../src/components/field.js';
+import '../../src/components/input.js';
 
 if (!customElements.get('void-field')) {
   customElements.define('void-field', VoidField);
@@ -22,7 +23,6 @@ describe('VoidField', () => {
   it('default property values', () => {
     expect(el.label).toBe('');
     expect(el.error).toBe('');
-    expect(el.helper).toBe('');
     expect(el.required).toBe(false);
   });
 
@@ -42,21 +42,17 @@ describe('VoidField', () => {
     expect(required?.textContent).toContain('*');
   });
 
-  it('renders helper text when set', async () => {
-    el.helper = 'We will never share your email.';
-    await el.updateComplete;
-    const helper = el.querySelector('.void-field-helper');
-    expect(helper?.textContent).toBe('We will never share your email.');
-  });
-
-  it('renders error and error takes precedence over helper', async () => {
-    el.helper = 'Some helper';
+  it('renders the error', async () => {
     el.error = 'This field is required';
     await el.updateComplete;
-    const error = el.querySelector('.void-field-error');
-    const helper = el.querySelector('.void-field-helper');
-    expect(error?.textContent).toBe('This field is required');
-    expect(helper).toBeNull();
+    expect(el.querySelector('.void-field-error')?.textContent).toBe('This field is required');
+  });
+
+  it('has no helper attribute: helper text is a part', async () => {
+    el.setAttribute('helper', 'Hint');
+    await el.updateComplete;
+    expect('helper' in el).toBe(false);
+    expect(el.textContent).not.toContain('Hint');
   });
 
   it('renders control container', async () => {
@@ -67,7 +63,7 @@ describe('VoidField', () => {
 });
 
 describe('VoidField accessibility wiring', () => {
-  async function make(inner: string, props: Partial<Pick<VoidField, 'label' | 'error' | 'helper'>> = {}) {
+  async function make(inner: string, props: Partial<Pick<VoidField, 'label' | 'error'>> = {}) {
     const f = document.createElement('void-field') as VoidField;
     f.innerHTML = inner;
     Object.assign(f, { label: 'Email', ...props });
@@ -119,17 +115,17 @@ describe('VoidField accessibility wiring', () => {
   });
 
   it('links helper text and clears aria-invalid when the error goes away', async () => {
-    const f = await make('<input>', { error: 'Required', helper: 'Hint' });
+    const f = await make('<input><void-field-helper>Hint</void-field-helper>', { error: 'Required' });
     f.error = '';
     await f.updateComplete;
     const input = f.querySelector('input')!;
-    expect(input.getAttribute('aria-describedby')).toBe(f.querySelector('.void-field-helper')!.id);
+    expect(input.getAttribute('aria-describedby')).toBe(f.querySelector('void-field-helper')!.id);
     expect(input.hasAttribute('aria-invalid')).toBe(false);
     f.remove();
   });
 
   it('has one polite live region before there is a message, and puts only the error in it', async () => {
-    const f = await make('<input>', { helper: 'Hint' });
+    const f = await make('<input><void-field-helper>Hint</void-field-helper>');
     const region = f.querySelector('[aria-live="polite"]')!;
     expect(f.querySelectorAll('[aria-live]')).toHaveLength(1);
     expect(region.textContent).toBe('');
@@ -139,11 +135,11 @@ describe('VoidField accessibility wiring', () => {
     await f.updateComplete;
     expect(f.querySelector('[aria-live]')).toBe(region);
     expect(region.textContent).toBe('Required');
-    expect(f.querySelector('.void-field-helper')).toBeNull();
+    expect(f.querySelector('void-field-helper')!.hasAttribute('hidden')).toBe(true);
     f.error = '';
     await f.updateComplete;
     expect(region.matches(':empty')).toBe(true);
-    expect(f.querySelector('.void-field-helper')!.closest('[aria-live]')).toBeNull();
+    expect(f.querySelector('void-field-helper')!.closest('[aria-live]')).toBeNull();
     f.remove();
   });
 
@@ -161,10 +157,10 @@ describe('VoidField accessibility wiring', () => {
   });
 
   it('preserves consumer aria-describedby tokens', async () => {
-    const f = await make('<input aria-describedby="extra">', { helper: 'Hint' });
+    const f = await make('<input aria-describedby="extra"><void-field-helper>Hint</void-field-helper>');
     const tokens = f.querySelector('input')!.getAttribute('aria-describedby')!.split(' ');
     expect(tokens).toContain('extra');
-    expect(tokens).toContain(f.querySelector('.void-field-helper')!.id);
+    expect(tokens).toContain(f.querySelector('void-field-helper')!.id);
     f.remove();
   });
 
@@ -172,5 +168,138 @@ describe('VoidField accessibility wiring', () => {
     const f = await make('<input>');
     expect(f.querySelector('input')!.hasAttribute('aria-describedby')).toBe(false);
     f.remove();
+  });
+});
+
+describe('VoidField helper part', () => {
+  const settled = async (f: VoidField) => {
+    await f.updateComplete;
+    await new Promise((r) => setTimeout(r));
+    await f.updateComplete;
+  };
+  async function make(inner: string, attrs = '') {
+    document.body.innerHTML = `<void-field label="Host" ${attrs}>${inner}</void-field>`;
+    const f = document.querySelector('void-field') as VoidField;
+    await settled(f);
+    return f;
+  }
+  const part = (f: VoidField) => f.querySelector('void-field-helper') as HTMLElement;
+  const describedBy = (f: VoidField) => f.querySelector('input')!.getAttribute('aria-describedby');
+  const RICH = '<void-field-helper>Such as <code>web-1</code>. <a href="#names">Rules</a></void-field-helper>';
+
+  it('describes the control, and stays out of the control container with its content untouched', async () => {
+    const f = await make(`<input>${RICH}`);
+    expect(part(f).id).not.toBe('');
+    expect(describedBy(f)).toBe(part(f).id);
+    expect(part(f).parentElement).toBe(f);
+    expect(f.querySelector('.void-field-control')!.contains(part(f))).toBe(false);
+    expect(part(f).outerHTML).toContain('Such as <code>web-1</code>. <a href="#names">Rules</a>');
+    expect(customElements.get('void-field-helper')).toBeUndefined();
+  });
+
+  it('keeps an id of the author', async () => {
+    const f = await make('<input><void-field-helper id="mine">A</void-field-helper>');
+    expect(part(f).id).toBe('mine');
+    expect(describedBy(f)).toBe('mine');
+  });
+
+  it('is after the control and is not taken for it when it is written first, also with a control in it', async () => {
+    const f = await make('<void-field-helper>Preview: <input id="preview"></void-field-helper><input id="real">');
+    const real = f.querySelector('#real')!;
+    expect(real.getAttribute('aria-labelledby')).toBe(f.querySelector('label')!.id);
+    expect(f.querySelector('#preview')!.hasAttribute('aria-labelledby')).toBe(false);
+    expect(real.compareDocumentPosition(part(f)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('is found inside an element of the author, and what it holds is not the control', async () => {
+    const f = await make('<div><void-field-helper><input id="preview"></void-field-helper><input id="real"></div>');
+    expect(f.querySelector('#real')!.getAttribute('aria-describedby')).toBe(part(f).id);
+    expect(f.querySelector('#preview')!.hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it('gives way to an error and comes back', async () => {
+    const f = await make(`<input>${RICH}`, 'error="Taken"');
+    const error = () => f.querySelector('.void-field-error')!;
+    expect(part(f).hidden).toBe(true);
+    expect(describedBy(f)).toBe(error().id);
+    f.error = '';
+    await settled(f);
+    expect(part(f).hidden).toBe(false);
+    expect(describedBy(f)).toBe(part(f).id);
+    f.error = 'Taken';
+    await settled(f);
+    expect(part(f).hidden).toBe(true);
+    expect(describedBy(f)).toBe(error().id);
+  });
+
+  it('leaves a hidden of the author alone', async () => {
+    const f = await make('<input><void-field-helper hidden>A</void-field-helper>', 'error="Taken"');
+    f.error = '';
+    await settled(f);
+    expect(part(f).hidden).toBe(true);
+  });
+
+  it('keeps an aria-describedby of the author, also one that names the part', async () => {
+    const f = await make(`<input aria-describedby="extra">${RICH}`);
+    expect(describedBy(f)).toBe(`extra ${part(f).id}`);
+    f.error = 'Taken';
+    await settled(f);
+    expect(describedBy(f)).toBe(`extra ${f.querySelector('.void-field-error')!.id}`);
+
+    const g = await make('<input aria-describedby="mine"><void-field-helper id="mine">A</void-field-helper>');
+    expect(describedBy(g)).toBe('mine');
+    g.error = 'Taken';
+    await settled(g);
+    expect(describedBy(g)!.split(' ')).toContain('mine');
+  });
+
+  it('is wired when it arrives late and unwired when it is removed', async () => {
+    const f = await make('<input>');
+    expect(describedBy(f)).toBeNull();
+    f.append(Object.assign(document.createElement('void-field-helper'), { textContent: 'Late' }));
+    await settled(f);
+    expect(part(f).parentElement).toBe(f);
+    expect(describedBy(f)).toBe(part(f).id);
+    const gone = part(f);
+    gone.remove();
+    await settled(f);
+    expect(describedBy(f)).toBeNull();
+    expect(gone.id).toBe('');
+  });
+
+  it('describes a control that replaces the first one', async () => {
+    const f = await make(`<input id="a">${RICH}`);
+    const old = f.querySelector('#a')!;
+    old.replaceWith(Object.assign(document.createElement('input'), { id: 'b' }));
+    await settled(f);
+    expect(f.querySelector('#b')!.getAttribute('aria-describedby')).toBe(part(f).id);
+    expect(old.hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it('describes the input a Void control renders', async () => {
+    const f = await make(`<void-input name="host"></void-input>${RICH}`);
+    expect(describedBy(f)).toBe(part(f).id);
+  });
+
+  it('carries its id and its hidden state through a morph', async () => {
+    const f = await make(`<input>${RICH}`, 'error="Taken"');
+    const { id } = part(f);
+    const incoming = document.createElement('template');
+    incoming.innerHTML = `<void-field label="Host" error="Taken"><input>${RICH}</void-field>`;
+    const next = incoming.content.firstElementChild!;
+    f.voidBeforeMorph(next);
+    expect(next.querySelector('void-field-helper')!.id).toBe(id);
+    expect(next.querySelector('void-field-helper')!.hasAttribute('hidden')).toBe(true);
+    expect(Array.from(f.children).map((c) => c.localName)).toEqual(['input', 'void-field-helper']);
+    // What a morph to that markup does to the control.
+    f.querySelector('input')!.removeAttribute('aria-describedby');
+    await settled(f);
+    expect(describedBy(f)).toBe(f.querySelector('.void-field-error')!.id);
+    f.error = '';
+    await settled(f);
+    expect(part(f).id).toBe(id);
+    expect(part(f).parentElement).toBe(f);
+    expect(part(f).hidden).toBe(false);
+    expect(describedBy(f)).toBe(id);
   });
 });

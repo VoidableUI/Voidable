@@ -2,7 +2,7 @@
 // Run with: mise run release:test
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bump, checkBootstrap, classify, legacyTags, levelOf } from './version.mjs';
+import { bump, checkBootstrap, classify, isBreaking, legacyTags, levelOf } from './version.mjs';
 
 // Headers and footers of the four commits on fix/final-review-blockers that
 // carry breaking markers (f3fc199, 34af632, e898fdd, 8f5d862).
@@ -81,4 +81,15 @@ test('bootstrap must exceed every legacy tag', () => {
   assert.throws(() => checkBootstrap(['ui-v0.6.1', 'theme-v0.8.0'], '0.8.0'), /not above/);
   assert.throws(() => checkBootstrap(['gem-hotwire-v0.9.1'], '0.8.0'), /not above/);
   assert.equal(checkBootstrap([], '0.8.0'), null);
+});
+
+test('a breaking commit is known by its line, its subject or its footer', () => {
+  assert.ok(isBreaking('fix(ui): a\n\nWhy.\n\nBreaking (0.x): b is gone;\nuse c.\n'));
+  assert.ok(isBreaking('feat(ui): a\r\n\r\nBreaking (0.x): b\r\n'));
+  assert.ok(isBreaking('feat(ui): a\n\n- breaking (0.x) : b\n'));
+  assert.ok(isBreaking('feat(ui)!: a'));
+  assert.ok(isBreaking('feat(ui): a\n\nBREAKING CHANGE: b'));
+  assert.ok(!isBreaking('fix(ui): a\n\nNothing breaks.'));
+  assert.ok(!isBreaking('docs: say what a\n`Breaking (0.x):` line is for'));
+  assert.ok(!isBreaking('Breaking (0.x): a subject is not a body line'));
 });

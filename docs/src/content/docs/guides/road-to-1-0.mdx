@@ -17,7 +17,7 @@ The promise of 1.0 is about what you write and what you can rely on reading back
 These stay free to change in any release, because they are not the interface:
 
 - **Internals**: how a component is built, which private fields and methods it has, and anything not documented.
-- **Generated DOM inside the two shadow roots** (`void-dialog` and `void-drawer`). You style it through `::part(surface)` and `::part(close)`; its structure is not promised.
+- **Generated DOM inside the three shadow roots** (`void-dialog`, `void-drawer` and `void-toast-container`). Its structure is not promised. You style the dialog's and the drawer's through `::part(surface)` and `::part(close)`; the toast container's holds two hidden live regions and has nothing to style.
 - **Private `--_void-*` tokens.** They are not API.
 - **Visual details of themes and skins**: the exact colours, radii and spacing a shipped theme or skin produces. The knobs that make them are promised; the pixels they yield are not.
 

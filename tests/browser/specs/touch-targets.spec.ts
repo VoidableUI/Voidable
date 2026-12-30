@@ -420,6 +420,8 @@ coarse.describe('coarse pointer', () => {
     const EMOJI = '.void-emoji-picker-quick-btn, .void-emoji-picker-cell, .void-emoji-picker-tone, .void-emoji-picker-tab, .void-emoji-picker-search';
     // The width makes each row wrap, so neighbours are tested both ways.
     const row = (gap: number, dir: string, html: string) => `<div dir="${dir}" style="display: flex; flex-wrap: wrap; gap: ${gap}px; inline-size: 150px">${html}</div>`;
+    const actions = Array.from({ length: 12 }, (_, i) => `<void-button size="sm" variant="ghost">b${i}</void-button>`).join('');
+    const stacked = (cell: string) => `<void-table stack="always" aria-label="Keys" style="inline-size: 150px"><table><thead><tr><th data-stack="title">Name</th><th data-stack="actions">Actions</th></tr></thead><tbody><tr><td>Deploy</td><td>${cell}</td></tr></tbody></table></void-table>`;
     const CASES: Array<[string, string, string]> = [
       ['emoji picker', `<void-emoji-picker ${PICKER} style="inline-size: 260px"></void-emoji-picker>`, EMOJI],
       ['small emoji picker', `<void-emoji-picker size="sm" ${PICKER} style="inline-size: 260px"></void-emoji-picker>`, EMOJI],
@@ -432,6 +434,8 @@ coarse.describe('coarse pointer', () => {
       ['reaction bar, rtl', `<void-reaction-bar dir="rtl" style="inline-size: 150px">${many()}</void-reaction-bar>`, 'void-reaction'],
       ['reaction bar with filled reactions, tooltips and an add button', `<void-reaction-bar style="inline-size: 150px">${many('variant="filled" pressed')}${tip(20)}${tip(21)}${tip(22)}${add}</void-reaction-bar>`, 'void-reaction, void-popover-trigger > void-button'],
       ['toolbar of small buttons', `<void-toolbar label="Tools" style="inline-size: 150px">${Array.from({ length: 12 }, (_, i) => `<void-button size="sm" variant="ghost" aria-label="b${i}">*</void-button>`).join('')}</void-toolbar>`, 'void-button'],
+      ['row actions of a stacked table, wrapped', stacked(actions), 'void-button'],
+      ['row actions of a stacked table in void-actions, wrapped', stacked(`<void-actions>${actions}</void-actions>`), 'void-button'],
     ];
 
     async function mount(page: Page, html: string): Promise<void> {
