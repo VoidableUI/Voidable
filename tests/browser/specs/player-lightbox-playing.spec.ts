@@ -139,7 +139,8 @@ test('a video moved into the lightbox while it plays goes on playing with its pi
   expect(await parentOf(page)).toBe('clip');
   const back = await frame(page);
   expect(back.paused, 'paused on the page').toBe(true);
-  expect(apart(shown.time, back.time), 'it kept its place').toBeLessThan(2);
+  // The clock may read 0 for a moment here too (see the top of the file). It stands still, so a lost place stays lost.
+  await expect.poll(async () => apart(shown.time, (await frame(page)).time), { message: 'it kept its place' }).toBeLessThan(2);
   expect(back.contrast, 'the paused frame has a picture').toBeGreaterThan(50);
   expect((await painted(page)).contrast, 'the paused video is painted').toBeGreaterThan(50);
   await play(page);

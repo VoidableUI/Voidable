@@ -1,6 +1,7 @@
 import { html, nothing } from 'lit';
 import { property } from 'lit/decorators.js';
 import { ExpiryController, type ExpireReason } from '../expiry.js';
+import { holdPause } from '../hold-pause.js';
 import { actionFor, isBound } from '../keys.js';
 import { playerKeys } from '../keymaps/player.js';
 import { LightboxElement, type LightboxPart } from '../lightbox.js';
@@ -191,10 +192,10 @@ export class VoidPlayer extends LightboxElement {
   /**
    * Off the show (browsed away from, or the lightbox closed): nothing goes on playing where it cannot be seen. Paused
    * before the video is moved back: WebKit has no `Element.moveBefore`, and a video moved while it plays starts again
-   * a moment after the move, also when it was paused in between.
+   * a moment after the move, also when it was paused in between. Held, as WebKit also undoes a pause made during a seek.
    */
   protected override _onLeave(): void {
-    this._media?.pause();
+    if (this._media) holdPause(this._media);
   }
 
   // ── The author's media element ──

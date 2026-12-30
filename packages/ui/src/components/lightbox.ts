@@ -1,5 +1,6 @@
 import { html } from 'lit';
 import { property } from 'lit/decorators.js';
+import { holdPause } from '../hold-pause.js';
 import { lightboxKeys } from '../keymaps/lightbox.js';
 import { LightboxElement, type LightboxPart } from '../lightbox.js';
 import { msg } from '../messages.js';
@@ -23,6 +24,8 @@ useProjection();
  * where the browser has it, so an iframe, a canvas or a video in it keeps its state; in a browser without it an
  * iframe in it loads again when it moves. `<void-lightbox-header>` and `<void-lightbox-caption>` are shown above and
  * below it, as on `<void-image>`.
+ *
+ * A `<video>` in the content is paused when the lightbox closes or the user browses away from it.
  *
  * To load the content only when it is seen, listen for `void-show` and `void-hide` on this element: they fire when
  * the lightbox opens on it, when the user browses to it or away from it, and when the lightbox closes. While it is
@@ -68,6 +71,11 @@ export class VoidLightbox extends LightboxElement {
 
   protected override _viewerName(): string {
     return this._name() || msg(this, 'lightbox.viewer');
+  }
+
+  /** The content is not on the page: a video in it would play on, with its sound, where nobody can see or stop it. */
+  protected override _onLeave(): void {
+    for (const video of this._content()?.querySelectorAll('video') ?? []) holdPause(video);
   }
 
   protected override _onShown(shown: boolean): void {
