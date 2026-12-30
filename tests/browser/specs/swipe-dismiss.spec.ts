@@ -53,7 +53,8 @@ const path = (to: Point, n = 8): Point[] => Array.from({ length: n }, (_, i) => 
 async function surfaceStill(page: Page, id: string) {
   await page.evaluate(async (id) => {
     const surface = document.getElementById(id)!.shadowRoot!.querySelector('dialog')!;
-    const running = () => surface.getAnimations().filter((a) => a.playState !== 'finished' && a.playState !== 'idle');
+    // `finished` counts too, as in expectAnimationsDone.
+    const running = () => surface.getAnimations().filter((a) => a.playState !== 'idle');
     for (let guard = 0; guard < 20 && running().length; guard++) await Promise.allSettled(running().map((a) => a.finished));
   }, id);
 }
