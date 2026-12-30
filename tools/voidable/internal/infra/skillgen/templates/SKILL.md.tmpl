@@ -139,6 +139,7 @@ A screen is assembled from named patterns. They are CSS-only elements (styled by
 | Lanes of cards side by side (kanban), scrolling sideways | `void-board` around `void-board-column`s, each a `void-board-column-head` (heading, count, actions) then `void-card`s |
 | A whole card that is a link or a button | ONE `<a href>` or `<button>` inside `void-card-title` (never wrap the card in `<a>`/`<button>`, never a second control in it) |
 | A vertical stack with a standard gap | `void-stack` (`gap` is `tight`, `inside`, `stack`, `group` or `section`) |
+| A row of badges, tags, states or short metadata | `void-cluster` (it wraps, also in a table cell; `gap` is `tight`, `inside` or `stack`; never `void-actions`, which is for buttons) |
 | A number with a unit, caption, change or progress | `void-figure`, in a `void-figures` row; `void-delta` for the change |
 | Labels and values | `void-description-list` around a native `<dl>` of `<div><dt>…</dt><dd>…</dd></div>` |
 | One thing per line with a control or value at the end | `void-rows` > `void-row` > `void-row-text` + the control |

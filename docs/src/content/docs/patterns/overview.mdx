@@ -46,6 +46,7 @@ Patterns come with `@voidable/theme`. If you import the theme piece by piece, th
 | [App shell](/patterns/app-shell/) | `void-shell`, `void-brand`, `void-nav-links`, `void-spacer`, `void-page` | The frame: navigation, then one centred column |
 | [Page head](/patterns/page-head/) | `void-page-head`, `void-actions` | Where you are, and what you can do here |
 | [Section](/patterns/section/) | `void-section`, `void-section-head`, `void-split`, `void-stack` | A titled part of a page, and how parts sit together |
+| [Cluster](/patterns/cluster/) | `void-cluster` | Badges, tags, states and short metadata in a row that wraps |
 | [Card grid](/patterns/card-grid/) | `void-card-grid` (with `void-card` as a link or a button) | Cards in as many columns as fit, and a whole card as one link or button |
 | [Board](/patterns/board/) | `void-board`, `void-board-column`, `void-board-column-head` | Lanes of cards side by side (a kanban board) that scroll sideways |
 | [Labels](/patterns/labels/) | `data-void-type="label"` | The small quiet name of a thing |
@@ -81,7 +82,7 @@ declare module 'react' {
     interface IntrinsicElements {
       'void-shell': Pattern; 'void-brand': Pattern; 'void-nav-links': Pattern; 'void-spacer': Pattern;
       'void-page': Pattern; 'void-page-head': Pattern; 'void-actions': Pattern;
-      'void-section': Pattern; 'void-section-head': Pattern; 'void-split': Pattern; 'void-stack': Pattern; 'void-card-grid': Pattern;
+      'void-section': Pattern; 'void-section-head': Pattern; 'void-split': Pattern; 'void-stack': Pattern; 'void-cluster': Pattern; 'void-card-grid': Pattern;
       'void-board': Pattern; 'void-board-column': Pattern; 'void-board-column-head': Pattern;
       'void-figures': Pattern; 'void-figure': Pattern; 'void-delta': Pattern; 'void-state': Pattern;
       'void-description-list': Pattern; 'void-rows': Pattern; 'void-row': Pattern; 'void-row-text': Pattern;

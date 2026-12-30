@@ -134,6 +134,7 @@ export default defineConfig({
             { label: 'App shell', slug: 'patterns/app-shell' },
             { label: 'Page head', slug: 'patterns/page-head' },
             { label: 'Section', slug: 'patterns/section' },
+            { label: 'Cluster', slug: 'patterns/cluster' },
             { label: 'Cards and rows as links', slug: 'patterns/card-grid' },
             { label: 'Board', slug: 'patterns/board' },
             { label: 'Labels', slug: 'patterns/labels' },

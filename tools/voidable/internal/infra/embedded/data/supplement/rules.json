@@ -180,6 +180,33 @@
       ]
     },
     {
+      "tag": "void-cluster",
+      "description": "Row of badges, tags, void-state or short metadata that wraps, with a named gap: the horizontal counterpart of void-stack. Safe in a card, a header or a table cell. Buttons go in void-actions. CSS only.",
+      "hints": {
+        "align": "browsers still apply the old HTML align attribute; write valign (across the line) or justify (along it)"
+      },
+      "attributes": [
+        {
+          "name": "gap",
+          "type": "'tight' | 'inside' | 'stack'",
+          "default": "tight",
+          "description": "tight 8px, inside 16px, stack 24px at the default knobs, between items and between lines"
+        },
+        {
+          "name": "justify",
+          "type": "'start' | 'center' | 'end' | 'between'",
+          "default": "start",
+          "description": "where the items of a line sit; between spreads them over it"
+        },
+        {
+          "name": "valign",
+          "type": "'start' | 'center' | 'baseline' | 'end'",
+          "default": "center",
+          "description": "how items of different heights line up on a line"
+        }
+      ]
+    },
+    {
       "tag": "void-figures",
       "description": "Row of void-figure children divided by hairlines. Two columns below 48rem.",
       "attributes": [
