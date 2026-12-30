@@ -9,7 +9,7 @@ import {
   readChartInput, normalizeSegments, isRecord, dataTable, segmentsTable, tableNumbers, chartLocale,
   type ChartSource, type ChartTable,
 } from './charts/data.js';
-import { numberToken } from './charts/motion.js';
+import { durationToken, numberToken } from './charts/motion.js';
 
 useProjection();
 
@@ -553,7 +553,7 @@ export class VoidGauge extends VoidElement {
     cancelAnimationFrame(this._rafHandle);
     const cs = getComputedStyle(this);
     const scale = numberToken(cs, '--void-anim-scale', 1);
-    const baseDur = numberToken(cs, '--void-duration-chart-enter', 700);
+    const baseDur = durationToken(cs, '--void-duration-chart-enter', 700);
     this._animDuration = baseDur * scale;
 
     this._segmentsFrom = fromSegs;
@@ -574,7 +574,8 @@ export class VoidGauge extends VoidElement {
   }
 
   private _tick = (now: number) => {
-    const elapsed = now - this._animStart;
+    // On a busy page a frame can carry a time from before the start.
+    const elapsed = Math.max(0, now - this._animStart);
     const t = Math.min(elapsed / this._animDuration, 1);
     const e = easeOutCubic(t);
 

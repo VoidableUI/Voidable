@@ -99,7 +99,8 @@ before(async () => {
   root = mkdtempSync(join(tmpdir(), 'evals-contract-'));
   server = await startServer(root);
   browser = await launch();
-  page = await browser.newPage();
+  // As the scorer does (lib/score.mjs): a chart shows its final state at once instead of drawing itself in.
+  page = await browser.newPage({ reducedMotion: 'reduce' });
 });
 after(async () => {
   await browser?.close();
