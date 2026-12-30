@@ -54,7 +54,9 @@ The content of a collapsible and of an accordion item animates its height when `
 
 ## Dialogs and drawers
 
-`<void-dialog>` and `<void-drawer>` are the one place the library uses a shadow root. A modal needs the browser's native `<dialog>` and `showModal()` (the top layer, an inert page behind it, Escape and the backdrop), and that element has to contain the content. Rather than move your nodes into a rendered `<dialog>`, the component keeps a small shadow root, `<dialog part="surface">`, a close button and a `<slot>`, and your parts stay unmoved children of the host. The dialog is named and described by your `-title` and `-description` parts through ARIA element references. The theme styles the surface with `void-dialog::part(surface)` and its backdrop with `void-dialog::part(surface)::backdrop`.
+`<void-dialog>` and `<void-drawer>` keep their surface in a shadow root. A modal needs the browser's native `<dialog>` and `showModal()` (the top layer, an inert page behind it, Escape and the backdrop), and that element has to contain the content. Rather than move your nodes into a rendered `<dialog>`, the component keeps a small shadow root, `<dialog part="surface">`, a close button and a `<slot>`, and your parts stay unmoved children of the host. The dialog is named and described by your `-title` and `-description` parts through ARIA element references. The theme styles the surface with `void-dialog::part(surface)` and its backdrop with `void-dialog::part(surface)::backdrop`.
+
+The only other component with a shadow root is `<void-toast-container>`. It holds two visually hidden live regions, which announce the toasts, and a `<slot>`. A server morph or a snapshot restore therefore can't remove or duplicate the regions. Your toasts stay unmoved children of the container, and there is nothing in the shadow root to style.
 
 ## Dismiss controls
 
@@ -234,7 +236,7 @@ What every component does today, and what it becomes. **Parts** components are c
 | carousel, carousel-slide | Parts | `void-carousel-content` > `void-carousel-item`, then the optional `-previous`, `-next` and `-indicators` | Parts |
 | field | Projects the control between a rendered label and error, with one optional part | The control, then `void-field-helper` | Projects the control, and stays that way: the `label` and `error` attributes are kept; the helper text is a part, and the `helper` attribute does the same for plain text |
 | checkbox-group, radio-group | Projects options below a rendered legend (`label`) | `void-checkbox-group-label` / `void-radio-group-label`, then the options | Projects, and stays that way, with field |
-| checkbox, radio | Projects the label text after a rendered native input | No parts: label as content | To convert (open: how, without a shadow root, since only the dialog and drawer have one) |
+| checkbox, radio | Projects the label text after a rendered native input | No parts: label as content | To convert (open: how, without a shadow root, since only the dialog, drawer and toast container have one) |
 | tag | Projects the label before a rendered remove button | Unchanged | Projects, and stays that way: not converted, and no shadow root |
 | scroll-area | Projects content into a rendered viewport | Unchanged | Projects, and stays that way: not converted, and no shadow root |
 | select | Native `<select>` written inside | Enhances the native `<select>` in place | Parts (no parts) |

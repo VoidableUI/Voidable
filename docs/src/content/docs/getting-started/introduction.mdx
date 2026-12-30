@@ -5,7 +5,7 @@ description: A framework-agnostic web component library built with Lit 3.
 
 import { stats } from '../../../lib/stats';
 
-Voidable is a **framework-agnostic web component library** built on [Lit 3](https://lit.dev). Components render in the **Light DOM**, so your children, classes and framework bindings stay where you wrote them and your CSS reaches component internals directly. The one exception is the dialog and the drawer, which keep a small shadow root for the native `<dialog>` they are built on.
+Voidable is a **framework-agnostic web component library** built on [Lit 3](https://lit.dev). Components render in the **Light DOM**, so your children, classes and framework bindings stay where you wrote them and your CSS reaches component internals directly. There are three exceptions: the dialog and the drawer keep a small shadow root for the native `<dialog>` they are built on, and the toast container keeps one for two visually hidden live regions.
 
 ## Key features
 
