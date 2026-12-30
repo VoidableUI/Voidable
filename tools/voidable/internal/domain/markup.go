@@ -132,6 +132,15 @@ type Tag struct {
 	// so missing parts are not reported.
 	Dynamic bool `json:"-"`
 
+	// NativeControls is how many native links (`<a href>`) and `<button>`s have
+	// this element as their nearest enclosing `void-*` element or framework
+	// component, not counting one inside another control.
+	NativeControls int `json:"-"`
+	// Alternatives is true when the element's content chooses between branches
+	// (`<% else %>`, `@else`, `{:else}`, `v-else`, a ternary in JSX): what is
+	// written there is not all on the page at once.
+	Alternatives bool `json:"-"`
+
 	// Mention marks a tag written in backticks in prose or a doc string: it is
 	// named for the unknown-element check but is not markup.
 	Mention bool `json:"mention,omitempty"`

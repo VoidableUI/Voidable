@@ -35,7 +35,7 @@ What the agent knows about Voidable besides the task. Everything else (the proje
 |---|---|---|
 | `none` | the package names `@voidable/ui` and `@voidable/theme` | `write_file` |
 | `ref` | plus the `voidable ref` index (one line per element) | plus `voidable_ref(tag)` |
-| `skill` | plus the generated skill (`voidable skill install`, SKILL.md) | plus `voidable_ref`, `voidable_check`, `voidable_snippet`, `read_skill_file`: what an agent with `voidable mcp` has |
+| `skill` | plus the generated skill (`voidable skill install`, SKILL.md) | plus `voidable_ref`, `voidable_check`, `voidable_design_check`, `voidable_snippet`, `read_skill_file`: what an agent with `voidable mcp` has |
 
 The tools call the same `voidable` binary the CLI and MCP server use, so the agent sees exactly the shipped reference.
 

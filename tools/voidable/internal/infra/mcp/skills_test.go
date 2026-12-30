@@ -27,7 +27,7 @@ func skillServer(t *testing.T) (*mcpinfra.Server, *domain.Skill) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv, err := mcpinfra.NewServer(mcpinfra.Services{Library: lib, Checker: domain.NewChecker(lib, scan.Scanner{}, scan.Scanner{}), Skill: sk}, "test")
+	srv, err := mcpinfra.NewServer(mcpinfra.Services{Library: lib, Checker: domain.NewChecker(lib, scan.Scanner{}, scan.Scanner{}), Design: domain.NewDesignChecker(lib, scan.Scanner{}), Skill: sk}, "test")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -202,7 +202,7 @@ func TestSkillSession(t *testing.T) {
 		Tools []struct{ Name string } `json:"tools"`
 	}
 	s.Must("tools/list", map[string]any{}, &tools)
-	if len(tools.Tools) != 3 {
+	if len(tools.Tools) != 4 {
 		t.Errorf("tools = %v", tools.Tools)
 	}
 }

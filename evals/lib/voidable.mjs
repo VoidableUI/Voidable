@@ -45,6 +45,13 @@ export function checkText(source, lang) {
   return r.code === 0 ? 'ok' : r.stdout.trim().replaceAll('<stdin>', 'input');
 }
 
+/** The text form of the optional design advice, as the MCP tool returns it. */
+export function designCheckText(source, lang) {
+  const r = run(['design-check', '--lang', lang, '-'], source);
+  if (r.code !== 0) return (r.stderr || r.stdout).trim();
+  return r.stdout.trim().replaceAll('<stdin>', 'input') || 'ok';
+}
+
 export function snippet(tag, lang = 'html') {
   const r = run(['gen', 'snippet', tag, '--lang', lang]);
   return r.code === 0 ? r.stdout : (r.stderr || r.stdout).trim();

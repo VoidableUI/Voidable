@@ -21,6 +21,7 @@ import (
 type Services struct {
 	Library *domain.Library
 	Checker *domain.Checker
+	Design  *domain.DesignChecker
 	// Skill is served as skill:// resources (SEP-2640); nil serves none.
 	Skill *domain.Skill
 }
@@ -72,6 +73,13 @@ func NewServer(svc Services, version string) (*Server, error) {
 		gomcp.WithString("filename", gomcp.Description("Name used in reported positions (default input).")),
 		gomcp.WithReadOnlyHintAnnotation(true),
 	), handleCheck(svc.Checker))
+	s.AddTool(gomcp.NewTool("voidable_design_check",
+		gomcp.WithDescription("Optional: advice on Void UI's design conventions, such as at most four controls in a row of actions. It judges markup that is technically right, so a finding is a recommendation, not an error; voidable_check is what validates markup. Returns one finding per line, or \"ok\"."),
+		gomcp.WithString("markup", gomcp.Required(), gomcp.Description("Source text to check.")),
+		gomcp.WithString("lang", gomcp.Enum(langs...), gomcp.Description("Dialect of the markup (default html).")),
+		gomcp.WithString("filename", gomcp.Description("Name used in reported positions (default input).")),
+		gomcp.WithReadOnlyHintAnnotation(true),
+	), handleCheck(svc.Design))
 	s.AddTool(gomcp.NewTool("voidable_snippet",
 		gomcp.WithDescription("Example usage of one element in html, jsx, heex (Phoenix function components) or erb (Rails + Stimulus)."),
 		gomcp.WithString("tag", gomcp.Required(), gomcp.Description("Element tag, e.g. void-dialog (the void- prefix is optional).")),
@@ -114,7 +122,12 @@ func handleRef(lib *domain.Library) server.ToolHandlerFunc {
 	}
 }
 
-func handleCheck(c *domain.Checker) server.ToolHandlerFunc {
+// sourceChecker is what both check tools call.
+type sourceChecker interface {
+	Check(ctx context.Context, file string, src []byte, lang domain.Lang) ([]domain.Finding, error)
+}
+
+func handleCheck(c sourceChecker) server.ToolHandlerFunc {
 	return func(ctx context.Context, req gomcp.CallToolRequest) (*gomcp.CallToolResult, error) {
 		markup, err := req.RequireString("markup")
 		if err != nil {

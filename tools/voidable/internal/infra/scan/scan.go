@@ -186,6 +186,7 @@ func (s *state) scanRegion(r region) []domain.Tag {
 				tags[f.tag].Content = s.analyzeContent(src, f.start, i, r.lang)
 				tags[f.tag].Closed = true
 				tags[f.tag].Dynamic = dynamicContent(src[f.start:i])
+				tags[f.tag].Alternatives = alternatives(src[f.start:i], r.lang)
 				if setsContent(tags[f.tag], r.lang) {
 					tags[f.tag].Content.Dynamic, tags[f.tag].Dynamic = true, true
 				}
@@ -236,6 +237,9 @@ func (s *state) scanRegion(r region) []domain.Tag {
 					break
 				}
 				t, next := s.parseTag(src, i, native, r.lang)
+				if owner := holder(stack); owner >= 0 && isControl(native, t.Attrs) {
+					tags[owner].NativeControls++
+				}
 				if !t.SelfClosing && isControl(native, t.Attrs) {
 					stack = append(stack, frame{name: native, kind: kindControl})
 				}
@@ -412,6 +416,35 @@ var dynamicMarkers = [][]byte{
 	[]byte("{"), []byte("<%"), []byte("<?"), []byte("@foreach"), []byte("@for("), []byte("@each"), []byte("@if"),
 	[]byte("@include"), []byte("@yield"), []byte("<slot"), []byte("<x-slot"), []byte(":for="), []byte("v-for"),
 	[]byte("v-if"), []byte("x-for"), []byte("<template"), []byte("<."), []byte("<x-"), []byte("<%="),
+}
+
+// holder returns the index of the void-* tag that directly holds what is
+// written at this point, or -1 when that is a framework component, another
+// control or nothing. A <label> in between does not count.
+func holder(stack []frame) int {
+	for k := len(stack) - 1; k >= 0; k-- {
+		switch stack[k].kind {
+		case kindVoid:
+			return stack[k].tag
+		case kindLabel:
+			continue
+		}
+		return -1
+	}
+	return -1
+}
+
+// A branch of a template condition: `<% else %>`, `<% when %>`, `@else`,
+// `@case`, `{:else}`, `v-else`, and a clause of a HEEx case (`<% :ok -> %>`).
+var (
+	branchRe  = regexp.MustCompile(`(?:<%-?\s*|@|\{:|v-)(?:els|when\b|case\b)|->\s*%>`)
+	ternaryRe = regexp.MustCompile(`\s\?\s`)
+)
+
+// alternatives reports whether content chooses between branches, so its tags
+// are not all rendered together.
+func alternatives(b []byte, lang domain.Lang) bool {
+	return branchRe.Match(b) || ((script(lang) || lang == domain.LangAstro) && ternaryRe.Match(b))
 }
 
 // dynamicContent reports whether element content holds a template expression.

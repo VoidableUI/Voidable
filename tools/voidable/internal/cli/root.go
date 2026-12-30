@@ -12,6 +12,7 @@ import (
 	"github.com/spf13/cobra"
 
 	checkcmd "github.com/VoidableUI/Voidable/tools/voidable/cmd/check"
+	designcmd "github.com/VoidableUI/Voidable/tools/voidable/cmd/designcheck"
 	gencmd "github.com/VoidableUI/Voidable/tools/voidable/cmd/gen"
 	installcmd "github.com/VoidableUI/Voidable/tools/voidable/cmd/install"
 	mcpcmd "github.com/VoidableUI/Voidable/tools/voidable/cmd/mcp"
@@ -20,6 +21,7 @@ import (
 	versioncmd "github.com/VoidableUI/Voidable/tools/voidable/cmd/version"
 	"github.com/VoidableUI/Voidable/tools/voidable/internal/domain"
 	"github.com/VoidableUI/Voidable/tools/voidable/internal/infra/embedded"
+	mcpinfra "github.com/VoidableUI/Voidable/tools/voidable/internal/infra/mcp"
 	"github.com/VoidableUI/Voidable/tools/voidable/internal/infra/render"
 	"github.com/VoidableUI/Voidable/tools/voidable/internal/infra/scan"
 	"github.com/VoidableUI/Voidable/tools/voidable/internal/infra/skillgen"
@@ -62,6 +64,14 @@ func (s *services) checker(ctx context.Context) (*domain.Checker, error) {
 	return domain.NewChecker(lib, scan.Scanner{}, scan.Scanner{}), nil
 }
 
+func (s *services) designChecker(ctx context.Context) (*domain.DesignChecker, error) {
+	lib, err := s.library(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return domain.NewDesignChecker(lib, scan.Scanner{}), nil
+}
+
 // NewRootCmd builds the command tree.
 func NewRootCmd() *cobra.Command {
 	svc := &services{}
@@ -76,18 +86,23 @@ func NewRootCmd() *cobra.Command {
 	cmd.AddCommand(
 		refcmd.NewCmd(svc.library),
 		checkcmd.NewCmd(svc.checker),
+		designcmd.NewCmd(svc.designChecker),
 		gencmd.NewCmd(svc.library, render.NewGenerator(embedded.Templates())),
-		mcpcmd.NewCmd(func(ctx context.Context) (*domain.Library, *domain.Checker, *domain.Skill, error) {
+		mcpcmd.NewCmd(func(ctx context.Context) (mcpinfra.Services, error) {
 			lib, err := svc.library(ctx)
 			if err != nil {
-				return nil, nil, nil, err
+				return mcpinfra.Services{}, err
 			}
 			c, err := svc.checker(ctx)
 			if err != nil {
-				return nil, nil, nil, err
+				return mcpinfra.Services{}, err
+			}
+			d, err := svc.designChecker(ctx)
+			if err != nil {
+				return mcpinfra.Services{}, err
 			}
 			sk, err := svc.skill(ctx)
-			return lib, c, sk, err
+			return mcpinfra.Services{Library: lib, Checker: c, Design: d, Skill: sk}, err
 		}, Version),
 		skillcmd.NewCmd(func(ctx context.Context) (domain.SkillSource, error) {
 			lib, err := svc.library(ctx)

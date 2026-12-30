@@ -53,25 +53,15 @@ func NewCmd(checker CheckerProvider) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			var forced domain.Lang
-			if lang != "" {
-				if forced, err = domain.ParseLang(lang); err != nil {
-					return fmt.Errorf("--lang %q: %w", lang, err)
-				}
-			}
 			c, err := checker(cmd.Context())
 			if err != nil {
 				return err
 			}
-			var all []domain.Finding
-			var stale bool
-			for _, arg := range args {
-				fs, err := checkArg(cmd.Context(), c, arg, forced, cmd.InOrStdin())
-				if err != nil {
-					return err
-				}
-				all = append(all, fs...)
+			all, err := Paths(cmd.Context(), c, args, lang, cmd.InOrStdin())
+			if err != nil {
+				return err
 			}
+			var stale bool
 			if allowFile != "" {
 				if all, stale, err = applyAllowlist(cmd, allowFile, all); err != nil {
 					return err
@@ -132,7 +122,33 @@ func applyAllowlist(cmd *cobra.Command, path string, all []domain.Finding) ([]do
 	return res.Remaining, len(res.Stale) > 0, nil
 }
 
-func checkArg(ctx context.Context, c *domain.Checker, arg string, forced domain.Lang, stdin io.Reader) ([]domain.Finding, error) {
+// SourceChecker reports findings in one source.
+type SourceChecker interface {
+	Check(ctx context.Context, file string, src []byte, lang domain.Lang) ([]domain.Finding, error)
+}
+
+// Paths runs c over every argument: a file, a directory (recursively) or "-"
+// for stdin. lang forces a dialect; empty means by file name.
+func Paths(ctx context.Context, c SourceChecker, args []string, lang string, stdin io.Reader) ([]domain.Finding, error) {
+	var forced domain.Lang
+	if lang != "" {
+		var err error
+		if forced, err = domain.ParseLang(lang); err != nil {
+			return nil, fmt.Errorf("--lang %q: %w", lang, err)
+		}
+	}
+	var all []domain.Finding
+	for _, arg := range args {
+		fs, err := checkArg(ctx, c, arg, forced, stdin)
+		if err != nil {
+			return nil, err
+		}
+		all = append(all, fs...)
+	}
+	return all, nil
+}
+
+func checkArg(ctx context.Context, c SourceChecker, arg string, forced domain.Lang, stdin io.Reader) ([]domain.Finding, error) {
 	pick := func(p string) domain.Lang {
 		if forced != "" {
 			return forced

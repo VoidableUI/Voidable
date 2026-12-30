@@ -57,8 +57,9 @@ The tool is not installable with `go install`: the library files it embeds are b
 | `voidable ref` | One line per element. `voidable ref void-select` prints its attributes with types, allowed values and defaults, events, parents, an example, and the [component tokens](/getting-started/theming/#component-token-reference) that restyle it. The `void-` prefix is optional: `voidable ref select` prints the same. |
 | `voidable ref theming` | How to change the look: the knobs with their ranges and defaults, the role tokens, the shipped themes and skins, and which of knobs, a [skin](/getting-started/skins/) or a `variant` to use. Over MCP: `voidable_ref` with the tag `theming`. |
 | `voidable check <file or dir>` | Finds unknown elements and attributes, invalid values, a boolean written as `"false"`, children in the wrong parent and controls with no accessible name (`missing-name`: an icon-only button without `aria-label`, an input with no label, a dialog with no title). One problem per line as `file:line:col`; exit 1 when there are any. Reads HTML, ERB, HEEx, Blade, JSX, Astro, Vue, Svelte, Lit, Markdown and CSS; in CSS files and `<style>` blocks it checks [the tokens they set](#theme-css). |
+| `voidable design-check [file or dir]` | Optional: advice on our [design conventions](#design-conventions-voidable-design-check-optional), such as at most four controls in a row of actions. Exits 0 whatever it finds, or 1 with `--strict`. |
 | `voidable gen snippet <tag> --lang html\|jsx\|erb\|heex\|blade` | Prints a working example of one element in the language you are writing. The `void-` prefix is optional here too. |
-| `voidable mcp` | Serves the same three as MCP tools (`voidable_ref`, `voidable_check`, `voidable_snippet`) plus the skill, over stdio. |
+| `voidable mcp` | Serves the same four as MCP tools (`voidable_ref`, `voidable_check`, `voidable_design_check`, `voidable_snippet`) plus the skill, over stdio. |
 | `voidable skill install` | Writes the Agent Skill into `.claude/skills/voidable`, for clients that load skills from disk. |
 | `voidable install --dir <path>` | Writes the built library, `lit` and the theme into a project, for pages with no bundler. See [Loading components](/getting-started/loading/). |
 | `voidable version` | Prints the version, commit and build date. Makes no network call; no command does. |
@@ -107,6 +108,21 @@ It reads one file at a time and does not compute colours, so look at the page in
 `voidable check` reports a control that has no accessible name: a `<void-button>` with only an icon and no `aria-label`, a `<void-input>`, `<void-select>`, `<void-slider>`, `<void-textarea>` or other form control with no label (no enclosing `<void-field label>` or `<label>`, no `<label for>`, no `aria-label` or `aria-labelledby`), a `<void-dialog>` or `<void-drawer>` with no `-title` part or `aria-label`, an avatar with no `alt`. A `placeholder` is not a name. Which components need one, and which attributes, text or ancestors supply it, is data in the Custom Elements Manifest (`accessibleName` in `packages/ui/cem/supplement.js`), not a list in the tool.
 
 It reports only what it is sure of. A value it cannot evaluate counts as a possible name and is never reported: an expression (`aria-label={label}`, `:aria-label`, `<%= t("close") %>`, `{{ __('Close') }}`), a spread or attribute bag (`{...props}`, `{@rest}`, `{{ $attributes }}`, `v-bind="$attrs"`), a slot or yielded content, a framework component inside the element, or a framework component around a control that needs a field. The same rule runs in the browser as a [development warning](/getting-started/development-warnings/#accessible-names), where the name can be computed from the live page.
+
+### Design conventions (`voidable design-check`, optional)
+
+`voidable check` says whether markup is right. `voidable design-check` is a separate command that says where correct markup goes against the design conventions we use ourselves. They are recommendations: nothing in the library depends on them, `voidable check` never runs them, and a project is free to leave them out.
+
+```sh
+voidable design-check src              # advice; exits 0 whatever it finds
+voidable design-check --strict src     # exits 1 on findings, for a project that wants the conventions in its CI
+```
+
+It reads the same files as `voidable check`, prints the same formats (`--format json` too), and looks in the current directory when you name no path. Over MCP it is the tool `voidable_design_check`.
+
+| Rule | Reports |
+| --- | --- |
+| `crowded-actions` | A `<void-actions>` that directly holds more than four controls, because a row that long is hard to scan. Keep the one to three that matter most and put the rest in a menu: see [More than four actions](/patterns/page-head/#more-than-four-actions). A menu counts as one control, whatever it holds. A `<void-toolbar>` is not judged, nor is a row whose content chooses between branches (`<% else %>`, `@else`, a ternary), and framework components such as the React `<Button>` are not counted. |
 
 Run `voidable check` on every file you write, and fix what it reports before showing the result. Run `import '@voidable/ui/dev'` in development so the browser reports what static checking cannot (see [Development warnings](/getting-started/development-warnings/)).
 

@@ -153,6 +153,28 @@ export const PageHead: Story = {
     `),
 };
 
+// More than four actions: the two people use most stay, the rest go in a menu, the destructive one last.
+export const ActionsWithMenu: Story = {
+  render: () => html`
+    <void-actions>
+      <void-button>Rename</void-button>
+      <void-button>Share</void-button>
+      <void-dropdown-menu align="end">
+        <void-dropdown-menu-trigger><void-button variant="ghost" aria-label="More actions"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.25"></circle><circle cx="8" cy="8" r="1.25"></circle><circle cx="13" cy="8" r="1.25"></circle></svg></void-button></void-dropdown-menu-trigger>
+        <void-dropdown-menu-content>
+          <void-dropdown-menu-item value="move">Move</void-dropdown-menu-item>
+          <void-dropdown-menu-item value="duplicate">Duplicate</void-dropdown-menu-item>
+          <void-dropdown-menu-item value="export">Export</void-dropdown-menu-item>
+          <void-dropdown-menu-item value="make-private">Make private</void-dropdown-menu-item>
+          <void-dropdown-menu-item value="archive">Archive</void-dropdown-menu-item>
+          <void-dropdown-menu-separator></void-dropdown-menu-separator>
+          <void-dropdown-menu-item value="delete" destructive>Delete</void-dropdown-menu-item>
+        </void-dropdown-menu-content>
+      </void-dropdown-menu>
+    </void-actions>
+  `,
+};
+
 // A titled part of a page: no box. divided draws a hairline under the head
 // for content with no line of its own.
 export const Section: Story = {

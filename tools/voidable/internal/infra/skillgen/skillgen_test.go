@@ -160,3 +160,22 @@ func TestSkillTeachesRetheming(t *testing.T) {
 		}
 	}
 }
+
+// The row of buttons entry recommends a menu for the rest, with the markup, and
+// names design-check as optional.
+func TestSkillTeachesTheRowRule(t *testing.T) {
+	sk, _ := build(t)
+	md, _ := sk.File("SKILL.md")
+	for _, line := range strings.Split(string(md.Content), "\n") {
+		if !strings.HasPrefix(line, "| A row of buttons |") {
+			continue
+		}
+		for _, want := range []string{"more than four", "<void-dropdown-menu", `aria-label="More actions"`, "<void-dropdown-menu-separator>", "destructive", "recommend", "optional", "voidable design-check"} {
+			if !strings.Contains(line, want) {
+				t.Errorf("the row of buttons entry lacks %q: %s", want, line)
+			}
+		}
+		return
+	}
+	t.Error("SKILL.md has no entry for a row of buttons")
+}
