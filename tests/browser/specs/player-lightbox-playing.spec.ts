@@ -13,7 +13,9 @@
 //
 // The clock is the engine's too: some 40 to 400 ms after a playing video is moved, WebKitGTK's `currentTime` reads about
 // 0 for up to 0.25 s (in every move measured), and then it is back where the video plays. The video does not start over.
-// So the place is checked once the clock has settled (`expectPlaysOnFrom`), against the time that has passed.
+// So the place is checked once the clock has settled (`expectPlaysOnFrom`), against the time that has passed. And after
+// a pause during a seek the clock can read the place from before the seek for as long as the video is paused; played on,
+// it goes on from where the seek went. So the place it kept is checked when it plays again.
 import { test, expect, load, settle, expectAnimationsDone, expectPerceivable, type Page } from '../helpers/test';
 
 const isOpen = (page: Page) => page.evaluate(() => (document.getElementById('clip') as any).open as boolean);
@@ -52,6 +54,23 @@ async function expectPlaysOnFrom(page: Page, from: { time: number; at: number },
       return now.at - start < 1000 ? Infinity : apart(now.time, from.time + (now.at - from.at) / 1000);
     }, { message })
     .toBeLessThan(2);
+}
+
+/**
+ * The video is paused, and still is once its seek is over: WebKit starts a video that was paused during a seek again when
+ * the seek ends, and the player pauses it again on the `play` event that follows. So readings of the first second do not
+ * count. A video that plays on never passes. Returns the frame it stopped at.
+ */
+async function expectStaysPaused(page: Page, message: string): Promise<Awaited<ReturnType<typeof frame>>> {
+  let now = await frame(page);
+  const { at: start } = now;
+  await expect
+    .poll(async () => {
+      now = await frame(page);
+      return now.at - start < 1000 ? 'not settled' : now.paused;
+    }, { message })
+    .toBe(true);
+  return now;
 }
 
 /** The middle of the video as the browser paints it on the page, clear of the button in its corner. */
@@ -137,11 +156,11 @@ test('a video moved into the lightbox while it plays goes on playing with its pi
   await expect.poll(() => isOpen(page)).toBe(false);
   await settle(page);
   expect(await parentOf(page)).toBe('clip');
-  const back = await frame(page);
-  expect(back.paused, 'paused on the page').toBe(true);
-  expect(apart(shown.time, back.time), 'it kept its place').toBeLessThan(2);
+  const back = await expectStaysPaused(page, 'paused on the page');
   expect(back.contrast, 'the paused frame has a picture').toBeGreaterThan(50);
   expect((await painted(page)).contrast, 'the paused video is painted').toBeGreaterThan(50);
+  const { at } = await frame(page);
   await play(page);
+  await expectPlaysOnFrom(page, { time: shown.time, at }, 'it kept its place');
   await expectPlaying(page, 'back on the page');
 });

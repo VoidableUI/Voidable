@@ -246,7 +246,11 @@ export abstract class LightboxElement extends VoidElement {
     });
   };
 
-  /** The lightbox is closing: once it has (a listener may have kept it open), the element on show is told why. */
+  /**
+   * The lightbox is closing: once it has (a listener may have kept it open), the element on show is told why. When the
+   * user closes it, `void-close` comes before the update that ends the show, so the show ends here: the element is
+   * paused and has its parts back before its `void-hide`, on every way out, and a `play()` in a listener lasts.
+   */
   private _onOwnClose = (e: Event): void => {
     if (e.target !== this) return;
     const reason = (e as CustomEvent<{ reason: OverlayCloseReason }>).detail.reason;
@@ -254,6 +258,7 @@ export abstract class LightboxElement extends VoidElement {
       const last = this._lastShown;
       if (this.open || !last) return;
       this._lastShown = null;
+      this._show(null);
       this._emit(last, false, reason);
     });
   };
