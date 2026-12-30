@@ -86,6 +86,28 @@
     background: ButtonText;
   }
 
+  /* The error edge is a colour, which is gone here: the edge is dashed, and
+     thick enough for the dashes to show. The fill of a checked one keeps its
+     gap, which the background above took away. */
+  :is(
+    void-checkbox[aria-invalid="true"],
+    void-checkbox-group[aria-invalid="true"],
+    void-checkbox-group[required]:has(void-checkbox[aria-invalid="true"]):not(:has(void-checkbox[checked])),
+    void-field[error]:not([error=""])
+  ) .void-checkbox-box,
+  :is(
+    void-radio[aria-invalid="true"],
+    void-radio-group[aria-invalid="true"],
+    void-field[error]:not([error=""])
+  ) .void-radio-circle,
+  :is(
+    void-switch[aria-invalid="true"],
+    void-field[error]:not([error=""])
+  ) .void-switch-track {
+    border: 2px dashed ButtonText;
+    background-clip: content-box;
+  }
+
   /* Selected state: backgrounds and accent colours are remapped, so a selected
      tab, segment or day would match the unselected ones. System colours are
      preserved, so mark selection with Highlight / HighlightText. */
@@ -219,11 +241,53 @@
     forced-color-adjust: none;
   }
 
-  /* The tree's chevron is a masked background, which forced colours repaint
-     to Canvas; the selected row's fill is dropped, so its leading bar marks it. */
+  /* Icons drawn as a mask over a background, which forced colours repaint to
+     Canvas (currentColor too): each names the system colour of what it belongs
+     to. Those of the file chip, the lightbox and the player are in their own
+     files. The select's arrow is faded in the theme's colours; here it is not. */
+  void-select::after {
+    background-color: ButtonText;
+    opacity: 1;
+  }
+
+  void-select:has(> select:disabled)::after {
+    background-color: GrayText;
+  }
+
+  void-accordion-trigger::after,
+  void-collapsible-trigger::after,
+  void-diff[collapsible] > void-diff-title::before,
+  void-diff-expand::before {
+    background: CanvasText;
+  }
+
+  void-collapsible[disabled] > void-collapsible-trigger::after {
+    background: GrayText;
+  }
+
+  /* The bar is a button once the script has wired it, and its text is LinkText. */
+  void-diff-expand[role="button"]::before {
+    background: LinkText;
+  }
+
+  void-code-copy > button::before,
+  :is(void-log-view-previous, void-log-view-next, void-log-view-copy, void-log-view-latest) > button::before {
+    background: ButtonText;
+  }
+
+  void-code-copy > button:disabled::before,
+  :is(void-log-view-previous, void-log-view-next, void-log-view-copy, void-log-view-latest) > button:disabled::before {
+    background: GrayText;
+  }
+
+  /* The selected row's fill is dropped, so its leading bar marks it. */
   void-tree-item:is([expandable], :has(> void-tree-group))::before {
     background: CanvasText;
     forced-color-adjust: none;
+  }
+
+  void-tree-item[disabled]:is([expandable], :has(> void-tree-group))::before {
+    background: GrayText;
   }
 
   void-tree-item[selected]::after {
@@ -316,5 +380,31 @@
   void-slider input[type="range"]::-moz-range-thumb {
     background: Highlight;
     border: 2px solid ButtonText;
+  }
+
+  :is(
+    void-slider[aria-invalid="true"],
+    void-field[error]:not([error=""]) void-slider,
+    void-slider:has(> input[aria-invalid="true"])
+  ) > input[type="range"] {
+    --_void-slider-gap: inset 0 0 0 1.5px Canvas;
+  }
+
+  :is(
+    void-slider[aria-invalid="true"],
+    void-field[error]:not([error=""]) void-slider,
+    void-slider:has(> input[aria-invalid="true"])
+  ) > input[type="range"]::-webkit-slider-thumb {
+    border: 2px dashed ButtonText;
+    background-clip: padding-box;
+  }
+
+  :is(
+    void-slider[aria-invalid="true"],
+    void-field[error]:not([error=""]) void-slider,
+    void-slider:has(> input[aria-invalid="true"])
+  ) > input[type="range"]::-moz-range-thumb {
+    border: 2px dashed ButtonText;
+    background-clip: padding-box;
   }
 }

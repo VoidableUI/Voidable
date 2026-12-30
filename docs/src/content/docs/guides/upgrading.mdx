@@ -455,6 +455,13 @@ Breaking: the `helper` attribute and property of `<void-field>` are removed. Wri
 
 [The part](/components/field/#helper-text) can also hold inline code, a link or a live preview. It looks as the attribute's text did, describes the control and gives way to an `error`. In React, `<Field helper="...">` becomes a `<FieldHelper>` inside the `<Field>`; in Phoenix, `<.field>` has no `helper` any more, so write the part inside it. CSS or a test that looks for `.void-field-helper` now needs `void-field-helper`. `voidable check` and the development warnings report the attribute.
 
+## Date picker: disabled look and error message
+
+Two changes to how `<void-date-picker>` looks; no markup changes.
+
+- **Disabled, it looks like every other disabled field.** It was faded twice, to a quarter of its strength. Remove CSS of your own that made up for it.
+- **`error` shows its message under the field**, as on the other controls that have the attribute, and describes the field by it. Before, only the edge turned red, unless the date picker had written the message itself. If you set the same `error` on the date picker and on the `<void-field>` around it, the message now shows twice: keep the one on the `<void-field>`.
+
 ## Ghost buttons in list rows on touch screens
 
 A change to the default look; no markup changes. Where no pointer can hover (a phone), a `ghost` button that is the only button at the end of a `<void-row>` is drawn as an outline button, because nothing else shows that it is one. That is a button directly in the row, in the `<void-actions>` that ends it, or as the trigger of a menu, popover, tooltip or hover card there. Its box, not its label, ends on the row's edge. A button beside another button and an icon-only button look as before, and so does every row where a mouse is in use. See [Button](/components/button/#ghost).

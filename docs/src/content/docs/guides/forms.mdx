@@ -111,6 +111,8 @@ Put a control in `<void-field label="…">`, or give it a native `<label>`: one 
 
 To show your own message, set `error` on the surrounding field. While it is set, the control inside is marked `aria-invalid` and described by the message, and removing the attribute clears both. A message that appears or changes while the page is open is also announced politely, so a user who has already moved on to the next field hears it; do not add a live region of your own for it.
 
+The control is drawn with an edge in the error colour: the box of a text field, a checkbox or a radio, the track of a switch, the thumb of a slider. One that is checked or on keeps its fill, with a gap between the fill and the edge. A checkbox, a radio group and a switch are also drawn so when you write `aria-invalid="true"` on them yourself, and a checkbox and a radio group after a blocked submit. In forced colours, where the error colour is not available, the edge of these controls is dashed.
+
 ```html
 <void-field label="Email" error="Enter a valid email address">
   <void-input type="email" name="email"></void-input>

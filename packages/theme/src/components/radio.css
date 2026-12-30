@@ -84,6 +84,20 @@ void-radio:is([disabled], [aria-disabled="true"]) {
   cursor: not-allowed;
 }
 
+/* ── Invalid ──
+   The error edge of a text field, with a gap between it and the fill of the
+   chosen radio (see checkbox.css). The group is what is invalid, so all its
+   circles have the edge. */
+:is(
+  void-radio[aria-invalid="true"],
+  void-radio-group[aria-invalid="true"],
+  void-field[error]:not([error=""])
+) .void-radio-circle {
+  padding: 1.5px;
+  border-color: var(--void-color-error);
+  background-clip: content-box;
+}
+
 /* ── Touch targets ──
    Under a coarse pointer the hit area grows to --void-hit-target (44px,
    WCAG 2.5.5) without moving or resizing anything drawn: an empty ::after

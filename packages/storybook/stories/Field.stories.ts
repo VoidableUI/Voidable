@@ -37,6 +37,29 @@ export const WithError: Story = {
   `,
 };
 
+/** Every choice control takes the error edge too: the box, the circles, the track of a switch and the thumb of a slider. */
+export const ChoicesWithError: Story = {
+  render: () => html`
+    <div style="display: grid; gap: 24px;">
+      <void-field label="Plan" error="Choose another plan">
+        <void-radio-group name="plan" value="pro">
+          <void-radio value="basic">Basic</void-radio>
+          <void-radio value="pro">Pro</void-radio>
+        </void-radio-group>
+      </void-field>
+      <void-field label="Terms" error="Accept the terms to continue">
+        <void-checkbox name="terms">I accept the terms</void-checkbox>
+      </void-field>
+      <void-field label="Public access" error="Not available on this plan">
+        <void-switch checked></void-switch>
+      </void-field>
+      <void-field label="Volume" error="Too loud">
+        <void-slider value="80"></void-slider>
+      </void-field>
+    </div>
+  `,
+};
+
 export const Required: Story = {
   render: () => html`
     <void-field label="Full Name" required>

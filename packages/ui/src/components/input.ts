@@ -57,9 +57,9 @@ export class VoidInput extends NativeFormControl(VoidElement) {
    */
   @property({ type: String, reflect: true }) size: 'sm' | 'md' | 'lg' = 'md';
   /**
-   * Mark the field invalid: it gets the error styling and `aria-invalid`. The message itself is shown by
-   * the wrapping `void-field`, whose own `error` attribute sets this one, so set `error` on the field
-   * rather than here. `aria-invalid` also follows the browser's own validation (`required`, `type`,
+   * Mark the field invalid: it gets the error styling, `aria-invalid` and the message under it. Inside a
+   * `void-field`, set `error` on the `void-field` instead, which also describes the field by the message
+   * and announces it. `aria-invalid` also follows the browser's own validation (`required`, `type`,
    * `pattern`), once an edited field loses focus or a submit is blocked.
    */
   @property({ type: String, reflect: true }) error = '';
