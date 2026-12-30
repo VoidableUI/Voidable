@@ -256,16 +256,25 @@ for (const [name, attrs, keys] of [['horizontal', '', ['ArrowRight', 'ArrowLeft'
     await expectAt(page, 2);
   });
 
+// The browser brings the caret of a field someone types in back into view, which drops a glide away from it. A glide is
+// over in a few frames, so a key sent after it started can come too late: here the key itself starts the glide, which is
+// then under way when the browser acts on the key. (After a glide, going back to the field is right.)
 for (const key of ['ArrowRight', 'x'])
-  test(`${key} in a field on the slide being left does not cut the glide short`, async ({ page }) => {
-    await mount(page, carousel('', slides(4, (i) => `<input aria-label="Field ${i}" value="abc">`)));
-    await page.getByRole('textbox', { name: 'Field 1' }).focus();
-    await setIndex(page, 2);
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  test(`${key} in a field on a slide out of view does not cut a glide short`, async ({ page }) => {
+    await mount(page, carousel('index="1"', slides(4, (i) => `<input aria-label="Field ${i}" value="abc">`)));
+    await page.getByRole('textbox', { name: 'Field 1' }).evaluate((field: HTMLElement) => {
+      field.focus({ preventScroll: true });
+      const content = field.closest('void-carousel-content')!;
+      (window as any).least = content.scrollLeft;
+      content.addEventListener('scroll', () => ((window as any).least = Math.min((window as any).least, content.scrollLeft)));
+      field.addEventListener('keydown', () => ((document.getElementById('car') as any).index = 3), { once: true });
+    });
+    await expectAt(page, 1);
     await page.keyboard.press(key);
-    await expectAt(page, 2);
+    await expectAt(page, 3);
     await atRest(page);
-    await expectAt(page, 2);
+    await expectAt(page, 3);
+    expect(await page.evaluate(() => (window as any).least), 'the browser went back to the field').toBeLessThanOrEqual(1);
     expect(await changes(page)).toEqual([]);
   });
 
