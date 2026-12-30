@@ -56,8 +56,6 @@ const DEFECTS: Record<string, string> = {
   'void-toggle-group error': ERROR,
   'void-calendar error': ERROR,
   'void-table error': ERROR,
-  'void-nav-menu-item open': 'inserted as markup, an open item calls its next sibling before that is upgraded: _close is not a function',
-  'void-menu focus': 'a menu that is open from the start has no tab stop: Tab goes past it',
   'void-editable error': ERROR,
 };
 
