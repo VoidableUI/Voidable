@@ -312,6 +312,9 @@ void-prose[preserve] {
   padding: 0.1em 0.35em;
   border: 1px solid var(--void-color-border);
   border-radius: var(--void-radius-sm);
+  /* Code that wraps is a closed box on each line, not one box cut open. */
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
   background: var(--void-color-surface);
   font-family: var(--void-type-code-family);
   font-size: 0.875em;

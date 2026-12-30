@@ -172,3 +172,61 @@ test('void-prose constrains images within narrow containers', async ({ page }) =
   expect(imgBox).toBeTruthy();
   expect(imgBox!.width).toBeLessThanOrEqual(240);
 });
+
+test('void-prose closes the box of inline code on every line it wraps onto', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mount(page, `
+    <void-prose>
+      <p>Start the server with <code id="wrapped">server start --port 8080 --host localhost --log-level debug --watch</code> and open the page.</p>
+      <p>Run <code id="single">build</code> first.</p>
+      <p>Run <code id="sliced" style="-webkit-box-decoration-break: slice; box-decoration-break: slice">build</code> first.</p>
+      <pre><code id="block">server start --port 8080</code></pre>
+    </void-prose>
+  `);
+
+  const result = await page.evaluate(() => {
+    // The distance from the text to the edge of the box, at both ends of each line.
+    const wrapped = document.getElementById('wrapped')!;
+    const text = wrapped.firstChild as Text;
+    const chars = [...text.data].flatMap((char, i) => {
+      if (char === ' ') return [];
+      const range = document.createRange();
+      range.setStart(text, i);
+      range.setEnd(text, i + 1);
+      return [range.getBoundingClientRect()];
+    });
+    const lines = [...wrapped.getClientRects()].map((box) => {
+      const inside = chars.filter((c) => (c.top + c.bottom) / 2 > box.top && (c.top + c.bottom) / 2 < box.bottom);
+      return {
+        start: Math.min(...inside.map((c) => c.left)) - box.left,
+        end: box.right - Math.max(...inside.map((c) => c.right)),
+      };
+    });
+    const cs = getComputedStyle(wrapped);
+
+    // Code on one line has the same box as when it is not cloned.
+    const box = (id: string) => [...document.getElementById(id)!.getClientRects()].map((r) => [r.left, r.width, r.height]);
+
+    const block = getComputedStyle(document.getElementById('block')!);
+    return {
+      lines,
+      inset: parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth),
+      single: box('single'),
+      sliced: box('sliced'),
+      block: block.getPropertyValue('box-decoration-break') || block.getPropertyValue('-webkit-box-decoration-break'),
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    };
+  });
+
+  expect(result.lines.length).toBeGreaterThan(1);
+  expect(result.inset).toBeGreaterThan(1);
+  // A cut end measures 0. WebKit rounds the box of a character to whole pixels, hence the 1.
+  for (const line of result.lines) {
+    expect(line.start).toBeGreaterThan(result.inset - 1);
+    expect(line.end).toBeGreaterThan(result.inset - 1);
+  }
+  expect(result.single).toHaveLength(1);
+  expect(result.single).toEqual(result.sliced);
+  expect(result.block).toBe('slice');
+  expect(result.overflow).toBeLessThanOrEqual(0);
+});
