@@ -516,24 +516,44 @@ class OverlayRegistry {
     if (e.button !== undefined && e.button > 0) return;
     const top = this.top(c => !TRANSIENT.has(c.kind));
     if (!top || top.containsEvent(e)) return;
-    // The press landed on the backdrop: keep the browser from moving focus to what
-    // is under it, which would undo the return to the opener.
-    if (top.requestClose('outside') && top.kind === 'modal') this._holdFocus();
+    // The press landed on the backdrop: the rest of it must not reach the page, which nothing covers any more.
+    if (top.requestClose('outside') && top.kind === 'modal') this._holdPress(e);
   };
 
   /**
-   * Cancels the `mousedown` of the press going on now, which is what moves focus. A mouse sends it at once, a touch
-   * only when the finger lifts, however long that takes: no timer can tell. It is over with that `mousedown`, when
-   * the browser takes the touch for a scroll, or when another press begins (a long touch sends no `mousedown`).
+   * Keeps what is left of the press `down` from the page: its `mousedown`, which moves focus (away from the opener
+   * that just got it back), its `click`, and the `contextmenu` of a long touch. A mouse sends `mousedown` at once, a
+   * touch sends all of it only when the finger lifts, however long that takes: no timer can tell.
+   *
+   * Cancelling the `touchend` makes the browser send none of it, also not to a frame, which no listener here would
+   * hear. It goes to the element the touch began on, even one that is no longer in the document.
+   *
+   * Not every press ends in a `click`, so it is also over when the browser takes the touch for a scroll, and when
+   * something else begins: the next press (not a second finger beside this one) or a key.
    */
-  private _holdFocus(): void {
+  private _holdPress(down: PointerEvent): void {
     const doc = this._doc;
-    const types = ['mousedown', 'pointercancel', 'pointerdown'] as const;
-    const end = (e: Event): void => {
-      if (e.type === 'mousedown') e.preventDefault();
-      for (const type of types) doc.removeEventListener(type, end, true);
+    const start = down.composedPath?.()[0] ?? down.target;
+    const types = ['mousedown', 'click', 'contextmenu', 'pointercancel', 'pointerdown', 'keydown'] as const;
+    const lift = (e: Event): void => {
+      if (e.cancelable) e.preventDefault();
     };
-    for (const type of types) doc.addEventListener(type, end, true);
+    const next = (e: Event): void => {
+      const { type } = e;
+      const other = (e as PointerEvent).pointerId !== down.pointerId;
+      if (other && (type === 'pointercancel' || (type === 'pointerdown' && !(e as PointerEvent).isPrimary))) return;
+      // Not a click no pointer made: a script's is not trusted, and one of a key or a screen reader has `detail` 0.
+      const own = type === 'mousedown' || type === 'contextmenu' || (type === 'click' && e.isTrusted && (e as MouseEvent).detail > 0);
+      if (own) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (type !== 'click') return;
+      } else if (type === 'click') return;
+      for (const t of types) doc.removeEventListener(t, next, true);
+      start?.removeEventListener('touchend', lift);
+    };
+    for (const t of types) doc.addEventListener(t, next, true);
+    start?.addEventListener('touchend', lift, { passive: false });
   }
 
   /** Focus moving out of non-modal overlays closes them (down to the one that holds focus). */

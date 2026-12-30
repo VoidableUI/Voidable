@@ -85,6 +85,8 @@ document.addEventListener('void-close', (e) => log(e.target, e.detail.reason), t
 
 Open overlays form a stack. Escape and outside presses always go to the **topmost** overlay only. With a select in a popover in a dialog in a drawer, each Escape closes one layer. A press inside an overlay never closes the overlays it is nested in.
 
+A press on the backdrop of a dialog, drawer or lightbox only closes it: nothing under the backdrop is clicked or focused, with a mouse or by touch. A press outside a non-modal overlay (popover, menu, select-like list) closes it and also acts on what was pressed, because the page stays usable beside it.
+
 - Closing an overlay closes the overlays nested inside it first (reason `parent`).
 - Opening a modal closes the non-modal overlays that it is not inside (reason `parent`). An open dropdown does not float above a dialog that was opened from somewhere else.
 - The page scroll lock is counted, not toggled. It is set on `<html>` when the first modal opens and removed when the last one closes, with `scrollbar-gutter: stable` so that the layout does not shift.
