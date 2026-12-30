@@ -69,7 +69,7 @@ const renamedEvents = {};
 
 /** The compact parts entry of a component or part. */
 function partsEntry(spec, skeleton) {
-  const q = { k: spec.children ?? 'any', s: skeleton, n: spec.parts.map((p) => ({ t: p.tag, ...(p.required ? { r: 1 } : {}), ...(p.max ? { x: p.max } : {}), ...(p.control ? { c: 1 } : {}), ...(p.opens ? { o: 1 } : {}), ...(p.sole ? { u: p.sole } : {}), ...(p.neededBy ? { a: p.neededBy } : {}) })) };
+  const q = { k: spec.children ?? 'any', s: skeleton, n: spec.parts.map((p) => ({ t: p.tag, ...(p.required ? { r: 1 } : {}), ...(p.max ? { x: p.max } : {}), ...(p.control ? { c: 1 } : {}), ...(p.opens ? { o: 1 } : {}), ...(p.sole ? { u: p.sole } : {}), ...(p.neededBy ? { a: p.neededBy } : {}), ...(p.neededWhy ? { w: p.neededWhy } : {}) })) };
   if (spec.ordered) q.o = 1;
   if (spec.transparent?.length) q.t = spec.transparent;
   if (spec.also?.length) q.b = spec.also;

@@ -281,7 +281,7 @@ export const attributeHints = {
  *                people write in it by habit (`<optgroup>`), with what to
  *                write instead.
  *   parts        { tag, description, required, max, attributes, control,
- *                  neededBy, children, ordered, legacy, parts } in canonical order.
+ *                  neededBy, neededWhy, children, ordered, legacy, parts } in canonical order.
  *                `control`: the part wraps exactly one element (the focusable
  *                control that gets the ARIA). `opens`, on such a part: the control
  *                opens the component (aria-expanded, aria-controls). `sole`, on a part
@@ -289,7 +289,9 @@ export const attributeHints = {
  *                cannot also be the control of a part that `opens`, and the text says
  *                what to write instead. `neededBy`: attributes of the
  *                component that do nothing without this part (reported when
- *                one is set and the part is missing). `anywhere`: the part may sit
+ *                one is set and the part is missing). `neededWhy`: for an attribute
+ *                that does work without the part but should not be used so, what is
+ *                wrong then and the markup to add, said instead. `anywhere`: the part may sit
  *                inside other components in its owner (an attach button in the
  *                composer of a dropzone). `parts`: the part's own parts (a
  *                second level; there is never a third).
@@ -1002,6 +1004,18 @@ export const parts = {
       children: 'put the slides in <void-carousel-content> as <void-carousel-item>',
     },
     parts: [
+      {
+        tag: 'void-carousel-pause',
+        max: 1,
+        control: true,
+        neededBy: ['autoplay'],
+        neededWhy: 'people who use a keyboard, a touch screen or a screen reader cannot stop the slides; add <void-carousel-pause><button type="button"></button></void-carousel-pause> before the content',
+        description:
+          'Wraps the button that pauses and plays the slides of a carousel with autoplay; hidden without autoplay. Leave the button empty for the theme\'s icon and the names "Pause slides" and "Play slides".',
+        attributes: [
+          { name: 'paused', type: 'boolean', description: 'Set by the carousel while the slides are paused; the theme shows the play icon.' },
+        ],
+      },
       {
         tag: 'void-carousel-content',
         required: true,

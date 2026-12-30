@@ -474,6 +474,85 @@ describe('VoidCarousel', () => {
       await el.updateComplete;
       expect(el.index).toBe(1);
     });
+
+    it('goes on after it was taken out of the document and put back', async () => {
+      const el = createCarousel(3, { loop: true });
+      el.autoplay = true;
+      el.interval = 1000;
+      await mount(el, container);
+      el.remove();
+      vi.advanceTimersByTime(3000);
+      expect(el.index).toBe(0);
+      await mount(el, container);
+      vi.advanceTimersByTime(1000);
+      expect(el.index).toBe(1);
+    });
+
+    describe('pause part', () => {
+      const withPause = async (button = '<button type="button"></button>', attrs: Partial<VoidCarousel> = {}) => {
+        const el = createCarousel(3, { loop: true });
+        const part = document.createElement('void-carousel-pause');
+        part.innerHTML = button;
+        el.prepend(part);
+        Object.assign(el, { autoplay: true, interval: 1000 }, attrs);
+        await mount(el, container);
+        return { el, part, button: part.firstElementChild as HTMLElement };
+      };
+      const press = async (el: VoidCarousel, button: HTMLElement) => {
+        button.click();
+        await el.updateComplete;
+      };
+
+      it('pauses until play is pressed, and the name of the button says which it does', async () => {
+        const { el, part, button } = await withPause();
+        expect(button.getAttribute('aria-label')).toBe('Pause slides');
+        expect(button.hasAttribute('aria-pressed')).toBe(false);
+        await press(el, button);
+        expect([el.paused, el.hasAttribute('paused'), part.hasAttribute('paused')]).toEqual([true, true, true]);
+        expect(button.getAttribute('aria-label')).toBe('Play slides');
+        el.dispatchEvent(new MouseEvent('mouseenter'));
+        el.dispatchEvent(new MouseEvent('mouseleave'));
+        vi.advanceTimersByTime(5000);
+        expect(el.index).toBe(0);
+        await press(el, button);
+        expect([el.paused, el.hasAttribute('paused'), part.hasAttribute('paused')]).toEqual([false, false, false]);
+        expect(button.getAttribute('aria-label')).toBe('Pause slides');
+        vi.advanceTimersByTime(1000);
+        expect(el.index).toBe(1);
+      });
+
+      it.each([
+        ['text', '<button type="button">Pause</button>', null],
+        ['an aria-label', '<button type="button" aria-label="Pause photos"></button>', 'Pause photos'],
+      ])('keeps a name of the author (%s) and says the state with aria-pressed', async (_, markup, label) => {
+        const { el, button } = await withPause(markup);
+        expect([button.getAttribute('aria-label'), button.getAttribute('aria-pressed')]).toEqual([label, 'false']);
+        await press(el, button);
+        expect([button.getAttribute('aria-label'), button.getAttribute('aria-pressed')]).toEqual([label, 'true']);
+      });
+
+      it('is hidden without autoplay, and starts paused with paused', async () => {
+        const { el, part, button } = await withPause(undefined, { autoplay: false, paused: true });
+        expect(part.hasAttribute('hidden')).toBe(true);
+        el.autoplay = true;
+        await el.updateComplete;
+        expect(part.hasAttribute('hidden')).toBe(false);
+        expect(button.getAttribute('aria-label')).toBe('Play slides');
+        vi.advanceTimersByTime(3000);
+        expect(el.index).toBe(0);
+      });
+
+      it('wires a button that comes late, and a disabled one does nothing', async () => {
+        const { el, part } = await withPause('');
+        part.innerHTML = '<button type="button" aria-disabled="true"></button>';
+        await Promise.resolve();
+        await el.updateComplete;
+        const button = part.firstElementChild as HTMLElement;
+        expect(button.getAttribute('aria-label')).toBe('Pause slides');
+        await press(el, button);
+        expect(el.paused).toBe(false);
+      });
+    });
   });
 
   describe('status', () => {

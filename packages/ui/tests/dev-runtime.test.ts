@@ -115,6 +115,21 @@ describe('@voidable/ui/dev', () => {
     expect(warning.message).toContain(`does nothing without a <void-${name}-close>`);
   });
 
+  it('reports autoplay on a carousel nobody can pause, with the markup to add', async () => {
+    const content = '<void-carousel-content><void-carousel-item>One</void-carousel-item></void-carousel-content>';
+    const pause = '<void-carousel-pause><button type="button"></button></void-carousel-pause>';
+    document.body.innerHTML = `<void-carousel aria-label="Photos" autoplay>${pause}${content}</void-carousel><void-carousel aria-label="Photos">${content}</void-carousel>`;
+    await settled();
+    expect(seen.filter((w) => w.tag === 'void-carousel' && w.kind !== 'undefined-element')).toEqual([]);
+    document.body.innerHTML = `<void-carousel aria-label="Photos" autoplay>${content}</void-carousel>`;
+    await settled();
+    const warning = seen.find((w) => w.tag === 'void-carousel' && w.subject === 'autoplay')!;
+    expect(warning.kind).toBe('missing-part');
+    expect(warning.message).toContain('cannot stop the slides');
+    expect(warning.message).toContain(pause);
+    expect(warning.message).not.toContain('does nothing');
+  });
+
   it.each(['toast', 'alert', 'banner'])('reports the touch gestures on a void-%s with no close part, and not on one that has it', async (name) => {
     const open = `<void-${name} close-on-swipe close-on-two-finger-tap><void-${name}-description>Saved</void-${name}-description>`;
     document.body.innerHTML = `${open}<void-${name}-close><button type="button" aria-label="Dismiss">x</button></void-${name}-close></void-${name}>`;

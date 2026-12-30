@@ -284,8 +284,7 @@ test.describe('entry and exit', () => {
 });
 
 test('motion/c3f4c139: slides that advance by themselves can be paused with a button, from the keyboard', async ({ page }) => {
-  expectedFailure('untracked:carousel-autoplay-pause', 'a carousel with autoplay has no pause button and only stops while a pointer is over it');
-  await mount(page, `<void-carousel id="c" autoplay loop interval="200" aria-label="Photos"><void-carousel-content>
+  await mount(page, `<void-carousel id="c" autoplay loop interval="200" aria-label="Photos"><void-carousel-pause><button type="button"></button></void-carousel-pause><void-carousel-content>
     <void-carousel-item>One</void-carousel-item><void-carousel-item>Two</void-carousel-item><void-carousel-item>Three</void-carousel-item></void-carousel-content>
     <void-carousel-previous aria-label="Previous slide"></void-carousel-previous><void-carousel-next aria-label="Next slide"></void-carousel-next>
     <void-carousel-indicators></void-carousel-indicators></void-carousel>`);
@@ -302,6 +301,9 @@ test('motion/c3f4c139: slides that advance by themselves can be paused with a bu
     return n;
   });
   expect(changes).toBe(0);
+  // And resumed, from the same button.
+  await page.locator('#c').getByRole('button', { name: /play|start/i }).press('Enter');
+  await page.evaluate(() => new Promise((r) => document.getElementById('c')!.addEventListener('void-change', r, { once: true })));
 });
 
 test.describe('an open overlay moved to a new parent', () => {

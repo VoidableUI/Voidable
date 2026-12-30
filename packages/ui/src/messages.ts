@@ -52,6 +52,8 @@ export interface MessageParameters {
   'carousel.slides': undefined;
   /** What a screen reader hears when another slide is shown. */
   'carousel.status': { index: number; count: number };
+  'carousel.pause': undefined;
+  'carousel.play': undefined;
   'chart.bar': undefined;
   'chart.line': undefined;
   'chart.donut': undefined;
@@ -302,6 +304,8 @@ const english: { [K in MessageKey]: Message<K> } = {
   'carousel.indicators': 'Slide indicators',
   'carousel.slides': 'Slides',
   'carousel.status': ({ index, count }) => `Slide ${index} of ${count}`,
+  'carousel.pause': 'Pause slides',
+  'carousel.play': 'Play slides',
   'chart.bar': 'Bar chart',
   'chart.line': 'Line chart',
   'chart.donut': 'Donut chart',

@@ -10,7 +10,7 @@ const meta: Meta = {
   parameters: {
     docs: {
       description: {
-        component: 'Scrollable image or content galleries for product photo viewers, onboarding flows, and featured content sliders. The slides can be swiped or scrolled, and snap into place; the arrows, dots and arrow keys move them too. Supports autoplay and looping. A screen reader hears "Slide 2 of 3" when the slide changes, except by autoplay, and arrow keys pressed in a field on a slide stay with the field.',
+        component: 'Scrollable image or content galleries for product photo viewers, onboarding flows, and featured content sliders. The slides can be swiped or scrolled, and snap into place; the arrows, dots and arrow keys move them too. Supports looping, and autoplay with a button that pauses it. A screen reader hears "Slide 2 of 3" when the slide changes, except by autoplay, and arrow keys pressed in a field on a slide stay with the field.',
       },
     },
   },
@@ -29,10 +29,12 @@ export const Default: Story = {
       index=${args.index ?? 0}
       ?loop=${args.loop}
       ?autoplay=${args.autoplay}
+      ?paused=${args.paused}
       interval=${args.interval ?? 5000}
       size=${args.size ?? 'md'}
       orientation=${args.orientation ?? 'horizontal'}
     >
+      <void-carousel-pause><button type="button"></button></void-carousel-pause>
       <void-carousel-content>
         <void-carousel-item>
           <div style="${slideStyle} background: var(--void-color-bg-elevated);">Slide 1</div>
@@ -59,10 +61,12 @@ export const WithLoop: Story = {
       index=${args.index ?? 0}
       ?loop=${args.loop ?? true}
       ?autoplay=${args.autoplay}
+      ?paused=${args.paused}
       interval=${args.interval ?? 5000}
       size=${args.size ?? 'md'}
       orientation=${args.orientation ?? 'horizontal'}
     >
+      <void-carousel-pause><button type="button"></button></void-carousel-pause>
       <void-carousel-content>
         <void-carousel-item>
           <div style="${slideStyle} background: var(--void-color-bg-elevated);">Slide 1</div>
@@ -84,6 +88,73 @@ export const WithLoop: Story = {
 export const Autoplay: Story = {
   render: () => html`
     <void-carousel aria-label="Screenshots" autoplay loop interval="3000">
+      <void-carousel-pause><button type="button"></button></void-carousel-pause>
+      <void-carousel-content>
+        <void-carousel-item>
+          <div style="${slideStyle} background: var(--void-color-bg-elevated);">Auto 1</div>
+        </void-carousel-item>
+        <void-carousel-item>
+          <div style="${slideStyle} background: var(--void-color-bg-secondary);">Auto 2</div>
+        </void-carousel-item>
+        <void-carousel-item>
+          <div style="${slideStyle} background: var(--void-color-bg-elevated);">Auto 3</div>
+        </void-carousel-item>
+      </void-carousel-content>
+      <void-carousel-previous aria-label="Previous slide"></void-carousel-previous>
+      <void-carousel-next aria-label="Next slide"></void-carousel-next>
+      <void-carousel-indicators></void-carousel-indicators>
+    </void-carousel>
+  `,
+};
+
+export const AutoplayPaused: Story = {
+  render: () => html`
+    <void-carousel aria-label="Screenshots" autoplay paused loop interval="3000">
+      <void-carousel-pause><button type="button"></button></void-carousel-pause>
+      <void-carousel-content>
+        <void-carousel-item>
+          <div style="${slideStyle} background: var(--void-color-bg-elevated);">Auto 1</div>
+        </void-carousel-item>
+        <void-carousel-item>
+          <div style="${slideStyle} background: var(--void-color-bg-secondary);">Auto 2</div>
+        </void-carousel-item>
+        <void-carousel-item>
+          <div style="${slideStyle} background: var(--void-color-bg-elevated);">Auto 3</div>
+        </void-carousel-item>
+      </void-carousel-content>
+      <void-carousel-previous aria-label="Previous slide"></void-carousel-previous>
+      <void-carousel-next aria-label="Next slide"></void-carousel-next>
+      <void-carousel-indicators></void-carousel-indicators>
+    </void-carousel>
+  `,
+};
+
+export const AutoplayOwnButton: Story = {
+  render: () => html`
+    <void-carousel aria-label="Screenshots" autoplay loop interval="3000">
+      <void-carousel-pause><button type="button">Pause</button></void-carousel-pause>
+      <void-carousel-content>
+        <void-carousel-item>
+          <div style="${slideStyle} background: var(--void-color-bg-elevated);">Auto 1</div>
+        </void-carousel-item>
+        <void-carousel-item>
+          <div style="${slideStyle} background: var(--void-color-bg-secondary);">Auto 2</div>
+        </void-carousel-item>
+        <void-carousel-item>
+          <div style="${slideStyle} background: var(--void-color-bg-elevated);">Auto 3</div>
+        </void-carousel-item>
+      </void-carousel-content>
+      <void-carousel-previous aria-label="Previous slide"></void-carousel-previous>
+      <void-carousel-next aria-label="Next slide"></void-carousel-next>
+      <void-carousel-indicators></void-carousel-indicators>
+    </void-carousel>
+  `,
+};
+
+export const AutoplayOwnButtonPaused: Story = {
+  render: () => html`
+    <void-carousel aria-label="Screenshots" autoplay paused loop interval="3000">
+      <void-carousel-pause><button type="button">Pause</button></void-carousel-pause>
       <void-carousel-content>
         <void-carousel-item>
           <div style="${slideStyle} background: var(--void-color-bg-elevated);">Auto 1</div>

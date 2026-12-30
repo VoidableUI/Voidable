@@ -30,6 +30,8 @@ registerMessages('ar', {
   'carousel.indicators': 'مؤشرات الشرائح',
   'carousel.slides': 'الشرائح',
   'carousel.status': ({ index, count }) => `الشريحة ${index} من ${count}`,
+  'carousel.pause': 'إيقاف الشرائح مؤقتًا',
+  'carousel.play': 'تشغيل الشرائح',
   'chart.bar': 'مخطط شريطي',
   'chart.line': 'مخطط خطي',
   'chart.donut': 'مخطط حلقي',

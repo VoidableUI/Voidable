@@ -2397,11 +2397,15 @@ defmodule VoidableUI.Components do
   Write its parts as children, in this order: `<void-carousel-content>` holding one
   `<void-carousel-item>` per slide, then the optional controls `carousel_previous`, `carousel_next` and an
   empty `<void-carousel-indicators>` (a control is shown when written).
+
+  With `autoplay`, write `<void-carousel-pause>` around an empty `<button type="button">` before the content:
+  it pauses and plays the slides. `paused` starts them paused.
   """
   attr :id, :string, default: nil
   attr :index, :integer, default: 0
   attr :loop, :boolean, default: false
   attr :autoplay, :boolean, default: false
+  attr :paused, :boolean, default: false
   attr :interval, :integer, default: nil
   attr :size, :string, default: nil
   attr :orientation, :string, default: nil
@@ -2416,6 +2420,7 @@ defmodule VoidableUI.Components do
       index={@index}
       loop={@loop}
       autoplay={@autoplay}
+      paused={@paused}
       interval={@interval}
       size={@size}
       orientation={@orientation}

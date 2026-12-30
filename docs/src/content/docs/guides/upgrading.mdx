@@ -477,3 +477,23 @@ Nothing breaks, and nothing looks different. The message of an `error` set direc
 ## Ghost buttons in list rows on touch screens
 
 A change to the default look; no markup changes. Where no pointer can hover (a phone), a `ghost` button that is the only button at the end of a `<void-row>` is drawn as an outline button, because nothing else shows that it is one. That is a button directly in the row, in the `<void-actions>` that ends it, or as the trigger of a menu, popover, tooltip or hover card there. Its box, not its label, ends on the row's edge. A button beside another button and an icon-only button look as before, and so does every row where a mouse is in use. See [Button](/components/button/#ghost).
+
+## Pausing an autoplaying carousel
+
+Nothing breaks, and no carousel looks different until you add the button. Put a `<void-carousel-pause>` around a button of your own before the content of every `<void-carousel autoplay>`:
+
+```html
+<void-carousel aria-label="Screenshots" autoplay loop>
+  <void-carousel-pause><button type="button"></button></void-carousel-pause>
+  <void-carousel-content>
+    <void-carousel-item>...</void-carousel-item>
+  </void-carousel-content>
+</void-carousel>
+```
+
+- **`voidable check` and the development warnings** report `autoplay` without the part (`missing-part`), because people who use a keyboard, a touch screen or a screen reader cannot stop the slides.
+- **`autoplay` now waits while focus is inside the carousel**, with or without the button, as it does for a pointer or a finger.
+- `paused` is a new attribute; the button sets and removes it. With `prefers-reduced-motion`, a carousel that has the button starts paused.
+- A locale of your own can add the messages `carousel.pause` and `carousel.play`.
+
+See [Carousel](/components/carousel/#autoplay).

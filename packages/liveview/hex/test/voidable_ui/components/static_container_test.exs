@@ -123,7 +123,8 @@ defmodule VoidableUI.Components.StaticContainerTest do
           </VoidableUI.Components.menu_group>
         </void-menu-content>
       </VoidableUI.Components.menu>
-      <VoidableUI.Components.carousel id="c">
+      <VoidableUI.Components.carousel id="c" autoplay paused>
+        <void-carousel-pause><button type="button"></button></void-carousel-pause>
         <void-carousel-content><void-carousel-item>One</void-carousel-item></void-carousel-content>
         <VoidableUI.Components.carousel_previous aria-label="Previous slide" />
         <VoidableUI.Components.carousel_next aria-label="Next slide" />
@@ -141,6 +142,8 @@ defmodule VoidableUI.Components.StaticContainerTest do
     refute html =~ "shortcut="
     refute html =~ "controls="
     refute html =~ "indicators="
+    assert html =~ ~s(id="c" index="0" autoplay paused)
+    assert html =~ ~s(<void-carousel-pause><button type="button"></button></void-carousel-pause>)
     assert html =~ ~s(aria-label="Previous slide")
     assert html =~ ~s(aria-label="Next slide")
     assert html =~ ~s(<a href="/docs">Docs</a>)
