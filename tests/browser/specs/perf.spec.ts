@@ -63,6 +63,8 @@ async function paired<T>(context: BrowserContext, rounds: number, sample: (round
     const ratios = samples.flatMap((s, i) => (of(s) ? [ms(s) / ((calibrations[i] + calibrations[i + 1]) / 2)] : []));
     const ratio = mid(ratios);
     console.log(`[perf] ${name} / calibration: ${ratio.toFixed(3)} (calibration ${machine.toFixed(1)} ms, reference machine ${calibrationMs} ms, ${ratios.length} samples)`);
+    // Every sample, in the order taken: a few far above the rest are something else running inside the timed part.
+    console.log(`[perf] ${name}, samples / calibration: ${ratios.map((r) => r.toFixed(3)).join(' ')} (${Math.min(...ratios).toFixed(3)} to ${Math.max(...ratios).toFixed(3)})`);
     within(name, ratio * machine, ref, 'ms', Math.max(1, machine / calibrationMs));
   };
   return { samples, judge };
