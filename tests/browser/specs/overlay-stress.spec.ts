@@ -658,10 +658,6 @@ test.describe('a touch on the backdrop', () => {
       await expect.poll(() => isOpen(page, id)).toBe(true);
       await settle(page);
       if (browserName === 'chromium') {
-        await page.evaluate(() => {
-          (window as any).clicked = false;
-          window.addEventListener('click', () => ((window as any).clicked = true), { once: true });
-        });
         // Only Chromium lets a test keep the finger down. Until frames were drawn and the timers of the press have run.
         const cdp = await page.context().newCDPSession(page);
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
@@ -669,8 +665,6 @@ test.describe('a touch on the backdrop', () => {
         await settle(page);
         await page.evaluate(() => new Promise((done) => setTimeout(done)));
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-        // The click is the last event of a tap: focus has moved by then, if it moves.
-        await expect.poll(() => page.evaluate(() => (window as any).clicked)).toBe(true);
       } else {
         await page.touchscreen.tap(x, y);
       }

@@ -1,0 +1,42 @@
+<main style="padding: 2rem 2rem 2rem 24rem">
+  <!-- Along the left edge, where the backdrop of every overlay here covers them. -->
+  <div id="under" style="position: absolute; inset: 120px auto auto 0; display: grid; grid-auto-rows: 60px; inline-size: 200px">
+    <button type="button" id="button">Delete</button>
+    <a id="link" href="#went">Leave</a>
+    <label id="label"><input type="checkbox" id="checkbox"> Agree</label>
+    <input id="field" aria-label="Field">
+    <void-checkbox id="void-checkbox">Agree</void-checkbox>
+    <void-combobox id="combobox" aria-label="Pick"><void-combobox-content><void-option value="a">A</void-option></void-combobox-content></void-combobox>
+    <iframe id="frame" title="Embedded" style="border: 0; inline-size: 200px; block-size: 60px" srcdoc="<!doctype html><body style='margin:0'><button id='inner' style='width:200px;height:60px' onclick='parent.pressed.push(&quot;frame&quot;)'>In a frame</button>"></iframe>
+  </div>
+
+  <button type="button" id="open-dialog" onclick="document.getElementById('dialog').open = true">Open the dialog</button>
+  <button type="button" id="open-drawer" onclick="document.getElementById('drawer').open = true">Open the drawer</button>
+  <void-dialog id="dialog" size="lg"><void-dialog-title>Dialog</void-dialog-title><void-dialog-body>
+    <button type="button" id="open-inner" onclick="document.getElementById('inner-dialog').open = true">Open another</button>
+    <button type="button" id="in-dialog" onclick="window.pressed.push('in dialog')">In the dialog</button>
+    <div style="block-size: 300px"></div>
+  </void-dialog-body></void-dialog>
+  <void-dialog id="inner-dialog" size="sm"><void-dialog-title>Inner</void-dialog-title><void-dialog-body>Small</void-dialog-body></void-dialog>
+  <void-drawer id="drawer"><void-drawer-title>Drawer</void-drawer-title><void-drawer-body>Body</void-drawer-body></void-drawer>
+  <void-lightbox id="lightbox" label="Notes">
+    <void-lightbox-trigger><button type="button" id="open-lightbox">Open the lightbox</button></void-lightbox-trigger>
+    <void-lightbox-content><p>Notes</p></void-lightbox-content>
+  </void-lightbox>
+  <void-popover id="popover"><void-popover-trigger><button type="button" id="open-popover">Popover</button></void-popover-trigger><void-popover-content>Body</void-popover-content></void-popover>
+  <void-dropdown-menu id="menu"><void-dropdown-menu-trigger><button type="button" id="open-menu">Menu</button></void-dropdown-menu-trigger><void-dropdown-menu-content><void-dropdown-menu-item>One</void-dropdown-menu-item></void-dropdown-menu-content></void-dropdown-menu>
+
+  <!-- A dialog inside something that is pressed itself: a mouse press on its backdrop ends in a click there. -->
+  <div id="card" onclick="window.pressed.push('card')">
+    <button type="button" id="open-carded" onclick="event.stopPropagation(); document.getElementById('carded').open = true">Open the dialog of a card</button>
+    <void-dialog id="carded"><void-dialog-title>In a card</void-dialog-title><void-dialog-body>Body</void-dialog-body></void-dialog>
+  </div>
+  <div style="block-size: 3000px"></div>
+</main>
+<script>
+  // Every click and context menu that reached something under an overlay, by the id it hit.
+  window.pressed = [];
+  for (const type of ['click', 'contextmenu']) {
+    document.getElementById('under').addEventListener(type, (e) => window.pressed.push(`${type} ${e.target.id}`));
+  }
+</script>
