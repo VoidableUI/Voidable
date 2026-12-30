@@ -2,7 +2,7 @@
 
 Voidable is a framework-agnostic web component library built on Lit 3, with adapters for React, Hotwire, Alpine and LiveView, and setup guides for Vue, Solid, Svelte and Angular (which need no adapter package). Every component renders in the Light DOM and carries no visual CSS of its own.
 
-The core idea: components are **devoid** of style until you load a theme. `@voidable/ui` ships structure and behavior only; all colors, spacing and shape come from `--void-*` CSS custom properties defined by `@voidable/theme` (or by your own theme). Because components render in the light DOM (only the dialog and drawer keep a small shadow root, for the native `<dialog>`), your CSS and your tokens reach every part of every component.
+The core idea: components are **devoid** of style until you load a theme. `@voidable/ui` ships structure and behavior only; all colors, spacing and shape come from `--void-*` CSS custom properties defined by `@voidable/theme` (or by your own theme). Because components render in the light DOM (only three keep a small shadow root: the dialog and the drawer, for the native `<dialog>`, and the toast container, for two hidden live regions), your CSS and your tokens reach every part of every component.
 
 - Docs: https://voidable.dev
 - Storybook: https://voidable.dev/storybook/
