@@ -11,12 +11,14 @@ import { after, test } from 'node:test';
 import sharp from 'sharp';
 import { annotations, judge, unchangedText } from './ci.mjs';
 import { compareDirs, sameImage } from './diff.mjs';
-import { parseArgs, plan } from './capture.mjs';
+import { MAX_TAKES } from './browser.mjs';
+import { parseArgs, photograph, plan } from './capture.mjs';
 import { TOOLING_ROOT, closeServer } from './lib.mjs';
-import { NAMED_CHARS, nameByPage, nameImages } from './names.mjs';
+import { NAMED_CHARS, nameByPage, nameImages, unreliableNote } from './names.mjs';
 import { PARTS, inShard, parsePart } from './parts.mjs';
 import { Phases, command } from './phases.mjs';
 import { MAX_RETAKEN, ROUNDS, classify, recheck } from './retake.mjs';
+import { photographStories } from './stories.mjs';
 
 const equal = async (a, b) => a === b;
 const none = { expected: false, acknowledged: false };
@@ -77,7 +79,7 @@ test('recheck leaves more differing images than it can photograph again as chang
   assert.ok(items.every((i) => i.status === 'changed'));
 });
 
-const summary = (over) => ({ changed: 0, slight: 0, removed: 0, unstable: 0, added: 0, changed_images: [], slight_images: [], unstable_images: [], removed_images: [], ...over });
+const summary = (over) => ({ changed: 0, slight: 0, removed: 0, unstable: 0, unreliable: 0, added: 0, unreliable_images: [], changed_images: [], slight_images: [], unstable_images: [], removed_images: [], ...over });
 const named = (page) => ({ page, look: 'void', scheme: 'dark', width: 390, pixels: 12, ratio: 0.00042, bbox: { x: 1, y: 2, w: 3, h: 4 } });
 
 test('a colour shift below the tolerance is a slight change, not an identical image', async () => {
@@ -114,6 +116,80 @@ test('unstable images pass with a warning that names them', () => {
   const out = annotations(s, 'identical');
   assert.equal(out.length, 1);
   assert.match(out[0], /^::warning title=Unstable images::1 image\(s\).*%0Astory:donut \/ void \/ dark \/ 390px: 12 px \(0\.042%25\) in 3x4 at 1,2$/);
+});
+
+/** A browser whose page collapses during its first `collapses` photographs. */
+function collapsing(collapses) {
+  const seen = { takes: 0 };
+  const page = {
+    on: () => {},
+    goto: async () => {},
+    close: async () => {},
+    addStyleTag: async () => {},
+    waitForFunction: async () => {},
+    screenshot: async () => void seen.takes++,
+    evaluate: async (fn) => {
+      const source = String(fn);
+      if (/!window\.__collapsed/.test(source)) return seen.takes > collapses;
+      if (/sb-show-errordisplay/.test(source)) return null;
+      return /scrollHeight/.test(source) ? 2000 : 0;
+    },
+  };
+  const context = { clock: { setFixedTime: async () => {} }, newPage: async () => page, close: async () => {}, addInitScript: async () => {}, route: async () => {} };
+  return { seen, browser: { newContext: async () => context } };
+}
+
+test('a picture of which every take collapsed is kept and marked unreliable, of a page and of a story', async () => {
+  const root = join(scratch, 'storybook');
+  mkdirSync(join(root, 'storybook-static'), { recursive: true });
+  writeFileSync(join(root, 'storybook-static/index.json'), JSON.stringify({ entries: { a: { type: 'story', id: 'menu--open', title: 'Menu', name: 'Open' } } }));
+  const job = { page: { id: 'form' }, look: { id: 'void' }, scheme: 'dark', width: 390 };
+  const takers = {
+    page: (browser) => photograph(browser, 'http://x', job, join(scratch, 'taken/form.png')),
+    story: async (browser) => {
+      const { shots, failures } = await photographStories(browser, root, join(scratch, 'taken'), { schemes: new Set(['dark']), widths: new Set(['390']) });
+      assert.deepEqual(failures, []);
+      assert.equal(shots.length, 1, 'no picture is skipped');
+      return shots[0];
+    },
+  };
+  for (const [what, take] of Object.entries(takers)) {
+    const last = collapsing(MAX_TAKES - 1);
+    assert.equal((await take(last.browser)).unreliable, undefined, `${what}: the last take was right`);
+    assert.equal(last.seen.takes, MAX_TAKES);
+    const never = collapsing(Infinity);
+    assert.equal((await take(never.browser)).unreliable, true, `${what}: every take was wrong`);
+    assert.equal(never.seen.takes, MAX_TAKES);
+  }
+});
+
+test('a picture not reliably taken is named, also when the base and the head are equal', async () => {
+  const dir = (side) => join(scratch, 'unreliable', side);
+  const wrong = { base: ['both', 'gone'], head: ['both', 'one', 'fresh'] };
+  const pages = { base: ['both', 'one', 'gone', 'fine'], head: ['both', 'one', 'fresh', 'fine'] };
+  for (const side of ['base', 'head']) {
+    for (const page of pages[side]) await draw(join(dir(side), `${page}.png`));
+    const shots = pages[side].map((page) => ({ page, look: 'void', scheme: 'dark', width: 390, file: `${page}.png`, ...(wrong[side].includes(page) ? { unreliable: true } : {}) }));
+    writeFileSync(join(dir(side), 'manifest.json'), JSON.stringify({ shots }));
+  }
+  const { items } = await compareDirs(dir('base'), dir('head'), dir('out'));
+  assert.deepEqual(Object.fromEntries(items.map((i) => [i.page, [i.status, i.unreliable]])), {
+    both: ['same', ['base', 'head']],
+    one: ['same', ['head']],
+    fresh: ['added', ['head']],
+    fine: ['same', undefined],
+    gone: ['removed', ['base']],
+  });
+  const images = items.filter((i) => i.unreliable && i.status === 'same');
+  const s = summary({ unreliable: images.length, unreliable_images: images });
+  // It warns; the verdict is that of the comparison.
+  assert.equal(judge(s, none), 'identical');
+  const out = annotations(s, 'identical');
+  assert.equal(out.length, 1);
+  assert.match(out[0], /^::warning title=Images not reliably taken::2 image\(s\) not reliably taken: .*%0Aboth \/ void \/ dark \/ 390px \(base and head\)%0Aone \/ void \/ dark \/ 390px \(head\)$/);
+  assert.match(unchangedText(s), /not reliably taken/);
+  assert.deepEqual(unreliableNote([]), []);
+  assert.equal(unreliableNote([named('a'), named('b')], 1).at(-1), 'and 1 more');
 });
 
 test('a changed or removed image fails and is named, whatever is unstable beside it', () => {

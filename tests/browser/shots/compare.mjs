@@ -22,10 +22,10 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { capture, recapture, parseArgs as parseCapture } from './capture.mjs';
-import { sameImage } from './diff.mjs';
+import { markUnreliable, sameImage } from './diff.mjs';
 import { buildGallery } from './gallery.mjs';
 import { TOOLING_ROOT } from './lib.mjs';
-import { nameImages, unsafePaths } from './names.mjs';
+import { nameImages, unreliableNote, unsafePaths } from './names.mjs';
 import { Phases, command } from './phases.mjs';
 import { ROUNDS, recheck } from './retake.mjs';
 
@@ -109,7 +109,8 @@ export async function compare(argv, { phases = new Phases() } = {}) {
             const dir = join(own.out, 'retakes', side);
             console.log(`\n== photograph ${shots.length} differing image(s) of the ${side} ${ROUNDS} more times`);
             const { jobs } = parseCapture(['--out', dir, ...rest]);
-            await phases.run(`${side}: retakes`, LIMITS.retakes, (signal) => recapture(roots[side], dir, shots, { rounds: ROUNDS, jobs, phases, signal }), { images: () => shots.length * ROUNDS });
+            const unreliable = await phases.run(`${side}: retakes`, LIMITS.retakes, (signal) => recapture(roots[side], dir, shots, { rounds: ROUNDS, jobs, phases, signal }), { images: () => shots.length * ROUNDS });
+            for (const s of shots) if (unreliable.has(s[side])) markUnreliable(s, side);
             return dir;
           },
         }),
@@ -128,14 +129,17 @@ export async function compare(argv, { phases = new Phases() } = {}) {
       slight_images: slight,
       unstable_images: unstable,
       removed_images: named('removed'),
+      unreliable_images: data.items.filter((i) => i.unreliable).map(({ page, look, scheme, width, unreliable }) => ({ page, look, scheme, width, unreliable })),
     };
     writeFileSync(join(own.out, 'summary.json'), `${JSON.stringify(summary, null, 1)}\n`);
+    const [unreliable, ...unreliableNames] = unreliableNote(summary.unreliable_images);
     const md = [
       `${data.summary.changed} of ${data.summary.total} images changed (${data.summary.slight} changed slightly, ${data.summary.unstable} unstable, ${data.summary.added} new, ${data.summary.removed} removed, ${data.summary.same} identical): \`${baseRef}\` (${baseSha}) to \`${headRef ?? 'working tree'}\` (${headSha}).`,
       '',
       ...(changed.length ? ['| Image | Changed area |', '| --- | --- |', ...changed.slice(0, 15).map((i) => `| ${i.page} / ${i.look} / ${i.scheme} / ${i.width}px | ${(i.ratio * 100).toFixed(2)}% |`), ...(changed.length > 15 ? [`| and ${changed.length - 15} more | |`] : [])] : []),
       ...(slight.length ? ['', `Changed slightly (pixels differ, none beyond the tolerance; look at them in the gallery): ${nameImages(slight).join('; ')}.`] : []),
       ...(unstable.length ? ['', `Unstable, not changed (the base and the head can draw the same image): ${unstable.map((i) => `${i.page} / ${i.look} / ${i.scheme} / ${i.width}px`).join(', ')}.`] : []),
+      ...(unreliable ? ['', `${unreliable} ${unreliableNames.join('; ')}.`] : []),
     ].join('\n');
     writeFileSync(join(own.out, 'summary.md'), `${md}\n`);
     console.log(`\n${md}\n\nopen ${join(own.out, 'gallery/index.html')}`);

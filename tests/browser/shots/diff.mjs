@@ -113,9 +113,15 @@ export async function sameImage(a, b) {
 const key = (s) => `${s.page}/${s.look}.${s.scheme}.${s.width}`;
 const diffPath = (s) => `diff/${safeName(s.page)}/${s.look}.${s.scheme}.${s.width}.png`;
 
+/** Notes on an item that its picture of `side` ("base", "head") is one of which every take went wrong. */
+export function markUnreliable(item, side) {
+  item.unreliable = [...new Set([...(item.unreliable ?? []), side])];
+}
+
 /**
  * Image paths are relative to the capture directories; `diff` is relative to outDir.
- * Items: { page, look, scheme, width, status: same|slight|changed|added|removed, ... }
+ * Items: { page, look, scheme, width, status: same|slight|changed|added|removed, ... }; `unreliable` lists the
+ * sides whose picture is unreliable, whatever the status: two wrong pictures can be equal.
  */
 export async function compareDirs(baseDir, headDir, outDir, concurrency = 6) {
   const base = JSON.parse(readFileSync(join(baseDir, 'manifest.json'), 'utf8'));
@@ -159,5 +165,9 @@ export async function compareDirs(baseDir, headDir, outDir, concurrency = 6) {
   };
   await Promise.all(Array.from({ length: concurrency }, worker));
   for (const [k, b] of baseMap) if (!headMap.has(k)) items.push({ page: b.page, look: b.look, scheme: b.scheme, width: b.width, base: b.file, status: 'removed' });
+  for (const item of items) {
+    if (baseMap.get(key(item))?.unreliable) markUnreliable(item, 'base');
+    if (headMap.get(key(item))?.unreliable) markUnreliable(item, 'head');
+  }
   return { items, base, head };
 }

@@ -5,7 +5,7 @@
 import { chromium } from '@playwright/test';
 import { HEIGHTS } from './lib.mjs';
 
-/** How often one image is taken before the last take is kept as it is (see `takeShot`). */
+/** How often one image is taken before the last take is kept, marked `unreliable` (see `takeShot`). */
 export const MAX_TAKES = 4;
 
 export const FIXED_TIME = '2026-01-15T12:00:00Z';
@@ -49,6 +49,9 @@ async function imagesLoaded(page) {
  * out in a 1x1 viewport and back while it photographs. An anchored overlay flips to fit in there and keeps the
  * side it flipped to, so a tooltip is drawn on the other side of its trigger. Sizing the viewport to the page
  * instead would avoid it, but moves what is placed by the viewport (dialogs, toasts, `vh` heights).
+ *
+ * The caller takes the picture at most MAX_TAKES times. When it cannot trust the last take either, it keeps it and
+ * marks the shot `unreliable`: the picture is compared like any other, and the run names it (names.mjs).
  */
 export async function takeShot(page, path) {
   await imagesLoaded(page);
