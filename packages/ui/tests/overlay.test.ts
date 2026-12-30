@@ -130,6 +130,39 @@ describe('the shared overlay stack', () => {
     expect(locks()).toBe(0);
   });
 
+  describe('a press on the backdrop cancels its own mousedown, which would take the focus from the opener', () => {
+    const mousedown = (): boolean => {
+      const e = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+      document.body.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    const closeByBackdrop = async () => {
+      document.body.innerHTML = '<void-dialog id="d"><void-dialog-body><input></void-dialog-body></void-dialog>';
+      const d = document.getElementById('d') as VoidDialog;
+      d.open = true;
+      await flush(d);
+      pointerdown(document.body);
+      await flush(d);
+      expect(d.open).toBe(false);
+    };
+
+    it('also when it comes late (a touch sends it as the finger lifts), and only that one', async () => {
+      await closeByBackdrop();
+      await new Promise(done => setTimeout(done, 5));
+      expect(mousedown()).toBe(true);
+      expect(mousedown()).toBe(false);
+    });
+
+    it('but not that of the next press, when it sent none (a long touch, a scroll)', async () => {
+      await closeByBackdrop();
+      pointerdown(document.body);
+      expect(mousedown()).toBe(false);
+      await closeByBackdrop();
+      document.body.dispatchEvent(new Event('pointercancel', { bubbles: true }));
+      expect(mousedown()).toBe(false);
+    });
+  });
+
   it('a modal opening closes non-modal overlays it is not inside', async () => {
     document.body.innerHTML = '<void-popover id="p"><void-popover-trigger><button>t</button></void-popover-trigger><void-popover-content><p>x</p></void-popover-content></void-popover><void-dialog id="d"><void-dialog-body><input></void-dialog-body></void-dialog>';
     const p = document.getElementById('p') as VoidPopover;

@@ -516,15 +516,25 @@ class OverlayRegistry {
     if (e.button !== undefined && e.button > 0) return;
     const top = this.top(c => !TRANSIENT.has(c.kind));
     if (!top || top.containsEvent(e)) return;
-    if (top.requestClose('outside') && top.kind === 'modal') {
-      // The press landed on the backdrop: keep the browser from moving focus to
-      // the (now closing) dialog, which would undo the return to the opener.
-      const doc = this._doc;
-      const stop = (m: Event) => m.preventDefault();
-      doc.addEventListener('mousedown', stop, { capture: true, once: true });
-      doc.defaultView?.setTimeout(() => doc.removeEventListener('mousedown', stop, { capture: true }), 0);
-    }
+    // The press landed on the backdrop: keep the browser from moving focus to what
+    // is under it, which would undo the return to the opener.
+    if (top.requestClose('outside') && top.kind === 'modal') this._holdFocus();
   };
+
+  /**
+   * Cancels the `mousedown` of the press going on now, which is what moves focus. A mouse sends it at once, a touch
+   * only when the finger lifts, however long that takes: no timer can tell. It is over with that `mousedown`, when
+   * the browser takes the touch for a scroll, or when another press begins (a long touch sends no `mousedown`).
+   */
+  private _holdFocus(): void {
+    const doc = this._doc;
+    const types = ['mousedown', 'pointercancel', 'pointerdown'] as const;
+    const end = (e: Event): void => {
+      if (e.type === 'mousedown') e.preventDefault();
+      for (const type of types) doc.removeEventListener(type, end, true);
+    };
+    for (const type of types) doc.addEventListener(type, end, true);
+  }
 
   /** Focus moving out of non-modal overlays closes them (down to the one that holds focus). */
   private _onFocusin = (e: FocusEvent): void => {

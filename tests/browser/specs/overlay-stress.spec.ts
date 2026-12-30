@@ -644,6 +644,43 @@ test.describe('the reason on every way to close', () => {
   });
 });
 
+test.describe('a touch on the backdrop', () => {
+  test.use({ hasTouch: true });
+
+  // The browser sends the `mousedown` that moves focus when the finger lifts, long after the press closed the overlay.
+  for (const [name, id, opener, x, y] of [
+    ['dialog', 'form-dlg', 'open-form', 5, 5],
+    ['drawer', 'gone-drw', 'gone-drw-opener', 5, 400],
+  ] as const) {
+    test(`${name}: focus returns to the opener and stays there, however long the finger is down`, async ({ page, browserName }) => {
+      await load(page, '/overlay-deep');
+      await page.locator(`#${opener}`).tap();
+      await expect.poll(() => isOpen(page, id)).toBe(true);
+      await settle(page);
+      if (browserName === 'chromium') {
+        await page.evaluate(() => {
+          (window as any).clicked = false;
+          window.addEventListener('click', () => ((window as any).clicked = true), { once: true });
+        });
+        // Only Chromium lets a test keep the finger down. Until frames were drawn and the timers of the press have run.
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+        await expect.poll(() => isOpen(page, id)).toBe(false);
+        await settle(page);
+        await page.evaluate(() => new Promise((done) => setTimeout(done)));
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        // The click is the last event of a tap: focus has moved by then, if it moves.
+        await expect.poll(() => page.evaluate(() => (window as any).clicked)).toBe(true);
+      } else {
+        await page.touchscreen.tap(x, y);
+      }
+      await settle(page);
+      expect(await isOpen(page, id)).toBe(false);
+      await expect(page.locator(`#${opener}`)).toBeFocused();
+    });
+  }
+});
+
 test.describe('fifty cycles leave nothing behind', () => {
   test.setTimeout(150_000);
   test.beforeEach(async ({ page }) => {
