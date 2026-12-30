@@ -128,6 +128,13 @@ const WRAP_ATTR = 'data-void-wrap';
  * this anchor, and an insert before it means "right after that item".
  */
 const WRAP_END_DATA = 'void-item';
+/**
+ * Comment data (with the node's name after it) of the stand-in left where the consumer wrote a node that a
+ * region with `accepts` took away from its siblings. A framework that clears a conditional removes whatever is
+ * between two markers of its own (Lit, Vue); the node is no longer there, the stand-in is, and the node
+ * follows it.
+ */
+const STAND_IN_DATA = 'void-moved ';
 
 type ProjectionHost = LitElement & { [PROJECTION_KEY]?: ProjectionController };
 type MovableParent = Node & { moveBefore?: (node: Node, child: Node | null) => void };
@@ -184,6 +191,30 @@ const isStaleLooking = (n: Node): boolean =>
 const isAnchor = (n: Node): boolean =>
   isComment(n) || (n.nodeType === Node.TEXT_NODE && !(n.textContent ?? '').trim());
 const isWrapEnd = (n: Node): n is Comment => isComment(n) && n.data === WRAP_END_DATA;
+const isStandIn = (n: Node): n is Comment => isComment(n) && n.data.startsWith(STAND_IN_DATA);
+
+/** What each stand-in stands for. A copy of one (a clone, `innerHTML`) is not in here. */
+const movedNode = new WeakMap<Node, Node>();
+
+/**
+ * Puts the nodes that are back on `host` where their stand-ins are, and removes the stand-ins. A copied stand-in
+ * takes the first element of the name it carries. One whose node is still in a container is left alone.
+ */
+function takeBack(host: Element): void {
+  const taken = new Set<Node>();
+  for (const mark of Array.from(host.childNodes)) {
+    if (!isStandIn(mark)) continue;
+    const known = movedNode.get(mark);
+    if (known && parentOf(known) && parentOf(known) !== host) continue;
+    const name = mark.data.slice(STAND_IN_DATA.length);
+    const node = known ?? Array.from(host.children).find(el => el.localName === name && !taken.has(el));
+    if (node && parentOf(node) === host) {
+      moveNode(host, node, mark);
+      taken.add(node);
+    }
+    Node.prototype.removeChild.call(host, mark);
+  }
+}
 
 /**
  * Focus (and the focused field's value, selection and scroll) kept across a
@@ -419,6 +450,7 @@ export function stripSerializedChrome(host: Element): boolean {
     }
   }
   for (const node of stale) if (node.parentNode === host) Node.prototype.removeChild.call(host, node);
+  takeBack(host);
   return true;
 }
 
@@ -467,7 +499,10 @@ const COPY_KEY = Symbol.for('@voidable/ui:serialized-copy');
  *    are routed by a MutationObserver, keeping their position relative to the
  *    region's other nodes; removals and reorders inside containers are observed
  *    too. This also covers elements upgraded before the parser appended their
- *    children.
+ *    children. A node that a region with `accepts` takes away from its siblings
+ *    leaves a comment in its place (the stand-in): it goes when the comment goes,
+ *    which is all a framework does that clears the range between two markers (a
+ *    conditional in a Lit template), and goes back there for a morph.
  * 4. Disconnecting stops observing; nothing is torn down or rebuilt, so moving the
  *    element in the DOM or reconnecting it never duplicates wrappers.
  * 5. `VoidElement` redirects `insertBefore` / `removeChild` / `replaceChild` calls
@@ -663,7 +698,53 @@ export class ProjectionController implements ReactiveController {
   /** Consumer nodes currently in the named region, in document order. */
   nodes(name: string): Node[] {
     const region = this._regions.find(r => r.name === name);
-    return region ? this._regionNodes(region) : [];
+    return region ? this._regionNodes(region).filter(n => !isStandIn(n)) : [];
+  }
+
+  /** Nodes a region with `accepts` took away from their siblings, and the comment each one left there. */
+  private _standIns = new Map<Node, Comment>();
+
+  /** Has `put` insert the stand-in of `node` where the consumer has the node now. */
+  private _leaveStandIn(node: Node, put: (standIn: Comment) => void): void {
+    let standIn = this._standIns.get(node);
+    if (!standIn) {
+      standIn = this._host.ownerDocument.createComment(STAND_IN_DATA + node.nodeName.toLowerCase());
+      this._standIns.set(node, standIn);
+      movedNode.set(standIn, node);
+    }
+    put(standIn);
+  }
+
+  /** Whether `region` takes some nodes only and can take them now: those leave a stand-in. */
+  private _separates(region: ProjectionRegion): boolean {
+    return !!region.accepts && (typeof region.target !== 'function' || !!region.target());
+  }
+
+  /** Removes the nodes whose stand-in was removed, and the stand-ins whose node was. */
+  private _syncStandIns(): void {
+    for (const [node, standIn] of this._standIns) {
+      const parent = parentOf(node);
+      const here = parent === this._host || this._containers.has(parent as Element) || this._wrappers.has(parent as Element);
+      if (here && this._host.contains(standIn)) continue;
+      this._standIns.delete(node);
+      if (here) Node.prototype.removeChild.call(parent, node);
+      else standIn.remove();
+    }
+  }
+
+  /** A stand-in that was taken out and is put back (Lit's `cache`) brings its node along. */
+  private _bringBack(standIn: Node): void {
+    const node = movedNode.get(standIn);
+    if (!node || parentOf(node) || this._standIns.has(node)) return;
+    const region = this._placed.get(node) ?? this._route(node, 'insert');
+    if (!region || !this._separates(region)) return;
+    this._standIns.set(node, standIn as Comment);
+    this._place(node, region, null);
+  }
+
+  private _dropStandIns(): void {
+    for (const standIn of this._standIns.values()) standIn.remove();
+    this._standIns.clear();
   }
 
   /** The region a consumer node was projected into, if any. */
@@ -704,6 +785,8 @@ export class ProjectionController implements ReactiveController {
 
   /** Where on the host a node of a `keepsPlace` region belongs: the child to insert it before, or null for the end. */
   private _homeOf(node: Node): Node | null {
+    const standIn = this._standIns.get(node);
+    if (standIn && parentOf(standIn) === this._host) return standIn;
     let ref = this._next.get(node) ?? null;
     // A sibling that is away too, or was replaced since, stood before the next one.
     for (let i = 0; ref && parentOf(ref) !== this._host; i++) ref = i < 100 ? this._next.get(ref) ?? null : null;
@@ -717,9 +800,14 @@ export class ProjectionController implements ReactiveController {
    */
   giveBack(containers?: Element[]): void {
     const host = this._host;
+    this._syncStandIns();
     containers ??= this._regions.flatMap(r => (r.keepsPlace && (r.target as () => Element | null | undefined)()) || []);
     for (const container of containers) {
-      for (const n of Array.from(container.childNodes)) moveNode(host, n, this._homeOf(n));
+      for (const n of Array.from(container.childNodes)) {
+        moveNode(host, n, this._homeOf(n));
+        this._standIns.get(n)?.remove();
+        this._standIns.delete(n);
+      }
     }
     this._signature = [];
     this._observedContainers.clear();
@@ -745,14 +833,35 @@ export class ProjectionController implements ReactiveController {
    * mutation pass would, so a framework that goes on to read `nextSibling` of
    * the items in that region (Solid reorders keyed lists so) sees it where it
    * belongs. Returns false, leaving the append to the caller, for anything
-   * else: fragments, text, a parked or not yet rendered host, an element no
-   * container region takes.
+   * else: text, a parked or not yet rendered host, an element that stays on the
+   * host with its siblings, a fragment without a node that leaves them. (Lit
+   * appends a fragment, and may clear it again in the same task.)
    */
   append(node: Node): boolean {
-    if (!isElement(node) || this._parked || !this._rendered || !this._intact()) return false;
+    if (this._parked || !this._rendered || !this._intact()) return false;
+    if (node.nodeType === Node.DOCUMENT_FRAGMENT_NODE) {
+      const leaves = (n: Node) => {
+        const region = isElement(n) && (this._placed.get(n) ?? this._route(n, 'after'));
+        return !!region && this._separates(region);
+      };
+      const nodes = Array.from(node.childNodes);
+      if (!nodes.some(leaves)) return false;
+      for (const n of nodes) if (!leaves(n) || !this.append(n)) this._appendBeside(n);
+      return true;
+    }
+    if (!isElement(node)) return false;
     const region = this._placed.get(node) ?? this._route(node, 'after');
-    if (!region || typeof region.target !== 'function' || !region.target()) return false;
-    return this._place(node, region, null);
+    if (!region || !(this._separates(region) || (typeof region.target === 'function' && region.target()))) return false;
+    if (region.accepts) this._leaveStandIn(node, standIn => this._appendBeside(standIn));
+    const placed = this._place(node, region, null);
+    if (region.target === 'after') moveNode(this._host, node, null);
+    return placed;
+  }
+
+  /** Puts `node` where one written at the end of the host goes. */
+  private _appendBeside(node: Node): void {
+    const region = this._route(node, 'after');
+    if (!region || !this._place(node, region, null)) moveNode(this._host, node, null);
   }
 
   /** `host.insertBefore(node, ref)` where `ref` has been projected into a container. */
@@ -789,6 +898,9 @@ export class ProjectionController implements ReactiveController {
       return node;
     }
     const region = this._route(node, 'insert');
+    if (region && region !== this._placed.get(ref) && this._separates(region)) {
+      this._leaveStandIn(node, standIn => void this.insertBefore(standIn, ref));
+    }
     const home = this._placed.get(ref)?.keepsPlace;
     if (home) this._next.set(node, ref);
     if (region?.wrap && region === this._placed.get(ref)) {
@@ -800,6 +912,7 @@ export class ProjectionController implements ReactiveController {
     } else if (!region || !this._place(node, region, null)) {
       moveNode(this._host, node, home ? this._homeOf(node) : null);
     }
+    if (isStandIn(node)) this._bringBack(node);
     return node;
   }
 
@@ -813,6 +926,8 @@ export class ProjectionController implements ReactiveController {
   replaceContent(nodes: Node[]): boolean {
     if (!this._intact()) return false;
     const host = this._host;
+    this._syncStandIns();
+    this._dropStandIns();
     const doomed: Node[] = [];
     for (const region of this._regions) {
       if (typeof region.target === 'function') doomed.push(...this._regionNodes(region));
@@ -856,6 +971,7 @@ export class ProjectionController implements ReactiveController {
     const start = this._start;
     const end = this._end;
     if (this._parked || !this._rendered || !start || !end || !this._intact()) return false;
+    this._syncStandIns();
     const containers = this._regions
       .filter(r => typeof r.target === 'function')
       .map(r => [r, (r.target as () => Element | null | undefined)()] as const)
@@ -888,6 +1004,8 @@ export class ProjectionController implements ReactiveController {
     for (const [region] of containers) {
       for (const n of this._regionNodes(region)) moveNode(host, n, region.keepsPlace ? this._homeOf(n) : start);
     }
+    takeBack(host);
+    this._standIns.clear();
     const range: Node[] = [];
     for (let n: Node | null = start; n; n = n.nextSibling) {
       range.push(n);
@@ -1004,6 +1122,7 @@ export class ProjectionController implements ReactiveController {
     this._start = null;
     this._end = null;
     this._purgeStale();
+    this._dropStandIns();
     const doc = host.ownerDocument;
     const start = doc.createComment(START_DATA);
     const end = doc.createComment(END_DATA);
@@ -1066,6 +1185,7 @@ export class ProjectionController implements ReactiveController {
     for (const node of stale) {
       if (node.parentNode === host) Node.prototype.removeChild.call(host, node);
     }
+    takeBack(host);
     this._replaceRecycledChrome();
   }
 
@@ -1366,6 +1486,7 @@ export class ProjectionController implements ReactiveController {
     const end = this._end;
     if (!this._rendered || !start || !end || !this._intact()) return;
     this._redirectMarkerText();
+    this._syncStandIns();
 
     // Route consumer nodes that sit directly on the host and are not yet where
     // their region wants them: nodes present before the first render, nodes
@@ -1378,7 +1499,7 @@ export class ProjectionController implements ReactiveController {
       if (n === start) zone = 'lit';
       else if (n === end) zone = 'after';
       else if (!routing) stale ||= zone !== 'lit' && isStaleLooking(n);
-      else if (zone !== 'lit' && this._placed.get(n)?.target !== zone) {
+      else if (zone !== 'lit' && (this._placed.get(n)?.target !== zone || (this._placed.get(n)?.accepts && !this._standIns.has(n)))) {
         pending.push([n, zone]);
         stale ||= isStaleLooking(n);
       }
@@ -1438,7 +1559,10 @@ export class ProjectionController implements ReactiveController {
         }
         this._observeContainer(container);
       };
-      for (const [node, nodeZone] of pending) {
+      const marked = new Set<Node>();
+      for (let i = 0; i < pending.length; i++) {
+        const [node, nodeZone] = pending[i]!;
+        if (isStandIn(node)) this._bringBack(node);
         if (nodeZone === 'before' && beforeRegion && !this._initialPass && isAnchor(node)) {
           // Framework anchors (comments, whitespace) placed next to a trigger stay there.
           flush();
@@ -1449,6 +1573,18 @@ export class ProjectionController implements ReactiveController {
         // or lifted out by unproject()) returns to its region; others are routed.
         const region = this._placed.get(node) ?? this._route(node, nodeZone);
         if (!region) continue;
+        if (!marked.has(node) && this._separates(region)) {
+          // First its stand-in, which goes where any comment written there goes.
+          marked.add(node);
+          this._leaveStandIn(node, standIn => {
+            moveNode(host, standIn, node);
+            nextPlaced.set(standIn, nextPlaced.get(node)!);
+            pending.splice(i--, 0, [standIn, nodeZone]);
+          });
+          continue;
+        }
+        // It only lacked the stand-in.
+        if (this._placed.get(node)?.target === nodeZone) continue;
         const ref = nodeZone === 'before' ? firstOf.get(region) ?? null : nextPlaced.get(node)?.get(region) ?? null;
         const batchable =
           typeof region.target === 'function' && !region.wrap && !region.accepts &&
