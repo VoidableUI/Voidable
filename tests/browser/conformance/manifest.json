@@ -6850,22 +6850,37 @@
       "id": "carousel/058a5702",
       "guide": "ui-components/carousel",
       "text": "The carousel track has `overflow-x: auto` or `overflow-y: auto` (or `overflow: auto`) and uses mandatory scroll snapping (`scroll-snap-type: x mandatory`, `inline mandatory`, `y mandatory`, or `block mandatory`) on its scrolling axis.",
-      "status": "n/a",
-      "reason": "The slides are moved by a transform and not by a scroller, so there is no scroll snapping, chaining or scrollbar to control. That they cannot be scrolled is carousel/77f517de."
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/components-a-to-m.spec.ts",
+          "id": "carousel/058a5702"
+        }
+      ]
     },
     {
       "id": "carousel/d3f9608b",
       "guide": "ui-components/carousel",
       "text": "Every carousel slide has `scroll-snap-align: center` (or start) applied so it acts as a snap target.",
-      "status": "n/a",
-      "reason": "The slides are moved by a transform and not by a scroller, so there is no scroll snapping, chaining or scrollbar to control. That they cannot be scrolled is carousel/77f517de."
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/components-a-to-m.spec.ts",
+          "id": "carousel/058a5702"
+        }
+      ]
     },
     {
       "id": "carousel/a94e9a29",
       "guide": "ui-components/carousel",
       "text": "The carousel track has a computed `overscroll-behavior` of `contain` on its scrolling axis.",
-      "status": "n/a",
-      "reason": "The slides are moved by a transform and not by a scroller, so there is no scroll snapping, chaining or scrollbar to control. That they cannot be scrolled is carousel/77f517de."
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/components-a-to-m.spec.ts",
+          "id": "carousel/058a5702"
+        }
+      ]
     },
     {
       "id": "carousel/c071621d",
@@ -6947,8 +6962,13 @@
       "id": "carousel/438983f4",
       "guide": "ui-components/carousel",
       "text": "The carousel track has `scrollbar-width: none`, so toggling overflow while looping cannot shift the layout.",
-      "status": "n/a",
-      "reason": "The slides are moved by a transform and not by a scroller, so there is no scroll snapping, chaining or scrollbar to control. That they cannot be scrolled is carousel/77f517de."
+      "status": "test",
+      "tests": [
+        {
+          "spec": "conformance/specs/components-a-to-m.spec.ts",
+          "id": "carousel/058a5702"
+        }
+      ]
     },
     {
       "id": "carousel/7c51891e",
@@ -6979,21 +6999,21 @@
       "guide": "ui-components/carousel",
       "text": "While the first slide is current, the last slide has a computed `order` of -1.",
       "status": "n/a",
-      "reason": "Wrapping slides back over the slides in between and parks none, so no slide needs an order."
+      "reason": "Wrapping scrolls back over the slides in between and parks none, so no slide needs an order."
     },
     {
       "id": "carousel/ea8455d9",
       "guide": "ui-components/carousel",
       "text": "While the last slide is current, the first slide has a computed `order` of 1.",
       "status": "n/a",
-      "reason": "Wrapping slides back over the slides in between and parks none, so no slide needs an order."
+      "reason": "Wrapping scrolls back over the slides in between and parks none, so no slide needs an order."
     },
     {
       "id": "carousel/5ea80714",
       "guide": "ui-components/carousel",
       "text": "Slides other than a parked end slide have a computed `order` of 0.",
       "status": "n/a",
-      "reason": "Wrapping slides back over the slides in between and parks none, so no slide needs an order."
+      "reason": "Wrapping scrolls back over the slides in between and parks none, so no slide needs an order."
     },
     {
       "id": "carousel/b1651cd9",
@@ -7078,14 +7098,13 @@
       "id": "carousel/77f517de",
       "guide": "ui-components/carousel",
       "text": "The carousel track remains scrollable via touch, pointer, and native keyboard scrolling without requiring JavaScript.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/components-a-to-m.spec.ts",
           "id": "carousel/77f517de"
         }
-      ],
-      "reason": "The slides are cut off by overflow: hidden and moved by script only: they cannot be swiped, and without a script only the first can be seen."
+      ]
     },
     {
       "id": "carousel/5b2de7ff",
