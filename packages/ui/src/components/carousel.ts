@@ -166,6 +166,8 @@ export class VoidCarousel extends VoidElement {
   /** A smooth scroll to `index` is under way, so the slides it passes are not the current one. */
   private _gliding = false;
   private _glideFrame = 0;
+  /** The content was last seen between two slides: someone is scrolling it. */
+  private _moving = false;
   /** The content cannot be scrolled just now: a field on a slide is handling a key. */
   private _held = false;
 
@@ -332,7 +334,7 @@ export class VoidCarousel extends VoidElement {
   /** Scrolls the content, and nothing else (`scrollIntoView` would scroll the page too), to the slide at `index`. */
   private _scrollToIndex(smooth: boolean): void {
     this._shown = this.index;
-    this._gliding = false;
+    this._gliding = this._moving = false;
     const content = this._track;
     // Not laid out yet, or hidden: the observer puts the slide in place when it is.
     if (!content || !this._length) return;
@@ -386,7 +388,8 @@ export class VoidCarousel extends VoidElement {
     // An index the application has just set, and not yet scrolled to, stands.
     if (this.index !== this._shown) return;
     const { at, stops } = this._measure(content);
-    if (Math.abs(at - (stops[this.index] ?? NaN)) <= 1) {
+    this._moving = Math.abs(at - (stops[this.index] ?? NaN)) > 1;
+    if (!this._moving) {
       this._gliding = false;
       return;
     }
@@ -401,6 +404,17 @@ export class VoidCarousel extends VoidElement {
     this._change(nearest);
     // The next slide gets its whole interval.
     this._rotate(true);
+  };
+
+  /**
+   * A window that shrinks and grows back between two frames takes the content to the first slide, and the observer,
+   * which sees the size it knew, says nothing. `resize` comes before the `scroll` of that move, which would pass for
+   * the user's: put the slide back here. A scroll that is under way is left alone (a phone's address bar resizes the
+   * window during one).
+   */
+  private _onWindowResize = (): void => {
+    if (this._moving || this._gliding || this._touched || this.index !== this._shown) return;
+    if (this._lengthOf(this._track) === this._length) this._scrollToIndex(false);
   };
 
   /** The user takes over from a glide: from here on the slide in the window is the current one. */
@@ -486,6 +500,7 @@ export class VoidCarousel extends VoidElement {
     // `scroll` does not bubble.
     this.addEventListener('scroll', this._onScroll, { capture: true, passive: true });
     this.addEventListener('wheel', this._takeOver, { passive: true });
+    window.addEventListener('resize', this._onWindowResize);
     this.addEventListener('focusin', this._onFocusIn);
     this.addEventListener('focusout', this._onFocusOut);
     this.addEventListener('touchstart', this._onTouchStart, { passive: true });
@@ -514,6 +529,7 @@ export class VoidCarousel extends VoidElement {
     this.removeEventListener('click', this._onClick);
     this.removeEventListener('scroll', this._onScroll, true);
     this.removeEventListener('wheel', this._takeOver);
+    window.removeEventListener('resize', this._onWindowResize);
     this.removeEventListener('focusin', this._onFocusIn);
     this.removeEventListener('focusout', this._onFocusOut);
     this._motion?.removeEventListener?.('change', this._onMotion);
@@ -523,7 +539,7 @@ export class VoidCarousel extends VoidElement {
     // Content taken out of the document loses its scroll position, so reconnecting starts over.
     this._watch(null);
     this._placed = [];
-    this._gliding = false;
+    this._gliding = this._moving = false;
     this._dots?.disconnect();
   }
 
