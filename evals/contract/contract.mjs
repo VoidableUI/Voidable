@@ -183,7 +183,7 @@ export const CONTRACT = {
     probe: { html: '<void-field label="Email"><void-input name="email"></void-input></void-field>', fill: { label: 'Email', text: 'a@b.co' }, event: 'void-input' },
   },
   'void-line-chart': { role: 'figure', name: 'aria-label attribute, which is also the caption of its data table', state: ['show-table (reflected)', 'data: a JSON attribute or the property; the property is not reflected (the data can be large)'] },
-  'void-list': { role: 'list', name: 'none', state: [] },
+  'void-list': { role: 'list', name: 'optional aria-label', state: ['role="group" once an item in it is role="button" (see void-list-item)'] },
   'void-list-item': {
     role: 'listitem',
     name: 'text content',
