@@ -16,7 +16,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'CSS-only elements for the frame and the parts of a page: void-shell, void-page, void-page-head, void-section, void-cluster, void-figures, void-description-list, void-fieldset, void-rows, void-state and void-empty. Compose them; write no layout CSS.',
+          'CSS-only elements for the frame and the parts of a page: void-shell, void-page, void-page-head, void-section, void-cluster, void-figures, void-description-list, void-fieldset, void-rows, void-state, void-empty and void-save-bar. Compose them; write no layout CSS.',
       },
     },
   },
@@ -361,6 +361,43 @@ export const LinkRows: Story = {
         </void-row>
       </void-rows>
     `),
+};
+
+// Unsaved changes: switch something and the bar appears at the bottom of the
+// window. The status before it is always in the page, so a screen reader reads
+// the count when it changes.
+const countChanges = (event: Event) => {
+  const main = (event.currentTarget as HTMLElement).closest('main')!;
+  const count = main.querySelectorAll('void-switch[checked]').length;
+  const text = count === 1 ? '1 unsaved change' : `${count} unsaved changes`;
+  main.querySelector('void-save-bar')!.toggleAttribute('hidden', count === 0);
+  main.querySelector('void-save-bar p')!.textContent = text;
+  main.querySelector('void-save-bar-status')!.textContent = count ? text : '';
+};
+
+export const SaveBar: Story = {
+  render: () => html`
+    <void-shell>
+      <main>
+        <void-page>
+          <void-page-head><h1>Notifications</h1></void-page-head>
+          <void-rows @void-change=${countChanges}>
+            ${['Station offline', 'Pass moved', 'Pass cancelled', 'Weekly summary', 'New sign-in', 'Token expires', 'Invoice ready', 'Member joined', 'Member left', 'Planned maintenance', 'Storage almost full', 'Product news'].map(
+              (name) => html`<void-row><void-row-text>${name}</void-row-text><void-switch aria-label=${name}></void-switch></void-row>`,
+            )}
+          </void-rows>
+        </void-page>
+        <void-save-bar-status role="status"></void-save-bar-status>
+        <void-save-bar hidden>
+          <p></p>
+          <void-actions>
+            <void-button variant="ghost">Discard</void-button>
+            <void-button variant="filled">Save changes</void-button>
+          </void-actions>
+        </void-save-bar>
+      </main>
+    </void-shell>
+  `,
 };
 
 // A column that stays stuck: beside the list on a wide screen, above it

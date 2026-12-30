@@ -1,0 +1,152 @@
+/* @tokens void-save-bar
+   --void-save-bar-surface        Fill of the bar: the page's own background by default. Keep it opaque: the page scrolls under it.
+   --void-save-bar-rule           The line above the bar.
+   --void-save-bar-padding-block  Space above and below what is in the bar.
+   --void-save-bar-room           Setting: how much of the bottom of the window is kept free when a control gets focus, so that the bar does not cover it. Read on the root element, so set it there. Default: two rows of controls, three on a phone. */
+
+/* ── void-save-bar: unsaved changes, at the bottom of a settings page ──
+     <main>
+       <void-page>…</void-page>
+       <void-save-bar-status role="status">3 unsaved changes</void-save-bar-status>
+       <void-save-bar>
+         <p>3 unsaved changes</p>
+         <void-actions>
+           <void-button variant="ghost">Discard</void-button>
+           <void-button variant="filled">Save changes</void-button>
+         </void-actions>
+       </void-save-bar>
+     </main>
+   Part of the page, not a box over it: the page's background and one line,
+   from edge to edge of <main>. It comes after void-page, not in it, because
+   the page is a centred column and the bar is as wide as what holds it. A
+   form that covers both goes around both.
+
+   Sticky, not fixed: while the page scrolls the bar is at the bottom of the
+   window, and at the end of the page it has a place of its own. The
+   application shows it by removing `hidden`. */
+void-save-bar {
+  --_void-save-bar-measure: var(--void-measure-page);
+
+  position: sticky;
+  bottom: 0;
+  z-index: var(--void-z-sticky);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--void-space-3) var(--void-gap-inside);
+  box-sizing: border-box;
+  padding-block: var(--void-save-bar-padding-block, var(--void-space-3));
+  /* The home indicator of a phone, where the page is laid out under it. */
+  padding-block-end: max(var(--void-save-bar-padding-block, var(--void-space-3)), env(safe-area-inset-bottom, 0px));
+  /* Lines up with the column of the void-page before it. */
+  padding-inline: max(var(--void-gutter), calc((100% - var(--_void-save-bar-measure)) / 2 + var(--void-gutter)));
+  border-block-start: var(--void-save-bar-rule, var(--void-rule));
+  background: var(--void-save-bar-surface, var(--void-color-bg));
+  color: var(--void-color-text);
+  font-family: var(--void-font-sans);
+  font-size: var(--void-type-body-size);
+  line-height: var(--void-type-body-leading);
+}
+
+/* The widths of void-page. */
+void-page[width="narrow"] ~ void-save-bar { --_void-save-bar-measure: calc(var(--void-measure) * 1.25 + 2 * var(--void-gutter)); }
+void-page[width="wide"] ~ void-save-bar   { --_void-save-bar-measure: calc(var(--void-measure-page) * 1.3334); }
+void-page[width="full"] ~ void-save-bar   { --_void-save-bar-measure: 100%; }
+
+void-save-bar > * {
+  min-width: 0;
+}
+
+void-save-bar > :not(void-actions) {
+  flex: 1 1 auto;
+  margin: 0;
+}
+
+/* On a line of their own, where the text leaves no room, the buttons stay at the end. */
+void-save-bar > void-actions {
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+
+/* A label longer than the whole line wraps in its button; a shorter one never does. */
+void-save-bar > void-actions > void-button {
+  min-width: fit-content;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+}
+
+/* On a phone the text has its own line, and the buttons share the one below
+   it in equal parts, or take a line each where their labels need it. */
+@media (max-width: 30rem) {
+  void-save-bar > * {
+    flex: 1 1 100%;
+  }
+
+  void-save-bar > void-actions > void-button {
+    flex: 1 1 0;
+  }
+}
+
+/* A page shorter than the window still has the bar at the bottom of it. */
+void-shell > main:has(> void-save-bar, > form > void-save-bar),
+void-shell > main > form:has(> void-save-bar):not([hidden]) {
+  display: flex;
+  flex-direction: column;
+}
+
+void-shell > main > form:has(> void-save-bar) {
+  flex: 1 0 auto;
+}
+
+void-shell > main > void-save-bar,
+void-shell > main > form > void-save-bar {
+  margin-block-start: auto;
+}
+
+/* ── void-save-bar-status: the same count, for screen readers ──
+   A status is read out when its text changes while it is on the page. Text
+   that appears together with its element, as in a bar that is shown, often
+   is not. So the status is an element of its own that is always there,
+   empty while nothing is unsaved, and never drawn. */
+void-save-bar-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The browser scrolls a control that gets focus into view, but does not know
+   that the bar covers the bottom of it: the window keeps that much free. CSS
+   cannot read the height of the bar, so this is room enough for one that
+   wraps; an application with longer labels sets --void-save-bar-room. In em
+   and not from the control tokens, which are in rem: on the root element
+   WebKit takes a rem for the browser's default size, so where the page sets
+   a larger one the room would be too small. Registered as a length, so that
+   the bar's controls inherit the size it has there and not the em. */
+@property --_void-save-bar-room {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+:root:has(void-save-bar:not([hidden])) {
+  --_void-save-bar-room: var(--void-save-bar-room, calc(8.5em * max(1, var(--void-density))));
+  scroll-padding-block-end: var(--_void-save-bar-room);
+}
+
+@media (max-width: 30rem) {
+  :root:has(void-save-bar:not([hidden])) {
+    --_void-save-bar-room: var(--void-save-bar-room, calc(11.5em * max(1, var(--void-density))));
+  }
+}
+
+/* The bar's own controls are in the part that is kept free. Focus on one
+   must not scroll the page. */
+void-save-bar * {
+  scroll-margin-block-end: calc(-1 * var(--_void-save-bar-room));
+}

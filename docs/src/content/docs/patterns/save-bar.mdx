@@ -1,0 +1,123 @@
+---
+title: Save bar
+description: void-save-bar shows the number of unsaved changes, Discard and one save button at the bottom of the window on a settings page. Markup, placement, keyboard focus, screen readers and tokens.
+---
+
+import Tokens from '../../../components/api/Tokens.astro';
+import Example from '../../../components/Example.astro';
+
+`<void-save-bar>` is for a settings page that saves everything at once. While there are unsaved changes it is at the bottom of the window: how many there are, a button to discard them, and one button to save them. It is part of the page, not a box over it: the page's background, one line above it, from edge to edge.
+
+It is CSS only. Counting the changes, showing the bar and saving are your application's job.
+
+export const bar = `
+<main>
+  <void-page>
+    <void-page-head><h1>Settings</h1></void-page-head>
+    <void-field label="Name"><void-input name="name" value="Runa Kvist"></void-input></void-field>
+  </void-page>
+  <void-save-bar-status role="status">3 unsaved changes</void-save-bar-status>
+  <void-save-bar>
+    <p>3 unsaved changes</p>
+    <void-actions>
+      <void-button variant="ghost">Discard</void-button>
+      <void-button variant="filled">Save changes</void-button>
+    </void-actions>
+  </void-save-bar>
+</main>`;
+
+export const barErb = `
+<main>
+  <%= form_with model: @settings do |form| %>
+    <void-page>
+      <void-page-head><h1><%= t(".title") %></h1></void-page-head>
+      <void-field label="Name"><void-input name="settings[name]" value="<%= @settings.name %>"></void-input></void-field>
+    </void-page>
+    <void-save-bar-status role="status"></void-save-bar-status>
+    <void-save-bar hidden>
+      <p></p>
+      <void-actions>
+        <void-button variant="ghost" type="reset"><%= t(".discard") %></void-button>
+        <void-button variant="filled" type="submit"><%= t(".save") %></void-button>
+      </void-actions>
+    </void-save-bar>
+  <% end %>
+</main>`;
+
+export const barJsx = `
+<main>
+  <void-page>
+    <void-page-head><h1>Settings</h1></void-page-head>
+    <Field label="Name"><Input name="name" value={name} onVoidInput={rename} /></Field>
+  </void-page>
+  <void-save-bar-status role="status">{changes ? \`\${changes} unsaved changes\` : ''}</void-save-bar-status>
+  <void-save-bar hidden={changes === 0}>
+    <p>{changes} unsaved changes</p>
+    <void-actions>
+      <Button variant="ghost" onVoidClick={discard}>Discard</Button>
+      <Button variant="filled" onVoidClick={save}>Save changes</Button>
+    </void-actions>
+  </void-save-bar>
+</main>`;
+
+<Example html={bar} erb={barErb} jsx={barJsx} />
+
+## Where it goes
+
+Put the bar in `<main>`, after `<void-page>` and not inside it. The page is a centred column; the bar is as wide as `<main>`, also beside a sidebar. Its text and buttons line up with the page before it, whatever the page's `width`. When one form holds the whole page, the `<form>` goes around both the page and the bar.
+
+The bar is `position: sticky`. While the page scrolls it is at the bottom of the window, and at the end of the page it takes its own place, so it never covers the last setting. In a [`<void-shell>`](/patterns/app-shell/) it is at the bottom of the window on a short page too. An ancestor with `overflow: hidden` or `overflow: auto` between the bar and the window stops it from sticking.
+
+On a phone the text has its own line and the buttons share the one below it.
+
+## What goes in it
+
+- **The text**: a `<p>` with the number of changes.
+- **`<void-actions>`** with one `filled` button that saves. Its label is yours, so "Review and save" works. A long label takes a line of its own on a phone, and wraps where it is longer than the line.
+- **Discard**, a `ghost` button before it. Leave it out if changes cannot be undone; the save button then has the line on a phone to itself.
+
+## Showing and hiding it
+
+Set `hidden` on the bar while nothing is unsaved; it then takes no space. `<void-save-bar-status>` stays: see the next part.
+
+```js
+const bar = document.querySelector('void-save-bar');
+const status = document.querySelector('void-save-bar-status');
+
+function showChanges(count) {
+  const text = count === 1 ? '1 unsaved change' : `${count} unsaved changes`;
+  bar.hidden = count === 0;
+  bar.querySelector('p').textContent = text;
+  status.textContent = count === 0 ? '' : text;
+}
+```
+
+Hiding the bar removes the button that was just pressed, and keyboard focus with it. After saving or discarding, move focus to something that stays, such as the page's `<h1>` with `tabindex="-1"`.
+
+## Screen readers
+
+A `role="status"` element is read out when its text changes while the element is on the page. Text that appears together with its element, as the text in a bar that has just been shown, is often not read. So the count is there twice:
+
+- `<void-save-bar-status role="status">` is always on the page, never `hidden`, and empty while nothing is unsaved. It is not drawn. Set its text when the bar appears and when the number changes.
+- The `<p>` in the bar is what people see. It has no `role`, or the count would be read twice.
+
+## Keyboard focus
+
+A browser scrolls a control that gets focus into view, but does not know that the bar covers the bottom of the window. While a bar is shown, the theme therefore sets `scroll-padding-block-end` on the root element, and a control reached with Tab stops above the bar.
+
+CSS cannot read the height of the bar. The theme keeps room for two rows of controls, and for three on a phone, which holds with short labels and text at 200%. If your labels wrap to more rows than that, set the room from the bar's real height:
+
+```js
+const bar = document.querySelector('void-save-bar');
+new ResizeObserver(() => {
+  document.documentElement.style.setProperty('--void-save-bar-room', `${bar.offsetHeight + 16}px`);
+}).observe(bar);
+```
+
+If the page scrolls inside an element of its own and not in the window, set `scroll-padding-block-end` on that element.
+
+## Tokens
+
+A skin, or your own CSS, restyles this pattern through its tokens. The theme never declares them, so one declaration wins on the element, an ancestor or `:root`. See [Theming](/getting-started/theming/#component-tokens).
+
+<Tokens component="save-bar" />

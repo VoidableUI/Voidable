@@ -1,0 +1,35 @@
+<!-- A settings page in a shell, longer than the window, with the documented markup of void-save-bar.
+     `?side` puts a sidebar beside it, `?short` leaves two rows. Specs: save-bar.spec.ts. -->
+<void-shell id="shell">
+  <main id="main">
+    <void-page id="page">
+      <void-page-head><h1>Settings</h1></void-page-head>
+      <void-rows id="rows"></void-rows>
+    </void-page>
+    <void-save-bar-status id="status" role="status"></void-save-bar-status>
+    <void-save-bar id="bar" hidden>
+      <p id="text"></p>
+      <void-actions>
+        <void-button id="discard" variant="ghost">Discard</void-button>
+        <void-button id="save" variant="filled">Save changes</void-button>
+      </void-actions>
+    </void-save-bar>
+  </main>
+</void-shell>
+<script>
+  const query = new URLSearchParams(location.search);
+  document.getElementById('rows').innerHTML = Array.from({ length: query.has('short') ? 2 : 40 }, (_, i) =>
+    `<void-row><void-row-text>Setting ${i + 1}</void-row-text><button type="button" class="control">Change ${i + 1}</button></void-row>`).join('');
+  if (query.has('side')) {
+    const shell = document.getElementById('shell');
+    shell.setAttribute('nav', 'side');
+    shell.insertAdjacentHTML('afterbegin', '<void-sidebar id="side"><void-brand>Meridian</void-brand></void-sidebar>');
+  }
+  // The function in the docs (patterns/save-bar).
+  window.showChanges = (count) => {
+    const text = count === 1 ? '1 unsaved change' : `${count} unsaved changes`;
+    document.getElementById('bar').hidden = count === 0;
+    document.getElementById('text').textContent = text;
+    document.getElementById('status').textContent = count === 0 ? '' : text;
+  };
+</script>
