@@ -3,6 +3,7 @@ package domain
 import (
 	"context"
 	"fmt"
+	"strings"
 )
 
 // Library is the read side of the tool: element lookup, reference views
@@ -74,13 +75,17 @@ func (l *Library) Theme() *Theme { return l.theme }
 // Version is the library version the manifest was built from.
 func (l *Library) Version() string { return l.cat.Version }
 
-// Lookup finds an element or returns ErrUnknownElement with a suggestion.
+// Lookup finds an element by its tag, with or without the void- prefix (an
+// exact tag wins), or returns ErrUnknownElement with the closest tags.
 func (l *Library) Lookup(tag string) (*Element, error) {
 	if e, ok := l.cat.Element(tag); ok {
 		return e, nil
 	}
-	if s := Suggest(tag, l.cat.Tags()); s != "" {
-		return nil, fmt.Errorf("%w %q (did you mean %s?)", ErrUnknownElement, tag, s)
+	if e, ok := l.cat.Element(TagPrefix + tag); ok {
+		return e, nil
+	}
+	if s := SuggestTags(tag, l.cat.Tags()); len(s) > 0 {
+		return nil, fmt.Errorf("%w %q (did you mean <%s>?)", ErrUnknownElement, tag, strings.Join(s, "> or <"))
 	}
 	return nil, fmt.Errorf("%w %q", ErrUnknownElement, tag)
 }

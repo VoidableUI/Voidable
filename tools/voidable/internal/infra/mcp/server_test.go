@@ -117,7 +117,10 @@ func TestStdioSession(t *testing.T) {
 		{"ref tag", "voidable_ref", map[string]any{"tag": "void-slider"}, false, []string{"show-value: boolean (prop showValue)", "void-change detail={ value: number }"}},
 		{"ref tokens", "voidable_ref", map[string]any{"tag": "void-card"}, false, []string{" --void-card-shadow =var(--void-container-shadow) # Shadow of the default card."}},
 		{"ref theming", "voidable_ref", map[string]any{"tag": "theming"}, false, []string{"--void-accent-hue =250 (0 to 360)", "--void-container-shadow =none", " loft # ", "variant"}},
-		{"ref unknown", "voidable_ref", map[string]any{"tag": "void-buton"}, true, []string{"did you mean void-button"}},
+		{"ref unknown", "voidable_ref", map[string]any{"tag": "void-buton"}, true, []string{"did you mean <void-button>?"}},
+		{"ref without prefix", "voidable_ref", map[string]any{"tag": "carousel"}, false, []string{"void-carousel "}},
+		{"snippet without prefix", "voidable_snippet", map[string]any{"tag": "dialog"}, false, []string{"<void-dialog "}},
+		{"snippet unknown", "voidable_snippet", map[string]any{"tag": "carusel"}, true, []string{"did you mean <void-carousel>?"}},
 		{"snippet heex", "voidable_snippet", map[string]any{"tag": "void-select", "lang": "heex"}, false, []string{"<.select>", "<select name=\"plan\">", "<option value=\"pro\">Pro</option>"}},
 	}
 	for i, tt := range tests {

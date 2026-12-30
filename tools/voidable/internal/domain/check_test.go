@@ -201,7 +201,7 @@ func TestSnippetSynthesized(t *testing.T) {
 
 func TestReferenceUnknown(t *testing.T) {
 	_, err := testLibrary(t).Reference(context.Background(), "void-buttn")
-	if err == nil || !strings.Contains(err.Error(), "did you mean void-button") {
+	if err == nil || !strings.Contains(err.Error(), "did you mean <void-button>") {
 		t.Fatalf("err = %v", err)
 	}
 }

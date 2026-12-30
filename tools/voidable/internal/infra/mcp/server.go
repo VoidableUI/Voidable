@@ -61,7 +61,7 @@ func NewServer(svc Services, version string) (*Server, error) {
 	}
 	s.AddTool(gomcp.NewTool("voidable_ref",
 		gomcp.WithDescription("Reference for Void UI elements. Without tag: one line per element. With tag: attributes (types, allowed values, defaults), events with detail shapes, an example, and the component tokens that restyle it. With tag \"theming\": how to change the look (knobs, role tokens, themes, skins)."),
-		gomcp.WithString("tag", gomcp.Description("Element tag, e.g. void-select. Or theming. Omit for the index.")),
+		gomcp.WithString("tag", gomcp.Description("Element tag, e.g. void-select (the void- prefix is optional). Or theming. Omit for the index.")),
 		gomcp.WithString("format", gomcp.Enum("text", "json", "markdown"), gomcp.Description("Output format (default text).")),
 		gomcp.WithReadOnlyHintAnnotation(true),
 	), handleRef(svc.Library))
@@ -74,7 +74,7 @@ func NewServer(svc Services, version string) (*Server, error) {
 	), handleCheck(svc.Checker))
 	s.AddTool(gomcp.NewTool("voidable_snippet",
 		gomcp.WithDescription("Example usage of one element in html, jsx, heex (Phoenix function components) or erb (Rails + Stimulus)."),
-		gomcp.WithString("tag", gomcp.Required(), gomcp.Description("Element tag, e.g. void-dialog.")),
+		gomcp.WithString("tag", gomcp.Required(), gomcp.Description("Element tag, e.g. void-dialog (the void- prefix is optional).")),
 		gomcp.WithString("lang", gomcp.Enum("html", "jsx", "heex", "erb"), gomcp.Description("Target language (default html).")),
 		gomcp.WithReadOnlyHintAnnotation(true),
 	), handleSnippet(svc.Library))

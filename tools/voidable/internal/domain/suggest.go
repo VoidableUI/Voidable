@@ -1,6 +1,16 @@
 package domain
 
-import "strings"
+import (
+	"cmp"
+	"slices"
+	"strings"
+)
+
+// TagPrefix starts every element's tag. Lookups by name may leave it out.
+const TagPrefix = "void-"
+
+// maxTagSuggestions keeps an error message to one readable line.
+const maxTagSuggestions = 3
 
 // Suggest returns the candidate closest to name, or "" when nothing is
 // close enough to be a plausible typo. Names that are equal once dashes,
@@ -37,6 +47,68 @@ func Suggest(name string, candidates []string) string {
 		}
 	}
 	return ""
+}
+
+// SuggestTags returns the tags closest to name, best first, or none when
+// nothing is close. The void- prefix counts for neither side, so a short name
+// is compared with short names. A clear typo comes first (carusel ->
+// carousel), then whole words that both names share at an end (chart ->
+// bar-chart, icon-button -> button), then a looser spelling (crad -> card).
+func SuggestTags(name string, tags []string) []string {
+	bare := func(s string) string {
+		return strings.TrimPrefix(strings.ReplaceAll(strings.ToLower(s), "_", "-"), TagPrefix)
+	}
+	squash := func(s string) string { return strings.ReplaceAll(s, "-", "") }
+	n := bare(name)
+	if n == "" {
+		return nil
+	}
+	limit := 1
+	switch {
+	case len(n) > 8:
+		limit = 3
+	case len(n) > 3:
+		limit = 2
+	}
+	type match struct {
+		tag  string
+		rank int
+	}
+	var typo, within, around, loose []match
+	for _, tag := range tags {
+		c := bare(tag)
+		if squash(c) == squash(n) {
+			return []string{tag}
+		}
+		if d := levenshtein(n, c); d <= limit && d < len(n) {
+			// One letter in four is a typo; more may well be another word (chart, card).
+			if d == 1 || d*4 <= len(n) {
+				typo = append(typo, match{tag, d})
+			} else {
+				loose = append(loose, match{tag, d})
+			}
+		}
+		switch {
+		case strings.HasPrefix(c, n+"-"), strings.HasSuffix(c, "-"+n):
+			within = append(within, match{tag, len(c)})
+		case strings.HasPrefix(n, c+"-"), strings.HasSuffix(n, "-"+c):
+			around = append(around, match{tag, -len(c)})
+		}
+	}
+	for _, ms := range [][]match{typo, within, around, loose} {
+		if len(ms) == 0 {
+			continue
+		}
+		slices.SortFunc(ms, func(a, b match) int {
+			return cmp.Or(cmp.Compare(a.rank, b.rank), cmp.Compare(a.tag, b.tag))
+		})
+		var out []string
+		for _, m := range ms[:min(len(ms), maxTagSuggestions)] {
+			out = append(out, m.tag)
+		}
+		return out
+	}
+	return nil
 }
 
 func levenshtein(a, b string) int {
