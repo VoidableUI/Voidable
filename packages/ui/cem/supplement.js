@@ -1053,6 +1053,20 @@ export const parts = {
       },
     ],
   },
+  'void-field': {
+    children: 'any',
+    skeleton:
+      '<void-field label="Host name"><void-input name="host"></void-input><void-field-helper>Lower case, such as <code>web-1</code>.</void-field-helper></void-field>',
+    parts: [
+      {
+        tag: 'void-field-helper',
+        max: 1,
+        children: 'any',
+        description:
+          'Optional helper text after the control: text, inline code, a link, a live preview. Describes the control via aria-describedby; hidden while the field has an `error`. Wins over the `helper` attribute.',
+      },
+    ],
+  },
   'void-compose-input': {
     children: 'parts',
     ordered: true,

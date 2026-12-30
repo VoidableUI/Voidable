@@ -73,7 +73,7 @@
   },
   "void-field": {
     "group": "forms",
-    "children": "Exactly one control: a `void-input`, `void-select`, `void-textarea` or another form control. The `label`, `helper` and `error` attributes supply the text around it."
+    "children": "Exactly one control: a `void-input`, `void-select`, `void-textarea` or another form control. Optionally one `void-field-helper` with the helper text. The `label` and `error` attributes supply the rest of the text around it."
   },
   "void-file-upload": {
     "group": "forms",

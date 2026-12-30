@@ -620,6 +620,21 @@ defmodule VoidableUI.Components.StaticContainerTest do
     assert html =~ "required"
   end
 
+  test "field takes a helper part after the control" do
+    assigns = %{}
+
+    html =
+      rendered_to_string(~H"""
+      <VoidableUI.Components.field label="Host name">
+        <input />
+        <void-field-helper>Such as <code>web-1</code></void-field-helper>
+      </VoidableUI.Components.field>
+      """)
+
+    assert html =~ ~r{<void-field-helper>Such as <code>web-1</code></void-field-helper>\s*</void-field>}
+    refute html =~ "helper="
+  end
+
   test "field omits nil attributes and false required" do
     assigns = %{}
 
