@@ -254,7 +254,7 @@ void-calendar {
 
 /* ── Disabled state ── */
 
-void-calendar[disabled] {
+void-calendar:is([disabled], [aria-disabled="true"]) {
   opacity: 0.5;
   pointer-events: none;
 }
@@ -472,7 +472,7 @@ void-date-picker[color="notice"] .void-date-picker-input:focus {
 
 /* ── Disabled ── */
 
-void-date-picker[disabled] {
+void-date-picker:is([disabled], [aria-disabled="true"]) {
   opacity: 0.5;
   pointer-events: none;
 }

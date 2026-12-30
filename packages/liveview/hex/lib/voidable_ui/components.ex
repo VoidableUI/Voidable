@@ -647,7 +647,18 @@ defmodule VoidableUI.Components do
   # Field (wraps interactive children)
   # ---------------------------------------------------------------------------
 
-  @doc "Renders a `<void-field>` form field wrapper."
+  @doc """
+  Renders a `<void-field>` form field wrapper.
+
+  An optional `<void-field-helper>` after the control holds helper text with inline code, a link or a live preview.
+  It describes the control and is hidden while there is an `error`. `helper` does the same for plain text; the part
+  wins over it.
+
+      <.field label="Host name">
+        <.input name="host" />
+        <void-field-helper>Lower case, such as <code>web-1</code>.</void-field-helper>
+      </.field>
+  """
   attr :label, :string, default: nil
   attr :error, :string, default: nil
   attr :helper, :string, default: nil

@@ -78,7 +78,7 @@ void-radio[size="lg"] { font-size: var(--void-text-base); }
 void-radio[size="lg"] .void-radio-circle { width: 1.375rem; height: 1.375rem; }
 void-radio[size="lg"] .void-radio-dot { width: 0.625rem; height: 0.625rem; }
 
-void-radio[disabled] {
+void-radio:is([disabled], [aria-disabled="true"]) {
   opacity: 0.5;
   pointer-events: none;
   cursor: not-allowed;

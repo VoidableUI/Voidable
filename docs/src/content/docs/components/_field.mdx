@@ -1,0 +1,31 @@
+---
+title: Field
+---
+
+import Example from '../../../components/Example.astro';
+
+## Helper text
+
+Put helper text in a `<void-field-helper>` after the control. It can hold inline code, a link or a live preview.
+
+export const helper = `
+<void-field label="Host name">
+  <void-input name="host" placeholder="web-1"></void-input>
+  <void-field-helper>Lower case letters, digits and hyphens, such as <code>web-1</code>. <a href="/components/field/">Naming rules</a></void-field-helper>
+</void-field>`;
+
+export const helperJsx = `
+import { Field, FieldHelper, Input } from '@voidable/ui-react';
+
+<Field label="Host name">
+  <Input name="host" placeholder="web-1" />
+  <FieldHelper>Lower case letters, digits and hyphens, such as <code>web-1</code>. <a href="/docs/names">Naming rules</a></FieldHelper>
+</Field>`;
+
+<Example html={helper} jsx={helperJsx} />
+
+- **It describes the control.** Its id goes into the control's `aria-describedby`, beside anything you wrote there. An id is generated only when the part has none. A screen reader reads the description as plain text, so the words of a link should make sense in the sentence; the link itself is reached with Tab.
+- **An error takes its place.** While the field has an `error`, the part is `hidden` and no longer describes the control. It comes back when the error is cleared.
+- **One per field.** It is always shown after the control, wherever in the field you write it, and may be added or removed at any time.
+
+The `helper` attribute does the same for plain text. If a field has both, the part is shown.

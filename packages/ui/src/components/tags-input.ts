@@ -90,7 +90,7 @@ export class VoidTagsInput extends InternalsFormControl(VoidElement) {
             return html`
               <span class="void-tags-input-tag" data-color=${color || nothing}>
                 <span class="void-tags-input-tag-text">${text}</span>
-                ${!this.disabled && !this.readonly
+                ${!this.formDisabled && !this.readonly
                   ? html`<button
                       type="button"
                       class="void-tags-input-tag-remove"

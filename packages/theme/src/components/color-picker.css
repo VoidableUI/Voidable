@@ -337,17 +337,17 @@ void-color-picker[size="lg"] .void-color-picker-hue-thumb {
 
 /* ── Disabled state ── */
 
-void-color-picker[disabled] {
+void-color-picker:is([disabled], [aria-disabled="true"]) {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-void-color-picker[disabled] .void-color-picker-area {
+void-color-picker:is([disabled], [aria-disabled="true"]) .void-color-picker-area {
   cursor: not-allowed;
   pointer-events: none;
 }
 
-void-color-picker[disabled] .void-color-picker-hue {
+void-color-picker:is([disabled], [aria-disabled="true"]) .void-color-picker-hue {
   cursor: not-allowed;
   pointer-events: none;
 }

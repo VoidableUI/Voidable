@@ -23,7 +23,8 @@ void-field {
   flex-direction: column;
 }
 
-.void-field-helper {
+.void-field-helper,
+void-field-helper {
   font-family: var(--void-type-caption-family);
   font-size: var(--void-type-caption-size);
   line-height: var(--void-type-caption-leading);
