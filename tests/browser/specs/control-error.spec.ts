@@ -123,8 +123,6 @@ for (const [tag, [, box]] of Object.entries(CONTROLS)) {
     await expect(control(page)).toHaveAccessibleDescription(MESSAGE);
   });
 
-  // A void-field does not wire a drop zone, which is a button with its own name.
-  if (tag === 'void-file-upload') continue;
   test(`${tag} in a void-field: described by its message and by the helper`, async ({ page }) => {
     await mount(page, `<void-field label="Label">${withError(tag)}<void-field-helper>Help</void-field-helper></void-field>`);
     await expect(control(page)).toHaveAccessibleDescription(new RegExp(MESSAGE));

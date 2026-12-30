@@ -7,7 +7,7 @@ import Example from '../../../components/Example.astro';
 
 Put `<void-dropzone>` around the part of the page that should take files: a composer, a form, a whole conversation. It draws nothing until files are dragged over it. It keeps no list and uploads nothing: your code gets the files in `void-files`, and shows them in an [attachment tray](/components/attachment-tray/) while it sends them.
 
-For a file field that belongs to a form and is submitted with it, use [`<void-file-upload>`](/components/file-upload/).
+For a file field that belongs to a form and is submitted with it, use [`<void-file-upload>`](/components/file-upload/). The dropzone is not a form control: a `<void-field>` inside or around it labels the control in its content, not the zone.
 
 ## A composer that takes attachments
 

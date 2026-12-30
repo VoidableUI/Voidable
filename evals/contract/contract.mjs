@@ -128,7 +128,7 @@ export const CONTRACT = {
   'void-field': { role: null, name: 'its label names the control inside (aria-labelledby, and for= on native controls)', state: ['error (reflected) -> aria-invalid and aria-describedby on the control', 'aria-describedby token to its void-field-helper part while there is no error; the part is hidden while there is one', 'the error message is in an aria-live="polite" region that is there, empty, before the message is'], gaps: [] },
   'void-file-upload': {
     role: 'inner',
-    name: 'the drop zone is a role="button" named "Drop files here or browse", with aria-label / aria-labelledby on the host before it ("Photo, Drop files here or browse"); void-field label is not applied',
+    name: 'the drop zone is a role="button" named "Drop files here or browse", with aria-label / aria-labelledby on the host, or else a void-field label, before it ("Photo, Drop files here or browse"; "Photo Drop files here or browse" from aria-labelledby and a field)',
     state: ['the chosen file names as text', 'no value attribute: the files are File objects with no string form (excluded from value reflection, see evals/contract/value.mjs)', 'error (reflected) -> aria-invalid and aria-describedby on the drop zone, the message is a role="alert" element; set by the zone when it rejects a file, cleared by the next accepted selection', 'void-reject (does not bubble): detail.rejected is a list of { file, reason }, reason one of type, size, count'],
     gaps: ['no attribute reflects whether a file is chosen'],
   },
