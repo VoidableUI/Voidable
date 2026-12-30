@@ -93,6 +93,7 @@
 @import './patterns/shell.css' layer(components.void.patterns);
 @import './patterns/page.css' layer(components.void.patterns);
 @import './patterns/data.css' layer(components.void.patterns);
+@import './patterns/form.css' layer(components.void.patterns);
 @import './patterns/prose.css' layer(components.void.patterns);
 @import './patterns/board.css' layer(components.void.patterns);
 @import './narrow/shell.css' layer(components.void.patterns);

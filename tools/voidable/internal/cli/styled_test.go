@@ -37,7 +37,7 @@ func TestStyledElements(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ref: %v\n%s", err, out)
 		}
-		for _, tag := range []string{"void-shell", "void-figure", "void-media", "void-glass", "void-description-list"} {
+		for _, tag := range []string{"void-shell", "void-figure", "void-media", "void-glass", "void-description-list", "void-fieldset"} {
 			if !strings.Contains(out, "\n"+tag+" ") {
 				t.Errorf("index does not list %s", tag)
 			}
@@ -53,6 +53,7 @@ func TestStyledElements(t *testing.T) {
 <void-figures columns="3"><void-figure><span data-void-type="value">1</span></void-figure></void-figures>
 <void-media place="start" scrim="flat" stack style="--void-media-focal: 60% 40%"><img src="a.jpg" alt=""><void-media-content><void-glass data-void-surface="glass"></void-glass></void-media-content></void-media>
 <void-state color="success" pulse>Running</void-state>
+<form><void-fieldset variant="bordered"><fieldset disabled><legend>Antenna</legend><void-field label="Name"><void-input name="name"></void-input></void-field></fieldset></void-fieldset></form>
 </void-page></main></void-shell>`)
 		if out, err := run(t, "check", good); err != nil {
 			t.Fatalf("valid pattern markup was rejected: %v\n%s", err, out)
@@ -61,6 +62,7 @@ func TestStyledElements(t *testing.T) {
 <void-state color="green">Up</void-state>
 <void-media place="left"></void-media>
 <void-page-heading></void-page-heading>
+<void-fieldset disabled><fieldset><legend>Antenna</legend></fieldset></void-fieldset>
 <div><void-media-content></void-media-content></div>
 <void-section><void-media-content></void-media-content></void-section>`)
 		out, err := run(t, "check", bad)
@@ -71,6 +73,7 @@ func TestStyledElements(t *testing.T) {
 			`[unknown-attribute] unknown attribute align on <void-split> (did you mean valign?); use valign`,
 			`[invalid-value] color="green" is not valid on <void-state>`,
 			`[invalid-value] place="left" is not valid on <void-media>; allowed: bottom|top|start|end|center`,
+			`unknown attribute disabled on <void-fieldset>; put disabled on the <fieldset> inside`,
 			`[unknown-element] unknown element <void-page-heading> (did you mean <void-page-head>?)`,
 			`[invalid-parent] <void-media-content> is not valid inside <void-section>`,
 		} {

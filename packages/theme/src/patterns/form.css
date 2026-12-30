@@ -1,0 +1,99 @@
+/* ============================================================
+   @voidable/theme — Patterns for forms (CSS-only elements)
+   ============================================================ */
+
+/* ── void-fieldset: a named group of fields ──
+   Wraps a native <fieldset> with its <legend> first, as
+   void-description-list wraps a <dl>. The browser names the group from the
+   legend, and <fieldset disabled> disables every control inside.
+
+     <void-fieldset>
+       <fieldset>
+         <legend>Antenna</legend>
+         <void-field label="Dish diameter">…</void-field>
+         <void-field label="Bands">…</void-field>
+       </fieldset>
+     </void-fieldset>
+
+   No frame: the legend, then the fields. variant="bordered" draws one, as on
+   a card or a panel. Groups that follow each other are a group apart. */
+void-fieldset {
+  display: block;
+  min-width: 0;
+  font-family: var(--void-font-sans);
+}
+
+/* The browser's fieldset has a grooved border and is never narrower than its
+   content, which makes a phone scroll sideways. */
+void-fieldset > fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--void-gap-stack);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+void-fieldset > fieldset > * {
+  min-width: 0;
+}
+
+/* A native legend is not a flex item in any browser: no gap applies, and its
+   margin alone is the space under it. It sits closer to its fields than they
+   do to each other. */
+void-fieldset > fieldset > legend {
+  margin: 0;
+  margin-block-end: var(--void-gap-inside);
+  padding: 0;
+  font-family: var(--void-type-label-family);
+  font-size: var(--void-type-label-size);
+  line-height: var(--void-type-label-leading);
+  font-weight: var(--void-type-label-weight);
+  letter-spacing: var(--void-type-label-tracking);
+  text-transform: var(--void-type-label-case);
+  color: var(--void-type-label-color);
+  overflow-wrap: anywhere;
+}
+
+/* On the wrapper, because the browser draws the legend of a fieldset with a
+   border on its top line. The frame rule and not the container's edge, as on
+   a bordered card: a skin may make that edge invisible, and this frame is
+   nothing but its line. */
+void-fieldset[variant="bordered"] {
+  padding: var(--void-container-padding);
+  border: var(--void-rule-frame);
+  border-radius: var(--void-container-radius);
+}
+
+/* A group apart, whatever gap the parent already puts between its children. */
+void-fieldset + void-fieldset {
+  margin-block-start: calc(var(--void-gap-group) - var(--_void-fieldset-parent-gap, 0px));
+}
+
+:is(void-section, void-stack) > void-fieldset {
+  --_void-fieldset-parent-gap: var(--void-gap-inside);
+}
+
+void-stack[gap="tight"] > void-fieldset {
+  --_void-fieldset-parent-gap: var(--void-gap-tight);
+}
+
+:is(void-section, void-stack)[gap="stack"] > void-fieldset,
+void-fieldset > fieldset > void-fieldset {
+  --_void-fieldset-parent-gap: var(--void-gap-stack);
+}
+
+:is(void-page, void-page > form, void-section[gap="group"], void-stack:is([gap="group"], [gap="section"])) > void-fieldset {
+  --_void-fieldset-parent-gap: var(--void-gap-group);
+}
+
+@media (forced-colors: active) {
+  void-fieldset[variant="bordered"] {
+    border-color: CanvasText;
+  }
+
+  void-fieldset > fieldset > legend {
+    color: CanvasText;
+  }
+}
