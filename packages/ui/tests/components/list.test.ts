@@ -176,6 +176,101 @@ describe('VoidListItem', () => {
     });
   });
 
+  describe('semantics', () => {
+    const settle = async () => {
+      for (let i = 0; i < 3; i++) {
+        await Promise.all([...container.querySelectorAll<VoidListItem>('void-list, void-list-item')].map(el => el.updateComplete));
+        await new Promise(r => setTimeout(r));
+      }
+    };
+    const show = async (html: string) => {
+      container.innerHTML = html;
+      await settle();
+      return { list: container.querySelector('void-list') as VoidList, rows: [...container.querySelectorAll<VoidListItem>('void-list-item')] };
+    };
+    const attrs = (el: Element) => ['role', 'tabindex', 'aria-disabled', 'aria-current'].map(name => el.getAttribute(name));
+
+    it('an interactive row is a button with a tab stop, in a group', async () => {
+      const { list, rows } = await show('<void-list><void-list-item interactive>A</void-list-item><void-list-item interactive disabled>B</void-list-item></void-list>');
+      expect(attrs(rows[0]!)).toEqual(['button', '0', null, null]);
+      expect(attrs(rows[1]!)).toEqual(['button', '-1', 'true', null]);
+      expect(list.getAttribute('role')).toBe('group');
+    });
+
+    it('a static row beside a button has no role, and gets it back when the last button goes', async () => {
+      const { list, rows } = await show('<void-list><void-list-item>A</void-list-item><void-list-item interactive>B</void-list-item></void-list>');
+      expect(rows.map(r => r.getAttribute('role'))).toEqual([null, 'button']);
+      rows[1]!.interactive = false;
+      await settle();
+      expect(rows.map(attrs)).toEqual([['listitem', null, null, null], ['listitem', null, null, null]]);
+      expect(list.getAttribute('role')).toBe('list');
+      rows[1]!.interactive = true;
+      await settle();
+      expect(list.getAttribute('role')).toBe('group');
+      rows[1]!.remove();
+      expect([list.getAttribute('role'), rows[0]!.getAttribute('role')]).toEqual(['list', 'listitem']);
+    });
+
+    it.each(['<a href="#x">Open</a>', '<button>Open</button>', '<span><input type="checkbox"></span>', '<b role="button" tabindex="-1">Open</b>'])(
+      'a row that holds %s is a list item with no tab stop', async (control) => {
+        const { list, rows } = await show(`<void-list><void-list-item interactive>${control}</void-list-item></void-list>`);
+        expect(attrs(rows[0]!)).toEqual(['listitem', null, null, null]);
+        expect(list.getAttribute('role')).toBe('list');
+      });
+
+    it('follows a control that arrives in the row and leaves it', async () => {
+      const { rows } = await show('<void-list><void-list-item interactive>A</void-list-item></void-list>');
+      const link = document.createElement('a');
+      link.href = '#x';
+      rows[0]!.append(link);
+      await settle();
+      expect(attrs(rows[0]!)).toEqual(['listitem', null, null, null]);
+      link.remove();
+      await settle();
+      expect(attrs(rows[0]!)).toEqual(['button', '0', null, null]);
+    });
+
+    it('exposes selected as aria-current and keeps a value the author wrote', async () => {
+      const { rows } = await show('<void-list><void-list-item selected>A</void-list-item><void-list-item selected aria-current="page">B</void-list-item></void-list>');
+      expect(rows.map(r => r.getAttribute('aria-current'))).toEqual(['true', 'page']);
+      for (const r of rows) r.selected = false;
+      await settle();
+      expect(rows.map(r => r.getAttribute('aria-current'))).toEqual([null, 'page']);
+    });
+
+    it('takes aria-current off a copy of a selected row', async () => {
+      const { rows } = await show('<void-list><void-list-item interactive selected>A</void-list-item></void-list>');
+      const copy = (await show(rows[0]!.outerHTML)).rows[0]!;
+      copy.selected = false;
+      await settle();
+      expect(copy.hasAttribute('aria-current')).toBe(false);
+    });
+
+    it("keeps the author's tabindex on a static row", async () => {
+      const { rows } = await show('<void-list><void-list-item tabindex="-1">A</void-list-item></void-list>');
+      expect(rows[0]!.getAttribute('tabindex')).toBe('-1');
+    });
+
+    it('Enter presses on key down and Space on release; a disabled or static row does nothing', async () => {
+      const { rows } = await show('<void-list><void-list-item interactive>A</void-list-item><void-list-item interactive disabled>B</void-list-item><void-list-item>C</void-list-item></void-list>');
+      const press = (el: Element) => {
+        let n = 0;
+        const count = () => n++;
+        el.addEventListener('void-click', count);
+        const out: number[] = [];
+        for (const [type, key] of [['keydown', 'Enter'], ['keyup', 'Enter'], ['keydown', ' '], ['keyup', ' ']] as const) {
+          el.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, cancelable: true }));
+          out.push(n);
+        }
+        el.removeEventListener('void-click', count);
+        return out;
+      };
+      expect(rows.map(press)).toEqual([[1, 1, 1, 2], [0, 0, 0, 0], [0, 0, 0, 0]]);
+      rows[0]!.keys = { activate: [] };
+      expect(press(rows[0]!)).toEqual([0, 0, 0, 0]);
+    });
+  });
+
   describe('Light DOM', () => {
     it('createRenderRoot returns the element itself', () => {
       const el = document.createElement('void-list-item') as VoidListItem;

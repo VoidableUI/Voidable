@@ -1,0 +1,19 @@
+<main>
+  <h1>Settings</h1>
+  <void-list aria-label="Sections">
+    <void-list-item interactive selected>Profile</void-list-item>
+    <void-list-item interactive>Notifications</void-list-item>
+    <void-list-item interactive disabled>Billing</void-list-item>
+  </void-list>
+  <void-list id="orders">
+    <void-list-item interactive><a href="#1041">Order 1041</a></void-list-item>
+    <void-list-item interactive selected><a href="#1042">Order 1042</a></void-list-item>
+  </void-list>
+</main>
+<script type="module">
+  // The application's part: the item pressed becomes the selected one.
+  const list = document.querySelector('[aria-label="Sections"]');
+  list.addEventListener('void-click', (e) => {
+    for (const item of list.children) item.selected = item === e.target;
+  });
+</script>

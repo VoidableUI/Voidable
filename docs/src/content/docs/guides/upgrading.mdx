@@ -431,6 +431,17 @@ Some accessible names now hold the text the control shows, so that someone using
 
 Nothing breaks. [`<void-fieldset>`](/patterns/fieldset/) is a new CSS-only pattern around a native `<fieldset>` and its `<legend>`, with an optional frame (`variant="bordered"`). Use it in place of a `<void-card role="group">` around form fields: `<fieldset disabled>` disables every control inside. A page that loads the theme's stylesheets one by one needs `patterns/form.css`.
 
+## List items from the keyboard
+
+An `interactive` `<void-list-item>` can be reached with Tab and pressed with Enter or Space; before, only a pointer could press it. No markup changes, but roles do:
+
+- **An interactive item is a button.** It has `role="button"` and a tab stop, and its `<void-list>` is a `group` instead of a `list`. A test that looks for `getByRole('listitem')` on such an item looks for `button` now. Give the list an `aria-label`.
+- **An item with a link or a button in it is still a list item**, with no tab stop of its own. That control is what the keyboard reaches, and pressing it fires `void-click` as before.
+- **`selected` is exposed** as `aria-current="true"`, on static items too.
+- **Remove your own workaround.** A `tabindex` you wrote on the item is replaced, and a `keydown` listener that presses it would press it twice.
+
+The key can be moved or switched off with `keys`, see [Customising keys](/components/keyboard/#customising-keys).
+
 ## Helper text of a field
 
 `<void-field-helper>` inside a `<void-field>` holds [helper text](/components/field/#helper-text) with inline code, a link or a live preview, which the `helper` attribute can't. It describes the control and gives way to an `error`, as the attribute's text does. React: `FieldHelper`. If a field has both, the part is shown.

@@ -395,13 +395,14 @@
   },
   "void-list": {
     "group": "data-display",
-    "children": "Takes `void-list-item` children."
+    "children": "Takes `void-list-item` children. The list has `role=\"list\"`, or `role=\"group\"` once an item in it is a button (`interactive`, with no control of its own), because ARIA allows no button directly in a list. Give such a list an `aria-label`."
   },
   "void-list-item": {
     "group": "data-display",
     "events": {
-      "void-click": "Fires when an `interactive` item is activated. A touch that scrolls the list, or stops it while it still moves, does not activate the item, and a link in the item does not open."
-    }
+      "void-click": "Fires when an `interactive` item is activated: a click, Enter or Space, or a press of a link or button in it. A touch that scrolls the list, or stops it while it still moves, does not activate the item, and a link in the item does not open."
+    },
+    "children": "Any content. An `interactive` item is a button to the keyboard and to assistive technology, so its content is read as one name. For an item with a link or a button in it, that control is the tab stop and the item is a plain list item: make it the control that does what the item does."
   },
   "void-tree": {
     "group": "navigation",

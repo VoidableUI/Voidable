@@ -42,7 +42,7 @@ export const Dividers: Story = {
 
 export const Interactive: Story = {
   render: () => html`
-    <void-list>
+    <void-list aria-label="Items">
       <void-list-item interactive>Clickable item one</void-list-item>
       <void-list-item interactive>Clickable item two</void-list-item>
       <void-list-item interactive>Clickable item three</void-list-item>
@@ -52,7 +52,7 @@ export const Interactive: Story = {
 
 export const Selected: Story = {
   render: () => html`
-    <void-list>
+    <void-list aria-label="Items">
       <void-list-item interactive>Item one</void-list-item>
       <void-list-item interactive selected>Item two (selected)</void-list-item>
       <void-list-item interactive>Item three</void-list-item>
@@ -62,7 +62,7 @@ export const Selected: Story = {
 
 export const Disabled: Story = {
   render: () => html`
-    <void-list>
+    <void-list aria-label="Items">
       <void-list-item interactive>Item one</void-list-item>
       <void-list-item interactive disabled>Item two (disabled)</void-list-item>
       <void-list-item interactive>Item three</void-list-item>
@@ -70,9 +70,19 @@ export const Disabled: Story = {
   `,
 };
 
+export const WithLinks: Story = {
+  render: () => html`
+    <void-list>
+      <void-list-item interactive><a href="#one">Order 1041</a></void-list-item>
+      <void-list-item interactive selected><a href="#two">Order 1042</a></void-list-item>
+      <void-list-item interactive><a href="#three">Order 1043</a></void-list-item>
+    </void-list>
+  `,
+};
+
 export const WithDividersAndStates: Story = {
   render: () => html`
-    <void-list dividers style="max-width: 320px;">
+    <void-list dividers aria-label="Items" style="max-width: 320px;">
       <void-list-item interactive>Normal item</void-list-item>
       <void-list-item interactive selected>Selected item</void-list-item>
       <void-list-item interactive disabled>Disabled item</void-list-item>
