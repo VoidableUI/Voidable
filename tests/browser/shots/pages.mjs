@@ -116,6 +116,9 @@ export const PAGES = [
     group: 'overlays',
     files: ['overlays'],
     nav: false,
+    // At 390 px the page is a little taller than the viewport. When Chromium collapses it (see `takeShot`), the tooltip
+    // flips to the other side of its button and stays there; on a busy machine that happened in all four takes.
+    fit: true,
     setup: async (page) => {
       await page.evaluate(() => {
         document.getElementById('ov-tooltip').open = true;
