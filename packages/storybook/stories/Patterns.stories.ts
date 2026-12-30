@@ -381,9 +381,9 @@ export const SaveBar: Story = {
       <main>
         <void-page>
           <void-page-head><h1>Notifications</h1></void-page-head>
-          <void-rows @void-change=${countChanges}>
+          <void-rows>
             ${['Station offline', 'Pass moved', 'Pass cancelled', 'Weekly summary', 'New sign-in', 'Token expires', 'Invoice ready', 'Member joined', 'Member left', 'Planned maintenance', 'Storage almost full', 'Product news'].map(
-              (name) => html`<void-row><void-row-text>${name}</void-row-text><void-switch aria-label=${name}></void-switch></void-row>`,
+              (name) => html`<void-row><void-row-text>${name}</void-row-text><void-switch aria-label=${name} @void-change=${countChanges}></void-switch></void-row>`,
             )}
           </void-rows>
         </void-page>
