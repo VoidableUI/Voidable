@@ -100,6 +100,9 @@ const boxes = (page: Page, selector: string): Promise<Box[]> =>
     return els.map((el) => el.getBoundingClientRect()).filter((r) => r.width >= 4 && r.height >= 4 && r.right < stage.width && r.bottom < stage.height).map((r) => ({ x: r.x, y: r.y, width: r.width, height: r.height }));
   }, STAGE);
 
+/** A slider's box is as high as its 4px track, and the thumb stands out of it: at least the thumb's 16px, around the same middle. */
+const thumbHigh = (box: Box | undefined): Box | undefined => (box && box.height < 16 ? { ...box, y: box.y + box.height / 2 - 8, height: 16 } : box);
+
 const holdsFocus = (page: Page, tag: string): Promise<boolean> =>
   page.evaluate((t) => {
     const active = document.activeElement as HTMLInputElement | null;
@@ -135,7 +138,7 @@ for (const { tag, markup, states } of CONTROLS) {
     const unchanged = async (state: (typeof states)[number]): Promise<string[]> => {
       const rest = state.rest ?? markup;
       await mount(page, rest);
-      const own = (await boxes(page, `main ${tag}`))[0];
+      const own = thumbHigh((await boxes(page, `main ${tag}`))[0]);
       // Only its own box counts where something beside it changes too: the message under an invalid control, the
       // trigger of a menu whose item is disabled.
       const clip = (['disabled', 'fieldset', 'invalid'].includes(state.id) || (state.id === 'error' && state.rest)) && own ? own : state.id === 'open' ? VIEWPORT : STAGE;
