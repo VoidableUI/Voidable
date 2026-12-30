@@ -4,15 +4,31 @@
 // when the fieldset is enabled. The look is the computed style of every element the control draws, ::before and
 // ::after included, so a rule that asks only for the control's own `disabled` attribute fails here.
 //
-// <void-button> is not in the list: in a disabled fieldset it has the look of `aria-disabled="true"`, dimmed through
-// its colours (see button-aria-disabled.spec.ts), which is not the one of its own `disabled`.
+// The buttons are compared in every theme, every skin and forced colours too: they have a second disabled look, the one
+// of an author's `aria-disabled="true"` (see button-aria-disabled.spec.ts), which a fieldset must not give them.
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect, expectAnimationsDone, load, settle, test, type Page } from '../helpers/test';
 
 const OPTIONS = '<void-option value="a">Alpha</void-option><void-option value="b">Beta</void-option>';
 
+const COMPOSER = `<void-compose-input @ aria-label="C" value="abc">
+  <void-compose-input-toolbar><void-toolbar aria-label="Format"><void-toggle>B</void-toggle><void-toggle-group aria-label="Align" value="a"><void-toggle value="a">L</void-toggle></void-toggle-group><void-button variant="ghost">Link</void-button></void-toolbar></void-compose-input-toolbar>
+  <void-compose-input-actions><void-button>Attach</void-button><void-button variant="filled" type="submit">Send</void-button></void-compose-input-actions>
+</void-compose-input>`;
+
 /** `@` stands for the attribute under test, on the control itself (for a select, the native one). */
 const CONTROLS: Record<string, string> = {
   'action-input': '<void-action-input @ aria-label="C" value="abc" action-label="Copy"></void-action-input>',
+  button: '<void-button @>Label</void-button>',
+  'button filled': '<void-button @ variant="filled">Label</void-button>',
+  'button ghost': '<void-button @ variant="ghost">Label</void-button>',
+  'button error': '<void-button @ color="error">Label</void-button>',
+  'button ghost in a stacked table row': '<void-table stack><table><thead><tr><th scope="col">Station</th><th scope="col">Actions</th></tr></thead><tbody><tr><td>Kiruna</td><td data-stack="actions"><void-button @ variant="ghost">Open</void-button></td></tr></tbody></table></void-table>',
+  'button with a link': '<void-button @><a href="#x">Label</a></void-button>',
+  'button with a native button': '<void-button @><button type="button">Label</button></void-button>',
+  'button with aria-disabled': '<void-button @ aria-disabled="true">Label</void-button>',
   calendar: '<void-calendar @ aria-label="C" value="2026-03-10"></void-calendar>',
   checkbox: '<void-checkbox @ checked>Label</void-checkbox>',
   'checkbox-group': '<void-checkbox-group @ label="C" value="a"><void-checkbox value="a">A</void-checkbox><void-checkbox value="b">B</void-checkbox></void-checkbox-group>',
@@ -20,7 +36,11 @@ const CONTROLS: Record<string, string> = {
   'color-picker compact': '<void-color-picker @ compact aria-label="C" value="#336699"></void-color-picker>',
   combobox: `<void-combobox @ aria-label="C" value="a"><void-combobox-content>${OPTIONS}</void-combobox-content></void-combobox>`,
   'compose-input': '<void-compose-input @ aria-label="C" value="abc"></void-compose-input>',
+  'compose-input with buttons': COMPOSER,
+  'compose-input with buttons, empty': COMPOSER.replace(' value="abc"', ''),
   'date-picker': '<void-date-picker @ aria-label="C" value="2026-03-10"></void-date-picker>',
+  'dropdown-menu trigger': '<void-dropdown-menu><void-dropdown-menu-trigger><void-button @>Actions</void-button></void-dropdown-menu-trigger><void-dropdown-menu-content><void-dropdown-menu-item value="a">Edit</void-dropdown-menu-item></void-dropdown-menu-content></void-dropdown-menu>',
+  dropzone: '<void-dropzone @><void-dropzone-trigger><void-button>Attach</void-button></void-dropzone-trigger></void-dropzone>',
   editable: '<void-editable @ aria-label="C" value="abc"></void-editable>',
   'file-upload': '<void-file-upload @ aria-label="C"></void-file-upload>',
   input: '<void-input @ aria-label="C" value="abc"></void-input>',
@@ -54,7 +74,11 @@ async function mount(page: Page, markup: string): Promise<void> {
 async function look(page: Page): Promise<string[]> {
   await settle(page);
   await expectAnimationsDone(page.locator('#f'));
-  return page.locator('#f > *').evaluate((host) => {
+  return styles(page, '#f > *');
+}
+
+function styles(page: Page, control: string): Promise<string[]> {
+  return page.locator(control).evaluate((host) => {
     const out: string[] = [];
     [host, ...Array.from(host.querySelectorAll('*'))].forEach((el, i) => {
       if (!el.checkVisibility()) return; // not drawn, such as the field of an editable that shows its text
@@ -122,3 +146,67 @@ for (const kind of ['checkbox', 'radio']) {
     await expect(control).toHaveCSS('opacity', '1');
   });
 }
+
+// ── Every look ──
+
+const DIST = join(dirname(fileURLToPath(import.meta.url)), '../../../packages/theme/dist');
+const { themes, skins } = JSON.parse(readFileSync(join(DIST, 'exports.json'), 'utf8')) as { themes: string[]; skins: string[] };
+const LOOKS = [
+  ...themes.map((name) => ({ name: `theme ${name}`, attr: 'data-void-theme', value: name, css: `themes/${name}.css` })),
+  ...skins.map((name) => ({ name: `skin ${name}`, attr: 'data-void-skin', value: name, css: `skins/${name}.css` })),
+];
+/** What has a button in it: the only controls whose disabled look is not one rule for both. */
+const WITH_BUTTONS = Object.entries(CONTROLS).filter(([, markup]) => markup.includes('<void-button'));
+
+/** Own `disabled` against a disabled fieldset, for every control with a button, side by side on one page. */
+async function compareButtons(page: Page): Promise<void> {
+  const pair = (markup: string, i: number) => `<fieldset id="own${i}">${markup.replace('@', 'disabled')}</fieldset><fieldset id="set${i}" disabled>${markup.replace('@', '')}</fieldset>`;
+  await page.evaluate((html) => {
+    document.querySelector('main')!.innerHTML = html;
+  }, `<style>main > fieldset { position: relative; border: 0; margin: 0; padding: 0; inline-size: 400px }</style>${WITH_BUTTONS.map(([, markup], i) => pair(markup, i)).join('')}`);
+  await settle(page);
+  await expectAnimationsDone(page.locator('main'));
+  for (const [i, [name]] of WITH_BUTTONS.entries()) {
+    const [own, inFieldset] = [await styles(page, `#own${i} > *`), await styles(page, `#set${i} > *`)];
+    expect.soft(difference(own, inFieldset), `${name}: own disabled (-) against a disabled fieldset (+)`).toEqual([]);
+  }
+}
+
+for (const { name, attr, value, css } of LOOKS) {
+  for (const scheme of ['dark', 'light']) {
+    test(`${name}, ${scheme}: a disabled fieldset gives a button the look of \`disabled\``, async ({ page }) => {
+      await load(page, `/blank?theme=${scheme}`);
+      await page.addStyleTag({ content: readFileSync(join(DIST, css), 'utf8') });
+      await page.evaluate(([a, v]) => document.documentElement.setAttribute(a, v), [attr, value]);
+      await compareButtons(page);
+    });
+  }
+}
+
+test.describe('forced colours', () => {
+  test.skip(({ browserName }) => browserName === 'webkit', 'emulated forced colours repaint nothing in WebKit');
+  test.use({ forcedColors: 'active' });
+
+  test('a disabled fieldset gives a button the look of `disabled`', async ({ page }) => {
+    expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
+    await compareButtons(page);
+    // Not only the same: the button, the one of a dropzone and a menu's trigger are faded, where an enabled one is not.
+    for (const [i, [name]] of WITH_BUTTONS.entries()) {
+      if (/^(button|dropzone|dropdown)/.test(name)) await expect(page.locator(`#set${i} void-button`), name).toHaveCSS('opacity', '0.5');
+    }
+  });
+});
+
+test("an author's `aria-disabled` keeps its own look outside a fieldset, and in the legend of a disabled one", async ({ page }) => {
+  await page.evaluate(() => {
+    document.querySelector('main')!.innerHTML = `<void-button aria-disabled="true">Save</void-button>
+      <fieldset disabled><legend><void-button aria-disabled="true">Save</void-button><void-button id="on">On</void-button></legend></fieldset>`;
+  });
+  await settle(page);
+  for (const button of await page.locator('void-button[aria-disabled]').all()) {
+    await expect(button).toHaveCSS('opacity', '1');
+    await expect(button).toHaveCSS('cursor', 'not-allowed');
+  }
+  await expect(page.locator('#on')).toHaveCSS('opacity', '1');
+  await expect(page.locator('#on')).toHaveCSS('pointer-events', 'auto');
+});

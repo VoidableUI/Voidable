@@ -62,7 +62,10 @@
     border-color: ButtonText;
   }
 
-  void-button[variant="ghost"][disabled] {
+  void-button[variant="ghost"]:is(
+    [disabled],
+    :where(fieldset[disabled] > :not(legend:first-of-type), fieldset[disabled] > :not(legend:first-of-type) *):where(:not(void-compose-input *))
+  ) {
     border-color: GrayText;
     color: GrayText;
   }
