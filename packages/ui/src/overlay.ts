@@ -614,6 +614,48 @@ function closestController(node: Element | null): OverlayController | undefined 
   return undefined;
 }
 
+/**
+ * Runs the update an element still has queued, so that the control it draws inside itself is there now and not a
+ * microtask later. Any Lit element will do; one that is not defined yet has nothing to run. A modal about to open
+ * keeps its turn: it opens after the one around it.
+ */
+function drawNow(el: Element): void {
+  const lit = el as ControlledHost & { isUpdatePending?: boolean; performUpdate?: () => void; open?: boolean };
+  if (!lit.isUpdatePending || typeof lit.performUpdate !== 'function') return;
+  if (lit[CONTROLLER_KEY]?.kind === 'modal' && lit.open) return;
+  try {
+    lit.performUpdate();
+  } catch (error) {
+    // Reported as it would have been from the queued update; the overlay still opens.
+    void Promise.reject(error);
+  }
+}
+
+/** The first element inside `root` that Tab reaches, once everything before it has drawn itself. */
+function firstControl(root: Element): HTMLElement | null {
+  // A walker, not a list: it also visits what an element has just drawn.
+  const walker = root.ownerDocument.createTreeWalker(root, 1 /* elements */);
+  while (walker.nextNode()) {
+    const el = walker.currentNode as Element;
+    drawNow(el);
+    if (el.matches(TABBABLE) && isTabbable(el)) return el;
+  }
+  return null;
+}
+
+/** The first `[autofocus]` inside `root` that takes focus, itself or through the control it draws. */
+function autofocused(root: Element): HTMLElement | null {
+  for (const el of root.querySelectorAll<HTMLElement>('[autofocus]')) {
+    // From the outside in: an element that draws itself may move what is in it, which would drop the focus.
+    const path: Element[] = [];
+    for (let n: Element | null = el; n && n !== root; n = n.parentElement) path.unshift(n);
+    path.forEach(drawNow);
+    const target = canFocus(el) ? el : firstControl(el);
+    if (target) return target;
+  }
+  return null;
+}
+
 function parseLength(value: string, el: Element): number {
   const v = value.trim();
   const n = parseFloat(v);
@@ -835,7 +877,9 @@ export class OverlayController implements ReactiveController {
   // ── Lifecycle ──
 
   hostConnected(): void {
-    this._sync();
+    // A modal connected open for the first time: the elements inside come after their host, so none of them is ready
+    // to take the focus. It opens at the end of the host's first update, in the same task.
+    this._sync(!this._modal || (this.host as { hasUpdated?: boolean }).hasUpdated !== false);
   }
 
   hostDisconnected(): void {
@@ -865,15 +909,19 @@ export class OverlayController implements ReactiveController {
     this._settleReshow(surface);
   }
 
-  private _sync(): void {
+  private _sync(mayOpen = true): void {
     const host = this.host;
     if (!host.isConnected) return;
     const surface = this._o.surface() ?? null;
     if (surface && surface !== this._surface) this._adopt(surface);
     const want = this._o.isOpen();
     if (want && surface) {
-      if (!this._active) this._activate(surface);
-      else if (!isShown(surface, this._modal)) this._reshow(surface);
+      if (!this._active) {
+        if (!mayOpen) return;
+        this._activate(surface);
+      } else if (!isShown(surface, this._modal)) {
+        this._reshow(surface);
+      }
       this._position();
     } else if (!want && this._active) {
       this._deactivate(true);
@@ -928,8 +976,14 @@ export class OverlayController implements ReactiveController {
       this._registry.lock();
       this._locked = true;
     }
+    // Inert until it is shown: `showModal()` would focus a control of its own choice first, and then focus would
+    // move on to the right one.
+    if (this._modal) surface.inert = true;
     this._show(surface);
-    if (this._modal) ensureBox(surface);
+    if (this._modal) {
+      surface.inert = false;
+      ensureBox(surface);
+    }
     this._watchClose();
     this._position();
     this._syncTriggerAria();
@@ -1211,6 +1265,8 @@ export class OverlayController implements ReactiveController {
   // ── Focus ──
 
   private _focusInitial(surface: HTMLElement, reason: OverlayOpenReason): void {
+    const doc = this.host.ownerDocument;
+    const before = doc.activeElement;
     const custom = this._o.initialFocus?.(reason);
     if (custom === false) return;
     let target: HTMLElement | null = custom ?? null;
@@ -1218,10 +1274,11 @@ export class OverlayController implements ReactiveController {
       if (this._modal) {
         target = this._defaultModalFocus(surface);
       } else if (this.kind === 'dialog' && reason !== 'api' && reason !== 'hover') {
-        target =
-          surface.querySelector<HTMLElement>('[autofocus]') ?? tabbables(surface)[0] ?? this._focusableSurface(surface);
+        target = autofocused(surface) ?? firstControl(surface) ?? this._focusableSurface(surface);
       }
     }
+    // An element of the application that drew itself just now may have put the focus where it wants it.
+    if (doc.activeElement !== before && this.inSurface(doc.activeElement)) return;
     if (target && target.isConnected) this._registry.focus(target, { preventScroll: !this._modal });
   }
 
@@ -1230,13 +1287,11 @@ export class OverlayController implements ReactiveController {
     const shadow = surface.getRootNode() === this.host.shadowRoot;
     const roots: Element[] = shadow ? [this.host, surface] : [surface];
     for (const root of roots) {
-      const auto = Array.from(root.querySelectorAll<HTMLElement>('[autofocus]')).find(el => canFocus(el));
+      const auto = autofocused(root);
       if (auto) return auto;
     }
     const body = shadow ? this.host : surface.querySelector('[data-void-projection]');
-    const content = body ? tabbables(body) : [];
-    if (content.length) return content[0];
-    return tabbables(surface)[0] ?? this._focusableSurface(surface);
+    return (body && firstControl(body)) ?? firstControl(surface) ?? this._focusableSurface(surface);
   }
 
   private _focusableSurface(surface: HTMLElement): HTMLElement {
