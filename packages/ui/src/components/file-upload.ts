@@ -3,6 +3,7 @@ import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
 import { InternalsFormControl, type FormSubmission } from '../form-control.js';
 import { describeByError, errorId } from '../error-message.js';
+import { InvalidMark } from '../invalid-mark.js';
 import { useProjection } from '../projection.js';
 import { actionFor } from '../keyboard.js';
 import { keysConverter, type KeyOverrides } from '../keys.js';
@@ -55,6 +56,8 @@ export class VoidFileUpload extends InternalsFormControl(VoidElement) {
 
   private _files: File[] = [];
   private readonly _errorId = errorId('void-file-upload');
+  /** A `void-field` marks the drop zone too. */
+  private readonly _invalid = new InvalidMark(() => (this.error ? 'error' : false));
   /** The message we wrote into `error` (a rejection); an accepted selection clears it only while it is still there. */
   private _ownError = '';
 
@@ -86,11 +89,7 @@ export class VoidFileUpload extends InternalsFormControl(VoidElement) {
     const zone = this.querySelector('.void-file-upload-dropzone');
     if (!zone) return;
     describeByError(zone, this._errorId, !!this.error);
-    if (this.error) {
-      if (zone.getAttribute('aria-invalid') !== 'true') zone.setAttribute('aria-invalid', 'true');
-    } else if (zone.hasAttribute('aria-invalid')) {
-      zone.removeAttribute('aria-invalid');
-    }
+    this._invalid.sync(zone, false);
   }
 
   render() {

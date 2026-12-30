@@ -68,6 +68,8 @@ interface HostLabel {
   'aria-label': string | null;
   'aria-labelledby': string | null;
   native: string | null;
+  /** The id of a void-field's label (see VoidElement.setFieldLabel). */
+  field: string | null;
   written: Map<Element, { 'aria-label': string | null; 'aria-labelledby': string | null; default: string | null }>;
 }
 
@@ -218,7 +220,7 @@ export class VoidElement extends LitElement {
 
   #labelState(): HostLabel {
     if (!this.#hostLabel) {
-      this.#hostLabel = { 'aria-label': null, 'aria-labelledby': null, native: null, written: new Map() };
+      this.#hostLabel = { 'aria-label': null, 'aria-labelledby': null, native: null, field: null, written: new Map() };
       this.addController({ hostUpdated: () => this.#applyHostLabel() });
     }
     return this.#hostLabel;
@@ -258,6 +260,18 @@ export class VoidElement extends LitElement {
     }
   }
 
+  /**
+   * A `void-field` names the control inside by its label, the element with the id `id`, or stops doing so. For a
+   * control with text of its own (`labelText`), which stays in the name. A name the author wrote wins.
+   * @internal
+   */
+  setFieldLabel(id: string, on: boolean): void {
+    // Taken back by a field that the host has left: another one may have named it since.
+    if (!on && this.#hostLabel?.field !== id) return;
+    this.#labelState().field = on ? id : null;
+    this.#applyHostLabel();
+  }
+
   /** The host's name for the control `el`, with the control's own visible text after it (see `labelText`). */
   #withOwnText(name: 'aria-label' | 'aria-labelledby', value: string, el: Element): string {
     const selector = (this.constructor as typeof VoidElement).labelText;
@@ -287,9 +301,11 @@ export class VoidElement extends LitElement {
       let written = state.written.get(el);
       if (!written) state.written.set(el, (written = { 'aria-label': null, 'aria-labelledby': null, default: null }));
       for (const name of ['aria-label', 'aria-labelledby'] as const) {
-        const own = name === 'aria-label' ? state[name] ?? state.native : state[name];
-        const want = own === null ? null : this.#withOwnText(name, own, el);
         const current = el.getAttribute(name);
+        let own = name === 'aria-label' ? state[name] ?? state.native : state[name];
+        // A field's label gives way to an `aria-label` of the author's, on the host or on the control itself.
+        if (name === 'aria-labelledby' && state['aria-label'] === null && el.getAttribute('aria-label') === written['aria-label']) own ??= state.field;
+        const want = own === null ? null : this.#withOwnText(name, own, el);
         // Someone else (void-field) labelled the control itself: theirs stays.
         if (name === 'aria-labelledby' && current !== null && current !== written[name]) continue;
         if (want === null) {

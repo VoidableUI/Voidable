@@ -474,6 +474,10 @@ Two changes to how `<void-date-picker>` looks; no markup changes.
 
 Nothing breaks, and nothing looks different. The message of an `error` set directly on `<void-input>`, `<void-textarea>`, `<void-select>`, `<void-combobox>` or `<void-multiselect>` now describes the control (`aria-describedby`) and is announced when it appears or changes (`role="alert"`), as on the date picker and the file upload. Before, a screen reader said only that the control is invalid. An `aria-describedby` of your own on the control stays. If you added a live region or a description for these messages yourself, remove it, or the message is read twice.
 
+## A file upload is named and described by its field
+
+Nothing breaks, and nothing looks different. The `label`, helper text and `error` of a `<void-field>` around a `<void-file-upload>` now reach its drop zone, which is what people see and focus. Before, they went to the hidden file input, so a screen reader said neither what the upload is for nor what is wrong. The label goes before the drop zone's own text ("Receipts Drop files here or browse"). An `aria-label` or `aria-labelledby` on the upload still wins; remove one that only repeats the label. A test that finds the file input by the text of the label now finds the drop zone as well: look for `input[type="file"]` instead.
+
 ## Ghost buttons in list rows on touch screens
 
 A change to the default look; no markup changes. Where no pointer can hover (a phone), a `ghost` button that is the only button at the end of a `<void-row>` is drawn as an outline button, because nothing else shows that it is one. That is a button directly in the row, in the `<void-actions>` that ends it, or as the trigger of a menu, popover, tooltip or hover card there. Its box, not its label, ends on the row's edge. A button beside another button and an icon-only button look as before, and so does every row where a mouse is in use. See [Button](/components/button/#ghost).
