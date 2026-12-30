@@ -19,6 +19,7 @@ import states from './reference/states.html?raw';
 import overlays from './reference/overlays.html?raw';
 import optionGroups from './reference/option-groups.html?raw';
 import lightbox from './reference/lightbox.html?raw';
+import statePages from 'virtual:voidable-states';
 import { hydrate } from './reference/hydrate.js';
 
 // Reference screens: five realistic application screens built only from
@@ -125,6 +126,17 @@ export const ComponentSheet: Story = {
 export const InteractionStates: Story = {
   render: () => html`<void-shell>${unsafeHTML(states)}</void-shell>`,
 };
+
+// Every control in every state it can have, from the Custom Elements Manifest (reference/controls.js). The capture
+// draws the keyboard focus, which only one element of a page can have here.
+const statesOf = (group: string): Story => ({
+  render: () => html`<void-shell>${unsafeHTML(statePages[group])}</void-shell>`,
+  play: ({ canvasElement }) => hydrate(canvasElement),
+});
+export const StatesOfFields: Story = statesOf('fields');
+export const StatesOfButtonsAndChoices: Story = statesOf('choices');
+export const StatesOfOtherControls: Story = statesOf('more');
+export const StatesOfWhatOpens: Story = statesOf('open');
 
 // The trigger and the overlay of each kind on one page: dialog, drawer,
 // popover, dropdown menu, tooltip, select, combobox and date picker. The
