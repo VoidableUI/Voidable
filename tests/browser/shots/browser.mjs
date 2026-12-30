@@ -37,6 +37,12 @@ export async function newContext(browser, { width, scheme, forcedColors = 'none'
   return context;
 }
 
+/** Waits for the page's images: the load event does not wait for one that a component adds later. */
+async function imagesLoaded(page) {
+  // A lazy image outside the viewport is not requested until it comes near.
+  await page.waitForFunction(() => [...document.images].every((img) => img.complete || img.loading === 'lazy'), null, { timeout: 15000 });
+}
+
 /**
  * Photographs the whole page into `path`. False when the photograph cannot be trusted and the page must be
  * loaded again: for a page taller than the viewport, Chromium now and then (5 of 300 photographs of one tooltip page) lays the page
@@ -45,6 +51,7 @@ export async function newContext(browser, { width, scheme, forcedColors = 'none'
  * instead would avoid it, but moves what is placed by the viewport (dialogs, toasts, `vh` heights).
  */
 export async function takeShot(page, path) {
+  await imagesLoaded(page);
   await page.evaluate(() => {
     window.__collapsed = false;
     window.addEventListener('resize', () => (window.__collapsed ||= window.innerWidth <= 1));

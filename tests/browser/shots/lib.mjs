@@ -129,11 +129,17 @@ export const FONT_CSS = [
   face('Iowan Old Style', '/fonts/serif-ext.woff2', LATIN_EXT),
 ].join('\n');
 
-/** What makes a photograph repeatable: nothing moves, nothing blinks, no scrollbar takes width. */
+/**
+ * What makes a photograph repeatable: nothing moves, nothing blinks, no scrollbar takes width, and the background of a
+ * box is painted under an image that covers it. Chromium leaves that background out when it knows by then that the
+ * image is opaque, which depends on when the image was loaded and drawn, and shows in the antialiased corners of a
+ * rounded box. It never does for an image with an `object-view-box`; this one shows the whole image, as without it.
+ */
 export const DETERMINISM_CSS = `
 *,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:0s!important;transition-delay:0s!important;scroll-behavior:auto!important;caret-color:transparent!important}
 html{scrollbar-width:none!important}
 ::-webkit-scrollbar{display:none!important}
+img{object-view-box:inset(0)}
 `;
 
 /** The document for one page in one look and scheme. */
