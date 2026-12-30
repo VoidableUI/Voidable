@@ -13,7 +13,7 @@ import { annotations, judge, unchangedText } from './ci.mjs';
 import { compareDirs, sameImage } from './diff.mjs';
 import { parseArgs, plan } from './capture.mjs';
 import { TOOLING_ROOT, closeServer } from './lib.mjs';
-import { nameImages } from './names.mjs';
+import { NAMED_CHARS, nameByPage, nameImages } from './names.mjs';
 import { PARTS, inShard, parsePart } from './parts.mjs';
 import { Phases, command } from './phases.mjs';
 import { MAX_RETAKEN, ROUNDS, classify, recheck } from './retake.mjs';
@@ -124,6 +124,33 @@ test('a changed or removed image fails and is named, whatever is unstable beside
   assert.match(out[1], /^::error title=Unexpected visual change::1 image\(s\) differ, 1 removed\..*%0AChanged:%0Aform \/ void \/ dark \/ 390px: 12 px.*%0ARemoved:%0Agone \/ void \/ light \/ 1440px$/);
   assert.equal(judge(summary({ removed: 1 }), none), 'unexpected');
   assert.equal(judge(s, { expected: true, acknowledged: false }), 'expected');
+});
+
+test('expected changes pass with one notice that counts them and names them by page, worst first', () => {
+  const of = (page, look, ratio) => ({ ...named(page), look, ratio });
+  const s = summary({ changed: 4, removed: 1, changed_images: [of('form', 'void', 0.01), of('sheet', 'paper', 0.02), of('form', 'loft', 0.3), of('sheet', 'void', 0.1)], removed_images: [{ page: 'gone', look: 'void', scheme: 'light', width: 1440 }] });
+  for (const d of [{ expected: true, acknowledged: false }, { expected: false, acknowledged: true }]) assert.equal(judge(s, d), 'expected');
+  const out = annotations(s, 'expected', 'visual-review-pages-dark');
+  assert.equal(out.length, 1);
+  assert.match(out[0], /^::notice title=Expected visual changes::4 image\(s\) differ, 1 removed\..* visual-review-pages-dark artifact\.%0A/);
+  assert.deepEqual(out[0].split('%0A').slice(1), [
+    'Changed, the most first:',
+    'form (2): loft / dark / 390px 30.000%25, void / dark / 390px 1.000%25',
+    'sheet (2): void / dark / 390px 10.000%25, paper / dark / 390px 2.000%25',
+    'Removed:',
+    'gone (1): void / light / 1440px',
+  ]);
+  // Nothing changed: nothing to say, whatever was expected.
+  assert.deepEqual(annotations(summary(), judge(summary(), { expected: true, acknowledged: false })), []);
+});
+
+test('a notice of many changes stays within what an annotation holds, and counts what it leaves out', () => {
+  const many = (pages, each) => Array.from({ length: pages * each }, (_, i) => ({ ...named(`story:components-thing-${i % pages}--default`), look: `look-${i}` }));
+  assert.match(nameByPage(many(1, 25))[0], /^story:components-thing-0--default \(25\): look-0 .*look-19 [^,]*, and 5 more$/);
+  assert.equal(nameByPage(many(300, 2)).length, 300, 'every story of a part');
+  const lines = nameByPage(many(3000, 2));
+  assert.ok(lines.join('\n').length < NAMED_CHARS + 100);
+  assert.equal(lines.at(-1), `and ${6000 - 2 * (lines.length - 1)} more on ${3000 - (lines.length - 1)} more page(s)`);
 });
 
 test('an annotation names the first twenty images and counts the rest', () => {
