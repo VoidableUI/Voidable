@@ -71,7 +71,8 @@ void-toggle[color="notice"]  { --_void-tone: var(--void-color-notice); }
 void-toggle[size="sm"] { --_void-toggle-size: var(--void-toggle-size, var(--void-control-height-sm)); --_void-toggle-font-size: var(--void-toggle-font-size, var(--void-control-text-sm)); }
 void-toggle[size="lg"] { --_void-toggle-size: var(--void-toggle-size, var(--void-control-height-lg)); --_void-toggle-font-size: var(--void-toggle-font-size, var(--void-control-text-lg)); }
 
-void-toggle:is([disabled], [aria-disabled="true"]) {
+/* In a composer that a fieldset disables, the composer fades, once, with what is in it. */
+void-toggle:is([disabled], [aria-disabled="true"]:where(:not(fieldset[disabled] void-compose-input *))) {
   opacity: 0.5;
   pointer-events: none;
   cursor: not-allowed;

@@ -239,8 +239,13 @@ void-button > button {
   cursor: inherit;
 }
 
-/* Disabled */
-void-button[disabled] {
+/* Disabled, itself or by a <fieldset disabled> around it (not in the first legend of that fieldset). The fieldset is
+   read here and not from aria-disabled, which the button writes for it: an author's own aria-disabled has another look,
+   below, and a link button has none. In a composer it is the composer that fades, once, with what is in it. */
+void-button:is(
+  [disabled],
+  :where(fieldset[disabled] > :not(legend:first-of-type), fieldset[disabled] > :not(legend:first-of-type) *):where(:not(void-compose-input *))
+) {
   opacity: 0.5;
   pointer-events: none;
   cursor: not-allowed;
@@ -248,8 +253,12 @@ void-button[disabled] {
 
 /* aria-disabled — a button that is disabled but keeps focus and pointer events, so it can say why (an author's
    aria-describedby). It is dimmed through its colours and not through opacity, so the focus ring keeps full strength.
-   A real `disabled` has its own rule above. */
-void-button[aria-disabled="true"]:not([disabled]) {
+   A real `disabled`, and a disabled fieldset, have their own rule above. The submit button of a composer keeps this look
+   in a fieldset: the composer writes the attribute on it when it is disabled itself, too. */
+void-button[aria-disabled="true"]:not([disabled]):where(
+  :not(fieldset[disabled] > :not(legend:first-of-type), fieldset[disabled] > :not(legend:first-of-type) *),
+  void-compose-input-actions [type="submit"]
+) {
   --_void-tone-text: var(--void-color-text-disabled);
   --_void-tone-subtle: var(--void-color-control-fill);
   --_void-tone-border: var(--void-color-border);
@@ -259,14 +268,20 @@ void-button[aria-disabled="true"]:not([disabled]) {
   cursor: not-allowed;
 }
 
-void-button[variant="filled"][aria-disabled="true"]:not([disabled]) {
+void-button[variant="filled"][aria-disabled="true"]:not([disabled]):where(
+  :not(fieldset[disabled] > :not(legend:first-of-type), fieldset[disabled] > :not(legend:first-of-type) *),
+  void-compose-input-actions [type="submit"]
+) {
   background: var(--void-color-bg-hover);
   border-color: var(--void-color-border);
   color: var(--void-color-text-disabled);
   opacity: 1;
 }
 
-void-button[variant="ghost"][aria-disabled="true"]:not([disabled]) {
+void-button[variant="ghost"][aria-disabled="true"]:not([disabled]):where(
+  :not(fieldset[disabled] > :not(legend:first-of-type), fieldset[disabled] > :not(legend:first-of-type) *),
+  void-compose-input-actions [type="submit"]
+) {
   --_void-tone-text: var(--void-color-text-disabled);
   --_void-tone-hover: transparent;
   --_void-tone-active: transparent;
@@ -307,6 +322,8 @@ void-button[variant="ghost"][aria-disabled="true"]:not([disabled]) {
 
   /* Unavailable but focusable: the faint edge an outline button has then. */
   void-button[variant="ghost"][aria-disabled="true"]:not([disabled]):where(
+    :not(fieldset[disabled] > :not(legend:first-of-type), fieldset[disabled] > :not(legend:first-of-type) *)
+  ):where(
     :is(void-row, void-row > void-actions:last-child) > :last-child:not(:is(void-button, :has(void-button)) ~ *),
     :is(void-row, void-row > void-actions:last-child) > :last-child:not(:is(void-button, :has(void-button)) ~ *) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger, void-hover-card-trigger) > *
   ):where(:not([icon-only][aria-label], [aria-label]:not(:defined):has(> :is(svg, i):only-child))) {
