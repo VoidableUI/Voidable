@@ -89,6 +89,10 @@ It made no difference whether the menu fades in, whether `aria-expanded` changes
 
 Guidepup's own log is therefore not enough. It samples the last phrase, so it misses one that is soon replaced, and only while a command runs, so a `hear` step that waited never heard a late announcement. `speech-log.ts` records every change of the last phrase as long as the scenario runs. With it the `dropdown-menu` scenario passed 12 of 13 times without a retry; in 7 of the 12 only the recorder had the item. In the other one neither had it, as in 3 of the 8 openings of the plain HTML menu, so a rare retry is expected. NVDA sends each phrase to Guidepup, so none is missed while a command runs, but its log too ends about a second after a command's last phrase.
 
+## When a reader says the group a control is in
+
+VoiceOver does not say it when quick navigation jumps straight to a control: it said "Profile current item button" for a button in a group named "Sections", and "Free selected radio button, 1 of 3" for a radio in a named radio group (macOS 15, WebKit). NVDA does: "Sections, grouping, Profile, button, current". So give a `reach` by `control` its own words for VoiceOver (`spoken: { VoiceOver: [...] }`) and keep `group` in the fact, for NVDA and the tree replay. Check that VoiceOver says the group with a step that enters it item by item (`by: 'next'`), as `list-item-group` does.
+
 ## Select, combobox and multiselect
 
 They use their explicit-parts markup (#52; the "Pickers" section of `docs/src/content/docs/guides/composition.mdx`): a native `<select>` inside `<void-select>`, and the options in `<void-combobox-content>` and `<void-multiselect-content>`. A combobox's highlighted option is its `aria-activedescendant` and is not selected; `aria-selected` marks the chosen one. Their scenarios, tree spec and page stay in their own files (`scenarios-pickers.ts`, `specs/screen-reader-tree-pickers.spec.ts`, `specs/pickers.spec.ts`, `pages/sr-pickers.html`).

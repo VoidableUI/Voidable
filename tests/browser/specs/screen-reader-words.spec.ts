@@ -77,6 +77,14 @@ test('spoken words replace the derived details, and the name may be omitted afte
   expect(heard(['Send notification, button'], toast)).toBe(false);
 });
 
+test('a group is heard in the words of either reader', () => {
+  const group: Fact = { role: 'group', name: 'Sections' };
+  expect(ok('Sections group. You are currently in a group.', group)).toBe(true); // VoiceOver
+  expect(ok('Sections, grouping, Profile, button, current', group)).toBe(true); // NVDA
+  expect(ok('Profile current item button. You are currently on a button.', group)).toBe(false);
+  expect(ok('Sections, list, with 3 items', group)).toBe(false);
+});
+
 test('a container role is not required in speech, only its text', () => {
   const panel: Fact = { role: 'tabpanel', name: 'Billing', text: 'Your invoices and cards.', container: true };
   expect(ok('Your invoices and cards.', panel)).toBe(true);
