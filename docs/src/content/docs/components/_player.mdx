@@ -142,6 +142,17 @@ player.addEventListener('void-expire', async () => {
 
 The new link goes on from the same position, at the same speed, and plays if it was playing. With `<source>` elements, change the `src` of the `<source>`; the element loads it.
 
+If your code seeks and then renews the link, wait for the media element's `seeking` event before you set the new `src`. When both happen in the same moment, the browser drops that event, and the player goes on from the place before the seek.
+
+```js
+const media = player.querySelector('audio, video');
+
+media.addEventListener('seeking', () => { media.src = url; }, { once: true });
+media.currentTime = 90;
+```
+
+The event comes only when the media has loaded far enough to seek (`readyState` is 1 or more).
+
 Seeking needs a server that answers byte ranges (`Accept-Ranges: bytes`), as object stores and file servers do. Without it some browsers start again from the beginning.
 
 ## A different recording

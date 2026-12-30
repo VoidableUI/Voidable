@@ -72,6 +72,17 @@ test('two new links in a row keep the place', async ({ page }) => {
   await expect.poll(async () => (await state(page, 'audio')).time).toBeCloseTo(6, 1);
 });
 
+// The example on the docs page: a new link set in the same moment as a seek loses the seek.
+for (const [id, name] of [['audio', 'tone.wav'], ['video', 'clip.webm']] as const) {
+  test(`${id}: a new link set on \`seeking\` goes on from the place sought`, async ({ page }) => {
+    await ready(page, id);
+    await seek(page, id);
+    await media(page, id, `m.addEventListener("seeking", () => { m.src = "/files/${name}?sig=2"; }, { once: true }); m.currentTime = 3`);
+    await expect.poll(() => state(page, id)).toMatchObject({ src: 'sig=2', paused: true });
+    await expect.poll(async () => (await state(page, id)).time).toBeCloseTo(3, 1);
+  });
+}
+
 test('a press of pause while the new link loads is kept', async ({ page }) => {
   await ready(page, 'audio');
   await seek(page, 'audio');
