@@ -1084,3 +1084,118 @@ test('setting value or clearing without focus does not focus the field', async (
   await expect(page.locator('#other')).toBeFocused();
   expect((await editState(page)).events).toEqual([]);
 });
+
+// ── A suggestion list long enough to scroll ──
+
+const LONG_LIST = `
+  <h1>Compose</h1>
+  <void-button id="before">Before</void-button>
+  <void-field label="Message">
+    <void-compose-input id="ci" value="Ping @a">
+      <void-compose-input-actions>
+        <void-button id="send" variant="filled" size="sm" type="submit">Send</void-button>
+      </void-compose-input-actions>
+      <void-compose-input-suggestions>
+        ${Array.from({ length: 10 }, (_, i) => `<void-option value="p${i + 1}">Person ${i + 1}</void-option>`).join('')}
+      </void-compose-input-suggestions>
+    </void-compose-input>
+  </void-field>
+  <void-button id="after">After</void-button>`;
+
+/** Mounts the composer with its list open, scrolling, and (unless `focus` is false) the text focused. */
+async function openLongList(page: Page, { focus = true } = {}) {
+  await mount(page, LONG_LIST);
+  const ta = page.getByRole('textbox', { name: 'Message' });
+  const list = page.locator('void-compose-input-suggestions');
+  if (focus) await ta.focus();
+  await page.evaluate(() => { (document.getElementById('ci') as any).open = true; });
+  await settle(page);
+  await expect(list).toBeVisible();
+  expect(await list.evaluate(el => el.scrollHeight - el.clientHeight), 'the list scrolls').toBeGreaterThan(20);
+  return { ta, list };
+}
+
+/** Whether the option is inside the visible part of its list. */
+const optionInView = (page: Page, value: string) => page.evaluate((v) => {
+  const list = document.querySelector('void-compose-input-suggestions')!.getBoundingClientRect();
+  const opt = document.querySelector(`void-option[value="${v}"]`)!.getBoundingClientRect();
+  return opt.top >= list.top - 1 && opt.bottom <= list.bottom + 1;
+}, value);
+
+test('a scrolling suggestion list has no scrollable-region-focusable violation', async ({ page }) => {
+  await openLongList(page);
+  // axe 4.14.1, because 4.11.4 (the rest of the suite) reports the list whatever tabindex the options have.
+  await page.addScriptTag({ path: require.resolve('axe-core-4.14/axe.min.js') });
+  // This rule alone: Firefox's content process crashes in this version's label-title-only on this page.
+  const result = await page.evaluate(async () => {
+    const { violations, incomplete } = await (window as any).axe.run(document, { runOnly: ['scrollable-region-focusable'] });
+    const tags = (rules: any[]) => rules.flatMap(rule => rule.nodes.map((n: any) => n.html.match(/^<([\w-]+)/)[1]));
+    return { violations: tags(violations), incomplete: tags(incomplete) };
+  });
+  // "Needs review" shows that axe looked at the list: one it skipped would be in neither.
+  expect(result).toEqual({ violations: [], incomplete: ['void-compose-input-suggestions'] });
+});
+
+test('arrow keys bring the last option of a scrolling suggestion list into view', async ({ page }) => {
+  const { ta, list } = await openLongList(page);
+  expect(await optionInView(page, 'p10')).toBe(false);
+  for (let i = 0; i < 9; i++) await ta.press('ArrowDown');
+  await expect(list.locator('void-option[value="p10"]')).toHaveAttribute('active', '');
+  await expect.poll(() => optionInView(page, 'p10')).toBe(true);
+  await expect(ta).toBeFocused();
+});
+
+for (const how of ['mouse', 'touch'] as const) {
+  test.describe(`${how} press in a scrolling suggestion list`, () => {
+    test.use({ hasTouch: how === 'touch' });
+
+    test('never takes focus from the text', async ({ page }) => {
+      const { ta, list } = await openLongList(page);
+      await page.evaluate(() => {
+        const w = window as any;
+        w.__log = [];
+        document.addEventListener('focusin', e => w.__log.push(`focus ${(e.target as Element).localName}`));
+        document.querySelector('textarea')!.addEventListener('blur', () => w.__log.push('blur'));
+        // Stay open after a choice, so that the whole press lands on the option.
+        const ci = document.getElementById('ci') as any;
+        ci.addEventListener('void-close', (e: Event) => e.preventDefault());
+        ci.addEventListener('void-select', (e: any) => w.__log.push(`select ${e.detail.value}`));
+      });
+      const option = list.locator('void-option[value="p2"]');
+      if (how === 'touch') await option.tap();
+      else await option.click();
+      await settle(page);
+      expect(await page.evaluate(() => (window as any).__log)).toEqual(['select p2']);
+      await expect(ta).toBeFocused();
+    });
+  });
+}
+
+/** What has focus after each of `times` presses of `key`: its id, else its tag. */
+async function tabStops(page: Page, key: 'Tab' | 'Shift+Tab', times: number): Promise<string[]> {
+  const stops: string[] = [];
+  for (let i = 0; i < times; i++) {
+    await page.keyboard.press(key);
+    await settle(page);
+    stops.push(await page.evaluate(() => document.activeElement?.id || document.activeElement?.localName || ''));
+  }
+  return stops;
+}
+
+test('Tab and Shift+Tab never land on a scrolling suggestion list', async ({ page }) => {
+  // The keyboard starts beside an open list, walks past it and back.
+  await openLongList(page, { focus: false });
+  await page.evaluate(() => document.getElementById('ci')!.addEventListener('void-close', e => e.preventDefault()));
+  const isList = (stop: string) => stop.startsWith('void-compose-input-suggestions') || stop.startsWith('void-option');
+  const seen: Record<string, string[]> = {};
+  // From the text itself: Tab is unbound, so that it moves focus instead of choosing the highlighted option.
+  await page.evaluate(() => { (document.getElementById('ci') as any).keys = { activate: ['Enter'] }; });
+  await settle(page);
+  for (const [from, key] of [['before', 'Tab'], ['after', 'Shift+Tab'], ['text', 'Tab'], ['text', 'Shift+Tab']] as const) {
+    if (from === 'text') await page.getByRole('textbox', { name: 'Message' }).focus();
+    else await page.locator(`#${from}`).focus();
+    seen[`${key} from ${from}`] = await tabStops(page, key, 3);
+    await expect(page.locator('void-compose-input-suggestions')).toBeVisible();
+  }
+  expect(Object.entries(seen).filter(([, stops]) => stops.some(isList))).toEqual([]);
+});
