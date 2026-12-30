@@ -2,10 +2,9 @@
 //
 // void-sticker-picker: larger pictures, loaded only in sight, local and paged by the application (`manual`).
 // What it shares with the emoji picker (search, keyboard, paging) is also covered by emoji-custom.spec.ts.
-import { createRequire } from 'node:module';
 import { test, expect, load, settle, type Page } from '../helpers/test';
+import { addAxe } from '../helpers/axe';
 
-const require = createRequire(import.meta.url);
 const log = (page: Page) => page.evaluate(() => (window as any).log.splice(0) as [string, string, string][]);
 
 async function open(page: Page) {
@@ -298,7 +297,7 @@ for (const scheme of ['dark', 'light']) {
     await picker.evaluate((el: any) => (el.stickers = [{ value: 'x', label: 'Gone', src: '/files/image.png?status=404', category: 'Lost' }, ...el.stickers]));
     await set(page, 'paged', 1, 0);
     await expect(picker.getByText('Gone')).toBeVisible();
-    await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
+    await addAxe(page);
     const found = await page.evaluate(async () =>
       (await (window as any).axe.run({ include: ['#local', '#paged'] })).violations.map((v: any) => `${v.id}: ${v.nodes.map((n: any) => n.target).join(' ')}`),
     );

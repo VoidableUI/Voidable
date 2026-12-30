@@ -1,6 +1,7 @@
 {
   "_notes": {
     "_": "Reviewed known violations. Each rule says why it is accepted for now and where it is tracked. Counts are violating nodes per rule per component; see specs/axe.spec.ts.",
+    "label-content-name-mismatch": "Not a defect: axe 4.14.1 counts the text of the nested items as text of the branch around them. Fixed in axe after 4.14.1 (https://github.com/dequelabs/axe-core/issues/5505).",
     "nested-interactive": "Untracked duplicate roles: the color-picker host is a focusable widget around native controls.",
     "scrollable-region-focusable": "Untracked: void-scroll-area's viewport cannot be scrolled by keyboard unless its content is focusable.",
     "target-size": "Untracked: sidebar and breadcrumb links, carousel indicators and the compact colour input are under 24x24 px."
@@ -16,6 +17,9 @@
     }
   },
   "kitchen dark": {
+    "label-content-name-mismatch": {
+      "void-tree-item": 1
+    },
     "nested-interactive": {
       "void-color-picker": 1
     },
@@ -30,6 +34,9 @@
     }
   },
   "kitchen light": {
+    "label-content-name-mismatch": {
+      "void-tree-item": 1
+    },
     "nested-interactive": {
       "void-color-picker": 1
     },

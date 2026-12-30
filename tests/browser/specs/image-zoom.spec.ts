@@ -5,10 +5,9 @@
 //
 // Taps are the browser's own in every engine. Two fingers are the browser's own in Chromium (DevTools protocol); the
 // same gestures run in every engine as pointer events dispatched on the element under each finger.
-import { createRequire } from 'node:module';
 import { test, expect, load, settle, expectAnimationsDone, expectPerceivable, type Page } from '../helpers/test';
+import { addAxe } from '../helpers/axe';
 
-const require = createRequire(import.meta.url);
 
 type Point = { x: number; y: number };
 type Box = Point & { width: number; height: number };
@@ -382,7 +381,7 @@ test.describe('zoom', () => {
 
   test('axe finds nothing while a picture is enlarged', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'the rules are the same in every engine');
-    await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
+    await addAxe(page);
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 844 });
       await open(page, 'one');

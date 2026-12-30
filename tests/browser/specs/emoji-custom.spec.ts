@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: MIT
 //
 // void-emoji-picker with pictures: entries of `custom`, local and paged by the application (`manual`).
-import { createRequire } from 'node:module';
 import { test, expect, load, settle, type Page } from '../helpers/test';
+import { addAxe } from '../helpers/axe';
 
-const require = createRequire(import.meta.url);
 const log = (page: Page) => page.evaluate(() => (window as any).log.splice(0) as [string, string, string][]);
 
 async function open(page: Page, tab = 'Custom') {
@@ -303,7 +302,7 @@ for (const scheme of ['dark', 'light']) {
     await picker.evaluate((el: any) => (el.custom = [...el.custom, { value: 'x', label: 'Gone', src: '/files/image.png?status=404' }]));
     await picker.locator('.void-emoji-picker-grid').evaluate((g) => (g.scrollTop = g.scrollHeight));
     await expect(picker.getByText('Gone')).toBeVisible();
-    await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
+    await addAxe(page);
     const found = await page.evaluate(async () =>
       (await (window as any).axe.run('#local')).violations.map((v: any) => `${v.id}: ${v.nodes.map((n: any) => n.target).join(' ')}`),
     );

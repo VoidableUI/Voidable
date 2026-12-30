@@ -2,6 +2,7 @@
 //
 // `@voidable/model-viewer`: real files in real WebGL, the pointer, the wheel and the keys, and what it gives back.
 import { test as base, expect, type Page } from '../helpers/test';
+import { addAxe } from '../helpers/axe';
 
 /**
  * Firefox has no WebGL on a machine without a GPU unless it is told to draw in software, through EGL
@@ -1013,7 +1014,7 @@ test('has no axe violations in either scheme', async ({ page }) => {
     await open(page, `?theme=${theme}`);
     await add(page, 'gone', { src: '/models/none.stl' });
     await page.evaluate(() => { document.getElementById('gone')!.insertAdjacentHTML('beforeend', '<void-model-viewer-poster><img src="/models/none.png" alt="Bracket"></void-model-viewer-poster>'); });
-    await page.addScriptTag({ url: '/build/axe.js' });
+    await addAxe(page);
     const violations = await page.evaluate(async () => {
       const result = await (window as any).axe.run(document.querySelector('main'));
       return result.violations.map((v: any) => `${v.id}: ${v.nodes.map((n: any) => n.target).join(' ')}`);
