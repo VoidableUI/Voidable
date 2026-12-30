@@ -608,7 +608,7 @@ defmodule VoidableUI.Components.StaticContainerTest do
 
     html =
       rendered_to_string(~H"""
-      <VoidableUI.Components.field label="Name" error="Required" helper="Enter your name" required={true}>
+      <VoidableUI.Components.field label="Name" error="Required" required={true}>
         <input />
       </VoidableUI.Components.field>
       """)
@@ -616,7 +616,6 @@ defmodule VoidableUI.Components.StaticContainerTest do
     assert html =~ "<void-field"
     assert html =~ ~s(label="Name")
     assert html =~ ~s(error="Required")
-    assert html =~ ~s(helper="Enter your name")
     assert html =~ "required"
   end
 

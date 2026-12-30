@@ -184,6 +184,7 @@ func TestCheckFixtures(t *testing.T) {
 			`parts.html:63:1: [missing-part] close-on-two-finger-tap on <void-banner> does nothing without a <void-banner-close>, and there is none`,
 			`parts.html:64:1: [part-misuse] <void-field> has 2 <void-field-helper> parts; it takes at most 1`,
 			`parts.html:65:13: [invalid-parent] <void-field-helper> is not valid inside <void-stack>; it belongs in <void-field>`,
+			`parts.html:66:26: [legacy-markup] helper="Lower case" on <void-field> was removed in 0.80; write the text after the control as <void-field-helper>text</void-field-helper>`,
 		}, nil},
 		{"skin.css", []string{
 			`skin.css:3:3: [unknown-token] unknown token --void-mine-heavy; a working value of the skin is named --_void-mine-*`,

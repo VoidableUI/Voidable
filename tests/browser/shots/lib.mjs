@@ -13,7 +13,7 @@ import * as esbuild from 'esbuild';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, extname, join, normalize, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { PAGES } from './pages.mjs';
 
 export const TOOLING_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -64,6 +64,19 @@ export function readReference(root, name) {
   return { html: readFileSync(fallback, 'utf8'), fallback: true };
 }
 
+/** By checkout: what makes its pages of states (reference/controls.js), and its Custom Elements Manifest. */
+const stateSources = new Map();
+
+/** Reads what the pages with `states` are made from; needed once per checkout, before their markup. */
+async function loadStates(root) {
+  if (stateSources.has(root)) return;
+  const own = join(referenceDir(root), 'controls.js');
+  const fallback = !existsSync(own);
+  const { statesPage } = await import(pathToFileURL(fallback ? join(referenceDir(TOOLING_ROOT), 'controls.js') : own).href);
+  const manifest = JSON.parse(readFileSync(join(root, 'packages/ui/dist/custom-elements.json'), 'utf8'));
+  stateSources.set(root, { statesPage, manifest, fallback });
+}
+
 /** The markup of a page: the bar (if any) and the files, as the Storybook screens and the theme builder frame them. */
 export function pageMarkup(root, page) {
   let fallback = false;
@@ -72,7 +85,12 @@ export function pageMarkup(root, page) {
     fallback ||= r.fallback;
     return r.html;
   };
-  const body = page.files.map(part).join('\n');
+  let body;
+  if (page.states) {
+    const source = stateSources.get(root);
+    fallback = source.fallback;
+    body = source.statesPage(source.manifest, page.states);
+  } else body = page.files.map(part).join('\n');
   let bar = '';
   if (page.nav !== false) {
     bar = part('nav');
@@ -120,7 +138,10 @@ html{scrollbar-width:none!important}
 
 /** The document for one page in one look and scheme. */
 export function pageDocument(root, page, look, scheme) {
+  const { dir, text } = page.variant ?? {};
   const attrs = [`lang="en"`, `data-theme="${scheme}"`];
+  if (dir) attrs.push(`dir="${dir}"`);
+  if (text) attrs.push(`style="font-size:${text}%"`);
   if (look.kind === 'theme') attrs.push(`data-void-theme="${look.name}"`);
   if (look.kind === 'skin') attrs.push(`data-void-skin="${look.name}"`);
   const links = [`<link rel="stylesheet" href="/theme/void.css">`];
@@ -200,6 +221,7 @@ export async function bundleUi(root) {
  * Listens on VOID_TEST_PORT when set, otherwise on a free port.
  */
 export async function serveReference(root) {
+  await loadStates(root);
   const ui = await bundleUi(root);
   const looks = discoverLooks(root);
   const themeDist = join(root, 'packages/theme/dist');

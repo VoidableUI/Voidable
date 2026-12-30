@@ -889,8 +889,9 @@ defmodule DemoWeb.StaticShowcases do
     <div class="showcase-section">
       <h3>Default</h3>
       <p>A form field wrapper that adds label, helper text, and error states to inputs.</p>
-      <VoidableUI.Components.field label="Email" helper="We will never share your email." required>
+      <VoidableUI.Components.field label="Email" required>
         <VoidableUI.Components.input type="email" placeholder="Enter your email..." />
+        <void-field-helper>We will never share your email.</void-field-helper>
       </VoidableUI.Components.field>
     </div>
     <div class="showcase-section">
@@ -901,7 +902,7 @@ defmodule DemoWeb.StaticShowcases do
     </div>
     <div class="showcase-section">
       <h3>With Select</h3>
-      <VoidableUI.Components.field label="Country" helper="Select your country of residence">
+      <VoidableUI.Components.field label="Country">
         <VoidableUI.Components.select>
           <select>
             <option value="">Choose...</option>
@@ -910,12 +911,14 @@ defmodule DemoWeb.StaticShowcases do
             <option value="ca">Canada</option>
           </select>
         </VoidableUI.Components.select>
+        <void-field-helper>Select your country of residence</void-field-helper>
       </VoidableUI.Components.field>
     </div>
     <div class="showcase-section">
       <h3>With Textarea</h3>
-      <VoidableUI.Components.field label="Bio" helper="Tell us about yourself">
+      <VoidableUI.Components.field label="Bio">
         <VoidableUI.Components.textarea placeholder="Write something..." />
+        <void-field-helper>Tell us about yourself</void-field-helper>
       </VoidableUI.Components.field>
     </div>
     """

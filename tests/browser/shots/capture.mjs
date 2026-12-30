@@ -78,7 +78,7 @@ export function plan(opts, looks) {
   for (const page of PAGES) {
     if (pages && !pages.has(page.id)) continue;
     if (opts.smoke && !page.smoke) continue;
-    for (const look of looks.filter(lookWanted))
+    for (const look of looks.filter((l) => lookWanted(l) && (page.looks?.includes(l.id) ?? true)))
       for (const scheme of partSchemes) {
         if (schemes && !schemes.has(scheme)) continue;
         for (const width of WIDTHS) {
@@ -93,9 +93,24 @@ export function plan(opts, looks) {
 /** The file of a job, relative to the capture's directory. */
 const fileOf = (job) => `${safeName(job.page.id)}/${job.look.id}.${job.scheme}.${job.width}.png`;
 
-/** Forces the pseudo-classes a page names with data-force="hover active" on everything inside the marked element. */
+/**
+ * Forces the pseudo-classes a page names with data-force="hover active" on everything inside the marked element, and
+ * keyboard focus inside each element with data-focus: on the control it names when that takes focus itself (an item of
+ * a menu), otherwise on the first thing Tab stops at. What is around it gets `focus-within`.
+ */
 async function forceStates(page) {
-  const marked = await page.evaluate(() => [...document.querySelectorAll('[data-force]')].length);
+  const marked = await page.evaluate(() => {
+    for (const cell of document.querySelectorAll('[data-focus]')) {
+      const stops = [...cell.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex]')];
+      const named = cell.querySelector(cell.dataset.focus);
+      const stop = (named?.hasAttribute('tabindex') && named) || stops.find((el) => el.tabIndex >= 0 && !el.disabled && el.checkVisibility());
+      if (!stop) continue;
+      stop.dataset.forceOwn = 'focus focus-visible focus-within';
+      const control = stop.closest(cell.dataset.focus);
+      if (control && control !== stop) for (let el = stop.parentElement; el !== control.parentElement; el = el.parentElement) el.dataset.forceOwn = 'focus-within';
+    }
+    return document.querySelectorAll('[data-force], [data-force-own]').length;
+  });
   if (!marked) return;
   const client = await page.context().newCDPSession(page);
   await client.send('DOM.enable');
@@ -107,6 +122,10 @@ async function forceStates(page) {
     const forced = attributes[attributes.indexOf('data-force') + 1].split(/\s+/).filter(Boolean);
     const inside = await client.send('DOM.querySelectorAll', { nodeId: id, selector: '*' });
     for (const nodeId of inside.nodeIds) await client.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: forced });
+  }
+  for (const forced of ['focus focus-visible focus-within', 'focus-within']) {
+    const own = await client.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: `[data-force-own="${forced}"]` });
+    await Promise.all(own.nodeIds.map((nodeId) => client.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: forced.split(' ') })));
   }
   // focus-visible is also drawn by the browser, on the focused element, only when the page is focused.
   await client.send('Emulation.setFocusEmulationEnabled', { enabled: true });
@@ -121,9 +140,26 @@ async function settle(page) {
   });
 }
 
+/**
+ * Fails when a page meant for forced colours is not drawn in them, in the scheme asked for. Asked after the
+ * photograph: one of a page taller than its viewport turns them off, while the media query goes on matching. `fit`
+ * avoids it.
+ */
+async function checkForced(page, scheme) {
+  const drawn = await page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement('span'));
+    probe.style.cssText = 'color: rgb(1, 2, 3); background: Canvas';
+    const { color, backgroundColor } = getComputedStyle(probe);
+    probe.remove();
+    return { color, backgroundColor };
+  });
+  const canvas = scheme === 'dark' ? 'rgb(0, 0, 0)' : 'rgb(255, 255, 255)';
+  if (drawn.color === 'rgb(1, 2, 3)' || drawn.backgroundColor !== canvas) throw new Error(`not drawn in forced colours (${scheme}): text ${drawn.color} on ${drawn.backgroundColor}`);
+}
+
 export async function photograph(browser, base, job, outFile, take = 1) {
   const { page: def, look, scheme, width } = job;
-  const context = await newContext(browser, { width, scheme });
+  const context = await newContext(browser, { width, scheme, forcedColors: def.variant?.forcedColors });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e.message)));
@@ -131,6 +167,11 @@ export async function photograph(browser, base, job, outFile, take = 1) {
   try {
     await page.goto(`${base}/p/${def.id}?look=${look.id}&scheme=${scheme}`, { waitUntil: 'load' });
     await settle(page);
+    if (def.fit) {
+      await page.setViewportSize({ width, height: await page.evaluate(() => document.documentElement.scrollHeight) });
+      if (def.fit === 'reload') await page.reload({ waitUntil: 'load' });
+      await settle(page);
+    }
     if (def.setup) {
       await def.setup(page);
       await settle(page);
@@ -140,6 +181,7 @@ export async function photograph(browser, base, job, outFile, take = 1) {
     await page.evaluate(() => document.fonts.ready);
     mkdirSync(join(outFile, '..'), { recursive: true });
     if (!(await takeShot(page, outFile)) && take < MAX_TAKES) return await photograph(browser, base, job, outFile, take + 1);
+    if (def.variant?.forcedColors) await checkForced(page, scheme);
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
     return { errors, height };
   } finally {

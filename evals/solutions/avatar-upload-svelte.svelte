@@ -20,8 +20,9 @@
 <main style="max-width: 28rem; margin: 0 auto; padding: var(--void-space-4);">
   <h1>Profile photo</h1>
   <form action="/avatar" method="post" enctype="multipart/form-data" style="display: grid; gap: var(--void-space-4);">
-    <void-field label="Profile photo" helper="PNG or JPEG, up to 2 MB" error={error}>
+    <void-field label="Profile photo" error={error}>
       <void-file-upload name="avatar" accept="image/png,image/jpeg" onvoid-change={onChange}></void-file-upload>
+      <void-field-helper>PNG or JPEG, up to 2 MB</void-field-helper>
     </void-field>
     {#if file}
       <p>Selected: {file.name}</p>

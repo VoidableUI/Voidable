@@ -1063,7 +1063,7 @@ export const parts = {
         max: 1,
         children: 'any',
         description:
-          'Optional helper text after the control: text, inline code, a link, a live preview. Describes the control via aria-describedby; hidden while the field has an `error`. Wins over the `helper` attribute.',
+          'Optional helper text after the control: text, inline code, a link, a live preview. Describes the control via aria-describedby; hidden while the field has an `error`.',
       },
     ],
   },
@@ -1466,6 +1466,11 @@ const INVERTED = (to) => ({
   fix: `remove it (it is the default); write ${to} to turn it off`,
 });
 export const renamed = {
+  // Helper text is a part, so that it can hold code, a link or a live preview.
+  'void-field': {
+    attributes: { helper: { fix: 'write the text after the control as <void-field-helper>text</void-field-helper>' } },
+    since: { attributes: { helper: '0.80' } },
+  },
   // Events (#23): void-toggle is gone wherever the state is `open`; every dismissal is a non-bubbling void-close.
   'void-hamburger': {
     attributes: { active: { to: 'open' } },

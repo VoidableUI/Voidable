@@ -55,7 +55,7 @@ test('the list below has every control with an error attribute', () => {
 for (const [tag, [, box]] of Object.entries(CONTROLS)) {
   for (const [where, wrap] of [
     ['alone', (m: string) => m],
-    ['in a void-field', (m: string) => `<void-field label="Label" helper="Help">${m}</void-field>`],
+    ['in a void-field', (m: string) => `<void-field label="Label">${m}<void-field-helper>Help</void-field-helper></void-field>`],
   ] as const) {
     test(`${tag} ${where}: \`error\` shows its message, as on void-input`, async ({ page }) => {
       await mount(page, wrap(withError('void-input')));
@@ -79,7 +79,7 @@ for (const [tag, [, box]] of Object.entries(CONTROLS)) {
 }
 
 test('the date picker is described by its message, next to the helper of its field', async ({ page }) => {
-  await mount(page, `<void-field label="Start" helper="A weekday">${withError('void-date-picker').replace('aria-label="C"', '')}</void-field>`);
+  await mount(page, `<void-field label="Start">${withError('void-date-picker').replace('aria-label="C"', '')}<void-field-helper>A weekday</void-field-helper></void-field>`);
   const field = page.locator('#c .void-date-picker-input');
   await expect(field).toHaveAccessibleDescription(/Choose another one/);
   await expect(field).toHaveAccessibleDescription(/A weekday/);

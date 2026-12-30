@@ -141,13 +141,14 @@ describe('VoidComposeInput', () => {
     it('links description via aria-describedby while keeping void-field label, error, and helper tokens', async () => {
       const wrap = document.createElement('div');
       wrap.innerHTML = `
-        <void-field label="Reply" helper="Visible to the channel">
+        <void-field label="Reply">
           <void-compose-input>
             <void-compose-input-description>Enter to send</void-compose-input-description>
             <void-compose-input-actions>
               <void-button type="submit">Send</void-button>
             </void-compose-input-actions>
           </void-compose-input>
+          <void-field-helper>Visible to the channel</void-field-helper>
         </void-field>
       `;
       document.body.appendChild(wrap);
@@ -159,7 +160,7 @@ describe('VoidComposeInput', () => {
 
       const ta = el.querySelector('textarea')!;
       const label = field.querySelector('label.void-field-label')!;
-      const fieldHelper = field.querySelector('.void-field-helper')!;
+      const fieldHelper = field.querySelector('void-field-helper')!;
       const desc = el.querySelector('void-compose-input-description')!;
       expect(label.getAttribute('for')).toBe(ta.id);
       expect(ta.getAttribute('aria-labelledby')).toBe(label.id);

@@ -50,8 +50,9 @@ export const Sizes: Story = {
 
 export const Autosize: Story = {
   render: () => html`
-    <void-field label="Notes" helper="Two lines when empty, growing to six, then it scrolls.">
+    <void-field label="Notes">
       <void-textarea name="notes" autosize rows="2" max-rows="6" placeholder="Start typing…"></void-textarea>
+      <void-field-helper>Two lines when empty, growing to six, then it scrolls.</void-field-helper>
     </void-field>
   `,
 };
