@@ -45,7 +45,7 @@ Each row names a feature, where Voidable uses it, and the first version of each 
 | `overflow-clip-margin: content-box` | `components/select.css`, with `appearance: base-select`: the one-line clamp of a long label | to confirm | to confirm | no | the label's ellipsis comes from `text-overflow` |
 | `backdrop-filter` | `tokens.css`, `media/surface.css`, `patterns/shell.css`; a `@supports not` rule gives a solid fallback | 76 | 103 | 9 with a prefix (to confirm unprefixed) | a solid surface instead of glass |
 | `svh`, `dvh` units | dialog, drawer, `media/media.css`, app shell | 108 | 101 | 15.4 | the declaration is dropped |
-| `scrollbar-width` | segmented control, scroll area, tabs, table, app shell | 121 | 64 | 18.2 | the scrollbar is not hidden or thinned |
+| `scrollbar-width` | segmented control, scroll area, tabs, table, app shell, carousel | 121 | 64 | 18.2 | the scrollbar is not hidden or thinned |
 | `aspect-ratio`, `inset` | donut chart, colour picker, media, overlays, toast and others | 88 and 87 | 89 and 66 | 15 and 14.1 | |
 | `prefers-reduced-motion`, `prefers-contrast`, `prefers-color-scheme` | tokens and every animation | 74, 96, 76 | 63, 101, 67 | 10.1, 14.1, 12.1 (all to confirm) | the preference is not honoured |
 | `prefers-reduced-transparency` | `tokens.css`, `media/surface.css` | 118 | to confirm | to confirm | the preference is not honoured |

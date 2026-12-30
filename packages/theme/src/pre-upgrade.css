@@ -228,27 +228,19 @@ void-error-fallback:not(:defined):empty:not([heading])::after {
    already stacked in one grid cell (deck.css); the others are hidden above. */
 
 /* ── Carousel ──────────────────────────────────────────────────────────────
-   The content part is a clipped row and the items are 100% wide (carousel.css),
+   The content part is a scrolling row and the items are 100% wide (carousel.css),
    the arrows are absolutely placed and the indicators part reserves the height
    of a dot, so the carousel is laid out before upgrade as it is after. The slides
-   after the first are clipped, not hidden: given up on, they stand one below the
-   other, and in a vertical carousel, whose height is fixed, the window scrolls. */
+   after the first are out of view, not hidden, and can be scrolled to. Given up on,
+   they stand one below the other, because the arrows and dots do nothing. A vertical
+   carousel has a fixed height, so it stays a scroller. */
 void-carousel:not(:defined):not([orientation="vertical"]) > void-carousel-content {
   animation: void-pre-upgrade-wrap 0s linear forwards;
   animation-delay: var(--void-upgrade-timeout);
 }
 
-void-carousel[orientation="vertical"]:not(:defined) > void-carousel-content {
-  animation: void-pre-upgrade-scroll 0s linear forwards;
-  animation-delay: var(--void-upgrade-timeout);
-}
-
 @keyframes void-pre-upgrade-wrap {
   to { flex-wrap: wrap; }
-}
-
-@keyframes void-pre-upgrade-scroll {
-  to { overflow-y: auto; }
 }
 
 /* ── Field ─────────────────────────────────────────────────────────────────

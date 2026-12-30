@@ -380,9 +380,9 @@
   "void-carousel": {
     "group": "data-display",
     "events": {
-      "void-change": "Fires when the visible slide changes. `detail.value` and `detail.index` are the new slide, `detail.previous` the one before."
+      "void-change": "Fires when the visible slide changes, by a control, a key, autoplay, a swipe or a scroll. `detail.value` and `detail.index` are the new slide, `detail.previous` the one before."
     },
-    "children": "Explicit parts, in order: `void-carousel-content` holding one `void-carousel-item` per slide, then the optional controls `void-carousel-previous`, `void-carousel-next` (empty, with an `aria-label`) and an empty `void-carousel-indicators` that the carousel fills with dots. A control is shown when you write it. The carousel adds a visually hidden status that says \"Slide 2 of 5\" when the slide changes, except by `autoplay`."
+    "children": "Explicit parts, in order: `void-carousel-content` holding one `void-carousel-item` per slide, then the optional controls `void-carousel-previous`, `void-carousel-next` (empty, with an `aria-label`) and an empty `void-carousel-indicators` that the carousel fills with dots. A control is shown when you write it. The content is a scroller that snaps to a slide: it can be swiped, works before the script arrives, and is a tab stop (`tabindex=\"-1\"` on it takes that away). The carousel adds a visually hidden status that says \"Slide 2 of 5\" when the slide changes, except by `autoplay`."
   },
   "void-carousel-previous": {
     "group": "data-display"
