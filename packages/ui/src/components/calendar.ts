@@ -2,6 +2,7 @@ import { html, nothing } from 'lit';
 import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
 import { live } from 'lit/directives/live.js';
+import { describeByError, errorId } from '../error-message.js';
 import { InternalsFormControl, type FormValidityResult } from '../form-control.js';
 import { OverlayController } from '../overlay.js';
 import { actionFor, uid } from '../keyboard.js';
@@ -710,7 +711,7 @@ export class VoidDatePicker extends InternalsFormControl(VoidElement) {
   private _rejected: { flags: ValidityStateFlags; message: string } | null = null;
   /** The message this field wrote into `error`, so one the author wrote is told apart from it. */
   private _ownError = '';
-  private readonly _errorId = uid('void-date-picker-error');
+  private readonly _errorId = errorId('void-date-picker');
 
   /** The typed text is the field's own to keep: a server patch of `value` discards it, any other morph does not. */
   static override clientState = { _draft: 'value' };
@@ -761,7 +762,6 @@ export class VoidDatePicker extends InternalsFormControl(VoidElement) {
           aria-expanded=${String(this.open)}
           aria-controls=${this._dropdownId}
           aria-invalid=${this.error ? 'true' : nothing}
-          aria-describedby=${this.error ? this._errorId : nothing}
           @input=${this._onInput}
           @blur=${this._commit}
           @click=${this._onInputClick}
@@ -799,6 +799,11 @@ export class VoidDatePicker extends InternalsFormControl(VoidElement) {
         </div>
       ` : nothing}
     `;
+  }
+
+  protected override updated(changed: Map<string, unknown>): void {
+    super.updated(changed);
+    describeByError(this.querySelector('.void-date-picker-input'), this._errorId, !!this.error);
   }
 
   private _toggle = (): void => {

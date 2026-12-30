@@ -2,8 +2,9 @@ import { html, nothing } from 'lit';
 import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
 import { InternalsFormControl, type FormSubmission } from '../form-control.js';
+import { describeByError, errorId } from '../error-message.js';
 import { useProjection } from '../projection.js';
-import { actionFor, uid } from '../keyboard.js';
+import { actionFor } from '../keyboard.js';
 import { keysConverter, type KeyOverrides } from '../keys.js';
 import { activateKeys } from '../keymaps/activation.js';
 import { localeOf, msg } from '../messages.js';
@@ -53,7 +54,7 @@ export class VoidFileUpload extends InternalsFormControl(VoidElement) {
   @property({ type: String, reflect: true }) error = '';
 
   private _files: File[] = [];
-  private _uid = uid('void-file-upload-error');
+  private readonly _errorId = errorId('void-file-upload');
   /** The message we wrote into `error` (a rejection); an accepted selection clears it only while it is still there. */
   private _ownError = '';
 
@@ -84,6 +85,7 @@ export class VoidFileUpload extends InternalsFormControl(VoidElement) {
     // ARIA 1.2's per-role list) refuses aria-invalid there. It is a global attribute and browsers expose it.
     const zone = this.querySelector('.void-file-upload-dropzone');
     if (!zone) return;
+    describeByError(zone, this._errorId, !!this.error);
     if (this.error) {
       if (zone.getAttribute('aria-invalid') !== 'true') zone.setAttribute('aria-invalid', 'true');
     } else if (zone.hasAttribute('aria-invalid')) {
@@ -106,7 +108,6 @@ export class VoidFileUpload extends InternalsFormControl(VoidElement) {
         tabindex=${this.formDisabled ? '-1' : '0'}
         role="button"
         aria-disabled=${this.formDisabled ? 'true' : nothing}
-        aria-describedby=${this.error ? this._uid : nothing}
         @click=${this._onDropzoneClick}
         @keydown=${this._onDropzoneKeydown}
         @dragover=${this._onDragOver}
@@ -131,7 +132,7 @@ export class VoidFileUpload extends InternalsFormControl(VoidElement) {
           `)}
         </div>
       ` : nothing}
-      ${this.error ? html`<span class="void-file-upload-error" id=${this._uid} role="alert">${this.error}</span>` : nothing}
+      ${this.error ? html`<span class="void-file-upload-error" id=${this._errorId} role="alert">${this.error}</span>` : nothing}
     `;
   }
 

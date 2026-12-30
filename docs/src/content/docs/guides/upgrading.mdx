@@ -470,6 +470,10 @@ Two changes to how `<void-date-picker>` looks; no markup changes.
 - **Disabled, it looks like every other disabled field.** It was faded twice, to a quarter of its strength. Remove CSS of your own that made up for it.
 - **`error` shows its message under the field**, as on the other controls that have the attribute, and describes the field by it. Before, only the edge turned red, unless the date picker had written the message itself. If you set the same `error` on the date picker and on the `<void-field>` around it, the message now shows twice: keep the one on the `<void-field>`.
 
+## A control's own error message is read to screen readers
+
+Nothing breaks, and nothing looks different. The message of an `error` set directly on `<void-input>`, `<void-textarea>`, `<void-select>`, `<void-combobox>` or `<void-multiselect>` now describes the control (`aria-describedby`) and is announced when it appears or changes (`role="alert"`), as on the date picker and the file upload. Before, a screen reader said only that the control is invalid. An `aria-describedby` of your own on the control stays. If you added a live region or a description for these messages yourself, remove it, or the message is read twice.
+
 ## Ghost buttons in list rows on touch screens
 
 A change to the default look; no markup changes. Where no pointer can hover (a phone), a `ghost` button that is the only button at the end of a `<void-row>` is drawn as an outline button, because nothing else shows that it is one. That is a button directly in the row, in the `<void-actions>` that ends it, or as the trigger of a menu, popover, tooltip or hover card there. Its box, not its label, ends on the row's edge. A button beside another button and an icon-only button look as before, and so does every row where a mouse is in use. See [Button](/components/button/#ghost).

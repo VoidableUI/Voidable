@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
-// Every control with an `error` attribute of its own shows the message, alone and inside a void-field, and looks
-// like the others doing it. Measured against <void-input>, not against numbers.
+// Every control with an `error` attribute of its own shows the message, alone and inside a void-field, looks
+// like the others doing it, and is described by the message. Measured against <void-input>, not against numbers.
 import { readFileSync } from 'node:fs';
 import { expect, load, settle, test, type Page } from '../helpers/test';
 
@@ -78,13 +78,71 @@ for (const [tag, [, box]] of Object.entries(CONTROLS)) {
   }
 }
 
-test('the date picker is described by its message, next to the helper of its field', async ({ page }) => {
-  await mount(page, `<void-field label="Start">${withError('void-date-picker').replace('aria-label="C"', '')}<void-field-helper>A weekday</void-field-helper></void-field>`);
-  const field = page.locator('#c .void-date-picker-input');
-  await expect(field).toHaveAccessibleDescription(/Choose another one/);
-  await expect(field).toHaveAccessibleDescription(/A weekday/);
-  await page.locator('#c').evaluate((c) => c.removeAttribute('error'));
-  await expect(field).toHaveAccessibleDescription('A weekday');
+for (const [tag, [, box]] of Object.entries(CONTROLS)) {
+  const control = (page: Page) => page.locator(`#c ${box}`);
+  const setError = (page: Page, message: string | null) =>
+    page.locator('#c').evaluate((c, message) => (message === null ? c.removeAttribute('error') : c.setAttribute('error', message)), message);
+
+  test(`${tag}: its message describes it and is announced`, async ({ page }) => {
+    await mount(page, withError(tag));
+    await expect(control(page)).toHaveAccessibleDescription(MESSAGE);
+    await expect(page.getByRole('alert')).toHaveText(MESSAGE);
+
+    await setError(page, 'Still not that one');
+    await expect(control(page)).toHaveAccessibleDescription('Still not that one');
+    await expect(page.getByRole('alert')).toHaveText('Still not that one');
+
+    await setError(page, null);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(control(page)).not.toHaveAttribute('aria-describedby');
+
+    await setError(page, MESSAGE);
+    await expect(control(page)).toHaveAccessibleDescription(MESSAGE);
+  });
+
+  test(`${tag}: its message keeps a description the author wrote on the control`, async ({ page }) => {
+    await mount(page, `<p id="own">Written by the author</p>${withError(tag, '')}`);
+    await control(page).evaluate((c) => c.setAttribute('aria-describedby', 'own'));
+    await setError(page, MESSAGE);
+    await expect(control(page)).toHaveAccessibleDescription(`Written by the author ${MESSAGE}`);
+    await setError(page, null);
+    await expect(control(page)).toHaveAccessibleDescription('Written by the author');
+    await expect(control(page)).toHaveAttribute('aria-describedby', 'own');
+  });
+
+  test(`${tag}: a copy is described by its own message only`, async ({ page }) => {
+    await mount(page, withError(tag));
+    await page.locator('#c').evaluate((c) => {
+      const copy = c.cloneNode(true) as HTMLElement;
+      copy.id = 'copy';
+      copy.setAttribute('error', 'Of the copy');
+      c.after(copy);
+    });
+    await settle(page);
+    await expect(page.locator(`#copy ${box}`)).toHaveAccessibleDescription('Of the copy');
+    await expect(control(page)).toHaveAccessibleDescription(MESSAGE);
+  });
+
+  // A void-field does not wire a drop zone, which is a button with its own name.
+  if (tag === 'void-file-upload') continue;
+  test(`${tag} in a void-field: described by its message and by the helper`, async ({ page }) => {
+    await mount(page, `<void-field label="Label">${withError(tag)}<void-field-helper>Help</void-field-helper></void-field>`);
+    await expect(control(page)).toHaveAccessibleDescription(new RegExp(MESSAGE));
+    await expect(control(page)).toHaveAccessibleDescription(/Help/);
+    await setError(page, null);
+    await expect(control(page)).toHaveAccessibleDescription('Help');
+    await setError(page, MESSAGE);
+    await expect(control(page)).toHaveAccessibleDescription(new RegExp(MESSAGE));
+    await expect(control(page)).toHaveAccessibleDescription(/Help/);
+  });
+}
+
+test('void-select: its message stays the description when a morph takes the attribute off or replaces the select', async ({ page }) => {
+  await mount(page, withError('void-select'));
+  await page.locator('#c select').evaluate((s) => s.removeAttribute('aria-describedby'));
+  await expect(page.locator('#c select')).toHaveAccessibleDescription(MESSAGE);
+  await page.locator('#c select').evaluate((s) => s.replaceWith(document.createElement('select')));
+  await expect(page.locator('#c select')).toHaveAccessibleDescription(MESSAGE);
 });
 
 test('a long message wraps under the date picker instead of widening it', async ({ page }) => {
