@@ -401,6 +401,8 @@ export class VoidCarousel extends VoidElement {
     });
     if (nearest === this.index) return;
     this._shown = nearest;
+    // One step can end on the slide, with no other `scroll` to say so.
+    this._moving = Math.abs(at - stops[nearest]!) > 1;
     this._change(nearest);
     // The next slide gets its whole interval.
     this._rotate(true);

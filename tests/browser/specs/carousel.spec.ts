@@ -161,6 +161,29 @@ test('a window that shrinks and grows back within a frame keeps the slide', asyn
   expect(await changes(page)).toEqual([]);
 });
 
+test('a window that shrinks and grows back keeps a slide that was reached in one step', async ({ page }) => {
+  await mount(page, carousel());
+  await page.locator('void-carousel-content').evaluate((content) => {
+    (window as any).scrolls = 0;
+    content.addEventListener('scroll', () => (window as any).scrolls++);
+    content.scrollTo({ left: 800, behavior: 'instant' });
+  });
+  await expectAt(page, 2);
+  await settle(page);
+  expect(await page.evaluate(() => (window as any).scrolls), 'one step is one scroll event').toBe(1);
+  await page.evaluate(async () => {
+    const box = document.getElementById('box')!;
+    await (window as any).__frame();
+    box.style.width = '0';
+    void box.querySelector('void-carousel-content')!.scrollLeft;
+    box.style.width = '400px';
+    window.dispatchEvent(new Event('resize'));
+  });
+  await settle(page);
+  await expectAt(page, 2);
+  expect(await changes(page)).toEqual([{ value: 2, index: 2, previous: 0 }]);
+});
+
 test('a resize of the window during a scroll leaves the scroll alone', async ({ page }) => {
   await mount(page, carousel());
   const at = await page.locator('void-carousel-content').evaluate(async (content: HTMLElement) => {
