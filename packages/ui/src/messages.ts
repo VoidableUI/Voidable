@@ -49,6 +49,7 @@ export interface MessageParameters {
   /** The name of one dot of the slide indicators. */
   'carousel.goTo': { index: number; count: number };
   'carousel.indicators': undefined;
+  'carousel.slides': undefined;
   /** What a screen reader hears when another slide is shown. */
   'carousel.status': { index: number; count: number };
   'chart.bar': undefined;
@@ -299,6 +300,7 @@ const english: { [K in MessageKey]: Message<K> } = {
   'carousel.slide': ({ index, count }) => `${index} of ${count}`,
   'carousel.goTo': ({ index }) => `Go to slide ${index}`,
   'carousel.indicators': 'Slide indicators',
+  'carousel.slides': 'Slides',
   'carousel.status': ({ index, count }) => `Slide ${index} of ${count}`,
   'chart.bar': 'Bar chart',
   'chart.line': 'Line chart',

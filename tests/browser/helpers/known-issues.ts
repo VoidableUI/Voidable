@@ -19,8 +19,6 @@ export const KNOWN_ISSUES = {
     'A <void-carousel autoplay> has no way to pause it: it stops only while a pointer is over it and goes on when the pointer leaves, so keyboard, touch and screen reader users cannot stop slides that move by themselves (WCAG 2.2.2). It does not stop while focus is inside it either. Found by conformance/specs/behaviors.spec.ts.',
   'untracked:carousel-dots':
     'The dots of a <void-carousel> are 8px wide with 8px between them (packages/theme/src/components/carousel.css), too small and too close for a 24px target (WCAG 2.5.8), also under a coarse pointer along the row; and a dot that is not current is drawn in --void-color-border, far below 3:1 against the page (WCAG 1.4.11). Found by conformance/specs/components-a-to-m.spec.ts.',
-  'untracked:carousel-not-scrollable':
-    'The slides of a <void-carousel> are cut off by overflow: hidden and moved by script only, so they cannot be swiped on a touch screen, and without the script no slide after the first can be reached. Tabbing to a link on a slide that is out of view makes the browser scroll the cut-off box, which then stays between two slides while index does not change. Found by conformance/specs/components-a-to-m.spec.ts.',
   'untracked:drawer-exit-transition':
     'In Firefox and WebKit a <void-drawer> closes at once: on the first frame after open = false the panel is already off-screen and the ::backdrop at opacity 0, with no slide or fade running. Chromium slides it out. Found by overlay-reshow.spec.ts; it happens without any move, so it is not caused by the reshow path.',
   'untracked:voiceover-dialog-description':
