@@ -18,12 +18,13 @@ You supply the options:
 The example searches 2,000 names and answers after a short wait, as a server would:
 
 export const search = `
-<void-field label="Assignee" helper="Type a name to search 2,000 people">
+<void-field label="Assignee">
   <void-combobox id="assignee" name="assignee" manual value="u1" placeholder="Search people">
     <void-combobox-content>
       <void-option value="u1">Ada Archer 1</void-option>
     </void-combobox-content>
   </void-combobox>
+  <void-field-helper>Type a name to search 2,000 people</void-field-helper>
 </void-field>`;
 
 export const searchJsx = `

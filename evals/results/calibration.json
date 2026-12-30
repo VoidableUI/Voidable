@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T23:25:19.285Z",
+  "generatedAt": "2026-12-30T09:30:10.961Z",
   "tasks": {
     "avatar-upload-svelte": {
       "passed": 8,
@@ -11,6 +11,7 @@
       "usedTags": [
         "void-button",
         "void-field",
+        "void-field-helper",
         "void-file-upload"
       ]
     },
@@ -186,6 +187,7 @@
       "usedTags": [
         "void-button",
         "void-field",
+        "void-field-helper",
         "void-file-upload"
       ]
     },
@@ -213,6 +215,7 @@
       "usedTags": [
         "void-button",
         "void-field",
+        "void-field-helper",
         "void-input",
         "void-select",
         "void-stepper"

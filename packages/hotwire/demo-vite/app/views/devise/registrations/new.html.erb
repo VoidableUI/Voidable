@@ -11,8 +11,9 @@
             <void-input type="email" name="<%= resource_name %>[email]" value="<%= resource.email %>" autofocus autocomplete="email" placeholder="you@example.com"></void-input>
           </void-field>
 
-          <void-field label="Password" helper="<%= @minimum_password_length %> characters minimum">
+          <void-field label="Password">
             <void-action-input type="password" name="<%= resource_name %>[password]" icon="eye" action-label="Toggle visibility" autocomplete="new-password" minlength="<%= @minimum_password_length %>"></void-action-input>
+            <void-field-helper><%= @minimum_password_length %> characters minimum</void-field-helper>
           </void-field>
 
           <void-field label="Password confirmation">

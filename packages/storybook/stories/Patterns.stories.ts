@@ -180,7 +180,7 @@ export const Section: Story = {
           <h2>Identity</h2>
           <span data-void-type="label">Required</span>
         </void-section-head>
-        <void-field label="Station name" helper="Shown in schedules and alerts."><void-input value="Kiruna 3"></void-input></void-field>
+        <void-field label="Station name"><void-input value="Kiruna 3"></void-input><void-field-helper>Shown in schedules and alerts.</void-field-helper></void-field>
         <void-field label="Site code"><void-input value="KRN-3"></void-input></void-field>
         <void-actions justify="end">
           <void-button variant="ghost">Cancel</void-button>

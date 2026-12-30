@@ -17,7 +17,7 @@ const NO_VALUE = '';
  * child. Controls that arrive after the field (a script that runs before the page is parsed, a framework)
  * are wired when they do.
  *
- * Helper text goes in an optional `<void-field-helper>`, which can hold inline code, a link or a live
+ * Helper text goes in an optional `<void-field-helper>`: plain text, inline code, a link or a live
  * preview. It is shown after the control, describes it, and is hidden while there is an `error`.
  */
 export class VoidField extends VoidElement {
@@ -32,11 +32,6 @@ export class VoidField extends VoidElement {
    * announced politely, wherever the focus is.
    */
   @property({ type: String, reflect: true }) error = '';
-  /**
-   * Hint shown under the control when there is no `error`. It describes the control for assistive
-   * technology. Plain text only: for anything else write a `<void-field-helper>`, which wins over this.
-   */
-  @property({ type: String, reflect: true }) helper = '';
   /**
    * Draws an asterisk after the label. It is only the mark: put `required` on the control itself to make
    * the browser enforce it.
@@ -118,9 +113,6 @@ export class VoidField extends VoidElement {
       // Only filled in, so that a `hidden` of the author's stays when the error goes.
       if (this.error) this._parts.provide(helper, 'hidden', '');
     }
-    // The part wins over the attribute, also one that comes or goes inside another element.
-    const text = !helper && !this.error && !!this.helper;
-    if (this.hasUpdated && text !== !!this.querySelector(':scope > .void-field-helper')) this.requestUpdate();
     this._wireControl(this.error ? '' : id);
   }
 
@@ -128,7 +120,7 @@ export class VoidField extends VoidElement {
     const prev = this._labelledControl;
     if (!prev) return;
     const labelId = `${this._uid}-label`;
-    const ids = new Set([`${this._uid}-error`, `${this._uid}-helper`, this._describedBy]);
+    const ids = new Set([`${this._uid}-error`, this._describedBy]);
     this._describedBy = '';
     if (prev.getAttribute('aria-labelledby') === labelId) prev.removeAttribute('aria-labelledby');
     const rest = (prev.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(t => t && !ids.has(t));
@@ -165,13 +157,13 @@ export class VoidField extends VoidElement {
       control.removeAttribute('aria-labelledby');
     }
 
-    const ours = new Set([`${this._uid}-error`, `${this._uid}-helper`, this._describedBy]);
+    const ours = new Set([`${this._uid}-error`, this._describedBy]);
     const tokens = (control.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(t => t && !ours.has(t));
     // One the author wrote is theirs: neither repeated here nor taken away later.
     this._describedBy = helperId && !tokens.includes(helperId) ? helperId : '';
     if (this._describedBy) tokens.push(this._describedBy);
-    const msg = this.querySelector(':scope > .void-field-message > .void-field-error, :scope > .void-field-helper');
-    if (msg && !(helperId && msg.classList.contains('void-field-helper'))) tokens.push(msg.id);
+    const error = this.querySelector(':scope > .void-field-message > .void-field-error');
+    if (error) tokens.push(error.id);
     if (tokens.length) control.setAttribute('aria-describedby', tokens.join(' '));
     else control.removeAttribute('aria-describedby');
 
@@ -202,7 +194,6 @@ export class VoidField extends VoidElement {
       ${this.label ? html`<label class="void-field-label" id="${this._uid}-label">${this.label}${this.required ? html`<span class="void-field-required" aria-hidden="true"> *</span>` : ''}</label>` : nothing}
       <div class="void-field-control"></div>
       <div class="void-field-message" aria-live="polite" aria-atomic="true">${this.error ? html`<span class="void-field-error" id="${this._uid}-error">${this.error}</span>` : nothing}</div>
-      ${!this.error && this.helper && !this._helperPart() ? html`<span class="void-field-helper" id="${this._uid}-helper">${this.helper}</span>` : nothing}
     `;
   }
 }

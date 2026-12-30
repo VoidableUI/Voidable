@@ -46,8 +46,9 @@ export const Default: Story = {
         <void-input type="email" placeholder="you@example.com" autocomplete="email"></void-input>
       </void-field>
 
-      <void-field label="Password" helper="6 characters minimum">
+      <void-field label="Password">
         <void-action-input type="password" icon="eye" action-label="Toggle visibility" autocomplete="new-password" @void-action=${togglePasswordVisibility}></void-action-input>
+        <void-field-helper>6 characters minimum</void-field-helper>
       </void-field>
 
       <void-field label="Password confirmation">
@@ -90,8 +91,9 @@ export const WithErrors: Story = {
         <void-input type="email" placeholder="you@example.com" autocomplete="email"></void-input>
       </void-field>
 
-      <void-field label="Password" helper="6 characters minimum" error="is too short (minimum is 6 characters)">
+      <void-field label="Password" error="is too short (minimum is 6 characters)">
         <void-action-input type="password" icon="eye" action-label="Toggle visibility" autocomplete="new-password" @void-action=${togglePasswordVisibility}></void-action-input>
+        <void-field-helper>6 characters minimum</void-field-helper>
       </void-field>
 
       <void-field label="Password confirmation">
@@ -124,8 +126,9 @@ export const Filled: Story = {
         <void-input type="email" value="user@example.com" placeholder="you@example.com" autocomplete="email"></void-input>
       </void-field>
 
-      <void-field label="Password" helper="6 characters minimum">
+      <void-field label="Password">
         <void-action-input type="password" icon="eye" action-label="Toggle visibility" autocomplete="new-password" @void-action=${togglePasswordVisibility}></void-action-input>
+        <void-field-helper>6 characters minimum</void-field-helper>
       </void-field>
 
       <void-field label="Password confirmation">

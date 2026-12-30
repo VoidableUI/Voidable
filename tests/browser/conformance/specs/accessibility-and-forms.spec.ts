@@ -179,7 +179,7 @@ test.describe('names and announcements', () => {
   });
 
   test('accessibility/821d08ed: the helper text of a field describes its control, and its error replaces it', async ({ page }) => {
-    await mount(page, ['input', 'textarea', 'number-input', 'switch', 'slider', 'date-picker'].map((t) => `<void-field label="${t}" helper="Hint of ${t}"><void-${t}></void-${t}></void-field>`).join(''));
+    await mount(page, ['input', 'textarea', 'number-input', 'switch', 'slider', 'date-picker'].map((t) => `<void-field label="${t}"><void-${t}></void-${t}><void-field-helper>Hint of ${t}</void-field-helper></void-field>`).join(''));
     const control = (t: string) => page.locator(`void-field[label="${t}"]`).locator('input:not([aria-hidden]), textarea, [role="switch"]').first();
     for (const t of ['input', 'textarea', 'number-input', 'switch', 'slider', 'date-picker']) {
       await expect(control(t), t).toHaveAttribute('aria-describedby', /./);

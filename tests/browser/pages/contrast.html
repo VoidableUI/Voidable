@@ -29,9 +29,9 @@
   <p>Body text with a <a href="#x">link</a> and <small>small text</small>.</p>
   <h2>Fields</h2>
   <div class="row">
-    <void-field label="Name" helper="Helper text"><void-input placeholder="Placeholder"></void-input></void-field>
+    <void-field label="Name"><void-input placeholder="Placeholder"></void-input><void-field-helper>Helper text</void-field-helper></void-field>
     <void-field label="With error" error="Something is wrong"><void-input value="bad"></void-input></void-field>
-    <void-field label="Required" required helper="Required helper"><void-input value="x"></void-input></void-field>
+    <void-field label="Required" required><void-input value="x"></void-input><void-field-helper>Required helper</void-field-helper></void-field>
   </div>
   <h2>Navigation and data</h2>
   <void-breadcrumbs><void-breadcrumbs-list><void-breadcrumbs-item><a href="/">Home</a></void-breadcrumbs-item><void-breadcrumbs-item aria-current="page">Details</void-breadcrumbs-item></void-breadcrumbs-list></void-breadcrumbs>

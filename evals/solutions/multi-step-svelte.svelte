@@ -37,8 +37,9 @@
       <void-field label="Email" error={errors.email || ''}>
         <void-input type="email" name="email" value={email} onvoid-input={(e) => (email = e.detail.value)}></void-input>
       </void-field>
-      <void-field label="Password" helper="At least 8 characters" error={errors.password || ''}>
+      <void-field label="Password" error={errors.password || ''}>
         <void-input type="password" name="password" value={password} onvoid-input={(e) => (password = e.detail.value)}></void-input>
+        <void-field-helper>At least 8 characters</void-field-helper>
       </void-field>
     </div>
 

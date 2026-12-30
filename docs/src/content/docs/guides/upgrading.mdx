@@ -422,4 +422,13 @@ Nothing breaks. [`<void-fieldset>`](/patterns/fieldset/) is a new CSS-only patte
 
 ## Helper text of a field
 
-`<void-field-helper>` inside a `<void-field>` holds [helper text](/components/field/#helper-text) with inline code, a link or a live preview, which the `helper` attribute can't. It describes the control and gives way to an `error`, as the attribute's text does. React: `FieldHelper`. If a field has both, the part is shown.
+Breaking: the `helper` attribute and property of `<void-field>` are removed. Write the text of `helper="We never share it."` in a `<void-field-helper>` after the control:
+
+```html
+<void-field label="Email">
+  <void-input type="email"></void-input>
+  <void-field-helper>We never share it.</void-field-helper>
+</void-field>
+```
+
+[The part](/components/field/#helper-text) can also hold inline code, a link or a live preview. It looks as the attribute's text did, describes the control and gives way to an `error`. In React, `<Field helper="...">` becomes a `<FieldHelper>` inside the `<Field>`; in Phoenix, `<.field>` has no `helper` any more, so write the part inside it. CSS or a test that looks for `.void-field-helper` now needs `void-field-helper`. `voidable check` and the development warnings report the attribute.

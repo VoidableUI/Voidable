@@ -165,14 +165,15 @@ export function checkAttribute(table: DevTable, el: Element, name: string): DevW
     if (tag.h?.includes(name) || isForeignAttribute(name)) return undefined;
     const old = tag.l?.a && Object.hasOwn(tag.l.a, name) ? tag.l.a[name] : undefined;
     if (old) {
+      const release = tag.l?.s && Object.hasOwn(tag.l.s, name) ? tag.l.s[name] : '0.8';
       const renames = !!old.to || (!!old.values && Object.hasOwn(old.values, value));
       return warning(
         'legacy-markup',
         el.localName,
         name,
         renames
-          ? `${where}: ${written(name, value)} was renamed in Void UI 0.8, so it does nothing. Write ${renamedReplacement(old, value)} instead.`
-          : `${where}: ${written(name, value)} was removed in Void UI 0.8, so it does nothing. Instead ${renamedReplacement(old, value)}.`,
+          ? `${where}: ${written(name, value)} was renamed in Void UI ${release}, so it does nothing. Write ${renamedReplacement(old, value)} instead.`
+          : `${where}: ${written(name, value)} was removed in Void UI ${release}, so it does nothing. Instead ${renamedReplacement(old, value)}.`,
         el,
       );
     }

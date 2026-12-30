@@ -6,7 +6,7 @@ import Example from '../../../components/Example.astro';
 
 ## Helper text
 
-Put helper text in a `<void-field-helper>` after the control. It can hold inline code, a link or a live preview.
+Put helper text in a `<void-field-helper>` after the control. It can hold plain text, inline code, a link or a live preview.
 
 export const helper = `
 <void-field label="Host name">
@@ -28,4 +28,4 @@ import { Field, FieldHelper, Input } from '@voidable/ui-react';
 - **An error takes its place.** While the field has an `error`, the part is `hidden` and no longer describes the control. It comes back when the error is cleared.
 - **One per field.** It is always shown after the control, wherever in the field you write it, and may be added or removed at any time.
 
-The `helper` attribute does the same for plain text. If a field has both, the part is shown.
+The `helper` attribute is gone; `voidable check` and the development warnings report it. See [Upgrading](/guides/upgrading/#helper-text-of-a-field).

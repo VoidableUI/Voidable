@@ -301,7 +301,7 @@ Elements render into the light DOM, so your own CSS applies and children stay in
 ## Forms
 
 - Form controls (`void-input`, `void-textarea`, `void-checkbox`, `void-radio`, `void-switch`, `void-slider`, `void-number-input`, `void-date-picker`, ...) declare `name`, `required` and `form`, and take part in native form submission, validation, reset and `<fieldset disabled>`. Use a normal `<form>` and `name` the controls; do not collect values by hand. `void-select` is the exception: its form attributes go on the native `<select>` inside it.
-- Labels, helper text and error messages belong to `<void-field label="Email" helper="..." error="...">` wrapped around the control. `label` is not an attribute of the controls themselves.
+- Labels and error messages belong to `<void-field label="Email" error="...">` wrapped around the control; helper text goes in a `<void-field-helper>` after the control, inside the field. `label` is not an attribute of the controls themselves.
 - Submit with `<void-button type="submit">`. Buttons default to `type="button"`.
 - `void-input` takes `type` of text, email, password, number, tel, url or search. Its other native attributes (`autocomplete`, `minlength`, types such as `time`) are not declared; the checker flags them.
 

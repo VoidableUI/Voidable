@@ -23,7 +23,6 @@ describe('VoidField', () => {
   it('default property values', () => {
     expect(el.label).toBe('');
     expect(el.error).toBe('');
-    expect(el.helper).toBe('');
     expect(el.required).toBe(false);
   });
 
@@ -43,21 +42,17 @@ describe('VoidField', () => {
     expect(required?.textContent).toContain('*');
   });
 
-  it('renders helper text when set', async () => {
-    el.helper = 'We will never share your email.';
-    await el.updateComplete;
-    const helper = el.querySelector('.void-field-helper');
-    expect(helper?.textContent).toBe('We will never share your email.');
-  });
-
-  it('renders error and error takes precedence over helper', async () => {
-    el.helper = 'Some helper';
+  it('renders the error', async () => {
     el.error = 'This field is required';
     await el.updateComplete;
-    const error = el.querySelector('.void-field-error');
-    const helper = el.querySelector('.void-field-helper');
-    expect(error?.textContent).toBe('This field is required');
-    expect(helper).toBeNull();
+    expect(el.querySelector('.void-field-error')?.textContent).toBe('This field is required');
+  });
+
+  it('has no helper attribute: helper text is a part', async () => {
+    el.setAttribute('helper', 'Hint');
+    await el.updateComplete;
+    expect('helper' in el).toBe(false);
+    expect(el.textContent).not.toContain('Hint');
   });
 
   it('renders control container', async () => {
@@ -68,7 +63,7 @@ describe('VoidField', () => {
 });
 
 describe('VoidField accessibility wiring', () => {
-  async function make(inner: string, props: Partial<Pick<VoidField, 'label' | 'error' | 'helper'>> = {}) {
+  async function make(inner: string, props: Partial<Pick<VoidField, 'label' | 'error'>> = {}) {
     const f = document.createElement('void-field') as VoidField;
     f.innerHTML = inner;
     Object.assign(f, { label: 'Email', ...props });
@@ -120,17 +115,17 @@ describe('VoidField accessibility wiring', () => {
   });
 
   it('links helper text and clears aria-invalid when the error goes away', async () => {
-    const f = await make('<input>', { error: 'Required', helper: 'Hint' });
+    const f = await make('<input><void-field-helper>Hint</void-field-helper>', { error: 'Required' });
     f.error = '';
     await f.updateComplete;
     const input = f.querySelector('input')!;
-    expect(input.getAttribute('aria-describedby')).toBe(f.querySelector('.void-field-helper')!.id);
+    expect(input.getAttribute('aria-describedby')).toBe(f.querySelector('void-field-helper')!.id);
     expect(input.hasAttribute('aria-invalid')).toBe(false);
     f.remove();
   });
 
   it('has one polite live region before there is a message, and puts only the error in it', async () => {
-    const f = await make('<input>', { helper: 'Hint' });
+    const f = await make('<input><void-field-helper>Hint</void-field-helper>');
     const region = f.querySelector('[aria-live="polite"]')!;
     expect(f.querySelectorAll('[aria-live]')).toHaveLength(1);
     expect(region.textContent).toBe('');
@@ -140,11 +135,11 @@ describe('VoidField accessibility wiring', () => {
     await f.updateComplete;
     expect(f.querySelector('[aria-live]')).toBe(region);
     expect(region.textContent).toBe('Required');
-    expect(f.querySelector('.void-field-helper')).toBeNull();
+    expect(f.querySelector('void-field-helper')!.hasAttribute('hidden')).toBe(true);
     f.error = '';
     await f.updateComplete;
     expect(region.matches(':empty')).toBe(true);
-    expect(f.querySelector('.void-field-helper')!.closest('[aria-live]')).toBeNull();
+    expect(f.querySelector('void-field-helper')!.closest('[aria-live]')).toBeNull();
     f.remove();
   });
 
@@ -162,10 +157,10 @@ describe('VoidField accessibility wiring', () => {
   });
 
   it('preserves consumer aria-describedby tokens', async () => {
-    const f = await make('<input aria-describedby="extra">', { helper: 'Hint' });
+    const f = await make('<input aria-describedby="extra"><void-field-helper>Hint</void-field-helper>');
     const tokens = f.querySelector('input')!.getAttribute('aria-describedby')!.split(' ');
     expect(tokens).toContain('extra');
-    expect(tokens).toContain(f.querySelector('.void-field-helper')!.id);
+    expect(tokens).toContain(f.querySelector('void-field-helper')!.id);
     f.remove();
   });
 
@@ -256,20 +251,6 @@ describe('VoidField helper part', () => {
     g.error = 'Taken';
     await settled(g);
     expect(describedBy(g)!.split(' ')).toContain('mine');
-  });
-
-  it('wins over the helper attribute, which comes back when the part goes', async () => {
-    const f = await make(`<input>${RICH}`, 'helper="Plain"');
-    expect(f.querySelector('.void-field-helper')).toBeNull();
-    expect(describedBy(f)).toBe(part(f).id);
-    part(f).remove();
-    await settled(f);
-    expect(f.querySelector('.void-field-helper')!.textContent).toBe('Plain');
-    expect(describedBy(f)).toBe(f.querySelector('.void-field-helper')!.id);
-    f.insertAdjacentHTML('beforeend', RICH);
-    await settled(f);
-    expect(f.querySelector('.void-field-helper')).toBeNull();
-    expect(describedBy(f)).toBe(part(f).id);
   });
 
   it('is wired when it arrives late and unwired when it is removed', async () => {
