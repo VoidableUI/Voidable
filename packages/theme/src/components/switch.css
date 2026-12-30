@@ -88,7 +88,7 @@ void-switch[size="lg"][checked] .void-switch-thumb { transform: translateX(calc(
 /* The thumb slides towards the end edge, so the shift flips in RTL. */
 void-switch:nth-child(n of :where(:dir(rtl))) { --_void-dir: -1; }
 
-void-switch[disabled] {
+void-switch:is([disabled], [aria-disabled="true"]) {
   opacity: 0.5;
   pointer-events: none;
   cursor: not-allowed;

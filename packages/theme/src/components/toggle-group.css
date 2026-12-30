@@ -13,7 +13,7 @@ void-toggle-group[orientation="vertical"] {
   flex-direction: column;
 }
 
-void-toggle-group[disabled] {
+void-toggle-group:is([disabled], [aria-disabled="true"]) {
   opacity: 0.5;
   pointer-events: none;
 }

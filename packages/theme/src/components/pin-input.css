@@ -63,12 +63,12 @@ void-pin-input[mask] .void-pin-cell {
 }
 
 /* Disabled */
-void-pin-input[disabled] {
+void-pin-input:is([disabled], [aria-disabled="true"]) {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-void-pin-input[disabled] .void-pin-cell {
+void-pin-input:is([disabled], [aria-disabled="true"]) .void-pin-cell {
   background: var(--void-field-surface-disabled);
   cursor: not-allowed;
   pointer-events: none;
