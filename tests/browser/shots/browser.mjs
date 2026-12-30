@@ -15,19 +15,20 @@ export const FIXED_TIME = '2026-01-15T12:00:00Z';
 // Checker imaging paints the page without a photograph that is still being decoded and adds it in a later
 // frame: of 150 photographs of a page whose image arrived last, 10 showed an empty box in its place. The load
 // event and `complete` do not wait for that frame.
-const launchArgs = ['--disable-partial-raster', '--disable-checker-imaging', '--disable-gpu', '--disable-gpu-compositing', '--disable-lcd-text', '--font-render-hinting=none', '--force-color-profile=srgb', '--hide-scrollbars', '--disable-font-subpixel-positioning', '--disable-skia-runtime-opts'];
+export const LAUNCH_ARGS = ['--disable-partial-raster', '--disable-checker-imaging', '--disable-gpu', '--disable-gpu-compositing', '--disable-lcd-text', '--font-render-hinting=none', '--force-color-profile=srgb', '--hide-scrollbars', '--disable-font-subpixel-positioning', '--disable-skia-runtime-opts'];
 
 export async function launch() {
-  return chromium.launch({ args: launchArgs, ...(process.env.VOID_CHROMIUM_PATH ? { executablePath: process.env.VOID_CHROMIUM_PATH } : {}) });
+  return chromium.launch({ args: LAUNCH_ARGS, ...(process.env.VOID_CHROMIUM_PATH ? { executablePath: process.env.VOID_CHROMIUM_PATH } : {}) });
 }
 
 /** A browser context with everything that varies between machines or runs pinned. */
-export async function newContext(browser, { width, scheme }) {
+export async function newContext(browser, { width, scheme, forcedColors = 'none' }) {
   const context = await browser.newContext({
     viewport: { width, height: HEIGHTS[width] ?? 900 },
     deviceScaleFactor: 1,
     colorScheme: scheme,
     reducedMotion: 'reduce',
+    forcedColors,
     locale: 'en-US',
     timezoneId: 'UTC',
     serviceWorkers: 'block',

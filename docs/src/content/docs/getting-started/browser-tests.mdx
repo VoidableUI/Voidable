@@ -51,7 +51,7 @@ A test for a defect that is not fixed asserts the correct behaviour and starts w
 
 ## Visual review
 
-The browser suite checks behaviour; `tests/browser/shots` checks how it looks. It photographs the reference pages (a dashboard, a queue table, a form with an open dialog, settings, empty states, a page over a photograph, a sheet of every component and the interaction states hover, focus, pressed, disabled and invalid, and every open overlay) at 1440x900 and 390x844, in dark and light, in every shipped theme and skin, and builds a gallery to review them side by side. The current gallery of the main branch is at [/gallery/](/gallery/).
+The browser suite checks behaviour; `tests/browser/shots` checks how it looks. It photographs the reference pages (a dashboard, a queue table, a form with an open dialog, settings, empty states, a page over a photograph, a sheet of every component and the interaction states hover, focus, pressed, disabled and invalid, every control in every state it can have, and every open overlay) at 1440x900 and 390x844, in dark and light, in every shipped theme and skin, and builds a gallery to review them side by side. The current gallery of the main branch is at [/gallery/](/gallery/).
 
 ```bash
 mise run shots                       # capture everything, build tmp/shots/gallery/index.html
