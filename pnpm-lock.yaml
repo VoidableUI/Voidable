@@ -619,6 +619,9 @@ importers:
       axe-core:
         specifier: ^4.11.4
         version: 4.11.4
+      axe-core-4.14:
+        specifier: npm:axe-core@4.14.1
+        version: axe-core@4.14.1
       esbuild:
         specifier: '>=0.28.1 <0.29.0'
         version: 0.28.1

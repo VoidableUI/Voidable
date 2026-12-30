@@ -26,6 +26,7 @@
     "@voidable/ui-react": "workspace:*",
     "alpinejs": "^3.17.5",
     "axe-core": "^4.11.4",
+    "axe-core-4.14": "npm:axe-core@4.14.1",
     "esbuild": "^0.28.1",
     "mermaid": "^12.4.1",
     "morphdom": "^2.7.8",

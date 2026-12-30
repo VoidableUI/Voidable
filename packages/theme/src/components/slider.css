@@ -126,12 +126,12 @@ void-slider[size="lg"] input[type="range"]::-moz-range-thumb {
   height: 1.25rem;
 }
 
-void-slider[disabled] {
+void-slider:is([disabled], [aria-disabled="true"]) {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-void-slider[disabled] input[type="range"] {
+void-slider:is([disabled], [aria-disabled="true"]) input[type="range"] {
   cursor: not-allowed;
   pointer-events: none;
 }

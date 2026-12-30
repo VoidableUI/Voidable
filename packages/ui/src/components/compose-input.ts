@@ -582,11 +582,15 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
       this._parts.set(opt, 'aria-selected', opt.selected ? 'true' : 'false');
       this._parts.set(opt, 'aria-disabled', opt.disabled ? 'true' : null);
       this._parts.set(opt, 'active', open && opt === this.#active);
+      // Never focused (the textarea keeps focus), but focusable: axe asks for that in a list that scrolls.
+      this._parts.provide(opt, 'tabindex', '-1');
     }
 
     if (suggestions) {
       this._parts.set(suggestions, 'popover', 'manual');
       this._parts.set(suggestions, 'role', 'listbox');
+      // Chromium and Firefox make a scroller without a tab stop inside it one itself, unless it has a tabindex.
+      this._parts.provide(suggestions, 'tabindex', '-1');
       const sid = this._parts.id(suggestions, 'void-compose-input-suggestions');
       // Named only while open, so an enclosing void-field labels the textarea alone when closed.
       const labelledby = open ? ta?.getAttribute('aria-labelledby') ?? null : null;

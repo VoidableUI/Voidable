@@ -430,3 +430,7 @@ An `interactive` `<void-list-item>` can be reached with Tab and pressed with Ent
 - **Remove your own workaround.** A `tabindex` you wrote on the item is replaced, and a `keydown` listener that presses it would press it twice.
 
 The key can be moved or switched off with `keys`, see [Customising keys](/components/keyboard/#customising-keys).
+
+## Helper text of a field
+
+`<void-field-helper>` inside a `<void-field>` holds [helper text](/components/field/#helper-text) with inline code, a link or a live preview, which the `helper` attribute can't. It describes the control and gives way to an `error`, as the attribute's text does. React: `FieldHelper`. If a field has both, the part is shown.
