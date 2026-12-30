@@ -154,8 +154,11 @@ test('every image belongs to exactly one of the parts CI photographs', () => {
   const looks = [{ id: 'void', kind: 'theme', name: 'void' }];
   const jobs = (...args) => plan(parseArgs(['--out', scratch, ...args]), looks).length;
   assert.ok(jobs() > 0);
-  assert.deepEqual(PARTS.map((p) => jobs('--part', p)), PARTS.map((p) => (p === 'pages' ? jobs() : 0)));
-  for (const bad of ['stories', 'stories-0-of-2', 'stories-3-of-2', 'page']) assert.throws(() => parseArgs(['--out', scratch, '--part', bad]), /unknown part/);
+  // Half of the reference pages' images in each of the two page parts, none in a part of stories.
+  assert.deepEqual(PARTS.map((p) => jobs('--part', p)), PARTS.map((p) => (p.startsWith('pages-') ? jobs() / 2 : 0)));
+  assert.equal(jobs('--part', 'pages'), jobs());
+  assert.equal(jobs('--part', 'pages-dark', '--scheme', 'light'), 0);
+  for (const bad of ['stories', 'stories-0-of-2', 'stories-3-of-2', 'page', 'pages-blue']) assert.throws(() => parseArgs(['--out', scratch, '--part', bad]), /unknown part/);
 });
 
 test('ci.yml runs every part, and the visual job gives their verdict', () => {

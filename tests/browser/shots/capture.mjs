@@ -16,7 +16,7 @@
 //   --stories    also photograph the Storybook stories (see stories.mjs), at one look
 //   --story A,B  only the stories whose id starts with one of these (implies --stories, and no reference
 //                pages unless --page names some)
-//   --part NAME  only one part of the images: pages, or stories-<n>-of-<count> (see parts.mjs)
+//   --part NAME  only one part of the images: pages, pages-<scheme>, or stories-<n>-of-<count> (see parts.mjs)
 //
 // Output: DIR/<page>/<look>.<scheme>.<width>.png and DIR/manifest.json.
 //
@@ -60,7 +60,8 @@ const csv = (list) => (list.length ? new Set(list) : null);
 
 /** The jobs a set of options asks for, from what the checkout ships. */
 export function plan(opts, looks) {
-  if (opts.part && !parsePart(opts.part).pages) return [];
+  const partSchemes = opts.part ? parsePart(opts.part).pages : SCHEMES;
+  if (!partSchemes) return [];
   const pages = csv(opts.page) ?? (opts.story.length ? new Set() : null);
   const themes = csv(opts.theme);
   const skins = csv(opts.skin);
@@ -78,7 +79,7 @@ export function plan(opts, looks) {
     if (pages && !pages.has(page.id)) continue;
     if (opts.smoke && !page.smoke) continue;
     for (const look of looks.filter(lookWanted))
-      for (const scheme of SCHEMES) {
+      for (const scheme of partSchemes) {
         if (schemes && !schemes.has(scheme)) continue;
         for (const width of WIDTHS) {
           if (widths && !widths.has(String(width))) continue;
