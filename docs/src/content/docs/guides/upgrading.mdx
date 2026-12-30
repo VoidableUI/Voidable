@@ -445,3 +445,10 @@ The key can be moved or switched off with `keys`, see [Customising keys](/compon
 ## Helper text of a field
 
 `<void-field-helper>` inside a `<void-field>` holds [helper text](/components/field/#helper-text) with inline code, a link or a live preview, which the `helper` attribute can't. It describes the control and gives way to an `error`, as the attribute's text does. React: `FieldHelper`. If a field has both, the part is shown.
+
+## Date picker: disabled look and error message
+
+Two changes to how `<void-date-picker>` looks; no markup changes.
+
+- **Disabled, it looks like every other disabled field.** It was faded twice, to a quarter of its strength. Remove CSS of your own that made up for it.
+- **`error` shows its message under the field**, as on the other controls that have the attribute, and describes the field by it. Before, only the edge turned red, unless the date picker had written the message itself. If you set the same `error` on the date picker and on the `<void-field>` around it, the message now shows twice: keep the one on the `<void-field>`.
