@@ -96,6 +96,7 @@
 @import './patterns/form.css' layer(components.void.patterns);
 @import './patterns/prose.css' layer(components.void.patterns);
 @import './patterns/board.css' layer(components.void.patterns);
+@import './patterns/save-bar.css' layer(components.void.patterns);
 @import './narrow/shell.css' layer(components.void.patterns);
 @import './narrow/page.css' layer(components.void.patterns);
 @import './narrow/data.css' layer(components.void.patterns);

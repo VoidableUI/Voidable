@@ -57,6 +57,7 @@ Patterns come with `@voidable/theme`. If you import the theme piece by piece, th
 | [Identity](/patterns/identity/) | `void-identity` | A person or an agent: avatar, name and caption |
 | [State](/patterns/state/) | `void-state` | A state as a dot and a word |
 | [Empty state](/patterns/empty-state/) | `void-empty` | Nothing here yet, and what to do about it |
+| [Save bar](/patterns/save-bar/) | `void-save-bar`, `void-save-bar-status` | Unsaved changes on a settings page, at the bottom of the window |
 | [UI over imagery](/patterns/ui-over-imagery/) | `void-media`, `void-media-content`, `void-glass` | Text and controls over a photograph |
 
 ## Rules that hold everywhere
@@ -90,6 +91,7 @@ declare module 'react' {
       'void-fieldset': Pattern;
       'void-identity': Pattern;
       'void-empty': Pattern;
+      'void-save-bar': Pattern; 'void-save-bar-status': Pattern;
       'void-prose': Pattern;
       'void-media': Pattern; 'void-media-content': Pattern; 'void-glass': Pattern;
     }

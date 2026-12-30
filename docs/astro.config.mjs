@@ -144,6 +144,7 @@ export default defineConfig({
             { label: 'Identity', slug: 'patterns/identity' },
             { label: 'State', slug: 'patterns/state' },
             { label: 'Empty state', slug: 'patterns/empty-state' },
+            { label: 'Save bar', slug: 'patterns/save-bar' },
             { label: 'Prose', slug: 'patterns/prose' },
             { label: 'UI over imagery', slug: 'patterns/ui-over-imagery' },
           ],

@@ -25,7 +25,7 @@ import { hydrate } from './reference/hydrate.js';
 // Reference screens: five realistic application screens built only from
 // Voidable components, the patterns (`void-shell`, `void-page`,
 // `void-page-head`, `void-section`, `void-figures`, `void-rows`,
-// `void-toolbar`, `void-description-list`, `void-state`, `void-media`,
+// `void-toolbar`, `void-save-bar`, `void-description-list`, `void-state`, `void-media`,
 // `void-glass`) and type roles (`data-void-type`). No screen has any CSS
 // of its own: everything, layout included, comes from @voidable/theme.
 //
@@ -81,7 +81,7 @@ export const Form: Story = {
   render: () => screen('form', form),
 };
 
-// A settings page: a side list and sections of rows with a control at the end of each.
+// A settings page: a side list, sections of rows with a control at the end of each, and the bar for unsaved changes.
 export const Settings: Story = {
   render: () => screen('settings', settings),
 };

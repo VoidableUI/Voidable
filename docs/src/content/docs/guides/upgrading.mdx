@@ -513,3 +513,7 @@ lightbox.addEventListener('void-hide', () => video.play());
 When the user closes a lightbox, `void-hide` now fires after the parts of the element are back in it, as it already did after `open = false` and after browsing. A listener that looked for them in the lightbox's `<dialog>` finds them in the element instead.
 
 See [Lightbox](/components/lightbox/).
+
+## Save bar
+
+Nothing breaks. [`<void-save-bar>`](/patterns/save-bar/) is a new CSS-only pattern for unsaved changes on a settings page: the number of changes, Discard and one save button, edge to edge at the bottom of the window while the page scrolls. `<void-save-bar-status>` beside it has the same text for screen readers. While a bar is shown, the page has a `scroll-padding-block-end`, so that a control that gets focus is not under it.
