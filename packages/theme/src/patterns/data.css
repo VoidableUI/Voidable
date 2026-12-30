@@ -197,6 +197,14 @@ void-state[pulse]::before {
   animation: void-state-pulse calc(1.6s * var(--void-anim-scale)) var(--void-ease-in-out) infinite;
 }
 
+/* Forced colours drop the fill. The text beside the dot says what the state is,
+   so the dot only has to be there. */
+@media (forced-colors: active) {
+  void-state::before {
+    background: CanvasText;
+  }
+}
+
 @keyframes void-state-pulse {
   0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--_void-tone) 55%, transparent); }
   70%  { box-shadow: 0 0 0 0.375rem color-mix(in srgb, var(--_void-tone) 0%, transparent); }
