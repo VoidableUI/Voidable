@@ -35,7 +35,7 @@ A pattern is a `void-*` tag that the theme styles and nothing registers. An unkn
 - cannot be broken by a server morph (Turbo, LiveView, htmx), because there is nothing rendered inside it to protect;
 - is the same markup in every framework and every template language. There is nothing to import and nothing to wrap.
 
-Meaning comes from the native elements you put inside: `<main>`, `<h1>`, `<h2>`, `<dl>`, `<a>`. A pattern never replaces one of those; it arranges them.
+Meaning comes from the native elements you put inside: `<main>`, `<h1>`, `<h2>`, `<dl>`, `<fieldset>`, `<a>`. A pattern never replaces one of those; it arranges them.
 
 Patterns come with `@voidable/theme`. If you import the theme piece by piece, they are `@voidable/theme/src/patterns/*.css`.
 
@@ -52,6 +52,7 @@ Patterns come with `@voidable/theme`. If you import the theme piece by piece, th
 | [Figure](/patterns/figure/) | `void-figures`, `void-figure`, `void-delta` | One number that matters, with its unit and caption |
 | [Prose](/patterns/prose/) | `void-prose` | Rendered markdown HTML and whitespace-preserved plain text |
 | [Description list](/patterns/description-list/) | `void-description-list`, `void-rows`, `void-row` | Labels and their values; one thing per line |
+| [Fieldset](/patterns/fieldset/) | `void-fieldset` | A named group of fields that can be disabled together |
 | [Identity](/patterns/identity/) | `void-identity` | A person or an agent: avatar, name and caption |
 | [State](/patterns/state/) | `void-state` | A state as a dot and a word |
 | [Empty state](/patterns/empty-state/) | `void-empty` | Nothing here yet, and what to do about it |
@@ -85,6 +86,7 @@ declare module 'react' {
       'void-board': Pattern; 'void-board-column': Pattern; 'void-board-column-head': Pattern;
       'void-figures': Pattern; 'void-figure': Pattern; 'void-delta': Pattern; 'void-state': Pattern;
       'void-description-list': Pattern; 'void-rows': Pattern; 'void-row': Pattern; 'void-row-text': Pattern;
+      'void-fieldset': Pattern;
       'void-identity': Pattern;
       'void-empty': Pattern;
       'void-prose': Pattern;

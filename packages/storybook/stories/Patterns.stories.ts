@@ -16,7 +16,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'CSS-only elements for the frame and the parts of a page: void-shell, void-page, void-page-head, void-section, void-figures, void-description-list, void-rows, void-state and void-empty. Compose them; write no layout CSS.',
+          'CSS-only elements for the frame and the parts of a page: void-shell, void-page, void-page-head, void-section, void-figures, void-description-list, void-fieldset, void-rows, void-state and void-empty. Compose them; write no layout CSS.',
       },
     },
   },
@@ -453,6 +453,63 @@ export const Figures: Story = {
           <span data-void-type="caption">limit 25 m/s</span>
         </void-figure>
       </void-figures>
+    `),
+};
+
+// Named groups of fields around a native fieldset: no frame, bordered, disabled.
+export const Fieldset: Story = {
+  render: () =>
+    inPage(html`
+      <form>
+        <void-fieldset>
+          <fieldset>
+            <legend>Antenna</legend>
+            <void-field label="Name"><void-input name="a-name" value="Kiruna 3"></void-input></void-field>
+            <void-field label="Band">
+              <void-select>
+                <select name="a-band"><option>S band</option><option>X band</option></select>
+              </void-select>
+            </void-field>
+            <void-switch name="a-auto" value="yes" checked>Track automatically</void-switch>
+          </fieldset>
+        </void-fieldset>
+        <void-fieldset>
+          <fieldset>
+            <legend>Backup antenna</legend>
+            <void-field label="Name"><void-input name="b-name" value="Kiruna 3"></void-input></void-field>
+            <void-field label="Band">
+              <void-select>
+                <select name="b-band"><option>S band</option><option>X band</option></select>
+              </void-select>
+            </void-field>
+            <void-switch name="b-auto" value="yes" checked>Track automatically</void-switch>
+          </fieldset>
+        </void-fieldset>
+        <void-fieldset variant="bordered">
+          <fieldset>
+            <legend>Receiver</legend>
+            <void-field label="Name"><void-input name="c-name" value="Kiruna 3"></void-input></void-field>
+            <void-field label="Band">
+              <void-select>
+                <select name="c-band"><option>S band</option><option>X band</option></select>
+              </void-select>
+            </void-field>
+            <void-switch name="c-auto" value="yes" checked>Track automatically</void-switch>
+          </fieldset>
+        </void-fieldset>
+        <void-fieldset variant="bordered">
+          <fieldset disabled>
+            <legend>Transmitter</legend>
+            <void-field label="Name"><void-input name="d-name" value="Kiruna 3"></void-input></void-field>
+            <void-field label="Band">
+              <void-select>
+                <select name="d-band"><option>S band</option><option>X band</option></select>
+              </void-select>
+            </void-field>
+            <void-switch name="d-auto" value="yes" checked>Track automatically</void-switch>
+          </fieldset>
+        </void-fieldset>
+      </form>
     `),
 };
 

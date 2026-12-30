@@ -363,6 +363,31 @@
           <void-field label="Field with error" error="This one is not valid."><void-input value="Wrong"></void-input></void-field>
           <void-field label="Required" required><void-input placeholder="Required"></void-input></void-field>
         </void-stack>
+        <void-split>
+          <void-stack gap="group">
+            <void-fieldset>
+              <fieldset>
+                <legend>Fieldset</legend>
+                <void-field label="Name"><void-input value="Kiruna 3"></void-input></void-field>
+                <void-switch checked>Track automatically</void-switch>
+              </fieldset>
+            </void-fieldset>
+            <void-fieldset>
+              <fieldset disabled>
+                <legend>Disabled fieldset</legend>
+                <void-field label="Name"><void-input value="Kiruna 3"></void-input></void-field>
+                <void-switch checked>Track automatically</void-switch>
+              </fieldset>
+            </void-fieldset>
+          </void-stack>
+          <void-fieldset variant="bordered">
+            <fieldset>
+              <legend>Bordered fieldset</legend>
+              <void-field label="Name"><void-input value="Kiruna 3"></void-input></void-field>
+              <void-switch checked>Track automatically</void-switch>
+            </fieldset>
+          </void-fieldset>
+        </void-split>
       </void-section>
 
       <void-section gap="stack">

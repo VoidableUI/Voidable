@@ -139,6 +139,7 @@ export default defineConfig({
             { label: 'Labels', slug: 'patterns/labels' },
             { label: 'Figure', slug: 'patterns/figure' },
             { label: 'Description list', slug: 'patterns/description-list' },
+            { label: 'Fieldset', slug: 'patterns/fieldset' },
             { label: 'Identity', slug: 'patterns/identity' },
             { label: 'State', slug: 'patterns/state' },
             { label: 'Empty state', slug: 'patterns/empty-state' },
