@@ -59,7 +59,7 @@ The theme also uses relative features not listed because they are older than eve
 ## What is tested in CI
 
 - **Browser suite** (`ci.yml`, job `browser`): every spec in Chromium, Firefox and WebKit, on Linux (`ubuntu-24.04`), each at the build that Playwright 1.65.1 bundles. The versions of those builds are **to confirm**. The WebKit build is Playwright's, which is the Safari engine but is not the Safari application or iOS Safari, and on Linux it is not WebKit as it ships on a Mac.
-- **Chromium only:** axe-core, forced-colours emulation, the performance budgets, the visual review, and the server-backed suites (Rails, Phoenix, Laravel).
+- **Chromium only:** axe-core, forced-colours emulation (except the focus ring of every control, which is checked in all three), the performance budgets, the visual review, and the server-backed suites (Rails, Phoenix, Laravel).
 - **Not tested:** any browser version older than the one Playwright bundles; Microsoft Edge itself (it shares Chromium); Safari on macOS or iOS as installed; Chrome on Android; Firefox on Android; browsers with other engines; assistive technology other than the [scripted VoiceOver and NVDA runs](/guides/screen-reader-results/).
 - **Screen readers:** the separate `Screen readers` workflow runs WebKit on macOS 15 and Chromium on Windows Server 2025. It does not gate a release.
 
