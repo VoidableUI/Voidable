@@ -92,7 +92,7 @@ void-reaction[size="lg"] {
   --_void-reaction-font-size: var(--void-control-text-lg);
 }
 
-void-reaction[disabled] {
+void-reaction:is([disabled], [aria-disabled="true"]) {
   opacity: 0.5;
   pointer-events: none;
   cursor: not-allowed;

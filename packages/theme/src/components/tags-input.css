@@ -149,12 +149,12 @@ void-tags-input[size="lg"] .void-tags-input-tag {
 }
 
 /* Disabled state */
-void-tags-input[disabled] {
+void-tags-input:is([disabled], [aria-disabled="true"]) {
   opacity: 0.5;
   pointer-events: none;
 }
 
-void-tags-input[disabled] .void-tags-input {
+void-tags-input:is([disabled], [aria-disabled="true"]) .void-tags-input {
   background: var(--void-field-surface-disabled);
   cursor: not-allowed;
 }

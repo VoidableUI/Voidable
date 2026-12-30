@@ -71,7 +71,7 @@ void-toggle[color="notice"]  { --_void-tone: var(--void-color-notice); }
 void-toggle[size="sm"] { --_void-toggle-size: var(--void-toggle-size, var(--void-control-height-sm)); --_void-toggle-font-size: var(--void-toggle-font-size, var(--void-control-text-sm)); }
 void-toggle[size="lg"] { --_void-toggle-size: var(--void-toggle-size, var(--void-control-height-lg)); --_void-toggle-font-size: var(--void-toggle-font-size, var(--void-control-text-lg)); }
 
-void-toggle[disabled] {
+void-toggle:is([disabled], [aria-disabled="true"]) {
   opacity: 0.5;
   pointer-events: none;
   cursor: not-allowed;
