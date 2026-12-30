@@ -99,9 +99,9 @@ test.describe('Turbo Drive', () => {
     const nodes = await page.evaluate(() => document.getElementsByTagName('*').length);
     for (let i = 0; i < 5; i++) {
       await page.click('#to-two');
-      await expect(page.locator('#lab-page')).toHaveText('Turbo lab, page two');
+      await visited(page, 'two');
       await page.goBack();
-      await expect(page.locator('#lab-page')).toHaveText('Turbo lab, page one');
+      await visited(page, 'one');
       await settle(page);
     }
     expect(await signature(page, '#a-controls')).toEqual(fresh);
