@@ -1469,7 +1469,7 @@ export const renamed = {
   // Helper text is a part, so that it can hold code, a link or a live preview.
   'void-field': {
     attributes: { helper: { fix: 'write the text after the control as <void-field-helper>text</void-field-helper>' } },
-    since: { attributes: { helper: '0.79' } },
+    since: { attributes: { helper: '0.80' } },
   },
   // Events (#23): void-toggle is gone wherever the state is `open`; every dismissal is a non-bubbling void-close.
   'void-hamburger': {
