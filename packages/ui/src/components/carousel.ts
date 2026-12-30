@@ -5,8 +5,9 @@ import { KeyboardActivation } from '../keyboard-activation.js';
 import { keysConverter, type KeyOverrides } from '../keys.js';
 import { activateKeys } from '../keymaps/activation.js';
 import { carouselKeys, carouselVerticalKeys } from '../keymaps/carousel.js';
-import { PartsController } from '../parts.js';
+import { PartsController, triggerControl } from '../parts.js';
 import { msg } from '../messages.js';
+import { closeControlPressed } from '../dismiss.js';
 
 /** What uses the arrow keys itself: the caret of a text field, the value of a control, the position of a player. */
 const TAKES_ARROWS =
@@ -75,13 +76,18 @@ if (!customElements.get('void-carousel-next')) {
 /**
  * Scrollable content gallery for product photo viewers, onboarding flows, and featured content sliders.
  *
- * Its regions are parts, in this order: the `<void-carousel-content>` holding the `<void-carousel-item>`s (the
- * slides), then the optional controls: `<void-carousel-previous>` and `<void-carousel-next>` (arrows) and
+ * Its regions are parts, in this order: a `<void-carousel-pause>` around your own button when it has `autoplay`,
+ * the `<void-carousel-content>` holding the `<void-carousel-item>`s (the slides), then the optional controls: `<void-carousel-previous>` and `<void-carousel-next>` (arrows) and
  * `<void-carousel-indicators>` (a row of dots). A control is shown when you write it and absent when you do not.
  * The component moves no node: the content and the items are CSS-only parts. It creates only the dots, inside your
  * empty `<void-carousel-indicators>`, and a visually hidden status that says "Slide 2 of 5" to a screen reader when
  * the slide changes. The status is empty on load and stays silent while `autoplay` moves the slides. Arrow keys
  * pressed in a field or a media player on a slide are left to it.
+ *
+ * `autoplay` needs the pause part, or people who use a keyboard, a touch screen or a screen reader cannot stop the
+ * slides. The carousel switches its button between pause and play. Leave the button empty for the theme's icon and
+ * the names "Pause slides" and "Play slides"; a name of your own stays as it is, and `aria-pressed` says whether
+ * the slides are paused. With `prefers-reduced-motion` a carousel that has the part starts paused.
  *
  * The theme makes the content a scroller that snaps to a slide, so slides can be swiped, scrolled with a wheel or
  * trackpad, and reached without the script. `index` follows the scroll position and `void-change` fires as a new
@@ -107,10 +113,16 @@ export class VoidCarousel extends VoidElement {
    */
   @property({ type: Boolean, reflect: true }) loop = false;
   /**
-   * Advance to the next slide every `interval` milliseconds. It pauses while the pointer is over the
-   * carousel or a finger is on it.
+   * Advance to the next slide every `interval` milliseconds. It waits while the pointer is over the
+   * carousel, focus is inside it or a finger is on it. Write a `<void-carousel-pause>` with it, so that
+   * everyone can stop it.
    */
   @property({ type: Boolean, reflect: true }) autoplay = false;
+  /**
+   * Autoplay is paused, until the user presses play. The button in `<void-carousel-pause>` sets and removes it;
+   * set it yourself to start paused.
+   */
+  @property({ type: Boolean, reflect: true }) paused = false;
   /** Milliseconds between slides when `autoplay` is on. Defaults to 5000. */
   @property({ type: Number }) interval = 5000;
   /** Size step of the carousel: `sm`, `md` (default) or `lg`. */
@@ -128,6 +140,7 @@ export class VoidCarousel extends VoidElement {
 
   protected readonly _parts = new PartsController(this, {
     tags: [
+      'void-carousel-pause',
       'void-carousel-content',
       'void-carousel-item',
       'void-carousel-previous',
@@ -160,6 +173,16 @@ export class VoidCarousel extends VoidElement {
   private _live: HTMLElement | null = null;
   /** The slide change under way was made by `autoplay`, not by the user or the application. */
   private _rotating = false;
+
+  /** What autoplay waits for: the pointer over the carousel, focus inside it, a finger on it. */
+  private _hovered = false;
+  private _focused = false;
+  private _touched = false;
+  /** The user pressed play, which outranks a preference for reduced motion. */
+  private _played = false;
+  /** The user pressed play and is still on the button: focus there does not hold the slides they asked for. */
+  private _resumed = false;
+  private _motion: MediaQueryList | null = null;
 
   /** The slides, in document order. */
   private get _slides(): HTMLElement[] {
@@ -204,6 +227,8 @@ export class VoidCarousel extends VoidElement {
       this._parts.set(next, 'aria-disabled', atEnd ? 'true' : null);
     }
     this._syncDots(count);
+    this._syncPause();
+    this._rotate();
     this._watch(content);
     if (slides.length !== this._placed.length || slides.some((slide, i) => slide !== this._placed[i])) {
       // The browser keeps the slide it was at in view; `index` is what counts.
@@ -218,6 +243,31 @@ export class VoidCarousel extends VoidElement {
     if (part.hasAttribute('aria-labelledby') || (current !== null && current !== this._names.get(part))) return;
     this._parts.set(part, 'aria-label', name);
     this._names.set(part, name);
+  }
+
+  /** Paused by the user or the application, or not started because of reduced motion (only where play can start it). */
+  private get _stopped(): boolean {
+    return this.paused || (!this._played && !!this._motion?.matches && !!this._parts.one('void-carousel-pause'));
+  }
+
+  /** Makes the author's button say what a press does now. */
+  private _syncPause(): void {
+    const part = this._parts.one('void-carousel-pause');
+    if (!part) return;
+    // Nothing to pause.
+    this._parts.set(part, 'hidden', !this.autoplay);
+    this._parts.set(part, 'paused', this._stopped);
+    const control = triggerControl(part);
+    if (!control) return;
+    const label = control.getAttribute('aria-label');
+    const own =
+      !!control.textContent?.trim() ||
+      control.hasAttribute('aria-labelledby') ||
+      control.hasAttribute('title') ||
+      (label !== null && label !== this._names.get(control));
+    // Either the name changes or the pressed state does; both together would say the opposite.
+    if (!own) this._name(control, msg(this, this._stopped ? 'carousel.play' : 'carousel.pause'));
+    this._parts.set(control, 'aria-pressed', own ? String(this._stopped) : null);
   }
 
   /** One dot (`<button role="tab">`) per slide inside the author's empty indicators part. */
@@ -350,10 +400,7 @@ export class VoidCarousel extends VoidElement {
     this._shown = nearest;
     this._change(nearest);
     // The next slide gets its whole interval.
-    if (this._autoplayTimer) {
-      this._stopAutoplay();
-      this._startAutoplay();
-    }
+    this._rotate(true);
   };
 
   /** The user takes over from a glide: from here on the slide in the window is the current one. */
@@ -370,12 +417,15 @@ export class VoidCarousel extends VoidElement {
 
   private _onTouchStart = (e: Event): void => {
     this._takeOver(e);
-    // Never move a slide away under a finger.
-    this._stopAutoplay();
+    // Never move a slide away under a finger. A finger does not hover, but an earlier tap can have left that behind.
+    this._touched = true;
+    this._hovered = false;
+    this._rotate();
   };
 
   private _onTouchEnd = (e: Event): void => {
-    if (this.autoplay && !(e as TouchEvent).touches?.length) this._startAutoplay();
+    this._touched = !!(e as TouchEvent).touches?.length;
+    this._rotate();
   };
 
   /** The status exists before it has anything to say, or its first words would not be announced (the theme hides it). */
@@ -416,23 +466,39 @@ export class VoidCarousel extends VoidElement {
     return super.voidBeforeMorph(incoming);
   }
 
+  /** Focus is inside, as the document (or the shadow root this is in) has it. */
+  private _hasFocus(): boolean {
+    return this.contains((this.getRootNode() as Document | ShadowRoot).activeElement ?? null);
+  }
+
   connectedCallback(): void {
+    this._focused = this._hasFocus();
+    this._motion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+    this._motion?.addEventListener?.('change', this._onMotion);
     super.connectedCallback();
     this.setHostAttribute('role', 'region');
     this.setHostAttribute('aria-roledescription', 'carousel');
     this.addEventListener('mouseenter', this._onMouseEnter);
+    this.addEventListener('mouseover', this._onMouseOver);
     this.addEventListener('mouseleave', this._onMouseLeave);
     this.addEventListener('keydown', this._onKeydown);
     this.addEventListener('click', this._onClick);
     // `scroll` does not bubble.
     this.addEventListener('scroll', this._onScroll, { capture: true, passive: true });
     this.addEventListener('wheel', this._takeOver, { passive: true });
-    this.addEventListener('focusin', this._takeOver);
+    this.addEventListener('focusin', this._onFocusIn);
+    this.addEventListener('focusout', this._onFocusOut);
     this.addEventListener('touchstart', this._onTouchStart, { passive: true });
     this.addEventListener('touchend', this._onTouchEnd);
     this.addEventListener('touchcancel', this._onTouchEnd);
     this._dots ??= new MutationObserver(records => {
-      if (records.some(r => (r.target as Element).localName === 'void-carousel-indicators')) this._parts.requestSync();
+      // The parts controller knows neither the dots nor a button that comes late or changes its text.
+      if (records.some(r => (r.target as Element).closest?.('void-carousel-indicators, void-carousel-pause'))) this._parts.requestSync();
+      // A focused element that is removed does not always say that it lost focus.
+      if (this._focused && !this._hasFocus()) {
+        this._focused = false;
+        this._rotate();
+      }
     });
     this._dots.observe(this, { childList: true, subtree: true });
   }
@@ -440,13 +506,17 @@ export class VoidCarousel extends VoidElement {
   disconnectedCallback(): void {
     super.disconnectedCallback();
     this._stopAutoplay();
+    this._hovered = this._focused = this._touched = this._resumed = false;
     this.removeEventListener('mouseenter', this._onMouseEnter);
+    this.removeEventListener('mouseover', this._onMouseOver);
     this.removeEventListener('mouseleave', this._onMouseLeave);
     this.removeEventListener('keydown', this._onKeydown);
     this.removeEventListener('click', this._onClick);
     this.removeEventListener('scroll', this._onScroll, true);
     this.removeEventListener('wheel', this._takeOver);
-    this.removeEventListener('focusin', this._takeOver);
+    this.removeEventListener('focusin', this._onFocusIn);
+    this.removeEventListener('focusout', this._onFocusOut);
+    this._motion?.removeEventListener?.('change', this._onMotion);
     this.removeEventListener('touchstart', this._onTouchStart);
     this.removeEventListener('touchend', this._onTouchEnd);
     this.removeEventListener('touchcancel', this._onTouchEnd);
@@ -471,10 +541,7 @@ export class VoidCarousel extends VoidElement {
     if (changed.get('index') !== undefined) this._announce();
     this._rotating = false;
 
-    if (changed.has('autoplay') || changed.has('interval')) {
-      this._stopAutoplay();
-      if (this.autoplay) this._startAutoplay();
-    }
+    if (changed.has('interval')) this._rotate(true);
   }
 
   private _goTo(index: number): void {
@@ -514,6 +581,7 @@ export class VoidCarousel extends VoidElement {
   /** Clicks on this carousel's arrows and dots (delegated, so replaced controls keep working). */
   private _onClick = (e: Event): void => {
     const target = e.target as Element;
+    if (closeControlPressed(this._parts.one('void-carousel-pause'), e)) return this._togglePaused();
     const control = target.closest('void-carousel-previous, void-carousel-next, void-carousel-indicators > button');
     if (!control || !this._parts.owns(control)) return;
     if (control.getAttribute('aria-disabled') === 'true') return;
@@ -539,12 +607,62 @@ export class VoidCarousel extends VoidElement {
     }
   }
 
+  /** Runs autoplay when nothing holds it, and stops it otherwise. `restart`: the slide gets its whole interval again. */
+  private _rotate(restart = false): void {
+    const run = this.isConnected && this.autoplay && !this._stopped && !this._hovered && !this._focused && !this._touched;
+    if (restart || !run) this._stopAutoplay();
+    if (run) this._startAutoplay();
+  }
+
+  /** The user pressed the pause button. */
+  private _togglePaused(): void {
+    if (this._stopped) {
+      this.paused = false;
+      this._played = this._resumed = true;
+      // Pressing play leaves the pointer and focus on the button; the slides move all the same.
+      this._hovered = this._focused = false;
+    } else {
+      this.paused = true;
+      this._resumed = false;
+    }
+    this._parts.sync();
+  }
+
+  private _onMotion = (): void => {
+    this._parts.sync();
+  };
+
   private _onMouseEnter = (): void => {
-    if (this.autoplay) this._stopAutoplay();
+    this._hovered = true;
+    this._rotate();
+  };
+
+  /** From the pause button, where play was pressed, onto the slides. */
+  private _onMouseOver = (e: Event): void => {
+    if (this._hovered || this._touched || this._parts.one('void-carousel-pause')?.contains(e.target as Node)) return;
+    this._hovered = true;
+    this._rotate();
   };
 
   private _onMouseLeave = (): void => {
-    if (this.autoplay) this._startAutoplay();
+    this._hovered = false;
+    this._rotate();
+  };
+
+  private _onFocusIn = (e: Event): void => {
+    this._takeOver(e);
+    // The window got focus back, and with it the button play was pressed on.
+    if (this._resumed && this._parts.one('void-carousel-pause')?.contains(e.target as Node)) return;
+    this._resumed = false;
+    this._focused = true;
+    this._rotate();
+  };
+
+  private _onFocusOut = (e: FocusEvent): void => {
+    // Still inside: focus moved to another element here, or the whole window lost it.
+    if (this.contains(e.relatedTarget as Node | null) || this._hasFocus()) return;
+    this._focused = this._resumed = false;
+    this._rotate();
   };
 
   /**

@@ -5720,27 +5720,25 @@
       "id": "motion/c3f4c139",
       "guide": "ui-behaviors/motion",
       "text": "Auto-running or persistent animations (such as carousels, banners, or continuous status indicators) provide a mechanism to pause and resume the animation.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/behaviors.spec.ts",
           "id": "motion/c3f4c139"
         }
-      ],
-      "reason": "A carousel with autoplay has no pause button and stops only while a pointer is over it."
+      ]
     },
     {
       "id": "motion/7beb96e9",
       "guide": "ui-behaviors/motion",
       "text": "Each control that pauses or stops persistent animations is a button that can be reached and operated with the keyboard.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/behaviors.spec.ts",
           "id": "motion/c3f4c139"
         }
-      ],
-      "reason": "A carousel with autoplay has no pause button and stops only while a pointer is over it."
+      ]
     },
     {
       "id": "motion/9516ca20",

@@ -1164,10 +1164,12 @@ export const MenuItem = wrapWc<VoidMenuItem, {
 
 export const MenuGroup = wrapWc<VoidMenuGroup, {}>('void-menu-group', 'MenuGroup');
 
+/** With `autoplay`, write a `CarouselPause` around an empty `<button>` first: it pauses and plays the slides. */
 export const Carousel = wrapWc<VoidCarousel, {
   index?: number;
   loop?: boolean;
   autoplay?: boolean;
+  paused?: boolean;
   interval?: number;
   size?: 'sm' | 'md' | 'lg';
   orientation?: 'horizontal' | 'vertical';

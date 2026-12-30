@@ -237,6 +237,89 @@ test('autoplay glides from slide to slide in silence, and a scroll during it is 
   expect(await said(page)).toEqual([`Slide ${to + 1} of 4`]);
 });
 
+/** A carousel with a pause button, and buttons before and after it. */
+const playing = (attrs = 'interval="300"') =>
+  `<button id="before">Before</button>${carousel(`autoplay loop ${attrs}`).replace('<void-carousel-content>', '<void-carousel-pause><button type="button"></button></void-carousel-pause><void-carousel-content>')}<button id="after">After</button>`;
+/** Nothing says that a slide will not come, so give it the time of three. */
+async function expectStill(page: Page): Promise<void> {
+  await atRest(page);
+  const before = (await changes(page)).length;
+  await page.evaluate(() => new Promise((r) => setTimeout(r, 1000)));
+  expect((await changes(page)).length).toBe(before);
+}
+async function expectMoving(page: Page): Promise<void> {
+  const before = (await changes(page)).length;
+  await expect.poll(async () => (await changes(page)).length).toBeGreaterThan(before + 1);
+}
+const pauseButton = (page: Page) => page.getByRole('button', { name: 'Pause slides' });
+const playButton = (page: Page) => page.getByRole('button', { name: 'Play slides' });
+
+test('the pause button stops autoplay for good, and play starts it with the pointer and focus still on it', async ({ page }) => {
+  await mount(page, playing());
+  await expectMoving(page);
+  await pauseButton(page).click();
+  await expect(playButton(page)).toBeVisible();
+  // Not only while the pointer is there or focus is inside.
+  await page.mouse.move(0, 0);
+  await page.locator('#before').focus();
+  await expectStill(page);
+  await playButton(page).click();
+  await expect(pauseButton(page)).toBeVisible();
+  await expectMoving(page);
+  // From the button onto the slides: the pointer holds them again.
+  await overSlides(page);
+  await expectStill(page);
+  await expect(pauseButton(page)).toBeVisible();
+});
+
+test('autoplay waits while focus is inside, and goes on when it leaves', async ({ page }) => {
+  await mount(page, playing());
+  await expectMoving(page);
+  await pauseButton(page).focus();
+  await expectStill(page);
+  await page.locator('void-carousel-content').focus();
+  await expectStill(page);
+  await page.locator('#after').focus();
+  await expectMoving(page);
+  // Play pressed from the keyboard moves the slides; focus on another control inside holds them again.
+  await pauseButton(page).press('Enter');
+  await playButton(page).press('Space');
+  await expectMoving(page);
+  await page.getByRole('button', { name: 'Next slide' }).focus();
+  await expectStill(page);
+});
+
+test('autoplay goes on when the focused element on a slide is removed', async ({ page }) => {
+  await mount(page, playing());
+  await page.evaluate(() => {
+    const link = Object.assign(document.createElement('button'), { id: 'gone', textContent: 'x' });
+    document.querySelector('void-carousel-content')!.parentElement!.querySelector('void-carousel-item[active] > div')!.append(link);
+    link.focus({ preventScroll: true });
+  });
+  await expectStill(page);
+  await page.evaluate(() => document.getElementById('gone')!.remove());
+  await expectMoving(page);
+});
+
+test('with reduced motion a carousel with a pause button starts paused, and play starts it', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mount(page, playing());
+  await expect(playButton(page)).toBeVisible();
+  await expectStill(page);
+  await playButton(page).click();
+  await expectMoving(page);
+  await pauseButton(page).click();
+  await expectStill(page);
+});
+
+test('the preference for reduced motion counts as soon as it changes', async ({ page }) => {
+  await mount(page, playing());
+  await expectMoving(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(playButton(page)).toBeVisible();
+  await expectStill(page);
+});
+
 for (const [name, attrs, keys] of [['horizontal', '', ['ArrowRight', 'ArrowLeft']], ['vertical', VERTICAL, ['ArrowDown', 'ArrowUp']]] as const)
   test(`a text field on a slide of a ${name} carousel keeps its arrow keys, also at the ends of its text`, async ({ page }) => {
     const fields = '<input aria-label="Field" value="ab"><textarea aria-label="Field" rows="1">ab</textarea><div role="textbox" aria-label="Field" contenteditable="true">ab</div>';

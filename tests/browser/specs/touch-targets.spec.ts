@@ -235,6 +235,7 @@ const GROWN: Array<[string, string, Side[]]> = [
   ['calendar previous', '#cal .void-calendar-nav', ['bottom']],
   ['carousel previous', '#car-prev', ['bottom', 'top']],
   ['carousel next', '#car-next', ['bottom', 'top']],
+  ['carousel pause', '#car-pause > button', ['bottom']],
   ['table sort', '#tbl th[data-sort] > button', ['bottom']],
   ['table row checkbox', '#row-cb', ['bottom', 'top']],
 ];
@@ -797,7 +798,7 @@ base.describe('fine pointer', () => {
         ['#b-md', '#b-md', '::after'], ['#cb', '#cb', '::after'], ['#sw', '#sw', '::after'], ['#tg', '#tg', '::after'],
         ['#hb', '#hb', '::after'], ['#tag', '#tag .void-tag-close', '::after'], ['#alert', '#alert-close > button', '::after'],
         ['#bc', '#bc-home', '::after'], ['#pg', '#pg .void-pagination-btn', '::after'], ['#tab', '#tab-one', '::after'],
-        ['#car', '#car-prev', '::after'], ['#cal', '#cal .void-calendar-nav', '::after'], ['#tbl', '#tbl th[data-sort] > button', '::before'],
+        ['#car', '#car-prev', '::after'], ['#car-pause', '#car-pause > button', '::after'], ['#cal', '#cal .void-calendar-nav', '::after'], ['#tbl', '#tbl th[data-sort] > button', '::before'],
         ['#sb', '#sb-sep', '::after'],
       ];
       return probes.map(([id, sel, which]) => [id, getComputedStyle(document.querySelector(sel)!, which).content, getComputedStyle(document.querySelector(sel)!).position]);

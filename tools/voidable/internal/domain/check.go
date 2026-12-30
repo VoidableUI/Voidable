@@ -683,7 +683,12 @@ func (c *Checker) CheckParts(file string, tags []Tag) []Finding {
 					continue
 				}
 				for _, a := range t.Attrs {
-					if !a.Dynamic && slices.Contains(part.NeededBy, a.Name) {
+					if a.Dynamic || !slices.Contains(part.NeededBy, a.Name) {
+						continue
+					}
+					if part.NeededWhy != "" {
+						out = append(out, f(RuleMissingPart, "%s on <%s> needs a <%s>, and there is none; %s", a.Name, t.Name, part.Tag, part.NeededWhy))
+					} else {
 						out = append(out, f(RuleMissingPart, "%s on <%s> does nothing without a <%s>, and there is none%s", a.Name, t.Name, part.Tag, fix))
 					}
 				}
