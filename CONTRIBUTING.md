@@ -113,7 +113,7 @@ It loads five docs pages as a phone and the five reference screens (`/theme/prev
 These are enforced in review and partly by `lint:styles`, `lint:tokens`, `lint:undefined-tokens` and `lint:exports`:
 
 - **No visual CSS in `@voidable/ui`.** Components are unstyled without a theme. All styling lives in `@voidable/theme`.
-- **Light DOM only.** Components extend `VoidElement`; never use Shadow DOM.
+- **Light DOM only.** Components extend `VoidElement`; never use Shadow DOM. The exceptions are `<void-dialog>` and `<void-drawer>`, for the native `<dialog>`, and `<void-toast-container>`, for its two hidden live regions.
 - **Tokens, not literals.** Use `var(--void-*)`; never hardcode color values. Tokens have no fallbacks in the component package.
 - **Theme CSS uses tag and attribute selectors** (`void-button[color="error"]`), not BEM classes.
 - **Idempotent registration.** Guard `customElements.define()` with `customElements.get()`.

@@ -406,7 +406,7 @@ export function buildReference({ manifest, supplement, snippets, theming, versio
     '- A component with regions takes explicit parts: plain `void-*` child tags named after the component (`<void-dialog-title>`, `<void-tabs-list>`). Write exactly the parts the element lists in `reference.md`, in the listed order where it says so. There is one way to write each component; the old implicit forms (`heading="..."`, `slot="trigger"`) are gone.',
     '- A trigger part wraps exactly one control (`<void-popover-trigger><void-button>Open</void-button></void-popover-trigger>`).',
     '- State lives on the parent as reflected attributes (`open`, `value`, `active`). Do not write wrapper `<div>`s or utility classes around parts.',
-    '- Only `<void-dialog>` and `<void-drawer>` have a shadow root; everything else is light DOM, so your CSS, ids and framework bindings reach every node.',
+    '- Only `<void-dialog>`, `<void-drawer>` (for the native `<dialog>`) and `<void-toast-container>` (for two hidden live regions) have a shadow root, and your children stay outside it; everything else is light DOM, so your CSS, ids and framework bindings reach every node.',
     '- Some elements are CSS-only (patterns such as `<void-shell>`, and many parts): the theme styles them, no JavaScript registers them; write them as plain markup.',
     '',
     '## Conventions',
