@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, onTestFinished, vi } from 'vitest';
 import { VoidElement } from '../../src/base.js';
 import { VoidLineChart, type LineChartData } from '../../src/components/line-chart.js';
 import { advance, controlFrames, mount, settle } from '../helpers/chart.js';
@@ -603,6 +603,23 @@ describe('VoidLineChart', () => {
       document.body.appendChild(el);
       await settle(el);
       expect(el.querySelector('svg')!.getAttribute('data-phase')).toBe('animating');
+      el.remove();
+    });
+
+    it('does not run backwards when a frame carries a time from before the start', async () => {
+      const el = document.createElement(TAG) as VoidLineChart;
+      el.style.setProperty('--void-duration-chart-enter', '700ms');
+      const frames: FrameRequestCallback[] = [];
+      const raf = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((cb) => frames.push(cb));
+      onTestFinished(() => raf.mockRestore());
+      el.data = sample;
+      document.body.appendChild(el);
+      await el.updateComplete;
+      frames.shift()!(performance.now());
+      frames.shift()!(performance.now() - 100);
+      await el.updateComplete;
+      expect(el.querySelector('svg')!.getAttribute('data-phase')).toBe('animating');
+      expect(el.querySelector('svg')!.style.getPropertyValue('--reveal')).toBe('0');
       el.remove();
     });
 

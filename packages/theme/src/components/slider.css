@@ -38,6 +38,7 @@ void-slider input[type="range"]::-webkit-slider-thumb {
   border-radius: var(--void-radius-full);
   background: var(--void-color-accent);
   border: none;
+  box-shadow: var(--_void-slider-gap, 0 0 transparent);
   cursor: pointer;
   transition: transform var(--void-duration-fast) var(--void-ease-in-out),
               box-shadow var(--void-duration-fast) var(--void-ease-in-out);
@@ -45,7 +46,7 @@ void-slider input[type="range"]::-webkit-slider-thumb {
 
 void-slider input[type="range"]::-webkit-slider-thumb:hover {
   transform: scale(1.1);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--void-color-accent) 25%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--void-color-accent) 25%, transparent), var(--_void-slider-gap, 0 0 transparent);
 }
 
 void-slider input[type="range"]::-moz-range-track {
@@ -63,6 +64,7 @@ void-slider input[type="range"]::-moz-range-thumb {
   border-radius: var(--void-radius-full);
   background: var(--void-color-accent);
   border: none;
+  box-shadow: var(--_void-slider-gap, 0 0 transparent);
   cursor: pointer;
   transition: transform var(--void-duration-fast) var(--void-ease-in-out),
               box-shadow var(--void-duration-fast) var(--void-ease-in-out);
@@ -70,17 +72,52 @@ void-slider input[type="range"]::-moz-range-thumb {
 
 void-slider input[type="range"]::-moz-range-thumb:hover {
   transform: scale(1.1);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--void-color-accent) 25%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--void-color-accent) 25%, transparent), var(--_void-slider-gap, 0 0 transparent);
 }
 
 void-slider input[type="range"]:focus-visible::-webkit-slider-thumb {
   box-shadow: 0 0 0 var(--void-focus-ring-offset) var(--void-color-bg),
-              0 0 0 calc(var(--void-focus-ring-offset) + var(--void-focus-ring-width)) var(--void-focus-ring-color);
+              0 0 0 calc(var(--void-focus-ring-offset) + var(--void-focus-ring-width)) var(--void-focus-ring-color),
+              var(--_void-slider-gap, 0 0 transparent);
 }
 
 void-slider input[type="range"]:focus-visible::-moz-range-thumb {
   box-shadow: 0 0 0 var(--void-focus-ring-offset) var(--void-color-bg),
-              0 0 0 calc(var(--void-focus-ring-offset) + var(--void-focus-ring-width)) var(--void-focus-ring-color);
+              0 0 0 calc(var(--void-focus-ring-offset) + var(--void-focus-ring-width)) var(--void-focus-ring-color),
+              var(--_void-slider-gap, 0 0 transparent);
+}
+
+/* Invalid: the track has no edge to colour, so the thumb, the part that is
+   moved, takes the error edge of a text field, with a gap between it and its
+   fill (see checkbox.css). The gap is in the page colour, as in the focus ring,
+   because the track runs under it, and a shadow, which follows the corners of
+   the thumb. The focus ring goes around the edge. */
+:is(
+  void-slider[aria-invalid="true"],
+  void-field[error]:not([error=""]) void-slider,
+  void-slider:has(> input[aria-invalid="true"])
+) > input[type="range"] {
+  --_void-slider-gap: inset 0 0 0 1.5px var(--void-color-bg);
+  /* The focus ring is on the thumb: not the box a field draws around a text input. */
+  box-shadow: none;
+}
+
+:is(
+  void-slider[aria-invalid="true"],
+  void-field[error]:not([error=""]) void-slider,
+  void-slider:has(> input[aria-invalid="true"])
+) > input[type="range"]::-webkit-slider-thumb {
+  box-sizing: border-box;
+  border: 1.5px solid var(--void-color-error);
+}
+
+:is(
+  void-slider[aria-invalid="true"],
+  void-field[error]:not([error=""]) void-slider,
+  void-slider:has(> input[aria-invalid="true"])
+) > input[type="range"]::-moz-range-thumb {
+  box-sizing: border-box;
+  border: 1.5px solid var(--void-color-error);
 }
 
 .void-slider-value {

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, onTestFinished, vi } from 'vitest';
 import { VoidElement } from '../../src/base.js';
 import { VoidDonutChart, type DonutChartData } from '../../src/components/donut-chart.js';
 import { advance, controlFrames, mount, settle } from '../helpers/chart.js';
@@ -568,6 +568,23 @@ describe('VoidDonutChart', () => {
       document.body.appendChild(el);
       await settle(el);
       expect(el.querySelector('svg')!.getAttribute('data-phase')).toBe('animating');
+      el.remove();
+    });
+
+    it('does not run backwards when a frame carries a time from before the start', async () => {
+      const el = await mount<VoidDonutChart>(TAG, { data: { segments: [{ name: 'A', value: 1 }, { name: 'B', value: 1 }] } });
+      const before = segs(el).map((p) => p.getAttribute('d'));
+      el.style.setProperty('--void-anim-scale', '1');
+      const frames: FrameRequestCallback[] = [];
+      const raf = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((cb) => frames.push(cb));
+      onTestFinished(() => raf.mockRestore());
+      el.data = { segments: [{ name: 'A', value: 9 }, { name: 'B', value: 1 }] };
+      await vi.waitFor(() => expect(el.querySelector('svg')!.getAttribute('data-phase')).toBe('animating'));
+      expect(frames).not.toHaveLength(0);
+      for (const frame of frames.splice(0)) frame(performance.now() - 100);
+      await el.updateComplete;
+      expect(el.querySelector('svg')!.getAttribute('data-phase')).toBe('animating');
+      expect(segs(el).map((p) => p.getAttribute('d'))).toEqual(before);
       el.remove();
     });
 

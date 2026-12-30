@@ -163,9 +163,10 @@
   --void-radius-none: 0;
 
   /* Chart-specific base durations — consumed by JS rAF loops.
-       JS reads these as plain values, then multiplies by the
-       cascaded --void-anim-scale at the element's site. (Calc'd
-       tokens would break parseFloat in getComputedStyle.) */
+       JS reads these as a plain time (s, ms, or a number of
+       milliseconds), then multiplies by the cascaded
+       --void-anim-scale at the element's site. (A calc() is not
+       resolved in a custom property, so it would read as unset.) */
   --void-duration-chart-enter: 700ms;
   --void-stagger-chart-bars:   40ms;
 
