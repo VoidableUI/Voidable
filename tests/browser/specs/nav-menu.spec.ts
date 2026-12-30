@@ -265,3 +265,19 @@ test('a press outside closes the panel, and Escape in an overlay inside it close
   await page.locator('#out').click();
   await expect(page.locator('#one-p')).toBeHidden();
 });
+
+test('an item open in the markup shows its panel before its siblings are upgraded; of two, the last stays open', async ({ page, pageErrors }) => {
+  const opened = (html: string, id: string) => html.replace(`id="${id}"`, `id="${id}" open`);
+  await mount(page, opened(BAR, 'one'));
+  await expectPerceivable(page.locator('#one-p a').first());
+  await expect(page.locator('#one-t')).toHaveAttribute('aria-expanded', 'true');
+  await page.locator('#two-t').click();
+  await expectPerceivable(page.locator('#two-p a').first());
+  await expect(page.locator('#one-p')).toBeHidden();
+
+  await mount(page, opened(opened(BAR, 'one'), 'two'));
+  await expectPerceivable(page.locator('#two-p a').first());
+  await expect(page.locator('#one-p')).toBeHidden();
+  await expect(page.locator('#one')).toHaveJSProperty('open', false);
+  expect(pageErrors).toEqual([]);
+});

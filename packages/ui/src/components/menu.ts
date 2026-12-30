@@ -289,7 +289,8 @@ export class VoidMenuItem extends VoidElement {
   updated(changed: Map<string, unknown>): void {
     super.updated(changed);
     if (changed.has('disabled')) {
-      this.setHostAttribute('tabindex', '-1');
+      // Only when disabled: the first update comes after the menu's, which may have made this item its tab stop.
+      if (this.disabled) this.setHostAttribute('tabindex', '-1');
       this.setHostAttribute('aria-disabled', this.disabled ? 'true' : null);
     }
   }
