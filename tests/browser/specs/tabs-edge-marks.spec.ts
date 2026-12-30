@@ -64,12 +64,21 @@ test('the marks come back after the tabs are taken out and put in again', async 
   await withoutTimelines(page);
   await show(page, markup(16));
   await expectMarks(page, false, true, 'at first');
-  await page.evaluate(() => {
-    const [box, tabs] = [document.getElementById('box')!, document.querySelector('void-tabs')!];
-    tabs.remove();
-    box.append(tabs);
-  });
-  await settle(page);
+  // Wait for the first layout report of the row put back: in it the component scrolls to the selected tab, which
+  // undoes a scroll made earlier. settle() is not enough, as it goes on after 250 ms when no frame has come.
+  // Observers are served in the order they were made, so this one comes after the component's.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const [box, tabs, row] = [document.getElementById('box')!, document.querySelector('void-tabs')!, document.getElementById('row')!];
+        tabs.remove();
+        box.append(tabs);
+        new ResizeObserver((_, observer) => {
+          observer.disconnect();
+          resolve();
+        }).observe(row);
+      }),
+  );
   await page.locator('#row').evaluate((el) => el.scrollTo({ left: el.scrollWidth, behavior: 'instant' }));
   await expectMarks(page, true, false, 'scrolled after the move');
 });
