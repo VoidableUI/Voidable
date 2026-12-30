@@ -26,3 +26,33 @@ export function nameImages(images, limit = NAMED) {
   if (images.length > limit) lines.push(`and ${images.length - limit} more`);
   return lines;
 }
+
+/** The most characters of names in an annotation of expected changes: GitHub cuts a message at 64 KB. */
+export const NAMED_CHARS = 50_000;
+
+/**
+ * The images as one line for each page, the page that changed most first, and on it the image that changed most.
+ * A change of the theme differs everywhere, so a line for each image would hide which pages it reaches.
+ */
+export function nameByPage(images, { limit = NAMED, chars = NAMED_CHARS } = {}) {
+  const ratio = (i) => i.ratio ?? 0;
+  const percent = (i) => (i.pixels ? ` ${(i.ratio * 100).toFixed(3)}%` : '');
+  const pages = new Map();
+  for (const i of [...images].sort((a, b) => ratio(b) - ratio(a))) pages.set(i.page, [...(pages.get(i.page) ?? []), i]);
+  const lines = [];
+  let named = 0;
+  let length = 0;
+  for (const [page, list] of pages) {
+    const names = list.slice(0, limit).map((i) => `${i.look} / ${i.scheme} / ${i.width}px${percent(i)}`);
+    if (list.length > limit) names.push(`and ${list.length - limit} more`);
+    const line = `${page} (${list.length}): ${names.join(', ')}`;
+    length += line.length + 1;
+    if (length > chars) {
+      lines.push(`and ${images.length - named} more on ${pages.size - lines.length} more page(s)`);
+      break;
+    }
+    lines.push(line);
+    named += list.length;
+  }
+  return lines;
+}

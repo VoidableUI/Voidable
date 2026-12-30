@@ -15,8 +15,9 @@
 // gallery is the artefact; the job's verdict is:
 //
 //   - The change touches the theme, a component, the reference pages or the
-//     lockfile: a visual difference is expected. The job reports it (summary and
-//     gallery) and passes. Reviewing the gallery is the reviewer's job.
+//     lockfile: a visual difference is expected. The job reports it (summary, gallery
+//     and a notice that names the images) and passes. Reviewing the gallery is the
+//     reviewer's job.
 //   - It touches none of these: a visual difference is an accident. The job
 //     fails, unless a commit in the pull request carries the trailer
 //     `Visual-Change: <reason>`, which says it is intended.
@@ -36,7 +37,7 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { compare } from './compare.mjs';
 import { TOOLING_ROOT } from './lib.mjs';
-import { nameImages } from './names.mjs';
+import { nameByPage, nameImages } from './names.mjs';
 import { parsePart } from './parts.mjs';
 import { Phases } from './phases.mjs';
 
@@ -97,6 +98,15 @@ export function annotations(summary, verdict, artifact = 'visual-review') {
         `${summary.changed} image(s) differ, ${summary.removed} removed. See the ${artifact} artifact; add a Visual-Change trailer if intended.`,
         ...(summary.changed ? ['Changed:', ...nameImages(summary.changed_images)] : []),
         ...(summary.removed ? ['Removed:', ...nameImages(summary.removed_images)] : []),
+      ]),
+    );
+  }
+  if (verdict === 'expected') {
+    out.push(
+      annotation('notice', 'Expected visual changes', [
+        `${summary.changed} image(s) differ, ${summary.removed} removed. This is expected and does not fail the job; look at them in the ${artifact} artifact.`,
+        ...(summary.changed ? ['Changed, the most first:', ...nameByPage(summary.changed_images)] : []),
+        ...(summary.removed ? ['Removed:', ...nameByPage(summary.removed_images)] : []),
       ]),
     );
   }

@@ -53,6 +53,19 @@ const fontFor = (url) => {
 };
 
 /**
+ * Whether the story in the page is rendered and its `play` function has run, or it threw. Storybook shows a story before
+ * it calls `play`, which may still open, fill in or load what the story is about. Runs in the page.
+ */
+function storyDone() {
+  const { classList } = document.body;
+  if (classList.contains('sb-show-errordisplay')) return true;
+  // The phases after `play`. In "completing" Storybook waits up to five seconds for animations, which are off here. A
+  // story whose `play` threw is "errored" until the error shows.
+  const phase = window.__STORYBOOK_PREVIEW__?.currentRender?.phase;
+  return classList.contains('sb-show-main') && ['played', 'completing', 'completed', 'afterEach', 'finished'].includes(phase);
+}
+
+/**
  * The shots of every story: [{ id, title, scheme, width, file }], written under outDir/stories/.
  * `shard` ({ index, count }) takes one shard of the stories (parts.mjs).
  * `broken` lists the ones not photographed because the story throws.
@@ -96,7 +109,7 @@ export async function photographStories(browser, root, outDir, { look = 'void', 
         const url = `${sb.url}/iframe.html?id=${encodeURIComponent(s.id)}&viewMode=story&globals=${encodeURIComponent(`theme:${scheme};voidTheme:${look === 'void' ? 'void' : look}`)}`;
         await page.goto(url, { waitUntil: 'load' });
         await page.addStyleTag({ content: DETERMINISM_CSS });
-        await page.waitForFunction(() => document.body.classList.contains('sb-show-main') || document.body.classList.contains('sb-show-errordisplay'), null, { timeout: 15000 });
+        await page.waitForFunction(storyDone, null, { timeout: 15000 });
         // A story that throws shows Storybook's error screen. Its stack trace holds this server's port and hashed
         // file names, so a photograph of it differs on every run: it is reported, not photographed.
         const error = await page.evaluate(() => (document.body.classList.contains('sb-show-errordisplay') ? document.getElementById('error-message')?.textContent?.trim() || 'the story failed to render' : null));

@@ -37,7 +37,13 @@ export interface Passage {
   lead?: (language: HighlightLanguage, source: string) => string;
 }
 
-type Host = VoidElement & { language?: string };
+/**
+ * On an element while its code is still to be coloured, or coloured again as the grammar of a heredoc comes. Not public:
+ * it tells the tests and the photographs of this repository (`__settle`) when the element looks as it is going to.
+ */
+export const COLOURING = Symbol.for('voidable.highlight.colouring');
+
+type Host = VoidElement & { language?: string; [COLOURING]?: boolean };
 
 /**
  * Colours the code of one element. A subclass says where its code is.
@@ -88,6 +94,7 @@ export abstract class Highlighter<H extends Host> implements ReactiveController 
   hostDisconnected(): void {
     this._observer?.disconnect();
     this._generation++;
+    this._host[COLOURING] = false;
   }
 
   hostUpdated(): void {
@@ -96,6 +103,7 @@ export abstract class Highlighter<H extends Host> implements ReactiveController 
 
   private _refresh(records: readonly MutationRecord[]): void {
     const generation = ++this._generation;
+    this._host[COLOURING] = false;
     this._language = this._host.language;
     this._read(new Set(records.filter((r) => r.type === 'characterData').map((r) => r.target)));
 
@@ -117,7 +125,13 @@ export abstract class Highlighter<H extends Host> implements ReactiveController 
       if (whole) this._colour(passages, work!);
       else this._plain();
       // Without its own grammar there is no work, and nothing to wait for once that has failed.
-      if ((!whole || !done) && (tokenizer || !this._failed.has(language))) void this._later(generation, language, passages, sources);
+      if ((!whole || !done) && (tokenizer || !this._failed.has(language))) {
+        this._host[COLOURING] = true;
+        void this._later(generation, language, passages, sources).finally(() => {
+          // A newer text has work of its own.
+          if (generation === this._generation) this._host[COLOURING] = false;
+        });
+      }
     }
     // What was written here is not news.
     this._observer?.takeRecords();

@@ -23,8 +23,8 @@
   /**
    * Resolves once every Lit element under `root` has finished updating
    * (repeated, because one update can schedule another), any chart or gauge
-   * has finished drawing in, any Mermaid diagram is drawn or refused, any model is shown or refused, and two
-   * frames have been painted.
+   * has finished drawing in, any Mermaid diagram is drawn or refused, any model is shown or refused, any
+   * highlighted code has its colours, and two frames have been painted.
    */
   window.__settle = async (root = document) => {
     for (let round = 0; round < 6; round++) {
@@ -42,6 +42,9 @@
     // A model viewer shows nothing until three.js and the file have arrived.
     const reading = () => root.querySelector('void-model-viewer[state="loading"]');
     for (let i = 0; i < 600 && reading(); i++) await frame();
+    // Code is coloured when its grammar has arrived, and once more for each grammar of the heredocs in it.
+    const colouring = () => [...root.querySelectorAll('void-code, void-diff')].some((el) => el[Symbol.for('voidable.highlight.colouring')]);
+    for (let i = 0; i < 600 && colouring(); i++) await frame();
     await frame();
   };
   window.__frame = frame;

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../src/index.js';
+import { COLOURING } from '../src/highlighter.js';
 import { loadGrammars, type HighlightLanguage } from '../src/languages.js';
 import { tokenize } from '../src/tokenize.js';
 
@@ -150,5 +151,37 @@ describe('a module that holds no grammar is a failed load', () => {
     await until(() => expect(warnings('rust')).toBe(2));
     expect(tokens(inner.code, 'string')).toContain('fn main() {}');
     expect(own.code.innerHTML).toBe('fn main() {}');
+  });
+});
+
+describe('while an element still has colours to come', () => {
+  const colouring = (code: Element): unknown => (code.closest('void-code') as unknown as Record<symbol, unknown>)[COLOURING];
+
+  it('says so until the last grammar of a heredoc has come', async () => {
+    let come = (): void => {};
+    const held = new Promise<void>((resolve) => (come = resolve));
+    without('toml', () => held.then(() => real('toml')));
+    const { code } = add('cat > a.toml <<EOF\na = true\nEOF');
+    expect(colouring(code)).toBe(true);
+    // Coloured as shell, with the body as a string.
+    await until(() => expect(tokens(code, 'string').join()).toContain('a = true'));
+    expect(colouring(code)).toBe(true);
+    come();
+    await until(() => expect(colouring(code)).toBe(false));
+    expect(tokens(code, 'string').join()).not.toContain('a = true');
+  });
+
+  it('stops when the grammar does not load, or the element leaves the page', async () => {
+    without('nix', rejects);
+    const { code } = add('{ a = 1; }', 'nix');
+    expect(colouring(code)).toBe(true);
+    await until(() => expect(colouring(code)).toBe(false));
+
+    without('php', () => new Promise(() => {}));
+    const { code: gone } = add('<?php echo 1;', 'php');
+    expect(colouring(gone)).toBe(true);
+    const host = gone.closest('void-code')!;
+    host.remove();
+    expect(colouring(gone)).toBe(false);
   });
 });
