@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, afterEach } from 'vitest';
-import { html, nothing } from 'lit';
+import { html, nothing, render } from 'lit';
+import { cache } from 'lit/directives/cache.js';
 import { property } from 'lit/decorators.js';
 import { VoidElement } from '../src/base.js';
 import { ProjectionController } from '../src/projection.js';
@@ -352,6 +353,74 @@ describe('ProjectionController', () => {
       el.appendChild(document.createElement('hr'));
       await settle(el);
       expect(el.querySelector(':scope > .body > hr')).not.toBeNull();
+    });
+  });
+
+  describe('stand-ins of nodes that leave their siblings', () => {
+    const feet = (el: Element) => Array.from(el.querySelectorAll('[region="foot"]')).map(n => n.textContent);
+    const hasStandIn = (el: Element) => el.innerHTML.includes('<!--void-moved');
+    async function mount(inner: string): Promise<ProjectionTestHost> {
+      const el = create();
+      el.innerHTML = inner;
+      document.body.appendChild(el);
+      await settle(el);
+      return el;
+    }
+
+    it('a node whose stand-in is removed goes, and the other way round', async () => {
+      const el = await mount('<p>a</p><i region="foot">f</i><p>b</p>');
+      const mark = Array.from(body(el).childNodes).find(n => n.nodeType === Node.COMMENT_NODE)!;
+      expect(mark.previousSibling!.textContent).toBe('a');
+      expect(mark.nextSibling!.textContent).toBe('b');
+      expect(el.projection.nodes('body').map(n => n.textContent)).toEqual(['a', 'b']);
+      (mark as Comment).remove();
+      await settle(el);
+      expect(feet(el)).toEqual([]);
+
+      const other = await mount('<p>a</p><i region="foot">f</i>');
+      other.querySelector('[region="foot"]')!.remove();
+      await settle(other);
+      expect(hasStandIn(other)).toBe(false);
+    });
+
+    it('keeps the order of several nodes on either side, also through a morph', async () => {
+      const el = await mount('<b region="lead">1</b><p>x</p><b region="lead">2</b><i region="foot">3</i><i region="foot">4</i>');
+      const text = () => Array.from(el.querySelectorAll('[region]')).map(n => n.textContent).join('');
+      expect(text()).toBe('1234');
+      el.projection.unproject();
+      expect(el.innerHTML).toBe('<b region="lead">1</b><p>x</p><b region="lead">2</b><i region="foot">3</i><i region="foot">4</i>');
+      await el.projection.reproject();
+      await settle(el);
+      expect(text()).toBe('1234');
+      expect(body(el).textContent).toBe('x');
+    });
+
+    it('replaceChildren and innerHTML keep and take what they are given', async () => {
+      const el = await mount('<p>a</p><i region="foot">f</i>');
+      el.replaceChildren(el.querySelector('[region="foot"]')!, document.createElement('hr'));
+      await settle(el);
+      expect(feet(el)).toEqual(['f']);
+      expect(body(el).querySelector('hr')).not.toBeNull();
+      el.innerHTML = '<i region="foot">g</i><p>c</p>';
+      await settle(el);
+      expect(feet(el)).toEqual(['g']);
+      expect(el.projection.nodes('body').map(n => n.textContent)).toEqual(['c']);
+    });
+
+    it("brings the node back when Lit's cache puts the part back", async () => {
+      const root = document.body.appendChild(document.createElement('div'));
+      const draw = async (on: boolean) => {
+        render(html`<projection-test-host><p>a</p>${cache(on ? html`<i region="foot">f</i>` : html`<u>none</u>`)}<p>b</p></projection-test-host>`, root);
+        await settle(root.firstElementChild as ProjectionTestHost);
+        return root.firstElementChild!;
+      };
+      const node = (await draw(true)).querySelector('[region="foot"]');
+      expect(feet(await draw(false))).toEqual([]);
+      const el = await draw(true);
+      expect(feet(el)).toEqual(['f']);
+      expect(el.querySelector('[region="foot"]')).toBe(node);
+      expect(body(el).textContent).toBe('ab');
+      expect(feet(await draw(false))).toEqual([]);
     });
   });
 });
