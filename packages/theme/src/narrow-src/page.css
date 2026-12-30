@@ -6,6 +6,53 @@
     margin-top: var(--void-gap-inside);
   }
 
+  /* Large text on a phone (200% of the browser's size, say) leaves no room
+     for anything beside a heading, one action or a short label. The page is
+     measured in rem, so the size of the text counts and not only the screen;
+     at the normal size only a page under 256px gets here. */
+  void-page {
+    container: void-page / inline-size;
+    /* A size container has no width of its own content. Where a parent asks for
+       it (float, fit-content), the page would shrink to its padding. */
+    contain-intrinsic-inline-size: min(16rem, 100vw - 4rem);
+  }
+
+  @container void-page (max-width: 16rem) {
+    void-page-head > *,
+    void-page-head > void-actions:not(:has(> :nth-child(2))) {
+      grid-column: 1 / -1;
+    }
+
+    void-page-head > void-actions:not(:has(> :nth-child(2))) {
+      grid-row: auto;
+      margin-top: var(--void-gap-inside);
+    }
+
+    /* The eyebrow may need several lines: in flow, they push the title down
+       and do not climb over the bar. */
+    void-page > void-page-head:first-child > [data-void-type="label"]:first-child {
+      display: block;
+      block-size: auto;
+      translate: none;
+    }
+
+    void-page > void-page-head:first-child > [data-void-type="label"]:first-child + * {
+      margin-top: var(--void-gap-tight);
+    }
+
+    void-section-head > :is(h2, h3, h4, p) {
+      grid-column: 1 / -1;
+    }
+
+    void-section-head > :not(h2, h3, h4, p) {
+      grid-column: 1 / -1;
+      grid-row: auto;
+      justify-self: start;
+      block-size: auto;
+      margin-block: var(--void-gap-tight) 0;
+    }
+  }
+
   void-split,
   void-split[ratio] {
     grid-template-columns: minmax(0, 1fr);

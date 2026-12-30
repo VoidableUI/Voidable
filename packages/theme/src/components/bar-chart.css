@@ -12,6 +12,9 @@ void-bar-chart {
 /* The height is the svg's own (the chart's height attribute): it does not follow
    the width. A lower container caps it, and the chart is drawn for that box. */
 void-bar-chart svg {
+  /* The drawing is laid out from the left in every page: a direction of its
+     own keeps its labels on their side and a minus before its number. */
+  direction: ltr;
   display: block;
   width: 100%;
   max-height: 100%;

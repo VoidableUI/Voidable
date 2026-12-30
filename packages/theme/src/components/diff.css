@@ -54,6 +54,18 @@ void-diff {
   tab-size: 2;
 }
 
+/* Without a body the element is the scroller, and code is left to right
+   whatever the page is: in a right-to-left page it opens at the start of the
+   lines (and the gutter), not scrolled to their far end. */
+void-diff:not(:has(> void-diff-body)) {
+  direction: ltr;
+}
+
+/* Its header still reads in the page's direction, from the page's side. */
+void-diff:not(:has(> void-diff-body)):nth-child(n of :where(:dir(rtl))) > :is(void-diff-title, void-diff-actions) {
+  direction: rtl;
+}
+
 void-diff[commentable] {
   --_void-diff-start: calc(var(--_void-diff-padding) + 2ch);
 }
@@ -90,7 +102,7 @@ void-diff-body:focus-visible {
 void-diff-title {
   position: sticky;
   inset-inline-start: 0;
-  justify-self: start;
+  justify-self: self-start;
   grid-row: 1;
   grid-column: 1 / -1;
   padding: var(--void-space-2) var(--_void-diff-padding);
@@ -103,7 +115,7 @@ void-diff-title {
 void-diff-actions {
   position: sticky;
   inset-inline-end: 0;
-  justify-self: end;
+  justify-self: self-end;
   grid-row: 1;
   grid-column: 1 / -1;
   display: flex;
@@ -116,6 +128,11 @@ void-diff-actions {
   font-size: var(--void-text-xs);
   color: var(--void-color-text-secondary);
   white-space: nowrap;
+}
+
+/* A count such as "+2 −1" keeps its signs before its numbers in RTL. */
+void-diff-actions > span:nth-child(n of :where(:dir(rtl))) {
+  unicode-bidi: plaintext;
 }
 
 /* With a body, the element no longer scrolls: it clips to its corners and

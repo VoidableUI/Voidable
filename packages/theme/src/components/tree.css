@@ -240,6 +240,18 @@ void-tree-item:not([disabled], [selected]):hover:not(:has(> void-tree-group:hove
   background: var(--void-color-bg-hover);
 }
 
+/* In RTL, text such as "+4 −1" keeps its signs before its numbers. The box
+   still fills the row, which takes the click. */
+void-tree-item-meta:not(:has(> *)):nth-child(n of :where(:dir(rtl))) {
+  display: block;
+  align-content: center;
+  unicode-bidi: plaintext;
+}
+
+void-tree-item-meta > span:nth-child(n of :where(:dir(rtl))) {
+  unicode-bidi: plaintext;
+}
+
 void-tree-item:not([disabled], [selected]):hover:not(:has(> void-tree-group:hover)) > :is(void-tree-item-label, void-tree-item-meta) {
   color: var(--void-color-text);
 }

@@ -113,7 +113,9 @@ void-carousel-next {
   inset-inline-end: var(--void-space-2);
 }
 
-/* The default arrow: a chevron of two borders, as thick as the icon stroke. */
+/* The default arrow: a chevron of two borders, as thick as the icon stroke.
+   The sides are physical, because the shape is turned: a side that followed
+   the direction would point the arrow up or down in RTL. */
 void-carousel-previous:empty::before,
 void-carousel-next:empty::before {
   content: "";
@@ -122,8 +124,8 @@ void-carousel-next:empty::before {
   border-style: solid;
   border-color: currentColor;
   border-width: 0;
-  border-inline-start-width: calc(var(--void-icon-stroke-width) * 1px);
-  border-block-end-width: calc(var(--void-icon-stroke-width) * 1px);
+  border-left-width: calc(var(--void-icon-stroke-width) * 1px);
+  border-bottom-width: calc(var(--void-icon-stroke-width) * 1px);
 }
 
 void-carousel-previous:empty::before {
