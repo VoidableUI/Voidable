@@ -7,14 +7,18 @@
 // of it analyzer detail): per element the attributes, events and public properties,
 // with their type text, default text and description. Browser-side consumers use
 // `.storybook/manifest.ts`.
+//
+// `virtual:voidable-states` holds the reference pages of states, which are made from the whole manifest.
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
+import { STATE_PAGES, statesPage } from '../stories/reference/controls.js';
 
 export const MANIFEST_PATH = resolve(fileURLToPath(new URL('../../ui/dist/custom-elements.json', import.meta.url)));
 const VIRTUAL_ID = 'virtual:voidable-manifest';
 const RESOLVED_ID = '\0' + VIRTUAL_ID;
+const STATES_ID = 'virtual:voidable-states';
 
 export interface AttributeSpec {
   /** The HTML attribute name, e.g. `show-value`. */
@@ -123,9 +127,15 @@ export function voidManifestPlugin(): Plugin {
     enforce: 'pre',
     resolveId(id) {
       if (id === VIRTUAL_ID) return RESOLVED_ID;
+      if (id === STATES_ID) return '\0' + STATES_ID;
       return undefined;
     },
     load(id) {
+      if (id === '\0' + STATES_ID) {
+        this.addWatchFile(MANIFEST_PATH);
+        const manifest: unknown = JSON.parse(readFileSync(MANIFEST_PATH, 'utf8'));
+        return `export default ${JSON.stringify(Object.fromEntries(Object.keys(STATE_PAGES).map((group) => [group, statesPage(manifest, group)])))};`;
+      }
       if (id !== RESOLVED_ID) return undefined;
       this.addWatchFile(MANIFEST_PATH);
       return `export default ${JSON.stringify(get())};`;
