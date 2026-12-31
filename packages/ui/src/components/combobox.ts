@@ -412,7 +412,7 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
     return html`
       ${framed ? html`<span class="void-combobox-frame" aria-hidden="true"></span>` : nothing}
       ${this.selectOnly ? this._selectField(open) : this._textField(open, listed)}
-      ${this.clearable && this.value !== '' && !this.formDisabled
+      ${this.clearable && this.value && !this.formDisabled
         ? html`<button
             type="button"
             class="void-combobox-clear"

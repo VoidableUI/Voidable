@@ -819,6 +819,17 @@ describe('VoidCombobox', () => {
       expect(el.open).toBe(false);
     });
 
+    it('has no X for an empty value, also when a framework sets null or undefined', async () => {
+      for (const empty of ['', null, undefined]) {
+        const el = await mount(`<void-combobox aria-label="A" clearable value="a">${OPTIONS}</void-combobox>`);
+        expect(el.querySelector('.void-combobox-clear')).not.toBeNull();
+        (el as { value: unknown }).value = empty;
+        await el.updateComplete;
+        expect((el.querySelector('input') as HTMLInputElement).value).toBe('');
+        expect(el.querySelector('.void-combobox-clear'), String(empty)).toBeNull();
+      }
+    });
+
     it('select-only renders no input and ignores allow-custom and manual, with a warning for each', async () => {
       const dev = globalThis as Record<symbol, unknown>;
       const report = vi.fn();
