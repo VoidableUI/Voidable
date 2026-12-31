@@ -2,6 +2,16 @@ void-select {
   --_void-field-height: var(--void-control-height);
   --_void-field-padding: var(--void-control-padding);
   --_void-field-text: var(--void-control-text);
+  /* The colours of the closed control, taken here and not on the select: on a
+     media surface or glass the select holds the page's tokens, for its list,
+     which inherits from it (tokens.css). */
+  --_void-select-surface: var(--void-field-surface);
+  --_void-select-surface-hover: var(--void-color-bg-hover);
+  --_void-select-surface-disabled: var(--void-field-surface-disabled);
+  --_void-select-border: var(--void-field-border);
+  --_void-select-border-focus: var(--void-color-border-focus);
+  --_void-select-ink: var(--void-color-text);
+  --_void-select-error: var(--void-color-error);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -31,10 +41,10 @@ void-select select {
   height: var(--_void-field-height);
   padding: 0 var(--_void-field-padding);
   padding-inline-end: calc(var(--_void-field-padding) * 2 + 0.75rem);
-  background: var(--void-field-surface);
-  border: var(--void-control-border-width) solid var(--void-field-border);
+  background: var(--_void-select-surface);
+  border: var(--void-control-border-width) solid var(--_void-select-border);
   border-radius: var(--void-control-radius);
-  color: var(--void-color-text);
+  color: var(--_void-select-ink);
   font-family: inherit;
   font-size: var(--_void-field-text);
   font-weight: var(--void-weight-normal);
@@ -55,22 +65,22 @@ void-select select:where(:not([multiple], [size]:not([size="1"]))) {
 }
 
 void-select select:hover {
-  border-color: var(--void-field-border);
-  background: var(--void-color-bg-hover);
+  border-color: var(--_void-select-border);
+  background: var(--_void-select-surface-hover);
 }
 
 void-select select:focus {
-  border-color: var(--void-color-border-focus);
-  box-shadow: 0 0 0 1px var(--void-color-border-focus);
+  border-color: var(--_void-select-border-focus);
+  box-shadow: 0 0 0 1px var(--_void-select-border-focus);
 }
 
 void-select select:disabled {
-  background: var(--void-field-surface-disabled);
+  background: var(--_void-select-surface-disabled);
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-void-select select option {
+void-select select :is(option, optgroup) {
   background: var(--void-color-bg-elevated);
   color: var(--void-color-text);
 }
@@ -120,6 +130,10 @@ void-select select option {
     color: var(--void-color-text);
     font-family: var(--void-font-sans);
     font-size: var(--_void-field-text);
+  }
+
+  void-select select optgroup {
+    background: transparent;
   }
 
   void-select select option {
@@ -190,11 +204,11 @@ void-select select option {
 }
 
 void-select[error]:not([error=""]) select {
-  border-color: var(--void-color-error);
+  border-color: var(--_void-select-error);
 }
 
 void-select[error]:not([error=""]) select:focus {
-  box-shadow: 0 0 0 1px var(--void-color-error);
+  box-shadow: 0 0 0 1px var(--_void-select-error);
 }
 
 .void-select-error {

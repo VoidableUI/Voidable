@@ -159,7 +159,7 @@ It applies when nothing more explicit does. `data-theme="dark"`, `"light"` or `"
 
 ## What the build does with it
 
-A custom property that refers to another is computed on the element that declares it. The theme computes its tokens again on every *scope* (a `data-theme` region, a nested `data-void-theme`, `data-shape`, a media surface, a glass panel), so a skin's assignments have to be declared there too, or they would hold the root's values inside a nested region. CSS cannot name a selector list once and reuse it, so the theme's build does it: it reads the list of scopes from `tokens.css` and writes your one rule out for each.
+A custom property that refers to another is computed on the element that declares it. The theme computes its tokens again on every *scope* (a `data-theme` region, a nested `data-void-theme`, `data-shape`, a media surface, a glass panel, an overlay opened from inside one of those two), so a skin's assignments have to be declared there too, or they would hold the root's values inside a nested region. CSS cannot name a selector list once and reuse it, so the theme's build does it: it reads the list of scopes from `tokens.css` and writes your one rule out for each.
 
 - For a skin inside `@voidable/theme`, add `src/skins/<name>.css` and list it in `build/knobs.js`; `mise run theme:build` writes `dist/skins/<name>.css`.
 - For a skin of your own, pick it in the [theme builder](/theme/) or write it from scratch and expand it with the same function the build uses:
@@ -174,7 +174,7 @@ writeFileSync('mine.skin.css', expandSkin(readFileSync('mine.css', 'utf8'), 'min
 
   Or, for a skin that only has to work on `<html>` with no nested regions, ship the one rule as it is: it is valid CSS.
 
-**On media and glass a skin keeps its structure and gives up its colours.** Those surfaces compute their own colours and `lint:contrast` proves them against a white and a black photograph, so the build leaves the skin's colour assignments out there (and resets its component colour tokens). Radii, shadows, widths, rules and sizes carry over.
+**On media and glass a skin keeps its structure and gives up its colours.** Those surfaces compute their own colours and `lint:contrast` proves them against a white and a black photograph, so the build leaves the skin's colour assignments out there (and resets its component colour tokens). Radii, shadows, widths, rules and sizes carry over. An overlay opened from there (a dialog, a menu) belongs to the page and has the whole skin.
 
 ## Checking your own skin
 

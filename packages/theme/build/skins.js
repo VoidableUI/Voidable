@@ -54,8 +54,12 @@ export function scopes(tokensCss) {
   return { all, surface, page: all.filter((s) => s !== ':root' && !isSurfaceScope(s)) };
 }
 
-/** A scope that is a surface: it overrides the inputs of the colour derivation. */
-export const isSurfaceScope = (selector) => /void-media|void-glass|data-void-surface/.test(selector);
+/**
+ * A scope that is a surface: it overrides the inputs of the colour derivation.
+ * An overlay opened from inside one (`:is(void-media, …) :is(void-dialog, …)`)
+ * is a page scope: it takes the whole skin again.
+ */
+export const isSurfaceScope = (selector) => /^(?:void-media|void-glass|\[data-void-surface[^\]]*\])$/.test(selector);
 
 // ── The grammar of token names ───────────────────────────────────────
 // --void-<component>-<part?>-<property>-<state?>, and --void-<role>-<property>-<state?>.
