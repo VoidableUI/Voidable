@@ -31,7 +31,7 @@
    --void-rows-padding    Block padding of a row.
    --void-rows-surface-hover   Fill of a row that is a link or a button while the pointer is over it.
    --void-rows-surface-active  Fill of that row while it is pressed.
-   --void-rows-label-width  Setting: minimum width of the text column before a row wraps its control onto a second line. Default 10rem. */
+   --void-rows-label-width  Setting: the most width the text column asks for before a row wraps its control onto a second line; a shorter text asks only for its own width. Default 10rem. */
 
 void-figure {
   display: flex;
@@ -403,10 +403,10 @@ void-description-list[layout="grid"] dd {
      </void-rows>
    For settings, event lists and anything that is one thing per line
    but is not tabular.
-   The text column starts from a width that does not depend on its text
-   (--void-rows-label-width), so a longer caption wraps inside the column
-   and never moves the control; a row narrower than that width plus the
-   control puts the control on a second line, whatever the text says. */
+   The text column asks for the width of its text, and never for more than
+   --void-rows-label-width, so a longer caption wraps inside the column and
+   never moves the control; where that width and the control do not fit in
+   the row, the control goes on a second line. */
 void-rows {
   display: flex;
   flex-direction: column;
@@ -459,6 +459,29 @@ void-row-text {
 void-row > :is(void-row-text, void-identity) {
   flex: 1 1 var(--void-rows-label-width, 10rem);
 }
+
+/* The text column asks for the width of its longest line, but never for more
+   than the label width. While the browser measures the column, a percentage
+   min-width counts as nothing and max-width caps each line; in the layout,
+   min-width wins and the line is as wide as the column. Text that is not in
+   an element cannot be capped, so a column with nothing else in it keeps the
+   whole label width. */
+void-row > void-row-text:has(> *),
+void-row > void-identity:has(> void-row-text > *) {
+  flex-basis: auto;
+}
+
+void-row > void-row-text > *,
+void-row > void-identity > void-row-text > * {
+  box-sizing: border-box;
+  min-width: 100%;
+  max-width: calc(var(--void-rows-label-width, 10rem) - var(--_void-row-avatar, 0rem));
+}
+
+/* An identity's avatar and gap are part of its label width. */
+void-row > void-identity { --_void-row-avatar: calc(2.5rem + var(--void-space-3)); }
+void-row > void-identity[size="sm"] { --_void-row-avatar: calc(1.75rem + var(--void-space-2)); }
+void-row > void-identity[size="lg"] { --_void-row-avatar: calc(3.5rem + var(--void-space-4)); }
 
 /* A control keeps its own width, but never more than the row: a segmented
    control or a long value then wraps inside itself instead of overflowing. */

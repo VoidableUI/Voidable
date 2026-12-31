@@ -763,3 +763,12 @@ A small change to the default look; no markup changes. The lines of a `<void-dif
 - **New tokens:** `--void-color-diff-ins-stronger` and `--void-color-diff-del-stronger`, the fills used with `hide-underline`. They follow the two inks, `--void-color-diff-ins` and `--void-color-diff-del`.
 
 See [Changed words](/components/diff/#changed-words).
+
+## A short label keeps its control beside it
+
+Rows look different on narrow screens; no markup changes. The text of a `<void-row>` now asks for the width of its longest line, and for no more than `--void-rows-label-width` (10rem). It used to ask for the whole 10rem, so that a number field dropped below "Offset" though there was room beside it. A long caption still wraps inside its column and never moves the control.
+
+- **If you set a larger `--void-rows-label-width`** to put controls on a second line, it now does so only in rows whose text is that long.
+- **Put each line of the text in an element**, such as a `<span>`. Bare text in `<void-row-text>` always asks for the whole width, as before.
+
+See [Narrow rows](/patterns/description-list/#narrow-rows).

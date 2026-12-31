@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 //
-// void-row wraps predictably: the text column starts from a basis that does
-// not depend on its text (--void-rows-label-width), so a longer caption wraps
-// inside the column instead of pushing the control onto a second line; when
-// the row is narrower than that basis plus the control, the control wraps,
-// whatever the text says. In every skin, both schemes and right to left.
+// void-row wraps predictably: the text column asks for the width of its text
+// and never for more than --void-rows-label-width, so a longer caption wraps
+// inside the column instead of pushing the control onto a second line; where
+// that width and the control do not fit, the control wraps. In every skin,
+// both schemes and right to left. Every kind of control: row-fit.spec.ts.
 import { test, expect, load, settle, type Page } from '../helpers/test';
 
 const SKINS = ['none', 'loft', 'slab'] as const;
@@ -63,7 +63,7 @@ for (const skin of SKINS) {
           });
         }
 
-        test('below the threshold the control wraps whatever the text', async ({ page }) => {
+        test('where not even a short label fits beside it, the control wraps', async ({ page }) => {
           await page.evaluate(() => { document.getElementById('box')!.style.width = '260px'; });
           for (const caption of [SHORT, LONG]) {
             const m = await measure(page, '', caption);
@@ -72,11 +72,11 @@ for (const skin of SKINS) {
           }
         });
 
-        test('--void-rows-label-width moves the threshold', async ({ page }) => {
-          expect((await measure(page, '', SHORT)).wrapped).toBe(false);
+        test('--void-rows-label-width moves the threshold of a long text, and a short one stays beside its control', async ({ page }) => {
+          expect((await measure(page, '', LONG)).wrapped).toBe(false);
           await page.evaluate(() => { document.getElementById('row')!.style.setProperty('--void-rows-label-width', '20rem'); });
-          expect((await measure(page, '', SHORT)).wrapped).toBe(true);
           expect((await measure(page, '', LONG)).wrapped).toBe(true);
+          expect((await measure(page, '', SHORT)).wrapped).toBe(false);
         });
 
         test('a control wider than a narrow row stays inside it', async ({ page }) => {
