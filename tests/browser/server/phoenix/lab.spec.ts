@@ -397,7 +397,9 @@ test.describe('the event bridge', () => {
 });
 
 test.describe('a name written on the host of a control', () => {
-  test('stays through patches, and follows the server when the reply to a change names the control again', async ({ page }) => {
+  test('stays through patches, and follows the server when the reply to a change names the control again', async ({ page, allowErrors }) => {
+    // Not about names: the radios of the plan share one generated id, which LiveView reports once replies are slow.
+    allowErrors.push('Multiple IDs detected: void-radio-');
     await lab(page);
     const field = page.locator('#i-q');
     const named = async (name: string | null) => {
@@ -408,7 +410,11 @@ test.describe('a name written on the host of a control', () => {
     await page.click('#bump');
     await expect(field).toHaveAttribute('data-version', '2');
     await named('Search');
-    // The form is locked until the reply comes: LiveView patches a clone of it and morphs the form to that.
+    // The form is locked until the reply comes, and the replies are slow: LiveView patches a clone of it with the
+    // timer's updates that arrive meanwhile, and morphs the form to the clone.
+    await page.evaluate(() => (window as any).liveSocket.enableLatencySim(400));
+    await page.click('#timer-on');
+    await ticksAbove(page, 1);
     const input = field.locator('input');
     for (const [typed, name] of [['a', 'Search'], ['find', 'Find'], ['none', null], ['b', 'Search']] as const) {
       await input.fill(typed);
