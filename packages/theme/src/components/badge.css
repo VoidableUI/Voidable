@@ -15,8 +15,10 @@ void-badge {
   --_void-badge-padding: var(--void-badge-padding, var(--void-space-2));
   --_void-badge-font-size: var(--void-badge-font-size, var(--void-text-xs));
 
-  display: inline-grid;
-  place-content: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--void-space-1);
   padding: 0 var(--_void-badge-padding);
   min-width: var(--_void-badge-height);
   min-height: var(--_void-badge-height);
@@ -31,6 +33,18 @@ void-badge {
   line-height: var(--void-leading-none);
   white-space: nowrap;
   text-align: center;
+}
+
+/* The badge stands on the baseline of its word. An inline flex box takes the
+   baseline of its first item, which would be the foot of an icon before the
+   word. So the first item is this empty line, as tall as the line of the word
+   and centred like it. It is drawn nowhere and takes no room: no width, no
+   height beside its neighbours, and its own gap back. */
+void-badge::before {
+  content: "\a";
+  white-space: pre;
+  margin-block: -0.5lh;
+  margin-inline-end: calc(var(--void-space-1) * -1);
 }
 
 /* Colors */
