@@ -145,3 +145,19 @@ export const ValueAlignment: Story = {
     </div>
   `,
 };
+
+export const InARow: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story: 'Straight in a `void-row` or a `void-toolbar`, a field with `min` and `max` is as wide as its longest allowed number. In a `void-field` it is as wide as the other fields.',
+      },
+    },
+  },
+  render: () => html`
+    <void-rows style="max-width: 32rem;">
+      <void-row><void-row-text><span>Retries</span><span data-void-type="caption">Before a pass is given up.</span></void-row-text><void-number-input label="Retries" value="3" min="0" max="999"></void-number-input></void-row>
+      <void-row><void-row-text><span>Heater</span><span data-void-type="caption">Lowest temperature.</span></void-row-text><void-number-input label="Heater" value="-12" min="-50" max="50" unit="°C"></void-number-input></void-row>
+    </void-rows>
+  `,
+};

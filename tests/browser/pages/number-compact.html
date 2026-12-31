@@ -1,0 +1,24 @@
+<!-- Number fields at the end of a row and in a toolbar, as wide as their longest
+     allowed number, and the same field in a form. Specs: number-input-compact.spec.ts. -->
+<main style="padding: 1rem; max-width: 48rem">
+  <void-rows>
+    <void-row><void-row-text><span>Retries</span><span data-void-type="caption">Before a pass is given up.</span></void-row-text><void-number-input id="digits" label="Retries" value="3" min="0" max="999"></void-number-input></void-row>
+    <void-row><void-row-text><span>Heater</span><span data-void-type="caption">Lowest temperature.</span></void-row-text><void-number-input id="unit" label="Heater" value="25" min="-50" max="50" unit="°C"></void-number-input></void-row>
+    <void-row><void-row-text><span>Offset</span></void-row-text><void-number-input id="decimal" label="Offset" value="0.5" min="-100" max="100" step="0.25"></void-number-input></void-row>
+    <void-row><void-row-text><span>Price</span></void-row-text><void-number-input id="price" label="Price" value="9.99" min="0" max="8888.88" precision="2" prefix="$" unit="/mo" size="sm"></void-number-input></void-row>
+    <void-row><void-row-text><span>Stacked controls</span></void-row-text><void-number-input id="right" label="Stacked" value="30" min="5" max="300" controls="right" size="lg"></void-number-input></void-row>
+    <void-row><void-row-text><span>Any number</span></void-row-text><void-number-input id="open" label="Any" value="1" min="0"></void-number-input></void-row>
+    <void-row><void-row-text><span>Region</span></void-row-text><void-select aria-label="Region"><select><option>Arctic</option><option>South</option></select></void-select></void-row>
+  </void-rows>
+  <void-toolbar label="Filter" style="margin-block: 1rem">
+    <void-input type="search" placeholder="Search" aria-label="Search"></void-input>
+    <void-number-input id="toolbar" label="Rows" value="50" min="10" max="500" step="10"></void-number-input>
+    <void-button>Apply</void-button>
+  </void-toolbar>
+  <void-stack>
+    <void-field label="Name"><void-input id="text" value="Svalbard"></void-input></void-field>
+    <void-field label="Retries"><void-number-input id="field" value="3" min="0" max="999"></void-number-input></void-field>
+  </void-stack>
+  <void-number-input id="alone" label="Alone" value="3" min="0" max="999"></void-number-input>
+  <void-number-input id="alone-open" label="Alone" value="3"></void-number-input>
+</main>

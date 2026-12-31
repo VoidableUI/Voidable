@@ -157,7 +157,8 @@
     "events": {
       "void-input": "Fires on every keystroke. `detail.value` is the number typed so far, or null while the text is empty or not a number.",
       "void-change": "Fires when the value is committed: the field loses focus after typing, or the step buttons or arrow keys change it. `detail.value` is the new number and `detail.previous` the old one."
-    }
+    },
+    "children": "None. Straight in a `void-row` or a `void-toolbar`, a field with `min` and `max` is as wide as its longest allowed number, counting the decimals of `step` or `precision`; without both bounds, or with `step=\"any\"` and no `precision`, it is as wide as a text field. In a `void-field` it is as wide as the other fields."
   },
   "void-option": {
     "group": "forms",
@@ -255,7 +256,7 @@
       "void-open": "Fires when the dialog opens. `detail.reason` is `api`: the dialog opens only when you set `open`. It does not bubble.",
       "void-close": "Fires before the dialog closes, on the dialog only (it does not bubble). `detail.reason` is `escape`, `outside` (the backdrop), `close-button`, `form` (a `method=\"dialog\"` form), `parent` or `api`. Call `preventDefault()` to keep it open when the user caused the close (`escape`, `outside`, `close-button`)."
     },
-    "children": "Explicit parts, in this order: `void-dialog-title` (names the dialog; required), `void-dialog-description`, `void-dialog-body` and `void-dialog-actions`. A `<form method=\"dialog\">` may wrap them. The parts stay where you write them."
+    "children": "Explicit parts, in this order: `void-dialog-title` (names the dialog; required), `void-dialog-description`, `void-dialog-body` and `void-dialog-actions`. A `<form method=\"dialog\">` may wrap them. The parts stay where you write them. The actions are a row; in a window up to 30rem wide, or at any width with `orientation=\"vertical\"` on `void-dialog-actions`, they are full width and below each other in the order written, so write the main button last. A button that shows only an icon or a symbol stays small, beside the button after it."
   },
   "void-drawer": {
     "group": "overlays",

@@ -42,6 +42,31 @@ The API is declarative and the same everywhere:
 - A `-trigger` part (`<void-popover-trigger>`, `<void-hover-card-trigger>`, `<void-dropdown-menu-trigger>`, `<void-tooltip-trigger>`) wraps the one element that opens the overlay; the `-content` part is the overlay. See [Composition](/guides/composition/).
 - A dropdown menu closes when an item is chosen and returns focus to its trigger. Add `keep-open` to an item, for example a checkbox-style toggle, to keep the menu open.
 
+## The buttons of a dialog
+
+`<void-dialog-actions>` is a row at the end of the dialog, in the order you write it: Cancel first, the main button last. In a window up to 30rem (480px) wide, as on a phone, the same markup is drawn as a stack. The buttons are as wide as the dialog and below each other, in the same order: Cancel on top, the main button at the bottom. The width of the window decides, not the dialog's: a `size="sm"` dialog on a desktop keeps its row.
+
+To stack them in a wide window too, for a wizard step with one main action, write `orientation="vertical"`:
+
+```html
+<void-dialog size="sm">
+  <void-dialog-title>Connect the antenna</void-dialog-title>
+  <void-dialog-body><p>Turn the antenna on and wait for the green light.</p></void-dialog-body>
+  <void-dialog-actions orientation="vertical">
+    <void-button>Back</void-button>
+    <void-button variant="filled">Continue</void-button>
+  </void-dialog-actions>
+</void-dialog>
+```
+
+- **Order.** Nothing is moved: what you write first is on top, a checkbox or a line of text too. Write the main button last, so that it is at the end of the row and at the bottom of the stack.
+- **Keyboard and screen readers** follow the same order as the eye, in every browser.
+- **A small button for more actions.** A button that shows only an icon or a symbol, such as a `ghost` button with `⋯` that opens a menu, keeps its small size and shares a line with the button after it. Write it first: `⋯` and Cancel are then on one line, and the main button is below them at full width. Written last, it is alone at the start of a line. A symbol such as `⋯` is recognised in a `ghost` button, an icon in every variant.
+- **Long labels** wrap inside their button.
+- **Many buttons.** A stack takes at most 40% of the window's height and scrolls inside, so that the body keeps its room.
+
+The drawer's actions stay a row at every width.
+
 ## Events
 
 Each overlay fires `void-open` when it opens and `void-close` when it closes. Both carry a `reason` in their `detail`. The vocabulary is the library's one list (see [API conventions](/guides/conventions/#events)): the hamburger, nav menu items, toasts and banners use the same words.

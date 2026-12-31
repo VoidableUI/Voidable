@@ -107,6 +107,31 @@ export const LongContent: Story = {
   },
 };
 
+export const VerticalActions: Story = {
+  parameters: {
+    docs: { description: { story: 'In a window up to 30rem wide, as on a phone, the actions are full width and below each other in the order written, with the main button last. A button that shows only an icon or a symbol stays small, beside the button after it. `orientation="vertical"` on `<void-dialog-actions>` does the same at any width, for a step with one main action.' } },
+  },
+  render: () => {
+    const open = (e: Event) => {
+      ((e.currentTarget as HTMLElement).nextElementSibling as HTMLElement & { open: boolean }).open = true;
+    };
+    const close = (e: Event) => {
+      (e.currentTarget as HTMLElement).closest('void-dialog')!.open = false;
+    };
+    return html`
+      <void-button @click="${open}">Open wizard step</void-button>
+      <void-dialog size="sm">
+        <void-dialog-title>Connect the antenna</void-dialog-title>
+        <void-dialog-body><p>Turn the antenna on and wait for the green light.</p></void-dialog-body>
+        <void-dialog-actions orientation="vertical">
+          <void-button @click="${close}">Back</void-button>
+          <void-button variant="filled" @click="${close}">Continue</void-button>
+        </void-dialog-actions>
+      </void-dialog>
+    `;
+  },
+};
+
 export const NotClosable: Story = {
   render: () => {
     const toggle = (e: Event) => {

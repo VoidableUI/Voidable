@@ -10,11 +10,20 @@ import { actionFor } from '../keyboard.js';
 import { keysConverter, type KeyOverrides } from '../keys.js';
 import { numberInputKeys } from '../keymaps/fields.js';
 
+/** Decimals a number is written with: 2 for 0.25, 7 for 1e-7. At most 20, the most a number format takes. */
+function decimals(v: number): number {
+  const [digits, exponent = '0'] = String(v).split('e');
+  return Math.min(20, Math.max(0, (digits.split('.')[1] ?? '').length - Number(exponent)));
+}
+
 /**
  * Precise numeric entry for quantity selectors, price fields, and settings with increment/decrement controls.
  * The host has no role: the native text input is the spinbutton (it carries the value, bounds and the accessible
  * name, which `<void-field>` or a `<label>` supplies), and the stepper buttons are its own buttons,
  * named by what they do to it ("Increase Seats").
+ *
+ * Straight in a `<void-row>` or a `<void-toolbar>`, a field with `min` and `max` is as wide as its longest allowed
+ * number; in a `<void-field>` it keeps the width of the other fields.
  */
 export class VoidNumberInput extends InternalsFormControl(VoidElement) {
   /** Key bindings for this element's actions, as JSON (`{"increment":["ArrowUp","k"]}`); `[]` switches an action off. See the keyboard guide. */
@@ -114,6 +123,23 @@ export class VoidNumberInput extends InternalsFormControl(VoidElement) {
   protected override updated(changed: Map<string, unknown>): void {
     super.updated(changed);
     this._nameSteppers();
+    const chars = this._longest();
+    this.setHostStyle('--_void-number-chars', chars === null ? null : String(chars));
+  }
+
+  /**
+   * Characters of the longest allowed number, for a theme that makes the field as wide as its number: `min` and `max`
+   * with the decimals `precision`, or else `step` and the bounds, allow. `null` when there is no longest one.
+   */
+  private _longest(): number | null {
+    if (!Number.isFinite(this.min) || !Number.isFinite(this.max)) return null;
+    let digits = this.precision;
+    if (digits < 0) {
+      if (this.step === 'any') return null;
+      digits = Math.max(...[this._stepSize(), this.min, this.max].map(decimals));
+    }
+    const length = (v: number) => this._format(v, digits).length;
+    return Math.max(length(this.min), length(this.max), this.placeholder.length);
   }
 
   /**
@@ -186,13 +212,13 @@ export class VoidNumberInput extends InternalsFormControl(VoidElement) {
   }
 
   /** The value as the reader's language writes it (decimal separator, digits), without grouping, with `precision` decimals when set. */
-  private _format(v: number): string {
+  private _format(v: number, precision = this.precision): string {
     const locale = localeOf(this);
-    const digits = this.precision >= 0 ? { minimumFractionDigits: this.precision, maximumFractionDigits: this.precision } : { maximumFractionDigits: 20 };
+    const digits = precision >= 0 ? { minimumFractionDigits: precision, maximumFractionDigits: precision } : { maximumFractionDigits: 20 };
     try {
       return new Intl.NumberFormat(locale, { useGrouping: false, ...digits }).format(v);
     } catch {
-      return this.precision >= 0 ? v.toFixed(this.precision) : String(v);
+      return precision >= 0 ? v.toFixed(precision) : String(v);
     }
   }
 
