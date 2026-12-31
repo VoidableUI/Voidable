@@ -322,9 +322,23 @@ void-diff-cell + void-diff-cell {
   border-inline-start: var(--void-rule-between);
 }
 
+/* The rows after the first start under the indent of their line, up to a
+   third of the row (--_void-diff-hang-max). The component counts the indent
+   (--_void-indent), and lets the first word of a line break inside when it
+   does not fit beside it: the line would break before it, and its first row
+   would show nothing. */
 void-diff[wrap] :is(void-diff-line, void-diff-cell) {
+  --_void-diff-hang: min(var(--_void-indent, 0) * 1ch, var(--_void-diff-hang-max, 8ch));
+
+  padding-inline-start: calc(var(--_void-diff-gutter) + var(--_void-diff-hang));
+  text-indent: calc(var(--_void-diff-hang) * -1);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  word-break: var(--_void-indent-break, normal);
+}
+
+void-diff[wrap] void-diff-cell {
+  padding-inline-start: calc(var(--_void-diff-cell-gutter) + var(--_void-diff-hang));
 }
 
 :is(void-diff-line, void-diff-cell)[kind="add"] {
@@ -350,6 +364,7 @@ void-diff-cell::before {
   position: absolute;
   inset-block-start: 0;
   text-align: end;
+  text-indent: 0;
   white-space: pre;
   color: var(--void-color-text-secondary);
   -webkit-user-select: none;

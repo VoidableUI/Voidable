@@ -1,0 +1,112 @@
+<!-- Wrapped lines of code: the first word stays beside its indent, and the later rows keep it. Unified and split,
+     with and without line numbers, in a right-to-left page and in a code block. specs/wrap-indent.spec.ts drives it. -->
+<style>
+  .cell { width: 340px; margin-block-end: 24px; }
+  .wide { width: 680px; margin-block-end: 24px; }
+  .tok-k { color: var(--void-color-syntax-keyword); }
+  .tok-f { color: var(--void-color-syntax-function); }
+  .tok-n { color: var(--void-color-syntax-number); }
+</style>
+<main style="padding: 16px">
+  <div class="cell">
+    <void-diff id="numbers" wrap line-numbers>
+      <void-diff-hunk>
+        <void-diff-line data-line="fits" old="1" new="1">func run() error {</void-diff-line>
+        <void-diff-line data-line="call" kind="add" new="2">    time.Sleep(backoff(tryAgainAfterTheServerIsBusy(attempt)))</void-diff-line>
+        <void-diff-line data-line="words" old="3" new="3">    log.Warn(name) and then a few more words that go on for several rows of text</void-diff-line>
+        <void-diff-line data-line="tabs" kind="del" old="4">		s.log.WarnContextWithAttributes(ctx,	slog.String(name))</void-diff-line>
+        <void-diff-line data-line="spaces" kind="add" new="5">        </void-diff-line>
+        <void-diff-line data-line="solid" old="6" new="6">aVeryLongNameWithoutASingleSpaceThatIsLongerThanTheRowItStandsIn</void-diff-line>
+        <void-diff-line data-line="deep" old="7" new="7">                                deeply(nested) call with words</void-diff-line>
+        <void-diff-line data-line="empty" old="8" new="8"></void-diff-line>
+        <void-diff-line data-line="marks" kind="add" new="9"><ins>    </ins>connection<ins>.reconnectWithExponentialBackoff</ins>(options) <ins>again</ins></void-diff-line>
+        <void-diff-line data-line="colour" old="10" new="10">    <span class="tok-k">const</span> value = <span class="tok-f">computeTheValueOfEverything</span>(1);</void-diff-line>
+        <void-diff-line data-line="token" old="11" new="11">    <span class="tok-f">computeTheValueOfAbsolutelyEverything</span>(<span class="tok-n">1</span>);</void-diff-line>
+      </void-diff-hunk>
+    </void-diff>
+  </div>
+
+  <div class="cell">
+    <void-diff id="plain" wrap hide-underline>
+      <void-diff-hunk>
+        <void-diff-line data-line="fits" old="1" new="1">func run() error {</void-diff-line>
+        <void-diff-line data-line="call" kind="add" new="2">    time.Sleep(backoff(tryAgainAfterTheServerIsBusy(attempt)))</void-diff-line>
+        <void-diff-line data-line="words" old="3" new="3">    log.Warn(name) and then a few more words that go on for several rows of text</void-diff-line>
+        <void-diff-line data-line="tabs" kind="del" old="4">		s.log.WarnContextWithAttributes(ctx,	slog.String(name))</void-diff-line>
+        <void-diff-line data-line="spaces" kind="add" new="5">        </void-diff-line>
+        <void-diff-line data-line="solid" old="6" new="6">aVeryLongNameWithoutASingleSpaceThatIsLongerThanTheRowItStandsIn</void-diff-line>
+        <void-diff-line data-line="deep" old="7" new="7">                                deeply(nested) call with words</void-diff-line>
+        <void-diff-line data-line="empty" old="8" new="8"></void-diff-line>
+        <void-diff-line data-line="marks" kind="add" new="9"><ins>    </ins>connection<ins>.reconnectWithExponentialBackoff</ins>(options) <ins>again</ins></void-diff-line>
+        <void-diff-line data-line="colour" old="10" new="10">    <span class="tok-k">const</span> value = <span class="tok-f">computeTheValueOfEverything</span>(1);</void-diff-line>
+        <void-diff-line data-line="token" old="11" new="11">    <span class="tok-f">computeTheValueOfAbsolutelyEverything</span>(<span class="tok-n">1</span>);</void-diff-line>
+      </void-diff-hunk>
+    </void-diff>
+  </div>
+
+  <div class="cell">
+    <void-diff id="comments" wrap line-numbers commentable>
+      <void-diff-hunk>
+        <void-diff-line data-line="fits" old="1" new="1">func run() error {</void-diff-line>
+        <void-diff-line data-line="call" kind="add" new="2">    time.Sleep(backoff(tryAgainAfterTheServerIsBusy(attempt)))</void-diff-line>
+        <void-diff-line data-line="words" old="3" new="3">    log.Warn(name) and then a few more words that go on for several rows of text</void-diff-line>
+        <void-diff-line data-line="tabs" kind="del" old="4">		s.log.WarnContextWithAttributes(ctx,	slog.String(name))</void-diff-line>
+        <void-diff-line data-line="spaces" kind="add" new="5">        </void-diff-line>
+        <void-diff-line data-line="solid" old="6" new="6">aVeryLongNameWithoutASingleSpaceThatIsLongerThanTheRowItStandsIn</void-diff-line>
+        <void-diff-line data-line="deep" old="7" new="7">                                deeply(nested) call with words</void-diff-line>
+        <void-diff-line data-line="empty" old="8" new="8"></void-diff-line>
+        <void-diff-line data-line="marks" kind="add" new="9"><ins>    </ins>connection<ins>.reconnectWithExponentialBackoff</ins>(options) <ins>again</ins></void-diff-line>
+        <void-diff-line data-line="colour" old="10" new="10">    <span class="tok-k">const</span> value = <span class="tok-f">computeTheValueOfEverything</span>(1);</void-diff-line>
+        <void-diff-line data-line="token" old="11" new="11">    <span class="tok-f">computeTheValueOfAbsolutelyEverything</span>(<span class="tok-n">1</span>);</void-diff-line>
+      </void-diff-hunk>
+    </void-diff>
+  </div>
+
+  <div class="wide">
+    <void-diff id="split" layout="split" wrap line-numbers>
+      <void-diff-body>
+        <void-diff-hunk>
+          <void-diff-row><void-diff-cell side="left" line="1">func run() error {</void-diff-cell><void-diff-cell data-line="fits" side="right" line="1">func run() error {</void-diff-cell></void-diff-row>
+          <void-diff-row><void-diff-cell side="left" line="2">    time.Sleep(backoff(tryAgainAfterTheServerIsBusy(attempt)))</void-diff-cell><void-diff-cell data-line="call" side="right" line="2">    time.Sleep(backoff(tryAgainAfterTheServerIsBusy(attempt)))</void-diff-cell></void-diff-row>
+          <void-diff-row><void-diff-cell side="left" line="3">    log.Warn(name) and then a few more words that go on for several rows of text</void-diff-cell><void-diff-cell data-line="words" side="right" line="3">    log.Warn(name) and then a few more words that go on for several rows of text</void-diff-cell></void-diff-row>
+          <void-diff-row><void-diff-cell side="left" line="4">		s.log.WarnContextWithAttributes(ctx,	slog.String(name))</void-diff-cell><void-diff-cell data-line="tabs" side="right" line="4">		s.log.WarnContextWithAttributes(ctx,	slog.String(name))</void-diff-cell></void-diff-row>
+          <void-diff-row><void-diff-cell side="left" line="5">        </void-diff-cell><void-diff-cell data-line="spaces" side="right" line="5">        </void-diff-cell></void-diff-row>
+          <void-diff-row><void-diff-cell side="left" line="6">aVeryLongNameWithoutASingleSpaceThatIsLongerThanTheRowItStandsIn</void-diff-cell><void-diff-cell data-line="solid" side="right" line="6">aVeryLongNameWithoutASingleSpaceThatIsLongerThanTheRowItStandsIn</void-diff-cell></void-diff-row>
+          <void-diff-row><void-diff-cell side="left" line="7">                                deeply(nested) call with words</void-diff-cell><void-diff-cell data-line="deep" side="right" line="7">                                deeply(nested) call with words</void-diff-cell></void-diff-row>
+          <void-diff-row><void-diff-cell side="left" line="8"></void-diff-cell><void-diff-cell data-line="empty" side="right" line="8"></void-diff-cell></void-diff-row>
+          <void-diff-row><void-diff-cell side="left" line="9"><ins>    </ins>connection<ins>.reconnectWithExponentialBackoff</ins>(options) <ins>again</ins></void-diff-cell><void-diff-cell data-line="marks" side="right" line="9"><ins>    </ins>connection<ins>.reconnectWithExponentialBackoff</ins>(options) <ins>again</ins></void-diff-cell></void-diff-row>
+          <void-diff-row><void-diff-cell side="left" line="10">    <span class="tok-k">const</span> value = <span class="tok-f">computeTheValueOfEverything</span>(1);</void-diff-cell><void-diff-cell data-line="colour" side="right" line="10">    <span class="tok-k">const</span> value = <span class="tok-f">computeTheValueOfEverything</span>(1);</void-diff-cell></void-diff-row>
+          <void-diff-row><void-diff-cell side="left" line="11">    <span class="tok-f">computeTheValueOfAbsolutelyEverything</span>(<span class="tok-n">1</span>);</void-diff-cell><void-diff-cell data-line="token" side="right" line="11">    <span class="tok-f">computeTheValueOfAbsolutelyEverything</span>(<span class="tok-n">1</span>);</void-diff-cell></void-diff-row>
+        </void-diff-hunk>
+      </void-diff-body>
+    </void-diff>
+  </div>
+
+  <div dir="rtl">
+  <div class="cell">
+    <void-diff id="rtl" wrap line-numbers>
+      <void-diff-hunk>
+        <void-diff-line data-line="fits" old="1" new="1">func run() error {</void-diff-line>
+        <void-diff-line data-line="call" kind="add" new="2">    time.Sleep(backoff(tryAgainAfterTheServerIsBusy(attempt)))</void-diff-line>
+        <void-diff-line data-line="words" old="3" new="3">    log.Warn(name) and then a few more words that go on for several rows of text</void-diff-line>
+        <void-diff-line data-line="tabs" kind="del" old="4">		s.log.WarnContextWithAttributes(ctx,	slog.String(name))</void-diff-line>
+        <void-diff-line data-line="spaces" kind="add" new="5">        </void-diff-line>
+        <void-diff-line data-line="solid" old="6" new="6">aVeryLongNameWithoutASingleSpaceThatIsLongerThanTheRowItStandsIn</void-diff-line>
+        <void-diff-line data-line="deep" old="7" new="7">                                deeply(nested) call with words</void-diff-line>
+        <void-diff-line data-line="empty" old="8" new="8"></void-diff-line>
+        <void-diff-line data-line="marks" kind="add" new="9"><ins>    </ins>connection<ins>.reconnectWithExponentialBackoff</ins>(options) <ins>again</ins></void-diff-line>
+        <void-diff-line data-line="colour" old="10" new="10">    <span class="tok-k">const</span> value = <span class="tok-f">computeTheValueOfEverything</span>(1);</void-diff-line>
+        <void-diff-line data-line="token" old="11" new="11">    <span class="tok-f">computeTheValueOfAbsolutelyEverything</span>(<span class="tok-n">1</span>);</void-diff-line>
+      </void-diff-hunk>
+    </void-diff>
+  </div>
+  </div>
+
+  <div class="cell">
+    <void-code id="code" wrap><pre><code><void-code-line data-line="fits">func run() error {</void-code-line><void-code-line data-line="call">    time.Sleep(backoff(tryAgainAfterTheServerIsBusy(attempt)))</void-code-line><void-code-line data-line="words">    log.Warn(name) and then a few more words that go on for several rows of text</void-code-line><void-code-line data-line="tabs">		s.log.WarnContextWithAttributes(ctx,	slog.String(name))</void-code-line><void-code-line data-line="spaces">        </void-code-line><void-code-line data-line="solid">aVeryLongNameWithoutASingleSpaceThatIsLongerThanTheRowItStandsIn</void-code-line><void-code-line data-line="deep">                                deeply(nested) call with words</void-code-line><void-code-line data-line="empty"></void-code-line><void-code-line data-line="marks"><ins>    </ins>connection<ins>.reconnectWithExponentialBackoff</ins>(options) <ins>again</ins></void-code-line><void-code-line data-line="colour">    <span class="tok-k">const</span> value = <span class="tok-f">computeTheValueOfEverything</span>(1);</void-code-line><void-code-line data-line="token">    <span class="tok-f">computeTheValueOfAbsolutelyEverything</span>(<span class="tok-n">1</span>);</void-code-line></code></pre></void-code>
+  </div>
+
+  <div class="cell">
+    <void-code id="code-numbers" wrap line-numbers><pre><code><void-code-line data-line="fits">func run() error {</void-code-line><void-code-line data-line="call">    time.Sleep(backoff(tryAgainAfterTheServerIsBusy(attempt)))</void-code-line><void-code-line data-line="words">    log.Warn(name) and then a few more words that go on for several rows of text</void-code-line><void-code-line data-line="tabs">		s.log.WarnContextWithAttributes(ctx,	slog.String(name))</void-code-line><void-code-line data-line="spaces">        </void-code-line><void-code-line data-line="solid">aVeryLongNameWithoutASingleSpaceThatIsLongerThanTheRowItStandsIn</void-code-line><void-code-line data-line="deep">                                deeply(nested) call with words</void-code-line><void-code-line data-line="empty"></void-code-line><void-code-line data-line="marks"><ins>    </ins>connection<ins>.reconnectWithExponentialBackoff</ins>(options) <ins>again</ins></void-code-line><void-code-line data-line="colour">    <span class="tok-k">const</span> value = <span class="tok-f">computeTheValueOfEverything</span>(1);</void-code-line><void-code-line data-line="token">    <span class="tok-f">computeTheValueOfAbsolutelyEverything</span>(<span class="tok-n">1</span>);</void-code-line></code></pre></void-code>
+  </div>
+</main>

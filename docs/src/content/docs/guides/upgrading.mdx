@@ -717,3 +717,7 @@ A small change to the default look; no markup changes. The lines of a `<void-dif
 - **New tokens:** `--void-color-diff-ins-stronger` and `--void-color-diff-del-stronger`, the fills used with `hide-underline`. They follow the two inks, `--void-color-diff-ins` and `--void-color-diff-del`.
 
 See [Changed words](/components/diff/#changed-words).
+
+## Wrapped code keeps its indent
+
+A small change to the default look of `<void-diff wrap>` and `<void-code wrap>`; no markup changes. The rows after the first now start under the indent of their line, up to a third of the width, and a line no longer starts with an empty row: a first word that is too long for its row breaks inside. In a code block this needs one `<void-code-line>` per line. The component writes the indent it counted in the `style` of each indented line; the text and what is copied stay as they are.
