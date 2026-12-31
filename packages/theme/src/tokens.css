@@ -660,6 +660,26 @@
   --void-chart-tick-label: var(--void-color-text-muted);
 }
 
+/* ── Rows in a floating box ──
+   A row of a menu or list lies this far inside its box, and its corners are
+   the box's less that distance, so the two curves run side by side; a square
+   box has square rows. Worked out on each box, not with the tokens above, so
+   it follows a --void-float-radius set anywhere, on the box itself too. The
+   text of a row does not move: its padding is smaller by the inset. */
+:where(
+  void-dropdown-menu-content, void-menu, void-nav-menu-content, void-combobox-content, void-multiselect-content,
+  void-compose-input-suggestions,
+  void-select select:not([multiple], [size]:not([size="1"]))
+) {
+  --_void-float-item-inset: var(--void-space-1);
+  --_void-float-item-radius: max(0px, calc(var(--void-float-radius) - var(--_void-float-item-inset)));
+}
+
+/* A navigation panel pads whatever it holds, not rows of its own. */
+:where(void-nav-menu-content) {
+  --_void-float-item-inset: var(--void-space-2);
+}
+
 /* ── Things that lie over the page ──
    A drawer, a dialog, a menu, a popover, a raised card: a box filled with
    --void-float-surface, which is lighter than the page in dark. As the

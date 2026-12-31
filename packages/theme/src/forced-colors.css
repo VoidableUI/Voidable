@@ -190,7 +190,7 @@
      the same bar: the outline marks the highlighted option. */
   void-combobox-content void-option[aria-selected="true"] {
     border-inline-start: var(--void-space-1) solid Highlight;
-    padding-inline-start: calc(var(--void-space-3) - var(--void-space-1));
+    padding-inline-start: calc(var(--void-space-3) - var(--_void-float-item-inset) - var(--void-space-1));
   }
 
   /* Controls that hold only their own label: a Highlight fill, opted out of
