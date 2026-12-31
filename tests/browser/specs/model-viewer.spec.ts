@@ -898,10 +898,10 @@ const lookFrom = (page: Page, id: string, x: number, y: number, z: number) =>
     const [dx, dy, dz] = d as number[];
     el.camera = { position: { x: t.x + dx * 2000, y: t.y + dy * 2000, z: t.z + dz * 2000 }, target: t, fov: 2 };
   }, [id, x, y, z] as const);
-type Still = { solid: number; ghost: number; share: number; center: number[]; data: number[] };
+type Still = { solid: number; ghost: number; share: number; center: number[]; data: Uint8Array };
 /** What a still holds: its opaque and its see-through pixels, and the opaque share of the column in the middle. */
-const still = (page: Page, id: string): Promise<Still> =>
-  page.evaluate(async (i) => {
+const still = async (page: Page, id: string): Promise<Still> => {
+  const { text, ...seen } = await page.evaluate(async (i) => {
     const blob: Blob = await (document.getElementById(i) as any).toBlob({ type: 'image/png', width: 200, height: 200, background: 'transparent' });
     const image = await createImageBitmap(blob);
     const copy = Object.assign(document.createElement('canvas'), { width: 200, height: 200 });
@@ -919,8 +919,13 @@ const still = (page: Page, id: string): Promise<Still> =>
     const all = count(4, 0);
     const column = count(800, 400);
     const center = (100 * 200 + 100) * 4;
-    return { ...all, share: column.solid / (column.solid + column.ghost), center: [...data.slice(center, center + 4)], data: [...data] };
+    // As one text: a list of 160,000 numbers takes some browsers seconds to hand over.
+    let bytes = '';
+    for (let p = 0; p < data.length; p += 8000) bytes += String.fromCharCode(...data.subarray(p, p + 8000));
+    return { ...all, share: column.solid / (column.solid + column.ghost), center: [...data.slice(center, center + 4)], text: btoa(bytes) };
   }, id);
+  return { ...seen, data: Buffer.from(text, 'base64') };
+};
 const build = (page: Page, id: string, value: unknown) => page.evaluate(async ([i, v]) => {
   const el = document.getElementById(i as string) as any;
   el.builtHeight = v;
@@ -1116,7 +1121,15 @@ test('BuiltHeightSurvivesLostContext', async ({ page }) => {
   });
   await expect(page.locator(cube)).toHaveAttribute('state', 'rendered');
   expect(different(await still(page, 'cube'), before)).toBe(0);
-  // Taken out, which gives the context back, and put in again.
+});
+
+test('BuiltHeightSurvivesRemoval', async ({ page }) => {
+  await open(page);
+  await show(page, 'cube', [[0, 0, 0, 20, 20, 20]]);
+  await lookFrom(page, 'cube', 0, -1, 0);
+  await build(page, 'cube', '50%');
+  const before = await still(page, 'cube');
+  // Taken out, which gives the context back, and put in again: the next view gets another one or a used one.
   await page.evaluate(async () => {
     const el = document.getElementById('cube')!;
     el.remove();

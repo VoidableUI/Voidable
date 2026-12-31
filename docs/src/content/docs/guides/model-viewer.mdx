@@ -99,7 +99,9 @@ export const progress = `
 <void-model-viewer src="/media/models/fixture.step" loading="lazy" built-height="38%">
   <void-model-viewer-caption>Plate with two pins</void-model-viewer-caption>
 </void-model-viewer>
-<void-slider label="Built height" min="0" max="100" value="38" show-value oninput="this.previousElementSibling.builtHeight = event.target.value + '%'"></void-slider>`;
+<void-field label="Built height (%)" style="margin-block-start: 1rem" oninput="this.previousElementSibling.builtHeight = event.target.value + '%'">
+  <void-slider min="0" max="100" value="38" show-value></void-slider>
+</void-field>`;
 
 <Example html={progress} />
 
