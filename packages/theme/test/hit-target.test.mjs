@@ -31,14 +31,14 @@ test('the splitter separator does not grow for a touch screen beside a fine main
 
 test('the hit-target knob is set under any-pointer: coarse and off with data-hit-target="off"', () => {
   const css = readFileSync(join(SRC, 'primitives.css'), 'utf8');
-  assert.match(css, /@media \(any-pointer: coarse\) \{\s*:root \{ --void-hit-target: 2\.75rem; \}/);
+  assert.match(css, /@media \(any-pointer: coarse\) \{\s*:root \{ --void-hit-target: max\(2\.75rem, 44px\); \}/);
   assert.match(css, /:root\[data-hit-target="off"\] \{ --void-hit-target: 0px; \}/);
 });
 
 test('data-void-touch switches the sizes on and off, data-hit-target="off" comes after it, and nothing else sets the height', () => {
   const css = readFileSync(join(SRC, 'primitives.css'), 'utf8');
   assert.match(css, /@media \(any-pointer: coarse\) and \(pointer: fine\) \{\s*:root \{ --void-touch-height: 0px; \}/);
-  const on = css.indexOf(':root[data-void-touch="on"] { --void-hit-target: 2.75rem; --void-touch-height: initial; }');
+  const on = css.indexOf(':root[data-void-touch="on"] { --void-hit-target: max(2.75rem, 44px); --void-touch-height: initial; }');
   const off = css.indexOf(':root[data-void-touch="off"] { --void-touch-height: 0px; }');
   assert.ok(on > css.indexOf('(pointer: fine)') && off > on);
   // The same specificity: the later one wins.

@@ -2,7 +2,7 @@
 //
 // `test` with the pointers of a phone, and with those of a laptop that has a touch screen. The plain `test` of ./test
 // has a mouse and nothing else.
-import { test as base } from './test';
+import { test as base, type Page } from './test';
 
 /** The main pointer is a finger: a phone or a tablet. */
 export const coarse = base.extend({
@@ -40,4 +40,13 @@ export const hybrid = base.extend({
     await context.close();
     await own.close();
   },
+});
+
+/** What --void-hit-target comes to, in pixels. */
+export const hitTarget = (page: Page) => page.evaluate(() => {
+  const probe = document.body.appendChild(document.createElement('div'));
+  probe.style.cssText = 'position: absolute; height: var(--void-hit-target)';
+  const { height } = probe.getBoundingClientRect();
+  probe.remove();
+  return height;
 });
