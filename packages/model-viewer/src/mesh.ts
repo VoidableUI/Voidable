@@ -31,6 +31,8 @@ export interface VoidModelMeshData {
   meshes: VoidModelMesh[];
   /** The unit of the coordinates. Absent: the element's `units`. */
   units?: VoidModelUnit;
+  /** The axis of the coordinates that points up. Absent: the element's `up`. */
+  up?: UpAxis;
   /** What the file holds and the meshes lack, one text for each problem. The view then says that it is not complete. */
   warnings?: readonly string[];
   /** For a print: the height of each layer's top above the lowest point, in `units`. `void-load` reports them in millimetres. */
@@ -53,6 +55,7 @@ export interface ParsedModel {
   /** Those that have triangles. */
   meshes: ParsedMesh[];
   units?: VoidModelUnit;
+  up?: UpAxis;
   /** What is missing. Empty: nothing that is known. */
   warnings: readonly string[];
   /** The top of each layer above the lowest point, in the file's unit. Empty: the file has none. */
@@ -123,7 +126,7 @@ export function measure(data: VoidModelMeshData): ParsedModel {
   });
   if (!triangles) throw new ModelError('EMPTY_MODEL', 'The model has no triangles.');
   if (![...min, ...max].every(Number.isFinite)) refuse('The model has coordinates that are not numbers.');
-  return { meshes, units: data.units, warnings: data.warnings ?? [], layers: data.layers ?? [], triangles, min, max };
+  return { meshes, units: data.units, up: data.up, warnings: data.warnings ?? [], layers: data.layers ?? [], triangles, min, max };
 }
 
 /** Every buffer of the data once, to transfer rather than copy. */

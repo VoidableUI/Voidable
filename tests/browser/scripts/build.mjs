@@ -83,7 +83,7 @@ await Promise.all([
     format: 'esm',
     splitting: true,
     minify: true,
-    entryPoints: ['index', 'worker', 'step-worker', 'gcode-worker'].map((name) => join(root, '../../packages/model-viewer/dist', `${name}.js`)),
+    entryPoints: ['index', 'worker', 'step-worker', 'gcode-worker', 'glb-worker'].map((name) => join(root, '../../packages/model-viewer/dist', `${name}.js`)),
     outdir: join(out, 'model-viewer'),
   }),
   // The opt-in highlighter, in chunks as an application's bundler makes them: the engine and each grammar load when

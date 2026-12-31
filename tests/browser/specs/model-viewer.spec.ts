@@ -367,6 +367,101 @@ test("STEP: under a Content Security Policy, with 'wasm-unsafe-eval' and without
   expect(await add(page, 'refused', { src: '/models/fixture.step' })).toMatchObject({ type: 'void-error', code: 'PARSE_FAILED' });
 });
 
+/** How far down the view the orange and the blue pixels are on average, from 0 to 1. */
+const heights = (page: Page, id: string) =>
+  page.evaluate(async (i) => {
+    const picture = await createImageBitmap(await (document.getElementById(i) as any).toBlob({ type: 'image/png', background: 'white', width: 400, height: 300 }));
+    const ctx = Object.assign(document.createElement('canvas'), { width: 400, height: 300 }).getContext('2d')!;
+    ctx.drawImage(picture, 0, 0);
+    const { data } = ctx.getImageData(0, 0, 400, 300);
+    const [orange, blue] = [[0, 0], [0, 0]];
+    for (let p = 0; p < data.length; p += 4) {
+      const [r, g, b] = data.slice(p, p + 3);
+      const seen = r > g + 40 && g > b + 30 ? orange : b > r + 60 && b > g + 30 ? blue : null;
+      if (!seen) continue;
+      seen[0]++;
+      seen[1] += Math.floor(p / 1600) / 300;
+    }
+    return { orange: orange[1] / orange[0], blue: blue[1] / blue[0] };
+  }, id);
+
+test('GlbFromAddress: parts in their own colours, the right way up, read in a worker that loads with the first file', async ({ page }) => {
+  const fetched: string[] = [];
+  page.on('request', (request) => { if (/glb/.test(request.url())) fetched.push(new URL(request.url()).pathname); });
+  await open(page);
+  await add(page, 'dial', { src: '/models/dial.3mf' });
+  expect(fetched).toEqual([]);
+
+  const worker = page.waitForEvent('worker');
+  // Millimetres, and as high as the pins are, without `units` or `up`; and `up` does not tip it over.
+  for (const [id, up] of [['glb', {}], ['tipped', { up: 'y' }]] as const) {
+    expect(await add(page, id, { src: '/models/fixture.glb', ...up })).toEqual({ type: 'void-load', id, format: 'glb', triangles: 1160, size: { x: 60, y: 30, z: 20 }, warnings: [] });
+    await expect(page.locator(`#${id}`)).toHaveAttribute('data-size', '60x30x20');
+    const shown = await pixels(page, id);
+    expect(shown.blue).toBeGreaterThan(3000);
+    expect(shown.orange).toBeGreaterThan(300);
+    const { orange, blue } = await heights(page, id);
+    expect(orange, 'the pins stand on the plate').toBeLessThan(blue - 0.05);
+  }
+  expect((await worker).url()).toContain('glb-worker');
+  expect(fetched.some((path) => path.endsWith('/glb-worker.js'))).toBe(true);
+  expect(page.workers()).toHaveLength(0);
+});
+
+test('GlbReplacesStep: the same part stands in the same place, under the same camera', async ({ page }) => {
+  await open(page);
+  await page.locator(cube).evaluate((el) => el.setAttribute('src', '/models/fixture.step'));
+  await expect.poll(async () => (await events(page, 'cube')).length).toBe(2);
+  await drag(page, 50, 20);
+  const [before, stood] = [await camera(page), await heights(page, 'cube')];
+  await page.locator(cube).evaluate((el) => el.setAttribute('src', '/models/fixture.glb'));
+  await expect.poll(async () => (await events(page, 'cube')).length).toBe(3);
+  const [step, glb] = (await events(page, 'cube')).slice(1);
+  expect([step.format, glb.format]).toEqual(['step', 'glb']);
+  expect(glb.size).toEqual(step.size);
+  expect(await camera(page)).toEqual(before);
+  const stands = await heights(page, 'cube');
+  expect(stands.orange).toBeCloseTo(stood.orange, 2);
+  expect(stands.blue).toBeCloseTo(stood.blue, 2);
+});
+
+test('GlbSelect: a click names the part, and selection highlights it', async ({ page }) => {
+  await open(page);
+  await add(page, 'glb', { src: '/models/fixture.glb' });
+  await page.evaluate(() => {
+    const el = document.getElementById('glb') as any;
+    el.addEventListener('void-select', (e: CustomEvent) => { (window as any).picked = e.detail; });
+    // Straight down on the plate, between the pins.
+    el.camera = { position: { x: 30, y: 14.9, z: 200 }, target: { x: 30, y: 15, z: 8 } };
+  });
+  await frames(page);
+  await page.locator(view('glb')).click();
+  await expect.poll(() => page.evaluate(() => (window as any).picked)).toMatchObject({ value: 'Plate' });
+  const { point } = await page.evaluate(() => (window as any).picked.item);
+  expect(point.z).toBeCloseTo(8, 1);
+  const before = await pixels(page, 'glb');
+  await page.evaluate(() => { (document.getElementById('glb') as any).selection = ['Pin 1', 'Pin 2']; });
+  await frames(page);
+  expect((await pixels(page, 'glb')).orange).toBeLessThan(before.orange / 2);
+});
+
+test('GlbBroken: bytes from the application, cut short, and a part in another file', async ({ page }) => {
+  await open(page);
+  const load = async (how: 'whole' | 'cut' | 'elsewhere') => {
+    const n = (await events(page, 'cube')).length;
+    await page.evaluate(async (which) => {
+      const bytes = await (await fetch('/models/fixture.glb')).arrayBuffer();
+      const other = JSON.stringify({ asset: { version: '2.0' }, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }], meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }], accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: 'VEC3' }], bufferViews: [{ buffer: 0, byteLength: 36 }], buffers: [{ uri: 'part.bin', byteLength: 36 }] });
+      (document.getElementById('cube') as any).model = which === 'whole' ? bytes : which === 'cut' ? bytes.slice(0, 9000) : new File([other], 'part.gltf');
+    }, how);
+    await expect.poll(async () => (await events(page, 'cube')).length).toBe(n + 1);
+    return (await events(page, 'cube')).at(-1);
+  };
+  expect(await load('cut')).toMatchObject({ type: 'void-error', code: 'PARSE_FAILED', message: expect.stringContaining('cut short') });
+  expect(await load('whole')).toMatchObject({ type: 'void-load', format: 'glb' });
+  expect(await load('elsewhere')).toMatchObject({ type: 'void-error', code: 'PARSE_FAILED', message: expect.stringContaining('Export the model as GLB') });
+});
+
 test('a format it does not read says so', async ({ page }) => {
   await open(page);
   await page.route('**/bracket.sldprt', (route) => route.fulfill({ body: 'something else entirely' }));

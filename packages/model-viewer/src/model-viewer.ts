@@ -93,7 +93,7 @@ export interface VoidModelViewerPictureOptions {
 const round = (value: number): number => Math.round(value * 1000) / 1000;
 
 /**
- * A 3D view of a part from an STL, 3MF, OBJ, STEP or G-code file, on a build plate, with its dimensions as text. Drag to turn it,
+ * A 3D view of a part from an STL, 3MF, OBJ, STEP, GLB or G-code file, on a build plate, with its dimensions as text. Drag to turn it,
  * drag with the right button or Shift to move it, and scroll to zoom once the view has the focus. A new `src` (or
  * `model`) replaces the part and leaves the camera where it is, so a design can be watched as it changes. When
  * some of a file cannot be read, the view says so and `void-load` lists it in `warnings`.
@@ -145,7 +145,7 @@ export class VoidModelViewer extends VoidElement {
    * is not copied; to show a change, set a new object.
    */
   declare model: ArrayBuffer | Blob | VoidModelMeshData | null;
-  /** `stl`, `3mf`, `obj`, `step`, `gcode` or a registered format, when neither the name nor the content of the file says. */
+  /** `stl`, `3mf`, `obj`, `step`, `glb`, `gcode` or a registered format, when neither the name nor the content of the file says. */
   declare format: string | null;
   /** The address of an OBJ's MTL file, for its colours. */
   declare mtl: string | null;
@@ -158,7 +158,7 @@ export class VoidModelViewer extends VoidElement {
   declare loading: string;
   /** The unit an STL or OBJ is written in: `mm`, `cm`, `m`, `in`, `um` or `ft`. */
   declare units: string;
-  /** The axis of the file that points up: `z` or `y`. */
+  /** The axis of the file that points up: `z` or `y`. Not used for a GLB, whose own rule is followed. */
   declare up: string;
   /** Draws the edges of the triangles only. */
   declare wireframe: boolean;
@@ -256,7 +256,7 @@ export class VoidModelViewer extends VoidElement {
   }
 
   private get _axis(): UpAxis {
-    return this.up === 'y' ? 'y' : 'z';
+    return this._shown?.model.up ?? (this.up === 'y' ? 'y' : 'z');
   }
 
   override connectedCallback(): void {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
-// The file formats a view can read. STL, 3MF, OBJ, STEP and G-code are registered the same way as an application's own.
-import { isAsciiStl, isBinaryStl, isGcode, isObj, isZip, ModelError } from './format.js';
+// The file formats a view can read. STL, 3MF, OBJ, STEP, GLB and G-code are registered the same way as an application's own.
+import { isAsciiStl, isBinaryStl, isGcode, isGltf, isObj, isZip, ModelError } from './format.js';
 import type { VoidModelMeshData } from './mesh.js';
 import { stepFormat } from './step.js';
 
@@ -29,6 +29,7 @@ const builtIn = (): VoidModelFormat[] => [
     loadBlob: async (file, signal) => (await import('./read-gcode.js')).readGcode(file, signal),
   },
   { name: 'obj', extensions: ['obj'], sniff: isObj, load: async (buffer, signal) => (await import('./parse.js')).readMesh('obj', buffer, signal) },
+  { name: 'glb', extensions: ['glb', 'gltf'], sniff: isGltf, load: async (buffer, signal) => (await import('./read-glb.js')).readGlb(buffer, signal) },
   { name: '3mf', extensions: ['3mf'], sniff: isZip, load: async (buffer) => (await import('./parse-3mf.js')).parse3mf(buffer) },
   { name: 'stl', extensions: ['stl'], sniff: (buffer) => isBinaryStl(buffer) || isAsciiStl(buffer), load: async (buffer, signal) => (await import('./parse.js')).readMesh('stl', buffer, signal) },
   stepFormat(),

@@ -2,7 +2,7 @@
 //
 // What the content of a file shows, units, and what can go wrong with a model.
 
-/** The unit of a model. 3MF and STEP files name their own, STL and OBJ files do not say. */
+/** The unit of a model. 3MF and STEP files name their own, GLB files are in metres, STL and OBJ files do not say. */
 export type VoidModelUnit = 'um' | 'mm' | 'cm' | 'm' | 'in' | 'ft';
 
 /** `void-error`'s `detail.code`. */
@@ -45,6 +45,12 @@ export const isAsciiStl = (buffer: ArrayBuffer): boolean => /^[^a-z]{0,16}solid/
 
 /** Whether this is a zip archive, which a 3MF file is. */
 export const isZip = (buffer: ArrayBuffer): boolean => headOf(buffer).startsWith('PK');
+
+/** Whether this is binary glTF, which a GLB file is. */
+export const isBinaryGltf = (buffer: ArrayBuffer): boolean => headOf(buffer).startsWith('glTF');
+
+/** Whether this is glTF, binary or as JSON. */
+export const isGltf = (buffer: ArrayBuffer): boolean => isBinaryGltf(buffer) || /^[^\w"]{0,16}\{[^]*"asset"\s*:\s*\{[^}]*"version"/.test(headOf(buffer));
 
 /** Whether lines of the text are an OBJ's. */
 export function isObj(buffer: ArrayBuffer): boolean {

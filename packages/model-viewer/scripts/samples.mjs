@@ -6,6 +6,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { strToU8, zipSync } from 'three/addons/libs/fflate.module.js';
+import { GlbWriter } from './glb.ts';
 
 const out = join(dirname(fileURLToPath(import.meta.url)), '../../../docs/public/media/models');
 mkdirSync(out, { recursive: true });
@@ -217,6 +218,69 @@ END-ISO-10303-21;
 `;
 })();
 writeFileSync(join(out, 'fixture.step'), step);
+
+// ── The plate and its pins again, as triangles: in metres, Y up, the pins one shape in two places (GLB) ──
+const fixture = (() => {
+  const file = new GlbWriter();
+  const turn = Array.from({ length: 49 }, (_, i) => (i / 48) * 2 * Math.PI);
+  /** Corners in millimetres with Z up, each with its normal. */
+  const surface = () => {
+    const [positions, normals, indices] = [[], [], []];
+    const corner = ([x, y, z], [nx, ny, nz]) => {
+      normals.push(nx, nz, -ny);
+      return positions.push(x / 1000, z / 1000, -y / 1000) / 3 - 1;
+    };
+    return {
+      /** Quads between two rows of points, seen from the side where `low` runs to the right. */
+      band(low, high, normal) {
+        const rows = [low, high].map((row) => row.map((p, i) => corner(p, normal(i))));
+        for (let i = 0; i + 1 < low.length; i++) {
+          const [a, b, c, d] = [rows[0][i], rows[0][i + 1], rows[1][i + 1], rows[1][i]];
+          indices.push(a, b, c, a, c, d);
+        }
+      },
+      mesh(name, colour) {
+        const flat = new Float32Array(positions);
+        const range = (pick) => [0, 1, 2].map((axis) => pick(...flat.filter((_, i) => i % 3 === axis)));
+        const { json } = file;
+        (json.materials ??= []).push({ name, pbrMetallicRoughness: { baseColorFactor: [...colour, 1], metallicFactor: 0 } });
+        const attributes = { POSITION: file.accessor(flat, 'VEC3', { min: range(Math.min), max: range(Math.max) }), NORMAL: file.accessor(new Float32Array(normals), 'VEC3') };
+        return (json.meshes ??= []).push({ name, primitives: [{ attributes, indices: file.accessor(new Uint16Array(indices), 'SCALAR'), material: json.materials.length - 1 }] }) - 1;
+      },
+    };
+  };
+  const [r, h] = [6, 8];
+  const ring = (radius, [x, y], z) => turn.map((a) => [x + radius * Math.cos(a), y + radius * Math.sin(a), z]);
+  const [up, down] = [() => [0, 0, 1], () => [0, 0, -1]];
+
+  const plate = surface();
+  for (const at of [[15, 15], [45, 15]]) {
+    // From the bore to the square around it.
+    const square = (z) => turn.map((a) => { const k = 15 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))); return [at[0] + k * Math.cos(a), at[1] + k * Math.sin(a), z]; });
+    plate.band(square(h), ring(r, at, h), up);
+    plate.band(ring(r, at, 0), square(0), down);
+    plate.band(ring(r, at, h), ring(r, at, 0), (i) => [-Math.cos(turn[i]), -Math.sin(turn[i]), 0]);
+  }
+  const corners = [[0, 0], [60, 0], [60, 30], [0, 30], [0, 0]];
+  [[0, -1, 0], [1, 0, 0], [0, 1, 0], [-1, 0, 0]].forEach((normal, i) => {
+    const side = (z) => [corners[i], corners[i + 1]].map(([x, y]) => [x, y, z]);
+    plate.band(side(0), side(h), () => normal);
+  });
+  const pin = surface();
+  const middle = (z) => turn.map(() => [0, 0, z]);
+  pin.band(ring(r, [0, 0], 0), ring(r, [0, 0], 20), (i) => [Math.cos(turn[i]), Math.sin(turn[i]), 0]);
+  pin.band(ring(r, [0, 0], 20), middle(20), up);
+  pin.band(middle(0), ring(r, [0, 0], 0), down);
+
+  const [base, peg] = [plate.mesh('Plate', [0.027, 0.162, 0.73]), pin.mesh('Pin', [0.89, 0.263, 0.019])];
+  Object.assign(file.json, {
+    scene: 0,
+    scenes: [{ nodes: [0] }],
+    nodes: [{ name: 'Fixture', children: [1, 2, 3] }, { name: 'Plate', mesh: base }, { name: 'Pin 1', mesh: peg, translation: [0.015, 0, -0.015] }, { name: 'Pin 2', mesh: peg, translation: [0.045, 0, -0.015] }],
+  });
+  return file.glb();
+})();
+writeFileSync(join(out, 'fixture.glb'), Buffer.from(fixture));
 
 // ── A box with a lid in a second colour, as a slicer writes it: walls with arcs, a sparse filling, two tools (G-code) ──
 const print = (() => {
