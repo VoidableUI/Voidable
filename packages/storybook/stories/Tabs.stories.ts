@@ -14,7 +14,7 @@ const meta: Meta = {
 
 **Variants**
 
-\`variant\` draws the same tabs five ways: \`folder\` (default; an outlined open tab with a cap), \`strip\` (a recessed tray), \`enclosed\` (the tray joined to a framed panel), \`underline\` (a fill and a bar) and \`segmented\` (drawn like the segmented control, still tabs). Server markup without the attribute is drawn as \`folder\`.
+\`variant\` draws the same tabs five ways: \`folder\` (default; one line runs along the panel and up around the open tab, which has a level bar on top; the others are lower, filled shapes), \`strip\` (a recessed tray), \`enclosed\` (the tray joined to a framed panel), \`underline\` (a fill and a bar) and \`segmented\` (drawn like the segmented control, still tabs). Server markup without the attribute is drawn as \`folder\`.
 
 **Keyboard**
 
@@ -129,6 +129,30 @@ export const DisabledTab: Story = {
       <void-tabs-content value="two">Content 2</void-tabs-content>
       <void-tabs-content value="three">Content 3</void-tabs-content>
     </void-tabs>
+  `,
+};
+
+/** Tabs above a list: the first tab and the rows start at the same edge, so the tabs need no padding of their own. */
+export const AboveAList: Story = {
+  render: () => html`
+    <div style="max-width: 23rem">
+      <void-tabs value="running">
+        <void-tabs-list aria-label="Jobs">
+          <void-tabs-trigger value="running">Running <void-badge size="sm">3</void-badge></void-tabs-trigger>
+          <void-tabs-trigger value="queued">Queued <void-badge size="sm">4</void-badge></void-tabs-trigger>
+          <void-tabs-trigger value="recent">Recent jobs</void-tabs-trigger>
+        </void-tabs-list>
+        <void-tabs-content value="running">
+          <void-list aria-label="Running jobs">
+            <void-list-item interactive selected>Nightly backup</void-list-item>
+            <void-list-item interactive>Rebuild the search index</void-list-item>
+            <void-list-item interactive>Send the weekly report</void-list-item>
+          </void-list>
+        </void-tabs-content>
+        <void-tabs-content value="queued">Four jobs are waiting.</void-tabs-content>
+        <void-tabs-content value="recent">Finished jobs.</void-tabs-content>
+      </void-tabs>
+    </div>
   `,
 };
 

@@ -514,6 +514,16 @@ When the user closes a lightbox, `void-hide` now fires after the parts of the el
 
 See [Lightbox](/components/lightbox/).
 
+## Tabs have a new default look
+
+`<void-tabs>` without a `variant` (`folder`) is drawn differently. No markup changes, the row is as high as before, and the content stays where it was.
+
+- **Breaking: the look.** A stronger line runs along the content and up around the open tab, which has a level bar on top. The other tabs are lower, filled shapes. The first tab starts at the edge of the content, 8px further out than before: remove any margin or padding you added to correct that.
+- **Breaking: Slab and Loft.** In Slab the open tab is outlined in ink with a coloured bar, and no longer inverted. In Loft the row is one soft tray with the open tab cut out of it, and no longer a lifted tile. The other variants follow in these two skins, and keep their look without a skin.
+- **The line no longer follows `--void-rule-head`** in this variant. Set `--void-tabs-rule` (a whole border) to change it.
+- **New tokens** for this variant: `--void-tabs-gap`, `--void-tabs-drop`, `--void-tabs-list-surface`, `--void-tabs-trigger-surface` (also `-hover` and `-disabled`), `--void-tabs-trigger-border-disabled` and `--void-tabs-trigger-radius`. The tokens you may have set already keep their meaning.
+- To go back to quiet labels on a line, use `variant="underline"`.
+
 ## Save bar
 
 Nothing breaks. [`<void-save-bar>`](/patterns/save-bar/) is a new CSS-only pattern for unsaved changes on a settings page: the number of changes, Discard and one save button, edge to edge at the bottom of the window while the page scrolls. `<void-save-bar-status>` beside it has the same text for screen readers. While a bar is shown, the page has a `scroll-padding-block-end`, so that a control that gets focus is not under it.

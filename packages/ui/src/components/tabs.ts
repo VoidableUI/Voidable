@@ -45,8 +45,8 @@ export class VoidTabs extends VoidElement {
   @property({ type: String, reflect: true }) value = '';
   /**
    * How the row of tabs is drawn. The same parts, roles and keys in every variant.
-   * - `folder` (default): the selected tab is an outlined tab, open at the bottom, with a cap along its top edge,
-   *   opening into the panel below; the other tabs sit on the baseline.
+   * - `folder` (default): one line runs along the panel and up around the selected tab, which has a level bar along its
+   *   top and opens into the panel below; the other tabs are lower, filled shapes standing on that line.
    * - `strip`: the tabs sit in a recessed tray, with hairlines between them; the selected tab is cut out of the tray,
    *   capped along its top edge.
    * - `enclosed`: the tray and the open tab of `strip`, joined to a framed panel (the content gets a border and padding).
