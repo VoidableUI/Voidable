@@ -20,11 +20,13 @@ const measure = (page: Page) =>
   page.evaluate(() => {
     const at = (id: string) => { const r = document.getElementById(id)!.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; };
     const rows = document.getElementById('rows')!.getBoundingClientRect();
+    // The page's edges are its head's: rows with a control at their end stop at a readable width.
+    const head = document.querySelector('void-page-head')!.getBoundingClientRect();
     const words = document.createRange();
     words.selectNodeContents(document.getElementById('text')!);
     const text = words.getBoundingClientRect();
     return {
-      bar: at('bar'), main: at('main'), rows: { l: rows.left, r: rows.right, b: rows.bottom },
+      bar: at('bar'), main: at('main'), rows: { l: head.left, r: head.right, b: rows.bottom },
       text: { l: text.left, r: text.right, t: text.top, b: text.bottom },
       discard: document.getElementById('discard') ? at('discard') : null, save: at('save'),
       window: { w: document.documentElement.clientWidth, h: document.documentElement.clientHeight },

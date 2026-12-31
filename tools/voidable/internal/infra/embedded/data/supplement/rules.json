@@ -47,16 +47,16 @@
     },
     {
       "tag": "void-page",
-      "description": "Content column of a page, inside <main>: centred, with a gutter, its blocks a group apart and its void-section children a section apart. Never write page padding or max-width by hand.",
+      "description": "Content of a page, inside <main>: the full width with a gutter, its blocks a group apart and its void-section children a section apart. Paragraphs, fields and rows keep a readable width by themselves. Never write page padding or max-width by hand.",
       "hints": {
         "size": "use width"
       },
       "attributes": [
         {
           "name": "width",
-          "type": "'default' | 'narrow' | 'wide' | 'full'",
+          "type": "'default' | 'column' | 'narrow' | 'wide' | 'full'",
           "default": "default",
-          "description": "narrow for forms and reading; wide and full for dense tables and dashboards"
+          "description": "default and full: all the space there is. column: one centred column of 72rem. narrow: a smaller one, for one short form or for reading. wide: a larger one"
         }
       ]
     },
@@ -104,7 +104,7 @@
     },
     {
       "tag": "void-section",
-      "description": "Titled part of a page: a void-section-head (or a bare <h2>), then content. No box and no shadow.",
+      "description": "Titled part of a page: a void-section-head (or a bare <h2>) first, then content. No box and no shadow.",
       "attributes": [
         {
           "name": "divided",
@@ -117,6 +117,12 @@
           "type": "'inside' | 'stack' | 'group'",
           "default": "inside",
           "description": "space between the blocks in the section; stack for the fields of a form"
+        },
+        {
+          "name": "head",
+          "type": "'top' | 'side'",
+          "default": "top",
+          "description": "side: the heading stands beside the content on a wide screen, for a section of fields or of rows on a full-width page"
         }
       ]
     },

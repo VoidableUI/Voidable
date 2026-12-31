@@ -36,9 +36,9 @@
   margin: 0;
 }
 
-/* ── void-page: the content column ──
-   One centred column with a gutter that tightens on narrow screens.
-   Blocks inside it sit a group apart; sections sit a section apart.
+/* ── void-page: the content of a page ──
+   As wide as the space it has, with a gutter that tightens on narrow
+   screens. Blocks inside it sit a group apart; sections sit a section apart.
 
      <main>
        <void-page>
@@ -48,10 +48,20 @@
        </void-page>
      </main>
 
-   width="narrow" is for forms and reading; "wide" and "full" for
-   dense tables and dashboards. */
+   Full width is for figures, tables, cards and boards. What is read or
+   filled in keeps a size of its own, at the start edge: a paragraph
+   --void-measure, a field or a row with a control --void-measure-form.
+   To give such a section the whole width, stand its head beside it
+   (void-section head="side").
+
+   width="column" is one centred column of --void-measure-page, "narrow" a
+   smaller one for one short form or for reading, "wide" a larger one.
+   "full" is the default, written out. */
 void-page {
-  --_void-page-width: var(--void-measure-page);
+  --_void-page-width: none;
+  --_void-text-max: var(--void-measure);
+  --_void-form-max: var(--void-measure-form);
+  --_void-rows-max: var(--void-measure-form);
 
   display: flex;
   flex-direction: column;
@@ -63,9 +73,98 @@ void-page {
   padding: var(--void-gap-group) var(--void-gutter) var(--void-gap-section);
 }
 
-void-page[width="narrow"] { --_void-page-width: calc(var(--void-measure) * 1.25 + 2 * var(--void-gutter)); }
+/* A column is the measure of what is in it. */
+void-page:is([width="narrow"], [width="column"]) {
+  --_void-text-max: none;
+  --_void-form-max: none;
+  --_void-rows-max: none;
+}
+
+void-page[width="narrow"] { --_void-page-width: calc(var(--void-measure-form) + 2 * var(--void-gutter)); }
+void-page[width="column"] { --_void-page-width: var(--void-measure-page); }
 void-page[width="wide"]   { --_void-page-width: calc(var(--void-measure-page) * 1.3334); }
-void-page[width="full"]   { --_void-page-width: none; }
+
+/* The bars above and below a column start and end with it. The inset is
+   declared again here because it was resolved on the root, without the
+   measure. A bar over a narrow page keeps the full width: it has the links
+   of the whole application, and they stay where they are on every page. */
+:is(void-shell:has(> main > void-page[width="column"], > main > form > void-page[width="column"]),
+    main:has(> void-page[width="column"], > form > void-page[width="column"])) {
+  --_void-page-measure: var(--void-measure-page);
+  --void-page-inset: max(var(--void-gutter), calc((100% - var(--_void-page-measure)) / 2 + var(--void-gutter)));
+}
+
+:is(void-shell:has(> main > void-page[width="wide"], > main > form > void-page[width="wide"]),
+    main:has(> void-page[width="wide"], > form > void-page[width="wide"])) {
+  --_void-page-measure: calc(var(--void-measure-page) * 1.3334);
+  --void-page-inset: max(var(--void-gutter), calc((100% - var(--_void-page-measure)) / 2 + var(--void-gutter)));
+}
+
+/* Running text. A paragraph in a type role that is not running text (a
+   title, a value) is left alone. */
+:where(void-page, void-page form, void-section, void-stack, void-split, void-card-body, void-panel-body, void-alert, void-alert-description) > :is(p:not([data-void-type]), p[data-void-type="body"], p[data-void-type="lede"]),
+:where(void-page) void-alert-description {
+  max-inline-size: var(--_void-text-max, none);
+}
+
+/* A notice is a message or two, not a text to read: a short one stays on one
+   line where its box has the room, and only a long one is broken. */
+:where(void-page:not([width="narrow"], [width="column"])) void-alert {
+  --_void-text-max: calc(var(--void-measure) * 1.5);
+}
+
+/* A dialog or a drawer written in the page has a width of its own. */
+:where(void-page) :is(void-dialog, void-drawer) {
+  --_void-text-max: none;
+  --_void-form-max: none;
+  --_void-rows-max: none;
+}
+
+/* What is filled in. A split of fields is one field wide, so that all of a
+   form ends on one line. */
+:where(void-page, void-page form, void-section, void-stack, void-card-body, void-panel-body) > :is(
+  void-field, void-fieldset, void-input, void-textarea, void-select, void-combobox, void-multiselect, void-tags-input,
+  void-number-input, void-date-picker, void-action-input, void-slider,
+  void-radio-group, void-checkbox-group, void-split:has(> void-field)) {
+  max-inline-size: var(--_void-form-max, none);
+}
+
+/* Lines with a value or a control at their end, which must stay near the
+   text they belong to. In columns side by side they fill their column, up to
+   the page measure. */
+:where(void-page, void-page form, void-section, void-stack, void-card-body, void-panel-body) > :is(
+  void-rows, void-description-list:not([layout="grid"], [columns="2"])) {
+  max-inline-size: var(--_void-rows-max, none);
+}
+
+void-page:not([width="narrow"], [width="column"]) void-split:not([ratio="aside"]) {
+  --_void-rows-max: var(--void-measure-page);
+}
+
+/* The head of such a section ends where its content does, with the label or
+   the buttons at its end. */
+void-section:has(> :is(void-field, void-fieldset, void-split > void-field)):not(:has(> void-table)) > void-section-head {
+  max-inline-size: var(--_void-form-max, none);
+}
+
+void-section:has(> :is(void-rows, void-description-list:not([layout="grid"], [columns="2"]))):not(:has(> void-table)) > void-section-head {
+  max-inline-size: var(--_void-rows-max, none);
+}
+
+/* A table takes the width for its columns. With three or fewer there is
+   nothing to spread: it stops at the page measure, so that what is at the
+   end of a row is still near the row's name. */
+void-page:not([width="narrow"], [width="column"]) void-table:not(:has(> table > thead > tr > :nth-child(4))) > table {
+  max-inline-size: var(--void-measure-page);
+}
+
+/* On a wide screen the figures at the top of a page are set larger. */
+@media (min-width: 100rem) {
+  void-page:not([width="narrow"], [width="column"]) > void-figures > void-figure,
+  void-page:not([width="narrow"], [width="column"]) > void-section > void-figures > void-figure {
+    --void-type-value-size: var(--void-type-value-size-lg);
+  }
+}
 
 void-page > * {
   min-width: 0;
@@ -220,9 +319,11 @@ void-table td:last-child > void-actions {
    draws a hairline under the head for content that has no line of
    its own (a form, a paragraph, a chart). */
 void-section {
+  --_void-section-gap: var(--void-gap-inside);
+
   display: flex;
   flex-direction: column;
-  gap: var(--void-gap-inside);
+  gap: var(--_void-section-gap);
   min-width: 0;
 }
 
@@ -242,6 +343,16 @@ void-section:has(> :is(void-section-head, h2, h3, h4, void-table)) {
   box-shadow: var(--void-section-shadow, none);
   /* What a table inside paints its sticky cells with. */
   --_void-under: var(--void-section-surface);
+}
+
+/* The buttons that close a form end where its fields end, not at the far
+   side of the page; beside heads (narrow-src/page.css), under the column of fields. The room is
+   padding, so where a skin draws the actions as a box it stays as wide as
+   the sections above it. */
+:is(void-page:not([width="narrow"], [width="column"]) > form, form > void-page:not([width="narrow"], [width="column"])):has(> void-section > :is(void-field, void-split > void-field)) > void-actions[justify="end"] {
+  --_void-actions-start: var(--_void-actions-side, var(--void-page-actions-padding-inline, 0px));
+
+  padding-inline: var(--_void-actions-start) max(var(--void-page-actions-padding-inline, 0px), calc(100% - var(--_void-actions-start) - var(--void-measure-form)));
 }
 
 /* Forced colours removes fills and shadows: where a skin has made the page
@@ -322,8 +433,13 @@ void-section[divided] > void-section-head {
 }
 
 /* A section whose content is several blocks (the groups of a form). */
-void-section[gap="stack"] { gap: var(--void-gap-stack); }
-void-section[gap="group"] { gap: var(--void-gap-group); }
+void-section[gap="stack"] { --_void-section-gap: var(--void-gap-stack); }
+void-section[gap="group"] { --_void-section-gap: var(--void-gap-group); }
+
+/* head="side": the head (a void-section-head, or a bare heading) stands
+   beside the content, one part to two, for a section of fields or of rows on
+   a full-width page. In the narrow layout it is above, as in any section, so
+   the rules are with the wide ones in narrow-src/page.css. */
 
 /* ── void-split: columns that collapse to one ──
      <void-split ratio="2:1">…two children…</void-split>

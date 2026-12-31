@@ -414,12 +414,16 @@
   --void-gap-group:   calc(2.5rem * var(--void-rhythm));
   --void-gap-section: calc(4.5rem * var(--void-rhythm));
   --void-gutter:      clamp(1rem, calc(4vw * var(--void-rhythm)), calc(3rem * var(--void-rhythm)));
-  /* Line length for running text, and the width of a page column. */
+  /* Line length for running text; how wide a form field, or a row with a
+     control at its end, may get; and the width of void-page width="column". */
   --void-measure:      34rem;
+  --void-measure-form: calc(var(--void-measure) * 1.25);
   --void-measure-page: 72rem;
   /* Inline padding that lines a full-width block (a bar, a media
-     surface) up with the page column: use it as padding-inline. */
-  --void-page-inset: max(var(--void-gutter), calc((100% - var(--void-measure-page)) / 2 + var(--void-gutter)));
+     surface) up with the page: use it as padding-inline. It is the gutter,
+     and more only around a page that is a column (patterns/page.css sets
+     the private measure on the shell and on <main>). */
+  --void-page-inset: max(var(--void-gutter), calc((100% - var(--_void-page-measure, 100%)) / 2 + var(--void-gutter)));
 
   /* ── Type scale (font-size knob) ── */
   --void-text-2xs:  calc(var(--void-font-size) * 0.7143);

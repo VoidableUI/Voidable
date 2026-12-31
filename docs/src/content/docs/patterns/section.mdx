@@ -137,6 +137,28 @@ export const formJsx = `
 
 <Example html={form} erb={formErb} jsx={formJsx} />
 
+## Heading beside the content
+
+On a full-width page, fields and rows with a control at their end keep a readable size, so a form or a settings page would leave the other side empty. `head="side"` puts the heading and its description beside the content, one part to two. In the narrow layout the heading is above, as in any section.
+
+export const side = `
+<void-section head="side" gap="stack">
+  <void-section-head>
+    <h2>Identity</h2>
+    <p>How operators find the station.</p>
+  </void-section-head>
+  <void-field label="Name">
+    <void-input name="name" value="Kiruna 3"></void-input>
+  </void-field>
+  <void-field label="Site code">
+    <void-input name="code" value="KRN"></void-input>
+  </void-field>
+</void-section>`;
+
+<Example html={side} />
+
+The heading is the first child of the section: a `<void-section-head>`, or a bare `<h2>`. A label or buttons in the head go under its text. When every section of a form has its heading beside it, the `<void-actions justify="end">` that closes the form ends where the fields end.
+
 ## Side by side
 
 `<void-split>` puts two things in columns that become one column below 48rem. `<void-stack>` stacks things with a named gap; for a row of badges or tags that wraps, use a [`<void-cluster>`](/patterns/cluster/).
@@ -213,6 +235,7 @@ The media sits beside the list on a wide screen and stays above it when you narr
 | Element | Attribute | Values |
 |---|---|---|
 | `void-section` | `divided` | Hairline under the head |
+| | `head` | `top` (default), `side`: the heading beside the content on a wide screen |
 | | `gap` | `inside` (default, 16px), `stack` (24px), `group` (40px) |
 | `void-split` | `ratio` | `1:1` (default), `2:1`, `1:2`, `aside` (a 12rem first column, for a settings list) |
 | | `valign` | `start` (default), `center`, `end` |

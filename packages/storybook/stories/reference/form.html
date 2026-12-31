@@ -1,5 +1,5 @@
 <main>
-  <void-page width="narrow">
+  <void-page>
     <void-page-head>
       <span data-void-type="label">Stations / New</span>
       <h1>Add a station</h1>
@@ -7,8 +7,11 @@
     </void-page-head>
 
     <form onsubmit="return false">
-      <void-section gap="stack">
-        <h2>Identity</h2>
+      <void-section head="side" gap="stack">
+        <void-section-head>
+          <h2>Identity</h2>
+          <p>How operators find the station.</p>
+        </void-section-head>
         <void-field label="Name" required>
           <void-input name="name" value="Kiruna 3"></void-input>
           <void-field-helper>Shown in schedules and alerts.</void-field-helper>
@@ -33,8 +36,11 @@
         </void-field>
       </void-section>
 
-      <void-section gap="stack">
-        <h2>Antenna</h2>
+      <void-section head="side" gap="stack">
+        <void-section-head>
+          <h2>Antenna</h2>
+          <p>What it can track, and how.</p>
+        </void-section-head>
         <void-split>
           <void-field label="Dish diameter">
             <void-number-input name="diameter" value="7.3" step="0.1" min="1" max="40" unit="m" label="Dish diameter"></void-number-input>
@@ -56,8 +62,11 @@
         </void-radio-group>
       </void-section>
 
-      <void-section gap="stack">
-        <h2>Scheduling</h2>
+      <void-section head="side">
+        <void-section-head>
+          <h2>Scheduling</h2>
+          <p>Which passes it is given.</p>
+        </void-section-head>
         <void-rows>
           <void-row>
             <void-row-text><span>Accept passes automatically</span><span data-void-type="caption">The scheduler may assign passes without an operator confirming each one.</span></void-row-text>

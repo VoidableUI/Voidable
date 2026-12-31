@@ -132,6 +132,16 @@ void-table :is(th, td)[data-stack="actions"] {
   white-space: nowrap;
 }
 
+/* On a wide table this column, and one of checkboxes, takes no share of the
+   room that is left over: the buttons stay next to the last column of data
+   and the checkbox next to the name. Set on the header cell, which a stacked
+   table does not draw. */
+@media (min-width: 48.0625rem) {
+  void-table th:is([data-stack="actions"], [data-stack="select"]) {
+    inline-size: 1px;
+  }
+}
+
 void-table td[data-stack="actions"] > * + * {
   margin-inline-start: var(--void-space-2);
 }
