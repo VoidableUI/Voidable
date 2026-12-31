@@ -13,7 +13,7 @@
    --void-button-font-size    Size of the label. Applies at every size step; for a proportional change set the --void-control-* steps instead.
    --void-button-font-weight  Weight of the label.
    --void-button-radius       Corner radius.
-   --void-button-border       Edge colour of the default outline button. A coloured button keeps the edge of its tone; a filled one is its tone, an inverse one the text colour.
+   --void-button-border       Edge colour of the default outline button. A coloured button keeps the edge of its tone; a filled one has the edge of its tone, an inverse one of the text colour.
    --void-button-shadow       Shadow of the outline, filled and inverse button at rest, and of a ghost button with a word, which is drawn as an outline one. A ghost button that shows an icon or a symbol casts none. */
 
 void-button {
@@ -21,6 +21,9 @@ void-button {
      pressed fills of a default button are a neutral tint of the text colour, never
      the accent: only a filled button or one with a `color` shows a colour. */
   --_void-tone: var(--void-color-accent);
+  /* What the tone is as a fill, and the text on it. Caution alone has a fill of its own (tokens.css). */
+  --_void-tone-fill: var(--_void-tone);
+  --_void-tone-ink: var(--void-color-text-on-accent);
   --_void-tone-text: var(--void-color-text);
   --_void-tone-subtle: var(--void-color-control-fill);
   --_void-tone-border: var(--void-button-border, var(--void-color-border-control));
@@ -88,9 +91,9 @@ void-button:has(> :is(a, button):focus-visible) {
 
 /* Filled variant */
 void-button[variant="filled"] {
-  background: var(--_void-tone);
+  background: var(--_void-tone-fill);
   border-color: var(--_void-tone);
-  color: var(--void-color-text-on-accent);
+  color: var(--_void-tone-ink);
 }
 
 /* Inverse variant: the filled button in the text colour, with the page's colour as its label. For a button that
@@ -157,7 +160,7 @@ void-button[variant="ghost"]:where([icon-only], [symbol-only], [aria-label]:not(
 /* Color variants — one override cascades to all derived states */
 void-button[color="error"]   { --_void-tone: var(--void-color-error); }
 void-button[color="warning"] { --_void-tone: var(--void-color-warning); }
-void-button[color="caution"] { --_void-tone: var(--void-color-caution); }
+void-button[color="caution"] { --_void-tone: var(--void-color-caution); --_void-tone-fill: var(--void-color-caution-fill); --_void-tone-ink: var(--void-color-text-on-caution); }
 void-button[color="highlight"] { --_void-tone: var(--void-color-highlight); }
 void-button[color="success"] { --_void-tone: var(--void-color-success); }
 void-button[color="info"]    { --_void-tone: var(--void-color-info); }

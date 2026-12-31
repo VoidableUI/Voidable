@@ -86,6 +86,8 @@ void-switch:not([checked]):hover .void-switch-track {
   border-color: var(--void-control-border);
 }
 
+/* Caution keeps the colour that shows on the page, and not the yellow of a caution fill: the track alone says that the
+   switch is on, so it keeps 3:1 against the page and the track of one that is off. */
 void-switch[color="error"]   { --_void-tone: var(--void-color-error); }
 void-switch[color="warning"] { --_void-tone: var(--void-color-warning); }
 void-switch[color="caution"] { --_void-tone: var(--void-color-caution); }

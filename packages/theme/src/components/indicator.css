@@ -36,6 +36,14 @@ void-indicator[placement="bottom-left"] .void-indicator-dot { bottom: -4px; left
 void-indicator[color="error"]   { --_void-tone: var(--void-color-error); }
 void-indicator[color="warning"] { --_void-tone: var(--void-color-warning); }
 void-indicator[color="caution"] { --_void-tone: var(--void-color-caution); }
+
+/* A count lies on the fill, so it takes the caution fill and its edge. The bare
+   dot is a small mark and keeps the colour that shows on the page. */
+void-indicator[color="caution"] .void-indicator-dot:not(:empty) {
+  background: var(--void-color-caution-fill);
+  box-shadow: inset 0 0 0 1px var(--_void-caution-edge);
+  color: var(--void-color-text-on-caution);
+}
 void-indicator[color="highlight"] { --_void-tone: var(--void-color-highlight); }
 void-indicator[color="success"] { --_void-tone: var(--void-color-success); }
 void-indicator[color="info"]    { --_void-tone: var(--void-color-info); }
@@ -46,7 +54,7 @@ void-indicator[ping] .void-indicator-dot::before {
   position: absolute;
   inset: 0;
   border-radius: var(--void-radius-full);
-  background: var(--_void-tone);
+  background: inherit;
   animation: void-indicator-ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
 

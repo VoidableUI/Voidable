@@ -119,13 +119,16 @@ Where a button ends a line, its **box** sits on the edge of the column and lines
 
 ## Colours
 
-`color` takes `default`, `error`, `warning`, `caution`, `success`, `info` and `notice`, on every variant except `inverse`.
+`color` takes `default`, `error`, `warning`, `caution`, `success`, `info`, `notice` and `highlight`, on every variant except `inverse`.
+
+Use a filled `caution` button for an action a person should think about first. It is yellow with black text in dark and light mode; in light mode it has a darker edge, so that its outline shows on a white page.
 
 <div class="vd-example not-content">
   <div class="vd-row">
     <void-button variant="filled" color="success">Success</void-button>
     <void-button variant="filled" color="error">Error</void-button>
     <void-button variant="filled" color="warning">Warning</void-button>
+    <void-button variant="filled" color="caution">Caution</void-button>
     <void-button variant="filled" color="info">Info</void-button>
     <void-button variant="filled" color="notice">Notice</void-button>
   </div>
@@ -133,6 +136,7 @@ Where a button ends a line, its **box** sits on the edge of the column and lines
     <void-button color="success">Success</void-button>
     <void-button color="error">Error</void-button>
     <void-button color="warning">Warning</void-button>
+    <void-button color="caution">Caution</void-button>
     <void-button color="info">Info</void-button>
     <void-button color="notice">Notice</void-button>
   </div>

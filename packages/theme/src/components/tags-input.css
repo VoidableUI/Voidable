@@ -97,6 +97,12 @@ void-tags-input[variant="filled"] .void-tags-input-tag[data-color] {
   color: var(--void-white);
 }
 
+/* Black on the caution fill in light mode; in dark mode the white of the others. */
+void-tags-input[variant="filled"] .void-tags-input-tag[data-color="caution"] {
+  background: var(--void-color-caution-fill);
+  color: color-mix(in srgb, var(--void-white) calc(100% * var(--void-scheme-dark)), var(--void-color-text-on-caution));
+}
+
 .void-tags-input-tag-remove {
   display: inline-flex;
   align-items: center;

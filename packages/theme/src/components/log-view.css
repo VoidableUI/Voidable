@@ -298,8 +298,9 @@ void-log-view[show-time] [data-void-log-text] {
 }
 
 [data-void-log-text] mark[aria-current] {
-  background: var(--void-color-caution);
-  color: var(--void-color-bg);
+  background: var(--void-color-caution-fill);
+  box-shadow: inset 0 0 0 1px var(--_void-caution-edge);
+  color: color-mix(in srgb, var(--void-color-bg) calc(100% * var(--void-scheme-dark)), var(--void-color-text-on-caution));
 }
 
 /* The polite live region the component adds. */

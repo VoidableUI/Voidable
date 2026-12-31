@@ -620,6 +620,17 @@ A change to the default look; no markup changes. Normal text was 14px and most o
 
 See [Theming](/getting-started/theming/#type-roles).
 
+## Filled caution is yellow in light mode
+
+A change to the default look in light mode; no markup changes, and dark mode stays as it was. A filled `caution` button was dark brown on a light page. It now has the yellow of dark mode, with black text and an edge in the darker caution colour.
+
+- **Everything filled with that colour changes with it:** a `caution` badge, a filled alert, banner, toggle, reaction and tag, a checked checkbox and radio, the count of an indicator, and the current search match in a log view.
+- **Text, icons, outlines and small marks keep the darker colour:** `--void-color-caution` has not changed. Neither have switches, status dots and progress bars, which would not show in yellow on a white page.
+- **New: `--void-color-caution-fill` and `--void-color-text-on-caution`**, the yellow and the text on it. If your own CSS fills something with `--void-color-caution`, use these two there, with a border in `--void-color-caution`.
+- **If you set `--void-color-caution` yourself**, set `--void-color-caution-fill` for light mode too. In dark mode it follows your colour.
+
+See [Status colors](/getting-started/tokens/#status-colors).
+
 ## Sortable columns and links in a table
 
 Two changes to the default look of `<void-table>`; no markup changes.

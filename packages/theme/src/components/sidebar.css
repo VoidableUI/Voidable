@@ -11,6 +11,8 @@ void-sidebar {
      fills, fields and containers are steps from the tinted fill, so they show on it as they do on the page. */
   --void-color-bg: var(--void-sidebar-surface, var(--void-color-bg-aside));
   --void-status-shift: calc(22% * var(--void-page-level) + 14% + 6% * var(--void-scheme-dark));
+  /* A fill has one colour in both schemes: the shift of dark mode. */
+  --void-status-shift-fill: calc(22% * var(--void-page-level) + 20%);
   --void-accent-shift: calc(400% * (var(--void-page-level) + 0.5) * max(0, var(--void-accent-c) - 0.15));
   background: var(--void-color-bg);
   border-inline-end: var(--void-sidebar-rule, var(--void-rule));
