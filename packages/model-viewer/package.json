@@ -1,7 +1,7 @@
 {
   "name": "@voidable/model-viewer",
   "version": "0.0.0",
-  "description": "<void-model-viewer>: a 3D viewer for STL, 3MF, OBJ and STEP parts and G-code for Voidable UI",
+  "description": "<void-model-viewer>: a 3D viewer for STL, 3MF, OBJ, STEP and GLB parts and G-code for Voidable UI",
   "keywords": [
     "3d",
     "cad",
@@ -9,6 +9,8 @@
     "3mf",
     "obj",
     "step",
+    "glb",
+    "gltf",
     "gcode",
     "voidable",
     "web-components",

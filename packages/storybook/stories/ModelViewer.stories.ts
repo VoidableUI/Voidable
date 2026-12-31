@@ -11,7 +11,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'A 3D view of an STL, 3MF, OBJ or STEP part, or of G-code, from the opt-in `@voidable/model-viewer` package.',
+          'A 3D view of an STL, 3MF, OBJ, STEP or GLB part, or of G-code, from the opt-in `@voidable/model-viewer` package.',
       },
     },
   },
@@ -49,6 +49,13 @@ export const ObjWithMaterials: Story = {
 export const Step: Story = {
   render: () => html`
     <void-model-viewer src="media/models/fixture.step" aria-label="Plate with two pins" style="max-width: 40rem"></void-model-viewer>
+  `,
+};
+
+/** The same part as triangles: read without WebAssembly, in the same place and size. */
+export const Glb: Story = {
+  render: () => html`
+    <void-model-viewer src="media/models/fixture.glb" aria-label="Plate with two pins" style="max-width: 40rem"></void-model-viewer>
   `,
 };
 

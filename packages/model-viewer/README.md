@@ -1,6 +1,6 @@
 # `@voidable/model-viewer`
 
-`<void-model-viewer>`: a 3D view of STL, 3MF, OBJ and STEP parts and G-code for [Voidable UI](https://voidable.dev), on a build plate and with the part's dimensions as text.
+`<void-model-viewer>`: a 3D view of STL, 3MF, OBJ, STEP and GLB parts and G-code for [Voidable UI](https://voidable.dev), on a build plate and with the part's dimensions as text.
 
 ## Install
 
@@ -41,10 +41,10 @@ A new `src` or `model` replaces the part and keeps the camera. To load a file ag
 | Attribute | Default | What it does |
 |---|---|---|
 | `src` | | Address of the file |
-| `format` | | `stl`, `3mf`, `obj`, `step`, `gcode` or a [registered](#embedding) format. Without it, the file extension decides, then the content |
+| `format` | | `stl`, `3mf`, `obj`, `step`, `glb`, `gcode` or a [registered](#embedding) format. Without it, the file extension decides, then the content |
 | `mtl` | | Address of an OBJ's MTL file, for its colours |
-| `units` | `mm` | Unit an STL or OBJ is written in: `mm`, `cm`, `m`, `in`, `um` or `ft`. 3MF, STEP and G-code files name their own |
-| `up` | `z` | Axis of the file that points up: `z` or `y` |
+| `units` | `mm` | Unit an STL or OBJ is written in: `mm`, `cm`, `m`, `in`, `um` or `ft`. 3MF, STEP and G-code files name their own, and a GLB is always in metres |
+| `up` | `z` | Axis of the file that points up: `z` or `y`. Not used for a [GLB](#glb-files), which stands up by itself |
 | `built-height` | | How far a print has got: solid up to here, a ghost above. Millimetres above the plate (`12.4`), or a share of the height (`38%`). See [Print progress](#print-progress) |
 | `wireframe` | off | Draws only the edges of the triangles |
 | `hide-grid` | off | Leaves out the build plate |
@@ -73,7 +73,7 @@ A new `src` or `model` replaces the part and keeps the camera. To load a file ag
 | `UNSUPPORTED_FORMAT` | No format it can read, going by the attribute, the name and the content |
 | `PARSE_FAILED` | The file is broken |
 | `EMPTY_MODEL` | The file has nothing to draw |
-| `TOO_LARGE` | A G-code file has more moves than can be drawn |
+| `TOO_LARGE` | A G-code file has more moves than can be drawn, or a GLB places more triangles than fit in memory |
 | `WEBGL_UNAVAILABLE` | The browser has no WebGL 2 |
 | `CONTEXT_LOST` | The browser took the graphics context away. The view comes back by itself, with another `void-load`: when the browser returns it, or with a new one a second later if the view is in sight |
 
@@ -175,6 +175,7 @@ button.addEventListener('click', () => {
 | 3MF | Several objects, their colours, and where the build places them |
 | OBJ | Polygons, and the colours of an MTL file when `mtl` names one |
 | STEP | Solids, surfaces and tessellated shapes of AP203, AP214 and AP242 files, their assembly, names and colours |
+| GLB | Triangles of binary glTF 2.0 files, their places, names, colours and transparency ([GLB files](#glb-files)) |
 | G-code | What the nozzle lays down, with a mesh for each tool ([G-code](#g-code)) |
 
 Textures are not drawn.
@@ -205,6 +206,16 @@ What reads STEP files is WebAssembly, 7 MB to download. It is fetched with the f
   `#235` is the number of the solid in the file. Do not measure or quote from a view that is not complete. Dimensions, notes and other annotations in a file are never shown, and are not in `warnings`.
 
 The reader is built on [solidcore](https://github.com/tangency-labs/solidcraft) (Apache-2.0). `dist/THIRD-PARTY.txt` in the package holds its notices, which go with it when you serve it.
+
+### GLB files
+
+A GLB file (`.glb`) is binary glTF 2.0: triangles, which CAD and circuit board programs export next to STEP. What reads it is a few KB of JavaScript, fetched with the first GLB file, and runs in a worker. It needs no WebAssembly.
+
+- **Parts.** Each node with a mesh is a part with the name of the node, or else of the mesh, which `selection`, `colors` and `void-select` use. A part in several colours is several meshes with one name.
+- **Colours.** The base colour of the material, its transparency when the material blends (`alphaMode: "BLEND"`), and the colours of vertices. A part without a material has the theme's colour.
+- **Size and direction.** glTF is in metres with Y up. The view turns it as it is read, so that Z is up as in a STEP file, and works in millimetres: `size`, `camera` and `item.point` are the same for a part in either format, `units` and `up` are not used, and a GLB can take the place of its STEP file under the same camera.
+- **What is missing.** Textures are not drawn, only the base colour. Lines and points are left out, and a part with a skeleton or morph targets shows without its pose. `warnings` lists all of these, and the view then says that it is not complete. Animations, cameras and lights are ignored.
+- **What is not read.** A file that requires compression (Draco, meshopt) ends in `void-error`, with the name of the extension in the message: export it without. A `.gltf` file works when its buffers are inside it. One that names other files does not: export it as GLB.
 
 ## G-code
 
@@ -264,7 +275,7 @@ viewer.model = {
 };
 ```
 
-`positions` and `normals` hold three numbers for each vertex, and `indices` (a `Uint32Array` or `Uint16Array`) three vertices for each triangle. Without `indices`, every three vertices are a triangle; without `normals`, facets are flat. `color` is a CSS colour, which can be a `var(--…)`, or linear `[r, g, b]` from 0 to 1. `open: true` says that a mesh is not a closed body: where `built-height` cuts it, its inside shows. The arrays are not copied: to show a change, set a new object. The camera stays.
+`positions` and `normals` hold three numbers for each vertex, and `indices` (a `Uint32Array` or `Uint16Array`) three vertices for each triangle. Without `indices`, every three vertices are a triangle; without `normals`, facets are flat. `color` is a CSS colour, which can be a `var(--…)`, or linear `[r, g, b]` from 0 to 1. `open: true` says that a mesh is not a closed body: where `built-height` cuts it, its inside shows. `units` and `up` say what unit the numbers are in and which axis points up (`'z'` or `'y'`); without them, the attributes of the same name decide. The arrays are not copied: to show a change, set a new object. The camera stays.
 
 ### Another file format
 
@@ -298,10 +309,10 @@ A click on a mesh fires `void-select`; `item.index` is its place in `meshes` and
 viewer.addEventListener('void-select', (e) => { viewer.selection = [e.detail.value]; });
 ```
 
-In 3MF and OBJ files the names are those of the objects, in STEP files those of the parts, and in G-code `T0`, `T1` and so on, for the tools. Picking needs a pointer: also offer the names as a list or buttons that set `selection`, for people who use the keyboard.
+In 3MF and OBJ files the names are those of the objects, in STEP and GLB files those of the parts, and in G-code `T0`, `T1` and so on, for the tools. Picking needs a pointer: also offer the names as a list or buttons that set `selection`, for people who use the keyboard.
 
 ## Limits
 
 - A browser keeps about sixteen WebGL contexts for a page and drops the oldest beyond that. A viewer that is removed, or lazy and out of sight, leaves its own to the next one, or gives it back after five seconds. A viewer in sight whose context the browser took draws again after a second, from the same place. More than sixteen in sight at once cannot all draw, so show a long list of parts as [stills](#many-models-on-one-page).
-- STL and OBJ files over 1 MB are read in a worker, STEP and G-code files always. 3MF files are read in the page. Where a worker cannot start (a Content Security Policy without `worker-src`), files are read in the page.
-- On a page that enforces Trusted Types, 3MF files need a `default` policy that lets their XML through: the loader of three.js parses it from a string. STL, OBJ, STEP and G-code files need nothing, but are read in the page unless that policy also allows the address of the worker (`createScriptURL`).
+- STL and OBJ files over 1 MB are read in a worker, STEP, GLB and G-code files always. 3MF files are read in the page. Where a worker cannot start (a Content Security Policy without `worker-src`), files are read in the page.
+- On a page that enforces Trusted Types, 3MF files need a `default` policy that lets their XML through: the loader of three.js parses it from a string. STL, OBJ, STEP, GLB and G-code files need nothing, but are read in the page unless that policy also allows the address of the worker (`createScriptURL`).
