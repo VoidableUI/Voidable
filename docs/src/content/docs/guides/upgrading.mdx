@@ -593,3 +593,23 @@ Two changes to the default look of `<void-table>`; no markup changes.
 A button, checkbox or other control beside a `<void-row-text>` link in the same cell now takes its own clicks; the link used to cover it.
 
 See [Links in a row](/components/table/#links-in-a-row) and [Sorting](/components/table/#sorting).
+
+## Pages use the full width
+
+**Your pages look different on a wide screen without a change to your markup.** `<void-page>` was a centred column of 72rem; it now fills the space it has, with a gutter at both sides, and the bar of the shell and the save bar follow it. Nothing changes on a phone.
+
+To keep a page as it was, write the column out:
+
+```html
+<void-page width="column">
+```
+
+What else to look at:
+
+- **On a page of full width or `wide`**, paragraphs stop at 34rem, the text of an alert at 51rem, and fields and rows with a control at their end at 42.5rem, on the side the text starts. A table of up to three columns stops at 72rem. A `wide` or `full` page you already had gets these too. A `narrow` or `column` page does not.
+- **Forms and settings pages** may leave their other side empty. [`<void-section head="side">`](/patterns/section/#heading-beside-the-content) is new and puts the heading of a section beside its fields.
+- **Tables**: a column of row actions (`data-stack="actions"`) or of checkboxes (`data-stack="select"`) is only as wide as its content, at any page width. Before, it took a share of the room that was left.
+- **`--void-page-inset`** is the gutter now, unless the page beside it is `column` or `wide`. Your own band or footer that uses it lines up with the page as before when it is in the `<main>` or the `<void-shell>` of that page.
+- **`--void-measure-page`** sets the width of `width="column"` and no longer that of every page. If you made it larger to get wider pages, remove it.
+
+See [App shell](/patterns/app-shell/#the-width-of-the-page).

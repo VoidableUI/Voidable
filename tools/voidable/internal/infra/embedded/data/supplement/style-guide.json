@@ -36,6 +36,7 @@
       "id": "space-and-colour",
       "title": "Space and colour",
       "rules": [
+        { "id": "full-width", "rule": "Use the full width; only text keeps a readable line.", "more": "Give the room to more columns and larger figures. Paragraphs and form fields keep their size.", "link": { "label": "App shell, the width of the page", "href": "/patterns/app-shell/#the-width-of-the-page" } },
         { "id": "equal-gaps", "rule": "The gap between columns equals the gap between rows.", "more": "Use the gap tokens and never your own values.", "link": { "label": "Card grid", "href": "/patterns/card-grid/" } },
         { "id": "theme-colours", "rule": "Every colour comes from the theme.", "more": "A colour that isn't in the theme is a mistake.", "link": { "label": "Design tokens", "href": "/getting-started/tokens/" } },
         { "id": "short-errors", "rule": "An error says in one short line what went wrong and what to do.", "more": "Long technical text goes behind \"Details\", not into a red box.", "link": { "label": "Alert", "href": "/components/alert/" } },

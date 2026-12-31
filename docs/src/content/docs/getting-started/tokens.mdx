@@ -298,7 +298,8 @@ One height per size step, shared by every control, so a button, an input and a s
 | `--void-gap-section` | `4.5rem` | Between sections (follows `--void-rhythm`) |
 | `--void-gutter` | `1rem` to `3rem` | Page side padding |
 | `--void-measure` | `34rem` | Line length for text |
-| `--void-measure-page` | `72rem` | Width of a page column |
+| `--void-measure-form` | `42.5rem` | Widest a form field or a row gets (follows `--void-measure`) |
+| `--void-measure-page` | `72rem` | Width of `<void-page width="column">` |
 
 Spacing tokens use a numeric scale based on a 0.25rem (4px) grid. Named aliases provide T-shirt sizing for common use.
 
@@ -532,7 +533,7 @@ Tokens for [UI over imagery](/patterns/ui-over-imagery/). The first five are inp
 | `--void-glass-alpha` | derived | Opacity of glass: 0.76 in light, 0.86 in dark, 1 when solid |
 | `--void-color-page` | derived | The page colour itself. `--void-color-bg` is this on a page, the scrim on a media surface and the glass colour on glass |
 | `--void-color-control-fill` | `transparent` | Fill of an outline control at rest. Transparent on a page; a dark translucent fill on a media surface, so a control's text does not depend on the image |
-| `--void-page-inset` | derived | Inline padding that lines an element up with the `void-page` column |
+| `--void-page-inset` | derived | Inline padding that lines a bar or a full-bleed band up with the `void-page` beside it: the gutter, and more around a `column` or `wide` page |
 
 ## The tone system
 

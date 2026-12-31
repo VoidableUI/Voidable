@@ -258,3 +258,204 @@
     background: var(--_void-under, var(--void-color-bg));
   }
 }
+
+@media (min-width: 36.0625rem) {
+  /* The head beside its section. It spans more rows than any section has, so
+     that a long description never pushes the blocks beside it apart. Empty
+     rows take no height, and the gap between blocks is a margin, because as a
+     row gap every empty row would add one. */
+  :where(:root[data-void-narrow="sm"]) void-section[head="side"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    column-gap: var(--void-gap-group);
+    row-gap: 0;
+    align-items: start;
+  }
+
+  :where(:root[data-void-narrow="sm"]) void-section[head="side"] > * {
+    grid-column: 2;
+  }
+
+  :where(:root[data-void-narrow="sm"]) void-section[head="side"] > * + * {
+    margin-block-start: var(--_void-section-gap);
+  }
+
+  :where(:root[data-void-narrow="sm"]) void-section[head="side"] > void-fieldset + void-fieldset {
+    margin-block-start: var(--void-gap-group);
+  }
+
+  :where(:root[data-void-narrow="sm"]) void-section[head="side"] > :is(void-section-head, h2, h3, h4):first-child {
+    grid-column: 1;
+    grid-row: 1 / span 99;
+  }
+
+  :where(:root[data-void-narrow="sm"]) void-section[head="side"] > :is(void-section-head, h2, h3, h4):first-child + * {
+    margin-block-start: 0;
+  }
+
+  /* A label or buttons in the head go under its text: at the end of its line
+     they would stand against the fields. */
+  :where(:root[data-void-narrow="sm"]) void-section[head="side"] > void-section-head > :not(h2, h3, h4, p) {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    block-size: auto;
+    margin-block: var(--void-gap-tight) 0;
+  }
+
+  /* Beside heads, the buttons of a form start and end with the fields. */
+  :where(:root[data-void-narrow="sm"]) :is(void-page > form, form > void-page):has(> void-section[head="side"]) > void-actions[justify="end"] {
+    --_void-actions-side: calc((100% - 2 * var(--void-section-padding, 0px) - var(--void-gap-group)) / 3 + var(--void-section-padding, 0px) + var(--void-gap-group));
+  }
+}
+
+@media (min-width: 48.0625rem) {
+  /* The head beside its section. It spans more rows than any section has, so
+     that a long description never pushes the blocks beside it apart. Empty
+     rows take no height, and the gap between blocks is a margin, because as a
+     row gap every empty row would add one. */
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-section[head="side"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    column-gap: var(--void-gap-group);
+    row-gap: 0;
+    align-items: start;
+  }
+
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-section[head="side"] > * {
+    grid-column: 2;
+  }
+
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-section[head="side"] > * + * {
+    margin-block-start: var(--_void-section-gap);
+  }
+
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-section[head="side"] > void-fieldset + void-fieldset {
+    margin-block-start: var(--void-gap-group);
+  }
+
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-section[head="side"] > :is(void-section-head, h2, h3, h4):first-child {
+    grid-column: 1;
+    grid-row: 1 / span 99;
+  }
+
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-section[head="side"] > :is(void-section-head, h2, h3, h4):first-child + * {
+    margin-block-start: 0;
+  }
+
+  /* A label or buttons in the head go under its text: at the end of its line
+     they would stand against the fields. */
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-section[head="side"] > void-section-head > :not(h2, h3, h4, p) {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    block-size: auto;
+    margin-block: var(--void-gap-tight) 0;
+  }
+
+  /* Beside heads, the buttons of a form start and end with the fields. */
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) :is(void-page > form, form > void-page):has(> void-section[head="side"]) > void-actions[justify="end"] {
+    --_void-actions-side: calc((100% - 2 * var(--void-section-padding, 0px) - var(--void-gap-group)) / 3 + var(--void-section-padding, 0px) + var(--void-gap-group));
+  }
+}
+
+@media (min-width: 64.0625rem) {
+  /* The head beside its section. It spans more rows than any section has, so
+     that a long description never pushes the blocks beside it apart. Empty
+     rows take no height, and the gap between blocks is a margin, because as a
+     row gap every empty row would add one. */
+  :where(:root[data-void-narrow="lg"]) void-section[head="side"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    column-gap: var(--void-gap-group);
+    row-gap: 0;
+    align-items: start;
+  }
+
+  :where(:root[data-void-narrow="lg"]) void-section[head="side"] > * {
+    grid-column: 2;
+  }
+
+  :where(:root[data-void-narrow="lg"]) void-section[head="side"] > * + * {
+    margin-block-start: var(--_void-section-gap);
+  }
+
+  :where(:root[data-void-narrow="lg"]) void-section[head="side"] > void-fieldset + void-fieldset {
+    margin-block-start: var(--void-gap-group);
+  }
+
+  :where(:root[data-void-narrow="lg"]) void-section[head="side"] > :is(void-section-head, h2, h3, h4):first-child {
+    grid-column: 1;
+    grid-row: 1 / span 99;
+  }
+
+  :where(:root[data-void-narrow="lg"]) void-section[head="side"] > :is(void-section-head, h2, h3, h4):first-child + * {
+    margin-block-start: 0;
+  }
+
+  /* A label or buttons in the head go under its text: at the end of its line
+     they would stand against the fields. */
+  :where(:root[data-void-narrow="lg"]) void-section[head="side"] > void-section-head > :not(h2, h3, h4, p) {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    block-size: auto;
+    margin-block: var(--void-gap-tight) 0;
+  }
+
+  /* Beside heads, the buttons of a form start and end with the fields. */
+  :where(:root[data-void-narrow="lg"]) :is(void-page > form, form > void-page):has(> void-section[head="side"]) > void-actions[justify="end"] {
+    --_void-actions-side: calc((100% - 2 * var(--void-section-padding, 0px) - var(--void-gap-group)) / 3 + var(--void-section-padding, 0px) + var(--void-gap-group));
+  }
+}
+
+/* The head beside its section. It spans more rows than any section has, so
+     that a long description never pushes the blocks beside it apart. Empty
+     rows take no height, and the gap between blocks is a margin, because as a
+     row gap every empty row would add one. */
+
+:where(:root[data-void-narrow="off"]) void-section[head="side"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    column-gap: var(--void-gap-group);
+    row-gap: 0;
+    align-items: start;
+  }
+
+:where(:root[data-void-narrow="off"]) void-section[head="side"] > * {
+    grid-column: 2;
+  }
+
+:where(:root[data-void-narrow="off"]) void-section[head="side"] > * + * {
+    margin-block-start: var(--_void-section-gap);
+  }
+
+:where(:root[data-void-narrow="off"]) void-section[head="side"] > void-fieldset + void-fieldset {
+    margin-block-start: var(--void-gap-group);
+  }
+
+:where(:root[data-void-narrow="off"]) void-section[head="side"] > :is(void-section-head, h2, h3, h4):first-child {
+    grid-column: 1;
+    grid-row: 1 / span 99;
+  }
+
+:where(:root[data-void-narrow="off"]) void-section[head="side"] > :is(void-section-head, h2, h3, h4):first-child + * {
+    margin-block-start: 0;
+  }
+
+/* A label or buttons in the head go under its text: at the end of its line
+     they would stand against the fields. */
+
+:where(:root[data-void-narrow="off"]) void-section[head="side"] > void-section-head > :not(h2, h3, h4, p) {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    block-size: auto;
+    margin-block: var(--void-gap-tight) 0;
+  }
+
+/* Beside heads, the buttons of a form start and end with the fields. */
+
+:where(:root[data-void-narrow="off"]) :is(void-page > form, form > void-page):has(> void-section[head="side"]) > void-actions[justify="end"] {
+    --_void-actions-side: calc((100% - 2 * var(--void-section-padding, 0px) - var(--void-gap-group)) / 3 + var(--void-section-padding, 0px) + var(--void-gap-group));
+  }

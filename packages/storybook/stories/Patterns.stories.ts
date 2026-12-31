@@ -27,7 +27,7 @@ type Story = StoryObj;
 
 const inPage = (content: unknown) => html`<void-page>${content}</void-page>`;
 
-// The frame: a bar, then one centred column. At 390px the links move to a
+// The frame: a bar, then the page at full width. At 390px the links move to a
 // row of their own that scrolls sideways.
 export const AppShell: Story = {
   render: () => html`
@@ -351,13 +351,33 @@ const boardLanes = html`
 `;
 
 export const Board: Story = {
-  render: () => html`<void-page width="full">
+  render: () => html`<void-page>
       <void-board role="group" aria-label="Release board">${boardLanes}</void-board>
     </void-page>`,
 };
 
+// The centred column a page can still ask for.
+export const PageColumn: Story = {
+  render: () => html`<void-page width="column">
+      <void-page-head><h1>Ground network</h1><p>Forty-four stations on six continents.</p></void-page-head>
+      <void-section><h2>About</h2><p>In a column the text and the fields fill the column.</p></void-section>
+    </void-page>`,
+};
+
+// The heading beside the fields, for forms and settings at full width.
+export const SectionHeadSide: Story = {
+  render: () =>
+    inPage(html`
+      <void-section head="side" gap="stack">
+        <void-section-head><h2>Identity</h2><p>How operators find the station.</p></void-section-head>
+        <void-field label="Name"><void-input name="name" value="Kiruna 3"></void-input></void-field>
+        <void-field label="Site code"><void-input name="code" value="KRN"></void-input></void-field>
+      </void-section>
+    `),
+};
+
 export const BoardFixedHeight: Story = {
-  render: () => html`<void-page width="full">
+  render: () => html`<void-page>
       <void-board role="group" aria-label="Release board" style="--void-board-height: 16rem">${boardLanes}</void-board>
     </void-page>`,
 };

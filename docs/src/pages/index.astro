@@ -92,10 +92,9 @@ const ogImage = new URL('/og.png', canonical).href;
         text-decoration: none;
       }
 
-      /* One column for the whole page: every section lines up on it. */
+      /* The full width: every section starts and ends at the gutter. Text
+         inside a section keeps its own measure. */
       .container {
-        max-width: calc(var(--void-measure-page) + 2 * var(--void-gutter));
-        margin: 0 auto;
         padding: 0 var(--void-gutter);
       }
 
@@ -386,6 +385,7 @@ const ogImage = new URL('/og.png', canonical).href;
       }
 
       .feature-card-desc {
+        max-width: var(--void-measure);
         font-size: var(--void-text-base);
         color: var(--void-color-text-secondary);
         line-height: var(--void-leading-relaxed);
@@ -420,6 +420,11 @@ const ogImage = new URL('/og.png', canonical).href;
 
       .theme-picker void-segmented-control {
         align-self: flex-start;
+      }
+
+      .theme-blurb,
+      .theme-note {
+        max-width: var(--void-measure);
       }
 
       .theme-blurb {
@@ -486,6 +491,26 @@ const ogImage = new URL('/og.png', canonical).href;
         display: flex;
         flex-direction: column;
         gap: var(--void-gap-group);
+      }
+
+      .component-group {
+        display: flex;
+        flex-direction: column;
+        gap: var(--void-gap-group);
+      }
+
+      .component-form {
+        max-width: var(--void-measure-page);
+      }
+
+      /* With the room for it, the form stands beside the buttons and badges
+         and its fields keep the size of fields. */
+      @media (min-width: 1200px) {
+        .components-panel {
+          display: grid;
+          grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+          align-items: start;
+        }
       }
 
       .component-row-label {
@@ -829,54 +854,56 @@ const ogImage = new URL('/og.png', canonical).href;
         </div>
         <div class="themed components-panel" data-void-theme="void" data-themed>
 
-          <div>
-            <div class="component-row-label">Buttons</div>
-            <div class="component-row">
-              <void-button variant="filled">Filled</void-button>
-              <void-button variant="outline">Outline</void-button>
-              <void-button variant="ghost" aria-label="Refresh"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6"/></svg></void-button>
-              <void-button variant="ghost" color="error" aria-label="Refresh, error"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6"/></svg></void-button>
-              <void-button variant="outline" disabled>Disabled</void-button>
+          <div class="component-group">
+            <div>
+              <div class="component-row-label">Buttons</div>
+              <div class="component-row">
+                <void-button variant="filled">Filled</void-button>
+                <void-button variant="outline">Outline</void-button>
+                <void-button variant="ghost" aria-label="Refresh"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6"/></svg></void-button>
+                <void-button variant="ghost" color="error" aria-label="Refresh, error"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6"/></svg></void-button>
+                <void-button variant="outline" disabled>Disabled</void-button>
+              </div>
+              <div class="component-row">
+                <void-button variant="filled" color="success">Success</void-button>
+                <void-button variant="filled" color="error">Error</void-button>
+                <void-button variant="filled" color="warning">Warning</void-button>
+                <void-button variant="filled" color="info">Info</void-button>
+                <void-button variant="filled" color="notice">Notice</void-button>
+              </div>
+              <div class="component-row">
+                <void-button variant="outline" color="success">Success</void-button>
+                <void-button variant="outline" color="error">Error</void-button>
+                <void-button variant="outline" color="warning">Warning</void-button>
+                <void-button variant="outline" color="info">Info</void-button>
+                <void-button variant="outline" color="notice">Notice</void-button>
+              </div>
             </div>
-            <div class="component-row">
-              <void-button variant="filled" color="success">Success</void-button>
-              <void-button variant="filled" color="error">Error</void-button>
-              <void-button variant="filled" color="warning">Warning</void-button>
-              <void-button variant="filled" color="info">Info</void-button>
-              <void-button variant="filled" color="notice">Notice</void-button>
-            </div>
-            <div class="component-row">
-              <void-button variant="outline" color="success">Success</void-button>
-              <void-button variant="outline" color="error">Error</void-button>
-              <void-button variant="outline" color="warning">Warning</void-button>
-              <void-button variant="outline" color="info">Info</void-button>
-              <void-button variant="outline" color="notice">Notice</void-button>
+
+            <div>
+              <div class="component-row-label">Badges</div>
+              <div class="component-row">
+                <void-badge color="default">Default</void-badge>
+                <void-badge color="success">Success</void-badge>
+                <void-badge color="highlight">Highlight</void-badge>
+                <void-badge color="warning">Warning</void-badge>
+                <void-badge color="error">Error</void-badge>
+                <void-badge color="info">Info</void-badge>
+                <void-badge color="notice">Notice</void-badge>
+              </div>
+              <div class="component-row">
+                <void-badge variant="outline" color="default">Default</void-badge>
+                <void-badge variant="outline" color="success">Success</void-badge>
+                <void-badge variant="outline" color="highlight">Highlight</void-badge>
+                <void-badge variant="outline" color="warning">Warning</void-badge>
+                <void-badge variant="outline" color="error">Error</void-badge>
+                <void-badge variant="outline" color="info">Info</void-badge>
+                <void-badge variant="outline" color="notice">Notice</void-badge>
+              </div>
             </div>
           </div>
 
-          <div>
-            <div class="component-row-label">Badges</div>
-            <div class="component-row">
-              <void-badge color="default">Default</void-badge>
-              <void-badge color="success">Success</void-badge>
-              <void-badge color="highlight">Highlight</void-badge>
-              <void-badge color="warning">Warning</void-badge>
-              <void-badge color="error">Error</void-badge>
-              <void-badge color="info">Info</void-badge>
-              <void-badge color="notice">Notice</void-badge>
-            </div>
-            <div class="component-row">
-              <void-badge variant="outline" color="default">Default</void-badge>
-              <void-badge variant="outline" color="success">Success</void-badge>
-              <void-badge variant="outline" color="highlight">Highlight</void-badge>
-              <void-badge variant="outline" color="warning">Warning</void-badge>
-              <void-badge variant="outline" color="error">Error</void-badge>
-              <void-badge variant="outline" color="info">Info</void-badge>
-              <void-badge variant="outline" color="notice">Notice</void-badge>
-            </div>
-          </div>
-
-          <div>
+          <div class="component-form">
             <div class="component-row-label">Form</div>
             <div class="form-stepper">
               <void-stepper steps="Account, Preferences, Review" value="1"></void-stepper>

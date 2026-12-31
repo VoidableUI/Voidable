@@ -18,14 +18,14 @@
      </main>
    Part of the page, not a box over it: the page's background and one line,
    from edge to edge of <main>. It comes after void-page, not in it, because
-   the page is a centred column and the bar is as wide as what holds it. A
+   the page has a gutter and the bar is as wide as what holds it. A
    form that covers both goes around both.
 
    Sticky, not fixed: while the page scrolls the bar is at the bottom of the
    window, and at the end of the page it has a place of its own. The
    application shows it by removing `hidden`. */
 void-save-bar {
-  --_void-save-bar-measure: var(--void-measure-page);
+  --_void-save-bar-measure: 100%;
 
   position: sticky;
   bottom: 0;
@@ -38,7 +38,7 @@ void-save-bar {
   padding-block: var(--void-save-bar-padding-block, var(--void-space-3));
   /* The home indicator of a phone, where the page is laid out under it. */
   padding-block-end: max(var(--void-save-bar-padding-block, var(--void-space-3)), env(safe-area-inset-bottom, 0px));
-  /* Lines up with the column of the void-page before it. */
+  /* Lines up with the void-page before it. */
   padding-inline: max(var(--void-gutter), calc((100% - var(--_void-save-bar-measure)) / 2 + var(--void-gutter)));
   border-block-start: var(--void-save-bar-rule, var(--void-rule));
   background: var(--void-save-bar-surface, var(--void-color-bg));
@@ -49,9 +49,9 @@ void-save-bar {
 }
 
 /* The widths of void-page. */
-void-page[width="narrow"] ~ void-save-bar { --_void-save-bar-measure: calc(var(--void-measure) * 1.25 + 2 * var(--void-gutter)); }
+void-page[width="narrow"] ~ void-save-bar { --_void-save-bar-measure: calc(var(--void-measure-form) + 2 * var(--void-gutter)); }
 void-page[width="wide"] ~ void-save-bar   { --_void-save-bar-measure: calc(var(--void-measure-page) * 1.3334); }
-void-page[width="full"] ~ void-save-bar   { --_void-save-bar-measure: 100%; }
+void-page[width="column"] ~ void-save-bar { --_void-save-bar-measure: var(--void-measure-page); }
 
 void-save-bar > * {
   min-width: 0;

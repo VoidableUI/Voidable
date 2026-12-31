@@ -64,7 +64,7 @@ export const barJsx = `
 
 ## Where it goes
 
-Put the bar in `<main>`, after `<void-page>` and not inside it. The page is a centred column; the bar is as wide as `<main>`, also beside a sidebar. Its text and buttons line up with the page before it, whatever the page's `width`. When one form holds the whole page, the `<form>` goes around both the page and the bar.
+Put the bar in `<main>`, after `<void-page>` and not inside it. The page has a gutter; the bar runs from edge to edge of `<main>`, also beside a sidebar. Its text and buttons line up with the page before it, whatever the page's `width`. When one form holds the whole page, the `<form>` goes around both the page and the bar.
 
 The bar is `position: sticky`. While the page scrolls it is at the bottom of the window, and at the end of the page it takes its own place, so it never covers the last setting. In a [`<void-shell>`](/patterns/app-shell/) it is at the bottom of the window on a short page too. An ancestor with `overflow: hidden` or `overflow: auto` between the bar and the window stops it from sticking.
 

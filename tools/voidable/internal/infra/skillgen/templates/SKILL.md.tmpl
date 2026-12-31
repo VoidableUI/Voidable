@@ -131,9 +131,9 @@ A screen is assembled from named patterns. They are CSS-only elements (styled by
 | Need | Use |
 |---|---|
 | Frame of the app (bar or sidebar, then the page) | `void-shell` (`nav="top"`, `"side"` or `"overlay"`), with `void-nav-bar` or `void-sidebar`, `void-brand`, `void-nav-links`, `void-spacer` |
-| The page column, with its gutter and spacing | `void-page` inside `<main>` (`width="narrow"` for forms) |
+| The page, with its gutter and spacing | `void-page` inside `<main>`: the full width, in which paragraphs, fields and rows keep a readable size by themselves (`width="column"` for one centred column, `"narrow"` for one short form) |
 | Title, description and page actions | `void-page-head` holding a label or `void-breadcrumbs`, `<h1>`, `<p>`, `void-actions` |
-| A titled part of the page | `void-section` with `void-section-head` (`<h2>`, optional `<p>`, optional aside) |
+| A titled part of the page | `void-section` with `void-section-head` (`<h2>`, optional `<p>`, optional aside); `head="side"` puts the heading beside a section of fields or rows, for forms and settings |
 | Two columns that collapse on a phone | `void-split` (`ratio="2:1"`, `"1:2"`, `"aside"`) |
 | A list beside the detail of the chosen item, one at a time on a phone | `void-list-detail` (`open` while an item is open; a `void-list-detail-back` around the Back button) |
 | Cards in as many columns as fit | `void-card-grid` around `void-card`s |
