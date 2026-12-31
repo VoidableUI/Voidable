@@ -249,6 +249,26 @@ void-drawer-actions[orientation="vertical"] {
   void-drawer-actions {
     flex-shrink: 1;
   }
+
+  /* The main button is the last of the stack. A small sheet is too low for
+     three buttons of the size a finger needs, so it grows until they and the
+     first field fit, but never higher than a dialog. The body counts with its
+     least height only: a long one scrolls and does not make the sheet higher. */
+  void-drawer:is([side="top"], [side="bottom"])[size="sm"]:has(void-drawer-actions)::part(surface) {
+    height: auto;
+    min-height: 16rem;
+    max-height: 85vh;
+    max-height: 85dvh;
+  }
+
+  void-drawer:is([side="top"], [side="bottom"])[size="sm"] > form:has(> void-drawer-body) {
+    flex-grow: 1;
+  }
+
+  void-drawer:is([side="top"], [side="bottom"])[size="sm"] void-drawer-body:has(~ void-drawer-actions) {
+    flex-basis: 0px;
+    min-block-size: calc(var(--void-control-height) + var(--void-space-12));
+  }
 }
 
 void-drawer::part(close) {

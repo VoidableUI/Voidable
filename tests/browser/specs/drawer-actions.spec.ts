@@ -2,7 +2,7 @@
 //
 // The buttons of a drawer, which follow the rules of a dialog's (dialog-actions.spec.ts): full width and below each
 // other in a window as narrow as a phone, on every side, a row in a wide one, and orientation="vertical" at any width.
-import { test, expect, load, type Page } from '../helpers/test';
+import { test, expect, load, settle, type Page } from '../helpers/test';
 import { openModal, measure, expectStack, expectSmallFirst, tabOrder } from '../helpers/actions-bar';
 
 const LONG = ['Keep the station and go back to the schedule without saving it', 'Bodenstationskonfigurationsverwaltungsdialog'];
@@ -82,6 +82,40 @@ for (const width of [390, 320]) {
     }
   });
 }
+
+for (const width of [390, 320]) {
+  test.describe(`SmallSheetShowsItsMainButton at ${width}px, with the sizes of the touch interface`, () => {
+    test.use({ viewport: { width, height: 844 } });
+    for (const id of ['sheet-small', 'sheet-small-form']) {
+      test(`${id}: the sheet grows until its three buttons are in sight, and a long body scrolls`, async ({ page }) => {
+        await start(page);
+        await page.evaluate(() => { document.documentElement.dataset.voidTouch = 'on'; });
+        await openModal(page, id);
+        const height = () => page.locator(`#${id}`).evaluate((d) => d.shadowRoot!.querySelector('dialog')!.getBoundingClientRect().height);
+        const m = await measure(page, id);
+        expectStack(m, THREE);
+        expect(m.overflowY, 'every button is in sight').toBe(false);
+        await expect(page.locator(`#${id} void-drawer-actions void-button`).last()).toBeInViewport({ ratio: 0.99 });
+        const short = await height();
+        expect(short).toBeGreaterThan(256);
+        expect((await room(page, id)).body, 'room for a label and its field').toBeGreaterThanOrEqual(90);
+        await page.locator(`#${id} void-drawer-body`).evaluate((body) => { body.append(Object.assign(document.createElement('p'), { textContent: 'A long text. '.repeat(200) })); });
+        await settle(page);
+        expect(Math.abs((await height()) - short), 'a long body does not make the sheet higher').toBeLessThanOrEqual(1);
+        expect((await room(page, id)).spill).toBeLessThanOrEqual(0);
+      });
+    }
+  });
+}
+
+test.describe('a small sheet in a wide window', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+  test('keeps its height', async ({ page }) => {
+    await start(page);
+    await openModal(page, 'sheet-small');
+    expect(await page.locator('#sheet-small').evaluate((d) => d.shadowRoot!.querySelector('dialog')!.getBoundingClientRect().height)).toBe(256);
+  });
+});
 
 for (const height of [844, 400]) {
   test.describe(`many buttons in a drawer, a window ${height}px high`, () => {

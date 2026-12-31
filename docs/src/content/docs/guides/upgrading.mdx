@@ -720,7 +720,7 @@ No markup changes, and overrides you wrote for these can go.
 
 ## A drawer's buttons on a phone
 
-A change to the default look; no markup changes. In a window up to 30rem wide the buttons in `<void-drawer-actions>` are full width and below each other, in the order you wrote them, as in a dialog. Write the main button last, so that it is at the bottom. `orientation="vertical"` does the same at any width. See [The buttons of a dialog](/components/overlays/#the-buttons-of-a-dialog).
+A change to the default look; no markup changes. In a window up to 30rem wide the buttons in `<void-drawer-actions>` are full width and below each other, in the order you wrote them, as in a dialog. Write the main button last, so that it is at the bottom. `orientation="vertical"` does the same at any width. A `size="sm"` sheet from the top or the bottom that has buttons grows there until they fit. See [The buttons of a dialog](/components/overlays/#the-buttons-of-a-dialog).
 
 A page that loads the theme's stylesheets one by one, from source, needs `components/modal.css` before `components/dialog.css` and `components/drawer.css`; the built per-component files hold it.
 

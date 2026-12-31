@@ -83,6 +83,14 @@
   </form>
 </void-drawer>
 
+<void-drawer id="sheet-small-form" side="bottom" size="sm">
+  <void-drawer-title>New station</void-drawer-title>
+  <form onsubmit="return false">
+  <void-drawer-body><void-stack><void-field label="Name"><void-input name="name"></void-input></void-field><void-field label="Region"><void-input name="region"></void-input></void-field><void-field label="Operator"><void-input name="operator"></void-input></void-field><void-field label="Latitude"><void-input name="latitude"></void-input></void-field><void-field label="Longitude"><void-input name="longitude"></void-input></void-field><void-field label="Contact"><void-input name="contact"></void-input></void-field><void-field label="Antenna"><void-input name="antenna"></void-input></void-field><void-field label="Band"><void-input name="band"></void-input></void-field><void-field label="Backup"><void-input name="backup"></void-input></void-field><void-field label="Notes"><void-input name="notes"></void-input></void-field></void-stack></void-drawer-body>
+  <void-drawer-actions><void-button>Cancel</void-button><void-button>Save draft</void-button><void-button variant="filled">Save</void-button></void-drawer-actions>
+  </form>
+</void-drawer>
+
 <void-drawer id="many">
   <void-drawer-title>Many buttons</void-drawer-title>
   <void-drawer-body><div style="height: 1500px">Text</div></void-drawer-body>
