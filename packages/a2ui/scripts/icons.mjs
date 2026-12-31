@@ -66,7 +66,7 @@ export const TABLER = {
   visibility: 'eye',
   visibilityOff: 'eye-off',
   volumeDown: 'volume-2',
-  volumeMute: 'volume-4',
+  volumeMute: 'volume-3',
   volumeOff: 'volume-off',
   volumeUp: 'volume',
   warning: 'alert-triangle',
