@@ -174,6 +174,7 @@ func (s *state) scanRegion(r region) []domain.Tag {
 	var tags []domain.Tag
 	var stack []frame
 	labelFor := map[string]bool{}
+	var open []string // the native regions around this point
 	base := len(s.done)
 	depth := 0
 	for i := r.start; i < r.end; i++ {
@@ -229,6 +230,7 @@ func (s *state) scanRegion(r region) []domain.Tag {
 			if name := componentNameIn(src, i+2, r.lang); name != "" {
 				stack, _, _ = closeFrame(stack, kindComponent, name)
 			}
+			open = closeRegion(open, regionAt(src, i+2))
 			continue
 		}
 		if bytes.HasPrefix(src[i+1:], []byte("label")) && i+6 < len(src) && (isSpace(src[i+6]) || src[i+6] == '>') {
@@ -274,6 +276,13 @@ func (s *state) scanRegion(r region) []domain.Tag {
 		if skipped {
 			continue
 		}
+		if name := regionAt(src, i+1); name != "" && !quoted(src, i, r.lang) {
+			if owner := holder(stack); name == "main" && owner >= 0 {
+				tags[stack[owner].tag].HoldsMain = true
+			}
+			open = append(open, name)
+			continue
+		}
 		if !bytes.HasPrefix(src[i+1:], []byte("void-")) {
 			continue
 		}
@@ -284,6 +293,7 @@ func (s *state) scanRegion(r region) []domain.Tag {
 		}
 		t, next := s.parseTag(src, i, name, r.lang)
 		t.ParentIndex = -1
+		t.Regions = slices.Clone(open)
 		// `<void-x>` in backticks is a mention in prose or a doc string,
 		// not markup: check the name but do not track nesting.
 		// So is one that opens a string literal in JSX (`"<void-tree> needs a label"`):
@@ -349,6 +359,36 @@ func (s *state) scanRegion(r region) []domain.Tag {
 		}
 	}
 	return tags
+}
+
+// regions are the native elements that divide a page.
+var regions = []string{"header", "nav", "main", "section", "article", "dialog"}
+
+// regionAt returns the native region whose name is at src[i] (just after `<` or
+// `</`), or "".
+func regionAt(src []byte, i int) string {
+	name := readName(src, i)
+	if end := i + len(name); slices.Contains(regions, name) && end < len(src) && isTagBoundary(src[end]) {
+		return name
+	}
+	return ""
+}
+
+// closeRegion drops the innermost open region of that name and everything
+// inside it, or nothing when none is open.
+func closeRegion(open []string, name string) []string {
+	for k := len(open) - 1; k >= 0; k-- {
+		if open[k] == name {
+			return open[:k]
+		}
+	}
+	return open
+}
+
+// quoted reports whether the `<` at src[i] is in inline code in prose or opens
+// a string literal, so it names an element and does not open one.
+func quoted(src []byte, i int, lang domain.Lang) bool {
+	return lang == domain.LangMarkdown && inInlineCode(src, i) || i > 0 && (src[i-1] == '"' || src[i-1] == '\'')
 }
 
 // script reports whether a dialect's source is JavaScript or TypeScript with

@@ -147,6 +147,13 @@ type Tag struct {
 	// often it is on the page is not known.
 	InExpression bool `json:"-"`
 
+	// Regions are the native elements that divide a page and are open around the
+	// tag, outermost first: `header`, `nav`, `main`, `section`, `article`, `dialog`.
+	Regions []string `json:"-"`
+	// HoldsMain is true when the element is the nearest void-* element around a
+	// native `<main>`, with no framework component between them.
+	HoldsMain bool `json:"-"`
+
 	// Mention marks a tag written in backticks in prose or a doc string: it is
 	// named for the unknown-element check but is not markup.
 	Mention bool `json:"mention,omitempty"`

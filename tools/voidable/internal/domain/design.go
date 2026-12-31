@@ -3,6 +3,7 @@ package domain
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sort"
 )
 
@@ -32,6 +33,12 @@ var DesignRules = []DesignRule{
 		Style: "four-controls",
 		Fix:   `keep the one to three that matter most and put the rest in a <void-dropdown-menu> at the end, opened by <void-button variant="ghost" aria-label="More actions"> with a three-dot icon`,
 		find:  crowdedActions,
+	},
+	{
+		ID:    "tabs-as-navigation",
+		Style: "main-navigation",
+		Fix:   `write a link to each page in <void-nav-links>, in the <void-nav-bar> of a <void-shell>, or in a <void-sidebar> with <void-shell nav="side">`,
+		find:  tabsAsNavigation,
 	},
 }
 
@@ -124,4 +131,115 @@ func isRowControl(lib *Library, t Tag) bool {
 		}
 	}
 	return false
+}
+
+// Elements that may stand between the frame of an application and its
+// navigation. Tabs in anything else (a card, a popover, a page) belong to that.
+var (
+	frameElements  = []string{"void-shell", "void-nav-bar", "void-sidebar"}
+	layoutElements = []string{"void-stack", "void-cluster", "void-actions", "void-nav-links"}
+)
+
+// tabsAsNavigation finds each <void-tabs> that the markup shows to be the main
+// navigation: it is in the bar of the application, a whole page is in one of
+// its panels, or one of its tabs holds a link. Where a correct use looks the
+// same, it says nothing: tabs in a sidebar may switch what the sidebar lists,
+// and tabs around pages are a second level when the source has a navigation.
+func tabsAsNavigation(_ *Library, tags []Tag) []designIssue {
+	navigation := hasNavigation(tags)
+	pages, links := map[int]bool{}, map[int]bool{}
+	for i, t := range tags {
+		switch {
+		case t.Mention:
+		case t.Name == "void-page":
+			pages[tabsAround(tags, t.ParentIndex, "void-tabs-content")] = true
+		case t.HoldsMain:
+			pages[tabsAround(tags, i, "void-tabs-content")] = true
+		case t.Name == "void-tabs-trigger" && t.Content.Counts["a"] > 0:
+			links[tabsAround(tags, i, "void-tabs-trigger")] = true
+		}
+	}
+	var out []designIssue
+	for i, t := range tags {
+		if t.Name != "void-tabs" || t.Mention || !inFrame(t) || inRegion(t, "section", "article", "dialog") {
+			continue
+		}
+		inMain := inRegion(t, "main")
+		switch bar := barAround(tags, i, navigation); {
+		case bar != "" && !inMain:
+			out = append(out, designIssue{tag: i, what: fmt.Sprintf("<void-tabs> is in the %s of the application", bar)})
+		case pages[i] && !navigation:
+			out = append(out, designIssue{tag: i, what: "<void-tabs> has a whole page in a panel"})
+		case links[i] && !inMain && !t.InComponent:
+			out = append(out, designIssue{tag: i, what: "<void-tabs> has a tab that holds a link"})
+		}
+	}
+	return out
+}
+
+// hasNavigation reports whether the source has a navigation made of links.
+func hasNavigation(tags []Tag) bool {
+	return slices.ContainsFunc(tags, func(t Tag) bool {
+		switch t.Name {
+		case "void-nav-links", "void-navigation-menu":
+			return !t.Mention
+		case "void-nav-bar", "void-sidebar":
+			return t.NativeControls > 0 || slices.Contains(t.Content.Native, "nav")
+		}
+		return false
+	})
+}
+
+// climb follows the parents of tags[i], itself included, through elements that
+// only lay out what they hold, and returns the first other one, or -1.
+func climb(tags []Tag, i int) int {
+	for i >= 0 && slices.Contains(layoutElements, tags[i].Name) {
+		i = tags[i].ParentIndex
+	}
+	return i
+}
+
+// tabsAround returns the <void-tabs> whose part (a tab or a panel) is tags[i]
+// or directly around it, or -1.
+func tabsAround(tags []Tag, i int, part string) int {
+	i = climb(tags, i)
+	if i < 0 || tags[i].Name != part {
+		return -1
+	}
+	i = tags[i].ParentIndex
+	if i >= 0 && tags[i].Name == "void-tabs-list" {
+		i = tags[i].ParentIndex
+	}
+	if i < 0 || tags[i].Name != "void-tabs" {
+		return -1
+	}
+	return i
+}
+
+// barAround names the part of the application's frame that directly holds
+// tags[i], or returns "". A <header> beside a navigation may be a page's own.
+func barAround(tags []Tag, i int, navigation bool) string {
+	parent := climb(tags, tags[i].ParentIndex)
+	switch {
+	case parent < 0:
+	case tags[parent].Name == "void-nav-bar":
+		return "bar"
+	case tags[parent].Name == "void-shell" && inRegion(tags[i], "nav"):
+		return "navigation"
+	case tags[parent].Name == "void-shell" && inRegion(tags[i], "header") && !navigation:
+		return "header"
+	}
+	return ""
+}
+
+// inFrame reports whether every void-* element around a tag is part of the
+// application's frame.
+func inFrame(t Tag) bool {
+	return !slices.ContainsFunc(t.Ancestors, func(a Ancestor) bool {
+		return !slices.Contains(frameElements, a.Name) && !slices.Contains(layoutElements, a.Name)
+	})
+}
+
+func inRegion(t Tag, names ...string) bool {
+	return slices.ContainsFunc(t.Regions, func(r string) bool { return slices.Contains(names, r) })
 }
