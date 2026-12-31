@@ -5,6 +5,7 @@
 // right side), the default slot (below the header) and `overlays` (dialogs
 // and drawers, outside the shell).
 import '@voidable/theme';
+import '@voidable/theme/fonts.css';
 import './dashboard.css';
 import iconLayoutDashboard from '@tabler/icons/outline/layout-dashboard.svg?raw';
 import iconChartBar from '@tabler/icons/outline/chart-bar.svg?raw';
@@ -64,9 +65,6 @@ const breadcrumb = active === 'overview' ? 'Showcase / Dashboard' : `Showcase / 
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
     <!-- The scheme chosen on one page of the showcase carries to the next. -->
     <script is:inline>
       try {

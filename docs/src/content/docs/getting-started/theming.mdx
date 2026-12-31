@@ -95,7 +95,7 @@ Set these on `:root`. Everything else follows.
 | `--void-density` | `1` | Size of things inside components: control height (36px at 1), padding and the spacing scale. `0.8` is compact, `1.15` is roomy. |
 | `--void-rhythm` | `1` | Space between groups and sections of a page, independent of density. |
 | `--void-font-size` | `0.875rem` | Body text size. Every other text size scales from it. |
-| `--void-font-sans`, `--void-font-mono` | Inter, JetBrains Mono | Typefaces. The theme names them but ships no font files: load them yourself (for example `@fontsource-variable/inter`), or the next family in each stack is used. |
+| `--void-font-sans`, `--void-font-mono` | Inter, JetBrains Mono | Typefaces. Import [`@voidable/theme/fonts.css`](#typefaces) to load them; without it, a computer that lacks them uses the next family in each stack. |
 | `--void-anim-scale` | `1` | Multiplies every duration. `0` switches animation off. `prefers-reduced-motion` sets it to 0. |
 
 The knobs are declared, with the same explanations, in `@voidable/theme/knobs` (`src/knobs.css`).
@@ -690,6 +690,22 @@ Parts of it, when you want less:
 ```
 
 The full theme sets `html`, `body` (margin, font, colour, background) and `kbd` through `base`, in the `components.void.reset` layer. Everything else in it matches only `void-*` elements and what they contain. Use `core` instead of the full theme if the page's `html` and `body` are yours to style.
+
+### Typefaces
+
+The theme names Inter and JetBrains Mono and loads neither. One import loads both, so that the application looks the same on every computer:
+
+```css
+@import '@voidable/theme/fonts.css';
+```
+
+- **It is optional, and nothing else imports it.** The files are variable WOFF2 fonts, split by script: a page downloads only the scripts it shows, which for English text is about 48 KB for Inter and 40 KB for JetBrains Mono.
+- **Text is readable at once.** Until a font arrives, text is drawn in Arial or Courier New scaled to about the same width, so lines stay where they are. Firefox uses the next font of the stack instead, unscaled, until the typeface arrives. The scaled fonts are named `'Inter Fallback'` and `'JetBrains Mono Fallback'`: put them after the typeface in a font stack of your own.
+- **Without a bundler,** link `dist/fonts.min.css` from the CDN or your own server. The fonts load from beside it, so a policy of `font-src 'self'` allows them when you serve the files yourself.
+- **In a shell with applications inside it, only the shell imports it.** The typefaces apply to the whole page. A second copy from the same address downloads nothing again; one bundled at another address does.
+- **Upright only.** Italic text is slanted by the browser.
+
+The fonts are under the SIL Open Font License 1.1, and the package holds both licences.
 
 ### Per-component CSS
 

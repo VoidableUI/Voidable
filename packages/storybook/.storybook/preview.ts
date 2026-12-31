@@ -1,4 +1,5 @@
 import '@voidable/theme';
+import '@voidable/theme/fonts.css';
 import '@voidable/theme/themes/void.css';
 import '@voidable/theme/themes/dune.css';
 import '@voidable/theme/themes/console.css';

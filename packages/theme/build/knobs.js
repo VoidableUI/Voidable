@@ -31,7 +31,7 @@ export const knobs = [
   { name: '--void-density', group: 'space', type: 'number', min: 0.75, max: 1.25, step: 0.01, unit: '', label: 'Density', description: 'Size of things inside components: control height (36px at 1), padding and the spacing scale.' },
   { name: '--void-rhythm', group: 'space', type: 'number', min: 0.6, max: 1.4, step: 0.05, unit: '', label: 'Rhythm', description: 'Space between groups and sections of a page, independent of density.' },
   { name: '--void-font-size', group: 'type', type: 'dimension', min: 0.75, max: 1.0625, step: 0.03125, unit: 'rem', label: 'Text size', description: 'Body text size; every other text size scales from it.' },
-  { name: '--void-font-sans', group: 'type', type: 'fontFamily', label: 'Typeface', description: 'The typeface of the interface. The theme ships no font files.' },
+  { name: '--void-font-sans', group: 'type', type: 'fontFamily', label: 'Typeface', description: 'The typeface of the interface. @voidable/theme/fonts.css loads the default one.' },
   { name: '--void-font-mono', group: 'type', type: 'fontFamily', label: 'Monospace', description: 'The typeface of labels, code and ids.' },
   { name: '--void-anim-scale', group: 'motion', type: 'number', min: 0, max: 2, step: 0.1, unit: '', label: 'Animation', description: 'Multiplies every duration. 0 switches animation off; 2 is half speed.' },
 ].map((k) => ({ ...k, param: k.name.slice('--void-'.length) }));

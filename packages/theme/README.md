@@ -16,6 +16,12 @@ Import the full theme (tokens, scoped reset, and all component styles):
 @import '@voidable/theme';
 ```
 
+To load the typefaces it names, Inter and JetBrains Mono, so that every computer shows the same ones, import them too (a page downloads only the scripts it uses):
+
+```css
+@import '@voidable/theme/fonts.css';
+```
+
 Or import parts of it, or one component at a time (always with the tokens):
 
 ```css
@@ -70,7 +76,7 @@ The whole theme is derived from about a dozen inputs, in plain CSS, in both colo
 | `--void-density` | `1` | Control height (36px at 1), padding and the spacing scale |
 | `--void-rhythm` | `1` | Space between groups and sections |
 | `--void-font-size` | `0.875rem` | Body text size; other sizes scale from it |
-| `--void-font-sans`, `--void-font-mono` | Inter, JetBrains Mono | Typefaces (no font files are shipped) |
+| `--void-font-sans`, `--void-font-mono` | Inter, JetBrains Mono | Typefaces (loaded by `@voidable/theme/fonts.css`) |
 | `--void-anim-scale` | `1` | Multiplies every duration; 0 is off |
 
 They are documented in full in [`src/knobs.css`](./src/knobs.css).
@@ -167,4 +173,4 @@ A knob set on an element without that attribute changes nothing below it, becaus
 
 ## License
 
-MIT
+MIT. The font files in `dist/fonts/` are under the SIL Open Font License 1.1; the licence of each typeface is beside them.

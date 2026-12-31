@@ -12,6 +12,7 @@
 //   components/<name>   one component, with what it needs to render on its own
 //   patterns/<name>     one group of CSS-only elements
 //   themes/<name>       one demonstration theme, in its layer
+//   fonts               optional: Inter and JetBrains Mono; its files are in fonts/ (build/fonts.js)
 //   skins/<name>        one skin (data-void-skin), in the layer above the patterns: the
 //                       source's one rule, written out for every scope (build/skins.js)
 // plus exports.json. No source map: the bundle is flattened from many files and the
@@ -22,6 +23,7 @@ import path from 'node:path';
 import { bundleAsync } from 'lightningcss';
 import * as L from './lib.mjs';
 import { readSkin, scopes, skinCss } from '../build/skins.js';
+import { readFonts, stackCss } from '../build/fonts.js';
 import { writeNarrow } from './narrow.mjs';
 
 const { SRC, DIST } = L;
@@ -215,6 +217,17 @@ for (const f of L.listCss('skins')) {
   await emit(`skins/${n}`, `${statement}\n${impVirtual(`skin-${n}`, `${header}\n${skinCss(skin, scope)}`, 'components.void.skins')}`);
   exportsJson.skins.push(n);
 }
+
+// fonts: the typefaces the stacks name, for applications that import them
+const fonts = readFonts();
+const stacks = stackCss(L.read(abs('knobs.css')), Object.fromEntries(L.listCss('themes').map((f) => [path.basename(f, '.css'), L.read(abs(f))])));
+await emit('fonts', [
+  statement,
+  impVirtual('font-faces', `${fonts.css}\n${stacks.tokens}`, 'components.void.tokens'),
+  impVirtual('font-stacks', stacks.themes, 'components.void.themes'),
+].join('\n'));
+fs.mkdirSync(path.join(DIST, 'fonts'));
+for (const f of fonts.files) fs.copyFileSync(f.from, path.join(DIST, 'fonts', f.name));
 
 fs.writeFileSync(path.join(DIST, 'exports.json'), `${JSON.stringify(exportsJson, null, 2)}\n`);
 const full = sizes.find((s) => s.file === 'void');

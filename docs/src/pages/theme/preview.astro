@@ -8,6 +8,7 @@
 // The screens are the reference screens of the Storybook, the same files:
 // components and patterns only, no CSS of their own.
 import '@voidable/theme';
+import '@voidable/theme/fonts.css';
 import '../../../../packages/theme/dist/skins/loft.css';
 import '../../../../packages/theme/dist/skins/slab.css';
 import nav from '../../../../packages/storybook/stories/reference/nav.html?raw';
@@ -34,9 +35,6 @@ const screens = Object.entries(bodies).map(([id, body]) => {
     <meta name="robots" content="noindex" />
     <title>Theme preview · Voidable</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
     <style is:global>
       /* The frame is small; the builder scales it. Scrollbars would take
          width from the 390px phone, so they are hidden; the page scrolls. */
