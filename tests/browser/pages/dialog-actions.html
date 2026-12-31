@@ -1,0 +1,214 @@
+<!-- The buttons of a dialog: below each other in a narrow window, a row in a
+     wide one, and orientation="vertical". Specs: dialog-actions.spec.ts. -->
+<void-dialog id="confirm">
+  <void-dialog-title>Discard this station?</void-dialog-title>
+  <void-dialog-body><p>The station has not been saved. Leaving this page discards the name and the schedule you entered.</p></void-dialog-body>
+  <void-dialog-actions><void-button>Cancel</void-button><void-button variant="filled" color="error">Discard</void-button></void-dialog-actions>
+</void-dialog>
+
+<void-dialog id="small" size="sm">
+  <void-dialog-title>Discard this station?</void-dialog-title>
+  <void-dialog-body><p>The station has not been saved.</p></void-dialog-body>
+  <void-dialog-actions><void-button>Cancel</void-button><void-button variant="filled" color="error">Discard</void-button></void-dialog-actions>
+</void-dialog>
+
+<void-dialog id="three">
+  <void-dialog-title>Publish the schedule?</void-dialog-title>
+  <void-dialog-body><p>Everyone with access sees the new schedule at once.</p></void-dialog-body>
+  <void-dialog-actions><void-button>Cancel</void-button><void-button>Save draft</void-button><void-button variant="filled">Publish</void-button></void-dialog-actions>
+</void-dialog>
+
+<void-dialog id="first">
+  <void-dialog-title>Main button written first</void-dialog-title>
+  <void-dialog-actions><void-button variant="filled">Publish</void-button><void-button>Save draft</void-button><void-button>Cancel</void-button></void-dialog-actions>
+</void-dialog>
+
+<void-dialog id="middle">
+  <void-dialog-title>Main button in the middle</void-dialog-title>
+  <void-dialog-actions><void-button>Cancel</void-button><void-button variant="filled">Publish</void-button><void-button>Preview</void-button></void-dialog-actions>
+</void-dialog>
+
+<void-dialog id="one">
+  <void-dialog-title>Saved</void-dialog-title>
+  <void-dialog-body><p>The station is in the schedule.</p></void-dialog-body>
+  <void-dialog-actions><void-button variant="filled">OK</void-button></void-dialog-actions>
+</void-dialog>
+
+<void-dialog id="long">
+  <void-dialog-title>Long words</void-dialog-title>
+  <void-dialog-body><p>One label wraps, one has nowhere to break.</p></void-dialog-body>
+  <void-dialog-actions><void-button>Keep the station and go back to the schedule without saving it</void-button><void-button variant="filled">Bodenstationskonfigurationsverwaltungsdialog</void-button></void-dialog-actions>
+</void-dialog>
+
+<void-dialog id="checkbox">
+  <void-dialog-title>Remove the filter?</void-dialog-title>
+  <void-dialog-body><p>The list shows every station again.</p></void-dialog-body>
+  <void-dialog-actions><void-checkbox>Do not ask again</void-checkbox><void-spacer></void-spacer><void-button>Cancel</void-button><void-button variant="filled">Remove</void-button></void-dialog-actions>
+</void-dialog>
+
+<void-dialog id="wrapped">
+  <void-dialog-title>Buttons in other elements</void-dialog-title>
+  <void-dialog-actions>
+    <void-dropdown-menu>
+      <void-dropdown-menu-trigger><void-button>More</void-button></void-dropdown-menu-trigger>
+      <void-dropdown-menu-content><void-dropdown-menu-item value="copy">Copy</void-dropdown-menu-item></void-dropdown-menu-content>
+    </void-dropdown-menu>
+    <void-tooltip>
+      <void-tooltip-trigger><void-button>Preview</void-button></void-tooltip-trigger>
+      <void-tooltip-content>Opens in a new tab</void-tooltip-content>
+    </void-tooltip>
+    <form onsubmit="return false"><void-button>Archive</void-button></form>
+    <void-button variant="filled"><a href="#publish">Publish</a></void-button>
+  </void-dialog-actions>
+</void-dialog>
+
+<void-dialog id="panel">
+  <void-dialog-title>A form in a panel</void-dialog-title>
+  <void-dialog-actions>
+    <void-popover>
+      <void-popover-trigger><void-button>Rename</void-button></void-popover-trigger>
+      <void-popover-content><form onsubmit="return false"><void-button id="panel-ok">OK</void-button></form></void-popover-content>
+    </void-popover>
+    <void-button variant="filled">Save</void-button>
+  </void-dialog-actions>
+</void-dialog>
+
+<void-dialog id="form">
+  <void-dialog-title>New station</void-dialog-title>
+  <form onsubmit="return false">
+    <void-dialog-body>
+      <void-stack>
+        <void-field label="Name"><void-input name="name" value="Svalbard"></void-input></void-field>
+        <void-field label="Region"><void-input name="region" value="Arctic"></void-input></void-field>
+        <void-field label="Operator"><void-input name="operator"></void-input></void-field>
+        <void-field label="Latitude"><void-input name="lat"></void-input></void-field>
+        <void-field label="Longitude"><void-input name="lon"></void-input></void-field>
+        <void-field label="Minimum elevation"><void-number-input name="elevation" value="5" min="0" max="45"></void-number-input></void-field>
+        <void-field label="Notes"><void-textarea name="notes" rows="6"></void-textarea></void-field>
+        <void-field label="Contact"><void-input name="contact"></void-input></void-field>
+      </void-stack>
+    </void-dialog-body>
+    <void-dialog-actions><void-button>Cancel</void-button><void-button>Save draft</void-button><void-button variant="filled">Save</void-button></void-dialog-actions>
+  </form>
+</void-dialog>
+
+<void-dialog id="many">
+  <void-dialog-title>Many buttons</void-dialog-title>
+  <void-dialog-body><div style="height: 1500px">Text</div></void-dialog-body>
+  <void-dialog-actions><void-button>One</void-button><void-button>Two</void-button><void-button>Three</void-button><void-button>Four</void-button><void-button>Five</void-button><void-button>Six</void-button><void-button>Seven</void-button><void-button>Eight</void-button><void-button>Nine</void-button><void-button variant="filled">Ten</void-button></void-dialog-actions>
+</void-dialog>
+
+<void-dialog id="vertical">
+  <void-dialog-title>Connect the antenna</void-dialog-title>
+  <void-dialog-body><p>Step 2 of 4. Turn the antenna on and wait for the green light.</p></void-dialog-body>
+  <void-dialog-actions orientation="vertical"><void-button>Back</void-button><void-button variant="filled">Continue</void-button></void-dialog-actions>
+</void-dialog>
+
+<void-dialog id="more">
+  <void-dialog-title>Install the update?</void-dialog-title>
+  <void-dialog-body><p>The update restarts the receiver.</p></void-dialog-body>
+  <void-dialog-actions>
+    <void-dropdown-menu>
+      <void-dropdown-menu-trigger><void-button variant="ghost" aria-label="More actions">⋯</void-button></void-dropdown-menu-trigger>
+      <void-dropdown-menu-content><void-dropdown-menu-item value="log">Show log</void-dropdown-menu-item></void-dropdown-menu-content>
+    </void-dropdown-menu>
+    <void-button>Cancel</void-button>
+    <void-button variant="filled">Install</void-button>
+  </void-dialog-actions>
+</void-dialog>
+
+<void-dialog id="more-vertical">
+  <void-dialog-title>Install the update?</void-dialog-title>
+  <void-dialog-body><p>The update restarts the receiver.</p></void-dialog-body>
+  <void-dialog-actions orientation="vertical">
+    <void-dropdown-menu>
+      <void-dropdown-menu-trigger><void-button variant="ghost" aria-label="More actions">⋯</void-button></void-dropdown-menu-trigger>
+      <void-dropdown-menu-content><void-dropdown-menu-item value="log">Show log</void-dropdown-menu-item></void-dropdown-menu-content>
+    </void-dropdown-menu>
+    <void-button>Cancel</void-button>
+    <void-button variant="filled">Install</void-button>
+  </void-dialog-actions>
+</void-dialog>
+
+<void-dialog id="more-plain">
+  <void-dialog-title>A symbol without a menu</void-dialog-title>
+  <void-dialog-body><p>The update restarts the receiver.</p></void-dialog-body>
+  <void-dialog-actions>
+    <void-button variant="ghost" aria-label="More actions">⋯</void-button>
+    <void-button>Cancel</void-button>
+    <void-button variant="filled">Install</void-button>
+  </void-dialog-actions>
+</void-dialog>
+
+<void-dialog id="more-icon">
+  <void-dialog-title>An outline button with an icon</void-dialog-title>
+  <void-dialog-body><p>The update restarts the receiver.</p></void-dialog-body>
+  <void-dialog-actions>
+    <void-button aria-label="More actions"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="currentColor" /></svg></void-button>
+    <void-button>Cancel</void-button>
+    <void-button variant="filled">Install</void-button>
+  </void-dialog-actions>
+</void-dialog>
+
+<void-dialog id="more-spacer">
+  <void-dialog-title>A spacer after the small button</void-dialog-title>
+  <void-dialog-body><p>The update restarts the receiver.</p></void-dialog-body>
+  <void-dialog-actions>
+    <void-dropdown-menu>
+      <void-dropdown-menu-trigger><void-button variant="ghost" aria-label="More actions">⋯</void-button></void-dropdown-menu-trigger>
+      <void-dropdown-menu-content><void-dropdown-menu-item value="log">Show log</void-dropdown-menu-item></void-dropdown-menu-content>
+    </void-dropdown-menu>
+    <void-spacer></void-spacer>
+    <void-button>Cancel</void-button>
+    <void-button variant="filled">Install</void-button>
+  </void-dialog-actions>
+</void-dialog>
+
+<void-dialog id="more-two">
+  <void-dialog-title>Two small buttons</void-dialog-title>
+  <void-dialog-body><p>The update restarts the receiver.</p></void-dialog-body>
+  <void-dialog-actions>
+    <void-tooltip>
+      <void-tooltip-trigger><void-button variant="ghost" aria-label="Help">?</void-button></void-tooltip-trigger>
+      <void-tooltip-content>Help</void-tooltip-content>
+    </void-tooltip>
+    <void-dropdown-menu>
+      <void-dropdown-menu-trigger><void-button variant="ghost" aria-label="More actions">⋯</void-button></void-dropdown-menu-trigger>
+      <void-dropdown-menu-content><void-dropdown-menu-item value="log">Show log</void-dropdown-menu-item></void-dropdown-menu-content>
+    </void-dropdown-menu>
+    <void-button>Cancel</void-button>
+    <void-button variant="filled">Install</void-button>
+  </void-dialog-actions>
+</void-dialog>
+
+<void-dialog id="more-long">
+  <void-dialog-title>A long label beside the small button</void-dialog-title>
+  <void-dialog-body><p>The update restarts the receiver.</p></void-dialog-body>
+  <void-dialog-actions>
+    <void-dropdown-menu>
+      <void-dropdown-menu-trigger><void-button variant="ghost" aria-label="More actions">⋯</void-button></void-dropdown-menu-trigger>
+      <void-dropdown-menu-content><void-dropdown-menu-item value="log">Show log</void-dropdown-menu-item></void-dropdown-menu-content>
+    </void-dropdown-menu>
+    <void-button>Bodenstationskonfigurationsverwaltungsdialog schließen</void-button>
+    <void-button variant="filled">Install</void-button>
+  </void-dialog-actions>
+</void-dialog>
+
+<void-dialog id="more-last">
+  <void-dialog-title>The small button written last</void-dialog-title>
+  <void-dialog-body><p>The update restarts the receiver.</p></void-dialog-body>
+  <void-dialog-actions>
+    <void-button>Cancel</void-button>
+    <void-button variant="filled">Install</void-button>
+    <void-dropdown-menu>
+      <void-dropdown-menu-trigger><void-button variant="ghost" aria-label="More actions">⋯</void-button></void-dropdown-menu-trigger>
+      <void-dropdown-menu-content><void-dropdown-menu-item value="log">Show log</void-dropdown-menu-item></void-dropdown-menu-content>
+    </void-dropdown-menu>
+  </void-dialog-actions>
+</void-dialog>
+
+<void-drawer id="drawer">
+  <void-drawer-title>Station</void-drawer-title>
+  <void-drawer-body><p>Svalbard, Arctic.</p></void-drawer-body>
+  <void-drawer-actions><void-button>Cancel</void-button><void-button>Save draft</void-button><void-button variant="filled">Save</void-button></void-drawer-actions>
+</void-drawer>

@@ -301,7 +301,19 @@ const modalParts = (tag, noun) => ({
     { tag: `${tag}-title`, required: true, max: 1, description: `Title of the ${noun}; names it and is its heading.` },
     { tag: `${tag}-description`, max: 1, description: `One or two sentences under the title; describes the ${noun} to assistive technology.` },
     { tag: `${tag}-body`, max: 1, description: `Main content of the ${noun}.` },
-    { tag: `${tag}-actions`, max: 1, description: 'Row of buttons at the end, at the trailing edge.' },
+    {
+      tag: `${tag}-actions`,
+      max: 1,
+      ...(tag === 'void-dialog'
+        ? {
+            description:
+              'The buttons at the end: a row at the trailing edge. In a window up to 30rem wide, as on a phone, they are full width and below each other, in the order written. Write the main button last.',
+            attributes: [
+              { name: 'orientation', type: 'string', description: '`vertical` puts the buttons below each other at full width in a window of any width, as for a wizard step with one main action. `horizontal` (default) is the row.' },
+            ],
+          }
+        : { description: 'Row of buttons at the end, at the trailing edge.' }),
+    },
   ],
 });
 

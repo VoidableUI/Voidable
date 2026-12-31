@@ -390,3 +390,34 @@ describe('VoidNumberInput precision', () => {
     expect(el.value).toBe(3);
   });
 });
+
+describe('VoidNumberInput longest number', () => {
+  const chars = async (attributes: string) => {
+    document.body.innerHTML = `<void-number-input ${attributes}></void-number-input>`;
+    const el = document.body.firstElementChild as VoidNumberInput;
+    await el.updateComplete;
+    return el.style.getPropertyValue('--_void-number-chars');
+  };
+
+  it('counts the characters of the bounds, with the decimals of step or precision', async () => {
+    expect(await chars('min="0" max="999"')).toBe('3');
+    expect(await chars('min="-50" max="50"')).toBe('3');
+    expect(await chars('min="-100" max="100" step="0.25"')).toBe('7');
+    expect(await chars('min="0" max="100" precision="2"')).toBe('6');
+    expect(await chars('min="0" max="9" placeholder="Auto"')).toBe('4');
+    expect(await chars('min="0" max="1" step="1e-7"')).toBe('9');
+  });
+
+  it('is not written when there is no longest number', async () => {
+    expect(await chars('min="0"')).toBe('');
+    expect(await chars('min="0" max="10" step="any"')).toBe('');
+  });
+
+  it('follows the bounds', async () => {
+    await chars('min="0" max="9"');
+    const el = document.body.firstElementChild as VoidNumberInput;
+    el.max = 12345;
+    await el.updateComplete;
+    expect(el.style.getPropertyValue('--_void-number-chars')).toBe('5');
+  });
+});

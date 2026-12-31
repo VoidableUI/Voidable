@@ -60,7 +60,7 @@ A vertical toolbar uses Arrow Down and Arrow Up instead. Text fields, selects an
 
 ## Filters above a table
 
-The same element is the row of search, filters and actions above a table or list. It gives the search field room, keeps the filters compact and wraps when it runs out of width. Fields keep their own tab stop, so a keyboard user tabs through them as in any form; only the buttons share one.
+The same element is the row of search, filters and actions above a table or list. It gives the search field room, keeps the filters compact and wraps when it runs out of width. Fields keep their own tab stop, so a keyboard user tabs through them as in any form; only the buttons share one. A `<void-number-input>` with `min` and `max` is only as wide as its longest allowed number.
 
 export const toolbar = `
 <void-toolbar label="Station filters">

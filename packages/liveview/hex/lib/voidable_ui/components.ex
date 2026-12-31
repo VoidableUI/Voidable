@@ -769,6 +769,9 @@ defmodule VoidableUI.Components do
   Write its parts as children: `<void-dialog-title>` (required: it names the dialog),
   `<void-dialog-description>`, `<void-dialog-body>` and `<void-dialog-actions>`, in that order.
 
+  In a narrow window (up to 30rem, as on a phone) the actions are full width and below each other, in
+  the order written: write the main button last. `orientation="vertical"` on `<void-dialog-actions>` does the same at any width.
+
   Pushes `void-close` with `%{"reason" => reason}` (`escape`, `outside`, `close-button`, `form`,
   `api`, ...). Render `open={false}` to close it from the server; a dialog the user opened stays
   open through re-renders that keep `open={false}` unchanged.
@@ -2545,7 +2548,12 @@ defmodule VoidableUI.Components do
   # NumberInput (interactive — void-change)
   # ---------------------------------------------------------------------------
 
-  @doc "Renders a `<void-number-input>` numeric stepper."
+  @doc """
+  Renders a `<void-number-input>` numeric stepper.
+
+  Straight in a `<void-row>` or a `<void-toolbar>`, a field with `min` and `max` is as wide as its longest
+  allowed number; in a `<void-field>` it is as wide as the other fields.
+  """
   attr :id, :string, default: nil
   attr :value, :any, default: nil
   attr :min, :any, default: nil

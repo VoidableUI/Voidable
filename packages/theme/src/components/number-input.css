@@ -59,6 +59,21 @@ void-number-input input.void-number-input-field::placeholder {
   color: var(--void-color-text-muted);
 }
 
+/* At the end of a row and in a toolbar the field is as wide as its longest
+   allowed number. The component counts the characters of min and max, with the
+   decimals of step or precision; without both bounds, or with step="any", there
+   is no longest number and the field keeps the width of a text field. Half a
+   character more, because 1ch is the font's plain zero and the field has
+   tabular figures. In a void-field and everywhere else the width is unchanged. */
+:is(void-row, void-toolbar) > void-number-input {
+  flex: none;
+  max-width: 100%;
+}
+
+:is(void-row, void-toolbar) > void-number-input[style*="--_void-number-chars"] input.void-number-input-field {
+  width: calc((var(--_void-number-chars) + 0.5) * 1ch + var(--_void-number-start, var(--_void-field-padding)) + var(--_void-number-end, var(--_void-field-padding)));
+}
+
 /* Inline prefix (before input) and unit (after input) */
 .void-number-input-prefix,
 .void-number-input-unit {
@@ -84,12 +99,14 @@ void-number-input input.void-number-input-field::placeholder {
 
 /* When a prefix is present, the input doesn't need its own start padding */
 void-number-input:has(.void-number-input-prefix) input.void-number-input-field {
-  padding-inline-start: var(--void-space-1);
+  --_void-number-start: var(--void-space-1);
+  padding-inline-start: var(--_void-number-start);
 }
 
 /* When a unit is present, the input doesn't need its own end padding */
 void-number-input:has(.void-number-input-unit) input.void-number-input-field {
-  padding-inline-end: var(--void-space-1);
+  --_void-number-end: var(--void-space-1);
+  padding-inline-end: var(--_void-number-end);
 }
 
 /* Stepper buttons */
