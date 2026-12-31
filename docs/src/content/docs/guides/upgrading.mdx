@@ -614,6 +614,19 @@ What else to look at:
 
 See [App shell](/patterns/app-shell/#the-width-of-the-page).
 
+## The current link of a menu
+
+A change to the default look of `<void-nav-links>`; no markup changes.
+
+- **In a bar, and in the row a sidebar becomes on a narrow screen, the current link has no box.** It has brighter text and a line on the bottom edge of the bar. On a phone the menu of a sidebar had a line at the left of the link; that is gone. In a sidebar beside the page the link keeps its fill and the line at its start.
+- **`--void-item-surface-selected` and `--void-item-ink-selected` no longer reach the current link of a row.** To fill it, set `--void-nav-links-item-surface-selected` and `--void-nav-links-item-ink-selected`, which mean what they did. `--void-nav-links-item-border-width-selected` is new and sets the thickness of the line in a row.
+- **The icon of the current link has the colour of the line**, in a sidebar too, where it had the colour of the text. If you set one of the two `--void-nav-links-item-*` tokens above, it keeps the colour of the text.
+- **If your skin fills selected items with a strong colour** through `--void-item-surface-selected`, set the new `--void-item-icon-ink-selected: var(--void-item-ink-selected)` as well. Otherwise the icon in a sidebar may not show on that fill.
+- **On a phone, the 44px high links of a row lie partly over the block padding of the bar**, so the links make it no higher. This holds with `data-void-touch="on"` too.
+- **The links in a bar are positioned** (`position: relative`) and reach over the block padding of the bar. If you gave a bar another block padding, set the same on its links: `margin-block` to minus that length, and `padding-block` to it.
+
+See [App shell](/patterns/app-shell/#navigation-links).
+
 ## Overlays opened over an image
 
 **A dialog, menu or tooltip opened over a picture looks like one on the page.** No markup changes. An overlay opened from inside a lightbox, `<void-media>`, `<void-glass>` or `data-void-surface` took the colours meant for text over an image, although it has a solid background of its own. It now has the page's colours, theme, skin and colour scheme. This holds for the dialog, drawer, popover, menus, hover card, tooltip, toast, date picker, compact colour picker, and the lists of the select, combobox and multiselect.

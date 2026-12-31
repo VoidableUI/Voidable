@@ -73,6 +73,7 @@
      as the ink. */
   --void-item-surface-selected: var(--_void-slab-ink);
   --void-item-ink-selected: var(--void-color-bg);
+  --void-item-icon-ink-selected: var(--void-item-ink-selected);
 
   /* ── Components ── */
 
@@ -111,6 +112,9 @@
   /* The bar ends in a heavy rule. */
   --void-nav-bar-rule: var(--_void-slab-heavy);
   --void-sidebar-rule: var(--_void-slab-heavy);
+
+  /* The line under the current link lies on that rule, so it is heavier. */
+  --void-nav-links-item-border-width-selected: 4px;
 
   /* Figures are a ruled grid. */
   --void-figures-rule: var(--_void-slab-heavy);

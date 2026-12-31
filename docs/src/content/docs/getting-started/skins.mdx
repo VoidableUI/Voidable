@@ -108,9 +108,10 @@ A role is what a *kind* of component is drawn with. This is where a skin does mo
   /* The one you are on is inverted. */
   --void-item-surface-selected: var(--_void-slab-ink);
   --void-item-ink-selected: var(--void-color-bg);
+  --void-item-icon-ink-selected: var(--void-item-ink-selected);
 ```
 
-Those lines restyle the card, panel, stat and glass panel; every menu, popover, select list, toast and dialog; every input, select, checkbox, radio, switch and toggle; the rule under the page head, a divided section, a card header and a table header; the lines around and between rows, description lists, figures and table rows; and the current link of the navigation and the selected item of a list.
+Those lines restyle the card, panel, stat and glass panel; every menu, popover, select list, toast and dialog; every input, select, checkbox, radio, switch and toggle; the rule under the page head, a divided section, a card header and a table header; the lines around and between rows, description lists, figures and table rows; and the current link of a sidebar (in a bar it has a line and no fill) and the selected item of a list.
 
 A rule token is a whole border, so `none` switches a line off and a different width makes it heavy. There are three positions because designs treat them differently: Loft removes the `edge` rules and keeps the ones `between`; Slab makes `edge` and `head` heavy and keeps `between` thin.
 
@@ -142,6 +143,7 @@ What is left are the places where one component should differ from its role. Sla
 
   --void-nav-bar-rule: var(--_void-slab-heavy);
   --void-sidebar-rule: var(--_void-slab-heavy);
+  --void-nav-links-item-border-width-selected: 4px; /* the line under the current link lies on that rule */
   --void-figures-rule: var(--_void-slab-heavy);
 ```
 
