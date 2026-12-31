@@ -531,6 +531,42 @@ coarse.describe('coarse pointer', () => {
     });
   });
 
+  for (const dir of ['ltr', 'rtl']) {
+    coarse(`the picker button of a date field takes a tap beside it, up to the edges of the field, ${dir}`, async ({ page, browserName }) => {
+      coarse.skip(browserName !== 'webkit', 'only WebKit draws no picker button of its own, so only there the component adds one');
+      await mount(page, `<div dir="${dir}" style="padding: 60px"><void-input id="when" type="date" aria-label="When" error="No date" style="width: 300px"></void-input></div>`);
+      const reach = () => page.locator('#when .void-input-picker').evaluate((button) => {
+        const r = button.getBoundingClientRect();
+        const f = button.parentElement!.querySelector('input')!.getBoundingClientRect();
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        const far = (dx: number, dy: number) => {
+          let n = 0;
+          while (n < 80 && button.contains(document.elementFromPoint(x + dx * (n + 0.5), y + dy * (n + 0.5)))) n += 0.5;
+          return n;
+        };
+        const [left, right, top, bottom] = [far(-1, 0), far(1, 0), far(0, -1), far(0, 1)];
+        return { drawn: r.width, width: left + right, height: top + bottom, field: f.height, past: Math.max(x + right - f.right, f.left - (x - left), f.top - (y - top), y + bottom - f.bottom) };
+      });
+      const on = await reach();
+      const at = JSON.stringify(on);
+      expect(on.drawn, at).toBe(24);
+      // Hit-testing rounds at both edges of an area, a pixel each.
+      expect(on.width, at).toBeGreaterThanOrEqual(42);
+      expect(on.height, at).toBeGreaterThanOrEqual(Math.min(44, on.field) - 2);
+      expect(on.past, 'not past the field').toBeLessThanOrEqual(1);
+
+      const r = await rect(page, '#when .void-input-picker');
+      for (const side of ['top', 'bottom', 'left', 'right'] as const) {
+        expect(await tapAt(page, '#when .void-input-picker', outside(r, side, 3)), side).toBe(true);
+      }
+
+      await page.evaluate(() => document.documentElement.setAttribute('data-hit-target', 'off'));
+      await settle(page);
+      expect((await reach()).width).toBeLessThanOrEqual(25);
+    });
+  }
+
   coarse('a tap in the gutter of a commentable diff line asks for a comment on it', async ({ page }) => {
     await page.evaluate(() => {
       (window as any).__comments = [];

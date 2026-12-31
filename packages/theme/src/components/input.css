@@ -51,6 +51,99 @@ void-input[error]:not([error=""]) input:focus {
   box-shadow: 0 0 0 1px var(--void-color-error);
 }
 
+/* ── Date and time fields ── */
+
+/* WebKit draws today's date in an empty field. It sets the colour of those parts itself, after any CSS, so
+   `color` does nothing there; the fill colour does. Only WebKit has editable parts and no picker indicator:
+   the others draw a format hint (mm/dd/yyyy), which stays. */
+@supports selector(::-webkit-datetime-edit) and (not selector(::-webkit-calendar-picker-indicator)) {
+  void-input input[data-void-empty] {
+    -webkit-text-fill-color: transparent;
+  }
+
+  void-input input[data-void-empty]:focus {
+    -webkit-text-fill-color: var(--void-color-text-muted);
+  }
+
+  /* Partly typed: WebKit fades the parts still to type and gives them a hue of their own. `currentcolor` is each
+     part's own colour, so this takes the hue away and keeps the lightness far enough from the field to read (at
+     most 0.55 in light, at least 0.6 in dark). The typed parts are past that limit and stay as they are. */
+  void-input:not([value]:not([value=""])) input:is([type="date"], [type="datetime-local"], [type="time"], [type="month"]):not([data-void-empty]) {
+    -webkit-text-fill-color: oklch(from currentcolor clamp(calc(0.6 * var(--void-scheme-dark)), l, calc(0.55 + 0.45 * var(--void-scheme-dark))) 0 h);
+  }
+}
+
+/* Chromium's own picker button, in the theme's colours. */
+void-input input::-webkit-calendar-picker-indicator {
+  width: 1rem;
+  height: 1rem;
+  padding: 0;
+  background: var(--void-color-text-muted);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E") center / contain no-repeat;
+  cursor: pointer;
+}
+
+void-input input[type="time"]::-webkit-calendar-picker-indicator {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E");
+}
+
+void-input input::-webkit-calendar-picker-indicator:hover {
+  background: var(--void-color-text);
+}
+
+/* The button the component adds where the engine draws none. */
+void-input:has(> .void-input-picker) {
+  position: relative;
+}
+
+void-input input:has(~ .void-input-picker) {
+  padding-inline-end: calc(var(--_void-field-padding) + 1.5rem);
+}
+
+.void-input-picker {
+  position: absolute;
+  inset-block-start: calc((var(--_void-field-height) - 1.5rem) / 2);
+  inset-inline-end: calc(var(--_void-field-padding) - 0.25rem);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: none;
+  border-radius: var(--void-radius-sm);
+  background: transparent;
+  color: var(--void-color-text-muted);
+  cursor: pointer;
+  transition: color var(--void-duration-fast) var(--void-ease-in-out);
+}
+
+.void-input-picker svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.void-input-picker:hover {
+  color: var(--void-color-text);
+}
+
+.void-input-picker:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Touch targets: the button's hit area grows towards --void-hit-target (44px)
+   under a coarse pointer without resizing it. It starts at the end of the field
+   and is no taller than the field, so it takes no tap meant for what is around. */
+@media (any-pointer: coarse) {
+  .void-input-picker::after {
+    content: ""; position: absolute; inset-block-start: 50%; translate: 0 -50%;
+    inset-inline-end: calc(0.25rem - var(--_void-field-padding));
+    min-inline-size: var(--void-hit-target);
+    min-block-size: min(var(--void-hit-target), var(--_void-field-height));
+  }
+}
+
 .void-input-error {
   color: var(--void-color-error);
   font-size: var(--void-type-caption-size);
