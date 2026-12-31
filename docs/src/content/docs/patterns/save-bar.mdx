@@ -20,7 +20,7 @@ export const bar = `
   <void-save-bar>
     <p>3 unsaved changes</p>
     <void-actions>
-      <void-button variant="ghost">Discard</void-button>
+      <void-button>Discard</void-button>
       <void-button variant="filled">Save changes</void-button>
     </void-actions>
   </void-save-bar>
@@ -37,7 +37,7 @@ export const barErb = `
     <void-save-bar hidden>
       <p></p>
       <void-actions>
-        <void-button variant="ghost" type="reset"><%= t(".discard") %></void-button>
+        <void-button type="reset"><%= t(".discard") %></void-button>
         <void-button variant="filled" type="submit"><%= t(".save") %></void-button>
       </void-actions>
     </void-save-bar>
@@ -54,7 +54,7 @@ export const barJsx = `
   <void-save-bar hidden={changes === 0}>
     <p>{changes} unsaved changes</p>
     <void-actions>
-      <Button variant="ghost" onVoidClick={discard}>Discard</Button>
+      <Button onVoidClick={discard}>Discard</Button>
       <Button variant="filled" onVoidClick={save}>Save changes</Button>
     </void-actions>
   </void-save-bar>
@@ -74,7 +74,7 @@ On a phone the text has its own line and the buttons share the one below it.
 
 - **The text**: a `<p>` with the number of changes.
 - **`<void-actions>`** with one `filled` button that saves. Its label is yours, so "Review and save" works. A long label takes a line of its own on a phone, and wraps where it is longer than the line.
-- **Discard**, a `ghost` button before it. Leave it out if changes cannot be undone; the save button then has the line on a phone to itself.
+- **Discard**, a default (outline) button before it. Leave it out if changes cannot be undone; the save button then has the line on a phone to itself.
 
 ## Showing and hiding it
 

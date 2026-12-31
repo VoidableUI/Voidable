@@ -67,7 +67,7 @@ export const Default: Story = {
     </div>
 
     <div style="margin-top: var(--void-space-3);">
-      <void-button variant="ghost" style="width: 100%;">Sign in</void-button>
+      <void-button style="width: 100%;">Sign in</void-button>
     </div>
   `),
 };
@@ -112,7 +112,7 @@ export const WithErrors: Story = {
     </div>
 
     <div style="margin-top: var(--void-space-3);">
-      <void-button variant="ghost" style="width: 100%;">Sign in</void-button>
+      <void-button style="width: 100%;">Sign in</void-button>
     </div>
   `),
 };
@@ -147,7 +147,7 @@ export const Filled: Story = {
     </div>
 
     <div style="margin-top: var(--void-space-3);">
-      <void-button variant="ghost" style="width: 100%;">Sign in</void-button>
+      <void-button style="width: 100%;">Sign in</void-button>
     </div>
   `),
 };

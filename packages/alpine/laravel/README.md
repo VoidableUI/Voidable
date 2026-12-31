@@ -103,7 +103,7 @@ Voidable components work seamlessly with Livewire. The morph-protection hooks (e
       </void-dialog-body>
       <void-dialog-actions>
         <void-button x-on:void-click="$wire.confirm()">Confirm</void-button>
-                <void-button x-on:void-click="open = false" variant="ghost">Cancel</void-button>
+                <void-button x-on:void-click="open = false">Cancel</void-button>
       </void-dialog-actions>
     </void-dialog>
 </div>

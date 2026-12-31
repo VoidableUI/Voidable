@@ -141,7 +141,7 @@ export const PageHead: Story = {
         <h1>Svalbard 1</h1>
         <p>A 7.3 m antenna on Platåberget, in service since 2019.</p>
         <void-actions>
-          <void-button variant="ghost">Export</void-button>
+          <void-button>Export</void-button>
           <void-button>Pause</void-button>
           <void-button variant="filled">Schedule pass</void-button>
         </void-actions>
@@ -205,7 +205,7 @@ export const Section: Story = {
         <void-field label="Station name"><void-input value="Kiruna 3"></void-input><void-field-helper>Shown in schedules and alerts.</void-field-helper></void-field>
         <void-field label="Site code"><void-input value="KRN-3"></void-input></void-field>
         <void-actions justify="end">
-          <void-button variant="ghost">Cancel</void-button>
+          <void-button>Cancel</void-button>
           <void-button variant="filled">Save</void-button>
         </void-actions>
       </void-section>
@@ -214,21 +214,21 @@ export const Section: Story = {
       <void-section>
         <void-section-head>
           <h2>Recent contacts</h2>
-          <void-actions><void-button variant="ghost">View all</void-button></void-actions>
+          <void-actions><void-button>View all</void-button></void-actions>
         </void-section-head>
         <void-rows>
           <void-row>
             <void-row-text><span>Svalbard 1</span><span data-void-type="caption">X band</span></void-row-text>
-            <void-actions><void-state color="success">Tracking</void-state><void-button variant="ghost" size="sm">Pause</void-button></void-actions>
+            <void-actions><void-state color="success">Tracking</void-state><void-button size="sm">Pause</void-button></void-actions>
           </void-row>
           <void-row>
             <void-row-text><span>Troll</span><span data-void-type="caption">S band</span></void-row-text>
-            <void-actions><void-state>Idle</void-state><void-button variant="ghost" size="sm">Resume</void-button></void-actions>
+            <void-actions><void-state>Idle</void-state><void-button size="sm">Resume</void-button></void-actions>
           </void-row>
         </void-rows>
         <void-actions justify="end">
-          <void-button variant="ghost">Newer</void-button>
-          <void-button variant="ghost">Older</void-button>
+          <void-button>Newer</void-button>
+          <void-button>Older</void-button>
         </void-actions>
       </void-section>
       <void-split ratio="2:1">
@@ -275,7 +275,7 @@ const boardLanes = html`
           <void-board-column-head>
             <h2>To do</h2>
             <span data-void-type="caption">4</span>
-            <void-actions><void-button size="sm" variant="ghost">Add</void-button></void-actions>
+            <void-actions><void-button size="sm">Add</void-button></void-actions>
           </void-board-column-head>
           <void-card>
             <void-card-header>
@@ -413,7 +413,7 @@ export const SaveBar: Story = {
         <void-save-bar hidden>
           <p></p>
           <void-actions>
-            <void-button variant="ghost">Discard</void-button>
+            <void-button>Discard</void-button>
             <void-button variant="filled">Save changes</void-button>
           </void-actions>
         </void-save-bar>

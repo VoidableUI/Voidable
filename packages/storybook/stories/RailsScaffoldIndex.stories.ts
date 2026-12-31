@@ -95,7 +95,7 @@ const productRows = products.map(
       </td>
       <td style="text-align: right;">
         <void-dropdown-menu align="end">
-          <void-dropdown-menu-trigger><void-button variant="ghost" size="sm">&#x22EF;</void-button></void-dropdown-menu-trigger>
+          <void-dropdown-menu-trigger><void-button size="sm">&#x22EF;</void-button></void-dropdown-menu-trigger>
           <void-dropdown-menu-content>
             <void-dropdown-menu-item>View</void-dropdown-menu-item>
             <void-dropdown-menu-item>Edit</void-dropdown-menu-item>
@@ -117,7 +117,7 @@ const deleteDialog = html`
       </p>
     </void-dialog-body>
     <void-dialog-actions>
-      <void-button variant="ghost" size="sm" @click="${closeDelete}">Cancel</void-button>
+      <void-button size="sm" @click="${closeDelete}">Cancel</void-button>
       <void-button color="error" size="sm" @click="${closeDelete}">Delete</void-button>
     </void-dialog-actions>
   </void-dialog>
@@ -220,7 +220,7 @@ export const WithDeleteConfirmation: Story = {
             </p>
           </void-dialog-body>
           <void-dialog-actions>
-            <void-button variant="ghost" size="sm" @click="${closeDelete}">Cancel</void-button>
+            <void-button size="sm" @click="${closeDelete}">Cancel</void-button>
             <void-button color="error" size="sm" @click="${closeDelete}">Delete</void-button>
           </void-dialog-actions>
         </void-dialog>

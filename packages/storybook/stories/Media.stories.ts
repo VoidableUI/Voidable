@@ -49,7 +49,7 @@ export const Hero: Story = {
         <void-actions>
           <void-button variant="filled" size="lg">Get started</void-button>
           <void-button size="lg">Read the docs</void-button>
-          <void-button variant="ghost" size="lg">Watch a pass</void-button>
+          <void-button size="lg">Watch a pass</void-button>
         </void-actions>
       </void-media-content>
     </void-media>
@@ -128,7 +128,7 @@ export const GlassPanel: Story = {
               </void-description-list>
               <void-progress value="38" size="sm" aria-label="Pass progress, 38%"></void-progress>
               <void-actions justify="end">
-                <void-button variant="ghost" size="sm">Details</void-button>
+                <void-button size="sm">Details</void-button>
                 <void-button variant="filled" size="sm">Open pass</void-button>
               </void-actions>
             </void-stack>

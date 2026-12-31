@@ -9,7 +9,9 @@ Buttons have three variants of one size: at every size step they share a height 
 |---|---|---|
 | `filled` | A solid fill in the accent colour | The one primary action in a view |
 | `outline` (default) | A control border, no fill at rest; a faint neutral fill on hover, a stronger one when pressed | Secondary actions |
-| `ghost` | Nothing at rest, except in the actions of a stacked table row and, on a touch screen, alone at the end of a list row; a faint neutral fill on hover, a stronger one when pressed | Row actions in a table, toolbars of icon buttons, the quiet action beside a primary one |
+| `ghost` | With an icon or a symbol: nothing at rest; a faint neutral fill on hover, a stronger one when pressed. With a word: the same box as `outline` | Icon-only buttons: toolbars, a three-dot menu |
+
+Every button with a word on it has a border or a fill, so that it looks like a button before anyone points at it, and on a phone, where nothing hovers. Only a button that is one icon may stand without. Row actions, "Cancel" and "View all" are the default button. Links that move around the application are not buttons: use [`<void-nav-links>`](/patterns/app-shell/) or a sidebar.
 
 How many filled buttons a view has, and when a label needs a border: see [Actions](/guides/style-guide/#actions) in the style guide.
 
@@ -47,58 +49,46 @@ On a link button the inner link or button is the control, so it gets the `aria-d
 
 ## Ghost
 
-A ghost button has no border and no fill until it is hovered, so several of them in a row read as text, not as a row of boxes. Its label is the normal text colour, its focus ring is the same as every other button's, and in forced-colours mode, where a fill does not show, it has the border every button has. On a touch screen the fill shows while the button is pressed and does not stay after the tap. In the actions of a [stacked table row](/components/table/#column-roles) it is drawn as an outline button, because a phone has no hover to show that it is one. For the same reason it is drawn so where it is the only button at the end of a [`<void-row>`](/patterns/description-list/#a-state-word-and-a-control) and no pointer can hover; beside another button, or as an icon-only button, it is not.
+`ghost` is for a button that shows an icon or a symbol. It has no border and no fill until it is hovered, so several of them in a toolbar read as icons, not as a row of boxes. Its focus ring is the same as every other button's, and in forced-colours mode, where a fill does not show, it has the border every button has. On a touch screen the fill shows while the button is pressed and does not stay after the tap.
 
 <div class="vd-example not-content">
   <div class="vd-row">
-    <void-button variant="ghost">Open</void-button>
-    <void-button variant="ghost">Pause</void-button>
-    <void-button variant="ghost" color="error">Remove</void-button>
-    <void-button variant="ghost" disabled>Disabled</void-button>
-    <void-button variant="ghost"><a href="#ghost">A link</a></void-button>
-    <void-button variant="ghost" aria-label="Refresh">
-      <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6"/></svg>
-    </void-button>
-  </div>
-  <div class="vd-row" style="justify-content: flex-end;">
-    <void-button variant="ghost">Cancel</void-button>
-    <void-button variant="filled">Save station</void-button>
+    <void-button variant="ghost" aria-label="Refresh"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6"/></svg></void-button>
+    <void-button variant="ghost" aria-label="More actions"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.25"></circle><circle cx="8" cy="8" r="1.25"></circle><circle cx="13" cy="8" r="1.25"></circle></svg></void-button>
+    <void-button variant="ghost" aria-label="Refresh, disabled" disabled><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6"/></svg></void-button>
   </div>
 </div>
 
 ```html
-<void-button variant="ghost">Open</void-button>
-<void-button variant="ghost" color="error">Remove</void-button>
-<void-button variant="ghost" disabled>Disabled</void-button>
-
-<!-- A link that looks like a button: put the anchor inside -->
-<void-button variant="ghost"><a href="/stations">A link</a></void-button>
-
-<!-- Icon only: give it an aria-label; it becomes square -->
+<!-- One icon: give it an aria-label; it becomes square -->
 <void-button variant="ghost" aria-label="Refresh"><svg>…</svg></void-button>
 ```
 
-A button with an `aria-label` whose only content is one icon (`<svg>` or `<i>`) is square. Text beside the icon, in an element or not, makes it an ordinary button with the ordinary padding, also when it has an `aria-label`. The button works this out itself and says so in an `icon-only` attribute, which it writes and you do not.
+A button with an `aria-label` whose only content is one icon (`<svg>` or `<i>`, directly in the button) is square. Text beside the icon, in an element or not, makes it an ordinary button with the ordinary padding, also when it has an `aria-label`. The button works this out itself and says so in an `icon-only` attribute, which it writes and you do not.
 
-With a `color`, a ghost button carries the colour in its label and its hover fill is a tint of that colour. Every label keeps 4.5:1 on every surface and on its own hover fill, in both colour schemes; `mise run lint:contrast` checks it.
+A `ghost` button with a word on it is drawn as the outline button of its size and colour, in every place and state: a bare word does not look like a button. Leave `variant` out for those.
 
-### At the end of a line
+### What counts as a word
 
-A ghost button draws nothing at rest, so where it ends a line its **label**, not its padding, sits on the edge of the column and lines up with the values above and below it. The button moves out by its own padding; its hover fill extends past the edge by that much. This happens by itself wherever a line ends at the edge:
+A `ghost` button has a border when it shows two letters in a row, or one letter of a script without upper and lower case, such as `開`. Digits, punctuation, symbols, emoji and a letter by itself are not words, so these stay plain: an icon with a count (`3`, `99+`), an icon inside a `<span>`, two icons of which one is hidden, `×`, `↑`, and `B` in a formatting toolbar.
 
-- the last thing in a `<void-row>`, a `<void-section-head>`, a `<void-page-head>` or a `<void-card-header>`, directly or as the last button of the `<void-actions>` that ends it;
-- the last button of `<void-actions justify="end">` anywhere: a pager, the buttons under a list;
-- the last button in the last cell of a table row, unless the row is [stacked](/components/table/#column-roles): there the button has a box, and the box is on the edge. The same goes for the only button of a `<void-row>` where no pointer can hover.
+Only text that is shown counts: not the `aria-label`, not text that is `hidden`, `display: none` or visually hidden. A label that a media query hides takes the border with it. The text of an `<svg>` or an `<i>` is an icon; an icon font that spells its icons as words (`delete`) goes in an `<i>`.
+
+The button works this out itself, follows changes, and writes a `symbol-only` attribute on a ghost button that shows no word and is not `icon-only`. Neither attribute is yours to set.
+
+With a `color`, a ghost button without a word carries the colour in its icon or symbol and its hover fill is a tint of that colour. The colours keep 4.5:1 on every surface and on the hover fill, in both colour schemes; `mise run lint:contrast` checks it.
+
+## At the end of a line
+
+Where a button ends a line, its **box** sits on the edge of the column and lines up with the edge of the content above and below it: in a `<void-row>`, a section head, a page head, a card header, the actions cell of a table and `<void-actions justify="end">`, in both writing directions. No button moves out of its column.
 
 ```html
 <!-- A pager under a list: "Older" ends on the column's edge -->
 <void-actions justify="end">
-  <void-button variant="ghost">Newer</void-button>
-  <void-button variant="ghost">Older</void-button>
+  <void-button>Newer</void-button>
+  <void-button>Older</void-button>
 </void-actions>
 ```
-
-It applies to a ghost button with a label, at every size, and in right-to-left text on the other side. An outline or filled button keeps its box inside the column, a ghost button that is not the last keeps its padding, and an icon-only ghost button keeps its square. To keep the padding on one button, set `margin-inline-end: 0` on it.
 
 ## Colours
 
@@ -120,11 +110,11 @@ It applies to a ghost button with a label, at every size, and in right-to-left t
     <void-button color="notice">Notice</void-button>
   </div>
   <div class="vd-row">
-    <void-button variant="ghost" color="success">Success</void-button>
-    <void-button variant="ghost" color="error">Error</void-button>
-    <void-button variant="ghost" color="warning">Warning</void-button>
-    <void-button variant="ghost" color="info">Info</void-button>
-    <void-button variant="ghost" color="notice">Notice</void-button>
+    <void-button variant="ghost" color="success" aria-label="Refresh, success"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6"/></svg></void-button>
+    <void-button variant="ghost" color="error" aria-label="Refresh, error"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6"/></svg></void-button>
+    <void-button variant="ghost" color="warning" aria-label="Refresh, warning"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6"/></svg></void-button>
+    <void-button variant="ghost" color="info" aria-label="Refresh, info"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6"/></svg></void-button>
+    <void-button variant="ghost" color="notice" aria-label="Refresh, notice"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6"/></svg></void-button>
   </div>
 </div>
 
@@ -138,7 +128,7 @@ It applies to a ghost button with a label, at every size, and in right-to-left t
     <void-button>Medium</void-button>
     <void-button size="lg">Large</void-button>
     <void-input aria-label="An input, same height" placeholder="An input, same height" style="width: 14rem"></void-input>
-    <void-button variant="ghost">Ghost</void-button>
+    <void-button variant="ghost" aria-label="Refresh"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6"/></svg></void-button>
   </div>
 </div>
 

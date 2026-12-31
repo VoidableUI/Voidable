@@ -19,8 +19,12 @@ const read = (f) => readFileSync(join(SRC, f), 'utf8');
 const source = readSource({ primitives: read('primitives.css'), knobs: read('knobs.css'), tokens: read('tokens.css') });
 const root = postcss.parse(read('components/button.css'));
 
+const ICON_ONLY = ':where([icon-only], [symbol-only], [aria-label]:not(:defined):has(> :is(svg, i):only-child))';
+
 /** The specificity of a `void-button[…]:not([…])` selector that matches `attrs`, or -1. Others are not about the tone. */
 function match(selector, attrs) {
+  // The condition for a button that shows an icon or a symbol: no specificity.
+  if (selector.includes(ICON_ONLY)) return 'icon-only' in attrs || 'symbol-only' in attrs ? match(selector.replace(ICON_ONLY, ''), attrs) : -1;
   if (!/^void-button(\[[^\]]+\]|:not\(\[[^\]]+\]\))*$/.test(selector)) return -1;
   let count = 0;
   for (const [, not, name, value] of selector.matchAll(/(:not\()?\[([\w-]+)(?:="([^"]*)")?\]/g)) {
@@ -58,7 +62,7 @@ for (const scheme of ['dark', 'light']) {
     assert.ok(spread(color(substitute('var(--void-color-accent)', env))) > 0.2);
   });
 
-  for (const [name, base, pressed] of [['outline', {}, 0.13], ['outline', { variant: 'outline' }, 0.13], ['ghost', { variant: 'ghost' }, 0.11]]) {
+  for (const [name, base, pressed] of [['outline', {}, 0.13], ['outline', { variant: 'outline' }, 0.13], ['ghost, with a word', { variant: 'ghost' }, 0.13], ['ghost, icon only', { variant: 'ghost', 'icon-only': '' }, 0.11], ['ghost, symbol only', { variant: 'ghost', 'symbol-only': '' }, 0.11]]) {
     for (const attrs of [base, { ...base, color: 'default' }]) {
       test(`a default ${name} button hovers and presses neutral: ${JSON.stringify(attrs)} (${scheme})`, () => {
         for (const [state, alpha] of [['hover', 0.08], ['active', pressed]]) {

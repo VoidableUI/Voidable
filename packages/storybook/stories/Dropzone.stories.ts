@@ -28,7 +28,7 @@ const meta: Meta = {
       <void-attachment-tray @void-remove=${remove}></void-attachment-tray>
       <void-compose-input aria-label="Message" placeholder="Drop or paste a file here" @void-submit=${send}>
         <void-compose-input-actions>
-          <void-dropzone-trigger><void-button size="sm" variant="ghost">Attach</void-button></void-dropzone-trigger>
+          <void-dropzone-trigger><void-button size="sm">Attach</void-button></void-dropzone-trigger>
           <void-button size="sm" variant="filled" type="submit">Send</void-button>
         </void-compose-input-actions>
       </void-compose-input>

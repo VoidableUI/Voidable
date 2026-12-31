@@ -40,10 +40,4 @@
     display: flex;
     margin-block-end: var(--_void-list-detail-gap);
   }
-
-  /* A ghost button draws nothing at rest: its label, not its padding, is on
-     the edge of the detail, as where one ends a line (button.css). */
-  void-list-detail-back > void-button[variant="ghost"]:where(:not([icon-only][aria-label])) {
-    margin-inline-start: calc((var(--_void-button-padding) + var(--void-control-border-width)) * -1);
-  }
 }

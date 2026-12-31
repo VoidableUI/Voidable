@@ -99,7 +99,7 @@ export const LongContent: Story = {
           ${Array.from({ length: 24 }, (_, i) => html`<p>${i + 1}. The service is provided as described, and either side may end the agreement with thirty days' notice.</p>`)}
         </void-dialog-body>
         <void-dialog-actions>
-          <void-button variant="ghost" @click="${close}">Decline</void-button>
+          <void-button @click="${close}">Decline</void-button>
           <void-button variant="filled" @click="${close}">Accept</void-button>
         </void-dialog-actions>
       </void-dialog>

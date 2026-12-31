@@ -1,18 +1,17 @@
 // SPDX-License-Identifier: MIT
 //
-// A ghost button draws nothing at rest: owner decision. No fill, no border, no
-// shadow, in any theme, skin, colour or place but two: in the actions of a
-// stacked table row, and alone at the end of a void-row where nothing can hover,
-// it has the box of an outline button, because a phone has no hover to show that
-// it is a button (owner decision too). If this test fails, the change is wrong,
-// not the test.
+// An icon-only ghost button draws nothing at rest: owner decision. No fill, no
+// border, no shadow, in any theme, skin, colour or place. The same goes for one
+// that shows a symbol, a count or a wrapped icon (`symbol-only`). Every button with a
+// word on it has a border, a ghost one too: it is drawn as the outline button
+// (owner decision). If this test fails, the change is wrong, not the test.
 //
 // Reads the built CSS (run the build first) and needs no browser: for a ghost
 // button of each colour and state it works out which declarations win (layer,
 // importance, specificity, order) and requires a literal nothing. A value
 // that goes through a public token fails too, because a skin, a theme or an
 // application could give that token a colour. What a browser computes is
-// checked by tests/browser/specs/ghost-button.spec.ts.
+// checked by tests/browser/specs/ghost-button.spec.ts and word-button-border.spec.ts.
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -78,26 +77,6 @@ function aboutButtons(sel) {
   const at = sel.nodes.findLastIndex((n) => n.type === 'combinator');
   const subject = sel.nodes.slice(at + 1).filter((n) => !(n.type === 'pseudo' && /^::?(before|after)$/.test(n.value)));
   return /void-button|\[variant/.test(subject.join('')) || (subject.length > 0 && subject.every((n) => n.type === 'universal'));
-}
-
-/**
- * The two exceptions: rules that reach only the actions of a stacked table row, and only the one button at the end of
- * a void-row where nothing can hover. The subject must carry exactly this condition, directly inside this query; a
- * wider one is not excepted.
- */
-const LONE = ':is(void-row, void-row > void-actions:last-child) > :last-child:not(:is(void-button, :has(void-button)) ~ *)';
-const TRIGGERS = ':is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger, void-hover-card-trigger)';
-const EXCEPTIONS = {
-  // The build writes the query `(max-width: 1em)` of table.css as `(width <= 1em)`.
-  stacked: { query: 'container (width <= 1em)', where: ['void-table[stack] td[data-stack="actions"] *'] },
-  row: { query: 'media (any-hover: none)', where: [LONE, `${LONE} > ${TRIGGERS} > *`] },
-};
-const plain = (s) => s.toString().trim().replace(/\s+/g, ' ');
-/** The name of the exception a rule belongs to, or null. */
-function exception(sel, query) {
-  const at = sel.nodes.findLastIndex((n) => n.type === 'combinator');
-  const carries = (where) => sel.nodes.slice(at + 1).some((n) => n.type === 'pseudo' && n.value === ':where' && n.nodes.map(plain).join(', ') === where.join(', '));
-  return Object.keys(EXCEPTIONS).find((name) => EXCEPTIONS[name].query === query && carries(EXCEPTIONS[name].where)) ?? null;
 }
 
 function specificity(sel) {
@@ -178,12 +157,10 @@ function collect(files) {
       }
       if (node.type !== 'rule') return;
       let layer = null;
-      let query = null;
       for (let p = node.parent; p && p.type !== 'root'; p = p.parent) {
         if (p.type !== 'atrule') continue;
         if (/keyframes$/i.test(p.name)) return;
         if (p.name === 'media' && /forced-colors:\s*active/.test(p.params)) return;
-        if (/^(container|media)$/.test(p.name)) query ??= `${p.name} ${p.params.trim()}`;
         if (p.name === 'layer' && layer === null) layer = p.params.trim();
       }
       const at = (order += 1);
@@ -193,7 +170,7 @@ function collect(files) {
         root.each((sel) => {
           if (!aboutButtons(sel)) return;
           const decls = node.nodes.filter((d) => d.type === 'decl' && (d.prop.startsWith('--') || paints(d.prop, d.value).length));
-          if (decls.length) out.push({ sel, except: exception(sel, query), spec: specificity(sel), layer, order: [sheet, at], decls, where: `${file}:${node.source.start.line} ${sel.toString().trim().replace(/\s+/g, ' ')}` });
+          if (decls.length) out.push({ sel, spec: specificity(sel), layer, order: [sheet, at], decls, where: `${file}:${node.source.start.line} ${sel.toString().trim().replace(/\s+/g, ' ')}` });
         });
       }).processSync(node.selector);
     });
@@ -221,19 +198,21 @@ function cascade(rules, rank) {
 }
 
 const COLORS = ['default', 'error', 'warning', 'caution', 'success', 'info', 'notice', 'highlight'];
-const KNOWN = new Set(['variant', 'color', 'size', 'disabled', 'aria-disabled', 'icon-only', 'hidden', 'data-theme', 'data-void-theme', 'data-void-skin', 'data-shape', 'data-void-surface', 'data-void-type']);
-const buttons = COLORS.flatMap((c) =>
-  [{}, { size: 'sm' }, { size: 'lg' }, { 'icon-only': '', 'aria-label': 'x' }, { disabled: '' }, { 'aria-disabled': 'true' }].map((extra) => ({ attrs: { variant: 'ghost', color: c, ...extra }, known: KNOWN })),
-);
+const KNOWN = new Set(['variant', 'color', 'size', 'disabled', 'aria-disabled', 'icon-only', 'symbol-only', 'hidden', 'data-theme', 'data-void-theme', 'data-void-skin', 'data-shape', 'data-void-surface', 'data-void-type']);
+const STATES = [{}, { size: 'sm' }, { size: 'lg' }, { disabled: '' }, { 'aria-disabled': 'true' }];
+const every = (attrs) => COLORS.flatMap((c) => STATES.map((state) => ({ attrs: { ...attrs, color: c, ...state }, known: KNOWN })));
+/** One icon, or a symbol: with a label, as it should be, and without one. */
+const icons = [{ 'icon-only': '', 'aria-label': 'x' }, { 'icon-only': '' }, { 'symbol-only': '', 'aria-label': 'x' }, { 'symbol-only': '' }].flatMap((icon) => every({ variant: 'ghost', ...icon }));
 // The attribute is reflected, so color="default" is what an upgraded button has; before that there is none.
-buttons.push({ attrs: { variant: 'ghost' }, known: KNOWN });
+icons.push({ attrs: { variant: 'ghost', 'icon-only': '', 'aria-label': 'x' }, known: KNOWN });
+const words = [{ variant: 'ghost' }, { variant: 'ghost', 'aria-label': 'x' }].flatMap(every);
+words.push({ attrs: { variant: 'ghost' }, known: KNOWN });
 
-/** Every way a resting ghost button would draw something with these stylesheets, outside the two exceptions. */
+/** Every way a resting icon-only ghost button would draw something with these stylesheets. */
 function drawn(files) {
-  const { rules: all, rank } = collect(files);
-  const rules = all.filter((r) => !r.except);
+  const { rules, rank } = collect(files);
   const problems = new Set();
-  for (const el of buttons) {
+  for (const el of icons) {
     for (const pseudo of [null, '::before', '::after']) {
       const sure = [];
       const perhaps = [];
@@ -258,34 +237,39 @@ function drawn(files) {
 
 test('the rules of a ghost button are found in the built theme', () => {
   const { rules } = drawn(['void.css']);
-  assert.ok(rules.some((r) => /void-button\[variant="ghost"\]$/.test(r.where)), 'no rule for void-button[variant="ghost"] in dist/void.css');
+  assert.ok(rules.some((r) => /void-button\[variant="ghost"\]:where\(\[icon-only\]/.test(r.where)), 'no rule for void-button[variant="ghost"] in dist/void.css');
 });
 
-test('a ghost button draws nothing at rest in the theme', () => {
+test('an icon-only ghost button draws nothing at rest in the theme', () => {
   assert.deepEqual(drawn(['void.css']).problems, []);
 });
 
 for (const file of [...sheets('themes'), ...sheets('skins')]) {
-  test(`a ghost button draws nothing at rest with ${file}`, () => {
+  test(`an icon-only ghost button draws nothing at rest with ${file}`, () => {
     assert.deepEqual(drawn(['void.css', file]).problems, []);
   });
 }
 
-/** Whether a ghost button has an edge on every side where only the rules of this exception are added. */
-function edges(name) {
-  const { rules, rank } = collect(['void.css']);
-  assert.ok(rules.some((r) => r.except === name), `no rule for the exception "${name}" in dist/void.css`);
-  return buttons.map((el) => {
-    const won = cascade(rules.filter((r) => (r.except ? r.except === name && matchSelector(r.sel, el, null) >= 1 : matchSelector(r.sel, el, null) === 2)), rank);
-    const env = Object.fromEntries(Object.entries(won).filter(([k]) => k.startsWith('--')).map(([k, x]) => [k, x.value]));
-    return { el, drawn: SIDES.filter((side) => !nothing(privateValue(won[`border-${side}`].value, env))) };
-  });
+/** What wins for a button where only the rules that always apply are counted, with its private properties filled in. */
+function atRest(el, { rules, rank }) {
+  const won = cascade(rules.filter((r) => matchSelector(r.sel, el, null) === 2), rank);
+  const env = Object.fromEntries(Object.entries(won).filter(([k]) => k.startsWith('--')).map(([k, x]) => [k, x.value]));
+  return Object.fromEntries(Object.entries(won).filter(([k]) => !k.startsWith('--')).map(([k, x]) => [k, privateValue(x.value, env)]));
 }
 
-test('in the actions of a stacked table row a ghost button has an edge, in every colour and state', () => {
-  for (const { el, drawn } of edges('stacked')) assert.deepEqual(drawn, SIDES, JSON.stringify(el.attrs));
+test('a ghost button with a word has an edge on every side, in every colour and state, and is the outline button', () => {
+  const sheet = collect(['void.css']);
+  for (const el of words) {
+    const ghost = atRest(el, sheet);
+    for (const side of SIDES) assert.ok(!nothing(ghost[`border-${side}`]), `${side} of ${JSON.stringify(el.attrs)}`);
+    assert.deepEqual(ghost, atRest({ ...el, attrs: { ...el.attrs, variant: 'outline' } }, sheet), JSON.stringify(el.attrs));
+  }
 });
 
-test('alone in a void-row where nothing can hover a ghost button has an edge, in every colour and state, unless it is icon-only', () => {
-  for (const { el, drawn } of edges('row')) assert.deepEqual(drawn, 'icon-only' in el.attrs ? [] : SIDES, JSON.stringify(el.attrs));
+test('no rule of the theme takes the edge from a ghost button with a word, wherever it is', () => {
+  const { rules } = collect(['void.css']);
+  // Its own rules are for an icon or a symbol alone; before the script runs, CSS cannot see bare text beside an icon with a label.
+  const ICON = /:where\(\[icon-only\], \[symbol-only\], \[aria-label\]:not\(:defined\):has\( ?> :is\(svg, ?i\):only-child\)\)/;
+  const bare = rules.filter((r) => /variant="ghost"/.test(r.where) && !ICON.test(r.where) && words.some((el) => matchSelector(r.sel, el, null) > 0));
+  assert.deepEqual(bare.map((r) => r.where), []);
 });

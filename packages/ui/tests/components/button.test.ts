@@ -206,6 +206,64 @@ describe('VoidButton', () => {
     });
   });
 
+  describe('symbol-only (written while a ghost button shows no word and is not one icon)', () => {
+    const ICON = '<svg viewBox="0 0 16 16"><title>Bell</title></svg>';
+    const mount = (html: string, attrs = 'variant="ghost"'): VoidButton => {
+      document.body.innerHTML = `<void-button aria-label="Notifications" ${attrs}>${html}</void-button>`;
+      return document.body.firstElementChild as VoidButton;
+    };
+    const settle = () => new Promise((r) => setTimeout(r, 0));
+
+    it.each([
+      ['an icon and a count', `${ICON}<span>99+</span>`, true],
+      ['an icon and a badge', `${ICON}<void-badge>12%</void-badge>`, true],
+      ['a wrapped icon', `<span>${ICON}</span>`, true],
+      ['two icons', `${ICON}${ICON}`, true],
+      ['a sign', '\u00d7', true],
+      ['an emoji', '\u{1f44d}\u{1f3fd}', true],
+      ['one letter', '<span>B</span>', true],
+      ['an ordinal sign', '5\u00ba', true],
+      ['hidden text', '<span hidden>Save</span>\u00d7', true],
+      ['one icon, which is icon-only', ICON, false],
+      ['a word', 'Copy', false],
+      ['a word of two letters', 'Go', false],
+      ['a word in a link', '<a href="#x">Open</a>', false],
+      ['a word deep down', '<span><b>Copy</b></span>', false],
+      ['a word in two text nodes', 'O<!-- -->k', false],
+      ['letters with combining marks', 'e\u0301a\u0300', false],
+      ['a Han character', '\u958b', false],
+      ['a Cyrillic word', '\u0414\u0430', false],
+    ])('%s', async (_name, html, expected) => {
+      const el = mount(html);
+      await settle();
+      expect(el.hasAttribute('symbol-only')).toBe(expected);
+    });
+
+    it('is not written on another variant, and follows the variant', async () => {
+      const el = mount('\u00d7', '');
+      await settle();
+      expect(el.hasAttribute('symbol-only')).toBe(false);
+      el.variant = 'ghost';
+      await el.updateComplete;
+      expect(el.hasAttribute('symbol-only')).toBe(true);
+      el.variant = 'filled';
+      await el.updateComplete;
+      expect(el.hasAttribute('symbol-only')).toBe(false);
+    });
+
+    it('follows text at any depth', async () => {
+      const el = mount('<a href="#x"><span>\u00d7</span> </a>');
+      await settle();
+      expect(el.hasAttribute('symbol-only')).toBe(true);
+      el.querySelector('a')!.lastChild!.nodeValue = 'Close';
+      await settle();
+      expect(el.hasAttribute('symbol-only')).toBe(false);
+      el.querySelector('a')!.lastChild!.nodeValue = '';
+      await settle();
+      expect(el.hasAttribute('symbol-only')).toBe(true);
+    });
+  });
+
   describe('void-click event', () => {
     let el: VoidButton;
 

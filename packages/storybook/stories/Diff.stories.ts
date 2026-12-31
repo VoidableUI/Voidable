@@ -132,7 +132,7 @@ export const Review: Story = {
         <void-diff-actions>
           <void-badge color="warning">modified</void-badge>
           <span>+2 −1</span>
-          <void-button size="sm" variant="ghost">Viewed</void-button>
+          <void-button size="sm">Viewed</void-button>
         </void-diff-actions>
         <void-diff-body>
           <void-diff-expand direction="up" start="1" end="9" hunk="h1"></void-diff-expand>
@@ -150,8 +150,8 @@ export const Review: Story = {
             <void-diff-line old="13" new="14">}</void-diff-line>
           </void-diff-hunk>
           <void-diff-expand start="14" end="39" hunk="h2">
-            <void-button size="sm" variant="ghost"><button type="button" value="down">Show 10 more</button></void-button>
-            <void-button size="sm" variant="ghost"><button type="button" value="all">Show all 26</button></void-button>
+            <void-button size="sm"><button type="button" value="down">Show 10 more</button></void-button>
+            <void-button size="sm"><button type="button" value="all">Show all 26</button></void-button>
           </void-diff-expand>
           <void-diff-hunk>
             <void-diff-header>@@ -40,2 +41,2 @@</void-diff-header>

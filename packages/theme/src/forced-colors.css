@@ -55,14 +55,14 @@
     border-color: CanvasText;
   }
 
-  /* A ghost button shows itself by its hover fill, and forced colours
-     repaint a fill to Canvas: here, and only here, it has the border every
-     button has, at rest too. */
-  void-button[variant="ghost"] {
+  /* A ghost button without a word shows itself by its hover fill, and forced
+     colours repaint a fill to Canvas: here, and only here, it has the border
+     every button has, at rest too. */
+  void-button[variant="ghost"]:where([icon-only], [symbol-only], [aria-label]:not(:defined):has(> :is(svg, i):only-child)) {
     border-color: ButtonText;
   }
 
-  void-button[variant="ghost"]:is(
+  void-button[variant="ghost"]:where([icon-only], [symbol-only], [aria-label]:not(:defined):has(> :is(svg, i):only-child)):is(
     [disabled],
     :where(fieldset[disabled] > :not(legend:first-of-type), fieldset[disabled] > :not(legend:first-of-type) *):where(:not(void-compose-input *))
   ) {

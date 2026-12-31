@@ -36,7 +36,7 @@ const deleteDialog = html`
       </p>
     </void-dialog-body>
     <void-dialog-actions>
-      <void-button variant="ghost" size="sm" @click="${closeDelete}">Cancel</void-button>
+      <void-button size="sm" @click="${closeDelete}">Cancel</void-button>
       <void-button color="error" size="sm" @click="${closeDelete}">Delete</void-button>
     </void-dialog-actions>
   </void-dialog>
@@ -109,8 +109,8 @@ export const Default: Story = {
 
               <div style="display: flex; gap: var(--void-space-2); align-items: center; padding-top: var(--void-space-2);">
                 <void-button type="submit" color="success">Update product</void-button>
-                <void-button variant="ghost">Show</void-button>
-                <void-button variant="ghost">Back</void-button>
+                <void-button>Show</void-button>
+                <void-button>Back</void-button>
               </div>
             </form>
           </div>
@@ -217,8 +217,8 @@ export const WithErrors: Story = {
 
               <div style="display: flex; gap: var(--void-space-2); align-items: center; padding-top: var(--void-space-2);">
                 <void-button type="submit" color="success">Update product</void-button>
-                <void-button variant="ghost">Show</void-button>
-                <void-button variant="ghost">Back</void-button>
+                <void-button>Show</void-button>
+                <void-button>Back</void-button>
               </div>
             </form>
           </div>

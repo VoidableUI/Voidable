@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: MIT
 //
 // Row actions of a stacked void-table start with their box on the edge of the row's text, at any size, in
-// both directions. A ghost button has a box there too, that of an outline button, because a phone has no
-// hover to show that it is a button. Everywhere else it draws nothing at rest (ghost-button.spec.ts) and its
-// label is what lines up (alignment.spec.ts).
+// both directions. A ghost button with a word has the box of an outline one there, as everywhere else
+// (word-button-border.spec.ts), stacked or not; an icon-only one draws nothing at rest (ghost-button.spec.ts).
 import { test, expect, load, settle, type Page } from '../helpers/test';
 
 const ACTIONS: Record<string, string> = {
@@ -84,10 +83,10 @@ const NOTHING = { fill: 'rgba(0, 0, 0, 0)', edge: 'rgba(0, 0, 0, 0)', shadow: 'n
 
 for (const scheme of ['dark', 'light']) {
   for (const skin of [null, 'loft']) {
-    test(`a ghost button is drawn as an outline one only in the actions of a stacked row (${scheme}, skin: ${skin ?? 'none'})`, async ({ page }) => {
+    test(`a ghost button with a word is drawn as an outline one in every part of a row, stacked or not (${scheme}, skin: ${skin ?? 'none'})`, async ({ page }) => {
       const cells = `<td>Deploy key</td><td><void-button id="value" variant="ghost" size="sm">Copy</void-button></td>
         <td><void-button id="outline" size="sm">Open</void-button><void-popover><void-popover-trigger><void-button id="trigger" variant="ghost" size="sm">More</void-button></void-popover-trigger>
-        <void-popover-content><void-button id="overlay" variant="ghost" size="sm">Cancel</void-button></void-popover-content></void-popover><void-button id="ghost" variant="ghost" size="sm">Rotate</void-button></td>`;
+        <void-popover-content><void-button id="overlay" variant="ghost" size="sm">Cancel</void-button></void-popover-content></void-popover><void-button id="ghost" variant="ghost" size="sm">Rotate</void-button><void-button id="icon" variant="ghost" size="sm" aria-label="Copy"><i></i></void-button></td>`;
       await page.setViewportSize({ width: 390, height: 844 });
       await load(page, '/blank');
       await page.evaluate(
@@ -101,20 +100,21 @@ for (const scheme of ['dark', 'light']) {
       );
       await settle(page);
       // The colours fade in from the look the page had before: what counts is where they come to rest.
-      for (const id of ['#ghost', '#trigger']) {
+      for (const id of ['#ghost', '#trigger', '#value']) {
         await expect.poll(async () => ({ [id]: await box(page, id) })).toEqual({ [id]: await rest(page, '#outline') });
       }
       expect((await rest(page, '#outline')).edge).not.toBe(NOTHING.edge);
-      await expect.poll(() => box(page, '#value'), 'in another cell of the row').toEqual(NOTHING);
+      await expect.poll(() => box(page, '#icon'), 'an icon alone').toEqual(NOTHING);
       await page.locator('#trigger').click();
       await expect(page.locator('#overlay')).toBeVisible();
-      await expect.poll(() => box(page, '#overlay'), 'in an overlay opened from the row').toEqual(NOTHING);
+      await expect.poll(() => box(page, '#overlay'), 'in an overlay opened from the row').toEqual(await rest(page, '#outline'));
 
       await page.keyboard.press('Escape');
       await page.setViewportSize({ width: 1100, height: 844 });
       await page.mouse.move(0, 0);
       await settle(page);
-      for (const id of ['#ghost', '#trigger', '#value']) await expect.poll(() => box(page, id), `${id} in a table that is not stacked`).toEqual(NOTHING);
+      for (const id of ['#ghost', '#trigger', '#value']) await expect.poll(() => box(page, id), `${id} in a table that is not stacked`).toEqual(await rest(page, '#outline'));
+      await expect.poll(() => box(page, '#icon'), 'an icon alone in a table that is not stacked').toEqual(NOTHING);
     });
   }
 }

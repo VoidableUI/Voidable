@@ -50,7 +50,7 @@ const navbar = html`
       <div style="margin-left: auto; display: flex; align-items: center; gap: var(--void-space-3);">
         <span style="font-size: var(--void-text-sm); color: var(--void-color-text-secondary);">user@example.com</span>
         <void-button variant="ghost" size="sm" aria-label="Toggle theme">${sunIcon}</void-button>
-        <void-button variant="ghost" size="sm">Sign out</void-button>
+        <void-button size="sm">Sign out</void-button>
       </div>
     </div>
   </nav>

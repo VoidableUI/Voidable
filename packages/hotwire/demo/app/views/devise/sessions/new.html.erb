@@ -26,7 +26,7 @@
           </div>
 
           <% if devise_mapping.recoverable? %>
-            <void-button variant="ghost" class="devise-btn-full"><a href="<%= new_password_path(resource_name) %>">Forgot your password?</a></void-button>
+            <void-button class="devise-btn-full"><a href="<%= new_password_path(resource_name) %>">Forgot your password?</a></void-button>
           <% end %>
         <% end %>
 

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 //
-// Ghost draws nothing at rest: owner decision. No fill, no border, no shadow,
-// in any theme, skin, scheme, colour, size or place, and nothing left behind
-// after a tap. Two exceptions: the actions of a stacked table row, held by
-// table-stack-actions.spec.ts, and the only button at the end of a void-row
-// where nothing can hover, held by row-lone-ghost.spec.ts. If a test here
-// fails, the change is wrong, not the test. The fill belongs to hover and press.
+// An icon-only ghost button draws nothing at rest: owner decision. No fill, no
+// border, no shadow, in any theme, skin, scheme, colour, size or place, before
+// the component is defined too, and nothing left behind after a tap. The fill
+// belongs to hover and press. A ghost button with a word on it is drawn as an
+// outline one: word-button-border.spec.ts. If a test here fails, the change is
+// wrong, not the test.
 //
 // The themes and skins come from the theme package's generated export list, so
 // a new one is covered without touching this file. The same rule is checked on
@@ -27,22 +27,25 @@ const COLORS = ['', 'default', 'error', 'warning', 'caution', 'success', 'info',
 const SIZES = ['sm', 'md', 'lg'];
 const ICON = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 8h12"/></svg>';
 
-/** Every colour and size with text, as an icon and as a popover trigger, then the states and a link button. */
+/** Every colour and size by itself, some as the trigger of a menu, a popover and a tooltip, then the states. */
 const buttons = () => {
   const out: string[] = [];
   for (const color of COLORS) {
     for (const size of SIZES) {
       const attrs = `variant="ghost" size="${size}"${color ? ` color="${color}"` : ''}`;
-      out.push(`<void-button ${attrs}>Reply</void-button>`);
-      out.push(`<void-button ${attrs} aria-label="Reply">${ICON}</void-button>`);
-      out.push(`<void-popover><void-popover-trigger><void-button ${attrs}>More</void-button></void-popover-trigger><void-popover-content>Details</void-popover-content></void-popover>`);
+      const button = `<void-button ${attrs} aria-label="Reply">${ICON}</void-button>`;
+      out.push(button);
+      // As a trigger the button is the same element: one size of the default and of a coloured one is enough.
+      if (size !== 'sm' || !['', 'error'].includes(color)) continue;
+      out.push(`<void-dropdown-menu><void-dropdown-menu-trigger>${button}</void-dropdown-menu-trigger><void-dropdown-menu-content><void-dropdown-menu-item>Move</void-dropdown-menu-item></void-dropdown-menu-content></void-dropdown-menu>`);
+      out.push(`<void-popover><void-popover-trigger>${button}</void-popover-trigger><void-popover-content>Details</void-popover-content></void-popover>`);
     }
   }
-  out.push('<void-button variant="ghost" disabled>Reply</void-button>', '<void-button variant="ghost" aria-disabled="true">Reply</void-button>');
-  out.push('<void-button variant="ghost"><a href="#a">Reply</a></void-button>', '<void-button variant="ghost"><button type="button">Reply</button></void-button>');
+  for (const state of ['disabled', 'aria-disabled="true"']) out.push(`<void-button variant="ghost" ${state} aria-label="Reply">${ICON}</void-button>`);
+  out.push('<void-button variant="ghost" aria-label="Reply"><i></i></void-button>', `<void-tooltip><void-tooltip-trigger><void-button variant="ghost" aria-label="Reply">${ICON}</void-button></void-tooltip-trigger><void-tooltip-content>Reply</void-tooltip-content></void-tooltip>`);
   return out.join('');
 };
-const probe = '<void-button data-hover variant="ghost">Hover</void-button><void-button data-hover variant="ghost" color="error">Hover</void-button>';
+const probe = ['', 'color="error"'].map((c) => `<void-button data-hover variant="ghost" ${c} aria-label="Hover">${ICON}</void-button>`).join('');
 const wrap = (html: string) => `<div style="display: flex; flex-wrap: wrap; gap: 8px">${html}</div>`;
 
 const PLACES: Record<string, string> = {
@@ -52,6 +55,8 @@ const PLACES: Record<string, string> = {
   glass: `<void-media><void-media-content><void-glass>${wrap(probe + buttons())}</void-glass></void-media-content></void-media>`,
   toolbar: `<void-toolbar label="Actions" style="flex-wrap: wrap"><void-button>Outline</void-button>${probe}${buttons()}<void-button>Outline</void-button></void-toolbar>`,
   row: `<void-rows><void-row><void-row-text><span>Ilse Maren</span></void-row-text><void-actions style="flex-wrap: wrap"><void-button>Outline</void-button>${probe}${buttons()}</void-actions></void-row></void-rows>`,
+  table: `<void-table><table><tbody><tr><td>Ilse Maren</td><td data-stack="actions" style="white-space: normal">${wrap(probe + buttons())}</td></tr></tbody></table></void-table>`,
+  'stacked table': `<void-table stack="always"><table><thead><tr><th>Name</th><th data-stack="actions">Actions</th></tr></thead><tbody><tr><td>Ilse Maren</td><td>${probe}${buttons()}</td></tr></tbody></table></void-table>`,
 };
 
 async function open(page: Page, look: (typeof LOOKS)[number], scheme: string): Promise<void> {
@@ -119,11 +124,11 @@ const filled = async (button: Locator) => {
 
 for (const look of LOOKS) {
   for (const scheme of SCHEMES) {
-    test(`a ghost button draws nothing at rest and a fill on hover (${look.name}, ${scheme})`, async ({ page }) => {
+    test(`IconOnlyGhostButtonDrawsNothingAtRest: a fill on hover only (${look.name}, ${scheme})`, async ({ page }) => {
       await open(page, look, scheme);
       await page.mouse.move(0, 0);
       const rest = await drawn(page);
-      expect(rest.count).toBeGreaterThan(Object.keys(PLACES).length * COLORS.length * SIZES.length * 3);
+      expect(rest.count).toBeGreaterThan(Object.keys(PLACES).length * COLORS.length * SIZES.length);
       expect(rest.drawn).toEqual([]);
 
       for (const place of Object.keys(PLACES)) {
@@ -138,7 +143,25 @@ for (const look of LOOKS) {
   }
 }
 
-test('nothing stays on a ghost button after a tap', async ({ browser, baseURL, browserName }) => {
+test('IconOnlyGhostButtonDrawsNothingAtRest: before the component is defined too', async ({ page }) => {
+  // The page without its script: nothing upgrades.
+  await page.route('**/*.js', (route) => route.fulfill({ contentType: 'text/javascript', body: '' }));
+  await page.goto('/blank');
+  await page.evaluate((icon) => {
+    document.documentElement.setAttribute('data-anim-speed', 'off');
+    const button = `<void-button variant="ghost" aria-label="More">${icon}</void-button>`;
+    document.getElementById('root')!.innerHTML =
+      `<section data-place="page">${button}<void-button variant="ghost" color="error" aria-label="Remove"><i></i></void-button></section>` +
+      `<section data-place="menu"><void-dropdown-menu><void-dropdown-menu-trigger>${button}</void-dropdown-menu-trigger></void-dropdown-menu></section>` +
+      '<section><void-button id="word" variant="ghost">Reply</void-button></section>';
+  }, ICON);
+  expect(await page.evaluate(() => customElements.get('void-button'))).toBeUndefined();
+  expect(await drawn(page, '[data-place] void-button')).toEqual({ count: 3, drawn: [] });
+  // The theme is there, or the test would prove nothing: a word has its edge already.
+  expect((await drawn(page, '#word')).drawn.some((d) => d.includes('border'))).toBe(true);
+});
+
+test('nothing stays on an icon-only ghost button after a tap', async ({ browser, baseURL, browserName }) => {
   // The engines keep :hover on a tapped element until the next tap; the fill must not stay with it.
   // Firefox has no isMobile emulation; hasTouch is enough there for (hover: none).
   const context = await browser.newContext({ baseURL, hasTouch: true, viewport: { width: 1000, height: 800 }, ...(browserName === 'firefox' ? {} : { isMobile: true }) });
@@ -166,6 +189,7 @@ for (const scheme of SCHEMES) {
       for (const [knob, value] of [['accent-hue', '150'], ['accent-chroma', '0.15'], ['neutral-chroma', '0']]) root.style.setProperty(`--void-${knob}`, value);
       document.getElementById('root')!.innerHTML = ['', 'variant="outline"', 'variant="ghost"']
         .flatMap((v) => ['', 'color="default"', 'color="error"'].map((c) => `<void-button ${v} ${c}>Reply</void-button>`))
+        .concat(['', 'color="default"', 'color="error"'].map((c) => `<void-button variant="ghost" ${c} aria-label="Reply"><i></i></void-button>`))
         .concat('<void-button variant="filled">Reply</void-button>')
         .join('');
     });

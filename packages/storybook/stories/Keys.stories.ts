@@ -32,7 +32,7 @@ export const InButtons: Story = {
     <div style="display: flex; gap: var(--void-space-3); align-items: center">
       <void-button variant="filled">Save <kbd>S</kbd></void-button>
       <void-button>Search <kbd>/</kbd></void-button>
-      <void-button variant="ghost">Find <kbd>F</kbd></void-button>
+      <void-button>Find <kbd>F</kbd></void-button>
     </div>
   `,
 };
