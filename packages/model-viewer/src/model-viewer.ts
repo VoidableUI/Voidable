@@ -56,9 +56,9 @@ export interface VoidModelViewerLoadDetail {
   warnings: readonly string[];
   /**
    * For G-code: the height of each layer's top above the plate, in millimetres and in the order of the print, so that
-   * `builtHeight = layers[44]` shows 45 layers built. Empty for other files.
+   * `builtHeight = layers[44]` shows 45 layers built. Absent for files without layers.
    */
-  layers: readonly number[];
+  layers?: readonly number[];
 }
 
 export interface VoidModelViewerErrorDetail {
@@ -503,10 +503,11 @@ export class VoidModelViewer extends VoidElement {
     const detail = this._detail();
     if (!detail) return;
     const { scale } = this._placement!;
-    this._emit('void-load', { ...detail, layers: this._shown!.model.layers.map((top) => round(top * scale)) } satisfies VoidModelViewerLoadDetail);
+    const { layers } = this._shown!.model;
+    this._emit('void-load', layers.length ? { ...detail, layers: layers.map((top) => round(top * scale)) } : detail);
   }
 
-  private _detail(): Omit<VoidModelViewerLoadDetail, 'layers'> | null {
+  private _detail(): VoidModelViewerLoadDetail | null {
     if (!this._shown || !this._placement) return null;
     const { model, format } = this._shown;
     const [x, y, z] = [0, 1, 2].map((i) => round((model.max[i]! - model.min[i]!) * this._placement!.scale));

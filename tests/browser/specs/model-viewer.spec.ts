@@ -1254,8 +1254,9 @@ test('GcodeBuiltHeight: solid up to a layer, a ghost of one surface above', asyn
   await page.locator(cube).evaluate((el, src) => { el.setAttribute('hide-grid', ''); el.setAttribute('src', src); }, BOX);
   await expect.poll(async () => (await events(page, 'cube')).length).toBe(2);
   await lookFrom(page, 'cube', 0, -1, 0);
-  // The box is 18 pixels high here, and the first and last are smoothed.
-  expect((await still(page, 'cube')).share).toBeGreaterThan(0.85);
+  // Closer: the box is low, and its first and last row of pixels are smoothed.
+  await page.locator(cube).evaluate((el: any) => { el.camera = { fov: 1.25 }; });
+  expect((await still(page, 'cube')).share).toBeGreaterThan(0.9);
   await page.locator(cube).evaluate((el: any) => { el.builtHeight = (window as any).modelEvents.at(-1).layers[19]; });
   await expect(page.locator(cube)).toContainText('Built to 5 of 10 mm');
   const half = await still(page, 'cube');
@@ -1267,10 +1268,24 @@ test('GcodeBuiltHeight: solid up to a layer, a ghost of one surface above', asyn
   expect(none.center[3]).toBeLessThan(150);
   // From above, the filling shows at the cut, not a flat surface over it.
   await build(page, 'cube', 5);
-  await lookFrom(page, 'cube', 0, 0, 1);
-  const inside = await still(page, 'cube');
+  await lookFrom(page, 'cube', 0.5, -0.6, 0.8);
+  /** Pixels around the middle that are clearly darker or lighter than those of a flat top. */
+  const uneven = ({ data }: Still, flat: number): number => {
+    let n = 0;
+    for (let y = 85; y < 105; y++) for (let x = 80; x < 120; x++) if (Math.abs(data[(y * 200 + x) * 4] - flat) > 12) n++;
+    return n;
+  };
+  const cut = await still(page, 'cube');
   await build(page, 'cube', null);
-  expect(different(inside, await still(page, 'cube'))).toBeGreaterThan(500);
+  const top = await still(page, 'cube');
+  expect(uneven(top, top.center[0])).toBeLessThan(200);
+  expect(uneven(cut, top.center[0])).toBeGreaterThan(300);
+  await lookFrom(page, 'cube', 0, -0.05, 1);
+  const lid = await still(page, 'cube');
+  // One layer built: the top of its strands is there, although the cut goes exactly through it.
+  await build(page, 'cube', 0.25);
+  const first = await still(page, 'cube');
+  expect(first.solid).toBeGreaterThan(lid.solid * 0.95);
 });
 
 test('thirty lazy viewers: only those near the viewport load and have a context', async ({ page }) => {

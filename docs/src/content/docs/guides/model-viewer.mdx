@@ -1,6 +1,6 @@
 ---
 title: 3D models
-description: void-model-viewer, from the opt-in @voidable/model-viewer package, shows STL, 3MF, OBJ and STEP parts in 3D. Live examples.
+description: void-model-viewer, from the opt-in @voidable/model-viewer package, shows STL, 3MF, OBJ and STEP parts and G-code in 3D. Live examples.
 ---
 
 import Example from '../../../components/Example.astro';
@@ -78,9 +78,44 @@ What reads STEP files is WebAssembly, 7 MB to download. It is fetched with the f
 
 The reader is built on [solidcore](https://github.com/tangency-labs/solidcraft) (Apache-2.0). `dist/THIRD-PARTY.txt` in the package holds its notices, which go with it when you serve it.
 
+## G-code
+
+A print job often has only its G-code (`.gcode`, `.gco`, `.g`), not the model it was sliced from. The view shows it as what the nozzle lays down: a flat bar along each path, as high as its layer. Travel moves are not drawn.
+
+export const gcode = `
+<void-model-viewer src="/media/models/box.gcode" loading="lazy">
+  <void-model-viewer-caption>Box, printed with two tools</void-model-viewer-caption>
+  <void-model-viewer-actions>
+    <button type="button" onclick="this.closest('void-model-viewer').colors = { T1: '#f08a24' }">Colour the lid</button>
+  </void-model-viewer-actions>
+</void-model-viewer>
+<void-field label="Layer" style="margin-block-start: 1rem" oninput="this.previousElementSibling.builtHeight = event.target.value * 0.25">
+  <void-slider min="0" max="40" value="40" show-value></void-slider>
+</void-field>`;
+
+<Example html={gcode} />
+
+`void-load` gives the height of each layer's top in `layers`, in millimetres and in the order of the print. For a print at layer 45:
+
+```ts
+viewer.addEventListener('void-load', (e) => {
+  viewer.builtHeight = e.detail.layers[45 - 1];
+});
+```
+
+- **Colours.** Each tool (`T0`, `T1`, …) is a mesh of its own with that name. They have the theme's colour until you give them others with the `colors` property, which takes CSS colours by the name of the mesh, for any format:
+
+  ```ts
+  viewer.colors = { T0: 'white', T1: 'var(--void-color-accent)' };
+  ```
+
+- **What is read.** Absolute and relative moves and extrusion (`G90`, `G91`, `M82`, `M83`, `G92`), arcs in the plane of the plate (`G2`, `G3`), millimetres and inches. Layers are those the slicer marks with a comment, or else the heights at which something is laid down. When the file marks its layers, what comes before the first, such as the line that primes the nozzle, is not shown.
+- **Large files.** The file is read in pieces, in a worker. With more than 600,000 stretches of path to draw, which is around 15 to 20 MB for a detailed part, inner walls and filling are left out above the first layer, where the slicer names them, and short moves are joined with a tolerance of 0.04 mm. Cut by `built-height`, such a print looks hollow. `layers` stays exact, and `warnings` does not mention it, because nothing you see from outside is missing. With more than 1,000,000 stretches left even so, the view shows an error with the code `TOO_LARGE`.
+- **What is missing.** Moves that cannot be read are left out and listed in `warnings`, with their line. Binary G-code (`.bgcode`) is not read: export the job as text.
+
 ## Formats
 
-To try your own page, download the samples: [calibration-cube.stl](/media/models/calibration-cube.stl), [dial.3mf](/media/models/dial.3mf), [fixture.step](/media/models/fixture.step) and [clip.obj](/media/models/clip.obj) with [clip.mtl](/media/models/clip.mtl).
+To try your own page, download the samples: [calibration-cube.stl](/media/models/calibration-cube.stl), [dial.3mf](/media/models/dial.3mf), [fixture.step](/media/models/fixture.step), [box.gcode](/media/models/box.gcode) and [clip.obj](/media/models/clip.obj) with [clip.mtl](/media/models/clip.mtl).
 
 | Format | What is read |
 |---|---|
@@ -88,6 +123,7 @@ To try your own page, download the samples: [calibration-cube.stl](/media/models
 | 3MF | Several objects, their colours, and where the build places them |
 | OBJ | Polygons, and the colours of an MTL file when `mtl` names one |
 | STEP | Solids, surfaces and tessellated shapes of AP203, AP214 and AP242 files, their assembly, names and colours |
+| G-code | What the nozzle lays down, with a mesh for each tool ([G-code](#g-code)) |
 
 Textures are not drawn.
 
@@ -137,9 +173,9 @@ A new `src` or `model` replaces the part and keeps the camera, so a design can b
 | Attribute | Default | What it does |
 |---|---|---|
 | `src` | | Address of the file |
-| `format` | | `stl`, `3mf`, `obj`, `step` or a [registered](#embedding) format. Without it, the file extension decides, then the content |
+| `format` | | `stl`, `3mf`, `obj`, `step`, `gcode` or a [registered](#embedding) format. Without it, the file extension decides, then the content |
 | `mtl` | | Address of an OBJ's MTL file, for its colours |
-| `units` | `mm` | Unit an STL or OBJ is written in: `mm`, `cm`, `m`, `in`, `um` or `ft`. 3MF and STEP files name their own |
+| `units` | `mm` | Unit an STL or OBJ is written in: `mm`, `cm`, `m`, `in`, `um` or `ft`. 3MF, STEP and G-code files name their own |
 | `up` | `z` | Axis of the file that points up: `z` or `y` |
 | `built-height` | | How far a print has got: solid up to here, a ghost above. Millimetres above the plate (`12.4`), or a share of the height (`38%`). See [Print progress](#print-progress) |
 | `wireframe` | off | Draws only the edges of the triangles |
@@ -158,7 +194,7 @@ A new `src` or `model` replaces the part and keeps the camera, so a design can b
 
 | Event | Detail |
 |---|---|
-| `void-load` | `{ format, triangles, size: { x, y, z }, warnings }`: a model is shown. The size is in millimetres, along the file's own axes. `warnings` lists what could not be read and is missing from the view; it is empty when nothing is |
+| `void-load` | `{ format, triangles, size: { x, y, z }, warnings, layers? }`: a model is shown. The size is in millimetres, along the file's own axes. `warnings` lists what could not be read and is missing from the view; it is empty when nothing is. `layers` is the height of each layer of a [G-code](#g-code) file; other files have none |
 | `void-error` | `{ code, message }`: a model cannot be shown |
 | `void-select` | `{ value, item: { name, index, point } }`: a mesh was clicked. `value` is its name |
 | `void-camera-change` | `{ camera }`: the camera moved. At most once a frame; does not bubble |
@@ -168,7 +204,8 @@ A new `src` or `model` replaces the part and keeps the camera, so a design can b
 | `FETCH_FAILED` | The file did not load |
 | `UNSUPPORTED_FORMAT` | No format it can read, going by the attribute, the name and the content |
 | `PARSE_FAILED` | The file is broken |
-| `EMPTY_MODEL` | The file has no triangles |
+| `EMPTY_MODEL` | The file has nothing to draw |
+| `TOO_LARGE` | A G-code file has more moves than can be drawn |
 | `WEBGL_UNAVAILABLE` | The browser has no WebGL 2, or it is turned off. The view says that this browser cannot show 3D graphics; `message` holds the browser's reason, if it gives one |
 | `CONTEXT_LOST` | The browser took the graphics context away. The view comes back by itself, with another `void-load`: when the browser returns it, or with a new one a second later if the view is in sight |
 
@@ -338,7 +375,7 @@ viewer.model = {
 };
 ```
 
-`positions` and `normals` hold three numbers for each vertex, and `indices` (a `Uint32Array` or `Uint16Array`) three vertices for each triangle. Without `indices`, every three vertices are a triangle; without `normals`, facets are flat. `color` is a CSS colour, which can be a `var(--…)`, or linear `[r, g, b]` from 0 to 1. The arrays are not copied: to show a change, set a new object. The camera stays.
+`positions` and `normals` hold three numbers for each vertex, and `indices` (a `Uint32Array` or `Uint16Array`) three vertices for each triangle. Without `indices`, every three vertices are a triangle; without `normals`, facets are flat. `color` is a CSS colour, which can be a `var(--…)`, or linear `[r, g, b]` from 0 to 1. `open: true` says that a mesh is not a closed body: where `built-height` cuts it, its inside shows. The arrays are not copied: to show a change, set a new object. The camera stays.
 
 ### Another file format
 
@@ -353,7 +390,7 @@ VoidModelViewer.registerFormat({
 });
 ```
 
-`load` returns the same mesh data. When it could not read all of the file, it says what is missing in `warnings`, a list of texts, and the view says that it is not complete. The signal is aborted when a newer model replaces this one, and an error it throws arrives as `void-error` with `PARSE_FAILED`. The built-in formats are registered the same way; registering a name again replaces it.
+`load` returns the same mesh data. A format that can read a large file in pieces also has `loadBlob(file, signal)`, which is used instead when the attribute or the extension names the format. When it could not read all of the file, it says what is missing in `warnings`, a list of texts, and the view says that it is not complete. The signal is aborted when a newer model replaces this one, and an error it throws arrives as `void-error` with `PARSE_FAILED`. The built-in formats are registered the same way; registering a name again replaces it.
 
 ### Camera
 
@@ -372,10 +409,10 @@ A click on a mesh fires `void-select`; `item.index` is its place in `meshes` and
 viewer.addEventListener('void-select', (e) => { viewer.selection = [e.detail.value]; });
 ```
 
-In 3MF and OBJ files the names are those of the objects, in STEP files those of the parts. Picking needs a pointer: also offer the names as a list or buttons that set `selection`, for people who use the keyboard.
+In 3MF and OBJ files the names are those of the objects, in STEP files those of the parts, and in G-code `T0`, `T1` and so on, for the tools. Picking needs a pointer: also offer the names as a list or buttons that set `selection`, for people who use the keyboard.
 
 ## Limits
 
 - A browser keeps about sixteen WebGL contexts for a page and drops the oldest beyond that. A viewer that is removed, or lazy and out of sight, leaves its own to the next one, or gives it back after five seconds. A viewer in sight whose context the browser took draws again after a second, from the same place. More than sixteen in sight at once cannot all draw, so show a long list of parts as [stills](#many-models-on-one-page).
-- STL and OBJ files over 1 MB are read in a worker, STEP files always. 3MF files are read in the page. Where a worker cannot start (a Content Security Policy without `worker-src`), files are read in the page.
-- On a page that enforces Trusted Types, 3MF files need a `default` policy that lets their XML through: the loader of three.js parses it from a string. STL, OBJ and STEP files need nothing, but are read in the page unless that policy also allows the address of the worker (`createScriptURL`).
+- STL and OBJ files over 1 MB are read in a worker, STEP and G-code files always. 3MF files are read in the page. Where a worker cannot start (a Content Security Policy without `worker-src`), files are read in the page.
+- On a page that enforces Trusted Types, 3MF files need a `default` policy that lets their XML through: the loader of three.js parses it from a string. STL, OBJ, STEP and G-code files need nothing, but are read in the page unless that policy also allows the address of the worker (`createScriptURL`).

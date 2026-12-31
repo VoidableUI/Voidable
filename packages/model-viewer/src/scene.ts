@@ -146,6 +146,8 @@ export class ModelScene {
   /** Keep what is below and above the built height; both in the view, where z is up. */
   private readonly _below = new Plane(new Vector3(0, 0, -1));
   private readonly _above = new Plane(new Vector3(0, 0, 1));
+  /** Keeps a flat top at the height itself, for open meshes: no cap takes its place. */
+  private readonly _belowOpen = new Plane(new Vector3(0, 0, -1));
   /** A ghost as surfaces and as lines, and those of the selected meshes. */
   private readonly _ghosts = [0, 1].map(() => ({
     surface: ghostSurface([this._above]),
@@ -278,6 +280,7 @@ export class ModelScene {
       const hair = this._placement ? sphereOf(this._placement).radius * 5e-5 : 0;
       this._below.constant = height - hair;
       this._above.constant = -(height + hair);
+      this._belowOpen.constant = height + hair;
     }
     this._dress();
   }
@@ -334,7 +337,7 @@ export class ModelScene {
       const { mesh, solid, from } = part;
       const selected = this._selected(from);
       mesh.material = !this._wireframe ? solid : selected ? this._selectedWires : this._wires;
-      solid.clippingPlanes = planes;
+      solid.clippingPlanes = planes && from.open ? [this._belowOpen] : planes;
       mesh.visible = true;
       if (cut === null || !this._placement) {
         if (part.cut) for (const each of [part.cut.ghost, part.cut.front, part.cut.cap, ...part.cut.count]) if (each) each.visible = false;
