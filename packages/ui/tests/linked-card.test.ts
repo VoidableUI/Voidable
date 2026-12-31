@@ -4,7 +4,8 @@
 // card holding a second control, each with the corrected markup.
 import { describe, it, expect, beforeEach } from 'vitest';
 import '../src/components/card.js';
-import { checkLinked } from '../src/dev/rules.js';
+import { checkHostControl, checkLinked } from '../src/dev/rules.js';
+import { linked } from '../src/dev/table.generated.js';
 import type { DevTable } from '../src/dev/types.js';
 
 const table: DevTable = {
@@ -163,5 +164,32 @@ describe('checkLinked', () => {
   it('ignores tags that cannot be linked', () => {
     document.body.innerHTML = '<a href="/x"><void-badge>x</void-badge></a>';
     expect(checkLinked(table, document.querySelector('void-badge')!)).toBeUndefined();
+  });
+});
+
+describe('ClickableRowIsReported', () => {
+  const row = (attrs: string, text = 'Kiruna 3') => {
+    document.body.innerHTML = `<void-rows><void-row ${attrs}><void-row-text>${text}</void-row-text></void-row></void-rows>`;
+    return checkHostControl(linked, document.querySelector('void-row')!);
+  };
+
+  it('reports a row made a button, a link or a tab stop itself, with the form to write', () => {
+    for (const [attrs, named] of [
+      ['role="button" tabindex="0"', 'role="button"'],
+      ['role="link"', 'role="link"'],
+      ['tabindex="0"', 'tabindex="0"'],
+    ] as const) {
+      const w = row(attrs)!;
+      expect(w.kind, attrs).toBe('host-control');
+      expect(w.message).toContain(named);
+      expect(w.message).toContain('<void-row><void-row-text><button type="button">Kiruna 3</button></void-row-text></void-row>');
+    }
+  });
+
+  it('accepts a button or a link in the row text, a plain row, and a role or tabindex that makes no control', () => {
+    expect(row('', '<button type="button">Kiruna 3</button>')).toBeUndefined();
+    expect(row('', '<a href="/stations/kiruna">Kiruna 3</a>')).toBeUndefined();
+    expect(row('')).toBeUndefined();
+    expect(row('role="listitem" tabindex="-1"')).toBeUndefined();
   });
 });

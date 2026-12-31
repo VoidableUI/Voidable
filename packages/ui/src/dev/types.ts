@@ -32,8 +32,9 @@ export interface DevTag {
   w?: Readonly<Record<string, string>>;
   /** What was renamed or removed in 0.8 (#23), with the form to write instead. */
   l?: DevRenamed;
-  /** It can be one link or one button as a whole: the part that holds the control, and the correct markup. */
-  k?: { p: string; c: readonly string[]; s: string };
+  /** It can be one link or one button as a whole: the part that holds the control, the correct markup, and (`h`) what to
+   * write instead of a role or `tabindex="0"` on the element itself. */
+  k?: { p: string; c: readonly string[]; s: string; h?: string };
 }
 
 /** One renamed or removed attribute (cem/supplement.js `renamed`). */
@@ -122,7 +123,9 @@ export type WarningKind =
   /** An overlay opened away from its trigger because a page rule pins it (an inset on the content beats anchor positioning). */
   | 'misplaced-overlay'
   /** A card wrapped in a link or a button, a linked card holding a second control, or one element that is the trigger of two components. */
-  | 'nested-control';
+  | 'nested-control'
+  /** A row made a control itself (`role="button"`, `role="link"`, `tabindex="0"`) in place of a real one in its text. */
+  | 'host-control';
 
 /** One reported problem. */
 export interface DevWarning {

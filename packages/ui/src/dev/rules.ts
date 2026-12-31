@@ -738,3 +738,22 @@ export function checkLinked(table: DevTable, el: Element, styled: Readonly<Recor
     el,
   );
 }
+
+/**
+ * An element made a control itself (`<void-row role="button" tabindex="0">`) where a real control in one of its parts
+ * makes the whole of it the target: the attributes add no keys, no states and no focus ring.
+ */
+export function checkHostControl(styled: Readonly<Record<string, NonNullable<DevTag['k']>>>, el: Element): DevWarning | undefined {
+  const fix = styled[el.localName]?.h;
+  if (!fix || !el.isConnected) return undefined;
+  const role = el.getAttribute('role')?.trim().toLowerCase();
+  const wrong = role === 'button' || role === 'link' ? `role="${role}"` : el.getAttribute('tabindex')?.trim() === '0' ? 'tabindex="0"' : undefined;
+  if (!wrong) return undefined;
+  return warning(
+    'host-control',
+    el.localName,
+    'host-control',
+    `${describe(el)}: ${wrong} does not make it a control: it gets no pointer, hover, focus ring or keys. Instead ${fix}.`,
+    el,
+  );
+}

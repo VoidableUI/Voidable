@@ -153,7 +153,7 @@ const styled = styledEntries.map((s) => s.tag).sort();
 /** Events of those opt-in elements, so that a listener for one is not reported. */
 const addonEvents = (rules.addons ?? []).flatMap((a) => (a.events ?? []).map((e) => e.name)).sort();
 /** CSS-only tags that can be one link or button as a whole (`linked` in rules.json), keyed like `k`. */
-const linked = Object.fromEntries(styledEntries.filter((s) => s.linked).map((s) => [s.tag, { p: s.linked.part, c: s.linked.controls, s: s.linked.fix }]));
+const linked = Object.fromEntries(styledEntries.filter((s) => s.linked).map((s) => [s.tag, { p: s.linked.part, c: s.linked.controls, s: s.linked.fix, ...(s.linked.host ? { h: s.linked.host } : {}) }]));
 for (const tag of styled) {
   if (!/^void-/.test(tag)) throw new Error(`styled element ${tag} is not a void-* tag`);
   if (tags[tag]) throw new Error(`${tag} is both a registered component and a styled element`);
@@ -172,7 +172,7 @@ export const table: DevTable = ${JSON.stringify(sorted)};
 export const styled: readonly string[] = ${JSON.stringify(styled)};
 
 /** CSS-only tags that can be one link or button as a whole, with the part that holds the control. */
-export const linked: Readonly<Record<string, { p: string; c: readonly string[]; s: string }>> = ${JSON.stringify(linked)};
+export const linked: Readonly<Record<string, { p: string; c: readonly string[]; s: string; h?: string }>> = ${JSON.stringify(linked)};
 
 /** Events that elements of opt-in packages dispatch. */
 export const addonEvents: readonly string[] = ${JSON.stringify(addonEvents)};
