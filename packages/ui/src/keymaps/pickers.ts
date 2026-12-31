@@ -1,11 +1,26 @@
 import type { KeyMap } from '../keys.js';
 
-export const comboboxKeys = {
+/** The keys of a combobox one types in: every other key is the text field's. */
+export const comboboxTextKeys = {
   next: ['ArrowDown'],
   previous: ['ArrowUp'],
   open: ['Alt+ArrowDown'],
   activate: ['Enter'],
   close: ['Escape', 'Alt+ArrowUp'],
+} satisfies KeyMap;
+
+/** Space, and every action from `first` on, only with `select-only`: nothing is typed there. */
+export const comboboxKeys = {
+  next: ['ArrowDown'],
+  previous: ['ArrowUp'],
+  open: ['Alt+ArrowDown'],
+  activate: ['Enter', 'Space'],
+  close: ['Escape', 'Alt+ArrowUp'],
+  first: ['Home'],
+  last: ['End'],
+  nextPage: ['PageDown'],
+  previousPage: ['PageUp'],
+  typeahead: ['Printable'],
 } satisfies KeyMap;
 
 export const multiselectKeys = {

@@ -52,6 +52,21 @@ export const pickerScenarios: Scenario[] = [
     ],
   },
   {
+    id: 'combobox-select-only',
+    title: 'A select-only combobox announces an option with its second text, the chosen value, and its clear button',
+    page: '/sr-pickers',
+    steps: [
+      { reach: { role: 'combobox', name: 'Clear after', expanded: false, value: '', spoken: { VoiceOver: [/combo ?box/] } }, by: 'control' },
+      { press: 'ArrowDown' },
+      { hear: { role: 'option', name: '30 minutes Until 10:30', selected: false, position: { n: 1, of: 3, within: '#after' }, spoken: [/30 minutes/] } },
+      { press: 'ArrowDown' },
+      { hear: { role: 'option', name: '24 hours Until tomorrow', selected: false, position: { n: 2, of: 3, within: '#after' }, spoken: [/24 hours/] } },
+      { press: 'Enter' },
+      { hear: { role: 'combobox', name: 'Clear after', expanded: false, value: '24 hours', spoken: [/24 hours/] } },
+      { reach: { role: 'button', name: 'Clear' }, by: 'control' },
+    ],
+  },
+  {
     id: 'multiselect',
     title: 'A multiselect announces expanded and each option as it is chosen',
     page: '/sr-pickers',

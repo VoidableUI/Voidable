@@ -67,6 +67,8 @@ export const messageMeta = {
   'composeInput.placeholder': { tags: ['void-compose-input'], purpose: 'Hint of the empty message box.', override: placeholder },
   'combobox.placeholder': { tags: ['void-combobox'], purpose: 'Hint of the empty search field, which is also its name when no label names it.', override: placeholder },
   'combobox.empty': { tags: ['void-combobox'], purpose: 'Text drawn while nothing matches what was typed (with `manual`, announced too).', override: null },
+  'combobox.clear': { tags: ['void-combobox'], purpose: 'Name of the button that empties a `clearable` combobox.', override: null },
+  'combobox.selectPlaceholder': { tags: ['void-combobox'], purpose: 'Hint of an empty `select-only` combobox, which is also its name when no label names it.', override: placeholder },
   'combobox.loading': { tags: ['void-combobox'], purpose: 'Text drawn and announced while a `manual` combobox with `loading` waits for its options.', override: null },
   'combobox.results': { tags: ['void-combobox'], purpose: 'Announcement when the options of a `manual` combobox arrive: how many. Has plural forms.', override: null, sample: { count: 3 } },
   'code.copy': { tags: ['void-code'], purpose: 'Name of the copy button of a code block, when the button the author wrote has no text and no name.', override: { attribute: 'aria-label', on: 'button' } },

@@ -12,7 +12,7 @@ import { ProjectionController } from '../projection.js';
 import { actionFor, edgeEnabled, stepEnabled } from '../keyboard.js';
 import { isImeKey, keysConverter, type KeyOverrides } from '../keys.js';
 import { composeInputKeys, composeInputSendKeys, composeInputSuggestionsKeys } from '../keymaps/fields.js';
-import { VoidOption } from './option.js';
+import { syncOptionParts, VoidOption } from './option.js';
 
 const PART_TAGS = ['void-compose-input-toolbar', 'void-compose-input-description', 'void-compose-input-actions', 'void-compose-input-suggestions'] as const;
 const SUBMIT_SELECTOR = 'void-button[type="submit"], button[type="submit"], input[type="submit"]';
@@ -131,7 +131,7 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
   protected readonly _projection = new ProjectionController(this, { placement: 'start' });
 
   protected readonly _parts = new PartsController(this, {
-    tags: [...PART_TAGS, 'void-option'],
+    tags: [...PART_TAGS, 'void-option', 'void-option-start'],
     onChange: () => {
       this._wire();
       if (this.open) this._overlay.reposition();
@@ -586,6 +586,7 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
       this._parts.provide(opt, 'tabindex', '-1');
     }
 
+    syncOptionParts(this._parts, suggestions);
     if (suggestions) {
       this._parts.set(suggestions, 'popover', 'manual');
       this._parts.set(suggestions, 'role', 'listbox');

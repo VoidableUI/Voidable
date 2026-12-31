@@ -864,6 +864,12 @@ export const Combobox = wrapWc<VoidCombobox, {
   manual?: boolean;
   /** With `manual`: the options for the typed text are on their way. */
   loading?: boolean;
+  /** Choose from the list without typing: a phone opens no keyboard, and a letter jumps to an option. Not with `allowCustom` or `manual`. */
+  selectOnly?: boolean;
+  /** Show a button that empties the value (`onVoidChange` with `''`) while there is one. */
+  clearable?: boolean;
+  /** Draw the arrow that opens and closes the list, on a combobox without a start part, `clearable` or `selectOnly` (those have it). */
+  showArrow?: boolean;
 } & VoidEvents<{ Input: { value: string }; Change: { value: string } } & OverlayEvents>>('void-combobox', 'Combobox');
 
 export const Slider = wrapWc<VoidSlider, {

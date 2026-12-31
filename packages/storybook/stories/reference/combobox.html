@@ -1,0 +1,62 @@
+<main>
+  <void-page>
+    <void-page-head>
+      <span data-void-type="label">Reference / Combobox</span>
+      <h1>Combobox</h1>
+      <p>A control at the start, an X, options with an icon and a second text. The capture opens one at a time.</p>
+    </void-page-head>
+
+    <void-section>
+      <void-split>
+        <void-field label="Clear after">
+          <void-combobox id="cx-start" allow-custom clearable value="1d">
+            <void-combobox-start><void-button type="button" variant="ghost" aria-label="Choose an emoji"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M5.5 9.5a3 3 0 0 0 5 0M6 6.5v.01M10 6.5v.01"/></svg></void-button></void-combobox-start>
+            <void-combobox-content>
+              <void-option value="30m"><void-option-start><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 1.5"/></svg></void-option-start>30 minutes<void-option-description>Until 10:30</void-option-description></void-option>
+              <void-option value="1d"><void-option-start><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 1.5"/></svg></void-option-start>24 hours<void-option-description>Until tomorrow</void-option-description></void-option>
+              <void-option value="1w"><void-option-start><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 1.5"/></svg></void-option-start>One week<void-option-description>Until Thursday</void-option-description></void-option>
+              <void-combobox-separator></void-combobox-separator>
+              <void-option value="date"><void-option-start><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1"/><path d="M2.5 6.5h11M5.5 2v2M10.5 2v2"/></svg></void-option-start>Pick a date…</void-option>
+            </void-combobox-content>
+          </void-combobox>
+        </void-field>
+        <void-field label="Repeat for">
+          <void-combobox id="cx-select" select-only clearable value="1d">
+            <void-combobox-content>
+              <void-option value="30m"><void-option-start><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 1.5"/></svg></void-option-start>30 minutes<void-option-description>Until 10:30</void-option-description></void-option>
+              <void-option value="1d"><void-option-start><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 1.5"/></svg></void-option-start>24 hours<void-option-description>Until tomorrow</void-option-description></void-option>
+              <void-option value="1w"><void-option-start><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 1.5"/></svg></void-option-start>One week<void-option-description>Until Thursday</void-option-description></void-option>
+              <void-combobox-separator></void-combobox-separator>
+              <void-option value="date"><void-option-start><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1"/><path d="M2.5 6.5h11M5.5 2v2M10.5 2v2"/></svg></void-option-start>Pick a date…</void-option>
+            </void-combobox-content>
+          </void-combobox>
+        </void-field>
+      </void-split>
+      <void-split>
+        <void-field label="Nothing chosen">
+          <void-combobox id="cx-empty" select-only clearable>
+            <void-combobox-content>
+              <void-option value="30m"><void-option-start><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 1.5"/></svg></void-option-start>30 minutes<void-option-description>Until 10:30</void-option-description></void-option>
+              <void-option value="1d"><void-option-start><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 1.5"/></svg></void-option-start>24 hours<void-option-description>Until tomorrow</void-option-description></void-option>
+              <void-option value="1w"><void-option-start><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 1.5"/></svg></void-option-start>One week<void-option-description>Until Thursday</void-option-description></void-option>
+              <void-combobox-separator></void-combobox-separator>
+              <void-option value="date"><void-option-start><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1"/><path d="M2.5 6.5h11M5.5 2v2M10.5 2v2"/></svg></void-option-start>Pick a date…</void-option>
+            </void-combobox-content>
+          </void-combobox>
+        </void-field>
+        <void-field label="With an error">
+          <void-combobox id="cx-error" clearable value="1d" error="Choose a shorter time">
+            <void-combobox-start><void-button type="button" variant="ghost" aria-label="Choose an emoji"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M5.5 9.5a3 3 0 0 0 5 0M6 6.5v.01M10 6.5v.01"/></svg></void-button></void-combobox-start>
+            <void-combobox-content>
+              <void-option value="30m"><void-option-start><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 1.5"/></svg></void-option-start>30 minutes<void-option-description>Until 10:30</void-option-description></void-option>
+              <void-option value="1d"><void-option-start><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 1.5"/></svg></void-option-start>24 hours<void-option-description>Until tomorrow</void-option-description></void-option>
+              <void-option value="1w"><void-option-start><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 1.5"/></svg></void-option-start>One week<void-option-description>Until Thursday</void-option-description></void-option>
+              <void-combobox-separator></void-combobox-separator>
+              <void-option value="date"><void-option-start><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1"/><path d="M2.5 6.5h11M5.5 2v2M10.5 2v2"/></svg></void-option-start>Pick a date…</void-option>
+            </void-combobox-content>
+          </void-combobox>
+        </void-field>
+      </void-split>
+    </void-section>
+  </void-page>
+</main>

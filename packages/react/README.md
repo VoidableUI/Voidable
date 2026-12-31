@@ -72,7 +72,7 @@ Components with regions take explicit parts, exported next to them: `DialogTitle
 </DropdownMenu>
 ```
 
-Pickers take their options in a content part: `<Combobox name="country"><ComboboxContent><Option value="de">Germany</Option></ComboboxContent></Combobox>`, and the same with `Multiselect` and `MultiselectContent`.
+Pickers take their options in a content part: `<Combobox name="country"><ComboboxContent><Option value="de">Germany</Option></ComboboxContent></Combobox>`, and the same with `Multiselect` and `MultiselectContent`. A `ComboboxStart` before the content holds one control at the start of the field, and an `Option` may hold an `OptionStart` and an `OptionDescription` beside its label.
 
 A resizable `Sidebar` takes one `SidebarSeparator` (empty) and reports the width the user left it at once per resize; save it and pass it back as `width`:
 

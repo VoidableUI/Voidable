@@ -132,6 +132,11 @@ export const PAGES = [
     await page.locator('#og-combobox input').click();
     await page.keyboard.press('ArrowDown');
   } },
+  { id: 'ov-combobox-start', title: 'Overlay: combobox with a control at the start, icons and second texts', group: 'overlays', files: ['combobox'], nav: false, setup: async (page) => {
+    await click(page, '#cx-start input');
+    await page.keyboard.press('ArrowDown');
+  } },
+  { id: 'ov-combobox-select-only', title: 'Overlay: combobox without typing', group: 'overlays', files: ['combobox'], nav: false, setup: async (page) => click(page, '#cx-select [role=combobox]') },
   { id: 'ov-multiselect-groups', title: 'Overlay: multiselect with option groups', group: 'overlays', files: ['option-groups'], nav: false, setup: async (page) => {
     await page.locator('#og-multiselect [role=combobox]').focus();
     await page.keyboard.press('ArrowDown');

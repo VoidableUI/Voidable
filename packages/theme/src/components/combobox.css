@@ -27,22 +27,168 @@ void-combobox {
 
 .void-combobox-input::placeholder { color: var(--void-color-text-muted); }
 .void-combobox-input:hover { border-color: var(--void-field-border); }
-.void-combobox-input:focus {
+.void-combobox-input:focus:where(:not(.void-combobox-frame ~ *)),
+void-combobox:has(> .void-combobox-input:focus) > .void-combobox-frame {
   border-color: var(--void-color-border-focus);
   box-shadow: 0 0 0 1px var(--void-color-border-focus);
 }
 
-void-combobox[open] .void-combobox-input {
+void-combobox[open] :is(.void-combobox-frame, .void-combobox-input:where(:not(.void-combobox-frame ~ *))) {
   border-color: var(--void-color-border-focus);
   box-shadow: 0 0 0 1px var(--void-color-border-focus);
 }
 
-void-combobox[error]:not([error='']) .void-combobox-input {
+void-combobox[error]:not([error='']) :is(.void-combobox-frame, .void-combobox-input:where(:not(.void-combobox-frame ~ *))),
+void-field[error]:not([error='']) .void-combobox-frame {
   border-color: var(--void-color-error);
 }
-void-combobox[error]:not([error='']) .void-combobox-input:focus {
+void-combobox[error]:not([error='']) .void-combobox-input:focus:where(:not(.void-combobox-frame ~ *)),
+:is(void-combobox, void-field)[error]:not([error='']) .void-combobox-frame:has(~ .void-combobox-input:focus) {
+  border-color: var(--void-color-error);
   box-shadow: 0 0 0 1px var(--void-color-error);
 }
+
+/* ── A field that holds more than its text ──
+   With a start part, `clearable`, `show-arrow` or `select-only` the field is a
+   row: the author's control, the text, the X, the arrow. The box (edge, fill,
+   focus ring) is drawn by a frame behind all of them, which the list is placed
+   under too; the text field itself draws nothing. */
+void-combobox:has(> .void-combobox-frame) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 0;
+}
+
+.void-combobox-frame {
+  grid-row: 1;
+  grid-column: 1 / -1;
+  /* Drawn first, so behind the start part that is before it in the markup. */
+  order: -1;
+  min-block-size: var(--_void-field-height);
+  background: var(--void-field-surface);
+  border: var(--void-control-border-width) solid var(--void-field-border);
+  border-radius: var(--void-control-radius);
+  pointer-events: none;
+  transition: border-color var(--void-duration-fast) var(--void-ease-in-out),
+              box-shadow var(--void-duration-fast) var(--void-ease-in-out),
+              background var(--void-duration-fast) var(--void-ease-in-out);
+}
+
+.void-combobox-frame ~ .void-combobox-input {
+  grid-row: 1;
+  grid-column: 2;
+  min-width: 0;
+  /* The text is where it is in a field without a frame. */
+  padding-inline: calc(var(--_void-field-padding) + var(--void-control-border-width)) var(--void-space-1);
+  background: transparent;
+  border: 0;
+}
+void-field[error]:not([error='']) .void-combobox-frame ~ .void-combobox-input:focus { box-shadow: none; }
+
+void-combobox > .void-combobox-frame ~ .void-combobox-error {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  margin-block-start: var(--void-space-1h);
+}
+
+/* The author's control: as high as the inside of the field, square at least,
+   without an edge of its own. The hairline sets it off from the text. */
+void-combobox-start {
+  display: flex;
+  align-items: stretch;
+  grid-row: 1;
+  grid-column: 1;
+  block-size: calc(var(--_void-field-height) - 2 * var(--void-control-border-width));
+  margin-block: var(--void-control-border-width);
+  margin-inline-start: var(--void-control-border-width);
+  border-inline-end: var(--void-rule-between);
+}
+/* Not the buttons in what the control opens. As specific as the rule for an icon button (button.css). */
+void-combobox-start :is(void-button[icon-only][aria-label], void-button, button):not(:where(void-popover-content, void-dropdown-menu-content, void-tooltip-content, void-button) *) {
+  --_void-combobox-start-radius: max(0px, calc(var(--void-control-radius) - var(--void-control-border-width)));
+  box-sizing: border-box;
+  min-block-size: 0;
+  block-size: 100%;
+  min-inline-size: calc(var(--_void-field-height) - 2 * var(--void-control-border-width));
+  border: 0;
+  border-radius: 0;
+  border-start-start-radius: var(--_void-combobox-start-radius);
+  border-end-start-radius: var(--_void-combobox-start-radius);
+  box-shadow: none;
+}
+/* An emoji is an icon here: it stands in the same square. */
+void-combobox-start void-button[symbol-only]:not(:where(void-popover-content, void-dropdown-menu-content, void-tooltip-content) *) { padding: 0; }
+void-combobox-start > :is(void-popover, void-dropdown-menu, void-tooltip) { block-size: 100%; }
+/* Inside the frame, so that the ring is whole and does not lie over the text. */
+void-combobox-start :is(void-button[icon-only][aria-label], void-button, button):not(:where(void-popover-content, void-dropdown-menu-content, void-tooltip-content, void-button) *):focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: calc(-1 * var(--void-focus-ring-width));
+}
+
+.void-combobox-clear,
+.void-combobox-arrow {
+  grid-row: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  block-size: var(--_void-field-height);
+  color: var(--void-color-text-secondary);
+  cursor: pointer;
+}
+
+.void-combobox-clear {
+  position: relative;
+  grid-column: 3;
+  inline-size: calc(0.75rem + 2 * var(--void-space-2));
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--void-control-radius);
+  transition: color var(--void-duration-fast) var(--void-ease-in-out);
+}
+.void-combobox-clear:hover { color: var(--void-color-text); }
+.void-combobox-clear:focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: calc(-1 * var(--void-focus-ring-width) - var(--void-control-border-width));
+}
+
+.void-combobox-arrow {
+  grid-column: 4;
+  padding-inline: var(--void-space-1) var(--_void-field-padding);
+}
+
+.void-combobox-clear::before,
+.void-combobox-arrow::before {
+  content: '';
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  background-color: currentcolor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.void-combobox-clear::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 2.5l7 7M9.5 2.5l-7 7' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+/* As strong as the arrow of a select. */
+.void-combobox-arrow::before { opacity: 0.6; }
+
+/* select-only: the whole field is the control, like a select. */
+void-combobox[select-only] > .void-combobox-input {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+}
+void-combobox[select-only] > .void-combobox-frame:has(~ :is(.void-combobox-input, .void-combobox-arrow):hover) {
+  background: var(--void-color-bg-hover);
+}
+.void-combobox-value,
+.void-combobox-placeholder {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.void-combobox-placeholder { color: var(--void-color-text-muted); }
 
 .void-combobox-error {
   color: var(--void-color-error);
@@ -92,6 +238,35 @@ void-combobox-content void-option[active] {
   color: var(--void-color-text-on-accent);
 }
 void-combobox-content void-option[disabled] { opacity: 0.5; cursor: default; }
+
+/* The parts beside the label of an option, in every list that takes options: an
+   icon before it and a quiet second text at the end. */
+void-option > void-option-start {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  /* One column for all, so that the labels after them line up. */
+  min-inline-size: 1.25em;
+}
+void-option > void-option-description {
+  margin-inline-start: auto;
+  padding-inline-start: var(--void-space-2);
+  color: var(--void-color-text-secondary);
+  font-size: var(--void-type-caption-size);
+  font-weight: var(--void-weight-normal);
+  text-align: end;
+}
+/* On the fill of the highlighted option it takes the ink of the label. */
+void-option[active] > void-option-description { color: inherit; }
+
+/* A line between two options, before a last one that is different. */
+void-combobox-separator {
+  display: block;
+  margin-block: var(--_void-float-item-inset);
+  border-block-start: var(--void-rule-between);
+}
+void-combobox-separator[hidden] { display: none; }
 
 /* Options under a heading (<void-option-group>). A hairline sets a group off
    from what comes before it, and ungrouped options off from a group before
@@ -155,8 +330,10 @@ void-combobox:is([disabled], [aria-disabled="true"]) {
   opacity: 0.5;
   pointer-events: none;
 }
-void-combobox:is([disabled], [aria-disabled="true"]) .void-combobox-input {
+void-combobox:is([disabled], [aria-disabled="true"]) :is(.void-combobox-frame, .void-combobox-input:where(:not(.void-combobox-frame ~ *))) {
   background: var(--void-field-surface-disabled);
+}
+void-combobox:is([disabled], [aria-disabled="true"]) .void-combobox-input {
   cursor: not-allowed;
 }
 
@@ -169,4 +346,17 @@ void-combobox[size='lg'] { --_void-field-height: var(--void-control-height-lg); 
    growing a pseudo-element. The list floats over the page. */
 @media (any-pointer: coarse) {
   void-combobox-content void-option { min-block-size: var(--void-hit-target); }
+  /* The control at the start and the X are 44px wide in the field, so that they
+     take no tap from the text beside them, and reach 44px in height around it. */
+  void-combobox-start :is(void-button[icon-only][aria-label], void-button, button):not(:where(void-popover-content, void-dropdown-menu-content, void-tooltip-content, void-button) *) {
+    position: relative;
+    min-inline-size: var(--void-hit-target);
+  }
+  .void-combobox-clear { inline-size: var(--void-hit-target); }
+  void-combobox-start button:not(:where(void-popover-content, void-dropdown-menu-content, void-tooltip-content, void-button) *)::after,
+  .void-combobox-clear::after {
+    content: ""; position: absolute; inset: 50% auto auto 50%; translate: -50% -50%;
+    min-inline-size: 100%;
+    min-block-size: var(--void-hit-target);
+  }
 }

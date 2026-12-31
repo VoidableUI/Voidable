@@ -18,6 +18,7 @@ import sheet from './reference/sheet.html?raw';
 import states from './reference/states.html?raw';
 import overlays from './reference/overlays.html?raw';
 import optionGroups from './reference/option-groups.html?raw';
+import combobox from './reference/combobox.html?raw';
 import lightbox from './reference/lightbox.html?raw';
 import statePages from 'virtual:voidable-states';
 import { hydrate } from './reference/hydrate.js';
@@ -148,6 +149,11 @@ export const Overlays: Story = {
 // The combobox and the multiselect with options under headings.
 export const OptionGroups: Story = {
   render: () => html`<void-shell>${unsafeHTML(optionGroups)}</void-shell>`,
+};
+
+// The combobox with a control at the start, an X, options with icons and second texts, and without typing.
+export const Combobox: Story = {
+  render: () => html`<void-shell>${unsafeHTML(combobox)}</void-shell>`,
 };
 
 // Images of one gallery, to press.

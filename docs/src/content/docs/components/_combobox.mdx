@@ -1,9 +1,224 @@
 ---
 title: Combobox
-description: Filterable dropdown for long option lists, with a search-only mode that lists options only for what was typed, from a server or a list of thousands. Live example.
+description: Filterable dropdown for long option lists, with free text, a button at the start, an X to clear, options with an icon and a second text, a mode without typing, and a search-only mode for a server or a list of thousands. Live examples.
 ---
 
 import Example from '../../../components/Example.astro';
+
+## A button, a clear X and richer options
+
+This form sets a status. The first field takes free text, with a button for the emoji at its start; the second is chosen without typing.
+
+export const status = `
+<void-field label="Status">
+  <void-combobox id="status" name="status" allow-custom clearable value="In a meeting" placeholder="What is happening?">
+    <void-combobox-start>
+      <void-popover id="status-emoji">
+        <void-popover-trigger>
+          <void-button variant="ghost" aria-label="Choose an emoji">🙂</void-button>
+        </void-popover-trigger>
+        <void-popover-content><void-emoji-picker></void-emoji-picker></void-popover-content>
+      </void-popover>
+    </void-combobox-start>
+    <void-combobox-content>
+      <void-option value="In a meeting">
+        <void-option-start>📅</void-option-start>In a meeting<void-option-description>1 hour</void-option-description>
+      </void-option>
+      <void-option value="On holiday">
+        <void-option-start>🌴</void-option-start>On holiday<void-option-description>Until you clear it</void-option-description>
+      </void-option>
+    </void-combobox-content>
+  </void-combobox>
+</void-field>
+<void-field label="Clear after">
+  <void-combobox name="clear_after" select-only clearable value="1d">
+    <void-combobox-content>
+      <void-option value="30m">
+        <void-option-start>⏱️</void-option-start>30 minutes<void-option-description>Until 10:30</void-option-description>
+      </void-option>
+      <void-option value="1d">
+        <void-option-start>☀️</void-option-start>24 hours<void-option-description>Until tomorrow</void-option-description>
+      </void-option>
+      <void-combobox-separator></void-combobox-separator>
+      <void-option value="date"><void-option-start>📆</void-option-start>Pick a date…</void-option>
+    </void-combobox-content>
+  </void-combobox>
+</void-field>`;
+
+export const statusLive = status + `
+<script>
+  document.querySelector('#status-emoji void-emoji-picker').addEventListener('void-select', (e) => {
+    document.querySelector('#status-emoji void-button').textContent = e.detail.value;
+    document.querySelector('#status-emoji').open = false;
+  });
+</script>`;
+
+export const statusErb = `
+<void-field label="Status">
+  <void-combobox id="status" name="status" allow-custom clearable value="<%= @status.text %>" placeholder="What is happening?">
+    <void-combobox-start>
+      <void-popover id="status-emoji">
+        <void-popover-trigger>
+          <void-button variant="ghost" aria-label="Choose an emoji">🙂</void-button>
+        </void-popover-trigger>
+        <void-popover-content><void-emoji-picker></void-emoji-picker></void-popover-content>
+      </void-popover>
+    </void-combobox-start>
+    <void-combobox-content>
+      <void-option value="In a meeting">
+        <void-option-start>📅</void-option-start>In a meeting<void-option-description>1 hour</void-option-description>
+      </void-option>
+      <void-option value="On holiday">
+        <void-option-start>🌴</void-option-start>On holiday<void-option-description>Until you clear it</void-option-description>
+      </void-option>
+    </void-combobox-content>
+  </void-combobox>
+</void-field>
+<void-field label="Clear after">
+  <void-combobox name="clear_after" select-only clearable value="<%= @status.clear_after %>">
+    <void-combobox-content>
+      <void-option value="30m">
+        <void-option-start>⏱️</void-option-start>30 minutes<void-option-description>Until 10:30</void-option-description>
+      </void-option>
+      <void-option value="1d">
+        <void-option-start>☀️</void-option-start>24 hours<void-option-description>Until tomorrow</void-option-description>
+      </void-option>
+      <void-combobox-separator></void-combobox-separator>
+      <void-option value="date"><void-option-start>📆</void-option-start>Pick a date…</void-option>
+    </void-combobox-content>
+  </void-combobox>
+</void-field>`;
+
+export const statusBlade = `
+<void-field label="Status">
+  <void-combobox id="status" name="status" allow-custom clearable value="{{ $status->text }}" placeholder="What is happening?">
+    <void-combobox-start>
+      <void-popover id="status-emoji">
+        <void-popover-trigger>
+          <void-button variant="ghost" aria-label="Choose an emoji">🙂</void-button>
+        </void-popover-trigger>
+        <void-popover-content><void-emoji-picker></void-emoji-picker></void-popover-content>
+      </void-popover>
+    </void-combobox-start>
+    <void-combobox-content>
+      <void-option value="In a meeting">
+        <void-option-start>📅</void-option-start>In a meeting<void-option-description>1 hour</void-option-description>
+      </void-option>
+      <void-option value="On holiday">
+        <void-option-start>🌴</void-option-start>On holiday<void-option-description>Until you clear it</void-option-description>
+      </void-option>
+    </void-combobox-content>
+  </void-combobox>
+</void-field>
+<void-field label="Clear after">
+  <void-combobox name="clear_after" select-only clearable value="{{ $status->clear_after }}">
+    <void-combobox-content>
+      <void-option value="30m">
+        <void-option-start>⏱️</void-option-start>30 minutes<void-option-description>Until 10:30</void-option-description>
+      </void-option>
+      <void-option value="1d">
+        <void-option-start>☀️</void-option-start>24 hours<void-option-description>Until tomorrow</void-option-description>
+      </void-option>
+      <void-combobox-separator></void-combobox-separator>
+      <void-option value="date"><void-option-start>📆</void-option-start>Pick a date…</void-option>
+    </void-combobox-content>
+  </void-combobox>
+</void-field>`;
+
+export const statusHeex = `
+<.field label="Status">
+  <.combobox id="status" name="status" allow_custom clearable value={@status.text} placeholder="What is happening?" events>
+    <void-combobox-start>
+      <.popover id="status-emoji">
+        <void-popover-trigger>
+          <.button variant="ghost" aria-label="Choose an emoji">🙂</.button>
+        </void-popover-trigger>
+        <void-popover-content><.emoji_picker events={["void-select"]} /></void-popover-content>
+      </.popover>
+    </void-combobox-start>
+    <void-combobox-content>
+      <.option :for={s <- @suggestions} value={s.text}>
+        <void-option-start>{s.emoji}</void-option-start>{s.text}<void-option-description>{s.lasts}</void-option-description>
+      </.option>
+    </void-combobox-content>
+  </.combobox>
+</.field>
+<.field label="Clear after">
+  <.combobox id="clear-after" name="clear_after" select_only clearable value={@status.clear_after} events>
+    <void-combobox-content>
+      <.option value="30m">30 minutes<void-option-description>Until 10:30</void-option-description></.option>
+      <.option value="1d">24 hours<void-option-description>Until tomorrow</void-option-description></.option>
+      <void-combobox-separator></void-combobox-separator>
+      <.option value="date">Pick a date…</.option>
+    </void-combobox-content>
+  </.combobox>
+</.field>`;
+
+export const statusJsx = `
+import { useState } from 'react';
+import { Button, Combobox, ComboboxContent, ComboboxSeparator, ComboboxStart, EmojiPicker, Field, Option, OptionDescription,
+  OptionStart, Popover, PopoverContent, PopoverTrigger } from '@voidable/ui-react';
+
+function Status({ status, setStatus }) {
+  const [choosing, setChoosing] = useState(false);
+  return (
+    <>
+      <Field label="Status">
+        <Combobox allowCustom clearable value={status.text} placeholder="What is happening?"
+          onVoidChange={(e) => setStatus({ ...status, text: e.detail.value })}>
+          <ComboboxStart>
+            <Popover open={choosing} onVoidOpen={() => setChoosing(true)} onVoidClose={() => setChoosing(false)}>
+              <PopoverTrigger>
+                <Button variant="ghost" aria-label="Choose an emoji">{status.emoji}</Button>
+              </PopoverTrigger>
+              <PopoverContent>
+                <EmojiPicker onVoidSelect={(e) => { setStatus({ ...status, emoji: e.detail.value }); setChoosing(false); }} />
+              </PopoverContent>
+            </Popover>
+          </ComboboxStart>
+          <ComboboxContent>
+            <Option value="In a meeting">
+              <OptionStart>📅</OptionStart>In a meeting<OptionDescription>1 hour</OptionDescription>
+            </Option>
+            <Option value="On holiday">
+              <OptionStart>🌴</OptionStart>On holiday<OptionDescription>Until you clear it</OptionDescription>
+            </Option>
+          </ComboboxContent>
+        </Combobox>
+      </Field>
+      <Field label="Clear after">
+        <Combobox selectOnly clearable value={status.clearAfter}
+          onVoidChange={(e) => setStatus({ ...status, clearAfter: e.detail.value })}>
+          <ComboboxContent>
+            <Option value="30m">30 minutes<OptionDescription>Until 10:30</OptionDescription></Option>
+            <Option value="1d">24 hours<OptionDescription>Until tomorrow</OptionDescription></Option>
+            <ComboboxSeparator />
+            <Option value="date">Pick a date…</Option>
+          </ComboboxContent>
+        </Combobox>
+      </Field>
+    </>
+  );
+}`;
+
+<Example html={status} live={statusLive} erb={statusErb} jsx={statusJsx} heex={statusHeex} blade={statusBlade} />
+
+- **`<void-combobox-start>`** holds one control of yours, written before the content part. It comes before the text in Tab order and never opens the list. The component does not move it.
+- **`clearable`** shows an X while there is a value. It fires `void-change` once with `''`, moves the focus to the field and leaves the list closed. To fall back to another value, set `value` in your `void-change` listener. The X is a Tab stop, so it works from the keyboard too.
+- **The arrow** opens and closes the list with the pointer. A combobox with a start part, `clearable` or `select-only` has it; on any other write `show-arrow`. A `manual` combobox has none, because its list opens by typing.
+- **An option** may hold `<void-option-start>` (an icon or an emoji) before its label and `<void-option-description>` (a quiet second text) after it. Only the label goes into the field and is filtered. A screen reader hears the label and the description; the icon is decoration.
+- **`<void-combobox-separator>`** draws a line between two options. It is hidden while the typed text leaves no option on one side of it.
+
+## Choosing without typing
+
+With `select-only` the field is no text field: a phone opens no keyboard and nothing is filtered. A press anywhere on the field, Enter, Space or an arrow key opens the list, and a letter jumps to the option that begins with it. Everything above works with it, except `allow-custom` and `manual`, which are about typed text; the [development warnings](/getting-started/development-warnings/) and `voidable check` report them.
+
+| The choice | Use |
+|---|---|
+| A short list of plain options | [`<void-select>`](/components/select/): the native control, with the phone's own picker |
+| A short list whose options have an icon, a second text or a line between them, or that can be cleared | `<void-combobox select-only>` |
+| A list long enough to search | `<void-combobox>` |
+| Suggestions beside free text | `<void-combobox allow-custom>` |
 
 ## Search-only
 
