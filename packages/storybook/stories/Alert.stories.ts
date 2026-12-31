@@ -91,7 +91,7 @@ export const WithActions: Story = {
       <void-alert color="error">
         <void-alert-title>Could not save</void-alert-title>
         <void-alert-description>The server did not respond.</void-alert-description>
-        <void-alert-actions><void-button>Retry</void-button><void-button variant="ghost">Details</void-button></void-alert-actions>
+        <void-alert-actions><void-button>Retry</void-button><void-button>Details</void-button></void-alert-actions>
         <void-alert-close><button type="button" aria-label="Dismiss">&times;</button></void-alert-close>
       </void-alert>
       <void-alert color="info">

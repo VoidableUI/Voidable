@@ -106,9 +106,8 @@
   --void-figure-shadow: var(--_void-loft-shadow);
   --void-figure-border-width: var(--void-container-border-width);
 
-  /* The outline button is a raised button: its label identifies it, so
-     its edge may be soft. */
-  --void-button-border: var(--void-color-border-strong);
+  /* The outline button is a raised button. Its edge is the control edge of the
+     theme, at 3:1: every button with a word has an edge you can see. */
   --void-button-shadow: var(--void-shadow-sm);
 
   /* An alert follows the containers around it. */

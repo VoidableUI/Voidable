@@ -78,7 +78,7 @@
 
       <div class="form-actions">
         <void-button type="submit" color="success"><%%= <%= singular_table_name %>.persisted? ? "Update <%= human_name.downcase %>" : "Create <%= human_name.downcase %>" %></void-button>
-        <void-button variant="ghost"><a href="<%%= <%= index_helper(type: :path) %> %>">Back</a></void-button>
+        <void-button><a href="<%%= <%= index_helper(type: :path) %> %>">Back</a></void-button>
       </div>
   </div>
 <%% end %>

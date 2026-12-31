@@ -73,7 +73,7 @@ export const WithActions: Story = {
       <void-collapsible-actions>
         <void-button>Add hook</void-button>
         <void-dropdown-menu align="end">
-          <void-dropdown-menu-trigger><void-button variant="ghost">More</void-button></void-dropdown-menu-trigger>
+          <void-dropdown-menu-trigger><void-button>More</void-button></void-dropdown-menu-trigger>
           <void-dropdown-menu-content>
             <void-dropdown-menu-item value="rename">Rename</void-dropdown-menu-item>
             <void-dropdown-menu-item value="remove">Remove all</void-dropdown-menu-item>

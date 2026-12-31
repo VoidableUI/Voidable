@@ -649,7 +649,7 @@ attributes — no inline `onclick` handlers are needed:
     <p class="danger-zone-description">Are you sure? This action cannot be undone.</p>
   </void-dialog-body>
   <void-dialog-actions>
-    <void-button variant="ghost" size="sm"
+    <void-button size="sm"
       data-close-dialog="resource-delete-dialog">Cancel</void-button>
     <void-button color="error" size="sm"
       ><a href="<%= url_for(@order) %>" data-turbo-method="delete">Delete</a></void-button>
@@ -802,7 +802,7 @@ The shared error messages partial uses `void-alert`:
 | Remember me | `void-switch` |
 | Flash / validation errors | `void-alert` with `color="error"` |
 | Account deletion | `void-dialog` with danger zone section |
-| Navigation links | `void-button` with `variant="ghost"` |
+| Links to the other account pages | `void-button` around a link |
 
 ## Development warnings
 

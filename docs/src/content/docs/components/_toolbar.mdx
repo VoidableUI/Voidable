@@ -8,7 +8,7 @@ import Example from '../../../components/Example.astro';
 
 ## A formatting toolbar
 
-Toggles for what is on or off, ghost buttons for what happens once, a vertical `void-divider` between groups. Each control needs an `aria-label`: there is no room for text.
+Toggles for what is on or off, `ghost` icon buttons for what happens once, a vertical `void-divider` between groups. Each control needs an `aria-label`: there is no room for text.
 
 export const formatting = `
 <void-toolbar label="Formatting">
@@ -79,7 +79,7 @@ export const toolbar = `
   </void-select>
   <void-spacer></void-spacer>
   <span>44 stations</span>
-  <void-button variant="ghost">Export</void-button>
+  <void-button>Export</void-button>
 </void-toolbar>`;
 
 export const toolbarErb = `
@@ -95,7 +95,7 @@ export const toolbarErb = `
     </void-select>
     <void-spacer></void-spacer>
     <span><%= pluralize @stations.total_count, "station" %></span>
-    <void-button variant="ghost"><%= link_to "Export", stations_path(format: :csv) %></void-button>
+    <void-button><%= link_to "Export", stations_path(format: :csv) %></void-button>
   </void-toolbar>
 <% end %>`;
 
@@ -109,12 +109,12 @@ export const toolbarJsx = `
   </Select>
   <void-spacer />
   <span>{stations.length} stations</span>
-  <Button variant="ghost" onVoidClick={exportCsv}>Export</Button>
+  <Button onVoidClick={exportCsv}>Export</Button>
 </Toolbar>`;
 
 <Example html={toolbar} erb={toolbarErb} jsx={toolbarJsx} />
 
-Left to right, from what narrows the list to what acts on it: search, filters, a `<void-spacer>` (everything after it sits at the far end), a count in a `<span>` (small, quiet, tabular figures), then `ghost` buttons for actions on the list. The page's primary action belongs in the [page head](/patterns/page-head/). Every control needs a name: the placeholder is not a label.
+Left to right, from what narrows the list to what acts on it: search, filters, a `<void-spacer>` (everything after it sits at the far end), a count in a `<span>` (small, quiet, tabular figures), then buttons for actions on the list: the default button with a word, `ghost` for an icon alone. The page's primary action belongs in the [page head](/patterns/page-head/). Every control needs a name: the placeholder is not a label.
 
 Put the toolbar and the table in one section. The toolbar has no line of its own: the table's header line closes it.
 
@@ -133,13 +133,13 @@ export const withTable = `
           <td><void-row-text><span>Svalbard 1</span><span data-void-type="caption">Arctic</span></void-row-text></td>
           <td><void-state color="success">Online</void-state></td>
           <td data-numeric>212</td>
-          <td><void-actions justify="end"><void-button variant="ghost" size="sm">Open</void-button></void-actions></td>
+          <td><void-actions justify="end"><void-button size="sm">Open</void-button></void-actions></td>
         </tr>
         <tr>
           <td><void-row-text><span>Tromsø 2</span><span data-void-type="caption">Arctic</span></void-row-text></td>
           <td><void-state color="warning">Degraded</void-state></td>
           <td data-numeric>96</td>
-          <td><void-actions justify="end"><void-button variant="ghost" size="sm">Open</void-button></void-actions></td>
+          <td><void-actions justify="end"><void-button size="sm">Open</void-button></void-actions></td>
         </tr>
       </tbody>
     </table>

@@ -35,9 +35,18 @@ export const Filled: Story = {
   args: { variant: 'filled' },
 };
 
-/** Nothing drawn at rest; a faint fill on hover. For row actions, toolbars and the quiet button beside a primary one. */
+/** For a button that is one icon: nothing drawn at rest, a faint fill on hover. With a word on it, it looks like `outline`. */
 export const Ghost: Story = {
   args: { variant: 'ghost' },
+  render: (args) => html`
+    <void-button
+      variant=${args.variant}
+      color=${args.color || 'default'}
+      size=${args.size || 'md'}
+      ?disabled=${args.disabled}
+      aria-label="Refresh"
+    ><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6"/></svg></void-button>
+  `,
 };
 
 /** The three variants share a height and padding at every size, so they line up in a row. */
@@ -46,10 +55,9 @@ export const Variants: Story = {
     <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
       <void-button variant="filled">Save</void-button>
       <void-button>Schedule</void-button>
-      <void-button variant="ghost">Cancel</void-button>
-      <void-button variant="ghost" color="error">Delete</void-button>
-      <void-button variant="ghost" disabled>Disabled</void-button>
-      <void-button variant="ghost"><a href="#">Link</a></void-button>
+      <void-button color="error">Delete</void-button>
+      <void-button disabled>Disabled</void-button>
+      <void-button><a href="#">Link</a></void-button>
       <void-button variant="ghost" aria-label="Refresh">
         <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6"/></svg>
       </void-button>
@@ -61,12 +69,12 @@ export const ColorsGhost: Story = {
   name: 'Colors (Ghost)',
   render: () => html`
     <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
-      <void-button variant="ghost" color="default">Default</void-button>
-      <void-button variant="ghost" color="error">Error</void-button>
-      <void-button variant="ghost" color="warning">Warning</void-button>
-      <void-button variant="ghost" color="success">Success</void-button>
-      <void-button variant="ghost" color="info">Info</void-button>
-      <void-button variant="ghost" color="notice">Notice</void-button>
+      <void-button variant="ghost" color="default" aria-label="Default"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6"/></svg></void-button>
+      <void-button variant="ghost" color="error" aria-label="Error"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6"/></svg></void-button>
+      <void-button variant="ghost" color="warning" aria-label="Warning"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6"/></svg></void-button>
+      <void-button variant="ghost" color="success" aria-label="Success"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6"/></svg></void-button>
+      <void-button variant="ghost" color="info" aria-label="Info"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6"/></svg></void-button>
+      <void-button variant="ghost" color="notice" aria-label="Notice"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6"/></svg></void-button>
     </div>
   `,
 };

@@ -43,12 +43,6 @@
     display: flex;
     margin-block-end: var(--_void-list-detail-gap);
   }
-
-  /* A ghost button draws nothing at rest: its label, not its padding, is on
-     the edge of the detail, as where one ends a line (button.css). */
-  :where(:root[data-void-narrow="sm"]) void-list-detail-back > void-button[variant="ghost"]:where(:not([icon-only][aria-label])) {
-    margin-inline-start: calc((var(--_void-button-padding) + var(--void-control-border-width)) * -1);
-  }
 }
 
 @media (max-width: 48rem) {
@@ -93,12 +87,6 @@
     display: flex;
     margin-block-end: var(--_void-list-detail-gap);
   }
-
-  /* A ghost button draws nothing at rest: its label, not its padding, is on
-     the edge of the detail, as where one ends a line (button.css). */
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-list-detail-back > void-button[variant="ghost"]:where(:not([icon-only][aria-label])) {
-    margin-inline-start: calc((var(--_void-button-padding) + var(--void-control-border-width)) * -1);
-  }
 }
 
 @media (max-width: 64rem) {
@@ -142,11 +130,5 @@
   :where(:root[data-void-narrow="lg"]) void-list-detail-back {
     display: flex;
     margin-block-end: var(--_void-list-detail-gap);
-  }
-
-  /* A ghost button draws nothing at rest: its label, not its padding, is on
-     the edge of the detail, as where one ends a line (button.css). */
-  :where(:root[data-void-narrow="lg"]) void-list-detail-back > void-button[variant="ghost"]:where(:not([icon-only][aria-label])) {
-    margin-inline-start: calc((var(--_void-button-padding) + var(--void-control-border-width)) * -1);
   }
 }

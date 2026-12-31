@@ -668,7 +668,7 @@ const ogImage = new URL('/og.png', canonical).href;
               <span class="theme-icon theme-icon-sun" set:html={iconSun} />
               <span class="theme-icon theme-icon-moon" set:html={iconMoon} />
             </void-button>
-            <void-button variant="ghost">
+            <void-button>
               <a href="https://github.com/VoidableUI/Voidable" target="_blank">
                 <span class="nav-github-icon" set:html={iconBrandGithub} />
                 GitHub
@@ -769,7 +769,7 @@ const ogImage = new URL('/og.png', canonical).href;
               ))}
               <void-actions>
                 <void-button variant="filled"><a id="theme-open" href="/theme/?theme=void">Open it in the theme builder</a></void-button>
-                <void-button variant="ghost"><a href="/getting-started/theming/">What each knob does</a></void-button>
+                <void-button><a href="/getting-started/theming/">What each knob does</a></void-button>
               </void-actions>
               <p class="theme-note">
                 This is the whole theme. Turn the knobs yourself in the builder and leave with your own. Text contrast is checked for every theme in both colour schemes, so no setting takes it below 4.5:1.
@@ -836,8 +836,8 @@ const ogImage = new URL('/og.png', canonical).href;
             <div class="component-row">
               <void-button variant="filled">Filled</void-button>
               <void-button variant="outline">Outline</void-button>
-              <void-button variant="ghost">Ghost</void-button>
-              <void-button variant="ghost" color="error">Ghost danger</void-button>
+              <void-button variant="ghost" aria-label="Refresh"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6"/></svg></void-button>
+              <void-button variant="ghost" color="error" aria-label="Refresh, error"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6"/></svg></void-button>
               <void-button variant="outline" disabled>Disabled</void-button>
             </div>
             <div class="component-row">
@@ -940,7 +940,7 @@ const ogImage = new URL('/og.png', canonical).href;
                 </void-field>
               </div>
               <div class="form-full form-actions">
-                <void-button variant="ghost">Back</void-button>
+                <void-button>Back</void-button>
                 <void-button variant="filled">Continue</void-button>
               </div>
             </div>

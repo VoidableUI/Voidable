@@ -79,7 +79,7 @@ const minutes = ['-55', '-50', '-45', '-40', '-35', '-30', '-25', '-20', '-15', 
           </void-segmented-control>
           <void-spacer></void-spacer>
           <void-button variant="ghost" aria-label="Download as CSV">
-            <span class="icon-inline icon-only" set:html={iconDownload} />
+            <Fragment set:html={iconDownload} />
           </void-button>
         </void-toolbar>
       <void-table id="nodes-table" selectable hoverable stack="60rem" filter-columns="node kind region state" aria-label="Nodes">
@@ -120,7 +120,7 @@ const minutes = ['-55', '-50', '-45', '-40', '-35', '-30', '-25', '-20', '-15', 
                 <td data-sort-value={node.throughput}>{node.throughput ? `${node.throughput} Mbit/s` : '—'}</td>
                 <td data-sort-value={node.distance ?? ''}>{fmt(node.distance, 'km')}</td>
                 <td data-sort-value={node.uptime}>{node.uptime.toFixed(2)}%</td>
-                <td><void-button variant="ghost" size="sm" data-open-node={node.id} aria-label={`Open ${node.name}`}>Open</void-button></td>
+                <td><void-button size="sm" data-open-node={node.id} aria-label={`Open ${node.name}`}>Open</void-button></td>
               </tr>
             ))}
           </tbody>

@@ -88,7 +88,7 @@ export const FilterRow: Story = {
           </void-select>
           <void-spacer></void-spacer>
           <span>3 of 44</span>
-          <void-button variant="ghost">Export</void-button>
+          <void-button>Export</void-button>
         </void-toolbar>
         <void-table aria-label="Stations">
           <table>
@@ -100,19 +100,19 @@ export const FilterRow: Story = {
                 <td><void-row-text><span>Svalbard 1</span><span data-void-type="caption">Arctic</span></void-row-text></td>
                 <td><void-state color="success">Online</void-state></td>
                 <td data-numeric>212</td>
-                <td><void-actions justify="end"><void-button variant="ghost" size="sm">Open</void-button></void-actions></td>
+                <td><void-actions justify="end"><void-button size="sm">Open</void-button></void-actions></td>
               </tr>
               <tr>
                 <td><void-row-text><span>Tromsø 2</span><span data-void-type="caption">Arctic</span></void-row-text></td>
                 <td><void-state color="warning">Degraded</void-state></td>
                 <td data-numeric>96</td>
-                <td><void-actions justify="end"><void-button variant="ghost" size="sm">Open</void-button></void-actions></td>
+                <td><void-actions justify="end"><void-button size="sm">Open</void-button></void-actions></td>
               </tr>
               <tr>
                 <td><void-row-text><span>Troll</span><span data-void-type="caption">Southern</span></void-row-text></td>
                 <td><void-state color="error">Offline</void-state></td>
                 <td data-numeric>0</td>
-                <td><void-actions justify="end"><void-button variant="ghost" size="sm">Open</void-button></void-actions></td>
+                <td><void-actions justify="end"><void-button size="sm">Open</void-button></void-actions></td>
               </tr>
             </tbody>
           </table>

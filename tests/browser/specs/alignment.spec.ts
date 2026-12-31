@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
-// Edges and tones of the page patterns, as rendered: a ghost button that ends
-// a line has its label on the column's edge, a section head is as tall with an
+// Edges and tones of the page patterns, as rendered: a button that ends a
+// line has its box on the column's edge, a section head is as tall with an
 // action as without, an eyebrow does not move the title, a tone on a row
 // reaches the code text inside it, and the description list and state options.
 import { test, expect, load, settle, type Page } from '../helpers/test';
@@ -18,17 +18,12 @@ async function open(page: Page, skin: (typeof SKINS)[number] = 'none', scheme: (
   }
 }
 
-/** For each marked button: how far the end of its label is from the content edge of its [data-edge] box. */
-async function labelOffsets(page: Page, attr: 'data-flush' | 'data-inset'): Promise<Record<string, number>> {
-  return page.evaluate((attr) => {
+/** For each marked button: how far the end of its box is from the content edge of its [data-edge] box. */
+async function boxOffsets(page: Page): Promise<Record<string, number>> {
+  return page.evaluate(() => {
     const out: Record<string, number> = {};
-    for (const button of document.querySelectorAll<HTMLElement>(`[${attr}]`)) {
-      const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
-      let text: Node | null = null;
-      for (let n = walker.nextNode(); n; n = walker.nextNode()) if (n.textContent!.trim()) text = n;
-      const range = document.createRange();
-      range.selectNodeContents(text!);
-      const label = range.getBoundingClientRect();
+    for (const button of document.querySelectorAll<HTMLElement>('[data-flush]')) {
+      const drawn = button.getBoundingClientRect();
       const box = (button.closest('[data-edge]') ?? button.parentElement!) as HTMLElement;
       const rect = box.getBoundingClientRect();
       const cs = getComputedStyle(box);
@@ -36,35 +31,43 @@ async function labelOffsets(page: Page, attr: 'data-flush' | 'data-inset'): Prom
       const edge = rtl
         ? rect.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft)
         : rect.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
-      // Positive: the label stops short of the edge. Negative: it passes it.
-      out[button.getAttribute(attr)!] = Math.round((rtl ? label.left - edge : edge - label.right) * 100) / 100;
+      // Positive: the box stops short of the edge. Negative: it passes it.
+      out[button.dataset.flush!] = Math.round((rtl ? drawn.left - edge : edge - drawn.right) * 100) / 100;
     }
     return out;
-  }, attr);
+  });
 }
 
 const height = (page: Page, id: string) =>
   page.evaluate((id) => document.querySelector(`#${id} > void-section-head`)!.getBoundingClientRect().height, id);
 
-test.describe('a ghost button that ends a line (#132)', () => {
+test.describe('a button that ends a line (#132)', () => {
   for (const skin of SKINS) {
-    test(`its label sits on the column's edge (skin: ${skin})`, async ({ page }) => {
-      await open(page, skin);
-      const offsets = await labelOffsets(page, 'data-flush');
-      expect(Object.keys(offsets).length).toBeGreaterThanOrEqual(10);
-      for (const [name, offset] of Object.entries(offsets)) {
-        expect(Math.abs(offset), `${name}: label is ${offset}px from the edge`).toBeLessThanOrEqual(0.5);
-      }
-    });
+    for (const dir of ['ltr', 'rtl'] as const) {
+      test(`BorderedButtonEndsOnTheEdge: its box, not its label (skin: ${skin}, ${dir})`, async ({ page }) => {
+        await open(page, skin);
+        await page.evaluate((dir) => (document.documentElement.dir = dir), dir);
+        await settle(page);
+        // The page has ghost buttons with a word; the other two variants end in the same place.
+        for (const variant of ['ghost', 'outline', 'filled']) {
+          await page.evaluate((v) => document.querySelectorAll('[data-flush]').forEach((b) => b.setAttribute('variant', v)), variant);
+          await settle(page);
+          const offsets = await boxOffsets(page);
+          expect(Object.keys(offsets).length).toBeGreaterThanOrEqual(11);
+          for (const [name, offset] of Object.entries(offsets)) {
+            expect(Math.abs(offset), `${variant}, ${name}: the box is ${offset}px from the edge`).toBeLessThanOrEqual(0.5);
+          }
+        }
+      });
+    }
   }
 
-  test('a button that draws a box, a ghost button that is not last and one that is not at an end keep their padding', async ({ page }) => {
+  test('no button moves out of its place, wherever it is in the line', async ({ page }) => {
     await open(page);
-    const offsets = await labelOffsets(page, 'data-inset');
-    expect(offsets['row, outline button']).toBeGreaterThan(8);
     const margins = await page.evaluate(() =>
-      Object.fromEntries([...document.querySelectorAll<HTMLElement>('[data-inset]')].map((b) => [b.dataset.inset, getComputedStyle(b).marginInlineEnd])),
+      Object.fromEntries([...document.querySelectorAll<HTMLElement>('[data-inset], [data-flush]')].map((b) => [b.dataset.inset ?? b.dataset.flush, getComputedStyle(b).marginInlineEnd])),
     );
+    expect(Object.keys(margins).length).toBeGreaterThan(14);
     for (const [name, margin] of Object.entries(margins)) expect(margin, name).toBe('0px');
   });
 

@@ -102,9 +102,9 @@ const guides = [
                       <td><span class="cell-with-dot"><void-avatar initials={initials(a.owner!)} size="sm"></void-avatar>{a.owner}</span></td>
                     )}
                     <td>
-                      {g.value === 'open' && <void-button variant="ghost" size="sm" data-ack={a.id} data-title={a.title}>Acknowledge</void-button>}
-                      {g.value === 'acknowledged' && <void-button variant="ghost" size="sm" data-resolve={a.id}>Resolve</void-button>}
-                      <void-button variant="ghost" size="sm"><a href="/showcase/dashboard/logs/">Logs</a></void-button>
+                      {g.value === 'open' && <void-button size="sm" data-ack={a.id} data-title={a.title}>Acknowledge</void-button>}
+                      {g.value === 'acknowledged' && <void-button size="sm" data-resolve={a.id}>Resolve</void-button>}
+                      <void-button size="sm"><a href="/showcase/dashboard/logs/">Logs</a></void-button>
                     </td>
                   </tr>
                 ))}

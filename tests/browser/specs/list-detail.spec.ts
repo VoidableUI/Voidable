@@ -44,14 +44,10 @@ test.describe('on a phone', () => {
     await expect(page.locator('#ld')).not.toHaveAttribute('open');
   });
 
-  test('the label of a ghost Back button is on the edge of the detail', async ({ page }) => {
+  test('the box of a Back button is on the edge of the detail', async ({ page }) => {
     await page.locator('#o1').click();
-    const [label, heading] = await page.evaluate(() => ['#back', '#detail h2'].map((sel) => {
-      const range = document.createRange();
-      range.selectNodeContents(document.querySelector(sel)!);
-      return range.getBoundingClientRect().left;
-    }));
-    expect(Math.abs(label! - heading!)).toBeLessThan(1);
+    const [box, heading] = await page.evaluate(() => ['#back', '#detail h2'].map((sel) => document.querySelector(sel)!.getBoundingClientRect().left));
+    expect(Math.abs(box! - heading!)).toBeLessThan(1);
   });
 
   test('the keyboard goes to Back and returns to the item, with a visible ring', async ({ page }) => {

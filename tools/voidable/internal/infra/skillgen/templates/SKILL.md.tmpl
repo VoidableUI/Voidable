@@ -31,7 +31,7 @@ Void UI (`@voidable/ui` {{.Version}}, {{.Count}} elements) is a set of `<void-*>
 
 3. **Check your markup before you finish.** Run `voidable check <files or directories>` (or call `voidable_check` with the markup and its `lang`). It understands HTML, JSX/TSX, Vue, Svelte, Astro, Lit, HEEx, ERB, Blade, Markdown and CSS. Fix every finding; do not silence one. `check` exits 1 when it finds anything, which is what you want in CI.
 
-4. **Write attributes exactly as listed.** Attribute names are kebab-case: `show-value`, `collapsed-width`, `max-size`, `href-template`. In templates that are HTML (HEEx, ERB, Blade, plain HTML) a camelCase name such as `showValue` is lowercased by the parser to `showvalue`, which matches nothing. Enumerated attributes take only the listed values (`variant` on `void-button` is `outline`, `filled` or `ghost`, nothing else). Numbers must be numbers (`step="any"` becomes NaN).
+4. **Write attributes exactly as listed.** Attribute names are kebab-case: `show-value`, `collapsed-width`, `max-size`, `href-template`. In templates that are HTML (HEEx, ERB, Blade, plain HTML) a camelCase name such as `showValue` is lowercased by the parser to `showvalue`, which matches nothing. Enumerated attributes take only the listed values (`variant` on `void-button` is `outline`, `filled` or `ghost`, nothing else; `ghost` is for a button that is one icon, and every button with a word is the default `outline` or the one `filled`). Numbers must be numbers (`step="any"` becomes NaN).
 
 5. **Booleans are present or absent.** `<void-button disabled>` is disabled; `disabled="false"` is still disabled because the attribute is present. To turn a boolean off, leave the attribute out (in JSX write `disabled={false}`). No boolean defaults to true: something drawn by default is turned off with a `hide-*` attribute, such as `hide-close` on `<void-dialog>` or `hide-border` on `<void-nav-bar>`.
 
@@ -157,7 +157,7 @@ Text has roles, applied with one attribute: `data-void-type="label"` (small uppe
 
 Space comes from tokens, in three steps: inside a group `--void-gap-tight|inside|stack` (8, 16, 24px), between groups `--void-gap-group` (40px), between sections `--void-gap-section` (72px). The patterns already apply them.
 
-In a table, mark number columns `data-numeric` on the `<th>` and `<td>`, and put row actions in `<void-actions>` holding `<void-button variant="ghost" size="sm">`.
+In a table, mark number columns `data-numeric` on the `<th>` and `<td>`, and put row actions in `<void-actions>` holding `<void-button size="sm">`, the default variant.
 
 ## UI over an image
 

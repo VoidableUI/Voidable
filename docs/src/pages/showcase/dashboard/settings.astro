@@ -29,7 +29,7 @@ const tokens = [
   description="Organisation, network defaults, notifications and API tokens as forms: the settings page of the Voidable dashboard showcase."
 >
   <Fragment slot="controls">
-    <void-button variant="ghost" size="md">Discard</void-button>
+    <void-button size="md">Discard</void-button>
     <void-button id="save-settings" variant="filled" size="md">Save Changes</void-button>
   </Fragment>
 
@@ -180,7 +180,7 @@ const tokens = [
             {tokens.map((t) => (
               <void-row>
                 <void-row-text><span data-void-type="code">{t.key}</span><span data-void-type="caption">{t.detail}</span></void-row-text>
-                <void-button variant="ghost" size="sm" color="error">Revoke</void-button>
+                <void-button size="sm" color="error">Revoke</void-button>
               </void-row>
             ))}
           </void-rows>

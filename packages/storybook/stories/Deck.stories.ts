@@ -48,7 +48,7 @@ const flow = (direction: string) => html`
           <void-button data-go="plan">2 to 10</void-button>
           <void-button data-go="plan">More</void-button>
         </void-actions>
-        <void-actions><void-button variant="ghost" data-go="name">Back</void-button></void-actions>
+        <void-actions><void-button data-go="name">Back</void-button></void-actions>
       </void-stack>
     </void-deck-item>
     <void-deck-item name="plan">
@@ -59,7 +59,7 @@ const flow = (direction: string) => html`
           <void-radio value="team">Team</void-radio>
         </void-radio-group>
         <void-actions>
-          <void-button variant="ghost" data-go="size">Back</void-button>
+          <void-button data-go="size">Back</void-button>
           <void-button variant="filled" data-go="done">Finish</void-button>
         </void-actions>
       </void-stack>
@@ -68,7 +68,7 @@ const flow = (direction: string) => html`
       <void-stack>
         <h2>All set</h2>
         <p>Your workspace is ready.</p>
-        <void-actions><void-button variant="ghost" data-go="name" autofocus>Start over</void-button></void-actions>
+        <void-actions><void-button data-go="name" autofocus>Start over</void-button></void-actions>
       </void-stack>
     </void-deck-item>
   </void-deck>

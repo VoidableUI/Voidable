@@ -55,8 +55,8 @@ export const Default: Story = {
             </div>
 
             <div style="display: flex; flex-direction: column; gap: var(--void-space-2); margin-top: var(--void-space-3);">
-              <void-button variant="ghost" style="width: 100%;">Sign in</void-button>
-              <void-button variant="ghost" color="info" style="width: 100%;">Sign up</void-button>
+              <void-button style="width: 100%;">Sign in</void-button>
+              <void-button color="info" style="width: 100%;">Sign up</void-button>
             </div>
           </div>
         </void-card-body>
@@ -104,8 +104,8 @@ export const WithErrors: Story = {
             </div>
 
             <div style="display: flex; flex-direction: column; gap: var(--void-space-2); margin-top: var(--void-space-3);">
-              <void-button variant="ghost" style="width: 100%;">Sign in</void-button>
-              <void-button variant="ghost" color="info" style="width: 100%;">Sign up</void-button>
+              <void-button style="width: 100%;">Sign in</void-button>
+              <void-button color="info" style="width: 100%;">Sign up</void-button>
             </div>
           </div>
         </void-card-body>

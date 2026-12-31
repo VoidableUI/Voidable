@@ -128,7 +128,7 @@ const deleteDialog = html`
       </p>
     </void-dialog-body>
     <void-dialog-actions>
-      <void-button variant="ghost" size="sm" @click="${closeDelete}">Cancel</void-button>
+      <void-button size="sm" @click="${closeDelete}">Cancel</void-button>
       <void-button color="error" size="sm" @click="${closeDelete}">Delete</void-button>
     </void-dialog-actions>
   </void-dialog>
@@ -160,7 +160,7 @@ export const Default: Story = {
       ${showCard}
 
       <div style="margin-top: var(--void-space-4);">
-        <void-button variant="ghost" size="sm">&#x2190; Back to products</void-button>
+        <void-button size="sm">&#x2190; Back to products</void-button>
       </div>
 
       ${deleteDialog}
@@ -199,7 +199,7 @@ export const WithNotice: Story = {
       ${showCard}
 
       <div style="margin-top: var(--void-space-4);">
-        <void-button variant="ghost" size="sm">&#x2190; Back to products</void-button>
+        <void-button size="sm">&#x2190; Back to products</void-button>
       </div>
 
       ${deleteDialog}
@@ -233,7 +233,7 @@ export const WithDeleteConfirmation: Story = {
       ${showCard}
 
       <div style="margin-top: var(--void-space-4);">
-        <void-button variant="ghost" size="sm">&#x2190; Back to products</void-button>
+        <void-button size="sm">&#x2190; Back to products</void-button>
       </div>
 
       <void-dialog id="delete-dialog" size="sm" .open="${true}">
@@ -244,7 +244,7 @@ export const WithDeleteConfirmation: Story = {
           </p>
         </void-dialog-body>
         <void-dialog-actions>
-          <void-button variant="ghost" size="sm" @click="${closeDelete}">Cancel</void-button>
+          <void-button size="sm" @click="${closeDelete}">Cancel</void-button>
           <void-button color="error" size="sm" @click="${closeDelete}">Delete</void-button>
         </void-dialog-actions>
       </void-dialog>

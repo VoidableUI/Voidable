@@ -5,6 +5,27 @@ import { keysConverter, type KeyOverrides } from '../keys.js';
 import { activateKeys } from '../keymaps/activation.js';
 import { isInDisabledFieldset, watchDisabledAncestors } from '../form-control.js';
 import { TouchScroll } from '../touch-scroll.js';
+import { isLeftOut, wordHolders } from '../shown-word.js';
+
+/** What the button follows in its content and on itself. */
+const FOLLOWED = ['href', 'aria-disabled', 'aria-describedby', 'tabindex', 'disabled'];
+/** What can show or hide a word without a change of the content: followed only where a word could be hidden. */
+const LOOKS = ['hidden', 'class', 'style'];
+
+/**
+ * Tells ghost buttons whose words may be hidden that a size changed: a label that a media query shows or hides. It
+ * also answers once for each new target, after layout and before paint, so the styles are read when they are ready.
+ */
+let sizes: ResizeObserver | null = null;
+const watchSizes = (): ResizeObserver | null => {
+  if (typeof ResizeObserver === 'undefined') return null;
+  return (sizes ??= new ResizeObserver((entries) => {
+    const buttons = new Set(entries.map((e) => e.target.closest<VoidButton>('void-button')));
+    // All reads, then all writes: one style pass however many buttons there are.
+    const read = [...buttons].map((b) => [b, b?.showsWord()] as const);
+    for (const [b, shown] of read) if (shown !== undefined) b!.writeSymbolOnly(!shown);
+  }));
+};
 
 /**
  * Action trigger for forms, dialogs, and toolbars; supports semantic color variants.
@@ -22,6 +43,11 @@ import { TouchScroll } from '../touch-scroll.js';
  *
  * The `icon-only` host attribute is state the button writes, not an option: it is there while the only content is one
  * icon (`<svg>` or `<i>`) and no text. The theme draws such a button square when it has an `aria-label`.
+ *
+ * `symbol-only` is state too, on a `ghost` button only: it is there while the content is not one icon but shows no word
+ * either (an icon with a count, a wrapped icon, `×`, `B`). A word is two letters in a row, or one letter of a script
+ * without case; hidden text and the `aria-label` do not count. The theme draws a ghost button with either attribute
+ * without a border, and any other as the outline button.
  */
 export class VoidButton extends VoidElement {
   /** Key bindings for this element's actions, as JSON (`{"activate":["Enter"]}`); `[]` switches an action off. See the keyboard guide. */
@@ -41,9 +67,10 @@ export class VoidButton extends VoidElement {
    */
 
   /**
-   * Visual weight. `outline` (default) is a bordered button, `filled` is the
-   * primary action, and `ghost` draws no border or fill until hovered: use it
-   * for row actions, toolbars and the quiet button beside a primary one.
+   * Visual weight. `outline` (default) is a bordered button, for row actions,
+   * Cancel and every other secondary action; `filled` is the primary action.
+   * `ghost` is for a button that shows an icon or a symbol: it draws no border
+   * or fill until hovered. With a word on it, it looks like `outline`.
    */
   @property({ type: String, reflect: true }) variant: 'outline' | 'filled' | 'ghost' = 'outline';
   /**
@@ -81,6 +108,10 @@ export class VoidButton extends VoidElement {
   private _wroteAria = false;
   private _observer: MutationObserver | null = null;
   private _syncQueued = false;
+  /** The elements whose size is followed while a word in this ghost button may be hidden. */
+  private _sized: Element[] = [];
+  /** True when this ghost button already held a word, shown or not, the last time it looked. */
+  private _heldWord = false;
 
   /**
    * Keyboard activation is a real `click`, as on a native button: Enter on keydown, Space on keyup. A link button
@@ -113,9 +144,16 @@ export class VoidButton extends VoidElement {
     this._observer ??= new MutationObserver((records) => {
       // Its own text too: a framework fills or empties the text node beside an icon in place.
       if (records.some((r) => r.type === 'childList' || (r.type === 'characterData' && r.target.parentNode === this))) this._syncIconOnly();
-      if (records.some((r) => r.type === 'childList' || (r.type === 'attributes' && r.target !== this) || r.attributeName === 'aria-disabled' || r.attributeName === 'aria-describedby')) this._requestSync();
+      if (this.variant === 'ghost' && records.some((r) => r.type !== 'attributes' || LOOKS.includes(r.attributeName!))) this._syncSymbolOnly();
+      if (records.some((r) => r.type === 'childList' || (r.type === 'attributes' && r.target !== this && !LOOKS.includes(r.attributeName!)) || r.attributeName === 'aria-disabled' || r.attributeName === 'aria-describedby')) this._requestSync();
     });
-    this._observer.observe(this, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['href', 'aria-disabled', 'aria-describedby', 'tabindex', 'disabled'] });
+    this._observe(FOLLOWED);
+    this._syncSymbolOnly();
+  }
+
+  /** Follows the content and these attributes; replaces what was followed before. */
+  private _observe(attributeFilter: string[]): void {
+    this._observer?.observe(this, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter });
   }
 
   disconnectedCallback(): void {
@@ -127,12 +165,14 @@ export class VoidButton extends VoidElement {
     this._unwatch?.();
     this._unwatch = null;
     this._observer?.disconnect();
+    this._followSizes([]);
   }
 
   updated(changed: Map<string, unknown>): void {
     if (changed.has('disabled')) {
       this._syncDisabledState(this.formDisabled);
     }
+    if (changed.has('variant') && this.isConnected) this._syncSymbolOnly();
   }
 
   /** True when disabled directly or via an ancestor `<fieldset disabled>`. */
@@ -153,6 +193,54 @@ export class VoidButton extends VoidElement {
   private _syncIconOnly(): void {
     const icon = this.childElementCount === 1 && ['svg', 'i'].includes(this.firstElementChild!.localName);
     this.setHostAttribute('icon-only', icon && ![...this.childNodes].some((n) => n instanceof Text && n.data.trim()));
+  }
+
+  /**
+   * `symbol-only` while a ghost button shows no word and is not `icon-only`. A word that sits in the button, or in its
+   * link, is shown; one deeper down may be hidden, which is read when the styles are ready (see `watchSizes`).
+   */
+  private _syncSymbolOnly(): void {
+    if (this.variant !== 'ghost') {
+      this._heldWord = false;
+      this._followSizes([]);
+      this.writeSymbolOnly(false);
+      return;
+    }
+    const holders = this.hasAttribute('icon-only') ? [] : wordHolders(this);
+    const control = this._control;
+    const sure = holders.length === 0 || holders.some((el) => el === this || el === control);
+    const sized = new Set<Element>();
+    if (!sure) {
+      for (const holder of holders) for (let el: Element | null = holder; el && el !== this; el = el.parentElement) sized.add(el);
+      // Last, and always: an element that is not drawn has no size to report.
+      sized.add(this);
+    }
+    this._followSizes([...sized]);
+    if (sure) this.writeSymbolOnly(holders.length === 0);
+    // Until the styles are read: as it was, or for its first word by the `hidden` attribute alone.
+    else if (!this._heldWord) this.writeSymbolOnly(holders.every((el) => el.closest('[hidden], void-button')?.localName !== 'void-button'));
+    this._heldWord = holders.length > 0;
+  }
+
+  /** @internal Whether the button shows a word, read from its styles; `undefined` when that is not in question. */
+  showsWord(): boolean | undefined {
+    if (!this.isConnected || !this._sized.length) return undefined;
+    return wordHolders(this).some((el) => !isLeftOut(el, this));
+  }
+
+  /** @internal Writes the host state `symbol-only`; an icon by itself has `icon-only` instead. */
+  writeSymbolOnly(on: boolean): void {
+    this.setHostAttribute('symbol-only', on && !this.hasAttribute('icon-only'));
+  }
+
+  /** Follows the size of these elements, and what else can hide them, instead of those before. */
+  private _followSizes(next: Element[]): void {
+    const before = this._sized;
+    if (!before.length && !next.length) return;
+    for (const el of before) sizes?.unobserve(el);
+    for (const el of next) watchSizes()?.observe(el);
+    this._sized = next;
+    if (this.isConnected && !before.length !== !next.length) this._observe(next.length ? [...FOLLOWED, ...LOOKS] : FOLLOWED);
   }
 
   /** Writes the host's button semantics, or, for a link button, none and the disabled state of its control. */

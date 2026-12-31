@@ -58,7 +58,7 @@ export const Default: Story = {
         <void-button type="submit" color="success" style="width: 100%;">Sign in</void-button>
       </div>
 
-      <void-button variant="ghost" style="width: 100%;">Forgot your password?</void-button>
+      <void-button style="width: 100%;">Forgot your password?</void-button>
     </form>
 
     <div style="display: flex; align-items: center; gap: var(--void-space-3); margin-top: var(--void-space-4);">
@@ -68,7 +68,7 @@ export const Default: Story = {
     </div>
 
     <div style="margin-top: var(--void-space-3);">
-      <void-button variant="ghost" color="info" style="width: 100%;">Sign up</void-button>
+      <void-button color="info" style="width: 100%;">Sign up</void-button>
     </div>
   `),
 };
@@ -96,7 +96,7 @@ export const WithErrors: Story = {
         <void-button type="submit" color="success" style="width: 100%;">Sign in</void-button>
       </div>
 
-      <void-button variant="ghost" style="width: 100%;">Forgot your password?</void-button>
+      <void-button style="width: 100%;">Forgot your password?</void-button>
     </form>
 
     <div style="display: flex; align-items: center; gap: var(--void-space-3); margin-top: var(--void-space-4);">
@@ -106,7 +106,7 @@ export const WithErrors: Story = {
     </div>
 
     <div style="margin-top: var(--void-space-3);">
-      <void-button variant="ghost" color="info" style="width: 100%;">Sign up</void-button>
+      <void-button color="info" style="width: 100%;">Sign up</void-button>
     </div>
   `),
 };
@@ -132,7 +132,7 @@ export const Filled: Story = {
         <void-button type="submit" color="success" style="width: 100%;">Sign in</void-button>
       </div>
 
-      <void-button variant="ghost" style="width: 100%;">Forgot your password?</void-button>
+      <void-button style="width: 100%;">Forgot your password?</void-button>
     </form>
 
     <div style="display: flex; align-items: center; gap: var(--void-space-3); margin-top: var(--void-space-4);">
@@ -142,7 +142,7 @@ export const Filled: Story = {
     </div>
 
     <div style="margin-top: var(--void-space-3);">
-      <void-button variant="ghost" color="info" style="width: 100%;">Sign up</void-button>
+      <void-button color="info" style="width: 100%;">Sign up</void-button>
     </div>
   `),
 };

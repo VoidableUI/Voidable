@@ -14,7 +14,7 @@ export const head = `
   <h1>Svalbard 1</h1>
   <p>A 7.3 m antenna on Platåberget, in service since 2019.</p>
   <void-actions>
-    <void-button variant="ghost">Export</void-button>
+    <void-button>Export</void-button>
     <void-button>Pause</void-button>
     <void-button variant="filled">Schedule pass</void-button>
   </void-actions>
@@ -26,7 +26,7 @@ export const headErb = `
   <h1><%= @station.name %></h1>
   <p><%= @station.summary %></p>
   <void-actions>
-    <void-button variant="ghost"><%= link_to "Export", station_path(@station, format: :csv) %></void-button>
+    <void-button><%= link_to "Export", station_path(@station, format: :csv) %></void-button>
     <void-button><%= link_to "Pause", pause_station_path(@station), data: { turbo_method: :post } %></void-button>
     <void-button variant="filled"><%= link_to "Schedule pass", new_station_pass_path(@station) %></void-button>
   </void-actions>
@@ -38,7 +38,7 @@ export const headJsx = `
   <h1>{station.name}</h1>
   <p>{station.summary}</p>
   <void-actions>
-    <Button variant="ghost" onVoidClick={exportCsv}>Export</Button>
+    <Button onVoidClick={exportCsv}>Export</Button>
     <Button onVoidClick={pause}>Pause</Button>
     <Button variant="filled" onVoidClick={schedule}>Schedule pass</Button>
   </void-actions>
@@ -53,7 +53,7 @@ In this order, all but the `<h1>` optional:
 1. **Where you are**: a `data-void-type="label"` span, or `<void-breadcrumbs>` when the levels are links.
 2. **The `<h1>`**. It is set in the `title` role. One per page.
 3. **A `<p>`**: one sentence, in the secondary text colour, no wider than a comfortable line.
-4. **`<void-actions>`**: at most one `filled` button, the thing most people came to do. Secondary actions are `outline`, and the quiet ones `ghost`.
+4. **`<void-actions>`**: at most one `filled` button, the thing most people came to do. The other actions are `outline`, the default; `ghost` is for an icon alone, such as the three dots of a menu.
 
 Below 48rem, two or more actions drop under the text and wrap; a single action stays beside the title. Where the page is under 16rem wide, as on a phone with its text at 200%, that one drops too, and so does what stands beside the heading of a section.
 

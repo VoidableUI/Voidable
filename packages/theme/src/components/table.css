@@ -125,16 +125,15 @@ void-table :is(th, td)[data-numeric] {
   text-align: end;
 }
 
-/* A column of row actions: ghost buttons, end-aligned. The label of the
-   last one (not its padding) is on the table's edge: button.css has the one
-   rule for a ghost button that ends a line. */
+/* A column of row actions, end-aligned: the box of the last button is on the
+   edge of the column. */
 void-table :is(th, td)[data-stack="actions"] {
   text-align: end;
   white-space: nowrap;
 }
 
 void-table td[data-stack="actions"] > * + * {
-  margin-inline-start: var(--void-space-1);
+  margin-inline-start: var(--void-space-2);
 }
 /* Every other row that is shown: a row a filter hides does not count, so the stripes stay even. `:where` keeps the specificity of a plain `:nth-child`. */
 
@@ -464,52 +463,6 @@ void-table[stack="always"] {
        each other's boxes, also when the buttons wrap. */
     gap: max(var(--void-space-2), calc((var(--void-hit-target) - var(--void-control-height-sm)) / 2));
     white-space: nowrap;
-  }
-
-  /* A stacked row is read on a phone, which has no hover to show that a ghost
-     button is one, so here it is drawn as the outline button of its size: edge,
-     fill and shadow from the same tokens. Only the actions of the row, not a
-     ghost button in an overlay that one of them opens. No specificity beyond
-     the variant's own, so hover, press and the disabled states still apply;
-     those tint the fill it has here. */
-  void-button[variant="ghost"]:where(
-    void-table[stack] td[data-stack="actions"] *
-  ):where(:not(:is(void-dialog, void-drawer, void-popover-content, void-hover-card-content, void-dropdown-menu-content, void-lightbox-content) *)) {
-    --_void-tone-hover: color-mix(in srgb, var(--void-color-text) 8%, var(--void-color-control-fill));
-    --_void-tone-active: color-mix(in srgb, var(--void-color-text) 11%, var(--void-color-control-fill));
-    background: var(--_void-tone-subtle);
-    border-color: var(--_void-tone-border);
-    box-shadow: var(--void-button-shadow, none);
-  }
-
-  /* The edge of a coloured one is what says it is a button: 60% of the tone
-     keeps 3:1 on every page. */
-  void-button[variant="ghost"][color]:not([color="default"]):where(
-    void-table[stack] td[data-stack="actions"] *
-  ):where(:not(:is(void-dialog, void-drawer, void-popover-content, void-hover-card-content, void-dropdown-menu-content, void-lightbox-content) *)) {
-    --_void-tone-border: color-mix(in srgb, var(--_void-tone) 60%, transparent);
-    --_void-tone-hover: color-mix(in srgb, var(--_void-tone) calc(var(--void-tone-tint) * 1.25), var(--void-color-control-fill));
-    --_void-tone-active: var(--_void-tone-hover);
-  }
-
-  /* Unavailable but focusable: the faint edge an outline button has then. */
-  void-button[variant="ghost"][aria-disabled="true"]:not([disabled]):where(
-    void-table[stack] td[data-stack="actions"] *
-  ):where(
-    :not(fieldset[disabled] > :not(legend:first-of-type), fieldset[disabled] > :not(legend:first-of-type) *)
-  ):where(:not(:is(void-dialog, void-drawer, void-popover-content, void-hover-card-content, void-dropdown-menu-content, void-lightbox-content) *)) {
-    background: var(--_void-tone-subtle);
-    border-color: var(--void-color-border);
-    box-shadow: none;
-  }
-
-  /* Its box is what shows, so its box and not its label is on the edge of the
-     row's text, at both ends of the line (button.css moves a ghost button that
-     ends a line out by its padding). */
-  void-button[variant="ghost"]:last-child:where(
-    void-table[stack] td[data-stack="actions"] *
-  ):where(:not(:is(void-dialog, void-drawer, void-popover-content, void-hover-card-content, void-dropdown-menu-content, void-lightbox-content) *)) {
-    margin-inline-end: 0;
   }
 
   void-table[stack] td[data-stack="actions"] > * + * {

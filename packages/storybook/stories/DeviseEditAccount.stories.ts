@@ -43,7 +43,7 @@ const deleteDialog = html`
       </p>
     </void-dialog-body>
     <void-dialog-actions>
-      <void-button variant="ghost" size="sm" @click="${closeDelete}">Cancel</void-button>
+      <void-button size="sm" @click="${closeDelete}">Cancel</void-button>
       <void-button color="error" size="sm" @click="${closeDelete}">Delete</void-button>
     </void-dialog-actions>
   </void-dialog>

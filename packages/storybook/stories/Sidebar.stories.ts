@@ -127,7 +127,7 @@ export const SwitcherAndCounts: Story = {
       <void-sidebar>
         <void-dropdown-menu>
           <void-dropdown-menu-trigger>
-            <void-button variant="ghost">
+            <void-button>
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/></svg>
               <span>Northwind</span>
             </void-button>

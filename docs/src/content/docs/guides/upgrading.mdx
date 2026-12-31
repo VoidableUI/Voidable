@@ -517,3 +517,15 @@ See [Lightbox](/components/lightbox/).
 ## Save bar
 
 Nothing breaks. [`<void-save-bar>`](/patterns/save-bar/) is a new CSS-only pattern for unsaved changes on a settings page: the number of changes, Discard and one save button, edge to edge at the bottom of the window while the page scrolls. `<void-save-bar-status>` beside it has the same text for screen readers. While a bar is shown, the page has a `scroll-padding-block-end`, so that a control that gets focus is not under it.
+
+## Every button with a word has a border
+
+A change to the default look; no markup changes. A `ghost` button with a word on it is now drawn as the outline button of its size and colour, at rest and in every state, everywhere: in a table row, a list row, a section head, a toolbar, a dialog. A bare word did not look like a button. This replaces what the entries above say about labelled ghost buttons, including the two places where they already had a box.
+
+- **A `ghost` button without a word looks as before**: nothing at rest, a fill on hover. That is one icon, an icon inside another element, two icons of which one is hidden, an icon with a count (`3`, `99+`, a badge with `12%`), a symbol (`×`, `↑`, an emoji) and one letter (`B` in a formatting toolbar). A word is two letters in a row, or one letter of a script without upper and lower case, such as `開`. Hidden text and the `aria-label` do not count. See [what counts as a word](/components/button/#what-counts-as-a-word).
+- **The box ends on the edge of the column.** A labelled ghost button that ends a line no longer moves out by its padding. Remove any `margin-inline-end: 0` you wrote against that.
+- **Buttons in a table row are 8px apart**, where they were 4px, so that their boxes stay clear of each other.
+- **In your markup**, drop `variant="ghost"` from buttons with a word; the default button looks the same. Keep it for icons. A row of ghost buttons that was really navigation is better as [`<void-nav-links>`](/patterns/app-shell/) or a sidebar.
+- **Edges reach 3:1 everywhere.** A coloured outline button has a slightly stronger edge, and under the Loft skin the default outline button has the edge of a control, where it had a faint one. Set `--void-button-border` to choose another.
+
+See [Button](/components/button/#ghost).

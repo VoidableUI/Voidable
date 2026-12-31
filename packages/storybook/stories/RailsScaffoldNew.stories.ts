@@ -85,7 +85,7 @@ export const Default: Story = {
 
               <div style="display: flex; gap: var(--void-space-2); align-items: center; padding-top: var(--void-space-2);">
                 <void-button type="submit" color="success">Create product</void-button>
-                <void-button variant="ghost">Back</void-button>
+                <void-button>Back</void-button>
               </div>
             </form>
           </div>

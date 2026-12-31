@@ -119,7 +119,7 @@
         <p class="danger-zone-description">Are you sure you want to delete this <%= human_name.downcase %>? This action cannot be undone.</p>
       </void-dialog-body>
       <void-dialog-actions>
-        <void-button variant="ghost" size="sm" data-close-dialog="resource-delete-dialog">Cancel</void-button>
+        <void-button size="sm" data-close-dialog="resource-delete-dialog">Cancel</void-button>
         <void-button color="error" size="sm"><a href="<%%= url_for(<%= model_resource_name(prefix: "@") %>) %>" data-turbo-method="delete">Delete</a></void-button>
       </void-dialog-actions>
     </void-dialog>

@@ -79,7 +79,7 @@ Every module registers its custom element when it is imported, which needs `cust
 
 ## Component attributes
 
-Components that take a `color` accept `default`, `error`, `warning`, `caution`, `success`, `info`, `notice` or `highlight`. Buttons take `variant="outline"` (default), `"filled"` or `"ghost"`. See the docs for each component's attributes.
+Components that take a `color` accept `default`, `error`, `warning`, `caution`, `success`, `info`, `notice` or `highlight`. Buttons take `variant="outline"` (default), `"filled"` or `"ghost"` (for a button that shows an icon or a symbol; with a word it looks like `outline`). See the docs for each component's attributes.
 
 ## Components
 
@@ -102,7 +102,7 @@ The full list is in the [component overview](https://voidable.dev/components/ove
       <tr><th data-stack="title">Name</th><th>Role</th><th data-align="end">Seats</th><th data-stack="actions">Actions</th></tr>
     </thead>
     <tbody>
-      <tr><td>Ada</td><td>Admin</td><td>4</td><td><void-button variant="ghost" size="sm">Edit</void-button></td></tr>
+      <tr><td>Ada</td><td>Admin</td><td>4</td><td><void-button size="sm">Edit</void-button></td></tr>
     </tbody>
   </table>
 </void-table>

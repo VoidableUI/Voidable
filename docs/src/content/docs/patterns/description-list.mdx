@@ -188,7 +188,7 @@ A row wraps. The text column starts 10rem wide whatever it says, and takes the r
 
 ### A state word and a control
 
-The end of a row can hold more than one thing: put them in `<void-actions>`. A `<void-state>` beside a small button says what the thing is doing and offers the one action on it; they sit a tight gap apart on the row's centre line. When the last button is a `ghost` one, its label ends on the row's edge, in line with the values and switches of the other rows. On a touch screen, where no hover can show that it is a button, a `ghost` button that is the only button of its row is drawn as an outline one, and its box ends on the edge.
+The end of a row can hold more than one thing: put them in `<void-actions>`. A `<void-state>` beside a small button says what the thing is doing and offers the one action on it; they sit a tight gap apart on the row's centre line. The box of the last button ends on the row's edge, in line with the values and switches of the other rows.
 
 export const stateRow = `
 <void-rows>
@@ -199,7 +199,7 @@ export const stateRow = `
     </void-row-text>
     <void-actions>
       <void-state color="success" pulse>Tracking</void-state>
-      <void-button variant="ghost" size="sm">Pause</void-button>
+      <void-button size="sm">Pause</void-button>
     </void-actions>
   </void-row>
   <void-row>
@@ -209,7 +209,7 @@ export const stateRow = `
     </void-row-text>
     <void-actions>
       <void-state>Idle</void-state>
-      <void-button variant="ghost" size="sm">Resume</void-button>
+      <void-button size="sm">Resume</void-button>
     </void-actions>
   </void-row>
 </void-rows>`;
@@ -224,7 +224,7 @@ export const stateRowErb = `
       </void-row-text>
       <void-actions>
         <void-state color="<%= state_color(station) %>"><%= station.state.humanize %></void-state>
-        <void-button variant="ghost" size="sm"><%= link_to "Pause", pause_station_path(station), data: { turbo_method: :post } %></void-button>
+        <void-button size="sm"><%= link_to "Pause", pause_station_path(station), data: { turbo_method: :post } %></void-button>
       </void-actions>
     </void-row>
   <% end %>
@@ -240,7 +240,7 @@ export const stateRowJsx = `
       </void-row-text>
       <void-actions>
         <void-state color={station.stateColor}>{station.state}</void-state>
-        <Button variant="ghost" size="sm" onVoidClick={() => pause(station.id)}>Pause</Button>
+        <Button size="sm" onVoidClick={() => pause(station.id)}>Pause</Button>
       </void-actions>
     </void-row>
   ))}

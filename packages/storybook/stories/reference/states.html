@@ -12,7 +12,7 @@
         <void-cluster>
           <void-button variant="filled">Filled</void-button>
           <void-button>Outline</void-button>
-          <void-button variant="ghost">Ghost</void-button>
+          <void-button variant="ghost" aria-label="Ghost"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6"/></svg></void-button>
           <void-button variant="filled" color="error">Danger</void-button>
           <void-input value="Input" aria-label="Project name"></void-input>
           <void-select aria-label="Project region"><select><option>Select</option><option>Two</option></select></void-select>
@@ -33,7 +33,7 @@
         <void-cluster data-force="hover">
           <void-button variant="filled">Filled</void-button>
           <void-button>Outline</void-button>
-          <void-button variant="ghost">Ghost</void-button>
+          <void-button variant="ghost" aria-label="Ghost"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6"/></svg></void-button>
           <void-button variant="filled" color="error">Danger</void-button>
           <void-input value="Input" aria-label="Project name"></void-input>
           <void-select aria-label="Project region"><select><option>Select</option><option>Two</option></select></void-select>
@@ -54,7 +54,7 @@
         <void-cluster data-force="focus-visible">
           <void-button variant="filled">Filled</void-button>
           <void-button>Outline</void-button>
-          <void-button variant="ghost">Ghost</void-button>
+          <void-button variant="ghost" aria-label="Ghost"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6"/></svg></void-button>
           <void-button variant="filled" color="error">Danger</void-button>
           <void-input value="Input" aria-label="Project name"></void-input>
           <void-select aria-label="Project region"><select><option>Select</option><option>Two</option></select></void-select>
@@ -75,7 +75,7 @@
         <void-cluster data-force="hover active">
           <void-button variant="filled">Filled</void-button>
           <void-button>Outline</void-button>
-          <void-button variant="ghost">Ghost</void-button>
+          <void-button variant="ghost" aria-label="Ghost"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6"/></svg></void-button>
           <void-button variant="filled" color="error">Danger</void-button>
           <void-input value="Input" aria-label="Project name"></void-input>
           <void-select aria-label="Project region"><select><option>Select</option><option>Two</option></select></void-select>
@@ -96,7 +96,7 @@
         <void-cluster>
           <void-button variant="filled" disabled>Filled</void-button>
           <void-button disabled>Outline</void-button>
-          <void-button variant="ghost" disabled>Ghost</void-button>
+          <void-button variant="ghost" disabled aria-label="Ghost"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6"/></svg></void-button>
           <void-button variant="filled" color="error" disabled>Danger</void-button>
           <void-input value="Input" aria-label="Project name" disabled></void-input>
           <void-select aria-label="Project region"><select disabled><option>Select</option><option>Two</option></select></void-select>
@@ -117,7 +117,7 @@
         <void-cluster>
           <void-button variant="filled">Filled</void-button>
           <void-button>Outline</void-button>
-          <void-button variant="ghost">Ghost</void-button>
+          <void-button variant="ghost" aria-label="Ghost"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6"/></svg></void-button>
           <void-button variant="filled" color="error">Danger</void-button>
           <void-input value="Input" aria-label="Project name" error="This value is not accepted."></void-input>
           <void-select aria-label="Project region" error="This value is not accepted."><select><option>Select</option><option>Two</option></select></void-select>
@@ -170,8 +170,8 @@
           <table>
             <thead><tr><th scope="col"><input type="checkbox" aria-label="Select all stations"></th><th scope="col">Station</th><th scope="col">Status</th><th scope="col">Public</th><th scope="col">Actions</th></tr></thead>
             <tbody>
-              <tr data-value="aa1"><td><input type="checkbox" aria-label="Select station A"></td><td><void-row-text><span>Station A</span><span data-void-type="caption">Selected</span></void-row-text></td><td><void-badge color="error">Offline</void-badge></td><td><void-checkbox aria-label="Station A is public"></void-checkbox></td><td data-stack="actions"><void-button size="sm" variant="ghost">Edit</void-button><void-button size="sm">Open</void-button></td></tr>
-              <tr data-value="bb2"><td><input type="checkbox" aria-label="Select station B"></td><td><void-row-text><span>Station B</span><span data-void-type="caption">Rest</span></void-row-text></td><td><void-badge color="success">Online</void-badge></td><td><void-checkbox checked aria-label="Station B is public"></void-checkbox></td><td data-stack="actions"><void-button size="sm" variant="ghost">Edit</void-button><void-button size="sm">Open</void-button></td></tr>
+              <tr data-value="aa1"><td><input type="checkbox" aria-label="Select station A"></td><td><void-row-text><span>Station A</span><span data-void-type="caption">Selected</span></void-row-text></td><td><void-badge color="error">Offline</void-badge></td><td><void-checkbox aria-label="Station A is public"></void-checkbox></td><td data-stack="actions"><void-button size="sm">Edit</void-button><void-button size="sm">Open</void-button></td></tr>
+              <tr data-value="bb2"><td><input type="checkbox" aria-label="Select station B"></td><td><void-row-text><span>Station B</span><span data-void-type="caption">Rest</span></void-row-text></td><td><void-badge color="success">Online</void-badge></td><td><void-checkbox checked aria-label="Station B is public"></void-checkbox></td><td data-stack="actions"><void-button size="sm">Edit</void-button><void-button size="sm">Open</void-button></td></tr>
             </tbody>
           </table>
         </void-table>
