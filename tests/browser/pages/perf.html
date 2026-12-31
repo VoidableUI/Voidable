@@ -214,6 +214,9 @@
       const lines = Array.from({ length: 100000 }, (_, i) => line(i));
       const appendMs = await timed(() => log.append(lines));
       const rows = body.querySelectorAll('[data-void-log-line]').length;
+      // The 100,000 lines leave garbage behind. Collect it here: a collection that began by itself in some of the rounds
+      // ran inside this loop and made it take up to 1.7 times as long, with the log view doing the same work.
+      await this.startAt(0);
       // Drawn here and not in the next frame, so that the time is the work and not the wait for the frame.
       const followed = now();
       for (let i = 0; i < 60; i++) {
