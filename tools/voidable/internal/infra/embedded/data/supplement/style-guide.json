@@ -29,7 +29,7 @@
       "rules": [
         { "id": "tables-for-comparing", "rule": "A table is for data people compare.", "more": "Don't build a whole page out of tables: start with the few numbers or the state that sum it up.", "link": { "label": "Figure", "href": "/patterns/figure/" } },
         { "id": "bar-and-number", "rule": "Show \"X of Y\" as a bar with its number beside it.", "more": "A thin bar on its own looks like a dividing line.", "link": { "label": "Progress", "href": "/components/progress/" } },
-        { "id": "dot-and-word", "rule": "Show a state as a dot and a word.", "more": "Plain facts are plain text; keep coloured badges for what needs attention, and don't stack them.", "link": { "label": "State", "href": "/patterns/state/" } }
+        { "id": "dot-and-word", "rule": "Show a state as a dot and a word, and an error as a triangle and a word.", "more": "The triangle is found without its colour. Plain facts are plain text; keep coloured badges for what needs attention, and don't stack them.", "link": { "label": "State", "href": "/patterns/state/" } }
       ]
     },
     {

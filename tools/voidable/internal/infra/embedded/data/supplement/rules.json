@@ -258,7 +258,7 @@
     },
     {
       "tag": "void-state",
-      "description": "A state as a coloured dot and a word. The word is the content and is required, so colour is never the only signal.",
+      "description": "A state as a coloured dot and a word; an error has a triangle in place of the dot. The word is the content and is required, so colour is never the only signal.",
       "hints": {
         "status": "use color",
         "variant": "use color"
