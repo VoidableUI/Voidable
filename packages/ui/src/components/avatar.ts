@@ -1,9 +1,13 @@
 import { html } from 'lit';
 import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
+import { msg } from '../messages.js';
 import { useProjection } from '../projection.js';
 
 useProjection();
+
+/** The states an avatar draws; any other value of `status` draws and says nothing. */
+const STATUS = { online: 'avatar.online', away: 'avatar.away', offline: 'avatar.offline' } as const;
 
 /** How many colours the theme has for avatars: `--void-color-avatar-1` to `--void-color-avatar-8`. */
 const COLORS = 8;
@@ -55,19 +59,24 @@ export class VoidAvatar extends VoidElement {
    * with the same name can then differ, and somebody who changes their name keeps their colour.
    */
   @property({ type: String, reflect: true, attribute: 'color-key' }) colorKey: string = '';
+  /**
+   * Whether the person is there: `online` (a filled dot), `away` (a moon) or `offline` (a ring), drawn at the
+   * bottom corner and said after the name ("Sam Rivera, online"). Without it there is no dot. A change is not
+   * announced.
+   */
+  @property({ type: String, reflect: true }) status?: 'online' | 'away' | 'offline';
 
   connectedCallback(): void {
     super.connectedCallback();
     this.setHostAttribute('role', 'img');
-    this.setHostAttribute('aria-label', this.alt || this.initials);
+    this._name();
     this._pickColor();
   }
 
   updated(changed: Map<string, unknown>): void {
     this._pickColor();
-    if (changed.has('alt') || changed.has('initials')) {
-      this.setHostAttribute('aria-label', this.alt || this.initials);
-    }
+    // No property changed: the language did.
+    if (!changed.size || changed.has('alt') || changed.has('initials') || changed.has('status')) this._name();
   }
 
   render() {
@@ -80,6 +89,13 @@ export class VoidAvatar extends VoidElement {
       return html`<span class="void-avatar-initials" aria-hidden="true">${this.initials}</span>`;
     }
     return html``;
+  }
+
+  /** The name, and the state after it. A state without a name is not a name, so the avatar stays unnamed then. */
+  private _name(): void {
+    const name = this.alt || this.initials;
+    const status = this.status && Object.hasOwn(STATUS, this.status) ? STATUS[this.status] : null;
+    this.setHostAttribute('aria-label', name && status ? msg(this, status, { name }) : name);
   }
 
   /** Tells the theme which colour to draw; none while there is an image, which may be transparent. */

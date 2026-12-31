@@ -98,6 +98,11 @@ export const attributeHints = {
     name: 'write alt="<the person\'s name>"',
     tone: 'write color="auto" for a fixed colour picked from the name',
     variant: 'write color="auto" for a fixed colour picked from the name',
+    presence: 'write status="online", "away" or "offline"',
+    state: 'write status="online", "away" or "offline"',
+    online: 'write status="online"',
+    away: 'write status="away"',
+    offline: 'write status="offline"',
   },
   'void-deck': {
     current: 'write value="<name of the item to show>"',

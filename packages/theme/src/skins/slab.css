@@ -74,6 +74,7 @@
      as the ink. */
   --void-item-surface-selected: var(--_void-slab-ink);
   --void-item-ink-selected: var(--void-color-bg);
+  --void-item-status-shift: 45%;
   --void-item-icon-ink-selected: var(--void-item-ink-selected);
 
   /* ── Components ── */

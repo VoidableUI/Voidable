@@ -278,6 +278,16 @@ Inks for the spans of a syntax highlighter in [`<void-code>`](/components/code/#
 | `--void-color-syntax-operator` | `var(--void-color-text)` |
 | `--void-color-syntax-punctuation` | secondary text, toward the text |
 
+### Presence shapes
+
+Masks for a mark that says whether somebody is there. They differ in shape, so that nobody has to tell the colors apart. [`<void-avatar status>`](/components/avatar/#online-away-or-offline) draws them.
+
+| Token | Shape |
+|---|---|
+| `--void-presence-online` | a disc |
+| `--void-presence-away` | a moon |
+| `--void-presence-offline` | a ring |
+
 ### Avatar colors
 
 The fills of [`<void-avatar color="auto">`](/components/avatar/#a-colour-for-each-person), which picks one by number from the person's name, and the ink of the initials. They tell people apart and have no meaning. They are the same in both schemes and in every theme and skin, and follow no knob. The ink has at least 4.5:1 on each (checked by the contrast lint). Set them on `:root` to use colors of your own.

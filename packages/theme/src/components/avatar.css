@@ -5,7 +5,9 @@ void-avatar {
   width: 2.5rem;
   height: 2.5rem;
   border-radius: var(--void-radius-full);
-  background: var(--_void-avatar-surface, var(--void-color-bg-hover));
+  --_void-avatar-fill: var(--_void-avatar-surface, var(--void-color-bg-hover));
+
+  background: var(--_void-avatar-fill);
   color: var(--_void-avatar-ink, var(--void-color-text-secondary));
   font-family: var(--void-font-sans);
   font-size: var(--void-text-sm);
@@ -68,12 +70,95 @@ void-avatar[shape="square"] {
   void-row:has(> :is(void-row-text, void-identity) :is(a[href], button)):hover
 ) void-avatar,
 void-tree-item:is([selected], :hover:not(:has(> void-tree-group:hover))) > :not(void-tree-group) void-avatar {
-  background: var(--_void-avatar-surface, color-mix(in srgb, currentColor 14%, transparent));
+  --_void-avatar-fill: var(--_void-avatar-surface, color-mix(in srgb, currentColor 14%, transparent));
   color: var(--_void-avatar-ink, inherit);
 }
 
 /* Directly in a tree item: the tree gives its ink to the parts of the row, the
    avatar included (components/tree.css). */
 void-tree-item:is([selected], :hover:not(:has(> void-tree-group:hover))) > void-avatar {
-  background: var(--_void-avatar-surface, color-mix(in srgb, currentColor 14%, transparent));
+  --_void-avatar-fill: var(--_void-avatar-surface, color-mix(in srgb, currentColor 14%, transparent));
+}
+
+/* status: a dot at the bottom corner, with a gap around it. The gap is a hole in
+   the avatar, so it has the colour of whatever is behind it, on a selected row as
+   well: a mask cuts it out of each layer (the fill, which moves to ::before, the
+   picture and the initials). Not out of the avatar itself: that would cut the dot,
+   which reaches over the edge of the circle, and any outline of the avatar. */
+void-avatar:is([status="online"], [status="away"], [status="offline"]) {
+  --_void-avatar-dot: 0.75rem;
+  --_void-avatar-gap: 2px;
+  --_void-avatar-out: 0px; /* how far the dot's box is outside the avatar's */
+  --_void-avatar-side: right;
+  --_void-avatar-center: calc(var(--_void-avatar-dot) / 2 - var(--_void-avatar-out));
+  --_void-avatar-edge: calc(var(--_void-avatar-dot) / 2 + var(--_void-avatar-gap));
+  --_void-avatar-hole: radial-gradient(circle at var(--_void-avatar-side) var(--_void-avatar-center) bottom var(--_void-avatar-center), transparent calc(var(--_void-avatar-edge) - 0.25px), black calc(var(--_void-avatar-edge) + 0.25px));
+  position: relative;
+  isolation: isolate;
+  overflow: visible; /* each layer has the shape itself */
+  background: none;
+}
+
+void-avatar[status]:nth-child(n of :where(:dir(rtl))) {
+  --_void-avatar-side: left;
+}
+
+void-avatar[status="online"] { --_void-avatar-shape: var(--void-presence-online); --_void-avatar-presence: color-mix(in srgb, var(--void-item-ink-selected) var(--_void-avatar-shift, 0%), var(--void-color-success)); }
+void-avatar[status="away"] { --_void-avatar-shape: var(--void-presence-away); --_void-avatar-presence: color-mix(in srgb, var(--void-item-ink-selected) var(--_void-avatar-shift, 0%), var(--void-color-caution)); }
+void-avatar[status="offline"] { --_void-avatar-shape: var(--void-presence-offline); --_void-avatar-presence: var(--_void-avatar-ring, color-mix(in srgb, var(--void-color-text) calc(100% * var(--void-alpha-muted)), var(--void-color-bg))); }
+
+:is(void-avatar[status][size="sm"], void-identity[size="sm"] void-avatar[status]:not([size])) { --_void-avatar-dot: 0.625rem; --_void-avatar-out: 2px; }
+:is(void-avatar[status][size="lg"], void-identity[size="lg"] void-avatar[status]:not([size])) { --_void-avatar-dot: 1rem; }
+
+void-avatar:is([status="online"], [status="away"], [status="offline"])::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--_void-avatar-fill);
+  mask: var(--_void-avatar-hole);
+  print-color-adjust: inherit;
+}
+
+void-avatar:is([status="online"], [status="away"], [status="offline"]) img {
+  border-radius: inherit;
+  mask: var(--_void-avatar-hole);
+}
+
+/* As large as the avatar, so that the hole and the edge cut long initials too. */
+void-avatar:is([status="online"], [status="away"], [status="offline"]) .void-avatar-initials {
+  position: absolute;
+  inset: 0;
+  align-content: center;
+  border-radius: inherit;
+  overflow: hidden;
+  text-align: center;
+  mask: var(--_void-avatar-hole);
+}
+
+void-avatar:is([status="online"], [status="away"], [status="offline"])::after {
+  content: '';
+  position: absolute;
+  inset-block-end: calc(-1 * var(--_void-avatar-out));
+  inset-inline-end: calc(-1 * var(--_void-avatar-out));
+  inline-size: var(--_void-avatar-dot);
+  block-size: var(--_void-avatar-dot);
+  background: var(--_void-avatar-presence);
+  mask: var(--_void-avatar-shape) center / contain no-repeat;
+  print-color-adjust: exact;
+}
+
+/* On a row drawn in the selected ink, which may invert the page: the ring is a
+   tint of that ink, and the colours move toward it as far as the skin says. */
+:is(
+  void-list-item[selected],
+  void-tree-item[selected] > :not(void-tree-group),
+  void-multiselect-content void-option[active],
+  void-compose-input-suggestions > void-option[active],
+  void-sidebar void-nav-links > a[aria-current="page"]
+) void-avatar[status],
+void-tree-item[selected] > void-avatar[status] {
+  --_void-avatar-shift: var(--void-item-status-shift);
+  --_void-avatar-ring: color-mix(in srgb, var(--void-item-ink-selected) 65%, var(--void-item-surface-selected));
 }

@@ -1,6 +1,6 @@
 ---
 title: Avatar
-description: A person as a round avatar, a thing as a square one, with a picture or initials, grey or on a fixed colour picked from the name. Live examples.
+description: A person as a round avatar, a thing as a square one, with a picture or initials, grey or on a fixed colour picked from the name, and whether somebody is online, away or offline. Live examples.
 ---
 
 import Example from '../../../components/Example.astro';
@@ -23,6 +23,39 @@ export const square = `
 <Example html={square} />
 
 Beside the name of the thing the avatar says nothing new, so give it `aria-hidden="true"` there, as in an [identity](/patterns/identity/) or in the header of a [card](/patterns/card-grid/#a-catalog-page).
+
+## Online, away or offline
+
+`status` draws a dot at the bottom corner of the avatar: `online` is a filled green dot, `away` a yellow moon and `offline` an empty grey ring. The three shapes differ, so nobody has to tell the colours apart. Without `status` there is no dot.
+
+export const status = `
+<void-cluster>
+  <void-avatar status="online" color="auto" alt="Sam Rivera" initials="SR"></void-avatar>
+  <void-avatar status="away" color="auto" alt="Ada Okafor" initials="AO"></void-avatar>
+  <void-avatar status="offline" color="auto" alt="Leo Hart" initials="LH"></void-avatar>
+</void-cluster>`;
+
+export const statusJsx = `
+import { Avatar } from '@voidable/ui-react';
+
+<Avatar status={person.status} alt={person.name} initials={person.initials} src={person.photo} />`;
+
+export const statusErb = `
+<void-avatar status="<%= person.status %>" alt="<%= person.name %>" initials="<%= person.initials %>"></void-avatar>`;
+
+export const statusHeex = `
+<.avatar status={person.status} alt={person.name} initials={person.initials} />`;
+
+export const statusBlade = `
+<void-avatar status="{{ $person->status }}" alt="{{ $person->name }}" initials="{{ $person->initials }}"></void-avatar>`;
+
+<Example html={status} jsx={statusJsx} erb={statusErb} heex={statusHeex} blade={statusBlade} />
+
+- **The name says the state.** A screen reader hears "Sam Rivera, online". The words are the messages `avatar.online`, `avatar.away` and `avatar.offline`, which you can [translate](/guides/translation/). An `aria-label` you write replaces the whole name, the state included.
+- **A change is not announced.** The name changes in silence, because a list of people would talk all day.
+- **With `aria-hidden="true"` the state is hidden too.** Beside a written name, write the state as text as well, for example in the caption.
+- **The gap around the dot is a hole in the avatar**, so it has the colour of whatever is behind it. The dot reaches over the edge of the circle and does not move the text beside it.
+- **For a state without an avatar** use [`<void-status-dot>`](/components/status-dot/).
 
 ## A colour for each person
 
