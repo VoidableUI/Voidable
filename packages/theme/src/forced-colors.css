@@ -383,6 +383,11 @@
     background: GrayText;
   }
 
+  /* Pair or arrow is told by its shape here, not by its strength. */
+  void-table th[data-sort] > button::after {
+    background: ButtonText;
+  }
+
   /* The bar is a button once the script has wired it, and its text is LinkText. */
   void-diff-expand[role="button"]::before {
     background: LinkText;

@@ -539,3 +539,14 @@ A change to the default look; no markup changes. A `ghost` button with a word on
 - **Edges reach 3:1 everywhere.** A coloured outline button has a slightly stronger edge, and under the Loft skin the default outline button has the edge of a control, where it had a faint one. Set `--void-button-border` to choose another.
 
 See [Button](/components/button/#ghost).
+
+## Sortable columns and links in a table
+
+Two changes to the default look of `<void-table>`; no markup changes.
+
+- **A sortable column shows that it can be sorted.** A header with `data-sort` has a faint pair of chevrons at rest; before, an arrow showed only on hover and on the sorted column. The sorted column has one arrow, in the same room. In a column with `data-align="end"` or `data-numeric` it stands before the name, which now ends where the numbers end. The sortable columns are a few pixels wider.
+- **A link directly in a cell is not underlined at rest.** It is taken for the name of its row: medium weight, underlined on hover and keyboard focus (its row then gets a light fill) and always in forced colours. On a touch screen its whole cell opens it. Links in the header row are as before. If a cell holds a sentence with a link in it, put the sentence in a `<p>`, and the link keeps its underline.
+
+A button, checkbox or other control beside a `<void-row-text>` link in the same cell now takes its own clicks; the link used to cover it.
+
+See [Links in a row](/components/table/#links-in-a-row) and [Sorting](/components/table/#sorting).
