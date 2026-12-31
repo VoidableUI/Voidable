@@ -55,8 +55,9 @@ export const pickerScenarios: Scenario[] = [
     id: 'combobox-select-only',
     title: 'A select-only combobox announces an option with its second text, the chosen value, and its clear button',
     page: '/sr-pickers',
+    readerIssues: { VoiceOver: { key: 'untracked:voiceover-select-only-value', detail: 'After Enter chose 24 hours VoiceOver said only "You are currently on a selectable (null), inside of a list box." and never the value.' } },
     steps: [
-      { reach: { role: 'combobox', name: 'Clear after', expanded: false, value: '', spoken: { VoiceOver: [/combo ?box/] } }, by: 'control' },
+      { reach: { role: 'combobox', name: 'Clear after', expanded: false, value: '', spoken: { VoiceOver: [/combo ?box/], NVDA: [/collapsed/] } }, by: 'control' },
       { press: 'ArrowDown' },
       { hear: { role: 'option', name: '30 minutes Until 10:30', selected: false, position: { n: 1, of: 3, within: '#after' }, spoken: [/30 minutes/] } },
       { press: 'ArrowDown' },
