@@ -21,8 +21,12 @@ func NewCmd(checker CheckerProvider) *cobra.Command {
 	var format, lang string
 	var strict bool
 	var rules strings.Builder
-	for _, r := range domain.DesignRules {
-		fmt.Fprintf(&rules, "\n  %s: %s", r.ID, r.Reason)
+	if c, err := checker(context.Background()); err == nil { // running the command reports the error
+		for _, r := range domain.DesignRules {
+			style, _ := c.StyleGuide().Rule(r.Style)
+			fmt.Fprintf(&rules, "\n  %s: %s", r.ID, style.Text())
+		}
+		fmt.Fprintf(&rules, "\n\nThe whole style guide: %s", c.StyleGuide().URL)
 	}
 	cmd := &cobra.Command{
 		Use:   "design-check [file|dir|-]...",

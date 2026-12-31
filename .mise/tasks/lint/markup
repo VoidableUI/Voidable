@@ -31,6 +31,7 @@ git ls-files -z -- \
   | xargs -0 tools/voidable/build/voidable check --allowlist .voidable/markup-allowlist.txt
 
 # Our own docs, stories and examples follow the design conventions as well.
-git ls-files -z -- docs/src packages/storybook/stories examples \
+# The style guide's "don't" examples (*.dont.html) go against them on purpose.
+git ls-files -z -- ':!docs/src/data/style-guide/*.dont.html' docs/src packages/storybook/stories examples \
   | xargs -0 tools/voidable/build/voidable design-check --strict
 echo "markup ok"

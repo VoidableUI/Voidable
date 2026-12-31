@@ -11,8 +11,9 @@ import (
 // project that wants the conventions runs the DesignChecker.
 type DesignRule struct {
 	ID Rule
-	// Reason is why, in one line.
-	Reason string
+	// Style is the ID of the style guide's rule that this one looks for. The
+	// text of a finding comes from there.
+	Style string
 	// Fix is what to write instead.
 	Fix string
 	// find returns the tags that go against the rule, with what is wrong.
@@ -27,10 +28,10 @@ type designIssue struct {
 // DesignRules lists every design rule. A new one is one more entry.
 var DesignRules = []DesignRule{
 	{
-		ID:     "crowded-actions",
-		Reason: "a row of more than four controls is hard to scan, at any width",
-		Fix:    `keep the one to three that matter most and put the rest in a <void-dropdown-menu> at the end, opened by <void-button variant="ghost" aria-label="More actions"> with a three-dot icon`,
-		find:   crowdedActions,
+		ID:    "crowded-actions",
+		Style: "four-controls",
+		Fix:   `keep the one to three that matter most and put the rest in a <void-dropdown-menu> at the end, opened by <void-button variant="ghost" aria-label="More actions"> with a three-dot icon`,
+		find:  crowdedActions,
 	},
 }
 
@@ -46,19 +47,27 @@ func NewDesignChecker(lib *Library, s MarkupScanner) *DesignChecker {
 	return &DesignChecker{lib: lib, scanner: s}
 }
 
+// StyleGuide is the guide the design rules take their text from.
+func (c *DesignChecker) StyleGuide() *StyleGuide { return &c.lib.Supplement().StyleGuide }
+
 // Check scans src (named file, in lang) and applies every design rule.
 func (c *DesignChecker) Check(ctx context.Context, file string, src []byte, lang Lang) ([]Finding, error) {
 	tags, err := c.scanner.Scan(ctx, src, lang)
 	if err != nil {
 		return nil, fmt.Errorf("scan %s: %w", file, err)
 	}
+	guide := c.StyleGuide()
 	var out []Finding
 	for _, r := range DesignRules {
+		style, ok := guide.Rule(r.Style)
+		if !ok {
+			return nil, fmt.Errorf("design rule %s: the style guide has no rule %q", r.ID, r.Style)
+		}
 		for _, is := range r.find(c.lib, tags) {
 			t := tags[is.tag]
 			out = append(out, Finding{
 				File: file, Line: t.Line, Col: t.Col, Rule: r.ID, Tag: t.Name,
-				Message:    fmt.Sprintf("%s: %s; %s", is.what, r.Reason, r.Fix),
+				Message:    fmt.Sprintf("%s. %s To fix it, %s. See %s#%s", is.what, style.Text(), r.Fix, guide.URL, style.ID),
 				Suggestion: r.Fix,
 			})
 		}

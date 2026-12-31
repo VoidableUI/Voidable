@@ -9,8 +9,8 @@ import { buildReference, collectElements, loadSupplement } from '../cem/referenc
 
 const root = resolve(__dirname, '..');
 const manifest = JSON.parse(readFileSync(resolve(root, 'dist/custom-elements.json'), 'utf8'));
-const { supplement, snippets, theming } = loadSupplement();
-const built = buildReference({ manifest, supplement, snippets, theming, version: '1.2.3' });
+const { supplement, snippets, theming, styleGuide } = loadSupplement();
+const built = buildReference({ manifest, supplement, snippets, theming, styleGuide, version: '1.2.3' });
 const shipped = {
   llms: readFileSync(resolve(root, 'dist/llms.txt'), 'utf8'),
   reference: readFileSync(resolve(root, 'dist/reference.md'), 'utf8'),

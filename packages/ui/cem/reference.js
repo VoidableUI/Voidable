@@ -13,7 +13,8 @@
 // Sources, all read here and none retyped: dist/custom-elements.json (written
 // by the analyzer and cem/supplement.js), and the `voidable` tool's supplement
 // (tools/voidable/.../supplement: canonical examples, and the CSS-only pattern
-// elements, which are not in the manifest; and theming.json, the theming guide),
+// elements, which are not in the manifest; theming.json, the theming guide; and
+// style-guide.json, how a screen should look),
 // and @voidable/theme's source (knobs, role and component tokens, themes, skins;
 // the source and not its dist/, so the two packages build in any order). The Go tool cannot be called from
 // this build because it embeds this build's manifest; scripts/packaging/
@@ -25,6 +26,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { addonTokensData } from '../../theme/scripts/addon-tokens.mjs';
+import { loadStyleGuide, styleGuideMarkdown } from './style-guide.js';
 import { componentTokensData, knobsData, load as loadThemeSource } from '../../theme/scripts/export-tokens.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -365,10 +367,10 @@ const firstSentence = (s) => {
 };
 
 /**
- * @param {{ manifest: object, supplement: object, snippets: Record<string,string>, theming: object, version: string }} input
+ * @param {{ manifest: object, supplement: object, snippets: Record<string,string>, theming: object, styleGuide: object, version: string }} input
  * @returns {{ llms: string, reference: string, tags: string[] }}
  */
-export function buildReference({ manifest, supplement, snippets, theming, version }) {
+export function buildReference({ manifest, supplement, snippets, theming, styleGuide, version }) {
   const elements = collectElements(manifest, supplement);
   if (elements.length === 0) throw new Error('reference: the manifest holds no elements');
   const byTag = new Map(elements.map((e) => [e.tag, e]));
@@ -415,6 +417,12 @@ export function buildReference({ manifest, supplement, snippets, theming, versio
     '- Events are `void-*` CustomEvents; read the value from `event.detail`. `void-change` always carries `detail.value`; text controls also fire `void-input` per edit. Overlays fire `void-open` and `void-close` with `detail.reason`; they do not bubble.',
     '- Only attributes listed in `reference.md` exist. A guessed attribute does nothing; the dev warnings and `voidable check` report it.',
     '- Sizes, variants and colours are enumerated attributes (`size="sm|md|lg"`, `variant`, `color`); a value outside the listed set is an error.',
+    '',
+    '## Style guide',
+    '',
+    `How a screen should look. Each rule has an example of what to do and what not to do at ${styleGuide.url}`,
+    '',
+    styleGuideMarkdown(styleGuide),
     '',
     ...renderTheming(theming),
     '## Where the full reference is',
@@ -465,7 +473,7 @@ export function loadSupplement(dir = SUPPLEMENT) {
   if (existsSync(sdir)) {
     for (const f of readdirSync(sdir)) if (f.endsWith('.html')) snippets[f.slice(0, -5)] = readFileSync(join(sdir, f), 'utf8');
   }
-  return { supplement, snippets, theming: loadTheming(dir) };
+  return { supplement, snippets, theming: loadTheming(dir), styleGuide: loadStyleGuide(join(dir, 'style-guide.json')) };
 }
 
 /** The theming guide (theming.json) and the theme's own data, as `voidable ref theming` has them. */

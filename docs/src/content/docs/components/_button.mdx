@@ -11,6 +11,8 @@ Buttons have three variants of one size: at every size step they share a height 
 | `outline` (default) | A control border, no fill at rest; a faint neutral fill on hover, a stronger one when pressed | Secondary actions |
 | `ghost` | Nothing at rest, except in the actions of a stacked table row and, on a touch screen, alone at the end of a list row; a faint neutral fill on hover, a stronger one when pressed | Row actions in a table, toolbars of icon buttons, the quiet action beside a primary one |
 
+How many filled buttons a view has, and when a label needs a border: see [Actions](/guides/style-guide/#actions) in the style guide.
+
 ## Keyboard and click
 
 A `void-button` activates like a native `<button>`. A mouse click, Enter (on key down) and Space (on key up) each fire one real `click` event, and one `void-click`, so anything that listens for `click` works from the keyboard too: `onClick`, `phx-click`, `wire:click`, Alpine `@click`, an overlay trigger and a form's `type="submit"` or `type="reset"`. A disabled button, or one with `aria-disabled="true"`, does nothing. A link button (an `<a href>` inside) follows its link with Enter, and Space does nothing, as on a link.

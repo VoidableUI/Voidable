@@ -1,0 +1,46 @@
+{
+  "url": "https://voidable.dev/guides/style-guide/",
+  "groups": [
+    {
+      "id": "what-comes-first",
+      "title": "What comes first",
+      "rules": [
+        { "id": "what-matters-first", "rule": "Show what matters most at the top, and give it the most room.", "more": "If something waits for the reader to act, it goes first.", "link": { "label": "Alert", "href": "/components/alert/" } },
+        { "id": "space-for-the-subject", "rule": "Give the subject the space.", "more": "On a page about a picture, a model or a message, that is the largest thing; progress and settings stand beside it.", "link": { "label": "Section, with columns of unequal width", "href": "/patterns/section/" } },
+        { "id": "say-it-once", "rule": "Say each thing once.", "more": "No second link to a page the reader is on, no heading that repeats the title above it.", "link": { "label": "Page head", "href": "/patterns/page-head/" } },
+        { "id": "detail-in-place", "rule": "If a page looks empty, show more of the detail in place.", "more": "For example in a row that opens, rather than hiding it behind tabs.", "link": { "label": "Collapsible", "href": "/components/collapsible/" } }
+      ]
+    },
+    {
+      "id": "actions",
+      "title": "Actions",
+      "rules": [
+        { "id": "buttons-look-like-buttons", "rule": "A button looks like a button: a label has a border or a fill.", "more": "Only an icon may stand alone, such as the three dots.", "link": { "label": "Button", "href": "/components/button/" } },
+        { "id": "four-controls", "rule": "One line holds at most four controls.", "more": "Keep the one to three that matter most, and put the rest in a three-dot menu at the end. This holds at every width.", "link": { "label": "More than four actions", "href": "/patterns/page-head/#more-than-four-actions" } },
+        { "id": "one-kind-of-control", "rule": "Use one kind of control in a row.", "more": "Don't put a text link beside a button.", "link": { "label": "A row of actions", "href": "/patterns/page-head/#actions-on-their-own" } },
+        { "id": "one-filled-button", "rule": "One filled button per view, for the main action.", "more": "", "link": { "label": "Button", "href": "/components/button/" } },
+        { "id": "filters-in-one-line", "rule": "Filters take one line.", "more": "What doesn't fit goes into one \"Filters\" button.", "link": { "label": "Toolbar", "href": "/components/toolbar/" } },
+        { "id": "list-beside-detail", "rule": "When each row has several actions or live detail, put the list on the left and the detail with its actions on the right.", "more": "", "link": { "label": "List and detail", "href": "/components/list-detail/" } }
+      ]
+    },
+    {
+      "id": "data",
+      "title": "Data",
+      "rules": [
+        { "id": "tables-for-comparing", "rule": "A table is for data people compare.", "more": "Don't build a whole page out of tables: start with the few numbers or the state that sum it up.", "link": { "label": "Figure", "href": "/patterns/figure/" } },
+        { "id": "bar-and-number", "rule": "Show \"X of Y\" as a bar with its number beside it.", "more": "A thin bar on its own looks like a dividing line.", "link": { "label": "Progress", "href": "/components/progress/" } },
+        { "id": "dot-and-word", "rule": "Show a state as a dot and a word.", "more": "Plain facts are plain text; keep coloured badges for what needs attention, and don't stack them.", "link": { "label": "State", "href": "/patterns/state/" } }
+      ]
+    },
+    {
+      "id": "space-and-colour",
+      "title": "Space and colour",
+      "rules": [
+        { "id": "equal-gaps", "rule": "The gap between columns equals the gap between rows.", "more": "Use the gap tokens and never your own values.", "link": { "label": "Card grid", "href": "/patterns/card-grid/" } },
+        { "id": "theme-colours", "rule": "Every colour comes from the theme.", "more": "A colour that isn't in the theme is a mistake.", "link": { "label": "Design tokens", "href": "/getting-started/tokens/" } },
+        { "id": "short-errors", "rule": "An error says in one short line what went wrong and what to do.", "more": "Long technical text goes behind \"Details\", not into a red box.", "link": { "label": "Alert", "href": "/components/alert/" } },
+        { "id": "same-look", "rule": "The same thing looks the same wherever it appears.", "more": "", "link": { "label": "Patterns", "href": "/patterns/overview/" } }
+      ]
+    }
+  ]
+}

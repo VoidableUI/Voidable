@@ -256,3 +256,42 @@ h1#_top {
 .vd-tok-type { color: var(--void-color-syntax-type); }
 .vd-tok-operator { color: var(--void-color-syntax-operator); }
 .vd-tok-punctuation { color: var(--void-color-syntax-punctuation); }
+
+/* The style guide: a "do" and a "don't" example side by side, one below the
+   other where the page is narrow. */
+.vd-rule {
+  margin-block-end: var(--void-gap-group);
+}
+
+.vd-rule-examples {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--void-gap-inside);
+  margin-block: var(--void-gap-inside);
+}
+
+.vd-rule-example {
+  min-width: 0;
+  padding: var(--void-space-4);
+  border: 1px solid var(--void-color-border);
+  border-radius: var(--void-radius-lg);
+  font-family: var(--void-font-sans);
+  font-size: var(--void-text-base);
+  line-height: var(--void-leading-normal);
+  color: var(--void-color-text);
+}
+
+.vd-rule-example[data-example='dont'] {
+  border-style: dashed;
+}
+
+.vd-rule-mark {
+  margin: 0 0 var(--void-gap-inside);
+  font-weight: var(--void-weight-medium);
+}
+
+@media (max-width: 50rem) {
+  .vd-rule-examples {
+    grid-template-columns: 1fr;
+  }
+}
