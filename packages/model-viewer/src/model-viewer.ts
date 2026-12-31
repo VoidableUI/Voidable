@@ -165,7 +165,7 @@ export class VoidModelViewer extends VoidElement {
   declare src: string | null;
   /**
    * The model itself, shown instead of `src`: a file the application already has, or its triangles. Mesh data
-   * is not copied; to show a change, set a new object.
+   * of fewer than 100 parts is not copied; to show a change, set a new object.
    */
   declare model: ArrayBuffer | Blob | VoidModelMeshData | null;
   /** `stl`, `3mf`, `obj`, `step`, `glb`, `gcode` or a registered format, when neither the name nor the content of the file says. */

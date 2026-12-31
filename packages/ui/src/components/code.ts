@@ -4,6 +4,7 @@ import { PartsController } from '../parts.js';
 import { closeControlPressed } from '../dismiss.js';
 import { msg, nameHost } from '../messages.js';
 import { OverflowWatcher } from '../overflow.js';
+import { WrapIndent } from '../wrap-indent.js';
 
 const TITLE = 'void-code-title';
 const COPY = 'void-code-copy';
@@ -44,7 +45,7 @@ export class VoidCode extends VoidElement {
    * Without it that package reads the `#!` line, then the file name in the title. Does nothing on its own.
    */
   @property({ type: String }) language?: string;
-  /** Wrap long lines instead of scrolling sideways. */
+  /** Wrap long lines instead of scrolling sideways. With one `<void-code-line>` per line, the rows after the first keep the indent of their line. */
   @property({ type: Boolean, reflect: true }) wrap = false;
 
   protected readonly _parts = new PartsController(this, {
@@ -54,6 +55,7 @@ export class VoidCode extends VoidElement {
   });
 
   private readonly _overflow = new OverflowWatcher(() => this._parts.sync());
+  private readonly _indent = new WrapIndent(this, [LINE], (value) => this.setHostStyle('--_void-code-hang-max', value)); // style-ok
   private _outcome: 'copied' | 'failed' | null = null;
   private _copiedTimer: ReturnType<typeof setTimeout> | null = null;
   private _live: HTMLElement | null = null;
@@ -80,6 +82,7 @@ export class VoidCode extends VoidElement {
     super.disconnectedCallback();
     this.removeEventListener('click', this._onClick);
     this._overflow.stop();
+    this._indent.stop();
     if (this._copiedTimer !== null) clearTimeout(this._copiedTimer);
     this._copiedTimer = null;
     this._outcome = null;
@@ -117,6 +120,7 @@ export class VoidCode extends VoidElement {
     if (pre && this._overflow.overflowing) this._parts.provide(pre, 'tabindex', '0');
     // Its scrollbar takes no room of its own: the theme keeps it off the last line.
     if (pre) this._parts.set(pre, 'data-overlay-scrollbar', this._overflow.covered);
+    this._indent.sync(this.wrap);
   }
 
   private _onClick = (e: Event): void => {

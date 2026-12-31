@@ -3,7 +3,7 @@
 // Binary glTF 2.0, and its JSON form when that holds its buffers. Needs no DOM and no three.js: glb-worker.ts is
 // this file and little else. Nothing is ever fetched, and no index of the file is trusted.
 import { isBinaryGltf, ModelError } from './format.js';
-import type { Triple, VoidModelMesh, VoidModelMeshData } from './mesh.js';
+import { limitParts, type Triple, type VoidModelMesh, type VoidModelMeshData } from './mesh.js';
 
 interface Extensible {
   extensions?: Record<string, unknown>;
@@ -296,6 +296,7 @@ export function parseGlb(file: ArrayBuffer): VoidModelMeshData {
       missing.lines.add(name ?? 'a part without a name');
       return;
     }
+    limitParts(meshes.length + 1);
     if (mode > 6) fail(`The file has a primitive of an unknown kind, ${mode}.`);
     if (attributes?.POSITION === undefined) return;
     const { POSITION, NORMAL, COLOR_0 } = attributes as { POSITION: number; NORMAL?: number; COLOR_0?: number };

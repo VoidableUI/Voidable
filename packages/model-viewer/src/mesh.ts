@@ -2,6 +2,7 @@
 //
 // What every format is read into: plain arrays, which a worker can hand over without copying.
 import { ModelError, type VoidModelUnit } from './format.js';
+import { batchesOf, type Batch } from './merge.js';
 
 export type Triple = [number, number, number];
 
@@ -26,7 +27,7 @@ export interface VoidModelMesh {
   material?: string;
 }
 
-/** What every format is read into, and what `model` takes. The arrays are used as they are, not copied. */
+/** What every format is read into, and what `model` takes. The arrays are used as they are; those of 100 meshes or more are copied into a few large ones to draw. */
 export interface VoidModelMeshData {
   meshes: VoidModelMesh[];
   /** The unit of the coordinates. Absent: the element's `units`. */
@@ -39,22 +40,45 @@ export interface VoidModelMeshData {
   layers?: readonly number[];
 }
 
+/**
+ * The most parts of a model. Each has a name, a colour and a place in lists that a click, a selection and a theme go
+ * through, and a small file can name millions of them. Two bytes also count them all.
+ */
+export const MAX_PARTS = 50_000;
+/** Refuses a model with more parts than that, before anything is made of them. */
+export function limitParts(count: number): void {
+  if (count > MAX_PARTS) throw new ModelError('TOO_LARGE', `The model has more than ${MAX_PARTS} parts.`);
+}
+
 export type Bounds = { min: Triple; max: Triple };
-/** Of data a reader of this package made and measured in its worker: a large one is not gone through again in the page. */
+/** Of data whose reader knows them: they are not looked for again. */
 const measured = new WeakMap<VoidModelMeshData, { bounds: readonly Bounds[]; part?: Bounds }>();
 /** `bounds` has one for each mesh; `part` is what the size is taken from, when that is not all of them. */
-export function withBounds(data: VoidModelMeshData, bounds: readonly Bounds[], part?: Bounds): VoidModelMeshData {
+export function withBounds<T extends VoidModelMeshData>(data: T, bounds: readonly Bounds[], part?: Bounds): T {
   measured.set(data, { bounds, part });
   return data;
 }
+/** Of data that a worker has measured and put together. */
+const ready = new WeakMap<VoidModelMeshData, ParsedModel>();
+/** The data of a model that `measure` returns as it is. */
+export function dataOf(model: ParsedModel): VoidModelMeshData {
+  const { meshes, units, up, warnings, layers } = model;
+  const data: VoidModelMeshData = { meshes, units, up, warnings, layers };
+  ready.set(data, model);
+  return data;
+}
+/** After a change to the meshes that decides which are drawn together: `measure` goes through them again. */
+export const changed = (data: VoidModelMeshData): void => void ready.delete(data);
 
 /** A mesh with its place in the data and its own bounds, in the file's unit and axes. */
 export type ParsedMesh = VoidModelMesh & { index: number; min: Triple; max: Triple };
 
 /** Mesh data that was checked and measured. */
 export interface ParsedModel {
-  /** Those that have triangles. */
+  /** Those that have triangles. Where many are drawn at once, `normals` and `indices` are only in `batches`. */
   meshes: ParsedMesh[];
+  /** What to draw: every mesh is in one of them. */
+  batches: Batch[];
   units?: VoidModelUnit;
   up?: UpAxis;
   /** What is missing. Empty: nothing that is known. */
@@ -90,12 +114,18 @@ function boundsOf(positions: Float32Array): Bounds {
   return { min: [ax, ay, az], max: [bx, by, bz] };
 }
 
-/** Checks, counts and measures the meshes. */
-export function measure(data: VoidModelMeshData): ParsedModel {
+/**
+ * Checks, counts and measures the meshes, and puts many small ones together. With `own`, nobody else needs the data:
+ * it is emptied, so that no more than one batch is in memory twice.
+ */
+export function measure(data: VoidModelMeshData, own = false): ParsedModel {
+  const known = ready.get(data);
+  if (known) return known;
   const refuse = (what: string): never => {
     throw new ModelError('PARSE_FAILED', what);
   };
   if (!isMeshData(data)) refuse('The model has no `meshes`.');
+  limitParts(data.meshes.length);
   const min: Triple = [Infinity, Infinity, Infinity];
   const max: Triple = [-Infinity, -Infinity, -Infinity];
   const seen = new Map<Float32Array, Bounds>();
@@ -114,29 +144,29 @@ export function measure(data: VoidModelMeshData): ParsedModel {
       for (let i = 0; i < indices.length; i++) if (indices[i]! >= vertices) refuse(`Mesh ${index}: \`indices\` names vertex ${indices[i]} of ${vertices}.`);
     }
     triangles += count;
-    const known = seen.get(positions);
-    if (known) {
-      meshes.push({ ...mesh, index, ...known });
-      return;
+    let box = seen.get(positions);
+    if (!box) {
+      box = bounds?.[index] ?? boundsOf(positions);
+      seen.set(positions, box);
+      for (let i = 0; i < 3; i++) {
+        min[i] = Math.min(min[i]!, box.min[i]!);
+        max[i] = Math.max(max[i]!, box.max[i]!);
+      }
     }
-    const own = bounds?.[index] ?? boundsOf(positions);
-    seen.set(positions, own);
-    meshes.push({ ...mesh, index, ...own });
-    for (let i = 0; i < 3; i++) {
-      min[i] = Math.min(min[i]!, own.min[i]!);
-      max[i] = Math.max(max[i]!, own.max[i]!);
-    }
+    meshes.push({ ...mesh, index, ...box });
   });
   if (!triangles) throw new ModelError('EMPTY_MODEL', 'The model has no triangles.');
   if (![...min, ...max].every(Number.isFinite)) refuse('The model has coordinates that are not numbers.');
-  return { meshes, units: data.units, up: data.up, warnings: data.warnings ?? [], layers: data.layers ?? [], triangles, min, max, part };
+  seen.clear();
+  if (own) data.meshes = [];
+  return { batches: batchesOf(meshes), meshes, units: data.units, up: data.up, warnings: data.warnings ?? [], layers: data.layers ?? [], triangles, min, max, part };
 }
 
-/** Every buffer of the data once, to transfer rather than copy. */
-export function buffersOf(data: VoidModelMeshData): ArrayBuffer[] {
+/** Every buffer of the model once, to transfer rather than copy. */
+export function buffersOf({ batches }: ParsedModel): ArrayBuffer[] {
   const buffers = new Set<ArrayBuffer>();
-  for (const mesh of data.meshes) {
-    for (const array of [mesh.positions, mesh.normals, mesh.colors, mesh.indices]) if (array) buffers.add(array.buffer as ArrayBuffer);
+  for (const { positions, normals, colors, indices, parts } of batches) {
+    for (const array of [positions, normals, colors, indices, parts]) if (array) buffers.add(array.buffer as ArrayBuffer);
   }
   return [...buffers];
 }

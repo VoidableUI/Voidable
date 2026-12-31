@@ -3,6 +3,7 @@ import { VoidElement } from '../base.js';
 import { PartsController } from '../parts.js';
 import { msg, nameHost } from '../messages.js';
 import { OverflowWatcher } from '../overflow.js';
+import { WrapIndent } from '../wrap-indent.js';
 import { ClosedContent } from '../disclosure.js';
 import { actionFor } from '../keyboard.js';
 import { keysConverter, type KeyOverrides } from '../keys.js';
@@ -75,8 +76,8 @@ const lineNumber = (value: string | null): number | null => {
  * hunks, `<void-diff-expand>` is a bar that asks for hidden context lines (`void-diff-expand`), a
  * `<void-diff-thread>` after a line or row holds a review thread or a comment form the application renders, and
  * `<void-diff-empty>` says why a file has no lines to show (binary, too large, only renamed). The parts are
- * CSS-only and are never moved, so a diff of thousands of lines costs no script per line, and a framework may
- * render into a thread.
+ * CSS-only and are never moved, so a diff of thousands of lines costs no script per line (with `wrap`, the indent
+ * of each line is counted once), and a framework may render into a thread.
  *
  * Changes are not told by colour alone: an added line carries a `+` and a removed line a `−`, inserted words are
  * underlined and deleted words struck through (`hide-underline` marks the words by a stronger fill alone, for code).
@@ -115,7 +116,7 @@ export class VoidDiff extends VoidElement {
    * Without it that package reads the file name in the title. Does nothing on its own.
    */
   @property({ type: String }) language?: string;
-  /** Wrap long lines instead of scrolling sideways. */
+  /** Wrap long lines instead of scrolling sideways; the rows after the first keep the indent of their line. */
   @property({ type: Boolean, reflect: true }) wrap = false;
   /**
    * Draw no underline under inserted words and no strike-through through deleted ones, which are hard to read through
@@ -139,6 +140,7 @@ export class VoidDiff extends VoidElement {
 
   private readonly _overflow = new OverflowWatcher(() => this._wire());
   private readonly _closed = new ClosedContent(this, this._parts);
+  private readonly _indent = new WrapIndent(this, [LINE, CELL], (value) => this.setHostStyle('--_void-diff-hang-max', value)); // style-ok
   /** The commentable line (or cell) that is in the tab order. */
   private _stop: HTMLElement | null = null;
   /** Where the last press began, and the selection there was before it. */
@@ -161,6 +163,7 @@ export class VoidDiff extends VoidElement {
     this.removeEventListener('keydown', this._onKeydown);
     this.removeEventListener('beforematch', this._onBeforeMatch);
     this._overflow.stop();
+    this._indent.stop();
   }
 
   protected override updated(changed: Map<string, unknown>): void {
@@ -228,6 +231,7 @@ export class VoidDiff extends VoidElement {
     }
 
     this._wireStop();
+    this._indent.sync(this.wrap);
   }
 
   // ── Comments ──
@@ -320,7 +324,9 @@ export class VoidDiff extends VoidElement {
   private _inGutter(el: HTMLElement, e: MouseEvent): boolean {
     const r = el.getBoundingClientRect();
     const x = e.clientX - r.left;
-    return x >= 0 && x < parseFloat(getComputedStyle(el).paddingLeft);
+    const { paddingLeft, textIndent } = getComputedStyle(el);
+    // A wrapped line starts to the left of its later rows by its indent.
+    return x >= 0 && x < parseFloat(paddingLeft) + (parseFloat(textIndent) || 0);
   }
 
   // ── Expand ──

@@ -3,7 +3,7 @@
 // Reads a STEP file with the WebAssembly module in `step.wasm.gz` (its source is `step/` in the repository).
 // Imported when the first STEP file is loaded; the module is fetched then too.
 import { ModelError } from './format.js';
-import type { VoidModelMesh, VoidModelMeshData } from './mesh.js';
+import { limitParts, type VoidModelMesh, type VoidModelMeshData } from './mesh.js';
 import { inWorker } from './run-worker.js';
 
 /** What the module exports. Every file gets an instance of its own: a trap leaves nothing behind. */
@@ -69,6 +69,7 @@ function take({ memory, answer }: StepModule, length: number): VoidModelMeshData
   if (head.error !== undefined) throw new ModelError('PARSE_FAILED', head.error);
   let at = start + 4 + headLength;
   if ((length >>> 0) < 4 + headLength) throw new ModelError('PARSE_FAILED', 'The STEP reader gave no answer.');
+  limitParts(head.meshes!.length);
   const next = (count: number): ArrayBuffer => memory.buffer.slice(at, (at += count * 4)) as ArrayBuffer;
   const meshes = head.meshes!.map((m): VoidModelMesh => {
     const positions = new Float32Array(next(m.positions));

@@ -2522,7 +2522,11 @@ defmodule VoidableUI.Components do
   attr :first_day, :integer, default: nil
   attr :open, :boolean, default: false
   attr :placeholder, :string, default: nil
-  attr :format, :string, default: nil
+
+  attr :format, :string,
+    default: nil,
+    doc: "a pattern of `YYYY`, `MM` and `DD`, or `long` for the date in words"
+
   attr :color, :string, default: nil
   attr :error, :string, default: nil
   attr :events, :any, default: nil, doc: @events_doc

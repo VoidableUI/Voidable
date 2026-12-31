@@ -24,7 +24,8 @@
 
   /* ── Semantic tokens ── */
 
-  /* Square. Circles (radio, switch, status dot) keep --void-radius-full. */
+  /* Square. Circles (radio, switch, slider thumb, status dot) keep
+     --void-radius-full. */
   --void-radius-xs: 0px;
   --void-radius-sm: 0px;
   --void-radius-md: 0px;
@@ -97,6 +98,10 @@
   --void-badge-border: var(--_void-slab-ink);
   --void-tag-radius: 0px;
   --void-tag-border: var(--_void-slab-ink);
+
+  /* Bars end square; the slider's thumb is a handle and stays round. */
+  --void-progress-radius: 0px;
+  --void-slider-radius: 0px;
 
   --void-dialog-shadow: 8px 8px 0 var(--_void-slab-ink);
   --void-toast-shadow: var(--void-float-shadow);

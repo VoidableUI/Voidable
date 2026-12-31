@@ -337,6 +337,11 @@ void-date-picker {
               box-shadow var(--void-duration-fast) var(--void-ease-in-out);
 }
 
+/* A date in words has no fixed length. What does not fit ends in an ellipsis; the value stays whole. */
+.void-date-picker-input--long {
+  text-overflow: ellipsis;
+}
+
 .void-date-picker-input::placeholder {
   color: var(--void-color-text-muted);
 }

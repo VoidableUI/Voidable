@@ -148,7 +148,7 @@ describe('a worker', () => {
     await (globalThis as unknown as { onmessage(event: object): Promise<void> }).onmessage({ data: 0 });
     expect(post).toHaveBeenLastCalledWith({ code: 'PARSE_FAILED', message: expect.any(String) });
     await (globalThis as unknown as { onmessage(event: object): Promise<void> }).onmessage({ data: 2 });
-    expect(post).toHaveBeenLastCalledWith({ data: { meshes: [expect.objectContaining({ positions: expect.any(Float32Array) })] } }, [expect.any(ArrayBuffer)]);
+    expect(post).toHaveBeenLastCalledWith({ model: expect.objectContaining({ triangles: 2, meshes: [expect.objectContaining({ positions: expect.any(Float32Array) })] }) }, [expect.any(ArrayBuffer)]);
     vi.unstubAllGlobals();
   });
 });

@@ -1,0 +1,27 @@
+---
+title: Date picker
+description: A date field with a calendar, for forms. Shows the date in numbers or in words, takes a typed date, and always submits YYYY-MM-DD. Live example.
+---
+
+import Example from '../../../components/Example.astro';
+
+## The date in words
+
+`format="long"` writes the short weekday, the month in full and the day, in the language and order of `locale` (without it, the closest `lang`). The year is added when it is not the current one.
+
+export const long = `
+<void-stack>
+  <void-field label="Check-in">
+    <void-date-picker format="long" value="2027-03-11"></void-date-picker>
+  </void-field>
+  <void-field label="Anreise">
+    <void-date-picker format="long" locale="de-DE" value="2027-03-11"></void-date-picker>
+  </void-field>
+</void-stack>`;
+
+<Example html={long} />
+
+- **Typing stays in numbers.** The field reads ISO `YYYY-MM-DD` and the numbers in the order of the locale: `03/11/2027` for `en-US`, `11.03.2027` for `de-DE`. It also understands the words it wrote itself, but not other words, so changing "11" to "12" in "Thu, March 11" is refused.
+- **The value stays `YYYY-MM-DD`**, in `value`, in `void-change` and in the form.
+- **The messages about `min` and `max`** write their date in words too.
+- **Text that does not fit** ends in "…". A screen reader still reads all of it. Give the field about 16rem for the longest dates with a year.
