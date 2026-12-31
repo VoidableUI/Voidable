@@ -14,10 +14,14 @@ void-radio {
   user-select: none;
 }
 
+/* As high as the control, for the validation message (see checkbox.css). */
 void-radio input[type="radio"] {
   position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
   width: 1px;
-  height: 1px;
+  height: 100%;
+  margin: 0;
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
 }

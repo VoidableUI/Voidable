@@ -511,6 +511,25 @@ test.describe('a blocked submit is exposed on checkboxes, radio groups, selects 
     },
   ];
 
+  // Firefox's message stays up after the submit. It hangs below the control, so that a click on
+  // any part of the control still answers it.
+  for (const size of ['sm', 'md', 'lg']) {
+    for (const [tag, html] of [
+      ['void-checkbox', `<void-checkbox id="c" name="c" size="${size}" required>Terms</void-checkbox>`],
+      ['void-radio', `<void-radio-group name="c" label="C" required><void-radio id="c" value="a" size="${size}">Terms</void-radio></void-radio-group>`],
+    ]) {
+      test(`${tag} ${size}: the browser's message does not cover the control`, async ({ page }) => {
+        await mount(page, html);
+        await submit(page);
+        await expect(page.locator('#c')).toBeFocused();
+        const { height } = (await page.locator('#c').boundingBox())!;
+        // The lower edge of the label, clear of the start edge the message hangs from.
+        await page.locator('#c').click({ position: { x: 40, y: height - 2 } });
+        await expect(page.locator('#c')).toHaveAttribute('checked', '');
+      });
+    }
+  }
+
   for (const c of CASES) {
     test(`${c.tag}: untouched, tabbed through, blocked, corrected, reset`, async ({ page }) => {
       await mount(page, c.html);
