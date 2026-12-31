@@ -157,3 +157,15 @@ test('a count, a tag and the current search match have the same yellow in light 
   expect((await look('.void-indicator-dot', 1)).fill).toBe('101 81 24 255');
   expect((await look('.void-switch-track')).fill).toBe('101 81 24 255');
 });
+
+test('text with a type role keeps the text colour of the page in a notice or a badge that is not filled', async ({ page }) => {
+  const roles = '<b data-void-type="value">12</b> <span data-void-type="body">Text</span> <code data-void-type="code">id</code> <void-identity>Name</void-identity>';
+  await open(page, LOOKS[0]!, `<p id="page">${roles}</p>${['void-alert', 'void-banner', 'void-badge', 'void-button'].map((tag) => `<${tag} data-host>${roles}</${tag}>`).join('')}`);
+  for (const scheme of ['dark', 'light'] as const) {
+    await setScheme(page, scheme);
+    const colours = (selector: string) => page.locator(`${selector} > :is([data-void-type], void-identity)`).evaluateAll((all) => all.map((el) => getComputedStyle(el).color));
+    const expected = await colours('#page');
+    expect(expected).toHaveLength(4);
+    for (const tag of ['void-alert', 'void-banner', 'void-badge', 'void-button']) expect(await colours(tag), `${tag}, ${scheme}`).toEqual(expected);
+  }
+});

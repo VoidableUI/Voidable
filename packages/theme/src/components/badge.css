@@ -12,7 +12,7 @@
 void-badge {
   --_void-tone: var(--void-color-accent);
   --_void-tone-fill: var(--_void-tone);
-  --_void-tone-ink: var(--void-color-text-on-accent);
+  --_void-fill-ink: var(--void-color-text-on-accent);
   --_void-badge-edge: transparent;
   --_void-badge-height: var(--void-badge-height, 1.375rem);
   --_void-badge-padding: var(--void-badge-padding, var(--void-space-2));
@@ -28,7 +28,7 @@ void-badge {
   border: var(--void-control-border-width) solid var(--_void-badge-edge);
   border-radius: var(--void-badge-radius, var(--void-radius-full));
   background: var(--_void-tone-fill);
-  color: var(--_void-tone-ink);
+  color: var(--_void-fill-ink);
   font-family: var(--void-font-sans);
   /* --_void-badge-least: 0px, or the least size of a count in a row with the touch interface (list.css, shell.css). */
   font-size: var(--void-badge-font-size, max(var(--_void-badge-font-size), var(--_void-badge-least, 0px)));
@@ -54,7 +54,7 @@ void-badge::before {
 /* Colors */
 void-badge[color="error"]     { --_void-tone: var(--void-color-error); }
 void-badge[color="warning"]   { --_void-tone: var(--void-color-warning); }
-void-badge[color="caution"]   { --_void-tone: var(--void-color-caution); --_void-tone-fill: var(--void-color-caution-fill); --_void-tone-ink: var(--void-color-text-on-caution); --_void-badge-edge: var(--_void-caution-edge); }
+void-badge[color="caution"]   { --_void-tone: var(--void-color-caution); --_void-tone-fill: var(--void-color-caution-fill); --_void-fill-ink: var(--void-color-text-on-caution); --_void-badge-edge: var(--_void-caution-edge); }
 void-badge[color="success"]   { --_void-tone: var(--void-color-success); }
 void-badge[color="info"]      { --_void-tone: var(--void-color-info); }
 void-badge[color="notice"]    { --_void-tone: var(--void-color-notice); }

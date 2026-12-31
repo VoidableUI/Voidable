@@ -1,7 +1,7 @@
 void-radio {
   --_void-tone: var(--void-color-accent);
   --_void-tone-fill: var(--_void-tone);
-  --_void-tone-ink: var(--void-color-text-on-accent);
+  --_void-fill-ink: var(--void-color-text-on-accent);
 
   /* The containing block of the hidden native input, so the input scrolls with
      the control and not with an outer scroller. */
@@ -60,7 +60,7 @@ void-radio input[type="radio"] {
   width: 0.5rem;
   height: 0.5rem;
   border-radius: var(--void-radius-full);
-  background: var(--_void-tone-ink);
+  background: var(--_void-fill-ink);
 }
 
 void-radio:hover .void-radio-circle {
@@ -85,7 +85,7 @@ void-radio[checked] .void-radio-circle {
 
 void-radio[color="error"]   { --_void-tone: var(--void-color-error); }
 void-radio[color="warning"] { --_void-tone: var(--void-color-warning); }
-void-radio[color="caution"] { --_void-tone: var(--void-color-caution); --_void-tone-fill: var(--void-color-caution-fill); --_void-tone-ink: var(--void-color-text-on-caution); }
+void-radio[color="caution"] { --_void-tone: var(--void-color-caution); --_void-tone-fill: var(--void-color-caution-fill); --_void-fill-ink: var(--void-color-text-on-caution); }
 void-radio[color="highlight"] { --_void-tone: var(--void-color-highlight); }
 void-radio[color="success"] { --_void-tone: var(--void-color-success); }
 void-radio[color="info"]    { --_void-tone: var(--void-color-info); }
