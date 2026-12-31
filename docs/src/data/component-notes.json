@@ -400,7 +400,7 @@
   "void-list-item": {
     "group": "data-display",
     "events": {
-      "void-click": "Fires when an `interactive` item is activated: a click, Enter or Space, or a press of a link or button in it. A touch that scrolls the list, or stops it while it still moves, does not activate the item, and a link in the item does not open."
+      "void-click": "Fires when an `interactive` item is activated: a click, Enter or Space, or a press of a link or of a button with a word in it. An icon button, a toggle, a checkbox, a switch, a field, and the items of a menu opened from the row do not fire it. A touch that scrolls the list, or stops it while it still moves, does not activate the item, and a link in the item does not open."
     },
     "children": "Any content. An `interactive` item is a button to the keyboard and to assistive technology, so its content is read as one name. For an item with a link or a button in it, that control is the tab stop and the item is a plain list item: make it the control that does what the item does."
   },

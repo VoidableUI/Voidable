@@ -173,10 +173,28 @@
     align-items: center;
     margin-block: calc(-1 * var(--_void-nav-links-inset));
     padding-block: max(0px, calc(var(--_void-nav-links-inset) - var(--void-control-least)));
+    gap: var(--void-space-1);
   }
 
+  /* A row of links, not a column: the sizes of a bar, with the touch
+     interface too. */
   void-shell[nav="side"] > void-sidebar void-nav-links > a {
     min-height: var(--void-control-height-sm);
+    gap: var(--void-gap-tight);
+    font-size: var(--void-type-body-size);
+  }
+
+  void-shell[nav="side"] > void-sidebar void-nav-links > a > svg {
+    min-inline-size: 0;
+    min-block-size: 0;
+  }
+
+  void-shell[nav="side"] > void-sidebar void-nav-links > a > void-badge {
+    --_void-badge-least: 0px;
+  }
+
+  void-shell[nav="side"] > void-sidebar void-nav-links > a > [data-void-type="caption"] {
+    font-size: var(--void-type-caption-size);
   }
 
   void-shell[nav="side"] > void-sidebar void-nav-links > [data-void-type="label"] {

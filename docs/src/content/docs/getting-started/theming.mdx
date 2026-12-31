@@ -484,6 +484,19 @@ Drawn as for a mouse is 28px for a small control, 36px for a normal one and 44px
 
 This holds for buttons (an icon button is a square of that size), text fields, selects, comboboxes, search fields, segmented controls, toggles, pagination and tabs, so a row of mixed controls still has one height. 44px is a least height: a theme with a low density never goes below it, one with a high density may be above. The text keeps its size. A checkbox, a radio, a switch, the thumb of a slider and a close button keep their drawn size, and their area is 44px, also where there is no touch screen and the person switched it on. Rows that touch each other, such as the items of a menu, are 44px tall wherever the areas are.
 
+The rows of a list grow a little more, with their text and icons:
+
+| Row | With the touch interface | Drawn as for a mouse |
+|---|---|---|
+| Row of a [list](/components/list/#touch-interface) that can be tapped, and a link of `<void-nav-links>` in a sidebar or a column | 48px high, 4px between rows | 36px; 4px between links, none between rows |
+| Its name | 18px (`--void-text-lg`) | 16px |
+| Its count: a `<void-badge>`, or text with `data-void-type="caption"` | 16px (`--void-text-base`) | 14px |
+| Its icon | 22px, 12px before the name | the size you gave it |
+| An icon button in a list row (a chevron, a star, three dots) | a 22px icon, and the button is 48 by 48px, as high as the row | 28px for a small button |
+| `<void-row>` with a link or a button in its text | at least 44px high, the same text | as high as its text and padding |
+
+The pixel sizes are for the default font size. The text and the icon follow the `--void-font-size` knob. A list item that does nothing when tapped keeps the height and text of the controls around it.
+
 The sizes never follow what was used last, so no control changes size under a finger. They do change at once when the attribute does: no reload is needed, the focus and open dialogs and menus stay, and the page stays scrolled. What is above the part in view grows, so that part can move; the example below keeps the switch in its place.
 
 ### A switch in your settings
@@ -514,7 +527,7 @@ Offer it as a setting, like 24-hour time. This page has the switch, remembers th
         <void-row>
           <void-row-text>
             <span>Touch interface</span>
-            <span data-void-type="caption">Bigger buttons and fields, for using the screen with your fingers. Saved on this device.</span>
+            <span data-void-type="caption">Makes buttons, lists and menus bigger, so they are easy to hit with a finger.</span>
           </void-row-text>
           <void-switch id="touch" aria-label="Touch interface"></void-switch>
         </void-row>
@@ -554,6 +567,7 @@ Two inputs are behind the attribute, for an application that wants other sizes:
 
 - **`data-hit-target="off"`** on `<html>`, or `--void-hit-target: 0px`, turns both the bigger controls and the bigger areas off, on every device. It wins over `data-void-touch="on"`: leave it out where you offer the switch. A larger length gives a larger minimum.
 - **`--void-touch-height`** is the height controls are drawn at. `0px` keeps the size that a mouse gets and grows only the areas; `2.5rem` draws them 40px high.
+- **The rows of a list follow both:** a row is 12/11 of the height controls are drawn at, so 48px beside 44px. The tokens are `--void-touch-row-height`, `-gap`, `-text`, `-count` and `-icon`, all least sizes and all `0px` without the touch interface. Set one with the switch, as in `:root[data-void-touch="on"], :root[data-void-touch="on"] [data-void-theme] { --void-touch-row-height: 3.5rem; }`.
 - **A length that you set on `:root` wins over `data-void-touch`,** because the theme's rules are in a cascade layer. Where you offer the switch, set your length for one state of it: `:root[data-void-touch="on"] { --void-hit-target: 3rem; }`.
 
 Both are inputs of the page: set them on `:root`. A skin or an application that sets the `--void-control-height` steps itself takes the least height in with `max()`, as Slab does, for all three steps:
@@ -580,6 +594,7 @@ A control that is still drawn smaller than 44px has an area that grows past its 
 | The picker button that a date `<void-input>` adds in WebKit | A 44px wide `::after` from the end of the field, as tall as the field and no taller. |
 | Slider | The input is 44px tall, with padding around the 4px track (the background is clipped to the content box) and a negative margin that gives the padding back, so the track is drawn where it was. |
 | Menu, dropdown menu, combobox, multiselect and select options, accordion triggers | Rows that touch cannot grow past each other, so where the areas are 44px a row is at least that tall. A menu floats over the page, so nothing in the page moves; an accordion trigger is already about that tall at the default density. |
+| Icon buttons in the row of a list | With the touch interface the button is as high as the row, and neighbours touch without lying over each other: a tap beside an icon is still that button's, and the rest of the row is the row's. Drawn as for a mouse, they have the 44px area of any small button. |
 | PIN input cells | A native `<input>` cannot take a pseudo-element, so a cell is at least 44px square (it is 40px otherwise). |
 
 Not covered, and why:

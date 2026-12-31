@@ -17,11 +17,129 @@ void-list-item {
   display: flex;
   align-items: center;
   gap: var(--void-space-3);
-  min-height: var(--void-control-height);
+  min-height: max(var(--void-control-height), var(--_void-row-height));
   padding: var(--void-space-1) var(--void-control-padding);
   border-radius: var(--void-control-radius);
-  font-size: var(--void-control-text);
+  font-size: max(var(--void-control-text), var(--_void-row-text));
   color: var(--void-color-text-secondary);
+
+  /* The touch sizes of a row; a row that does nothing when tapped has none. */
+  --_void-row-height: 0px;
+  --_void-row-text: 0px;
+  --_void-row-count: 0px;
+  --_void-row-icon: 0px;
+  --_void-row-drawn: initial;
+}
+
+/* ── Rows that can be tapped, with the touch interface ──
+   A row that is interactive, is a link, or is in a list with a chosen row
+   that the application selects itself. Every length below is 0px and every
+   --_void-row-drawn invalid without the touch interface (tokens.css and
+   primitives.css), which leaves each property at what it was. */
+void-list-item:is([interactive], :has(> a[href])),
+void-list:has(> void-list-item[selected]:not([interactive])) > void-list-item {
+  --_void-row-height: var(--void-touch-row-height);
+  --_void-row-text: var(--void-touch-row-text);
+  --_void-row-count: var(--void-touch-row-count);
+  --_void-row-icon: var(--void-touch-row-icon);
+  --_void-row-drawn: var(--_void-touch-drawn);
+}
+
+void-list {
+  --_void-list-least: var(--_void-touch-drawn) 0;
+  /* A name on one line does not make a grid or a flex row around the list wider. */
+  min-inline-size: var(--_void-list-least, auto);
+}
+
+/* Not between lines: one that floats in a gap belongs to neither row. */
+void-list:not([dividers]):has(> void-list-item:is([interactive], [selected]), > void-list-item > a[href]) {
+  gap: var(--void-touch-row-gap);
+}
+
+/* An icon beside the name. */
+void-list-item > svg {
+  min-inline-size: var(--_void-row-icon);
+  min-block-size: var(--_void-row-icon);
+}
+
+/* The name: the first link or, without one, the first span that is neither a
+   text role nor decoration. It is cut off before the count and the buttons,
+   and gives up all its room before an icon or a count gives up any. */
+void-list-item > a[href],
+void-list-item:not(:has(> a[href])) > :nth-child(1 of span:not([data-void-type], [aria-hidden="true"])) {
+  --_void-row-overflow: var(--_void-row-drawn) hidden;
+  --_void-row-ellipsis: var(--_void-row-drawn) ellipsis;
+  --_void-row-nowrap: var(--_void-row-drawn) nowrap;
+  --_void-row-shrink: var(--_void-row-drawn) 9999;
+  flex-shrink: var(--_void-row-shrink, 1);
+  overflow: var(--_void-row-overflow, visible);
+  text-overflow: var(--_void-row-ellipsis, clip);
+  white-space: var(--_void-row-nowrap, inherit);
+}
+
+/* A row that is only a link: the link takes the taps over its whole height and
+   the room that is left. */
+void-list-item:not([interactive]) > a[href] {
+  --_void-row-grow: var(--_void-row-drawn) 1;
+  --_void-row-reach: max(0px, (var(--_void-row-height) - 1lh) / 2);
+  flex-grow: var(--_void-row-grow, 0);
+  padding-block: var(--_void-row-reach);
+  margin-block: calc(-1 * var(--_void-row-reach));
+}
+
+/* The count: a badge, or text with a role. */
+void-list-item > void-badge {
+  --_void-badge-least: var(--_void-row-count);
+}
+
+void-list-item > [data-void-type="caption"] {
+  font-size: max(var(--void-type-caption-size), var(--_void-row-count));
+}
+
+/* ── The buttons of a row ──
+   The chevron, the star and the three dots are as high as the row and at least
+   as wide as that is on one line, and nothing lies between them: a finger that
+   misses the icon still meets its button and not the row. Negative margins
+   take back the padding and the gaps around them, which are inside the button
+   now. A button with a word keeps its size and its gaps. The button may be the
+   trigger of a menu, a popover or a tooltip. */
+void-list-item > :is(void-button, void-toggle, void-dropdown-menu, void-popover, void-tooltip) {
+  --_void-row-pull: min(var(--void-space-3), var(--void-control-padding), var(--_void-row-height));
+  --_void-row-pull-end: 0px;
+  --_void-row-stretch: var(--_void-row-drawn) stretch;
+  --_void-row-fill: var(--_void-row-drawn) 100%;
+  align-self: var(--_void-row-stretch, auto);
+  margin-block: calc(-1 * min(var(--void-space-1), var(--_void-row-height)));
+}
+
+/* Between two controls one of them gives the gap back, not both. */
+void-list-item > :is(void-button, void-toggle, void-dropdown-menu, void-popover, void-tooltip):not(:has(+ :is(void-button, void-toggle, void-dropdown-menu, void-popover, void-tooltip))) {
+  --_void-row-pull-end: var(--_void-row-pull);
+}
+
+void-list-item > :is(void-button:is([icon-only], [symbol-only], [aria-label]:not(:defined)), void-toggle),
+void-list-item > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > :is(void-button:is([icon-only], [symbol-only], [aria-label]:not(:defined)), void-toggle) {
+  flex-shrink: 0;
+  min-inline-size: var(--_void-row-height);
+  min-block-size: max(var(--_void-button-height, var(--_void-toggle-size)), var(--_void-row-height));
+  margin-inline: calc(-1 * var(--_void-row-pull)) calc(-1 * var(--_void-row-pull-end));
+}
+
+void-list-item > :is(void-button[icon-only][aria-label], void-toggle),
+void-list-item > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > :is(void-button[icon-only][aria-label], void-toggle) {
+  min-inline-size: max(var(--_void-button-height, var(--_void-toggle-size)), var(--_void-row-height));
+}
+
+void-list-item > :is(void-button:is([icon-only], [symbol-only], [aria-label]:not(:defined)), void-toggle) > svg,
+void-list-item > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > :is(void-button:is([icon-only], [symbol-only], [aria-label]:not(:defined)), void-toggle) > svg {
+  min-inline-size: var(--_void-row-icon);
+  min-block-size: var(--_void-row-icon);
+}
+
+/* The button ends where the row does, so its focus ring is drawn inside. */
+void-list-item > :is(void-button:is([icon-only], [symbol-only], [aria-label]:not(:defined)), void-toggle):focus-visible,
+void-list-item > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > :is(void-button:is([icon-only], [symbol-only], [aria-label]:not(:defined)), void-toggle):focus-visible {
+  outline-offset: calc(var(--void-focus-ring-offset) - min(var(--void-focus-ring-offset) + var(--void-focus-ring-width), var(--_void-row-height)));
 }
 
 void-list-item[interactive] {
@@ -62,4 +180,16 @@ void-list-item[selected]:nth-child(n of :where(:dir(rtl))) {
 void-list-item[disabled] {
   opacity: 0.5;
   pointer-events: none;
+}
+
+/* Touch targets: the area of a button in a row is the whole square, also in
+   the corners that its radius takes off, and no more: the next one touches it. */
+@media (any-pointer: coarse) {
+  void-list-item > :is(void-button:is([icon-only], [symbol-only], [aria-label]:not(:defined)), void-toggle)::after,
+  void-list-item > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > :is(void-button:is([icon-only], [symbol-only], [aria-label]:not(:defined)), void-toggle)::after {
+    min-inline-size: max(var(--void-hit-target), var(--_void-row-height));
+    min-block-size: max(var(--void-hit-target), var(--_void-row-height));
+    inline-size: var(--_void-row-fill, auto);
+    block-size: var(--_void-row-fill, auto);
+  }
 }

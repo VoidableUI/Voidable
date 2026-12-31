@@ -1,0 +1,60 @@
+---
+title: List
+description: Rows of names, links or choices, with icons, counts and buttons in them, and their sizes with the touch interface. Live examples.
+---
+
+import Example from '../../../components/Example.astro';
+
+A `<void-list>` holds `<void-list-item>`s. An item is plain content until you make it `interactive`: then it has a hover and focus style, and a click, Enter or Space fires `void-click`. `selected` marks the current one.
+
+## A list of places to go
+
+Put the name in a `<span>` or a link, with an `<svg>` before it and a `<void-badge>` for a count.
+
+export const channels = `
+<void-list aria-label="Channels" style="max-inline-size: 20rem;">
+  <void-list-item interactive selected>
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M5 9h14M5 15h14M11 4L7 20M17 4l-4 16"/></svg>
+    <span>general</span>
+    <void-badge variant="outline" style="margin-inline-start: auto;">3</void-badge>
+  </void-list-item>
+  <void-list-item interactive>
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M5 9h14M5 15h14M11 4L7 20M17 4l-4 16"/></svg>
+    <span>announcements</span>
+  </void-list-item>
+</void-list>`;
+
+<Example html={channels} />
+
+## Buttons in a row
+
+A row can hold icon buttons: one that folds a group, a star, a menu. Write each as a direct child of the item, or as the trigger of a `<void-dropdown-menu>`, `<void-popover>` or `<void-tooltip>` that is. Give each an `aria-label`. A press on one does its own work and fires no `void-click`; neither does a toggle, a checkbox, a switch or a field, nor an item of the menu that opens. Make the name a link or a button, so that the keyboard can open the row as well: that press does fire `void-click`.
+
+export const buttons = `
+<void-list aria-label="Projects" style="max-inline-size: 24rem;">
+  <void-list-item interactive>
+    <a href="#field-reports" style="color: inherit; text-decoration: none; margin-inline-end: auto;">field-reports</a>
+    <void-badge variant="outline">12</void-badge>
+    <void-button size="sm" variant="ghost" aria-label="Star field-reports"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M12 17.75l-6.17 3.25 1.18-6.88-5-4.87 6.9-1L12 2l3.09 6.25 6.9 1-5 4.87 1.18 6.88z"/></svg></void-button>
+    <void-dropdown-menu>
+      <void-dropdown-menu-trigger><void-button size="sm" variant="ghost" aria-label="More for field-reports"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></void-button></void-dropdown-menu-trigger>
+      <void-dropdown-menu-content>
+        <void-dropdown-menu-item>Rename</void-dropdown-menu-item>
+        <void-dropdown-menu-item>Mute</void-dropdown-menu-item>
+      </void-dropdown-menu-content>
+    </void-dropdown-menu>
+  </void-list-item>
+</void-list>`;
+
+<Example html={buttons} />
+
+## Touch interface
+
+With the [touch interface](/getting-started/theming/#touch-interface), on a phone or where the person switched it on, a row that can be tapped is 48px high with 4px to the next one. Its name is 18px, its count 16px and its icon 22px. An icon button in it is as high as the row and 48px wide, so a finger that lands beside the icon still presses the button and not the row.
+
+- **Which rows:** an item that is `interactive` or holds a link, and the items of a list in which you mark one `selected`. An item that does nothing when tapped keeps its size.
+- **`dividers`:** the rows are 48px high and have no gap, because a line in a gap would belong to neither row.
+- **A long name** in a `<span>` or a link is cut off with "…" before the count and the buttons. The name is the first link of the item or else its first `<span>`, not counting one with `aria-hidden="true"` or a `data-void-type`. Bare text wraps.
+- **Leave room for the name.** A chevron, a star and a menu take 144px. On a phone that leaves about 120px for the name beside an icon and a count of three digits; in a sidebar of 240px it leaves nothing. Keep one button there, a menu, and put the rest in it.
+
+The sizes are the `--void-touch-row-*` tokens; see [Control size](/getting-started/tokens/#control-size).

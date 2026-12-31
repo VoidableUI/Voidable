@@ -80,6 +80,24 @@ export const WithLinks: Story = {
   `,
 };
 
+export const WithCountsAndButtons: Story = {
+  render: () => {
+    const icon = (d: string) => html`<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d=${d} /></svg>`;
+    return html`
+      <void-list aria-label="Projects" style="max-width: 360px;">
+        ${['general', 'field-reports-from-the-northern-stations'].map((name, i) => html`
+          <void-list-item interactive ?selected=${i === 0}>
+            <void-button size="sm" variant="ghost" aria-label="Collapse ${name}">${icon('M6 9l6 6 6-6')}</void-button>
+            <a href="#${name}" style="color: inherit; text-decoration: none; margin-inline-end: auto;">${name}</a>
+            <void-badge variant="outline">${i ? 128 : 3}</void-badge>
+            <void-button size="sm" variant="ghost" aria-label="More for ${name}">${icon('M5 12h.01M12 12h.01M19 12h.01')}</void-button>
+          </void-list-item>
+        `)}
+      </void-list>
+    `;
+  },
+};
+
 export const WithDividersAndStates: Story = {
   render: () => html`
     <void-list dividers aria-label="Items" style="max-width: 320px;">

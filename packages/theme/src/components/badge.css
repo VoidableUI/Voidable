@@ -27,7 +27,8 @@ void-badge {
   background: var(--_void-tone);
   color: var(--void-color-text-on-accent);
   font-family: var(--void-font-sans);
-  font-size: var(--_void-badge-font-size);
+  /* --_void-badge-least: 0px, or the least size of a count in a row with the touch interface (list.css, shell.css). */
+  font-size: var(--void-badge-font-size, max(var(--_void-badge-font-size), var(--_void-badge-least, 0px)));
   font-weight: var(--void-weight-medium);
   font-variant-numeric: tabular-nums;
   line-height: var(--void-leading-none);

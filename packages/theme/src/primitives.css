@@ -258,24 +258,36 @@
    application can set the two lengths on :root as well; they then win
    over the attributes. Neither is one of the theme knobs: they follow
    the device and the person, not the look.
+
+   The rows of a list grow more than a button does; tokens.css derives
+   their sizes (--void-touch-row-*) from the same two lengths. What a
+   length cannot say, such as a name that is cut off, hangs on
+   --_void-touch-drawn: empty while controls are drawn bigger, so that
+   `var(--_void-touch-drawn) nowrap` is nowrap, and invalid otherwise, so
+   that the fallback of whatever reads it applies.
    ─────────────────────────────────────────────────────────────── */
 
 :root { --void-hit-target: 0px; }
 
 @media (any-pointer: coarse) {
   :root { --void-hit-target: 2.75rem; }
+  :root { --_void-touch-drawn: ; }
 }
 
 /* A mouse and a touch screen: drawn as for a mouse until switched on. */
 @media (any-pointer: coarse) and (pointer: fine) {
   :root { --void-touch-height: 0px; }
+  :root { --_void-touch-drawn: initial; }
 }
 
 /* On needs one length: with no height of its own, a control follows the area. */
 :root[data-void-touch="on"] { --void-hit-target: 2.75rem; --void-touch-height: initial; }
 :root[data-void-touch="off"] { --void-touch-height: 0px; }
+:root[data-void-touch="on"] { --_void-touch-drawn: ; }
+:root[data-void-touch="off"] { --_void-touch-drawn: initial; }
 
 :root[data-hit-target="off"] { --void-hit-target: 0px; }
+:root[data-hit-target="off"] { --_void-touch-drawn: initial; }
 
 /* ── Scrollbars that lie over the content ───────────────────────
    --void-scrollbar-room is the space a box that scrolls sideways leaves

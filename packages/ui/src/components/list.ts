@@ -12,6 +12,30 @@ const CONTROL = [
   ...['button', 'link', 'checkbox', 'switch', 'radio', 'combobox', 'textbox', 'slider', 'spinbutton'].map(role => `[role="${role}"]`),
 ].join(', ');
 
+/** A control that is a word to press, so that it can be the one that does what the row does. */
+const PRESS = 'a[href], area[href], button, summary, [role="button"], [role="link"]';
+/**
+ * What is never the row: content that floats over the page, and the label of a control, whose text is not in the control
+ * itself.
+ */
+const APART = '[popover], dialog, [role="menu"], [role="dialog"], [role="listbox"], label, void-checkbox, void-radio, void-switch';
+
+/**
+ * Whether a press on `target` was on something in `row` with a purpose of its own: an icon button (a chevron, a star,
+ * three dots), a checkbox, a switch or a field, or the open menu of a button. A link or a button that shows a word is
+ * not: it does what the row does.
+ */
+function hasOwnPurpose(row: Element, target: EventTarget | null): boolean {
+  for (let el = target instanceof Element ? target : null; el && el !== row; el = el.parentElement) {
+    if (el.matches(APART)) return true;
+    if (!el.matches(CONTROL)) continue;
+    // A <void-button> around a native button or link: the word may be beside it, so ask the outer one.
+    const control = el.closest('void-button') ?? el;
+    return !el.matches(PRESS) || control.matches('[icon-only], [symbol-only], [aria-pressed]') || !control.textContent!.trim();
+  }
+  return false;
+}
+
 /**
  * Structured item list for menus, option sets, and content feeds with consistent spacing and optional dividers.
  *
@@ -62,7 +86,9 @@ if (!customElements.get('void-list')) {
  *
  * An `interactive` item is a button: it has `role="button"`, a tab stop, and Enter and Space press it. An item that
  * holds a link, a button or another control of its own stays a plain list item without a tab stop, and that control is
- * what the keyboard reaches: pressing it fires `void-click` too, so make it the one that does what the row does.
+ * what the keyboard reaches: pressing a link or a button with a word fires `void-click` too, so make it the one that
+ * does what the row does. An icon button, a toggle, a checkbox, a switch or a field in the item, and what is chosen in
+ * the menu of a button, do their own work and fire no `void-click`.
  */
 export class VoidListItem extends VoidElement {
   /** Key bindings for this element's actions, as JSON (`{"activate":["Enter"]}`); `[]` switches an action off. See the keyboard guide. */
@@ -192,6 +218,7 @@ export class VoidListItem extends VoidElement {
       e.preventDefault();
       return;
     }
+    if (hasOwnPurpose(this, e.target)) return;
     this.dispatchEvent(new CustomEvent('void-click', {
       bubbles: true,
       composed: true,

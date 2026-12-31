@@ -47,6 +47,13 @@ test('data-void-touch switches the sizes on and off, data-hit-target="off" comes
   assert.deepEqual(setters, [join(SRC, 'primitives.css')]);
 });
 
+test('what a length cannot switch follows the same states: drawn bigger or not', () => {
+  const css = readFileSync(join(SRC, 'primitives.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const states = [...css.matchAll(/(:root[^{}]*)\{ --_void-touch-drawn:([^;]*); \}/g)].map(([, selector, value]) => [selector.trim(), value.trim()]);
+  // Empty is on. In the order of the lengths: a finger, a mouse beside it, the person, and off for the whole page.
+  assert.deepEqual(states, [[':root', ''], [':root', 'initial'], [':root[data-void-touch="on"]', ''], [':root[data-void-touch="off"]', 'initial'], [':root[data-hit-target="off"]', 'initial']]);
+});
+
 test('every control-height step, in a skin too, has the least height of a touch screen in it', () => {
   for (const file of files(SRC)) {
     const css = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');

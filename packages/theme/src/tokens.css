@@ -420,6 +420,18 @@
   --void-control-padding:     max(calc(0.75rem * var(--void-density)), calc(0.24 * var(--void-control-least)));
   --void-control-padding-lg:  calc(1rem * var(--void-density));
 
+  /* ── Rows of a list with the touch interface ──
+     The least sizes of a row that can be tapped (void-list-item, and
+     void-nav-links in a column) and of what is in it. All are 0px without
+     the touch interface, where a row has the sizes it always had, so a
+     rule takes max(its own size, the token). A row is 48px where a
+     control is 44px; texts and icon follow the font-size knob. */
+  --void-touch-row-height:  calc(var(--void-control-least) * 12 / 11);
+  --void-touch-row-gap:     calc(var(--void-control-least) / 11);
+  --void-touch-row-text:    min(var(--void-text-lg), var(--void-control-least));
+  --void-touch-row-count:   min(var(--void-text-base), var(--void-control-least));
+  --void-touch-row-icon:    min(calc(var(--void-font-size) * 1.375), var(--void-control-least));
+
   --void-control-text-sm:  var(--void-text-sm);
   --void-control-text:     var(--void-text-base);
   --void-control-text-lg:  var(--void-text-md);
