@@ -1,0 +1,52 @@
+<!-- Banners in boxes of several widths: which go on one line and which stack.
+     Specs: banner-wrap.spec.ts. -->
+<style>
+  body { margin: 0; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem; }
+  #sized { container-type: inline-size; }
+  #sized .unit { display: inline-block; inline-size: 10cqi; block-size: 1rem; }
+  @container (max-width: 25rem) { #sized .query { letter-spacing: 3px; } }
+</style>
+<main>
+  <void-banner id="full" color="warning">
+    <void-banner-title>Scheduled maintenance</void-banner-title>
+    <void-banner-description>The service is read-only on Sunday from 02:00 to 04:00 while we move the database.</void-banner-description>
+    <void-banner-actions><void-button size="sm">Remind me</void-button><void-button size="sm" variant="filled">See the schedule</void-button></void-banner-actions>
+    <void-banner-close><button type="button" aria-label="Dismiss">&times;</button></void-banner-close>
+  </void-banner>
+  <void-banner id="no-title" color="info">
+    <void-banner-description>A new version is ready. Reload the page to use it.</void-banner-description>
+    <void-banner-actions><void-button size="sm">Later</void-button><void-button size="sm">Reload</void-button></void-banner-actions>
+    <void-banner-close><button type="button" aria-label="Dismiss">&times;</button></void-banner-close>
+  </void-banner>
+  <void-banner id="no-close" color="error">
+    <void-banner-title>Payment failed</void-banner-title>
+    <void-banner-description>We could not charge the card that ends in 4242.</void-banner-description>
+    <void-banner-actions><void-button size="sm">Update the card</void-button></void-banner-actions>
+  </void-banner>
+  <void-banner id="description">
+    <void-banner-description>You are looking at a page from the archive, and what it says may be out of date.</void-banner-description>
+  </void-banner>
+  <void-banner id="description-close" color="success">
+    <void-banner-description>Saved.</void-banner-description>
+    <void-banner-close><button type="button" aria-label="Dismiss">&times;</button></void-banner-close>
+  </void-banner>
+  <void-banner id="long-title" color="notice" variant="filled">
+    <void-banner-title>The export of all measurements from the northern stations has finished</void-banner-title>
+    <void-banner-description>It is kept for seven days.</void-banner-description>
+    <void-banner-actions><void-button size="sm">Download</void-button></void-banner-actions>
+    <void-banner-close><button type="button" aria-label="Dismiss">&times;</button></void-banner-close>
+  </void-banner>
+  <void-banner id="button-close">
+    <void-banner-description>Closed with a button of the library.</void-banner-description>
+    <void-banner-close><void-button variant="ghost" aria-label="Dismiss">&times;</void-button></void-banner-close>
+  </void-banner>
+  <div id="sized">
+    <void-tag id="tag-outside" class="query">Tag</void-tag><span id="unit-outside" class="unit"></span>
+    <void-banner id="in-container">
+      <void-banner-description><void-tag id="tag-inside" class="query">Tag</void-tag><span id="unit-inside" class="unit"></span></void-banner-description>
+      <void-banner-close><button type="button" aria-label="Dismiss">&times;</button></void-banner-close>
+    </void-banner>
+  </div>
+  <div style="display: flex"><void-banner id="shrink"><void-banner-title>Offline</void-banner-title><void-banner-description>Changes are kept on this device.</void-banner-description></void-banner></div>
+</main>

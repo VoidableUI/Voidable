@@ -3,9 +3,22 @@ void-banner {
   --_void-tone-subtle: color-mix(in srgb, var(--_void-tone) var(--void-tone-tint), transparent);
   --_void-tone-border: color-mix(in srgb, var(--_void-tone) 36%, transparent);
 
+  /* Its layout goes by its own width, not the screen's: one line, or, with less
+     room than --_void-banner-stack-at (which grows with the text), the text over
+     the whole width and the buttons below. The banner is not a size container:
+     that would take its width away where its parent asks for it (a float, a flex
+     row) and change what `cqi` and an application's own container queries mean
+     inside it. Instead each part turns its distance from that width into a size:
+     far more than 100% on one side of it, less than 0 on the other. */
+  --_void-banner-stack-at: 32rem;
+  --_void-banner-close-size: 1.25rem;
+  --_void-banner-close-room: 0px;
+
+  position: relative;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--void-space-3);
+  gap: var(--void-space-1) var(--void-space-3);
   padding: var(--void-space-3) var(--void-container-padding);
   border: var(--void-container-border-width) solid var(--_void-tone-border);
   border-radius: var(--void-radius-md);
@@ -30,33 +43,86 @@ void-banner[color="info"]    { --_void-tone: var(--void-color-info); }
 void-banner[color="notice"]  { --_void-tone: var(--void-color-notice); }
 
 /* Parts (CSS-only): title, description, actions and the close control the
-   author wrote. The text takes the room, the buttons sit at the far end. */
+   author wrote. The text takes the room, the buttons sit at the far end. A long
+   title leaves the description a line of its own before it squeezes it. */
 void-banner-title {
   flex-shrink: 0;
+  min-width: clamp(0px, (var(--_void-banner-stack-at) - 100%) * 999, 100%);
+  max-width: 100%;
+  overflow-wrap: break-word;
   font-weight: var(--void-weight-medium);
 }
 
 void-banner-description {
-  flex: 1 1 auto;
+  flex: 1 1 min(100%, max(8rem, (var(--_void-banner-stack-at) - 100%) * 999));
   min-width: 0;
+  overflow-wrap: break-word;
 }
 
 void-banner-actions {
   display: flex;
   flex-shrink: 0;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--void-space-2);
-  margin-inline-start: auto;
+  min-width: clamp(0px, (var(--_void-banner-stack-at) - 100%) * 999, 100% + var(--_void-banner-close-room));
+  max-width: 100%;
+  margin-block-start: clamp(0px, (var(--_void-banner-stack-at) - 100%) * 999, var(--void-space-1));
+  /* Below the text they end at the padding, in line with the close control. */
+  margin-inline: auto clamp(-1 * var(--_void-banner-close-room), (100% - var(--_void-banner-stack-at)) * 999, 0px);
 }
+
+/* A label longer than the whole line breaks instead of leaving the banner. */
+void-banner-actions > void-button {
+  flex: none;
+  max-width: 100%;
+  white-space: normal;
+}
+
+/* The close control comes last in the markup and stays at the end of the first
+   line, so it is placed and the banner keeps its room free. Its part lies over
+   the banner and lets the pointer through. A spacer above and one below the
+   control are, by their ratio, as high as they can get on one line, which
+   centres it; stacked they have no width and so no height, and the control is on
+   the first line. */
+void-banner:has(> void-banner-close) {
+  --_void-banner-close-room: calc(var(--_void-banner-close-size) + var(--void-space-3));
+  min-block-size: calc(var(--_void-banner-close-size) + 2 * var(--void-space-3) + 2 * var(--void-container-border-width));
+  padding-inline-end: calc(var(--void-container-padding) + var(--_void-banner-close-room));
+}
+
+/* A void-button is as wide as it is high, in its own size. */
+void-banner:has(> void-banner-close > void-button) { --_void-banner-close-size: var(--void-control-height); }
+void-banner:has(> void-banner-close > void-button[size="sm"]) { --_void-banner-close-size: var(--void-control-height-sm); }
+void-banner:has(> void-banner-close > void-button[size="lg"]) { --_void-banner-close-size: var(--void-control-height-lg); }
 
 void-banner-close {
+  position: absolute;
+  inset-block: var(--void-space-3);
+  inset-inline: var(--void-container-padding);
   display: flex;
-  flex-shrink: 0;
-  margin-inline-start: auto;
+  flex-direction: column;
+  align-items: flex-end;
+  pointer-events: none;
 }
 
-void-banner-actions + void-banner-close {
-  margin-inline-start: 0;
+void-banner-close::before,
+void-banner-close::after {
+  content: "";
+  flex: 0 1 auto;
+  min-block-size: 0;
+  inline-size: clamp(0px, (100% - var(--_void-banner-close-room) - var(--_void-banner-stack-at)) * 999, 100%);
+  aspect-ratio: 1 / 10;
+}
+
+/* The middle of the control is the middle of the line, whichever is higher. */
+void-banner-close::before { margin-block-start: calc((1lh - var(--_void-banner-close-size)) / 2); }
+void-banner-close::after { margin-block-end: calc((1lh - var(--_void-banner-close-size)) / 2); }
+
+void-banner-close > * {
+  flex: none;
+  pointer-events: auto;
 }
 
 void-banner-close > button {

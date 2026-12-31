@@ -216,11 +216,14 @@ type NativeControl struct {
 // (#116, `<void-card>`): the author writes the control inside Part, never
 // wraps the component in a link or button, and a linked component holds no
 // second control. Controls are the void-* tags that count as a control
-// besides the native ones; Fix is the correct markup.
+// besides the native ones; Fix is the correct markup. Host, when set, is what
+// to write instead of making the component itself the control with a role or
+// tabindex="0".
 type LinkedControl struct {
 	Part     string   `json:"part"`
 	Controls []string `json:"controls"`
 	Fix      string   `json:"fix"`
+	Host     string   `json:"host,omitempty"`
 }
 
 // RenamedAttribute is one attribute renamed or removed in 0.8 (#23).

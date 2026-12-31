@@ -37,6 +37,7 @@ import {
   checkDefined,
   checkEvent,
   checkForeign,
+  checkHostControl,
   checkLinked,
   checkName,
   checkNative,
@@ -204,6 +205,7 @@ async function flushDeferred(): Promise<void> {
     report(checkControl(table, el));
     report(checkShared(table, el));
     report(checkLinked(table, el, linked));
+    report(checkHostControl(linked, el));
     report(checkName(table, el));
   }
 }
@@ -296,6 +298,7 @@ export function check(root: ParentNode & Node = document): DevWarning[] {
       checkControl(table, el),
       checkShared(table, el),
       checkLinked(table, el, linked),
+      checkHostControl(linked, el),
       checkName(table, el),
     ]) {
       if (!w || ignored(w)) continue;

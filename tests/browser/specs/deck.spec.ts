@@ -204,6 +204,36 @@ test('focus inside the item that leaves moves to the item that comes in when it 
 test.describe('the guided flow page', () => {
   test.beforeEach(async ({ page }) => load(page, '/deck'));
 
+  const outline = (page: Page) =>
+    page.evaluate(() => {
+      const el = document.activeElement!;
+      const cs = getComputedStyle(el);
+      return { tag: el.localName, id: el.id, visible: el.matches(':focus-visible'), ring: cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0 };
+    });
+
+  // The first step's control has no [autofocus] here, so the deck focuses the item.
+  const keyboardStep = async (page: Page) => {
+    await page.locator('#just-me').evaluate((el) => el.removeAttribute('autofocus'));
+    await page.locator('#next button, #next').last().focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#flow > void-deck-item[name="size"]')).toBeFocused();
+    await settled(page, '#flow');
+  };
+
+  test('DeckItemHasNoFocusRing: after a keyboard step the ring is on the first control, not on the screen', async ({ page, browserName }) => {
+    await keyboardStep(page);
+    expect(await outline(page)).toMatchObject({ tag: 'void-deck-item', ring: false });
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+    await expect(page.locator('#just-me')).toBeFocused();
+    expect(await outline(page)).toMatchObject({ visible: true, ring: true });
+  });
+
+  test('DeckItemHasNoFocusRing: an item the application puts in the Tab order keeps its ring', async ({ page }) => {
+    await page.locator('#flow > void-deck-item[name="size"]').evaluate((el) => el.setAttribute('tabindex', '0'));
+    await keyboardStep(page);
+    expect(await outline(page)).toMatchObject({ tag: 'void-deck-item', visible: true, ring: true });
+  });
+
   test('a single-choice click moves on and lands the focus on the next item', async ({ page }) => {
     await page.locator('#name-input input').fill('Ada');
     await page.getByRole('button', { name: 'Next' }).click();

@@ -180,6 +180,29 @@ export const settingsJsx = `
 
 <Example html={settings} erb={settingsErb} jsx={settingsJsx} />
 
+### Rows you can press
+
+Write one real `<button>` or `<a href>` in the `<void-row-text>`. The whole row is then the target, with the pointer, the hover fill and the focus ring, and the keys are the browser's. Don't write `role="button"` or `tabindex="0"` on the `<void-row>`: it gets none of these, and `voidable check` and the [development warnings](/getting-started/development-warnings/) report it. [More about rows that are links or buttons](/patterns/card-grid/#a-row-that-is-a-link-or-a-button).
+
+export const pressable = `
+<void-rows>
+  <void-row>
+    <void-row-text>
+      <button type="button">Kiruna 3</button>
+      <span data-void-type="caption">Last pass 12 min ago</span>
+    </void-row-text>
+    <void-badge color="success" variant="outline">Online</void-badge>
+  </void-row>
+  <void-row>
+    <void-row-text>
+      <a href="#rows-you-can-press">Svalbard 1</a>
+      <span data-void-type="caption">Next pass in 40 min</span>
+    </void-row-text>
+  </void-row>
+</void-rows>`;
+
+<Example html={pressable} />
+
 `void-row-text` also works in a table cell, for a name with a line of detail under it. For a person, with an avatar beside the two lines, use an [identity](/patterns/identity/).
 
 ### Narrow rows

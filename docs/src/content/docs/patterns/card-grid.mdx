@@ -114,7 +114,7 @@ export const rows = `
 
 <Example html={rows} />
 
-A row that is a link or button holds no second control (the switch in the static row above is fine because the row has no control in its text), and is never wrapped in an `<a>` or `<button>`; `voidable check` and the development warnings report both. Unlike a card, a row has no `<void-card-description>`, so it adds no `aria-describedby`; write one yourself if the caption should be read with the name.
+A row that is a link or button holds no second control (the switch in the static row above is fine because the row has no control in its text), and is never wrapped in an `<a>` or `<button>`; `voidable check` and the development warnings report both. They also report `role="button"`, `role="link"` or `tabindex="0"` on the row itself: that gives it no hover, no focus ring and no keys. Unlike a card, a row has no `<void-card-description>`, so it adds no `aria-describedby`; write one yourself if the caption should be read with the name.
 
 ## The card grid
 

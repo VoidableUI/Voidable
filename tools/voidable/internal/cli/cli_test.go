@@ -83,6 +83,15 @@ func TestCheckFixtures(t *testing.T) {
 			`linked-card.html:18:30: [nested-control] <void-row> is inside <a href>;`,
 			`linked-card.html:19:3: [nested-control] <void-row> is a link or button (its <void-row-text> holds a control) and also holds a second control;`,
 		}, nil},
+		// ClickableRowIsReported: a row made a control itself, and not the right form.
+		{"clickable-row.html", []string{
+			`clickable-row.html:2:13: [host-control] role="button" does not make <void-row> a control: it gets no pointer, hover, focus ring or keys; instead put a <button> (or, for a link, an <a href>) in the <void-row-text>, which makes the whole row the target: <void-row><void-row-text><button type="button">Kiruna 3</button></void-row-text></void-row>`,
+			`clickable-row.html:3:26: [host-control] role="link"`,
+			`clickable-row.html:4:13: [host-control] tabindex="0"`,
+		}, nil},
+		{"ClickableRow.tsx", []string{
+			`ClickableRow.tsx:3:15: [host-control] tabindex="0"`,
+		}, nil},
 		{"parts.html", []string{
 			`parts.html:1:1: [missing-part] <void-popover> has no <void-popover-trigger>`,
 			`parts.html:1:1: [missing-part] <void-popover> has no <void-popover-content>`,

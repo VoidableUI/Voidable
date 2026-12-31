@@ -37,6 +37,9 @@ const (
 	// (its title holds a control) with a second control inside (#116), or one
 	// element that is the trigger of two components.
 	RuleNestedControl Rule = "nested-control"
+	// RuleHostControl: a row made a control itself, with role="button",
+	// role="link" or tabindex="0", in place of a real one in its text.
+	RuleHostControl Rule = "host-control"
 	// RuleKeys (a warning, #90): a `keys` attribute that is not a JSON object of
 	// action names, names an action the element does not have, or leaves an
 	// essential action (`close` on a modal, `activate` on a button) with no key.
@@ -111,6 +114,7 @@ func (c *Checker) Check(ctx context.Context, file string, src []byte, lang Lang)
 	}
 	out = append(out, c.CheckParts(file, tags)...)
 	out = append(out, c.CheckLinked(file, tags)...)
+	out = append(out, c.CheckHostControl(file, tags)...)
 	out = append(out, c.CheckShared(file, tags)...)
 	if c.styles != nil {
 		sheets, err := c.styles.ScanStyles(ctx, src, lang)
@@ -618,6 +622,33 @@ func (c *Checker) CheckLinked(file string, tags []Tag) []Finding {
 		}
 		if linked && controlsIn(t, l) > 1 {
 			out = append(out, finding("<%s> is a link or button (its <%s> holds a control) and also holds a second control; a linked <%s> holds exactly one, and the stretched link covers any other", t.Name, l.Part, t.Name))
+		}
+	}
+	return out
+}
+
+// CheckHostControl reports a component made a control itself (`<void-row
+// role="button" tabindex="0">`) where a real control in one of its parts makes
+// the whole of it the target: the attributes add no keys, no states and no
+// focus ring. One finding per tag, at the first such attribute.
+func (c *Checker) CheckHostControl(file string, tags []Tag) []Finding {
+	var out []Finding
+	for _, t := range tags {
+		el, ok := c.lib.cat.Element(t.Name)
+		if !ok || el.Linked == nil || el.Linked.Host == "" || t.Mention {
+			continue
+		}
+		for _, a := range t.Attrs {
+			name := strings.ToLower(a.Name)
+			value := strings.ToLower(strings.TrimSpace(a.Value))
+			// A literal 0 is known in an expression too (`tabIndex={0}`, `:tabindex="0"`).
+			role := name == "role" && !a.Dynamic && (value == "button" || value == "link")
+			if !role && (name != "tabindex" || value != "0") {
+				continue
+			}
+			out = append(out, Finding{File: file, Line: a.Line, Col: a.Col, Rule: RuleHostControl, Tag: t.Name, Attr: a.Name, Value: a.Value,
+				Message: fmt.Sprintf("%s=%q does not make <%s> a control: it gets no pointer, hover, focus ring or keys; instead %s", name, value, t.Name, el.Linked.Host)})
+			break
 		}
 	}
 	return out
