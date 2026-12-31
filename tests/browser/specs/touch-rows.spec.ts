@@ -111,6 +111,29 @@ async function expectTouchSizes(page: Page): Promise<void> {
   }
 }
 
+const SIZES = ['sm', 'md', 'lg'] as const;
+const BADGES = `
+  ${SIZES.map((size) => `<void-badge id="alone-${size}" size="${size}">3</void-badge>`).join('')}
+  <void-list aria-label="Rows">${SIZES.map((size) => `<void-list-item interactive><span>One</span><void-badge id="list-${size}" size="${size}">3</void-badge></void-list-item>`).join('')}</void-list>
+  <void-shell nav="side"><void-sidebar aria-label="Main"><void-nav-links aria-label="Pages">${SIZES.map((size) => `<a href="#${size}">One <void-badge id="nav-${size}" size="${size}">3</void-badge></a>`).join('')}</void-nav-links></void-sidebar><main></main></void-shell>`;
+const badgeFonts = (page: Page, where: string) => page.evaluate(({ where, sizes }) =>
+  sizes.map((size) => Number.parseFloat(getComputedStyle(document.getElementById(`${where}-${size}`)!).fontSize)), { where, sizes: [...SIZES] });
+
+base('ABadgeInARowKeepsItsSizeWithoutTouch, and has at least 16px with it', async ({ page }) => {
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await show(page, BADGES, { touch: 'off' });
+    const alone = await badgeFonts(page, 'alone');
+    expect(new Set(alone).size, 'three sizes').toBe(3);
+    expect(await badgeFonts(page, 'list'), `list, ${width}`).toEqual(alone);
+    expect(await badgeFonts(page, 'nav'), `links of a sidebar, ${width}`).toEqual(alone);
+    await show(page, BADGES, { touch: 'on' });
+    expect(await badgeFonts(page, 'list'), `list with touch, ${width}`).toEqual([16, 16, 16]);
+    // On a narrow screen the sidebar is a bar, whose links keep their sizes.
+    expect(await badgeFonts(page, 'nav'), `links of a sidebar with touch, ${width}`).toEqual(width === 390 ? alone : [16, 16, 16]);
+  }
+});
+
 const DEVICES = [
   { name: 'phone', run: coarse, touch: undefined },
   { name: 'mouse only, switched on', run: base, touch: 'on' },

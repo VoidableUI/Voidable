@@ -364,7 +364,7 @@ void-sidebar void-nav-links > a > :nth-child(1 of span:not([data-void-type], [ar
 
 void-nav-links[orientation="vertical"] > a > void-badge,
 void-sidebar void-nav-links > a > void-badge {
-  --_void-badge-font-size: var(--void-badge-font-size, max(var(--void-text-xs), var(--void-touch-row-count)));
+  --_void-badge-least: var(--void-touch-row-count);
 }
 
 void-nav-links[orientation="vertical"] > a > [data-void-type="caption"],

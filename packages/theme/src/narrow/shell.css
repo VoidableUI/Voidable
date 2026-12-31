@@ -216,7 +216,7 @@
   }
 
   :where(:root[data-void-narrow="sm"]) void-shell[nav="side"] > void-sidebar void-nav-links > a > void-badge {
-    --_void-badge-font-size: var(--void-badge-font-size, var(--void-text-xs));
+    --_void-badge-least: 0px;
   }
 
   :where(:root[data-void-narrow="sm"]) void-shell[nav="side"] > void-sidebar void-nav-links > a > [data-void-type="caption"] {
@@ -410,7 +410,7 @@
   }
 
   :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-shell[nav="side"] > void-sidebar void-nav-links > a > void-badge {
-    --_void-badge-font-size: var(--void-badge-font-size, var(--void-text-xs));
+    --_void-badge-least: 0px;
   }
 
   :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-shell[nav="side"] > void-sidebar void-nav-links > a > [data-void-type="caption"] {
@@ -604,7 +604,7 @@
   }
 
   :where(:root[data-void-narrow="lg"]) void-shell[nav="side"] > void-sidebar void-nav-links > a > void-badge {
-    --_void-badge-font-size: var(--void-badge-font-size, var(--void-text-xs));
+    --_void-badge-least: 0px;
   }
 
   :where(:root[data-void-narrow="lg"]) void-shell[nav="side"] > void-sidebar void-nav-links > a > [data-void-type="caption"] {

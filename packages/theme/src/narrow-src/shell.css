@@ -190,7 +190,7 @@
   }
 
   void-shell[nav="side"] > void-sidebar void-nav-links > a > void-badge {
-    --_void-badge-font-size: var(--void-badge-font-size, var(--void-text-xs));
+    --_void-badge-least: 0px;
   }
 
   void-shell[nav="side"] > void-sidebar void-nav-links > a > [data-void-type="caption"] {

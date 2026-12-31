@@ -89,7 +89,7 @@ void-list-item:not([interactive]) > a[href] {
 
 /* The count: a badge, or text with a role. */
 void-list-item > void-badge {
-  --_void-badge-font-size: var(--void-badge-font-size, max(var(--void-text-xs), var(--_void-row-count)));
+  --_void-badge-least: var(--_void-row-count);
 }
 
 void-list-item > [data-void-type="caption"] {
