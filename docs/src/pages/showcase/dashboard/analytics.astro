@@ -129,7 +129,7 @@ const regions = [
                 <span class="chart-panel-title">Traffic by Band</span>
                 <span class="chart-panel-meta">% of volume</span>
               </div>
-              <void-donut-chart size="200" variant="outline" show-value gaps aria-label="Share of traffic by radio band, in percent" data={JSON.stringify(bands)}></void-donut-chart>
+              <void-donut-chart aria-label="Share of traffic by radio band, in percent" data={JSON.stringify(bands)}></void-donut-chart>
             </div>
           </div>
 
@@ -147,7 +147,7 @@ const regions = [
                 <span class="chart-panel-title">Latency by Region</span>
                 <span class="chart-panel-meta">ms · P50 and P99</span>
               </div>
-              <void-bar-chart height="220" variant="outline" show-value aria-label="P50 and P99 latency in milliseconds by region" data={JSON.stringify(latencyByRegion)}></void-bar-chart>
+              <void-bar-chart height="220" show-value aria-label="P50 and P99 latency in milliseconds by region" data={JSON.stringify(latencyByRegion)}></void-bar-chart>
             </div>
           </div>
 
@@ -296,7 +296,7 @@ const regions = [
                 <span class="chart-panel-title">Downlink by Station</span>
                 <span class="chart-panel-meta">TB · today against plan</span>
               </div>
-              <void-bar-chart height="260" variant="outline" aria-label="Terabytes downlinked today by ground station, against the plan" data={JSON.stringify(downlinkByStation)}></void-bar-chart>
+              <void-bar-chart height="260" variant="ticks" aria-label="Terabytes downlinked today by ground station, against the plan" data={JSON.stringify(downlinkByStation)}></void-bar-chart>
             </div>
 
             <div class="chart-panel">
@@ -304,7 +304,7 @@ const regions = [
                 <span class="chart-panel-title">Pass Outcomes</span>
                 <span class="chart-panel-meta">today</span>
               </div>
-              <void-donut-chart size="200" variant="outline" show-total aria-label="Passes today by outcome" data={JSON.stringify(outcomes)}></void-donut-chart>
+              <void-donut-chart show-total aria-label="Passes today by outcome" data={JSON.stringify(outcomes)}></void-donut-chart>
             </div>
           </div>
 

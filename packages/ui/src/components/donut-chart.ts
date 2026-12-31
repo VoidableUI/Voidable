@@ -1,12 +1,16 @@
-import { html, svg, nothing, type TemplateResult } from 'lit';
+import { html, svg, nothing } from 'lit';
 import { styleProps } from '../style-props.js';
 import { VoidElement } from '../base.js';
 import { msg } from '../messages.js';
 import { property, state } from 'lit/decorators.js';
-import { arcPath } from './charts/shape.js';
+import { arcPath, shareStrokes, strokesPath } from './charts/shape.js';
+import { seriesColor } from './charts/legend.js';
+import { PointReader } from './charts/reading.js';
+import { keysConverter, type KeyOverrides } from '../keys.js';
+import { chartKeys } from '../keymaps/chart.js';
 import { guard } from 'lit/directives/guard.js';
 import { useProjection } from '../projection.js';
-import { readChartInput, normalizeSegments, isRecord, dataTable, segmentsTable, chartLocale, type ChartSource } from './charts/data.js';
+import { readChartInput, normalizeSegments, isRecord, dataTable, segmentsTable, tableNumbers, chartLocale, type ChartSource } from './charts/data.js';
 import { durationToken, numberToken } from './charts/motion.js';
 import { formatValue } from './charts/format.js';
 
@@ -31,31 +35,38 @@ function easeOutCubic(t: number) {
   return 1 - Math.pow(1 - t, 3);
 }
 
+/** The strokes of a whole ring. */
+const STROKES = 90;
+
 /**
- * Donut chart for part-to-whole breakdowns, drawn in SVG with animated segments and an optional total in the
- * centre. Give it `data` (`{ segments: [{ name, value }] }`) as the `data` property or as JSON in the `data`
- * attribute, so server-rendered markup draws it with no script; it has no children. The drawing is hidden
- * from assistive technology and a visually hidden data table (captioned with `aria-label`) carries the
- * values instead; add `show-table` to show the table below the chart too.
+ * Donut chart for part-to-whole breakdowns: a ring of fine strokes, shared out among the segments, with an optional
+ * total in the centre and a list of the segments (name, value and share) beside it, or below it where there is no
+ * room. A segment's values are shown in the centre under the mouse or a finger, and with the arrow keys, Home, End
+ * and Escape while the ring has focus: it is one tab stop, a `slider` that speaks them. Give it `data` (`{ segments: [{ name, value }] }`) as the `data` property or as JSON in the `data`
+ * attribute, so server-rendered markup draws it with no script; it has no children. A visually hidden
+ * data table (captioned with `aria-label`) carries all values for assistive technology; add `show-table` to show the table below the chart too.
  */
 export class VoidDonutChart extends VoidElement {
+  /** Key bindings for reading the segments, as JSON; `[]` switches an action off. See the keyboard guide. */
+  @property({ attribute: 'keys', converter: keysConverter }) keys: KeyOverrides | null = null;
+  /** @internal The actions of this element and their default keys. */
+  static readonly keyMap = chartKeys;
 
-  /** Width and height of the chart in pixels. Defaults to 220. */
+  /** Width and height of the ring's own coordinates. Defaults to 220. `--void-donut-chart-size` sets how large it is on the page. */
   @property({ type: Number, reflect: true }) size = 220;
   /**
    * Inner radius as a fraction of the outer radius, from 0 (a pie) to just under 1 (a thin ring).
-   * Defaults to 0.6.
+   * Defaults to 0.8. The strokes of `variant="ticks"` never start nearer to the centre than 0.5.
    */
-  @property({ type: Number }) inner = 0.6;
-  /** Visible gap between segments. `false`/`0` = seamless (segments touch).
-      `true` = 1% of the total arc consumed by gaps (the sensible default
-      when you want visible separation). A number = explicit percent of the
-      total arc consumed by gaps. Higher % = clearer segmentation but more
-      arc sacrificed to whitespace; the precision-vs-clarity tradeoff. */
+  @property({ type: Number }) inner = 0.8;
+  /** Visible gap between segments, as the percent of the total arc given to gaps. Defaults to 1; `0` = seamless
+      (segments touch). Higher % = clearer segmentation but more arc sacrificed to whitespace. The strokes of
+      `variant="ticks"` are apart without it. `true` is 1 and `false` is 0. */
   @property({
     converter: {
       fromAttribute(v: string | null) {
-        if (v === null || v === '' || v === 'true') return true;
+        if (v === null) return 1;
+        if (v === '' || v === 'true') return true;
         if (v === 'false') return false;
         const n = Number(v);
         return isNaN(n) ? true : n;
@@ -64,19 +75,23 @@ export class VoidDonutChart extends VoidElement {
         return v === true ? '' : v === false ? 'false' : String(v);
       },
     },
-  }) gaps: boolean | number = false;
+  }) gaps: boolean | number = 1;
   /**
-   * How segments are drawn: `filled` (default), `outline` (tinted with a border) or `wireframe` (border
-   * only).
+   * How segments are drawn: `ticks` (default, fine strokes, at least one for every segment above zero), `filled`
+   * (solid, for a small ring or a pie), `outline` (tinted with a border) or `wireframe` (border only).
    */
-  @property({ reflect: true }) variant: 'filled' | 'outline' | 'wireframe' = 'filled';
+  @property({ reflect: true }) variant: 'filled' | 'outline' | 'wireframe' | 'ticks' = 'ticks';
   /** Print each segment's value on its arc, abbreviated above 1000 (`1.2k`). */
   @property({ type: Boolean, attribute: 'show-value', reflect: true }) showValue = false;
-  /** Print the sum of the segments in the centre of the ring. */
+  /** Print the sum of the segments in the centre of the ring, with the word "Total" under it. */
   @property({ type: Boolean, attribute: 'show-total', reflect: true }) showTotal = false;
+  /** Leave out the word under the total. */
+  @property({ type: Boolean, attribute: 'hide-total-label', reflect: true }) hideTotalLabel = false;
+  /** Leave out the list of the segments beside the ring. The chart is then only the ring, a square. */
+  @property({ type: Boolean, attribute: 'hide-list', reflect: true }) hideList = false;
   /**
    * Accessible name of the chart, such as `Traffic by source`; it is also the caption of the data table.
-   * Set it: the drawing itself is hidden from assistive technology.
+   * Set it: a drawing has no text that could name it.
    */
   @property({ attribute: 'aria-label' }) ariaLabel = '';
   /**
@@ -85,6 +100,12 @@ export class VoidDonutChart extends VoidElement {
    */
   @property({ type: Boolean, attribute: 'show-table', reflect: true }) showTable = false;
 
+  private _reader = new PointReader(this, {
+    count: () => this._readable(),
+    at: (x, y, nearest) => this._segmentAt(x, y, nearest),
+    // As in the list.
+    down: () => true,
+  });
   private _data: DonutChartData = { segments: [] };
   private _source: ChartSource = { text: null };
   private _entered = false;
@@ -138,9 +159,6 @@ export class VoidDonutChart extends VoidElement {
   }
 
   @state() private _phase: 'pre' | 'animating' | 'idle' = 'pre';
-  @state() private _hoverSegment: number | null = null;
-  @state() private _hoverX: number = 0;
-  @state() private _hoverY: number = 0;
   private _progress = 0;
   private _progressFrom = 0;
   private _displayValues = new Map<number, number>();
@@ -168,61 +186,51 @@ export class VoidDonutChart extends VoidElement {
     this.setHostAttribute('role', 'figure');
     this._refreshTargets();
     requestAnimationFrame(() => { this._entered = true; this._startAnimation(new Map(), 0, 0, true); });
-    this.addEventListener('mousemove', this._onMouseMove);
-    this.addEventListener('mouseleave', this._onMouseLeave);
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     cancelAnimationFrame(this._rafHandle);
-    this.removeEventListener('mousemove', this._onMouseMove);
-    this.removeEventListener('mouseleave', this._onMouseLeave);
   }
 
-  private _onMouseMove = (e: MouseEvent) => {
-    const svg = this.querySelector('svg');
-    if (!svg) return;
-    const segments = this._data.segments;
-    if (segments.length === 0 || this._displayTotal <= 0) return;
-    const rect = svg.getBoundingClientRect();
-    if (rect.width === 0) return;
-    // Mouse coords in viewBox space (viewBox is size × size)
-    const mx = ((e.clientX - rect.left) / rect.width) * this.size;
-    const my = ((e.clientY - rect.top) / rect.height) * this.size;
-    const cx = this.size / 2;
-    const cy = this.size / 2;
-    const dx = mx - cx;
-    const dy = my - cy;
-    const dist = Math.sqrt(dx * dx + dy * dy);
-    const outerR = this.size / 2 - 4;
-    const innerR = outerR * this.inner;
-    if (dist < innerR || dist > outerR) {
-      if (this._hoverSegment !== null) this._hoverSegment = null;
-      return;
-    }
-    // Normalize angle: start at -π/2 (top), clockwise positive
-    let angle = Math.atan2(dy, dx) - (-Math.PI / 2);
-    if (angle < 0) angle += 2 * Math.PI;
-    // Walk segments to find which one this angle falls in
-    const fullSweep = 2 * Math.PI;
-    let cum = 0;
-    for (let i = 0; i < segments.length; i++) {
-      const segValue = fin(segments[i]!.value);
-      const segSweep = (segValue / this._targetTotal) * fullSweep;
-      if (angle >= cum && angle < cum + segSweep) {
-        if (this._hoverSegment !== i) this._hoverSegment = i;
-        this._hoverX = mx;
-        this._hoverY = my;
-        return;
-      }
-      cum += segSweep;
-    }
-    if (this._hoverSegment !== null) this._hoverSegment = null;
-  };
+  /** How many segments can be read; one alone has nothing to move to, and without a total there is no share. */
+  private _readable(): number {
+    const count = this._data.segments.length;
+    return count > 1 && this._targetTotal > 0 ? count : 0;
+  }
 
-  private _onMouseLeave = () => {
-    this._hoverSegment = null;
-  };
+  /** The segment at a place on the screen: in the list, or on the ring (`nearest`: anywhere in its square). */
+  private _segmentAt(clientX: number, clientY: number, nearest: boolean): number | null {
+    if (this._readable() === 0) return null;
+    const rows = [...this.querySelectorAll('.void-donut-chart-row')];
+    const row = rows.findIndex(el => {
+      const r = el.getBoundingClientRect();
+      return clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY < r.bottom;
+    });
+    if (row >= 0) return row;
+    const rect = this.querySelector('svg')?.getBoundingClientRect();
+    if (!rect || rect.width === 0) return null;
+    // From the centre, in halves of the drawing.
+    const x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    const y = ((clientY - rect.top) / rect.height) * 2 - 1;
+    const outer = this._radii().outer / (this.size / 2);
+    const distance = Math.hypot(x, y) / outer;
+    if (nearest ? Math.max(Math.abs(x), Math.abs(y)) > 1 : distance < this._radii().ratio || distance > 1) return null;
+    // Clockwise from the top.
+    const angle = Math.atan2(x, -y) / (2 * Math.PI);
+    const at = angle < 0 ? angle + 1 : angle;
+    const parts = this._data.segments.map(s => fin(s.value));
+    const shares = this.variant === 'ticks' ? shareStrokes(parts, STROKES) : parts;
+    const all = shares.reduce((sum, v) => sum + v, 0);
+    let sum = 0;
+    const index = shares.findIndex(v => (sum += v) / all > at);
+    return index < 0 ? null : index;
+  }
+
+  /** The ring's outer radius, and the inner one as a part of it. */
+  private _radii(): { outer: number; ratio: number } {
+    return { outer: this.size / 2 - 4, ratio: this.variant === 'ticks' ? Math.max(0.5, this.inner) : this.inner };
+  }
 
   private _startAnimation(
     fromValues: Map<number, number>,
@@ -279,156 +287,144 @@ export class VoidDonutChart extends VoidElement {
 
   render() {
     const { segments } = this._data;
-    const total = segments.reduce((s, x) => s + fin(x.value), 0);
+    const total = this._targetTotal;
     if (segments.length === 0 || total === 0) {
-      return html`<svg viewBox="0 0 ${this.size} ${this.size}" aria-hidden="true"></svg>${this._table()}`;
+      return html`<div class="void-donut-chart-ring"><svg viewBox="0 0 ${this.size} ${this.size}" aria-hidden="true"></svg></div>${this._list(null)}${this._table()}`;
     }
 
-    const cx = this.size / 2;
-    const cy = this.size / 2;
-    const margin = 4;
-    const outerR = this.size / 2 - margin;
-    const innerR = outerR * this.inner;
-
-    const displayedTotal = this._displayTotal > 0 ? this._displayTotal : 0.001;
-    const fullSweep = 2 * Math.PI;
-    const stopAngle = -Math.PI / 2 + this._progress * fullSweep;
-
-    // Resolve `gaps`: false=0%, true=1% (sensible default), number=explicit %.
-    const gapPercent = this.gaps === true ? 1
-                     : this.gaps === false ? 0
-                     : this.gaps;
-    const gapTotal = (gapPercent / 100) * fullSweep;
-    // A ring with one non-zero segment has nothing to separate: no gap, no seam.
-    const drawn = segments.filter((_, j) => (this._displayValues.get(j) ?? 0) > 0).length;
-    const gapPerSegment = drawn > 1 ? gapTotal / segments.length : 0;
-    const padHalf = gapPerSegment / 2;
-
-    const arcs: TemplateResult[] = [];
-    let cumulative = -Math.PI / 2;
-
-    for (let i = 0; i < segments.length; i++) {
-      const seg = segments[i]!;
-      const displayVal = this._displayValues.get(i) ?? 0;
-      const segStart = cumulative;
-      const segEnd = segStart + (displayVal / displayedTotal) * fullSweep;
-      const renderedEnd = Math.min(segEnd, stopAngle);
-
-      if (renderedEnd > segStart + 0.001) {
-        const color = seg.color ?? `var(--void-chart-series-${(i % 6) + 1})`;
-        const startPadded = segStart + padHalf;
-        const endPadded = drawn === 1 && renderedEnd >= segStart + fullSweep - 1e-9
-          ? startPadded + fullSweep
-          : Math.max(startPadded + 0.001, renderedEnd - padHalf);
-        arcs.push(svg`
-          <path
-            class="void-donut-chart-segment"
-            d=${arcPath(cx, cy, outerR, startPadded, endPadded, innerR)}
-            style=${styleProps({'--segment-color': color})}
-            data-segment-index=${i}
-          ></path>
-        `);
-      }
-      cumulative = segEnd;
-    }
+    const c = this.size / 2;
+    const { outer, ratio } = this._radii();
+    const inner = outer * ratio;
+    const active = this._reader.active;
+    const readable = this._readable() > 0;
+    const shown = segments.map((_, i) => this._displayValues.get(i) ?? 0);
+    const sum = this._displayTotal > 0 ? this._displayTotal : 0.001;
+    const ticks = this.variant === 'ticks';
+    const paths = ticks ? this._strokes(shown, c, outer, inner, active) : this._arcs(shown, sum, c, outer, inner);
+    const position = this._reader.position;
 
     return html`
-      <svg
-        viewBox="0 0 ${this.size} ${this.size}"
-        aria-hidden="true"
-        data-phase=${this._phase}
-      >
-        ${arcs}
-        ${this.showTotal
-          ? svg`
-            <g class="void-donut-chart-total">
-              <text x=${cx} y=${cy} text-anchor="middle" dy="0.32em">${formatValue(this._displayTotal, this._targetTotal)}</text>
-            </g>
-          `
-          : nothing}
-        ${this.showValue
-          ? svg`
-            <g class="void-donut-chart-labels">
-              ${segments.map((_seg, i) => {
-                const display = this._displayValues.get(i) ?? 0;
-                if (display <= 0) return nothing;
-                let cum = -Math.PI / 2;
-                for (let j = 0; j < i; j++) {
-                  cum += ((this._displayValues.get(j) ?? 0) / displayedTotal) * fullSweep;
-                }
-                const mid = cum + (display / displayedTotal) * fullSweep / 2;
-                const labelR = (outerR + innerR) / 2;
-                const x = cx + labelR * Math.cos(mid);
-                const y = cy + labelR * Math.sin(mid);
-                return svg`<text x=${x} y=${y} text-anchor="middle" dy="0.32em">${formatValue(display, this._targetValues.get(i))}</text>`;
-              })}
-            </g>
-          `
-          : nothing}
-
-        ${this._hoverSegment !== null && this._hoverSegment < segments.length
-          ? this._renderHoverTooltip(segments, this._hoverSegment)
-          : nothing}
-      </svg>
+      <div class="void-donut-chart-ring">
+        <svg
+          viewBox="0 0 ${this.size} ${this.size}"
+          aria-hidden=${readable ? nothing : 'true'}
+          role=${readable ? 'slider' : nothing}
+          tabindex=${readable ? '0' : nothing}
+          aria-label=${readable ? this._label() : nothing}
+          aria-valuemin=${readable ? 1 : nothing}
+          aria-valuemax=${readable ? segments.length : nothing}
+          aria-valuenow=${readable ? position + 1 : nothing}
+          aria-valuetext=${readable ? this._spoken(position) : nothing}
+          data-phase=${this._phase}
+        ><g aria-hidden="true">${paths.map((d, i) => (d === '' ? nothing : svg`<path
+          class="void-donut-chart-segment"
+          d=${d}
+          stroke-width=${ticks ? this.size / 80 : nothing}
+          style=${styleProps({ '--segment-color': seriesColor(segments[i]!, i) })}
+          data-segment-index=${i}
+          data-dim=${active !== null && active !== i ? '' : nothing}
+        ></path>`))}</g></svg>
+        ${this.showValue ? this._labels(shown, sum, (outer * (1 + ratio)) / 2) : nothing}
+        ${this._centre(active)}
+      </div>
+      ${this._list(active)}
       ${this._table()}
     `;
+  }
+
+  /** A path for each segment, or '' for one with nothing to draw: its share of the strokes, as far as the entrance has got. */
+  private _strokes(shown: number[], c: number, outer: number, inner: number, active: number | null): string[] {
+    const strokes = shareStrokes(shown, STROKES);
+    const all = strokes.reduce((sum, n) => sum + n, 0);
+    const until = Math.ceil(all * this._progress);
+    let from = 0;
+    return strokes.map((n, i) => {
+      const start = from;
+      from += n;
+      return strokesPath(c, outer, inner * (i === active ? 0.95 : 1), start, Math.min(from, until), all);
+    });
+  }
+
+  /** The same as closed shapes. */
+  private _arcs(shown: number[], sum: number, c: number, outer: number, inner: number): string[] {
+    const full = 2 * Math.PI;
+    const stop = -Math.PI / 2 + this._progress * full;
+    // Resolve `gaps`: false=0%, true=1%, number=explicit %.
+    const percent = this.gaps === true ? 1 : this.gaps === false ? 0 : this.gaps;
+    // A ring with one non-zero segment has nothing to separate: no gap, no seam.
+    const drawn = shown.filter(v => v > 0).length;
+    const pad = drawn > 1 ? ((percent / 100) * full) / shown.length / 2 : 0;
+    let end = -Math.PI / 2;
+    return shown.map(v => {
+      const start = end;
+      end = start + (v / sum) * full;
+      const until = Math.min(end, stop);
+      if (until <= start + 0.001) return '';
+      const from = start + pad;
+      return arcPath(c, c, outer, from, drawn === 1 && until >= start + full - 1e-9 ? from + full : Math.max(from + 0.001, until - pad), inner);
+    });
+  }
+
+  /** The values on the ring, placed in parts of its width: the text keeps its size however small the ring is. */
+  private _labels(shown: number[], sum: number, radius: number) {
+    let before = 0;
+    return html`<div class="void-donut-chart-labels" aria-hidden="true">${shown.map((v, i) => {
+      const angle = ((before + v / 2) / sum) * 2 * Math.PI;
+      before += v;
+      if (v <= 0) return nothing;
+      const at = (offset: number) => `${50 + (offset * radius * 100) / this.size}%`;
+      return html`<span style=${styleProps({ left: at(Math.sin(angle)), top: at(-Math.cos(angle)) })}>${formatValue(v, this._targetValues.get(i))}</span>`;
+    })}</div>`;
+  }
+
+  /** The middle of the ring: the segment being read, or else the total. */
+  private _centre(active: number | null) {
+    if (active === null && !this.showTotal) return nothing;
+    const segment = active === null ? null : this._data.segments[active]!;
+    const word = segment ? `${segment.name} ${this._share(segment)}`.trim() : this.hideTotalLabel ? '' : msg(this, 'chart.total');
+    const value = segment
+      ? formatValue(this._displayValues.get(active!) ?? 0, fin(segment.value))
+      : formatValue(this._displayTotal, this._targetTotal);
+    return html`<div class="void-donut-chart-center" aria-hidden="true" ?data-reading=${segment !== null}>
+      <span class="void-donut-chart-total">${value}</span>${word === '' ? nothing : html`<span class="void-donut-chart-word">${word}</span>`}
+    </div>`;
+  }
+
+  /** Name, value and share of every segment. Hidden from assistive technology, which has the same in the data table. */
+  private _list(active: number | null) {
+    const segments = this._data.segments;
+    if (this.hideList || segments.length === 0) return nothing;
+    return guard([segments, active, chartLocale(this)], () => {
+      const { number } = tableNumbers(this);
+      return html`<div class="void-donut-chart-list" aria-hidden="true">${segments.map((s, i) => html`<div
+        class="void-donut-chart-row"
+        style=${styleProps({ '--segment-color': seriesColor(s, i) })}
+        ?data-active=${active === i}
+      ><i></i><span>${s.name}</span><b>${number(s.value)}</b><em>${this._share(s)}</em></div>`)}</div>`;
+    });
+  }
+
+  private _share(segment: DonutChartSegment): string {
+    return this._targetTotal > 0 ? tableNumbers(this).percent(fin(segment.value) / this._targetTotal) : '–';
+  }
+
+  private _label(): string {
+    return this.ariaLabel || msg(this, 'chart.donut');
+  }
+
+  /** What a screen reader says for a segment: its name, value and share. */
+  private _spoken(index: number) {
+    const segment = this._data.segments[index]!;
+    return guard([segment, this._targetTotal, chartLocale(this)], () =>
+      [segment.name, tableNumbers(this).number(segment.value), this._share(segment)].filter(Boolean).join(', '));
   }
 
   /** The data table for assistive technology (and `show-table`), from the data as given, not the animated state. */
   private _table() {
     const segments = this._data.segments;
-    const label = this.ariaLabel || msg(this, 'chart.donut');
+    const label = this._label();
     return guard([segments, label, chartLocale(this)], () =>
       dataTable('void-donut-chart-table', segmentsTable(this, label, segments)));
-  }
-
-  private _renderHoverTooltip(
-    segments: DonutChartSegment[],
-    hi: number,
-  ): unknown {
-    const seg = segments[hi]!;
-    const display = this._displayValues.get(hi) ?? fin(seg.value);
-    const totalSum = [...this._displayValues.values()].reduce((s, v) => s + v, 0)
-      || this._targetTotal || 1;
-    const pct = Math.round((display / totalSum) * 100);
-    // Tooltip dimensions
-    const padding = 8;
-    const titleH = 14;
-    const lineH = 14;
-    const tooltipW = 140;
-    const tooltipH = padding * 2 + titleH + lineH;
-    // Pin the tooltip to the side OPPOSITE the cursor so it never overlaps
-    // the donut ring on the same side as the hovered segment.
-    // Cursor on left half  → tooltip pinned to right edge.
-    // Cursor on right half → tooltip pinned to left edge.
-    const edgePad = 8;
-    const cxCenter = this.size / 2;
-    const tx = this._hoverX < cxCenter
-      ? this.size - tooltipW - edgePad
-      : edgePad;
-    let ty = this._hoverY - tooltipH / 2;  // vertically centered on cursor
-    if (ty < edgePad) ty = edgePad;
-    if (ty + tooltipH > this.size - edgePad) ty = this.size - tooltipH - edgePad;
-    return svg`
-      <g class="void-donut-chart-hover" pointer-events="none">
-        <rect
-          class="void-donut-chart-tooltip-bg"
-          x=${tx} y=${ty}
-          width=${tooltipW} height=${tooltipH}
-          rx="6" ry="6"
-        ></rect>
-        <text
-          class="void-donut-chart-tooltip-name"
-          x=${tx + padding}
-          y=${ty + padding + 10}
-        >${seg.name}</text>
-        <text
-          class="void-donut-chart-tooltip-value"
-          x=${tx + padding}
-          y=${ty + padding + titleH + 10}
-        >${formatValue(display, this._targetValues.get(hi))} <tspan class="void-donut-chart-tooltip-pct">(${pct}%)</tspan></text>
-      </g>
-    `;
   }
 }
 

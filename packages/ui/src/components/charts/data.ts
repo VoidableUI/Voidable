@@ -131,6 +131,12 @@ export function seriesTable(
   return { caption, head: [msg(el, 'chart.label'), ...series.map((s) => s.name)], rows };
 }
 
+/** What a screen reader says for a point: its label, and every series with its value as the data table has it. */
+export function spokenPoint(el: Element, data: { series: Array<{ name: string; values: number[] }>; labels?: string[] }, index: number): string {
+  const { number } = tableNumbers(el);
+  return [data.labels?.[index] || String(index + 1), ...data.series.map((s) => `${s.name} ${number(s.values[index]!)}`.trim())].join(', ');
+}
+
 /** The table of named parts of a whole (donut segments, gauge segments): name, value and share. */
 export function segmentsTable(
   el: Element,

@@ -33,8 +33,8 @@ const measure = (page: Page, id: string) =>
     });
     const lines = [...svg.querySelectorAll('.void-bar-chart-grid line')].map((l) => Number(l.getAttribute('y1')));
     const bars = [...svg.querySelectorAll('.void-bar-chart-bar')].map((b) => {
-      const y = Number(b.getAttribute('y'));
-      return { top: y, bottom: y + Number(b.getAttribute('height')) };
+      const { y, height } = (b as SVGGraphicsElement).getBBox();
+      return { top: y, bottom: y + height };
     });
     return { width: svg.viewBox.baseVal.width, height: svg.viewBox.baseVal.height, lines, bars, values: ink('values'), x: ink('x-axis'), y: ink('y-axis') };
   }, id);

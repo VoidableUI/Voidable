@@ -3,10 +3,42 @@
    ============================================================ */
 
 void-bar-chart {
-  display: block;
+  display: flex;
+  flex-direction: column;
   width: 100%;
   font-family: var(--void-font-mono);
   color: var(--void-color-text);
+}
+
+/* The names of the series, above the drawing. One line is the height the chart
+   takes from its own for it; more names wrap onto more lines. */
+void-bar-chart .void-bar-chart-legend {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--void-space-1) var(--void-space-4);
+  min-block-size: var(--void-space-7);
+  font-family: var(--void-font-sans);
+  font-size: var(--void-text-xs);
+  color: var(--void-color-text-secondary);
+}
+
+void-bar-chart .void-bar-chart-legend-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--void-space-2);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+void-bar-chart .void-bar-chart-legend-item i {
+  flex: none;
+  align-self: center;
+  inline-size: var(--void-space-2);
+  block-size: var(--void-space-2);
+  border-radius: min(var(--void-radius-sm), 1px);
+  background: var(--series-color, var(--void-color-accent));
 }
 
 /* The height is the svg's own (the chart's height attribute): it does not follow
@@ -18,7 +50,22 @@ void-bar-chart svg {
   display: block;
   width: 100%;
   max-height: 100%;
+  min-height: 0;
   overflow: visible;
+  /* A finger that moves sideways reads the bars; up and down still scrolls. */
+  touch-action: pan-y pinch-zoom;
+  /* For the focus ring; the component reads it too, for the far end of its bars. */
+  border-radius: var(--void-radius-sm);
+}
+
+/* A table below the chart takes no height from the drawing. */
+void-bar-chart[show-table] svg {
+  flex-shrink: 0;
+}
+
+void-bar-chart svg:focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: var(--void-focus-ring-offset);
 }
 
 /* Gridlines */
@@ -28,9 +75,9 @@ void-bar-chart .void-bar-chart-grid line {
   shape-rendering: crispEdges;
 }
 
-/* The zero line when values go negative: bars grow up and down from it. */
+/* The zero line: bars stand on it and grow up and down (or to the sides) from it. */
 void-bar-chart .void-bar-chart-baseline {
-  stroke: var(--void-color-text-muted);
+  stroke: var(--void-color-border-control);
   stroke-width: var(--void-chart-stroke-hairline);
   shape-rendering: crispEdges;
 }
@@ -45,16 +92,16 @@ void-bar-chart .void-bar-chart-x-axis text {
   letter-spacing: var(--void-tracking-wide);
 }
 
-/* Bars — default 'filled' variant.
-   rx/ry pick up --void-radius-sm so [data-shape="sharp"] on <html>
-   auto-squares the corners (token cascades to 0). */
+/* Bars — default 'filled' variant. The component rounds their far end by the
+   radius of the drawing, so sharp corners in the theme give square bars. */
 void-bar-chart .void-bar-chart-bar {
   fill: var(--series-color, var(--void-color-accent));
   stroke: none;
-  rx: var(--void-radius-sm);
-  ry: var(--void-radius-sm);
-  transition: y var(--void-duration-fast) var(--void-ease-out),
-              height var(--void-duration-fast) var(--void-ease-out);
+}
+
+/* While a group is read, the others step back. */
+void-bar-chart [data-dim] {
+  opacity: 0.35;
 }
 
 /* 'outline' variant — tinted fill + stroke */
@@ -71,6 +118,36 @@ void-bar-chart[variant="wireframe"] .void-bar-chart-bar {
   stroke-width: var(--void-chart-stroke-thin);
 }
 
+/* 'ticks' variant — fine strokes across the bar: in its colour up to the value,
+   pale for the rest of the scale, and one that ends at the exact value. The
+   pattern is the component's: it counts in strokes of two pixels, two apart. */
+void-bar-chart[variant="ticks"] :is(.void-bar-chart-bar, .void-bar-chart-rest, .void-bar-chart-cap) {
+  fill: none;
+  stroke: var(--series-color, var(--void-color-accent));
+  stroke-dasharray: 2 2;
+  shape-rendering: crispEdges;
+}
+
+void-bar-chart[variant="ticks"] .void-bar-chart-rest {
+  stroke: var(--void-chart-grid);
+}
+
+void-bar-chart[variant="ticks"] .void-bar-chart-cap {
+  stroke-dasharray: none;
+}
+
+/* The pale strokes show the scale already. */
+void-bar-chart[variant="ticks"] .void-bar-chart-grid {
+  display: none;
+}
+
+/* Bars on their side — a thin line shows how far each can go */
+void-bar-chart .void-bar-chart-track {
+  stroke: var(--void-chart-grid);
+  stroke-width: var(--void-chart-stroke-hairline);
+  shape-rendering: crispEdges;
+}
+
 /* Value labels above bars */
 void-bar-chart .void-bar-chart-values text {
   font-family: var(--void-font-mono);
@@ -78,6 +155,67 @@ void-bar-chart .void-bar-chart-values text {
   font-weight: var(--void-weight-medium);
   fill: var(--void-color-text);
   letter-spacing: var(--void-tracking-wide);
+}
+
+/* A value over the pale strokes */
+void-bar-chart[variant="ticks"]:not([orientation="horizontal"]) .void-bar-chart-values text {
+  paint-order: stroke;
+  stroke: var(--void-color-bg);
+  stroke-width: var(--void-chart-stroke-thick);
+  stroke-linejoin: round;
+}
+
+/* Bars on their side: the names and the values are what is read first */
+void-bar-chart[orientation="horizontal"] :is(.void-bar-chart-x-axis, .void-bar-chart-values) text {
+  font-size: var(--void-text-xs);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
+}
+
+void-bar-chart[orientation="horizontal"] .void-bar-chart-x-axis text {
+  fill: var(--void-color-text-secondary);
+}
+
+/* ── The group being read ───────────────────────────────── */
+
+/* Tooltip background — bg-elevated for contrast against the bars */
+void-bar-chart .void-bar-chart-tooltip-bg {
+  fill: var(--void-color-bg-elevated);
+  stroke: var(--void-color-border-strong);
+  stroke-width: var(--void-chart-stroke-hairline);
+  rx: var(--void-radius-sm);
+  pointer-events: none;
+}
+
+/* Tooltip label (the x-axis category at this index) */
+void-bar-chart .void-bar-chart-tooltip-label {
+  font-family: var(--void-font-mono);
+  font-size: var(--void-text-xs);
+  fill: var(--void-color-text-secondary);
+  pointer-events: none;
+}
+
+/* Series swatch in the tooltip */
+void-bar-chart .void-bar-chart-tooltip-swatch {
+  fill: var(--swatch-color, var(--void-color-accent));
+  pointer-events: none;
+}
+
+/* Series name in the tooltip */
+void-bar-chart .void-bar-chart-tooltip-name {
+  font-family: var(--void-font-sans);
+  font-size: var(--void-text-xs);
+  fill: var(--void-color-text-secondary);
+  pointer-events: none;
+}
+
+/* Series value in the tooltip — right-aligned, mono */
+void-bar-chart .void-bar-chart-tooltip-value {
+  font-family: var(--void-font-mono);
+  font-size: var(--void-text-xs);
+  font-weight: var(--void-weight-medium);
+  fill: var(--void-color-text);
+  pointer-events: none;
 }
 
 /* The data table: the values as text for assistive technology. Out of sight

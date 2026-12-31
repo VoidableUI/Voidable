@@ -11,7 +11,7 @@ const meta: Meta = {
   parameters: {
     docs: {
       description: {
-        component: 'Animated SVG donut (or pie) chart with a clockwise-sweep entrance, segment variants, and theme-driven colors. All durations scale with --void-anim-scale.',
+        component: 'Animated SVG donut (or pie) chart with a clockwise-sweep entrance, a list of the segments, values under the mouse, a finger or the arrow keys, segment variants, and theme-driven colors. All durations scale with --void-anim-scale.',
       },
     },
   },
@@ -23,7 +23,7 @@ type Story = StoryObj;
 export const Default: Story = {
   render: () => html`
     <void-donut-chart
-      style="width: 220px; height: 220px;"
+      style="max-width: 440px;"
       aria-label="Traffic sources"
       .data=${{
         segments: [
@@ -47,8 +47,9 @@ export const Pie: Story = {
   },
   render: () => html`
     <void-donut-chart
+      variant="filled"
       inner="0"
-      style="width: 220px; height: 220px;"
+      style="max-width: 440px;"
       aria-label="Status code distribution"
       .data=${{
         segments: [
@@ -73,7 +74,7 @@ export const WithTotal: Story = {
   render: () => html`
     <void-donut-chart
       show-total
-      style="width: 220px; height: 220px;"
+      style="max-width: 440px;"
       aria-label="Server categories by request count"
       .data=${{
         segments: [
@@ -98,8 +99,9 @@ export const WithValues: Story = {
   render: () => html`
     <void-donut-chart
       show-value
+      variant="filled"
       gaps="2"
-      style="width: 260px; height: 260px;"
+      style="max-width: 440px;"
       aria-label="Incident types"
       .data=${{
         segments: [
@@ -124,7 +126,7 @@ export const CustomColors: Story = {
   render: () => html`
     <void-donut-chart
       show-total
-      style="width: 220px; height: 220px;"
+      style="max-width: 440px;"
       aria-label="Deployment health"
       .data=${{
         segments: [
@@ -141,7 +143,7 @@ export const Variants: Story = {
   parameters: {
     docs: {
       description: {
-        story: 'Three styling tokens: `filled` (solid, default), `outline` (tinted fill + stroke border), `wireframe` (stroke only, no fill).',
+        story: 'Four ways to draw the ring: `ticks` (fine strokes, default), `filled` (solid), `outline` (tinted fill + stroke border) and `wireframe` (stroke only, no fill).',
       },
     },
   },
@@ -157,16 +159,20 @@ export const Variants: Story = {
     return html`
       <div style="display: flex; flex-direction: column; gap: var(--void-space-8);">
         <div>
+          <div style="font-family: var(--void-font-mono); font-size: var(--void-text-2xs); text-transform: uppercase; letter-spacing: var(--void-tracking-widest); color: var(--void-color-text-muted); margin-bottom: var(--void-space-2);">ticks</div>
+          <void-donut-chart variant="ticks" style="max-width: 440px;" .data=${sampleData} aria-label="Ticks variant"></void-donut-chart>
+        </div>
+        <div>
           <div style="font-family: var(--void-font-mono); font-size: var(--void-text-2xs); text-transform: uppercase; letter-spacing: var(--void-tracking-widest); color: var(--void-color-text-muted); margin-bottom: var(--void-space-2);">filled</div>
-          <void-donut-chart variant="filled" style="width: 180px; height: 180px;" .data=${sampleData} aria-label="Filled variant"></void-donut-chart>
+          <void-donut-chart variant="filled" style="max-width: 440px;" .data=${sampleData} aria-label="Filled variant"></void-donut-chart>
         </div>
         <div>
           <div style="font-family: var(--void-font-mono); font-size: var(--void-text-2xs); text-transform: uppercase; letter-spacing: var(--void-tracking-widest); color: var(--void-color-text-muted); margin-bottom: var(--void-space-2);">outline</div>
-          <void-donut-chart variant="outline" style="width: 180px; height: 180px;" .data=${sampleData} aria-label="Outline variant"></void-donut-chart>
+          <void-donut-chart variant="outline" style="max-width: 440px;" .data=${sampleData} aria-label="Outline variant"></void-donut-chart>
         </div>
         <div>
           <div style="font-family: var(--void-font-mono); font-size: var(--void-text-2xs); text-transform: uppercase; letter-spacing: var(--void-tracking-widest); color: var(--void-color-text-muted); margin-bottom: var(--void-space-2);">wireframe</div>
-          <void-donut-chart variant="wireframe" style="width: 180px; height: 180px;" .data=${sampleData} aria-label="Wireframe variant"></void-donut-chart>
+          <void-donut-chart variant="wireframe" style="max-width: 440px;" .data=${sampleData} aria-label="Wireframe variant"></void-donut-chart>
         </div>
       </div>
     `;
@@ -177,7 +183,7 @@ export const Gaps: Story = {
   parameters: {
     docs: {
       description: {
-        story: 'The `gaps` prop controls visible whitespace between segments. `false`/`0` = seamless (segments touch). `true` = 1% (sensible default). A number = explicit percent of the total arc consumed by gaps — the precision-vs-clarity tradeoff. Sharp/curvy does NOT apply to donuts since they\'re inherently circular.',
+        story: 'The `gaps` prop controls visible whitespace between segments. It is the percent of the total arc consumed by gaps — the precision-vs-clarity tradeoff: 1 by default, `0` for none (segments touch). Sharp/curvy does NOT apply to donuts since they\'re inherently circular.',
       },
     },
   },
@@ -190,12 +196,13 @@ export const Gaps: Story = {
         { name: 'Other',   value: 80  },
       ],
     };
-    const tile = (label: string, gaps: string | boolean | number) => html`
+    const tile = (label: string, gaps: number) => html`
       <div>
         <div style="font-family: var(--void-font-mono); font-size: var(--void-text-2xs); text-transform: uppercase; letter-spacing: var(--void-tracking-widest); color: var(--void-color-text-muted); margin-bottom: var(--void-space-2);">${label}</div>
         <void-donut-chart
-          gaps=${gaps as never}
-          style="width: 200px; height: 200px;"
+          variant="filled"
+          gaps=${gaps}
+          style="max-width: 440px;"
           aria-label="Donut with gaps=${label}"
           .data=${sampleData}
         ></void-donut-chart>
@@ -203,8 +210,8 @@ export const Gaps: Story = {
     `;
     return html`
       <div style="display: flex; flex-direction: column; gap: var(--void-space-6);">
-        ${tile('false (seamless)', false)}
-        ${tile('true (1%)', true)}
+        ${tile('0 (seamless)', 0)}
+        ${tile('1% (default)', 1)}
         ${tile('5% — visible separation', 5)}
         ${tile('15% — heavy gaps (precision sacrificed)', 15)}
       </div>
@@ -247,8 +254,9 @@ export const SingleSegment: Story = {
   },
   render: () => html`
     <void-donut-chart
-      style="width: 220px; height: 220px;"
+      style="max-width: 440px;"
       aria-label="All traffic is organic"
+      variant="filled"
       gaps="4"
       .data=${{ segments: [{ name: 'Organic', value: 4820 }] }}
     ></void-donut-chart>
@@ -265,7 +273,7 @@ export const FromMarkup: Story = {
   },
   render: () => html`
     <void-donut-chart
-      style="width: 220px; height: 220px;"
+      style="max-width: 440px;"
       aria-label="Traffic by source"
       data='{"segments":[{"name":"Search","value":540},{"name":"Direct","value":320},{"name":"Referral","value":180}]}'
     ></void-donut-chart>
@@ -286,6 +294,59 @@ export const WithTable: Story = {
       style="width: 260px;"
       aria-label="Traffic by source"
       .data=${{ segments: [{ name: 'Search', value: 540 }, { name: 'Direct', value: 320 }, { name: 'Referral', value: 180 }] }}
+    ></void-donut-chart>
+  `,
+};
+
+export const Filled: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story: '`variant="filled"`, a solid ring: for a small chart, where fine strokes would run together.',
+      },
+    },
+  },
+  render: () => html`
+    <void-donut-chart
+      variant="filled"
+      show-total
+      style="max-width: 600px;"
+      aria-label="Traffic sources, solid"
+      .data=${{
+        segments: [
+          { name: 'Organic', value: 4820 },
+          { name: 'Referral', value: 2310 },
+          { name: 'Direct', value: 1950 },
+          { name: 'Paid', value: 980 },
+        ],
+      }}
+    ></void-donut-chart>
+  `,
+};
+
+export const RingOnly: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story: '`hide-list` leaves out the list and `hide-total-label` the word under the total, for a page that shows them elsewhere.',
+      },
+    },
+  },
+  render: () => html`
+    <void-donut-chart
+      hide-list
+      hide-total-label
+      show-total
+      style="max-width: 600px;"
+      aria-label="Traffic sources, ring only"
+      .data=${{
+        segments: [
+          { name: 'Organic', value: 4820 },
+          { name: 'Referral', value: 2310 },
+          { name: 'Direct', value: 1950 },
+          { name: 'Paid', value: 980 },
+        ],
+      }}
     ></void-donut-chart>
   `,
 };

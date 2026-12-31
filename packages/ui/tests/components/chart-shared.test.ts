@@ -72,17 +72,17 @@ describe('LatestValuesDoNotOverlap', () => {
 describe('CurveStaysWithinItsPoints', () => {
   it('has control points between the two points they join', () => {
     const next = random(3);
+    // Collected and compared once: an expect() for each of the 56,000 bounds takes seconds on a busy machine.
+    const outside: string[] = [];
     for (let i = 0; i < 2000; i++) {
       const points = Array.from({ length: 8 }, (_, k): [number, number] => [k * 20, next() < 0.3 ? 50 : next() * 200]);
       const curves = smoothLinePath(points).split(' C ').slice(1).map((c) => c.split(' ').map(Number));
       expect(curves).toHaveLength(7);
       curves.forEach(([, y1, , y2], k) => {
         const [low, high] = [points[k]![1], points[k + 1]![1]].sort((a, b) => a - b) as [number, number];
-        for (const y of [y1!, y2!]) {
-          expect(y).toBeGreaterThanOrEqual(low - 0.011);
-          expect(y).toBeLessThanOrEqual(high + 0.011);
-        }
+        for (const y of [y1!, y2!]) if (!(y >= low - 0.011 && y <= high + 0.011)) outside.push(`curve ${i}, part ${k}: ${y} is not in ${low} to ${high}`);
       });
     }
+    expect(outside).toEqual([]);
   });
 });

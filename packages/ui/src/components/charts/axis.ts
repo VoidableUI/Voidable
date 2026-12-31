@@ -158,6 +158,11 @@ export function measureTexts(group: Element | null | undefined, labels: readonly
   return widths.size === 0 || height > 0 ? { widths: labels.map((label) => widths.get(label) ?? 0), height } : null;
 }
 
+/** `text`, `natural` pixels wide, cut to about `room` pixels with an ellipsis where it is wider. */
+export function shorten(text: string, natural: number, room: number): string {
+  return natural > room ? `${text.slice(0, Math.max(1, Math.floor((text.length * room) / natural) - 1)).trimEnd()}…` : text;
+}
+
 /**
  * Where labels centred on `ys` go so that none is nearer than `gap` to the next, all between `min` and `max`: labels
  * that are too close move apart evenly and keep their order. There must be room for all of them.

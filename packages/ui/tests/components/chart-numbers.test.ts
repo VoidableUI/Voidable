@@ -16,8 +16,8 @@ const segmentData = (values: number[]) => ({ segments: values.map((value, i) => 
 const texts = (el: Element, sel: string) => [...el.querySelectorAll(sel)].map((t) => t.textContent!.trim());
 
 /** Values as the chart prints them with `show-value`. */
-const printed = (el: Element) => texts(el, '[class$="-chart-values"] text, .void-donut-chart-labels text');
-const total = (el: Element) => texts(el, '.void-donut-chart-total text')[0];
+const printed = (el: Element) => texts(el, '[class$="-chart-values"] text, .void-donut-chart-labels span');
+const total = (el: Element) => texts(el, '.void-donut-chart-total')[0];
 /** The values in the data table, without the row headers and shares. */
 const tabled = (el: Element) => texts(el, 'tbody td:nth-of-type(1)');
 
@@ -53,10 +53,10 @@ describe('ChartValueKeepsDecimals', () => {
     expect(texts(el, '.void-line-chart-tooltip-value')).toEqual([text]);
   });
 
-  it.each([[[5.2, 1], '5.2 (84%)'], [[0.0042, 0.0001], '0.0042 (98%)']])('donut chart: tooltip of %j', async (data, text) => {
+  it.each([[[5.2, 1], '5.2 p0 83.9%'], [[0.0042, 0.0001], '0.0042 p0 97.7%']])('donut chart: reading of %j', async (data, text) => {
     const el = await mount('void-donut-chart', { data: segmentData(data) });
-    await hover(el, 220, 220, 195, 111);
-    expect(texts(el, '.void-donut-chart-tooltip-value')).toEqual([text]);
+    await hover(el, 220, 220, 206, 111);
+    expect(texts(el, '[data-reading] span').join(' ')).toBe(text);
   });
 
   it('donut chart: values that are all below 0.001 still fill the ring and are printed', async () => {
@@ -64,8 +64,8 @@ describe('ChartValueKeepsDecimals', () => {
     expect(printed(el)).toEqual(['0.0001', '0.0001']);
     expect(total(el)).toBe('0.0002');
     // Two halves: the labels are on opposite sides of the centre.
-    const xs = [...el.querySelectorAll('.void-donut-chart-labels text')].map((t) => Number(t.getAttribute('x')));
-    expect(xs[0]! - 110).toBeCloseTo(110 - xs[1]!, 5);
+    const xs = [...el.querySelectorAll('.void-donut-chart-labels span')].map((t) => parseFloat((t as HTMLElement).style.left));
+    expect(xs[0]! - 50).toBeCloseTo(50 - xs[1]!, 5);
   });
 
   it('never prints a value other than zero as 0, or a negative zero', () => {

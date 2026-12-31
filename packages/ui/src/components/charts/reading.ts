@@ -1,7 +1,7 @@
-import { svg, type ReactiveController, type ReactiveControllerHost, type SVGTemplateResult } from 'lit';
+import { nothing, svg, type ReactiveController, type ReactiveControllerHost, type SVGTemplateResult } from 'lit';
 import { styleProps } from '../../style-props.js';
 import { actionFor } from '../../keyboard.js';
-import { measureTexts } from './axis.js';
+import { measureTexts, shorten } from './axis.js';
 
 type Host = ReactiveControllerHost & HTMLElement;
 
@@ -10,6 +10,8 @@ export interface PointReaderOptions {
   count: () => number;
   /** The point at a place on the screen, or null; `nearest` takes the closest one also from beside the plot. */
   at: (clientX: number, clientY: number, nearest: boolean) => number | null;
+  /** Whether the points run down the page: Arrow Down then goes to the next one, and Arrow Up to the one before. */
+  down?: () => boolean;
 }
 
 /**
@@ -97,7 +99,12 @@ export class PointReader implements ReactiveController {
   private _key = (e: KeyboardEvent): void => {
     const last = this._o.count() - 1;
     if (last < 1) return;
-    const action = actionFor(this._host, e);
+    let action = actionFor(this._host, e);
+    // Only the default keys: an application that chose its own means what it says.
+    const keys = (this._host as { keys?: Record<string, unknown> | null }).keys;
+    if (/^Arrow(Up|Down)$/.test(e.key) && this._o.down?.() && !keys?.next && !keys?.previous) {
+      action = action === 'next' ? 'previous' : action === 'previous' ? 'next' : action;
+    }
     const to = action === 'next' ? Math.min(last, this.position + 1)
       : action === 'previous' ? Math.max(0, this.position - 1)
       : action === 'first' ? 0
@@ -130,6 +137,10 @@ export interface Reading {
   top: number;
   bottom: number;
   width: number;
+  /** For bars, which are marked themselves: half the width of the group, beside which the box goes. */
+  half?: number;
+  /** For bars on their side: the top and the bottom of the row, under or above which the box goes. */
+  row?: readonly [number, number];
 }
 
 const PAD = 10;
@@ -180,14 +191,16 @@ export class ReadingBox implements ReactiveController {
       : UNMEASURED;
     const line = Math.max(18, Math.ceil(m?.height ?? 0) + 2);
     const height = 2 * PAD - 4 + line * (r.rows.length + 1);
-    const left = r.x + AWAY + width <= r.width ? r.x + AWAY : Math.max(0, Math.min(r.x - AWAY - width, r.width - width));
-    const y = (row: number) => r.top + PAD - 2 + line * (row + 0.5);
-    const shorten = (text: string, natural: number, room: number) =>
-      natural > room ? `${text.slice(0, Math.max(1, Math.floor((text.length * room) / natural) - 1)).trimEnd()}…` : text;
+    const away = AWAY + (r.half ?? 0);
+    const left = r.row ? Math.max(0, Math.min(r.x, r.width - width))
+      : r.x + away + width <= r.width ? r.x + away : Math.max(0, Math.min(r.x - away - width, r.width - width));
+    const top = !r.row ? r.top
+      : r.row[1] + height <= r.bottom ? r.row[1] : Math.max(0, r.row[0] - height);
+    const y = (row: number) => top + PAD - 2 + line * (row + 0.5);
     return svg`<g class="${p}-hover">
-      <line class="${p}-hairline" x1=${r.x} x2=${r.x} y1=${r.top} y2=${r.bottom}></line>
-      ${r.rows.map((row) => svg`<circle class="${p}-marker" cx=${r.x} cy=${row.y} r="4.5" style=${styleProps({ '--marker-color': row.color })}></circle>`)}
-      <rect class="${p}-tooltip-bg" x=${left} y=${r.top} width=${width} height=${height}></rect>
+      ${r.half !== undefined || r.row ? nothing : svg`<line class="${p}-hairline" x1=${r.x} x2=${r.x} y1=${r.top} y2=${r.bottom}></line>
+      ${r.rows.map((row) => svg`<circle class="${p}-marker" cx=${r.x} cy=${row.y} r="4.5" style=${styleProps({ '--marker-color': row.color })}></circle>`)}`}
+      <rect class="${p}-tooltip-bg" x=${left} y=${top} width=${width} height=${height}></rect>
       <text class="${p}-tooltip-label" x=${left + PAD} y=${y(0)} dy="0.35em">${m ? shorten(r.title, m.title, width - 2 * PAD) : r.title}</text>
       ${r.rows.map((row, i) => svg`
         <rect class="${p}-tooltip-swatch" x=${left + PAD} y=${y(i + 1) - 1} width="8" height="2" style=${styleProps({ '--swatch-color': row.color })}></rect>

@@ -51,6 +51,8 @@ export const keyMaps: Record<string, KeyMap> = {
   'void-image': imageKeys,
   'void-lightbox': lightboxKeys,
   'void-line-chart': chartKeys,
+  'void-bar-chart': chartKeys,
+  'void-donut-chart': chartKeys,
   'void-list-item': activateKeys,
   'void-log-view': logViewKeys,
   'void-menu': menuKeys,

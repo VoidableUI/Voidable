@@ -101,14 +101,14 @@ const invoices = [
           <span class="chart-panel-title">Spend</span>
           <span class="chart-panel-meta">USD · last 6 months</span>
         </div>
-        <void-bar-chart height="240" variant="outline" show-value aria-label="Invoiced amount in US dollars over the last six months" data={JSON.stringify(spend)}></void-bar-chart>
+        <void-bar-chart height="240" show-value aria-label="Invoiced amount in US dollars over the last six months" data={JSON.stringify(spend)}></void-bar-chart>
       </div>
       <div class="chart-panel">
         <div class="chart-panel-header">
           <span class="chart-panel-title">By Service</span>
           <span class="chart-panel-meta">USD · November</span>
         </div>
-        <void-donut-chart size="200" variant="outline" show-total gaps aria-label="November spend in US dollars by service" data={JSON.stringify(services)}></void-donut-chart>
+        <void-donut-chart show-total aria-label="November spend in US dollars by service" data={JSON.stringify(services)}></void-donut-chart>
       </div>
     </div>
 

@@ -345,9 +345,9 @@ const JSON_PROPS: Record<string, readonly string[]> = {
 
 /** The elements with key actions: their `keys` prop (an object) is written as the JSON `keys` attribute. A test keeps this list equal to the manifest's. */
 export const KEYED_TAGS = [
-  'void-accordion-item', 'void-button', 'void-calendar', 'void-carousel', 'void-carousel-next', 'void-carousel-previous',
+  'void-accordion-item', 'void-bar-chart', 'void-button', 'void-calendar', 'void-carousel', 'void-carousel-next', 'void-carousel-previous',
   'void-checkbox', 'void-collapsible', 'void-combobox', 'void-compose-input', 'void-date-picker', 'void-dialog',
-  'void-diff',
+  'void-diff', 'void-donut-chart',
   'void-drawer', 'void-dropdown-menu', 'void-dropdown-menu-item', 'void-editable', 'void-emoji-picker', 'void-file-chip', 'void-file-upload', 'void-hamburger',
   'void-hover-card', 'void-image', 'void-lightbox', 'void-line-chart', 'void-list-item', 'void-log-view', 'void-menu', 'void-menu-item', 'void-multiselect', 'void-nav-menu', 'void-number-input',
   'void-pin-input', 'void-player', 'void-popover', 'void-radio', 'void-reaction', 'void-segmented-control', 'void-segmented-control-item', 'void-sidebar', 'void-splitter', 'void-sticker-picker', 'void-switch',
@@ -1380,7 +1380,10 @@ export const BarChart = wrapWc<VoidBarChart, {
   height?: number;
   showValue?: boolean;
   showTable?: boolean;
-  variant?: 'filled' | 'outline' | 'wireframe';
+  variant?: 'filled' | 'outline' | 'wireframe' | 'ticks';
+  /** `horizontal` lays the bars on their side, with the value at the end of each row. */
+  orientation?: 'vertical' | 'horizontal';
+  hideLegend?: boolean;
   /** Milliseconds between bars as they animate in; 0 animates them together. Default: the theme's. */
   stagger?: number;
 }>('void-bar-chart', 'BarChart');
@@ -1401,9 +1404,13 @@ export const DonutChart = wrapWc<VoidDonutChart, {
   size?: number;
   /** Inner radius as a fraction of the outer radius. */
   inner?: number;
-  /** `false`/`0` seamless, `true` 1% gaps, a number is the percent of the arc used by gaps. */
+  /** The percent of the arc used by gaps: 1 by default, `0` for none. */
   gaps?: boolean | number;
-  variant?: 'filled' | 'outline' | 'wireframe';
+  variant?: 'filled' | 'outline' | 'wireframe' | 'ticks';
+  /** Leave out the list of the segments beside the ring. */
+  hideList?: boolean;
+  /** Leave out the word under the total. */
+  hideTotalLabel?: boolean;
   showValue?: boolean;
   showTable?: boolean;
   showTotal?: boolean;

@@ -33,8 +33,10 @@ test('the first static render already carries the data, with no hook and no gene
   expect(html).not.toContain('VoidProps');
 });
 
-test('each chart has a data table for assistive technology, and the drawing is hidden from it', async ({ page }) => {
-  await expect(page.locator('#bars svg')).toHaveAttribute('aria-hidden', 'true');
+test('each chart has a data table for assistive technology, and the texts of the drawing are hidden from it', async ({ page }) => {
+  // The drawing is one control that reads the bars; its texts are not read as well.
+  await expect(page.locator('#bars').getByRole('slider', { name: 'Revenue by quarter' })).toHaveCount(1);
+  await expect(page.locator('#bars svg text:not([aria-hidden="true"] *, [aria-hidden="true"])')).toHaveCount(0);
   await expect(page.locator('#bars table caption')).toHaveText('Revenue by quarter');
   await expect(page.locator('#bars tbody tr')).toHaveCount(3);
 });

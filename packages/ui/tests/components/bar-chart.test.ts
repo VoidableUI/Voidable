@@ -14,7 +14,21 @@ const INNER_W = 600 - 40 - 16;
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 const bars = (el: Element) => Array.from(el.querySelectorAll('.void-bar-chart-bar'));
-const num = (e: Element, a: string) => Number(e.getAttribute(a));
+/** An attribute, or for a bar (a path from the zero line to its value) the side of its box with that name. */
+const num = (e: Element, a: string) => {
+  const d = e.getAttribute('d');
+  if (d === null) return Number(e.getAttribute(a));
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (const [, command, args] of d.matchAll(/([MHVQ]) ([^A-Z]*)/g)) {
+    const n = args!.trim().split(' ').map(Number);
+    if (command === 'H') xs.push(n[0]!);
+    else if (command === 'V') ys.push(n[0]!);
+    else n.forEach((v, i) => (i % 2 ? ys : xs).push(v));
+  }
+  const [from, to] = a === 'x' || a === 'width' ? [Math.min(...xs), Math.max(...xs)] : [Math.min(...ys), Math.max(...ys)];
+  return a === 'x' || a === 'y' ? from : to - from;
+};
 const texts = (el: Element, sel: string) =>
   Array.from(el.querySelectorAll(`${sel} text`)).map((t) => t.textContent);
 
@@ -46,6 +60,7 @@ describe('VoidBarChart', () => {
     it('height defaults to 220', () => expect(el.height).toBe(220));
     it('showValue defaults to false', () => expect(el.showValue).toBe(false));
     it('variant defaults to "filled"', () => expect(el.variant).toBe('filled'));
+    it('orientation defaults to "vertical"', () => expect(el.orientation).toBe('vertical'));
     it('ariaLabel defaults to empty', () => expect(el.ariaLabel).toBe(''));
     it('stagger defaults to null (the theme decides)', () => expect(el.stagger).toBe(null));
     it('data defaults to an empty series list', () => expect(el.data).toEqual({ series: [] }));
@@ -99,12 +114,21 @@ describe('VoidBarChart', () => {
       expect(el.getAttribute('role')).toBe('figure');
     });
 
-    it('hides the drawing from assistive technology', async () => {
-      const el = await mount<VoidBarChart>(TAG, { data: sample });
+    it('is a slider over its groups, with everything drawn hidden from assistive technology', async () => {
+      const el = await mount<VoidBarChart>(TAG, { data: sample, ariaLabel: 'Sales' });
+      const svg = el.querySelector('svg')!;
+      expect(svg.getAttribute('role')).toBe('slider');
+      expect(svg.getAttribute('aria-label')).toBe('Sales');
+      expect(svg.getAttribute('aria-valuetext')).toBe('Mar, Sales 3');
+      expect([...svg.children].map((c) => c.getAttribute('aria-hidden'))).toEqual(['true']);
+    });
+
+    it('hides the drawing of a single group, which has nothing to move to', async () => {
+      const el = await mount<VoidBarChart>(TAG, { data: { series: [{ name: 'A', values: [1] }] } });
       const svg = el.querySelector('svg')!;
       expect(svg.getAttribute('aria-hidden')).toBe('true');
       expect(svg.hasAttribute('role')).toBe(false);
-      expect(svg.hasAttribute('aria-label')).toBe(false);
+      expect(svg.hasAttribute('tabindex')).toBe(false);
     });
 
     it('captions the data table with the consumer supplied aria-label', async () => {
@@ -189,7 +213,7 @@ describe('VoidBarChart', () => {
       expect(xs.map((t) => t.textContent)).toEqual(['Jan', 'Feb', 'Mar']);
       const bs = bars(el);
       xs.forEach((t, i) => {
-        const center = num(bs[i]!, 'x') + (num(bs[i]!, 'width') + 2) / 2;
+        const center = num(bs[i]!, 'x') + num(bs[i]!, 'width') / 2;
         expect(num(t, 'x')).toBeCloseTo(center, 5);
       });
     });
@@ -264,15 +288,15 @@ describe('VoidBarChart', () => {
       for (const r of bars(el)) expect(num(r, 'y')).toBeCloseTo(zeroY, 5);
     });
 
-    it('draws no baseline when nothing is negative', async () => {
+    it('draws the zero line at the bottom when nothing is negative', async () => {
       const el = await mount<VoidBarChart>(TAG, { data: { series: [{ name: 'A', values: [1, 2] }] } });
-      expect(el.querySelector('.void-bar-chart-baseline')).toBeNull();
+      expect(num(el.querySelector('.void-bar-chart-baseline')!, 'y1')).toBeCloseTo(188, 5);
     });
 
     it('centres a single bar in the plot area', async () => {
       const el = await mount<VoidBarChart>(TAG, { data: { series: [{ name: 'A', values: [3] }] } });
       const r = bars(el)[0]!;
-      const center = num(r, 'x') + (num(r, 'width') + 2) / 2;
+      const center = num(r, 'x') + num(r, 'width') / 2;
       expect(center).toBeCloseTo(LEFT + INNER_W / 2, 5);
     });
 
@@ -294,7 +318,7 @@ describe('VoidBarChart', () => {
       expect(num(b0!, 'x')).toBeGreaterThan(num(a0!, 'x'));
       expect(num(b1!, 'x')).toBeGreaterThan(num(a1!, 'x'));
       expect(num(a1!, 'x')).toBeGreaterThan(num(b0!, 'x'));
-      expect(num(a0!, 'width')).toBe(num(b0!, 'width'));
+      expect(num(a0!, 'width')).toBeCloseTo(num(b0!, 'width'), 5);
     });
 
     it('shares the y scale across series', async () => {

@@ -568,7 +568,7 @@ void-sidebar {
 }
 
 .chart-panel void-donut-chart {
-  align-self: center;
+  flex: 1;
 }
 
 .chart-panel-header {

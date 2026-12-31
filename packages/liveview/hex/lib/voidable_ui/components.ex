@@ -2905,14 +2905,18 @@ defmodule VoidableUI.Components do
   @doc """
   Renders a `<void-bar-chart>`. Pass `data` as `%{series: [%{name: "2025", values: [4, 8]}], labels: ["Q1", "Q2"]}`.
 
-  Set `aria_label`: the drawing is hidden from assistive technology and a data table captioned with it
-  carries the values; `show_table` shows that table below the chart.
+  Set `aria_label`: it names the drawing, whose groups the arrow keys read, and is the caption of a data table
+  that carries the values for assistive technology; `show_table` shows that table below the chart. `variant` is
+  `"filled"`, `"ticks"`, `"outline"` or `"wireframe"`, and `orientation="horizontal"` lays the bars on their side.
+  `hide_legend` leaves out the names of the series.
   """
   attr :data, :any, default: nil, doc: @chart_data_doc
   attr :height, :integer, default: nil
   attr :show_value, :boolean, default: false
   attr :show_table, :boolean, default: false
   attr :variant, :string, default: nil
+  attr :orientation, :string, default: nil
+  attr :hide_legend, :boolean, default: false
   attr :stagger, :integer, default: nil
   attr :aria_label, :string, default: nil
   attr :rest, :global
@@ -2925,6 +2929,8 @@ defmodule VoidableUI.Components do
       show-value={@show_value}
       show-table={@show_table}
       variant={@variant}
+      orientation={@orientation}
+      hide-legend={@hide_legend}
       stagger={@stagger}
       aria-label={@aria_label}
       {@rest}
@@ -2970,9 +2976,11 @@ defmodule VoidableUI.Components do
   @doc """
   Renders a `<void-donut-chart>`. Pass `data` as `%{segments: [%{name: "Search", value: 40}, %{name: "Direct", value: 25}]}`.
 
-  `gaps` is `true` (a small gap), `false` or a number (percent of the ring given to gaps). Set
-  `aria_label`: the drawing is hidden from assistive technology and a data table captioned with it
-  carries the values; `show_table` shows that table below the chart.
+  `variant` is `"ticks"` (the default look), `"filled"`, `"outline"` or `"wireframe"`. `gaps` is a number
+  (percent of the ring given to gaps, 1 when not set); pass `0` for none, as `false` writes no attribute. Set `aria_label`: it names the ring, whose
+  segments the arrow keys read, and is the caption of a data table that carries the values for assistive
+  technology; `show_table` shows that table below the chart. `hide_list` leaves out the list of the segments beside
+  the ring and `hide_total_label` the word under the total.
   """
   attr :data, :any, default: nil, doc: @chart_data_doc
   attr :size, :integer, default: nil
@@ -2981,6 +2989,8 @@ defmodule VoidableUI.Components do
   attr :variant, :string, default: nil
   attr :show_value, :boolean, default: false
   attr :show_total, :boolean, default: false
+  attr :hide_list, :boolean, default: false
+  attr :hide_total_label, :boolean, default: false
   attr :show_table, :boolean, default: false
   attr :aria_label, :string, default: nil
   attr :rest, :global
@@ -2995,6 +3005,8 @@ defmodule VoidableUI.Components do
       variant={@variant}
       show-value={@show_value}
       show-total={@show_total}
+      hide-list={@hide_list}
+      hide-total-label={@hide_total_label}
       show-table={@show_table}
       aria-label={@aria_label}
       {@rest}

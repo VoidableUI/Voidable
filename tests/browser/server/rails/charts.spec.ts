@@ -39,8 +39,10 @@ test('every chart draws the server data', async ({ page }) => {
   expect(await data(page, 'bars')).toEqual({ labels: ['Q1', 'Q2', 'Q3'], series: [{ name: 'Revenue', values: [4, 8, 6] }] });
 });
 
-test('each chart has a data table in the accessibility tree, and the drawing is hidden from it', async ({ page }) => {
-  await expect(page.locator('#bars svg')).toHaveAttribute('aria-hidden', 'true');
+test('each chart has a data table in the accessibility tree, and the texts of the drawing are hidden from it', async ({ page }) => {
+  // The drawing is one control that reads the bars; its texts are not read as well.
+  await expect(page.locator('#bars').getByRole('slider', { name: 'Revenue by quarter' })).toHaveCount(1);
+  await expect(page.locator('#bars svg text:not([aria-hidden="true"] *, [aria-hidden="true"])')).toHaveCount(0);
   const table = page.getByRole('table', { name: 'Revenue by quarter' });
   await expect(table.getByRole('row')).toHaveCount(4);
   await expect(table.getByRole('cell', { name: '8' })).toBeAttached();

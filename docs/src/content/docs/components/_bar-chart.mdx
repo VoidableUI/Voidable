@@ -1,0 +1,46 @@
+---
+title: Bar Chart
+description: Upright bars, bars on their side and bars of fine strokes, and when to use each. Live examples.
+---
+
+import Example from '../../../components/Example.astro';
+
+Three looks for different uses. The data is the same in all of them, and so is reading it: point at a group of bars, touch it, or move along the groups with the arrow keys. More than one series gets a legend (`hide-legend` leaves it out), and values below zero work in every look.
+
+## Upright
+
+The default: for a few categories, or periods in order.
+
+export const upright = `
+<void-bar-chart
+  aria-label="Downlink per day in gigabytes"
+  data='{"labels":["Mon","Tue","Wed","Thu","Fri"],"series":[{"name":"Downlink","values":[1200,1850,1620,2100,1980]}]}'
+></void-bar-chart>`;
+
+<Example html={upright} />
+
+## On their side
+
+For ranked lists and long names: the name is before each row and the value at its end, so there is no value axis. The chart is higher than its `height` where the rows need more room.
+
+export const side = `
+<void-bar-chart
+  orientation="horizontal"
+  aria-label="Downlink by station in gigabytes"
+  data='{"labels":["Svalbard","Kiruna","Punta Arenas","Hartebeesthoek","Troll"],"series":[{"name":"Downlink","values":[2940,2210,1810,960,120]}]}'
+></void-bar-chart>`;
+
+<Example html={side} />
+
+## Fine strokes
+
+For readings against a limit, such as load or capacity: pale strokes show the rest of the scale.
+
+export const strokes = `
+<void-bar-chart
+  variant="ticks"
+  aria-label="Load by station in percent, today and at the peak"
+  data='{"labels":["Svalbard","Kiruna","Punta Arenas","Troll"],"series":[{"name":"Today","values":[42,61,28,14]},{"name":"Peak","values":[78,96,55,30]}]}'
+></void-bar-chart>`;
+
+<Example html={strokes} />

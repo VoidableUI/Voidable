@@ -12,7 +12,7 @@ import { keysConverter, type KeyOverrides } from '../keys.js';
 import { chartKeys } from '../keymaps/chart.js';
 import { guard } from 'lit/directives/guard.js';
 import { useProjection } from '../projection.js';
-import { readChartInput, normalizeSeriesData, dataTable, seriesTable, tableNumbers, chartLocale, type ChartSource } from './charts/data.js';
+import { readChartInput, normalizeSeriesData, dataTable, seriesTable, spokenPoint, chartLocale, type ChartSource } from './charts/data.js';
 import { durationToken, numberToken } from './charts/motion.js';
 import { formatTicks, formatValue } from './charts/format.js';
 
@@ -406,11 +406,7 @@ export class VoidLineChart extends VoidElement {
 
   /** What a screen reader says for a point: its label, and every series with its value as the data table has it. */
   private _spoken(index: number) {
-    const { series, labels = [] } = this._data;
-    return guard([this._data, index, chartLocale(this)], () => {
-      const { number } = tableNumbers(this);
-      return [labels[index] || String(index + 1), ...series.map(s => `${s.name} ${number(s.values[index]!)}`.trim())].join(', ');
-    });
+    return guard([this._data, index, chartLocale(this)], () => spokenPoint(this, this._data, index));
   }
 
   /** The values at a point; a series that has none there is left out. */
