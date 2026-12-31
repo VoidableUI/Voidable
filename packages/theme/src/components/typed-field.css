@@ -1,0 +1,184 @@
+/* What the date picker and the time picker share (packages/ui/src/typed-field.ts): the text field with a button at
+   its end, and the message under it. The popup of each is in its own file. */
+
+void-date-picker,
+void-time-picker {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--void-space-1h);
+  font-family: var(--void-font-sans);
+  position: relative;
+}
+
+/* ── Input anchor ── */
+
+:is(.void-date-picker-anchor, .void-time-picker-anchor) {
+  display: flex;
+  position: relative;
+}
+
+:is(.void-date-picker-input, .void-time-picker-input) {
+  width: 100%;
+  /* Room for the text beside the button, which must never sit over the text. */
+  min-width: calc(var(--void-space-8) + 10ch);
+  /* A field like every other: the shared control height, the field's fill
+     and its 3:1 edge. It used to be drawn with the divider colour, which is
+     allowed to be faint, at a height and text size of its own. */
+  height: var(--void-control-height);
+  padding: 0;
+  padding-inline: var(--void-control-padding) var(--void-space-8);
+  background: var(--void-field-surface);
+  border: var(--void-control-border-width) solid var(--void-field-border);
+  border-radius: var(--void-control-radius);
+  color: var(--void-color-text);
+  font-family: inherit;
+  font-size: var(--void-control-text);
+  line-height: var(--void-leading-normal);
+  outline: none;
+  cursor: text;
+  transition: border-color var(--void-duration-fast) var(--void-ease-in-out),
+              box-shadow var(--void-duration-fast) var(--void-ease-in-out);
+}
+
+:is(.void-date-picker-input, .void-time-picker-input)::placeholder {
+  color: var(--void-color-text-muted);
+}
+
+:is(.void-date-picker-input, .void-time-picker-input):hover {
+  border-color: var(--void-field-border);
+}
+
+:is(.void-date-picker-input:focus, .void-time-picker-input:focus) {
+  border-color: var(--void-color-border-focus);
+  box-shadow: 0 0 0 1px var(--void-color-border-focus);
+}
+
+:is(void-date-picker, void-time-picker):is([disabled], [aria-disabled="true"]) {
+  pointer-events: none;
+}
+
+/* The field and its button fade, each once, as a disabled void-input does. The host must not fade as well:
+   the two would multiply, and an error message under the field keeps its full colour. */
+:is(void-date-picker, void-time-picker):is([disabled], [aria-disabled="true"]) :is(.void-date-picker-input, .void-time-picker-input) {
+  background: var(--void-field-surface-disabled);
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── The button ── */
+
+:is(.void-date-picker-icon, .void-time-picker-icon) {
+  position: absolute;
+  inset-inline-end: var(--void-space-2);
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--void-space-1);
+  border: none;
+  border-radius: var(--void-radius-sm);
+  background: transparent;
+  color: var(--void-color-text-muted);
+  cursor: pointer;
+  transition: color var(--void-duration-fast) var(--void-ease-in-out);
+}
+
+:is(.void-date-picker-icon, .void-time-picker-icon) svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+:is(.void-date-picker-icon, .void-time-picker-icon):hover {
+  color: var(--void-color-text);
+}
+
+:is(void-date-picker, void-time-picker):is([disabled], [aria-disabled="true"]) :is(.void-date-picker-icon, .void-time-picker-icon) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── Expanded state ── */
+
+:is(void-date-picker, void-time-picker)[open] :is(.void-date-picker-input, .void-time-picker-input) {
+  border-color: var(--void-color-border-focus);
+  box-shadow: 0 0 0 1px var(--void-color-border-focus);
+}
+
+/* The host is as wide as its content: a long message wraps under the field instead of widening it. */
+:is(.void-date-picker-error, .void-time-picker-error) {
+  inline-size: 0;
+  min-inline-size: 100%;
+  color: var(--void-color-error);
+  font-size: var(--void-type-caption-size);
+  line-height: var(--void-type-caption-leading);
+}
+
+/* ── Color variants ── */
+
+/* Invalid: an `error`, or `aria-invalid`, which the browser's own validation sets
+   once the user has edited the field or a submit was blocked. */
+:is(:is(void-date-picker, void-time-picker)[error]:not([error=""]) :is(.void-date-picker-input, .void-time-picker-input), :is(void-date-picker, void-time-picker) :is(.void-date-picker-input, .void-time-picker-input)[aria-invalid="true"]),
+:is(void-date-picker, void-time-picker)[color="error"] :is(.void-date-picker-input, .void-time-picker-input) {
+  border-color: var(--void-color-error);
+}
+:is(:is(void-date-picker, void-time-picker)[error]:not([error=""]) :is(.void-date-picker-input:focus, .void-time-picker-input:focus), :is(void-date-picker, void-time-picker) :is(.void-date-picker-input, .void-time-picker-input)[aria-invalid="true"]:focus),
+:is(void-date-picker, void-time-picker)[color="error"] :is(.void-date-picker-input:focus, .void-time-picker-input:focus) {
+  box-shadow: 0 0 0 1px var(--void-color-error);
+}
+
+:is(void-date-picker, void-time-picker)[color="warning"] :is(.void-date-picker-input, .void-time-picker-input) {
+  border-color: var(--void-color-warning);
+}
+:is(void-date-picker, void-time-picker)[color="warning"] :is(.void-date-picker-input:focus, .void-time-picker-input:focus) {
+  box-shadow: 0 0 0 1px var(--void-color-warning);
+}
+
+:is(void-date-picker, void-time-picker)[color="caution"] :is(.void-date-picker-input, .void-time-picker-input) {
+  border-color: var(--void-color-caution);
+}
+
+:is(void-date-picker, void-time-picker)[color="highlight"] :is(.void-date-picker-input, .void-time-picker-input) {
+  border-color: var(--void-color-highlight);
+}
+:is(void-date-picker, void-time-picker)[color="caution"] :is(.void-date-picker-input:focus, .void-time-picker-input:focus) {
+  box-shadow: 0 0 0 1px var(--void-color-caution);
+}
+:is(void-date-picker, void-time-picker)[color="highlight"] :is(.void-date-picker-input:focus, .void-time-picker-input:focus) {
+  box-shadow: 0 0 0 1px var(--void-color-highlight);
+}
+
+:is(void-date-picker, void-time-picker)[color="success"] :is(.void-date-picker-input, .void-time-picker-input) {
+  border-color: var(--void-color-success);
+}
+:is(void-date-picker, void-time-picker)[color="success"] :is(.void-date-picker-input:focus, .void-time-picker-input:focus) {
+  box-shadow: 0 0 0 1px var(--void-color-success);
+}
+
+:is(void-date-picker, void-time-picker)[color="info"] :is(.void-date-picker-input, .void-time-picker-input) {
+  border-color: var(--void-color-info);
+}
+:is(void-date-picker, void-time-picker)[color="info"] :is(.void-date-picker-input:focus, .void-time-picker-input:focus) {
+  box-shadow: 0 0 0 1px var(--void-color-info);
+}
+
+:is(void-date-picker, void-time-picker)[color="notice"] :is(.void-date-picker-input, .void-time-picker-input) {
+  border-color: var(--void-color-notice);
+}
+:is(void-date-picker, void-time-picker)[color="notice"] :is(.void-date-picker-input:focus, .void-time-picker-input:focus) {
+  box-shadow: 0 0 0 1px var(--void-color-notice);
+}
+
+/* ── Size variants ── */
+
+:is(void-date-picker, void-time-picker)[size="sm"] :is(.void-date-picker-input, .void-time-picker-input) {
+  padding-block: var(--void-space-1);
+  padding-inline: var(--void-space-2) var(--void-space-7);
+  font-size: var(--void-text-xs);
+}
+
+:is(void-date-picker, void-time-picker)[size="lg"] :is(.void-date-picker-input, .void-time-picker-input) {
+  padding-block: var(--void-space-3);
+  padding-inline: var(--void-space-4) var(--void-space-10);
+  font-size: var(--void-text-base);
+}

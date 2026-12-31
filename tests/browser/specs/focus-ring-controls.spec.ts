@@ -9,7 +9,7 @@ import { test, expect, load, settle, type Page } from '../helpers/test';
 
 /** Components whose field shows focus with a border and a shadow. The slider's shadow is on its thumb. */
 const BORDER_AND_SHADOW = [
-  'void-action-input', 'void-color-picker', 'void-combobox', 'void-compose-input', 'void-date-picker', 'void-editable', 'void-file-upload',
+  'void-action-input', 'void-color-picker', 'void-combobox', 'void-compose-input', 'void-date-picker', 'void-time-picker', 'void-editable', 'void-file-upload',
   'void-input', 'void-multiselect', 'void-number-input', 'void-pin-input', 'void-select', 'void-slider', 'void-tags-input', 'void-textarea',
 ];
 
@@ -30,6 +30,7 @@ const OVERLAYS: { name: string; html: string; open: string; surface: string }[] 
   { name: 'popover', open: '#o', surface: 'void-popover-content', html: '<void-popover><void-popover-trigger><button id="o">Open</button></void-popover-trigger><void-popover-content><div><void-button>In the popover</void-button></div></void-popover-content></void-popover>' },
   { name: 'dropdown menu', open: '#o', surface: 'void-dropdown-menu-content', html: '<void-dropdown-menu><void-dropdown-menu-trigger><button id="o">Open</button></void-dropdown-menu-trigger><void-dropdown-menu-content><void-dropdown-menu-item>One</void-dropdown-menu-item><void-dropdown-menu-item>Two</void-dropdown-menu-item></void-dropdown-menu-content></void-dropdown-menu>' },
   { name: 'nav menu', open: '#o', surface: 'void-nav-menu-content', html: '<void-nav-menu><void-nav-menu-item><void-nav-menu-trigger><button id="o" type="button">Open</button></void-nav-menu-trigger><void-nav-menu-content><a href="#a">Analytics</a></void-nav-menu-content></void-nav-menu-item></void-nav-menu>' },
+  { name: 'time picker', open: '.void-time-picker-icon', surface: 'void-time-picker', html: '<void-time-picker aria-label="Time" value="20:45"></void-time-picker>' },
   { name: 'date picker', open: '.void-date-picker-icon', surface: 'void-date-picker', html: '<void-date-picker aria-label="Date" value="2026-11-10"></void-date-picker>' },
   { name: 'colour picker', open: '.void-color-picker-compact-trigger', surface: 'void-color-picker', html: '<void-color-picker aria-label="Colour" compact value="#3366ff"></void-color-picker>' },
   { name: 'image lightbox', open: 'void-image button', surface: '.void-lightbox-viewer', html: '<void-image lightbox><img src="/files/image.png?w=120&h=80" width="120" height="80" alt="A screenshot"></void-image>' },

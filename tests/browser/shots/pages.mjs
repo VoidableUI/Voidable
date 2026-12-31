@@ -142,6 +142,7 @@ export const PAGES = [
     await page.locator('#og-multiselect [role=combobox]').focus();
     await page.keyboard.press('ArrowDown');
   } },
+  { id: 'ov-time', title: 'Overlay: time picker', group: 'overlays', files: ['overlays'], nav: false, setup: open('ov-time') },
   {
     id: 'ov-date',
     title: 'Overlay: date picker',

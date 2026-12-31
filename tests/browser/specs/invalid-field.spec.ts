@@ -40,6 +40,10 @@ const CONTROLS: Record<string, { html: string; box: string; focus: string; fill:
     html: '<void-date-picker required></void-date-picker>', box: 'input', focus: 'input',
     fill: async (page) => { await page.locator('input').fill('11/03/2026'); await page.keyboard.press('Enter'); },
   },
+  'void-time-picker': {
+    html: '<void-time-picker required></void-time-picker>', box: 'input', focus: 'input',
+    fill: async (page) => { await page.locator('input').fill('20:45'); await page.keyboard.press('Enter'); },
+  },
 };
 
 /** One form with every control, each in a `void-field` named after it. */
@@ -127,7 +131,7 @@ for (const [tag, control] of Object.entries(CONTROLS)) {
 }
 
 test('a picker whose own error is cleared goes back to what the browser says', async ({ page }) => {
-  for (const tag of Object.keys(CONTROLS).filter((t) => /combobox|multiselect|date-picker/.test(t))) {
+  for (const tag of Object.keys(CONTROLS).filter((t) => /combobox|multiselect|date-picker|time-picker/.test(t))) {
     const { html, focus } = CONTROLS[tag]!;
     await mount(page, `<form>${html.replace(' required', ' name="f" aria-label="F" required error="Taken"')}</form>`);
     const control = page.locator(`${tag} ${focus}`);

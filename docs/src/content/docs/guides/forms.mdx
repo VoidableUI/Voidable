@@ -55,6 +55,7 @@ In a browser without `ElementInternals` (and in happy-dom), the form-associated 
 | `void-combobox`, `void-color-picker`, `void-pin-input`, `void-editable` | The value as a string; an empty control sends an empty string, as an empty text input does. A `void-combobox` with `allow-custom` sends typed text that matches no option as it was typed, including text that differs from an option only by case (`gpt-5` beside an option `GPT-5`). |
 | `void-segmented-control` | The chosen value, or nothing when none is chosen. |
 | `void-calendar`, `void-date-picker` | The date as `YYYY-MM-DD`, whatever `format` shows. |
+| `void-time-picker` | The time as `HH:MM` in 24 hours, whatever clock is shown. |
 | `void-number-input` | The number as a string, including text still being typed that parses. |
 | `void-file-upload` | The accepted files. |
 
@@ -97,7 +98,7 @@ Do not build such a group from `<void-card role="group">`: a card has no legend 
 
 The text controls (`void-input`, `void-textarea`, `void-action-input`, `void-compose-input`) pass the browser's verdict on to assistive technology: `aria-invalid="true"` is set on the native control when the user leaves it after typing something invalid, and when a submit is blocked. An empty required field is not marked when the page loads or when the user only tabs through it. Once a field has been marked, the attribute follows every keystroke, so a corrected value clears it at once; `form.reset()` starts over. It is only the state: to show a message, set `error` as described [below](#labelling).
 
-`void-checkbox`, `void-radio-group`, `void-select`, `void-number-input`, `void-combobox`, `void-multiselect` and `void-date-picker` do the same after a blocked submit, on the element a screen reader reads: the checkbox itself, the radio group (the `radio` role does not support `aria-invalid`, so the radios never carry it), your own `<select>`, the number input's inner `spinbutton`, and the inner `combobox` of the other three. A `void-number-input` and a `void-date-picker` are also marked when the user empties them and leaves, and a `void-multiselect` when its last choice is taken away. Choosing or typing a valid value clears it at once, and so does `form.reset()`. Three things to know:
+`void-checkbox`, `void-radio-group`, `void-select`, `void-number-input`, `void-combobox`, `void-multiselect`, `void-date-picker` and `void-time-picker` do the same after a blocked submit, on the element a screen reader reads: the checkbox itself, the radio group (the `radio` role does not support `aria-invalid`, so the radios never carry it), your own `<select>`, the number input's inner `spinbutton`, and the inner `combobox` of the others. A `void-number-input`, a `void-date-picker` and a `void-time-picker` are also marked when the user empties them and leaves, and a `void-multiselect` when its last choice is taken away. Choosing or typing a valid value clears it at once, and so does `form.reset()`. Three things to know:
 
 - Radios outside a `void-radio-group` have no element that could carry the state. Put required radios in a group.
 - A required `void-checkbox-group` marks the box the browser stops at, the first enabled one, until any box is checked: `aria-invalid` is not meant for the `group` role.
@@ -109,7 +110,7 @@ A control marked in this way has a red edge, the same as with an `error`, but no
 
 ## Labelling
 
-Put a control in `<void-field label="…">`, or give it a native `<label>`: one whose `for` is the `id` of the component, or one around it, names the control as it names a native one, and pressing it focuses the control (a checkbox, a radio or a switch is toggled). The name follows the label when its text changes. Without a visible label, write `aria-label` or `aria-labelledby` on the component as you would on a native control: on components that render their own control (`void-select`, `void-input`, `void-combobox`, `void-date-picker`, ...) it moves onto that control, which is the element a screen reader and `getByLabel` find. Set it again to rename, or to an empty string to take the name back.
+Put a control in `<void-field label="…">`, or give it a native `<label>`: one whose `for` is the `id` of the component, or one around it, names the control as it names a native one, and pressing it focuses the control (a checkbox, a radio or a switch is toggled). The name follows the label when its text changes. Without a visible label, write `aria-label` or `aria-labelledby` on the component as you would on a native control: on components that render their own control (`void-select`, `void-input`, `void-combobox`, `void-date-picker`, `void-time-picker`, ...) it moves onto that control, which is the element a screen reader and `getByLabel` find. Set it again to rename, or to an empty string to take the name back.
 
 A file upload shows text of its own, so a label goes before that text instead of replacing it: the drop zone in `<void-field label="Receipts">` is named "Receipts Drop files here or browse". An `aria-label` or `aria-labelledby` on the upload is used in place of the field's label. Pressing the field's label opens the file chooser, as on a native file input.
 

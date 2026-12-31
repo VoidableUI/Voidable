@@ -59,6 +59,8 @@ const ACTS: [name: string, id: string, act: Act][] = [
   }],
   ['date picker, a day', 'date', async (p) => { await p.locator('#date .void-date-picker-icon').click(); await p.locator('#date [data-date="2026-03-20"]').click(); }],
   ['date picker, a typed date', 'date', async (p) => { await p.locator('#date input').fill('03/20/2026'); await p.locator('#date input').press('Enter'); if (await p.locator('#date').getAttribute('open') !== null) await p.keyboard.press('Escape'); }],
+  ['time picker, a time of the list', 'time', async (p) => { await p.locator('#time .void-time-picker-icon').click(); await p.locator('#time [data-time="10:00"]').click(); }],
+  ['time picker, a typed time', 'time', async (p) => { await p.locator('#time input').fill('9:15'); await p.locator('#time input').press('Enter'); if (await p.locator('#time').getAttribute('open') !== null) await p.keyboard.press('Escape'); }],
   ['calendar', 'calendar', (p) => p.locator('#calendar [data-date="2026-03-20"]').click()],
   ['tabs, a click', 'tabs', (p) => p.locator('#tabs void-tabs-trigger[value=b]').click()],
   ['tabs, the keyboard', 'tabs', async (p) => { await p.locator('#tabs void-tabs-trigger[value=a]').press('ArrowRight'); await p.keyboard.press('Enter'); }],

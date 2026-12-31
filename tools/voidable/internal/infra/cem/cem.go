@@ -38,6 +38,7 @@ type declaration struct {
 	VoidParents  []string              `json:"voidParents"`
 	VoidRequires []string              `json:"voidRequires"`
 	VoidHints    map[string]string     `json:"voidHints"`
+	VoidGuesses  []string              `json:"voidGuesses"`
 	VoidParts    *partsJSON            `json:"voidParts"`
 	VoidName     *nameRule             `json:"voidName"`
 	VoidNative   *domain.NativeControl `json:"voidNative"`
@@ -149,6 +150,7 @@ func Decode(manifestJSON, summaryJSON []byte) (*domain.Catalog, error) {
 				continue
 			}
 			e := element(mod.Path, d)
+			e.Guesses = d.VoidGuesses
 			if d.VoidParts != nil {
 				e.Parts = convertParts(d.VoidParts.Children, d.VoidParts.Ordered, d.VoidParts.Transparent, d.VoidParts.Legacy, d.VoidParts.Skeleton, d.VoidParts.Parts)
 				e.Parts.Also = d.VoidParts.Also

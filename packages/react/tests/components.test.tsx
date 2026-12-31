@@ -12,6 +12,7 @@ import {
   NumberInput,
   ErrorFallback,
   TagsInput,
+  TimePicker,
   Switch,
   BarChart,
   Textarea,
@@ -423,6 +424,29 @@ describe('Reaction and EmojiPicker', () => {
       quickBtn.click();
     });
     expect(selected?.value).toBe('👍');
+  });
+
+  it('passes step and hourCycle to TimePicker and delivers its change', async () => {
+    const seen: string[] = [];
+    const picker = (hourCycle: 'h12' | 'h23') => (
+      <TimePicker aria-label="Start" value="20:45" step={15} hourCycle={hourCycle} onVoidChange={(e) => seen.push(e.detail.value)} />
+    );
+    const c = await render(picker('h12'));
+    const el = c.querySelector('void-time-picker') as HTMLElement & { updateComplete: Promise<boolean>; open: boolean; step: number };
+    await el.updateComplete;
+    const input = el.querySelector('input')!;
+    expect(input.value).toBe('8:45 PM');
+    expect(el.step).toBe(15);
+    await act(async () => root!.render(picker('h23')));
+    await el.updateComplete;
+    expect(input.value).toBe('20:45');
+    act(() => {
+      input.value = '9:07 pm';
+      input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      input.dispatchEvent(new FocusEvent('blur'));
+    });
+    expect(seen).toEqual(['21:07']);
   });
 
   it('passes stickers and the empty part to StickerPicker and delivers its events', async () => {

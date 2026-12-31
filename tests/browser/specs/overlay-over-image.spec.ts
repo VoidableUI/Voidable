@@ -35,6 +35,7 @@ const OVERLAYS: Record<string, { html: string; panel: string }> = {
   select: { html: '<void-select><select aria-label="Choose"><option>One</option><optgroup label="Group"><option>Two</option></optgroup></select></void-select>', panel: 'void-select option' },
   combobox: { html: `<void-combobox><input aria-label="Find"><void-combobox-content>${options}</void-combobox-content></void-combobox>`, panel: 'void-combobox-content' },
   multiselect: { html: `<void-multiselect aria-label="Pick"><void-multiselect-content>${options}</void-multiselect-content></void-multiselect>`, panel: 'void-multiselect-content' },
+  'time picker': { html: '<void-time-picker label="Time" value="20:45"></void-time-picker>', panel: '.void-time-picker-list' },
   'date picker': { html: '<void-date-picker label="Day" value="2026-01-15"></void-date-picker>', panel: '.void-date-picker-dropdown' },
   'colour picker': { html: '<void-color-picker compact label="Colour" value="#336699" open></void-color-picker>', panel: '.void-color-picker-compact-dropdown' },
   toast: { html: `<void-toast-container placement="inline"><void-toast duration="0" color="caution"><void-toast-title>Saved</void-toast-title><void-toast-description>Text</void-toast-description><void-toast-actions>${buttons}</void-toast-actions></void-toast></void-toast-container>`, panel: 'void-toast' },
@@ -156,7 +157,10 @@ test('an open dialog over a lightbox is drawn as the page draws it', async ({ pa
   expect(await drawn('image')).toEqual(onPage);
 });
 
-for (const name of Object.keys(OVERLAYS).filter((n) => n !== 'dialog' && n !== 'date picker')) {
+/** Their panel exists only while it is open. */
+const ON_DEMAND = ['date picker', 'time picker'];
+
+for (const name of Object.keys(OVERLAYS).filter((n) => n !== 'dialog' && !ON_DEMAND.includes(n))) {
   test(`${name} opened over an image looks like one on the page, in every theme and skin, dark and light`, async ({ page }) => {
     await open(page, [name]);
     await openLightbox(page);
@@ -164,13 +168,15 @@ for (const name of Object.keys(OVERLAYS).filter((n) => n !== 'dialog' && n !== '
   });
 }
 
-// Its calendar exists only while it is open. It is opened again for each setting: Firefox draws an open one in the new
-// colours, but getComputedStyle can go on returning the old values for it.
-test('date picker opened over an image looks like one on the page, in every theme and skin, dark and light', async ({ page }) => {
-  await open(page, ['date picker']);
-  await openLightbox(page);
-  expect(await differences(page, EVERY, tokenNames as unknown as string[], panelsOf(['date picker']), 'void-date-picker')).toEqual([]);
-});
+// Opened again for each setting: Firefox draws an open one in the new colours, but getComputedStyle can go on
+// returning the old values for it.
+for (const name of ON_DEMAND) {
+  test(`${name} opened over an image looks like one on the page, in every theme and skin, dark and light`, async ({ page }) => {
+    await open(page, [name]);
+    await openLightbox(page);
+    expect(await differences(page, EVERY, tokenNames as unknown as string[], panelsOf([name]), `void-${name.replace(' ', '-')}`)).toEqual([]);
+  });
+}
 
 test('the theme, skin and scheme may be set on an ancestor, and the system may choose the scheme and change it', async ({ page }) => {
   const names = ['dialog', 'dropdown menu', 'tooltip', 'select'];

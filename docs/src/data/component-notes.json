@@ -57,6 +57,12 @@
       "void-change": "Fires when the user picks a day, or types a date that is accepted (on blur or Enter), once per change. `detail.value` is the ISO date (empty when the field was cleared) and `detail.date` the same day as a `Date` (`null` when cleared). A typed date that is refused fires nothing; `error` says why."
     }
   },
+  "void-time-picker": {
+    "group": "forms",
+    "events": {
+      "void-change": "Fires when the user picks a time from the list, or types one that is accepted (on blur or Enter), once per change. `detail.value` is the time as `HH:MM` in 24 hours, whatever clock is shown (empty when the field was cleared). A typed time that is refused fires nothing; `error` says why."
+    }
+  },
   "void-calendar": {
     "group": "forms",
     "events": {

@@ -240,7 +240,9 @@ else {
       if (missing.length || extra.length) fail(`ui/src/components/${f}: color must be exactly ${COLORS.join(' | ')} (missing: ${missing.join(', ') || 'none'}; extra: ${extra.join(', ') || 'none'})`);
       const cssFile = path.join(SRC, 'components', `${name}.css`);
       if (!DELEGATES.has(name) && fs.existsSync(cssFile)) {
-        const css = fs.readFileSync(cssFile, 'utf8');
+        // With the shared stylesheets of the code it is built on: the date picker and the time picker have one field.
+        const shared = [...L.SHARED].filter((n) => src.includes(`'../${n}.js'`)).map((n) => path.join(SRC, 'components', `${n}.css`));
+        const css = [cssFile, ...shared].map((file) => fs.readFileSync(file, 'utf8')).join('\n');
         for (const c of COLORS.filter((x) => x !== 'default')) {
           if (!new RegExp(`\\[(color|data-color)=["']?${c}["']?\\]`).test(css)) fail(`src/components/${name}.css does not style color="${c}", which <void-${name}> accepts`);
         }

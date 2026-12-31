@@ -178,7 +178,10 @@ func (c *Checker) CheckTag(file string, t Tag) []Finding {
 		if advice, removed := c.lib.sup.Removed[t.Name]; removed {
 			return []Finding{f(t.Line, t.Col, RuleLegacyMarkup, "", "", "<%s> no longer exists; %s", t.Name, advice)}
 		}
-		s := Suggest(t.Name, cat.Tags())
+		s := cat.Guessed(t.Name)
+		if s == "" {
+			s = Suggest(t.Name, cat.Tags())
+		}
 		msg := fmt.Sprintf("unknown element <%s>", t.Name)
 		if s != "" {
 			msg += fmt.Sprintf(" (did you mean <%s>?)", s)

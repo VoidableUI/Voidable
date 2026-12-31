@@ -1,0 +1,76 @@
+/* void-time-picker: the field is in typed-field.css */
+
+/* A time is read from its own first word: `8:45 PM` stays in this order on a right-to-left page, and an Arabic time
+   in its own order on a left-to-right one. The text stays at the start of the field in both. */
+.void-time-picker-input {
+  unicode-bidi: plaintext;
+  text-align: left; /* physical: `start` would follow the text, not the field */
+}
+
+void-time-picker:nth-child(n of :where(:dir(rtl))) .void-time-picker-input {
+  text-align: right; /* physical: as above */
+}
+
+/* A popover="manual" surface in the top layer; placement, flipping and
+   transitions are shared (overlay.css). */
+.void-time-picker-list {
+  --void-overlay-gap: var(--void-space-1);
+  min-width: var(--void-overlay-anchor-width);
+  max-height: 16rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--_void-float-item-inset) 0;
+  color: var(--void-color-text);
+  background: var(--void-float-surface);
+  border: var(--void-float-border-width) solid var(--void-float-border);
+  border-radius: var(--void-float-radius);
+  box-shadow: var(--void-float-shadow);
+}
+
+/* `data-active` is the time the arrow keys are on, aria-selected the chosen one. Both are drawn as in the list of a
+   select: the pointer and the keys take the same soft fill, the keys with the focus ring, and the chosen time has the
+   check. */
+.void-time-picker-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--void-space-3);
+  margin-inline: var(--_void-float-item-inset);
+  padding: var(--void-space-2) calc(var(--void-space-3) - var(--_void-float-item-inset));
+  border-radius: var(--_void-float-item-radius);
+  font-size: var(--void-control-text);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  user-select: none;
+  transition: background var(--void-duration-fast) var(--void-ease-in-out);
+}
+
+.void-time-picker-option:hover { background: var(--void-color-bg-hover); }
+.void-time-picker-option[aria-selected="true"] { font-weight: var(--void-weight-medium); }
+.void-time-picker-option[data-active] {
+  background: var(--void-color-bg-hover);
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: calc(-1 * var(--void-focus-ring-width));
+}
+
+/* The check at the end of the chosen time, as in the list of a select. Every row keeps its room, so that the list is
+   as wide whichever time is chosen. */
+.void-time-picker-option::after {
+  content: '';
+  flex: none;
+  inline-size: 1em;
+  block-size: 1em;
+  background: var(--void-color-text-secondary);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 6l2.5 2.5 4.5-5' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  visibility: hidden;
+}
+.void-time-picker-option[aria-selected="true"]::after { visibility: visible; }
+
+void-time-picker[size="sm"] .void-time-picker-option { font-size: var(--void-text-xs); }
+void-time-picker[size="lg"] .void-time-picker-option { font-size: var(--void-text-base); }
+
+/* Touch targets: the times touch each other, so under a coarse pointer a row
+   is at least --void-hit-target (44px) tall. */
+@media (any-pointer: coarse) {
+  .void-time-picker-option { min-block-size: var(--void-hit-target); }
+}

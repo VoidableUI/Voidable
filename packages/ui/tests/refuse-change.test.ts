@@ -103,6 +103,7 @@ const CASES: Case[] = [
   { name: 'pagination', html: '<void-pagination id="host" total="5" value="2"></void-pagination>', act: (h) => h.querySelectorAll('button')[3].click(), state: (h) => h.value },
   { name: 'calendar', html: '<void-calendar id="host" name="x" value="2026-03-11"></void-calendar>', act: day('2026-03-20'), state: (h) => h.value },
   { name: 'date picker, a typed date', html: '<void-date-picker id="host" name="x" value="2026-03-11"></void-date-picker>', act: typed('input', '03/20/2026'), state: (h) => h.value },
+  { name: 'time picker, a typed time', html: '<void-time-picker id="host" name="x" value="08:30"></void-time-picker>', act: typed('input', '9:15'), state: (h) => h.value },
   { name: 'file upload', html: '<void-file-upload id="host" name="x"></void-file-upload>', act: choseFile, state: (h) => h.formSnapshot().length },
   { name: 'checkbox, checking', html: '<void-checkbox id="host" name="x">A</void-checkbox>', act: click(''), state: (h) => [h.checked, q(h, 'input').checked] },
   { name: 'checkbox, unchecking', html: '<void-checkbox id="host" name="x" checked>A</void-checkbox>', act: click(''), state: (h) => [h.checked, q(h, 'input').checked] },
@@ -177,6 +178,31 @@ describe('preventDefault() on void-change puts the control back', () => {
     await settle();
     expect(host.open).toBe(false);
     expect(markup(host)).toBe(before);
+  });
+
+  it('a time picked in the list, and a refused text is back with its message', async () => {
+    for (const text of ['', 'soon']) {
+      const host = await mount('<void-time-picker id="host" name="x" value="08:30"></void-time-picker>');
+      host.addEventListener('void-change', (e: Event) => e.preventDefault());
+      if (text) typed('input', text)(host);
+      // The anchor name of the list stays once it was open.
+      host.open = true;
+      await settle();
+      host.open = false;
+      await settle();
+      const before = markup(host);
+      const error = host.error;
+      expect(!!error).toBe(!!text);
+      host.open = true;
+      await settle();
+      q(host, '[data-time="10:00"]').click();
+      expect(host.value).toBe('08:30');
+      await settle();
+      expect(host.open).toBe(false);
+      expect(host.error).toBe(error);
+      expect(q(host, 'input').value).toBe(text || '8:30 AM');
+      expect(markup(host)).toBe(before);
+    }
   });
 
   it('a value the listener writes stays', async () => {

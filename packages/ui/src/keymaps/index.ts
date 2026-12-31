@@ -18,7 +18,7 @@ import { dropdownMenuKeys, menuKeys } from './menu.js';
 import { navMenuKeys } from './nav-menu.js';
 import { overlayKeys } from './overlay.js';
 import { playerKeys } from './player.js';
-import { calendarKeys, comboboxKeys, datePickerKeys, emojiPickerKeys, multiselectKeys, stickerPickerKeys } from './pickers.js';
+import { calendarKeys, comboboxKeys, datePickerKeys, emojiPickerKeys, multiselectKeys, stickerPickerKeys, timePickerKeys } from './pickers.js';
 import { sidebarKeys } from './sidebar.js';
 import { splitterKeys } from './splitter.js';
 import { tableKeys } from './table.js';
@@ -76,6 +76,7 @@ export const keyMaps: Record<string, KeyMap> = {
   'void-table': tableKeys,
   'void-tabs': tabsKeys,
   'void-tags-input': tagsInputKeys,
+  'void-time-picker': timePickerKeys,
   'void-toggle': activateKeys,
   'void-toggle-group': toggleGroupKeys,
   'void-toolbar': toolbarKeys,

@@ -52,7 +52,7 @@ import {
   allowedParents,
   ancestorEvents,
   parentSetAttributes,
-  attributeHints,
+  attributeHints, guessedTags,
   extraAttributes,
   eventDetails,
   linkedControls,
@@ -514,6 +514,10 @@ export function manifestSupplementPlugin() {
           }
         }
         decl.voidHints = hints;
+      }
+      for (const [tag, guesses] of Object.entries(guessedTags)) {
+        for (const guess of guesses) if (byTag.has(guess)) throw new Error(`cem/supplement.js guessedTags: <${guess}> exists`);
+        get(tag, 'guessedTags').voidGuesses = guesses;
       }
 
       writeParts(byTag, get);

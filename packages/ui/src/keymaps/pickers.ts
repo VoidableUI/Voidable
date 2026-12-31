@@ -51,6 +51,9 @@ export const calendarKeys = {
 
 export const datePickerKeys = { activate: ['Enter', 'Space'], open: ['ArrowDown'], close: ['Escape'] } satisfies KeyMap;
 
+/** A field with a list, as the combobox is, and so are its keys. */
+export const timePickerKeys = { ...comboboxKeys } satisfies KeyMap;
+
 export const emojiPickerKeys = {
   previousColumn: ['ArrowInlineStart'],
   nextColumn: ['ArrowInlineEnd'],

@@ -48,6 +48,15 @@ export interface MessageParameters {
   'datePicker.tooEarly': { date: string };
   /** A typed date after `max`; `date` is `max` written in the field's format. */
   'datePicker.tooLate': { date: string };
+  'timePicker.placeholder': undefined;
+  'timePicker.toggle': undefined;
+  'timePicker.list': undefined;
+  /** A typed text that is not a time: `example` is a time as the field writes it. */
+  'timePicker.invalid': { example: string };
+  /** A typed time before `min`; `time` is `min` as the field writes it. */
+  'timePicker.tooEarly': { time: string };
+  /** A typed time after `max`; `time` is `max` as the field writes it. */
+  'timePicker.tooLate': { time: string };
   /** The name of one slide: its place among the others. */
   'carousel.slide': { index: number; count: number };
   /** The name of one dot of the slide indicators. */
@@ -314,6 +323,12 @@ const english: { [K in MessageKey]: Message<K> } = {
   'datePicker.invalid': ({ format }) => `Enter a date as ${format} or YYYY-MM-DD.`,
   'datePicker.tooEarly': ({ date }) => `Choose ${date} or a later date.`,
   'datePicker.tooLate': ({ date }) => `Choose ${date} or an earlier date.`,
+  'timePicker.placeholder': 'Select time',
+  'timePicker.toggle': 'Toggle list of times',
+  'timePicker.list': 'Choose time',
+  'timePicker.invalid': ({ example }) => `Enter a time such as ${example}.`,
+  'timePicker.tooEarly': ({ time }) => `Choose ${time} or a later time.`,
+  'timePicker.tooLate': ({ time }) => `Choose ${time} or an earlier time.`,
   'carousel.slide': ({ index, count }) => `${index} of ${count}`,
   'carousel.goTo': ({ index }) => `Go to slide ${index}`,
   'carousel.indicators': 'Slide indicators',

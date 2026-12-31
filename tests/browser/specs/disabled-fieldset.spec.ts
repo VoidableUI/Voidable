@@ -39,6 +39,7 @@ const CONTROLS: Record<string, string> = {
   'compose-input': '<void-compose-input @ aria-label="C" value="abc"></void-compose-input>',
   'compose-input with buttons': COMPOSER,
   'compose-input with buttons, empty': COMPOSER.replace(' value="abc"', ''),
+  'time-picker': '<void-time-picker @ aria-label="C" value="20:45"></void-time-picker>',
   'date-picker': '<void-date-picker @ aria-label="C" value="2026-03-10"></void-date-picker>',
   'dropdown-menu trigger': '<void-dropdown-menu><void-dropdown-menu-trigger><void-button @>Actions</void-button></void-dropdown-menu-trigger><void-dropdown-menu-content><void-dropdown-menu-item value="a">Edit</void-dropdown-menu-item></void-dropdown-menu-content></void-dropdown-menu>',
   dropzone: '<void-dropzone @><void-dropzone-trigger><void-button>Attach</void-button></void-dropzone-trigger></void-dropzone>',

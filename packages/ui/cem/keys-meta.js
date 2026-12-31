@@ -296,6 +296,17 @@ export const keysMeta = {
     },
     browser: [['Tab', 'Moving focus out of the calendar closes it.']],
   },
+  'void-time-picker': {
+    intro: 'Pattern: editable combobox with a `listbox` of times. Focus stays in the field; the time the arrow keys are on is `aria-activedescendant`.',
+    actions: {
+      next: 'Opens the list at the chosen time, else at the time nearest to now; in an open list, moves to the next time (wraps).',
+      previous: 'Opens the list at the chosen time, else at the time nearest to now; in an open list, moves to the previous time (wraps).',
+      open: 'Opens the list without moving to a time.',
+      activate: 'Takes the typed text, or chooses the time the arrow keys are on. With neither, opens or closes the list.',
+      close: 'Closes the list.',
+    },
+    browser: [['Letters, digits, Backspace, Delete, Left Arrow, Right Arrow, Home, End', 'Edit the text, in the native field.'], ['Tab', 'Takes the typed text, moves on and closes the list.']],
+  },
   'void-number-input': {
     actions: {
       increment: 'Increases the value by `step` (by 1 when `step="any"`).',

@@ -48,6 +48,7 @@ const setup: Record<string, { target?: string; action?: string; prepare?: string
   'void-combobox': { target: 'input', action: 'open' },
   'void-multiselect': { target: '[role=combobox], button', action: 'open' },
   'void-calendar': { target: '[data-date][tabindex="0"], [data-date]', action: 'nextDay' },
+  'void-time-picker': { target: 'input', action: 'open' },
   'void-date-picker': { target: 'input', action: 'open' },
   'void-number-input': { target: 'input', action: 'increment' },
   'void-pin-input': { target: 'input', action: 'next' },

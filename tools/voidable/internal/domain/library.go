@@ -105,7 +105,11 @@ func (l *Library) Lookup(tag string) (*Element, error) {
 	if e, ok := l.cat.Element(TagPrefix + tag); ok {
 		return e, nil
 	}
-	if s := SuggestTags(tag, l.cat.Tags()); len(s) > 0 {
+	s := SuggestTags(tag, l.cat.Tags())
+	if g := l.cat.Guessed(TagPrefix + strings.TrimPrefix(tag, TagPrefix)); g != "" {
+		s = []string{g}
+	}
+	if len(s) > 0 {
 		return nil, fmt.Errorf("%w %q (did you mean <%s>?)", ErrUnknownElement, tag, strings.Join(s, "> or <"))
 	}
 	return nil, fmt.Errorf("%w %q", ErrUnknownElement, tag)

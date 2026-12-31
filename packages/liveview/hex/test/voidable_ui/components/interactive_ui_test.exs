@@ -1031,6 +1031,37 @@ defmodule VoidableUI.Components.InteractiveUITest do
     end
   end
 
+  describe "time_picker" do
+    test "renders its attributes and bridges void-change" do
+      assigns = %{}
+
+      html =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.time_picker
+          id="t"
+          name="doors"
+          value="20:45"
+          min="08:00"
+          max="23:00"
+          step={15}
+          hour_cycle="h12"
+          events
+        />
+        """)
+
+      assert html =~ "<void-time-picker"
+      assert html =~ ~s(value="20:45")
+      assert html =~ ~s(step="15")
+      assert html =~ ~s(hour-cycle="h12")
+      assert html =~ ~s(name="doors")
+      assert html =~ "void-change"
+
+      html = rendered_to_string(~H"<VoidableUI.Components.time_picker id=\"t\" />")
+      refute html =~ "hour-cycle"
+      refute html =~ "step="
+    end
+  end
+
   describe "sticker_picker" do
     test "writes stickers as JSON, renders its children, and bridges the paging events only under manual" do
       assigns = %{stickers: [%{value: "id-1", label: "Party", src: "/party.gif"}]}

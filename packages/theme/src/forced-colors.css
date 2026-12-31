@@ -155,7 +155,9 @@
   void-combobox[error]:not([error=""]) :is(.void-combobox-frame, .void-combobox-input:where(:not(.void-combobox-frame ~ *))),
   void-multiselect[error]:not([error=""]) .void-multiselect-trigger,
   void-date-picker[error]:not([error=""]) .void-date-picker-input,
+  void-time-picker[error]:not([error=""]) .void-time-picker-input,
   void-date-picker[color="error"] .void-date-picker-input,
+  void-time-picker[color="error"] .void-time-picker-input,
   void-input input[aria-invalid="true"],
   void-textarea textarea[aria-invalid="true"],
   void-select select[aria-invalid="true"],
@@ -163,6 +165,7 @@
   void-combobox .void-combobox-frame:has(~ .void-combobox-input[aria-invalid="true"]),
   void-multiselect .void-multiselect-trigger[aria-invalid="true"],
   void-date-picker .void-date-picker-input[aria-invalid="true"],
+  void-time-picker .void-time-picker-input[aria-invalid="true"],
   void-number-input:has(> .void-number-input-field[aria-invalid="true"]),
   void-action-input:has(> .void-action-input-field[aria-invalid="true"]),
   void-compose-input:has(> .void-compose-input-textarea[aria-invalid="true"]),
@@ -176,6 +179,7 @@
   void-field[error]:not([error=""]) :is(.void-combobox-frame, .void-combobox-input:where(:not(.void-combobox-frame ~ *))),
   void-field[error]:not([error=""]) .void-multiselect-trigger,
   void-field[error]:not([error=""]) .void-date-picker-input,
+  void-field[error]:not([error=""]) .void-time-picker-input,
   void-field[error]:not([error=""]) .void-tags-input,
   void-field[error]:not([error=""]) .void-pin-cell,
   void-field[error]:not([error=""]) .void-color-picker-field,
@@ -218,6 +222,7 @@
   void-compose-input-suggestions > void-option[active],
   void-combobox-content void-option[active],
   void-multiselect-content void-option[active],
+  .void-time-picker-option[data-active],
   void-table tbody tr[aria-selected="true"],
   void-table[sticky-column] tbody tr[aria-selected="true"] > :first-child {
     outline: 2px solid Highlight;
@@ -434,7 +439,8 @@
   void-accordion-trigger::after,
   void-collapsible-trigger::after,
   void-diff[collapsible] > void-diff-title::before,
-  void-diff-expand::before {
+  void-diff-expand::before,
+  .void-time-picker-option::after {
     background: CanvasText;
   }
 

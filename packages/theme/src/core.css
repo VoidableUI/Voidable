@@ -76,6 +76,9 @@
 @import './components/sticker-picker.css' layer(components.void.components);
 @import './components/stat.css' layer(components.void.components);
 
+/* Shared by the date picker and the time picker; before the files that refine it. */
+@import './components/typed-field.css' layer(components.void.components);
+@import './components/time-picker.css' layer(components.void.components);
 @import './components/calendar.css' layer(components.void.components);
 @import './components/carousel.css' layer(components.void.components);
 @import './components/dropdown-menu.css' layer(components.void.components);

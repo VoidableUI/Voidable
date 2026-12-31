@@ -2618,6 +2618,50 @@ defmodule VoidableUI.Components do
   end
 
   # ---------------------------------------------------------------------------
+  # TimePicker (interactive — void-change)
+  # ---------------------------------------------------------------------------
+
+  @doc "Renders a `<void-time-picker>` input with a list of times."
+  attr :id, :string, default: nil
+  attr :value, :string, default: nil, doc: "`HH:MM` in 24 hours, whatever clock is shown; `min` and `max` too"
+  attr :min, :string, default: nil
+  attr :max, :string, default: nil
+  attr :step, :integer, default: nil, doc: "minutes between the times in the list (30); any minute can be typed"
+  attr :hour_cycle, :string, default: nil, doc: "`h12` or `h23`; without it the locale decides"
+  attr :disabled, :boolean, default: false
+  attr :size, :string, default: nil
+  attr :locale, :string, default: nil
+  attr :open, :boolean, default: false
+  attr :placeholder, :string, default: nil
+  attr :color, :string, default: nil
+  attr :error, :string, default: nil
+  attr :events, :any, default: nil, doc: @events_doc
+  attr :rest, :global
+
+  def time_picker(assigns) do
+    ~H"""
+    <void-time-picker
+      id={@id || auto_id("void-time-picker", @rest)}
+      value={@value}
+      min={@min}
+      max={@max}
+      step={@step}
+      hour-cycle={@hour_cycle}
+      disabled={@disabled}
+      size={@size}
+      locale={@locale}
+      open={@open}
+      placeholder={@placeholder}
+      color={@color}
+      error={@error}
+      phx-hook={void_hook(@events)}
+      data-void-events={void_events(@events, "void-change")}
+      {@rest}
+    />
+    """
+  end
+
+  # ---------------------------------------------------------------------------
   # NumberInput (interactive — void-change)
   # ---------------------------------------------------------------------------
 

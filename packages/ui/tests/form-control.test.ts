@@ -471,7 +471,7 @@ describe('void-checkbox-group', () => {
 // ── Strategy (b): ElementInternals ──
 
 const INTERNALS_TAGS = [
-  'void-switch', 'void-number-input', 'void-date-picker', 'void-calendar', 'void-pin-input', 'void-tags-input',
+  'void-switch', 'void-number-input', 'void-date-picker', 'void-time-picker', 'void-calendar', 'void-pin-input', 'void-tags-input',
   'void-color-picker', 'void-toggle-group', 'void-segmented-control', 'void-combobox', 'void-multiselect',
   'void-editable', 'void-file-upload',
 ];
@@ -526,6 +526,7 @@ describe('internals strategy with ElementInternals (fake)', () => {
       <void-switch name="sw-val" value="yes" checked></void-switch>
       <void-number-input name="qty" value="3"></void-number-input>
       <void-date-picker name="date" value="2026-01-02"></void-date-picker>
+      <void-time-picker name="time" value="20:45" hour-cycle="h12"></void-time-picker>
       <void-calendar name="cal" value="2026-03-04"></void-calendar>
       <void-pin-input name="pin" length="4" value="1234"></void-pin-input>
       <void-tags-input name="tags"></void-tags-input>
@@ -545,6 +546,7 @@ describe('internals strategy with ElementInternals (fake)', () => {
       ['sw-val', 'yes'],
       ['qty', '3'],
       ['date', '2026-01-02'],
+      ['time', '20:45'],
       ['cal', '2026-03-04'],
       ['pin', '1234'],
       ['tags', 'x'],

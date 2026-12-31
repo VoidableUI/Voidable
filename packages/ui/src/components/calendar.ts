@@ -1,15 +1,14 @@
 import { html, nothing } from 'lit';
 import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
-import { live } from 'lit/directives/live.js';
-import { describeByError, errorId } from '../error-message.js';
-import { InternalsFormControl, type FormValidityResult } from '../form-control.js';
+import { InternalsFormControl } from '../form-control.js';
 import { OverlayController } from '../overlay.js';
 import { actionFor, uid } from '../keyboard.js';
 import { keysConverter, type KeyOverrides } from '../keys.js';
 import { calendarKeys, datePickerKeys } from '../keymaps/pickers.js';
 import { useProjection } from '../projection.js';
 import { localeOf, msg, nameHost } from '../messages.js';
+import { TypedField, type Refusal } from '../typed-field.js';
 
 useProjection();
 
@@ -704,7 +703,7 @@ declare global {
  * @fires void-change - The user picked a day, or typed a date that was
  * taken. `preventDefault()` puts the value and the text back to what they were; the calendar stays closed.
  */
-export class VoidDatePicker extends InternalsFormControl(VoidElement) {
+export class VoidDatePicker extends TypedField(InternalsFormControl(VoidElement)) {
   /** Key bindings for this element's actions, as JSON (`{"close":["Escape"]}`); `[]` switches an action off. See the keyboard guide. */
   @property({ attribute: 'keys', converter: keysConverter }) keys: KeyOverrides | null = null;
   /** @internal The actions of this element and their default keys. */
@@ -758,20 +757,8 @@ export class VoidDatePicker extends InternalsFormControl(VoidElement) {
    */
   @property({ type: String, reflect: true }) error = '';
 
-  /** Text typed and not committed yet; null while the field shows `value`. Survives re-renders and morphs until committed. */
-  private _draft: string | null = null;
   /** Each text `format="long"` wrote into the field and its date, so that the field understands its own words. */
   private readonly _written = new Map<string, string>();
-  /** Why the committed text was refused, as the browser's validity reports it; null when it was taken. */
-  private _rejected: { flags: ValidityStateFlags; message: string } | null = null;
-  /** The message this field wrote into `error`, so one the author wrote is told apart from it. */
-  private _ownError = '';
-  private readonly _errorId = errorId('void-date-picker');
-
-  /** The typed text is the field's own to keep: a server patch of `value` discards it, any other morph does not. */
-  static override clientState = { _draft: 'value' };
-  /** While focus is inside, a morph does not apply the server's value over the date the user is typing. */
-  static override editState = ['value'];
 
   /** The calendar popup, controlled by the input (APG date picker combobox). */
   private readonly _dropdownId = uid('void-date-picker-dialog');
@@ -782,7 +769,7 @@ export class VoidDatePicker extends InternalsFormControl(VoidElement) {
     setOpen: open => {
       this.open = open;
     },
-    trigger: () => this.querySelector<HTMLElement>(':scope > .void-date-picker-anchor > .void-date-picker-input'),
+    trigger: () => this._field,
     anchor: () => this.querySelector(':scope > .void-date-picker-anchor'),
     // The calendar button and the keyboard move focus into the calendar; a
     // click on the field itself opens it and leaves focus in the field.
@@ -802,43 +789,24 @@ export class VoidDatePicker extends InternalsFormControl(VoidElement) {
   }
 
   render() {
-    const display = this._display;
-    if (this._long && this.value) this._written.set(plain(display), this.value);
+    if (this._long && this.value) this._written.set(plain(this._write(this.value)), this.value);
     return html`
-      <div class="void-date-picker-anchor">
-        <input
-          class="void-date-picker-input${this._long ? ' void-date-picker-input--long' : ''}"
-          .value=${live(this._draft ?? display)}
-          placeholder=${this._hint}
-          ?disabled=${this.disabled}
-          autocomplete="off"
-          role="combobox"
-          aria-label=${this._hint}
-          aria-haspopup="dialog"
-          aria-expanded=${String(this.open)}
-          aria-controls=${this._dropdownId}
-          @input=${this._onInput}
-          @blur=${this._commit}
-          @click=${this._onInputClick}
-          @keydown=${this._onInputKeydown}
-        />
-        <button
-          type="button"
-          class="void-date-picker-icon"
-          aria-label=${msg(this, 'datePicker.toggle')}
-          ?disabled=${this.disabled}
-          tabindex="-1"
-          @click=${this._toggle}
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--void-icon-stroke-width)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      ${this._renderField({
+        hint: this._hint,
+        inputClass: this._long ? 'void-date-picker-input--long' : '',
+        popup: 'dialog',
+        popupId: this._dropdownId,
+        toggle: msg(this, 'datePicker.toggle'),
+        icon: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--void-icon-stroke-width)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
             <line x1="16" y1="2" x2="16" y2="6"></line>
             <line x1="8" y1="2" x2="8" y2="6"></line>
             <line x1="3" y1="10" x2="21" y2="10"></line>
-          </svg>
-        </button>
-      </div>
-      ${this.error ? html`<span class="void-date-picker-error" id=${this._errorId} role="alert">${this.error}</span>` : nothing}
+          </svg>`,
+        onClick: this._onInputClick,
+        onKeydown: this._onInputKeydown,
+        onToggle: this._toggle,
+      })}
       ${this.open ? html`
         <div class="void-date-picker-dropdown" id=${this._dropdownId} role="dialog" aria-label=${msg(this, 'datePicker.dialog')} popover="manual">
           <void-calendar
@@ -856,11 +824,6 @@ export class VoidDatePicker extends InternalsFormControl(VoidElement) {
     `;
   }
 
-  protected override updated(changed: Map<string, unknown>): void {
-    super.updated(changed);
-    describeByError(this.querySelector('.void-date-picker-input'), this._errorId, !!this.error);
-  }
-
   private _toggle = (): void => {
     if (this.disabled) return;
     this._overlay.toggle('trigger');
@@ -870,11 +833,6 @@ export class VoidDatePicker extends InternalsFormControl(VoidElement) {
     if (this.disabled) return;
     this._overlay.toggle('focus');
   };
-
-  /** What the field shows for the committed value. */
-  private get _display(): string {
-    return this.value ? this._write(this.value) : '';
-  }
 
   /** `format`, or its default when the attribute was removed or is empty. */
   private get _format(): string {
@@ -886,117 +844,40 @@ export class VoidDatePicker extends InternalsFormControl(VoidElement) {
     return this._format === 'long';
   }
 
-  /** `iso` the way the field writes it. */
-  private _write(iso: string): string {
-    return this._long ? formatLong(iso, localeOf(this, this.locale)) : formatDisplay(iso, this._format);
-  }
-
   /** The pattern a typed date is read by: `format`, or with `long` the numbers of the locale. */
   private get _pattern(): string {
     return this._long ? numericFormat(localeOf(this, this.locale)) : this._format;
   }
 
+  protected override _write(value: string): string {
+    return this._long ? formatLong(value, localeOf(this, this.locale)) : formatDisplay(value, this._format);
+  }
+
   /** The date `text` stands for, or null: with `long` also what the field wrote itself, and the digits of the locale. */
-  private _read(text: string): string | null {
+  private _parse(text: string): string | null {
     if (!this._long) return parseDisplay(text, this._format);
     return this._written.get(plain(text)) ?? parseDisplay(latinDigits(plain(text), localeOf(this, this.locale)), this._pattern);
   }
 
-  private _onInput = (e: Event): void => {
-    this._draft = (e.target as HTMLInputElement).value;
-  };
-
-  /** Takes the typed text: a date `_read` understands sets the value, anything else is refused and kept for correction. */
-  private _commit = (): void => {
-    if (this._draft === null || this.disabled) return;
-    const text = this._draft.trim();
-    if (text === this._display || (this._long && this.value && this._written.get(plain(text)) === this.value)) {
-      this._draft = null;
-      this._accept();
-      return;
-    }
-    if (text === '') {
-      this._draft = null;
-      this._accept();
-      this._setTyped('');
-      return;
-    }
-    const iso = this._read(text);
-    const flags: ValidityStateFlags | null = !iso ? { badInput: true }
-      : this.min && iso < this.min ? { rangeUnderflow: true }
-      : this.max && iso > this.max ? { rangeOverflow: true }
-      : null;
-    if (flags || !iso) {
-      const message = flags?.rangeUnderflow ? msg(this, 'datePicker.tooEarly', { date: this._write(this.min) })
-        : flags?.rangeOverflow ? msg(this, 'datePicker.tooLate', { date: this._write(this.max) })
-        : msg(this, 'datePicker.invalid', { format: this._pattern });
-      this._rejected = { flags: flags ?? { badInput: true }, message };
-      if (!this.error || this.error === this._ownError) {
-        this.error = message;
-        this._ownError = message;
-      }
-      this.requestUpdate();
-      return;
-    }
-    this._draft = null;
-    this._accept();
-    this._setTyped(iso);
-  };
-
-  /** The text was taken (or discarded): no refusal, and the error the field wrote itself goes. */
-  private _accept(rerender = true): void {
-    this._rejected = null;
-    if (this._ownError && this.error === this._ownError) this.error = '';
-    this._ownError = '';
-    if (rerender) this.requestUpdate();
+  /** A date `_parse` understands, from `min` to `max`. */
+  protected override _read(text: string): string | Refusal {
+    // The value in words the field wrote before (the language changed since) is no change, whatever `min` and `max` say.
+    if (this._long && this.value && this._written.get(plain(text)) === this.value) return this.value;
+    const iso = this._parse(text);
+    if (!iso) return { flags: { badInput: true }, message: msg(this, 'datePicker.invalid', { format: this._pattern }) };
+    if (this.min && iso < this.min) return { flags: { rangeUnderflow: true }, message: msg(this, 'datePicker.tooEarly', { date: this._write(this.min) }) };
+    if (this.max && iso > this.max) return { flags: { rangeOverflow: true }, message: msg(this, 'datePicker.tooLate', { date: this._write(this.max) }) };
+    return iso;
   }
 
-  /** A date typed in: keeps the calendar in step through `value`, fires `void-change` once, and closes the calendar. */
-  private _setTyped(iso: string): void {
-    const before = this.value;
-    if (iso === before) return;
-    this.value = iso;
-    const parts = toDateParts(iso);
-    const kept = this.dispatchEvent(new CustomEvent('void-change', {
+  protected override _announceChange(): boolean {
+    const parts = toDateParts(this.value);
+    return this.dispatchEvent(new CustomEvent('void-change', {
       bubbles: true,
       composed: true,
       cancelable: true,
-      detail: { value: iso, date: parts ? new Date(parts[0], parts[1], parts[2]) : null },
+      detail: { value: this.value, date: parts ? new Date(parts[0], parts[1], parts[2]) : null },
     }));
-    // The listener may have written another value: that one stays.
-    if (!kept && this.value === iso) this.value = before;
-  }
-
-  protected override formValidity(): FormValidityResult | null {
-    if (this._rejected) {
-      return {
-        flags: this._rejected.flags,
-        message: this._rejected.message,
-        anchor: this.querySelector<HTMLElement>('.void-date-picker-input') ?? undefined,
-      };
-    }
-    return super.formValidity();
-  }
-
-  /** The host has no role: the field inside carries `aria-invalid`, for `error` and for the browser's validation. */
-  protected override formInvalidTarget(): Element | null {
-    return this.querySelector('.void-date-picker-input');
-  }
-
-  protected override formRestore(state: unknown): void {
-    this._draft = null;
-    this._accept();
-    super.formRestore(state);
-  }
-
-  protected override willUpdate(changed: Map<string, unknown>): void {
-    super.willUpdate(changed);
-    // Another value arrived (a script, or the server once focus left): what was typed is gone with it, as it is
-    // in a native field whose value is set, and so is the refusal. The field's own commits clear the draft first.
-    if (changed.has('value') && changed.get('value') !== this.value) {
-      this._draft = null;
-      if (this._rejected) this._accept(false);
-    }
   }
 
   private _onCalendarChange = (e: CustomEvent): void => {
@@ -1024,7 +905,7 @@ export class VoidDatePicker extends InternalsFormControl(VoidElement) {
 
   private _onInputKeydown = (e: KeyboardEvent): void => {
     const action = actionFor(this, e);
-    if (action === 'activate' && e.key === 'Enter' && this._draft !== null && this._draft.trim() !== this._display) {
+    if (action === 'activate' && e.key === 'Enter' && this._edited) {
       // Text was typed: Enter takes it (it does not open the calendar).
       e.preventDefault();
       this._commit();

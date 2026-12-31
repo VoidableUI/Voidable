@@ -68,7 +68,7 @@ export const Default: Story = {
               </void-field>
 
               <void-field label="Available from">
-                <void-input type="time"></void-input>
+                <void-time-picker></void-time-picker>
               </void-field>
 
               <void-field label="Category">

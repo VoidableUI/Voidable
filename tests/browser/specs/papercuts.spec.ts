@@ -102,6 +102,7 @@ test.describe('host labelling', () => {
     ['void-combobox', '<void-combobox-content><void-option value="a">A</void-option></void-combobox-content>'],
     ['void-multiselect', '<void-multiselect-content><void-option value="a">A</void-option></void-multiselect-content>'],
     ['void-date-picker', ''],
+    ['void-time-picker', ''],
     ['void-slider', ''],
     ['void-tags-input', ''],
     ['void-action-input', ''],

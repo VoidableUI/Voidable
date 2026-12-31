@@ -457,6 +457,9 @@
   min-block-size: var(--void-hit-target);
 }
 
+/* components/time-picker.css */
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) .void-time-picker-option { min-block-size: var(--void-hit-target); }
+
 /* components/calendar.css */
 :where(:root[data-void-touch="on"]:not([data-hit-target="off"])) .void-calendar-nav { position: relative; }
 :where(:root[data-void-touch="on"]:not([data-hit-target="off"])) .void-calendar-nav::after {

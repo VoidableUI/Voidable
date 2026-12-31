@@ -124,7 +124,7 @@ void-page[width="wide"]   { --_void-page-width: calc(var(--void-measure-page) * 
    form ends on one line. */
 :where(void-page, void-page form, void-section, void-stack, void-card-body, void-panel-body) > :is(
   void-field, void-fieldset, void-input, void-textarea, void-select, void-combobox, void-multiselect, void-tags-input,
-  void-number-input, void-date-picker, void-action-input, void-slider,
+  void-number-input, void-date-picker, void-time-picker, void-action-input, void-slider,
   void-radio-group, void-checkbox-group, void-split:has(> void-field)) {
   max-inline-size: var(--_void-form-max, none);
 }
