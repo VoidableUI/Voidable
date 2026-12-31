@@ -65,7 +65,7 @@ void-media[focal="center"] { --void-media-focal: 50% 50%; }
 /* Height: a share of the viewport, or an aspect ratio. */
 void-media[height="sm"]     { --void-media-height: clamp(14rem, 36svh, 26rem); }
 void-media[height="lg"]     { --void-media-height: clamp(28rem, 82svh, 60rem); }
-void-media[height="screen"] { --void-media-height: 100svh; }
+void-media[height="screen"] { --void-media-height: var(--void-shell-height, 100svh); }
 
 void-media[ratio] { --void-media-height: 0px; }
 void-media[ratio="1:1"]  { aspect-ratio: 1; }

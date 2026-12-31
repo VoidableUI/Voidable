@@ -9,6 +9,9 @@
    narrow/ from them for every breakpoint. Edit narrow-src, never narrow. 
    ============================================================ */
 
+/* @tokens void-shell
+   --void-shell-height  Setting: the height the shell fills, for an application inside another one. The host sets it on the element it puts applications in: 100cqh there, with container-type: size, or a length. The sidebar, void-media height="screen" and the cap of a stacked sticky="always" follow it. Default 100svh, the window. */
+
 /* @tokens void-nav-links
    --void-nav-links-item-surface-selected  Fill of the link to the current page.
    --void-nav-links-item-ink-selected      Text colour of the link to the current page. Set it with the surface: lint:contrast checks the pair. */
@@ -22,11 +25,17 @@
      <void-shell nav="side">         sidebar beside the page
      <void-shell nav="overlay">      bar laid over the top of the page
                                      (for a page that opens on a
-                                     media surface) */
+                                     media surface)
+
+   It fills the window, or the room a host application gives it in
+   --void-shell-height. It does not shrink: in a host that is a flex column
+   it would end at the height of the host, the page would run out of it and
+   the sidebar would scroll away with a long page. */
 void-shell {
   display: flex;
   flex-direction: column;
-  min-height: 100svh;
+  flex-shrink: 0;
+  min-height: var(--void-shell-height, 100svh);
   background: var(--void-color-bg);
   color: var(--void-color-text);
   font-family: var(--void-font-sans);
@@ -52,7 +61,7 @@ void-shell[nav="side"] {
 void-shell[nav="side"] > void-sidebar {
   position: sticky;
   top: 0;
-  height: 100svh;
+  height: var(--void-shell-height, 100svh);
   gap: var(--void-gap-stack);
   padding: var(--void-gap-stack) var(--void-gap-inside);
   overflow-y: auto;
@@ -124,7 +133,9 @@ void-shell[nav="overlay"] > main > void-media:first-child > void-media-content {
 
 /* Where the browser can tie an animation to scrolling, the bar stays
    with you and becomes a blurred bar once the image has scrolled by.
-   Elsewhere it stays at the top of the page and scrolls away. */
+   Elsewhere it stays at the top of the page and scrolls away. The nearest
+   scroller is the one the bar sticks to: the window, or the element of a
+   host application that scrolls by itself. */
 /* The timeline is written through var() on purpose, here and wherever
    else the theme uses a scroll timeline: the build's minifier otherwise
    folds animation-timeline into the animation shorthand, which no browser
@@ -135,13 +146,13 @@ void-shell[nav="overlay"] > main > void-media:first-child > void-media-content {
     position: sticky;
     top: 0;
     animation: void-shell-bar-settle linear both;
-    animation-timeline: var(--_void-timeline, scroll(root block));
+    animation-timeline: var(--_void-timeline, scroll(nearest block));
     animation-range: 2rem 12rem;
   }
 
   void-shell[nav="overlay"] > void-nav-bar::before {
     animation: void-shell-bar-scrim linear both;
-    animation-timeline: var(--_void-timeline, scroll(root block));
+    animation-timeline: var(--_void-timeline, scroll(nearest block));
     animation-range: 2rem 12rem;
   }
 

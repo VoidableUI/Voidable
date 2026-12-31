@@ -204,6 +204,54 @@ export const switcher = `
 
 `nav="overlay"` lays the bar over the top of the page, for a page that opens on a photograph. Give the bar `data-void-surface="media"` so its text is off-white over the image. Where the browser supports scroll-driven animation the bar stays with you and becomes a blurred bar once the image has scrolled past; elsewhere it scrolls away with the page. See [UI over imagery](/patterns/ui-over-imagery/#navigation-over-the-image).
 
+## Inside another application
+
+On its own, a shell is as high as the window. An application shown inside another one, below the host's own bar, has less room. The host says how much in `--void-shell-height`, once, on the element it puts applications in. That element scrolls by itself:
+
+```html
+<style>
+  body { margin: 0; }
+  .host {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100svh;
+  }
+  .content {
+    min-height: 0;
+    overflow-y: auto;
+    container-type: size;
+    --void-shell-height: 100cqh;
+  }
+</style>
+
+<div class="host">
+  <header>The host's own bar</header>
+  <div class="content">
+    <void-shell nav="side">
+      <void-sidebar>
+        <void-brand><a href="/">Meridian</a></void-brand>
+        <void-nav-links>
+          <a href="/" aria-current="page">Overview</a>
+          <a href="/stations">Stations</a>
+        </void-nav-links>
+      </void-sidebar>
+      <main>
+        <void-page><p>The page goes here.</p></void-page>
+      </main>
+    </void-shell>
+  </div>
+</div>
+```
+
+`100cqh` is the height of `.content`, however high the bar above it is, so you write no number. The shell and its sidebar fill that room, a short page does not scroll, and the sidebar stays in place while a long page scrolls. The application needs no change: the token is inherited, also into a shadow root, and without it the shell fills the window.
+
+- **Give the content area a height of its own.** `container-type: size` ignores what is inside, so the height comes from the grid row above, or from `flex: 1` in a column.
+- **Not `100%`.** A percentage needs a height on every element between the content area and the shell. With one plain `<div>` or a shadow root between them, the sidebar is only as high as its links.
+- **No other `container-type: size` in between.** `100cqh` measures the nearest one, so an element with it between the content area and the shell is measured instead.
+- **A fixed length works too**, for example `--void-shell-height: 40rem`.
+
+`<void-media height="screen">` and the height limit of a stacked [`sticky="always"`](/patterns/section/#a-column-that-stays-in-view) follow the token as well. The other `height` values of `<void-media>` stay a share of the window.
+
 ## The width of the page
 
 A page fills the space it has, with a gutter (`--void-gutter`) at both sides. The bar above it and a [save bar](/patterns/save-bar/) below it start and end on the same edges.
@@ -261,6 +309,8 @@ A value that is not in the table counts as the default. The attribute goes on `<
 ## Tokens
 
 A skin, or your own CSS, restyles this pattern through its tokens. The theme never declares them, so one declaration wins on the element, an ancestor or `:root`. See [Theming](/getting-started/theming/#component-tokens).
+
+<Tokens component="shell" />
 
 <Tokens component="nav-links" />
 

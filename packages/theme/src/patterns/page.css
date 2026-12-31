@@ -13,7 +13,7 @@
 
 /* @tokens void-split
    --void-split-sticky-top        Setting: how far from the top a sticky child sticks: the height of a sticky header it must sit below. Add to the group gap beside a wide split; the whole offset of sticky="always" when stacked. Default 0px.
-   --void-split-sticky-max  Setting: tallest a sticky="always" child grows when the split is stacked; it scrolls inside beyond that. Default 50svh. */
+   --void-split-sticky-max  Setting: tallest a sticky="always" child grows when the split is stacked; it scrolls inside beyond that. Default half the window, or half of --void-shell-height. */
 
 /* @tokens void-card-grid
    --void-card-grid-min  Setting: narrowest a column of cards gets before the grid drops a column. Default 16rem.
