@@ -125,6 +125,19 @@
     scroll-initial-target: nearest;
   }
 
+  /* Right to left the line under the current link hangs on the link itself
+     here, not on an anchor: Firefox places an anchored box wrongly in a row
+     that scrolls from the right, off by as much as the row is wider than the
+     screen. The row has a line of the bar to itself, so the edge of the bar
+     is as far below the link as the row's own padding. */
+  :where(:root[data-void-narrow="sm"]) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links > a[aria-current="page"]:nth-child(n of :where(:dir(rtl))) {
+    position: relative;
+  }
+
+  :where(:root[data-void-narrow="sm"]) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links > a[aria-current="page"]:nth-child(n of :where(:dir(rtl)))::before {
+    inset: auto var(--void-control-padding) min(0px, calc(var(--void-control-least) - var(--_void-nav-links-inset)));
+  }
+
   /* A row opened that way does not snap. The last links all snap to the
      same place, the end of the row, and when a webfont arrives and widens
      them the browser keeps hold of the first of those, not the current
@@ -288,6 +301,19 @@
     scroll-initial-target: nearest;
   }
 
+  /* Right to left the line under the current link hangs on the link itself
+     here, not on an anchor: Firefox places an anchored box wrongly in a row
+     that scrolls from the right, off by as much as the row is wider than the
+     screen. The row has a line of the bar to itself, so the edge of the bar
+     is as far below the link as the row's own padding. */
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links > a[aria-current="page"]:nth-child(n of :where(:dir(rtl))) {
+    position: relative;
+  }
+
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links > a[aria-current="page"]:nth-child(n of :where(:dir(rtl)))::before {
+    inset: auto var(--void-control-padding) min(0px, calc(var(--void-control-least) - var(--_void-nav-links-inset)));
+  }
+
   /* A row opened that way does not snap. The last links all snap to the
      same place, the end of the row, and when a webfont arrives and widens
      them the browser keeps hold of the first of those, not the current
@@ -449,6 +475,19 @@
      the current page, so that link is never the one off screen. */
   :where(:root[data-void-narrow="lg"]) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links > a[aria-current="page"] {
     scroll-initial-target: nearest;
+  }
+
+  /* Right to left the line under the current link hangs on the link itself
+     here, not on an anchor: Firefox places an anchored box wrongly in a row
+     that scrolls from the right, off by as much as the row is wider than the
+     screen. The row has a line of the bar to itself, so the edge of the bar
+     is as far below the link as the row's own padding. */
+  :where(:root[data-void-narrow="lg"]) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links > a[aria-current="page"]:nth-child(n of :where(:dir(rtl))) {
+    position: relative;
+  }
+
+  :where(:root[data-void-narrow="lg"]) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links > a[aria-current="page"]:nth-child(n of :where(:dir(rtl)))::before {
+    inset: auto var(--void-control-padding) min(0px, calc(var(--void-control-least) - var(--_void-nav-links-inset)));
   }
 
   /* A row opened that way does not snap. The last links all snap to the

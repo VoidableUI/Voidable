@@ -345,6 +345,24 @@ test('the line stays on the edge of a bar that is higher than usual, or that wra
   expect(Math.abs(l.found.bottom - l.box.bottom)).toBeLessThanOrEqual(1);
 });
 
+// Whether three links fit a phone depends on the machine's font, so this row is always wider than the screen.
+for (const dir of ['ltr', 'rtl']) {
+  test(`a row wider than the screen keeps the line under its link, at rest and scrolled, ${dir}`, async ({ page }) => {
+    const more = ['Reports', 'Integrations', 'Members', 'Billing'].map((name) => `<a href="#${name}"><span>${name}</span></a>`).join('');
+    for (const [name, html] of [ROWS[1]!, ROWS[2]!]) {
+      const long = html.replace(' aria-current="page"', '').replace('id="two"', 'id="two" aria-current="page"').replace('</void-nav-links>', `${more}</void-nav-links>`);
+      await mount(page, long, 390, { dir });
+      const row = page.locator('#links');
+      expect(await row.evaluate((e) => e.scrollWidth - e.clientWidth), name).toBeGreaterThan(100);
+      for (const by of [0, 40]) {
+        await row.evaluate((e, x) => { e.scrollLeft = getComputedStyle(e).direction === 'rtl' ? -x : x; }, by);
+        await settle(page);
+        expectUnder(await line(page, '#two'), `${name}, scrolled by ${by}`);
+      }
+    }
+  });
+}
+
 const coarse = test.extend({
   context: async ({ browser, browserName, playwright, baseURL }, use) => {
     // Firefox emulates no mobile device; its primary pointer is a preference (1 is coarse).
