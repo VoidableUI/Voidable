@@ -3,10 +3,40 @@
    ============================================================ */
 
 void-line-chart {
-  display: block;
+  display: flex;
+  flex-direction: column;
   width: 100%;
   font-family: var(--void-font-mono);
   color: var(--void-color-text);
+}
+
+/* The names of the series, above the drawing. One line is the height the chart
+   takes from its own for it; more names wrap onto more lines. */
+void-line-chart .void-line-chart-legend {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--void-space-1) var(--void-space-4);
+  min-block-size: var(--void-space-7);
+  font-family: var(--void-font-sans);
+  font-size: var(--void-text-xs);
+  color: var(--void-color-text-secondary);
+}
+
+void-line-chart .void-line-chart-legend-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--void-space-2);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+void-line-chart .void-line-chart-legend-item i {
+  flex: none;
+  align-self: center;
+  inline-size: var(--void-space-3);
+  border-block-start: 2px solid var(--series-color, var(--void-color-accent));
 }
 
 /* The height is the svg's own (the chart's height attribute): it does not follow
@@ -18,13 +48,32 @@ void-line-chart svg {
   display: block;
   width: 100%;
   max-height: 100%;
+  min-height: 0;
   overflow: visible;
+  /* A finger that moves sideways reads the points; up and down still scrolls. */
+  touch-action: pan-y pinch-zoom;
+  /* For the focus ring; the component reads it too, and curves its lines where corners are round. */
+  border-radius: var(--void-radius-sm);
+}
+
+/* A table below the chart takes no height from the drawing. */
+void-line-chart[show-table] svg {
+  flex-shrink: 0;
+}
+
+void-line-chart svg:focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: var(--void-focus-ring-offset);
 }
 
 void-line-chart .void-line-chart-grid line {
   stroke: var(--void-chart-grid);
   stroke-width: var(--void-chart-stroke-hairline);
   shape-rendering: crispEdges;
+}
+
+void-line-chart .void-line-chart-grid .void-line-chart-zero {
+  stroke: var(--void-color-border-control);
 }
 
 void-line-chart .void-line-chart-y-axis text,
@@ -56,9 +105,9 @@ void-line-chart .void-line-chart-line {
   stroke-linecap: butt;
 }
 
-/* Area under line — default 'outline' variant: ~18% tinted fill */
+/* Area under line — default 'outline' variant: a light tint, under the first series only */
 void-line-chart .void-line-chart-area {
-  fill: color-mix(in srgb, var(--series-color, var(--void-color-accent)) 18%, transparent);
+  fill: color-mix(in srgb, var(--series-color, var(--void-color-accent)) 9%, transparent);
   stroke: none;
 }
 
@@ -74,48 +123,63 @@ void-line-chart[variant="wireframe"] .void-line-chart-area {
 
 void-line-chart .void-line-chart-values text {
   font-family: var(--void-font-mono);
-  font-size: var(--void-text-2xs);
+  font-size: var(--void-text-xs);
   font-weight: var(--void-weight-medium);
+  font-variant-numeric: tabular-nums;
   fill: var(--void-color-text);
   letter-spacing: var(--void-tracking-wide);
 }
 
-/* ── Hover crosshair + tooltip ───────────────────────────────── */
+/* The latest value at the end of each line; it appears as the line is drawn. */
+void-line-chart .void-line-chart-latest {
+  opacity: var(--reveal, 1);
+}
 
-/* Vertical hairline at the hovered x */
+void-line-chart .void-line-chart-latest circle {
+  fill: var(--series-color, var(--void-color-accent));
+  stroke: var(--void-color-bg);
+  stroke-width: var(--void-chart-stroke-medium);
+}
+
+void-line-chart .void-line-chart-latest text {
+  font-family: var(--void-font-mono);
+  font-size: var(--void-text-xs);
+  font-variant-numeric: tabular-nums;
+  fill: var(--void-color-text);
+}
+
+/* ── The point being read: hairline + tooltip ───────────────────────────────── */
+
+/* Vertical hairline through the point */
 void-line-chart .void-line-chart-hairline {
-  stroke: var(--void-color-border-strong);
+  stroke: var(--void-color-text-muted);
   stroke-width: var(--void-chart-stroke-hairline);
-  stroke-dasharray: 3 3;
+  shape-rendering: crispEdges;
   pointer-events: none;
 }
 
-/* Per-series marker box at the hovered point */
+/* A dot on every series at the point */
 void-line-chart .void-line-chart-marker {
-  fill: var(--void-color-bg);
-  stroke: var(--marker-color, var(--void-color-accent));
+  fill: var(--marker-color, var(--void-color-accent));
+  stroke: var(--void-color-bg);
   stroke-width: var(--void-chart-stroke-medium);
-  rx: 2;
-  ry: 2;
   pointer-events: none;
 }
 
 /* Tooltip background — bg-elevated for contrast against any chart variant */
 void-line-chart .void-line-chart-tooltip-bg {
   fill: var(--void-color-bg-elevated);
-  stroke: var(--void-color-border);
+  stroke: var(--void-color-border-strong);
   stroke-width: var(--void-chart-stroke-hairline);
+  rx: var(--void-radius-sm);
   pointer-events: none;
 }
 
 /* Tooltip label (the x-axis category at this index) */
 void-line-chart .void-line-chart-tooltip-label {
-  font-family: var(--void-type-label-family);
-  font-size: var(--void-type-label-size);
-  font-weight: var(--void-type-label-weight);
-  fill: var(--void-color-text);
-  text-transform: var(--void-type-label-case);
-  letter-spacing: var(--void-type-label-tracking);
+  font-family: var(--void-font-mono);
+  font-size: var(--void-text-xs);
+  fill: var(--void-color-text-secondary);
   pointer-events: none;
 }
 
@@ -172,7 +236,7 @@ void-line-chart[show-table] .void-line-chart-table {
   padding: 0;
   border: 0;
   border-collapse: collapse;
-  font-size: var(--void-text-2xs);
+  font-size: var(--void-text-xs);
   font-variant-numeric: tabular-nums;
   text-align: start;
 }

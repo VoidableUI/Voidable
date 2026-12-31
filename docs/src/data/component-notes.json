@@ -578,7 +578,7 @@
   },
   "void-line-chart": {
     "group": "charts",
-    "children": "None. Give the data as the `data` attribute (JSON) or the property; the chart draws a visually hidden data table from it for assistive technology, and `show-table` shows it below the chart."
+    "children": "None. Give the data as the `data` attribute (JSON) or the property; the chart draws a visually hidden data table from it for assistive technology, and `show-table` shows it below the chart. The drawing is a tab stop when there are two or more points: the arrow keys read them."
   },
   "void-reaction": {
     "group": "forms",

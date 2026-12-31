@@ -116,7 +116,7 @@ describe('ChartAxisLabelsMatchTheirPosition', () => {
 
   it('has the decimals the step needs', async () => {
     const el = await mount('void-line-chart', { data: seriesData([0.04]) });
-    expect(checkAxis(el, '0.04')).toEqual(['0', '0.01', '0.02', '0.03', '0.04', '0.05']);
+    expect(checkAxis(el, '0.04')).toEqual(['0', '0.01', '0.02', '0.03', '0.04']);
     expect(formatTicks([0, 0.25, 0.5, 0.75, 1])).toEqual(['0', '0.25', '0.5', '0.75', '1']);
     expect(formatTicks([0, 0.1, 0.2, 0.1 + 0.2])).toEqual(['0', '0.1', '0.2', '0.3']);
     expect(formatTicks([-0.2, -0.1, 1e-17, 0.1])).toEqual(['-0.2', '-0.1', '0', '0.1']);

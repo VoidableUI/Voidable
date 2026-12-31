@@ -240,7 +240,7 @@ test('values and axis labels keep their decimals, and the axis labels stay insid
     await page.evaluate((id) => document.getElementById(id)!.setAttribute('show-value', ''), id);
     await settle(page);
     await expect(page.locator(`#${id} .void-${kind}-chart-values text`)).toHaveText(['0.01', '0.04', '0.0042']);
-    await expect(page.locator(`#${id} .void-${kind}-chart-y-axis text`)).toHaveText(['0', '0.01', '0.02', '0.03', '0.04', '0.05']);
+    await expect(page.locator(`#${id} .void-${kind}-chart-y-axis text`)).toHaveText(['0', '0.01', '0.02', '0.03', '0.04', ...(kind === 'bar' ? ['0.05'] : [])]);
     const lefts = await page.evaluate(([id, axis]) => {
       const el = document.getElementById(id)!;
       const box = el.querySelector('svg')!.getBoundingClientRect();

@@ -110,11 +110,22 @@ describe('VoidLineChart', () => {
       expect(el.getAttribute('role')).toBe('figure');
     });
 
-    it('hides the drawing from assistive technology', async () => {
-      const el = await mount<VoidLineChart>(TAG, { data: sample });
+    it('makes the drawing one slider over its points, and hides its text', async () => {
+      const el = await mount<VoidLineChart>(TAG, { data: sample, ariaLabel: 'Signups' });
       const svg = el.querySelector('svg')!;
-      expect(svg.getAttribute('aria-hidden')).toBe('true');
-      expect(svg.hasAttribute('role')).toBe(false);
+      const attrs = ['role', 'tabindex', 'aria-label', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-valuetext'];
+      expect(attrs.map((a) => svg.getAttribute(a))).toEqual(['slider', '0', 'Signups', '1', '4', '4', 'Q4, Users 5']);
+      expect([...svg.children].map((c) => c.getAttribute('aria-hidden'))).toEqual(['true']);
+      expect(el.querySelectorAll('[tabindex]')).toHaveLength(1);
+    });
+
+    it('hides a drawing with nothing to read from assistive technology', async () => {
+      for (const series of [[], [{ name: 'A', values: [3] }]]) {
+        const svg = (await mount<VoidLineChart>(TAG, { data: { series } })).querySelector('svg')!;
+        expect(svg.getAttribute('aria-hidden')).toBe('true');
+        expect(svg.hasAttribute('role')).toBe(false);
+        expect(svg.hasAttribute('tabindex')).toBe(false);
+      }
     });
 
     it('captions the data table with the consumer supplied aria-label', async () => {
@@ -173,13 +184,16 @@ describe('VoidLineChart', () => {
       }
     });
 
-    it('renders an area and a line path per series', async () => {
+    it('renders a line path per series and one area, or an area each with variant="filled"', async () => {
       const el = await mount<VoidLineChart>(TAG, {
         data: { series: [{ name: 'A', values: [1, 2] }, { name: 'B', values: [2, 1] }] },
       });
       expect(el.querySelectorAll('.void-line-chart-series')).toHaveLength(2);
-      expect(el.querySelectorAll('.void-line-chart-area')).toHaveLength(2);
+      expect(el.querySelectorAll('.void-line-chart-area')).toHaveLength(1);
       expect(el.querySelectorAll('.void-line-chart-line')).toHaveLength(2);
+      el.variant = 'filled';
+      await el.updateComplete;
+      expect(el.querySelectorAll('.void-line-chart-area')).toHaveLength(2);
     });
 
     it('sets the viewBox from height', async () => {
@@ -187,12 +201,12 @@ describe('VoidLineChart', () => {
       expect(el.querySelector('svg')!.getAttribute('viewBox')).toBe('0 0 600 300');
     });
 
-    it('draws a grid line and y label per tick (max 5 -> domain 10 -> 0..10 by 2)', async () => {
+    it('draws a grid line and y label per tick (max 5 -> 0..6 by 2)', async () => {
       const el = await mount<VoidLineChart>(TAG, { data: sample });
       expect(el.querySelectorAll('.void-line-chart-grid line').length).toBe(
         el.querySelectorAll('.void-line-chart-y-axis text').length,
       );
-      expect(texts(el, '.void-line-chart-y-axis text')).toEqual(['0', '2', '4', '6', '8', '10']);
+      expect(texts(el, '.void-line-chart-y-axis text')).toEqual(['0', '2', '4', '6']);
     });
 
     it('formats large y ticks with a k suffix', async () => {
@@ -248,6 +262,7 @@ describe('VoidLineChart', () => {
 
     it('shares the y scale across series', async () => {
       const el = await mount<VoidLineChart>(TAG, {
+        hideLegend: true,
         data: { series: [{ name: 'A', values: [1, 1] }, { name: 'B', values: [4, 4] }] },
       });
       const baseline = TOP + (220 - 48);
@@ -463,11 +478,11 @@ describe('VoidLineChart', () => {
       expect(texts(el, '.void-line-chart-tooltip-value')).toEqual(['1.5k', '3']);
     });
 
-    it('falls back to the index as the tooltip heading when there are no labels', async () => {
+    it('heads the tooltip with the number of the point, as the data table does, when there are no labels', async () => {
       const el = await mount<VoidLineChart>(TAG, { data: { series: [{ name: 'A', values: [1, 2, 3] }] } });
       stubLayout(el);
       await hover(el, LEFT);
-      expect(el.querySelector('.void-line-chart-tooltip-label')!.textContent).toBe('0');
+      expect(el.querySelector('.void-line-chart-tooltip-label')!.textContent).toBe('1');
     });
 
     it('flips the tooltip to the left of the hairline near the right edge', async () => {
@@ -537,6 +552,69 @@ describe('VoidLineChart', () => {
       stubLayout(el);
       await hover(el, 300);
       expect(el.querySelector('.void-line-chart-hover')).not.toBeNull();
+    });
+  });
+
+  describe('legend and latest values', () => {
+    const two: LineChartData = { series: [{ name: 'A', values: [1, 2.5] }, { name: 'B', values: [4, NaN] }] };
+
+    it('names the series when there is more than one, unless hide-legend is set', async () => {
+      const el = await mount<VoidLineChart>(TAG, { data: two });
+      expect(texts(el, '.void-line-chart-legend-item')).toEqual(['A', 'B']);
+      expect(num(el.querySelector('svg')!, 'height')).toBe(220 - 28);
+      el.setAttribute('hide-legend', '');
+      await el.updateComplete;
+      expect(el.querySelector('.void-line-chart-legend')).toBeNull();
+      expect(num(el.querySelector('svg')!, 'height')).toBe(220);
+      const one = await mount<VoidLineChart>(TAG, { data: sample });
+      expect(one.querySelector('.void-line-chart-legend')).toBeNull();
+    });
+
+    it('prints the last value a series has, unless hide-latest is set', async () => {
+      const el = await mount<VoidLineChart>(TAG, { data: two });
+      expect(texts(el, '.void-line-chart-latest text')).toEqual(['2.5', '4']);
+      expect(el.querySelectorAll('.void-line-chart-latest circle')).toHaveLength(2);
+      el.setAttribute('hide-latest', '');
+      await el.updateComplete;
+      expect(el.querySelectorAll('.void-line-chart-latest > *')).toHaveLength(0);
+    });
+
+    it('does not print the latest value twice with show-value', async () => {
+      const el = await mount<VoidLineChart>(TAG, { data: two, showValue: true });
+      expect(texts(el, '.void-line-chart-latest text')).toEqual([]);
+      expect(el.querySelectorAll('.void-line-chart-latest circle')).toHaveLength(2);
+    });
+  });
+
+  describe('keys', () => {
+    const press = async (el: VoidLineChart, key: string) => {
+      const e = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      el.querySelector('svg')!.dispatchEvent(e);
+      await el.updateComplete;
+      return e.defaultPrevented;
+    };
+    const title = (el: Element) => el.querySelector('.void-line-chart-tooltip-label')?.textContent ?? null;
+
+    it('moves point by point, stops at the ends, and leaves Escape alone while nothing is shown', async () => {
+      const el = await mount<VoidLineChart>(TAG, { data: sample });
+      expect(await press(el, 'Escape')).toBe(false);
+      const seen = [];
+      for (const key of ['ArrowLeft', 'ArrowDown', 'ArrowRight', 'Home', 'ArrowLeft', 'End', 'ArrowRight', 'ArrowUp']) {
+        expect(await press(el, key)).toBe(true);
+        seen.push(title(el));
+      }
+      expect(seen).toEqual(['Q3', 'Q2', 'Q3', 'Q1', 'Q1', 'Q4', 'Q4', 'Q4']);
+      expect(await press(el, 'Escape')).toBe(true);
+      expect(title(el)).toBeNull();
+      expect(await press(el, 'a')).toBe(false);
+    });
+
+    it('can be rebound and switched off', async () => {
+      const el = await mount<VoidLineChart>(TAG, { data: sample });
+      el.setAttribute('keys', '{"next":[],"previous":["j"]}');
+      expect(await press(el, 'ArrowRight')).toBe(false);
+      expect(await press(el, 'j')).toBe(true);
+      expect(title(el)).toBe('Q3');
     });
   });
 

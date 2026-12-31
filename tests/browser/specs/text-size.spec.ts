@@ -35,6 +35,9 @@ const test = base.extend<object, { reference: string }>({
   ],
 });
 
+// Each test wears every theme and skin at two widths or more: half a minute in WebKit on a busy machine.
+test.slow();
+
 /** Opens a reference page with the stylesheets of every look, so that `wear` can change it in place. */
 async function open(page: Page, reference: string, id: string): Promise<void> {
   await page.goto(`${reference}/p/${id}?look=void&scheme=dark`);
