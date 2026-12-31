@@ -137,6 +137,64 @@ describe('G-code', () => {
     expect(own.triangles).toBe(gone.triangles);
   });
 
+  /** The square, with `beside` around or next to it on the first layers, under the name a slicer gives it. */
+  const withBeside = (comment: string, layers = 1, part = ';TYPE:External perimeter'): string => {
+    const lines = ['G90', 'M83'];
+    for (let l = 1; l <= Math.max(2, layers); l++) {
+      lines.push(';LAYER_CHANGE', `G0 X-5 Y-5 Z${(l * 0.2).toFixed(1)}`);
+      if (l <= layers) lines.push(comment, ...[[15, -5], [15, 15], [-5, 15], [-5, -5]].map(([x, y]) => `G1 X${x} Y${y} E1`));
+      if (l <= 2) lines.push(part, 'G0 X0 Y0', ...SQUARE.map(([x, y]) => `G1 X${x} Y${y} E${E}`));
+    }
+    return lines.join('\n');
+  };
+  /** The size the view shows, and the bounds of all that is drawn. */
+  const measured = (data: GcodeData) => {
+    const { part, min, max } = measure(withBounds(data, data.bounds, data.part));
+    const span = (a: readonly number[], b: readonly number[]) => a.map((v, i) => Math.round((b[i]! - v) * 100) / 100);
+    return { size: span(part.min, part.max), all: span(min, max) };
+  };
+
+  it('SkirtDoesNotCountInTheSize', async () => {
+    const plain = measured(await read(absolute));
+    for (const name of [';TYPE:Skirt', ';TYPE:SKIRT', ';TYPE:Skirt/Brim', '; FEATURE: Skirt', '; feature skirt']) {
+      const data = await read(withBeside(name));
+      expect(measured(data).size, name).toEqual(plain.size);
+      // Still drawn, and in what the camera is fitted to.
+      expect(segments(data), name).toBe(12);
+      expect(measured(data).all[0], name).toBeGreaterThan(20);
+      expect(data.layers, name).toEqual([0.2, 0.4]);
+    }
+    // Without a travel between them, the strand is cut where the part begins.
+    const joined = await read('M83\nG0 X0 Y0 Z0.2\n;TYPE:Skirt\nG1 X50 E2\n;TYPE:Perimeter\nG1 X60 E0.4');
+    expect(measured(joined).size[0]).toBe(10);
+    expect(measured(joined).all[0]).toBe(60);
+  });
+
+  it('BrimDoesNotCountInTheSize', async () => {
+    const plain = measured(await read(absolute));
+    for (const name of [';TYPE:Brim', '; FEATURE: Brim']) expect(measured(await read(withBeside(name))).size, name).toEqual(plain.size);
+  });
+
+  it('PrimeTowerHigherThanThePart', async () => {
+    const plain = measured(await read(absolute));
+    for (const name of [';TYPE:Prime tower', ';TYPE:PRIME-TOWER', ';TYPE:Wipe tower', '; FEATURE: Prime tower', '; feature prime pillar']) {
+      const data = await read(withBeside(name, 5));
+      // The height is of the whole print: that is what the layers and a share of it count in.
+      expect(measured(data).size, name).toEqual([plain.size[0], plain.size[1], 1]);
+      expect(measured(data).all[2], name).toBe(1);
+      expect(data.layers, name).toEqual([0.2, 0.4, 0.6, 0.8, 1]);
+    }
+  });
+
+  it('SizeOfAFileThatNamesNoPart', async () => {
+    // No comments; other names, also those that only begin alike; nothing but a skirt.
+    for (const file of [withBeside('', 1, ''), withBeside(';TYPE:Support material'), withBeside(';TYPE:Skirting board'), withBeside(';TYPE:Skirt', 1, ';TYPE:Brim')]) {
+      const { size, all } = measured(await read(file));
+      expect(size).toEqual(all);
+      expect(size[0]).toBeGreaterThan(20);
+    }
+  });
+
   it('GcodeIsRecognised', () => {
     const nothing = new ArrayBuffer(0);
     for (const file of ['a.gcode', '/b.GCO?v=2', 'c.g']) expect(formatByName(null, file)?.name, file).toBe('gcode');

@@ -7,5 +7,6 @@ import { inWorker } from './run-worker.js';
 
 export async function readGcode(file: Blob, signal: AbortSignal): Promise<VoidModelMeshData> {
   const data = (await inWorker(() => new Worker(new URL('./gcode-worker.js', import.meta.url), { type: 'module' }), { file }, [], signal)) ?? (await (await import('./parse-gcode.js')).parseGcode(file, signal));
-  return withBounds(data, (data as GcodeData).bounds);
+  const { bounds, part } = data as GcodeData;
+  return withBounds(data, bounds, part);
 }
