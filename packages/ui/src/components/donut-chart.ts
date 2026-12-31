@@ -59,14 +59,14 @@ export class VoidDonutChart extends VoidElement {
    * Defaults to 0.8. The strokes of `variant="ticks"` never start nearer to the centre than 0.5.
    */
   @property({ type: Number }) inner = 0.8;
-  /** Visible gap between segments; the strokes of `variant="ticks"` are apart without it. `false`/`0` = seamless (segments touch).
-      `true` = 1% of the total arc consumed by gaps (the default). A number = explicit percent of the
-      total arc consumed by gaps. Higher % = clearer segmentation but more
-      arc sacrificed to whitespace; the precision-vs-clarity tradeoff. */
+  /** Visible gap between segments, as the percent of the total arc given to gaps. Defaults to 1; `0` = seamless
+      (segments touch). Higher % = clearer segmentation but more arc sacrificed to whitespace. The strokes of
+      `variant="ticks"` are apart without it. `true` is 1 and `false` is 0. */
   @property({
     converter: {
       fromAttribute(v: string | null) {
-        if (v === null || v === '' || v === 'true') return true;
+        if (v === null) return 1;
+        if (v === '' || v === 'true') return true;
         if (v === 'false') return false;
         const n = Number(v);
         return isNaN(n) ? true : n;
@@ -75,7 +75,7 @@ export class VoidDonutChart extends VoidElement {
         return v === true ? '' : v === false ? 'false' : String(v);
       },
     },
-  }) gaps: boolean | number = true;
+  }) gaps: boolean | number = 1;
   /**
    * How segments are drawn: `ticks` (default, fine strokes, at least one for every segment above zero), `filled`
    * (solid, for a small ring or a pie), `outline` (tinted with a border) or `wireframe` (border only).
@@ -349,7 +349,7 @@ export class VoidDonutChart extends VoidElement {
   private _arcs(shown: number[], sum: number, c: number, outer: number, inner: number): string[] {
     const full = 2 * Math.PI;
     const stop = -Math.PI / 2 + this._progress * full;
-    // Resolve `gaps`: false=0%, true=1% (sensible default), number=explicit %.
+    // Resolve `gaps`: false=0%, true=1%, number=explicit %.
     const percent = this.gaps === true ? 1 : this.gaps === false ? 0 : this.gaps;
     // A ring with one non-zero segment has nothing to separate: no gap, no seam.
     const drawn = shown.filter(v => v > 0).length;

@@ -2976,8 +2976,8 @@ defmodule VoidableUI.Components do
   @doc """
   Renders a `<void-donut-chart>`. Pass `data` as `%{segments: [%{name: "Search", value: 40}, %{name: "Direct", value: 25}]}`.
 
-  `variant` is `"ticks"` (the default look), `"filled"`, `"outline"` or `"wireframe"`. `gaps` is `true` (a small
-  gap), `false` or a number (percent of the ring given to gaps). Set `aria_label`: it names the ring, whose
+  `variant` is `"ticks"` (the default look), `"filled"`, `"outline"` or `"wireframe"`. `gaps` is a number
+  (percent of the ring given to gaps, 1 when not set); pass `0` for none, as `false` writes no attribute. Set `aria_label`: it names the ring, whose
   segments the arrow keys read, and is the caption of a data table that carries the values for assistive
   technology; `show_table` shows that table below the chart. `hide_list` leaves out the list of the segments beside
   the ring and `hide_total_label` the word under the total.

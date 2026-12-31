@@ -85,7 +85,7 @@ New: the `data` attribute (a gauge's `zones` too) with JSON, `show-table`, and t
 A donut chart is a ring of fine strokes with a list of its segments (name, value and share) beside it, or below it where there is no room. Bars stand flat on the zero line with a rounded end, and more than one series gets a legend. What can change in existing code:
 
 - **The donut is wider.** It fills its container, with a ring up to `--void-donut-chart-size`. In a box made for the ring alone, write `hide-list`: the chart is then the square it was. A fixed `height` on the element is too low when the list is below the ring.
-- **`variant="ticks"` is the donut's default, `inner` is 0.8 and `gaps` is on.** Write `variant="filled" inner="0.6" gaps="false"` for the look before.
+- **`variant="ticks"` is the donut's default, `inner` is 0.8 and `gaps` is 1 (percent).** Write `variant="filled" inner="0.6" gaps="0"` for the look before. In LiveView, Rails and Blade an attribute whose value is `false` is left out, which now means the default: pass `0`.
 - **The total has a word under it.** `hide-total-label` leaves it out. The total and the values of `show-value` are HTML elements over the ring, no longer SVG text.
 - **The legend of a bar chart is part of `height`.** On one line it takes 28px. `hide-legend` leaves it out.
 - **The drawing is a tab stop** with two or more groups of bars or segments: a `slider` whose arrow keys move along them, so a test that counts tab stops, or looks for a hidden `<svg>`, finds one more control.

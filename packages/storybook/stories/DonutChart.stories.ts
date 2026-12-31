@@ -183,7 +183,7 @@ export const Gaps: Story = {
   parameters: {
     docs: {
       description: {
-        story: 'The `gaps` prop controls visible whitespace between segments. `false`/`0` = seamless (segments touch). `true` = 1% (sensible default). A number = explicit percent of the total arc consumed by gaps — the precision-vs-clarity tradeoff. Sharp/curvy does NOT apply to donuts since they\'re inherently circular.',
+        story: 'The `gaps` prop controls visible whitespace between segments. It is the percent of the total arc consumed by gaps — the precision-vs-clarity tradeoff: 1 by default, `0` for none (segments touch). Sharp/curvy does NOT apply to donuts since they\'re inherently circular.',
       },
     },
   },
@@ -196,12 +196,12 @@ export const Gaps: Story = {
         { name: 'Other',   value: 80  },
       ],
     };
-    const tile = (label: string, gaps: string | boolean | number) => html`
+    const tile = (label: string, gaps: number) => html`
       <div>
         <div style="font-family: var(--void-font-mono); font-size: var(--void-text-2xs); text-transform: uppercase; letter-spacing: var(--void-tracking-widest); color: var(--void-color-text-muted); margin-bottom: var(--void-space-2);">${label}</div>
         <void-donut-chart
           variant="filled"
-          gaps=${gaps as never}
+          gaps=${gaps}
           style="max-width: 440px;"
           aria-label="Donut with gaps=${label}"
           .data=${sampleData}
@@ -210,8 +210,8 @@ export const Gaps: Story = {
     `;
     return html`
       <div style="display: flex; flex-direction: column; gap: var(--void-space-6);">
-        ${tile('false (seamless)', false)}
-        ${tile('true (1%)', true)}
+        ${tile('0 (seamless)', 0)}
+        ${tile('1% (default)', 1)}
         ${tile('5% — visible separation', 5)}
         ${tile('15% — heavy gaps (precision sacrificed)', 15)}
       </div>

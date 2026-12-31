@@ -88,7 +88,7 @@ describe('VoidDonutChart', () => {
     const el = document.createElement(TAG) as VoidDonutChart;
     it('size defaults to 220', () => expect(el.size).toBe(220));
     it('inner defaults to 0.8', () => expect(el.inner).toBe(0.8));
-    it('gaps defaults to true', () => expect(el.gaps).toBe(true));
+    it('gaps defaults to 1 percent', () => expect(el.gaps).toBe(1));
     it('variant defaults to "ticks"', () => expect(el.variant).toBe('ticks'));
     it('showValue defaults to false', () => expect(el.showValue).toBe(false));
     it('showTotal defaults to false', () => expect(el.showTotal).toBe(false));
@@ -131,6 +131,11 @@ describe('VoidDonutChart', () => {
       it('"false" means false', () => expect(make('false').gaps).toBe(false));
       it('a number means that percentage', () => expect(make('5').gaps).toBe(5));
       it('"0" means 0', () => expect(make('0').gaps).toBe(0));
+      it('goes back to the default when the attribute is removed', () => {
+        const el = make('0');
+        el.removeAttribute('gaps');
+        expect(el.gaps).toBe(1);
+      });
       it('garbage falls back to true', () => expect(make('x').gaps).toBe(true));
     });
   });

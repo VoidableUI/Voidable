@@ -1404,7 +1404,7 @@ export const DonutChart = wrapWc<VoidDonutChart, {
   size?: number;
   /** Inner radius as a fraction of the outer radius. */
   inner?: number;
-  /** `false`/`0` seamless, `true` 1% gaps, a number is the percent of the arc used by gaps. */
+  /** The percent of the arc used by gaps: 1 by default, `0` for none. */
   gaps?: boolean | number;
   variant?: 'filled' | 'outline' | 'wireframe' | 'ticks';
   /** Leave out the list of the segments beside the ring. */
