@@ -134,12 +134,18 @@ type Tag struct {
 
 	// NativeControls is how many native links (`<a href>`) and `<button>`s have
 	// this element as their nearest enclosing `void-*` element or framework
-	// component, not counting one inside another control.
+	// component, not counting one inside another control or an expression (see
+	// InExpression).
 	NativeControls int `json:"-"`
 	// Alternatives is true when the element's content chooses between branches
 	// (`<% else %>`, `@else`, `{:else}`, `v-else`, a ternary in JSX): what is
 	// written there is not all on the page at once.
 	Alternatives bool `json:"-"`
+
+	// InExpression is true when a JavaScript expression inside the parent
+	// element holds the tag (`{ready && <void-button>}`, `{rows.map(...)}`): how
+	// often it is on the page is not known.
+	InExpression bool `json:"-"`
 
 	// Mention marks a tag written in backticks in prose or a doc string: it is
 	// named for the unknown-element check but is not markup.
