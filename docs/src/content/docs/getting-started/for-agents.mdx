@@ -12,6 +12,7 @@ Voidable is built to be written by agents as well as people, and everything on t
 | What the library is and where the complete text is | [`/llms.txt`](/llms.txt) |
 | Every page in full, including the reference for every component | [`/llms-full.txt`](/llms-full.txt) |
 | One component | `/components/<name>/`: for example [`/components/button/`](/components/button/) |
+| How a screen should look: the rules, with an example of what to do and what not to do | [`/guides/style-guide/`](/guides/style-guide/) |
 | The patterns for page structure | [`/patterns/overview/`](/patterns/overview/) |
 
 Each component page has the same sections: a description, a live example with its HTML, JSX, ERB, HEEx and Blade source, an attribute table (type, values, default), events with their `detail`, where children go, how it behaves in a form, its keyboard keys, accessibility notes and the common mistakes. The tables are generated from the library's Custom Elements Manifest, so they match the code that ships.
@@ -118,11 +119,13 @@ voidable design-check src              # advice; exits 0 whatever it finds
 voidable design-check --strict src     # exits 1 on findings, for a project that wants the conventions in its CI
 ```
 
+Each rule looks for one rule of the [style guide](/guides/style-guide/), and a finding quotes it. The skill and `llms.txt` carry the whole guide.
+
 It reads the same files as `voidable check`, prints the same formats (`--format json` too), and looks in the current directory when you name no path. Over MCP it is the tool `voidable_design_check`.
 
 | Rule | Reports |
 | --- | --- |
-| `crowded-actions` | A `<void-actions>` that directly holds more than four controls, because a row that long is hard to scan. Keep the one to three that matter most and put the rest in a menu: see [More than four actions](/patterns/page-head/#more-than-four-actions). A menu counts as one control, whatever it holds. A `<void-toolbar>` is not judged, nor is a row whose content chooses between branches (`<% else %>`, `@else`, a ternary), and framework components such as the React `<Button>` are not counted. |
+| `crowded-actions` | A `<void-actions>` that directly holds more than four controls, against [this rule of the style guide](/guides/style-guide/#four-controls); [More than four actions](/patterns/page-head/#more-than-four-actions) shows the menu to use instead. A menu counts as one control, whatever it holds. A `<void-toolbar>` is not judged, nor is a row whose content chooses between branches (`<% else %>`, `@else`, a ternary), and framework components such as the React `<Button>` are not counted. |
 
 Run `voidable check` on every file you write, and fix what it reports before showing the result. Run `import '@voidable/ui/dev'` in development so the browser reports what static checking cannot (see [Development warnings](/getting-started/development-warnings/)).
 

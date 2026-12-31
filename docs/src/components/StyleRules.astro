@@ -1,0 +1,39 @@
+---
+// The rules of one group of the style guide, each with a live "do" and "don't"
+// example. The text is style-guide.json of the `voidable` tool, which the agent
+// skill, llms.txt and design-check read too. The examples are
+// src/data/style-guide/<rule>.do.html and <rule>.dont.html; `lint:markup` leaves
+// the "don't" files out of design-check by their name.
+import guide from '../../../tools/voidable/internal/infra/embedded/data/supplement/style-guide.json';
+
+interface Props { group: string }
+const files = import.meta.glob<string>('../data/style-guide/*.html', { query: '?raw', import: 'default', eager: true });
+const example = (id: string, kind: 'do' | 'dont') => {
+  const html = files[`../data/style-guide/${id}.${kind}.html`];
+  if (!html) throw new Error(`docs/src/data/style-guide/${id}.${kind}.html is missing`);
+  return html;
+};
+const group = guide.groups.find((g) => g.id === Astro.props.group);
+if (!group) throw new Error(`style-guide.json has no group ${Astro.props.group}`);
+const before = guide.groups.slice(0, guide.groups.indexOf(group)).reduce((n, g) => n + g.rules.length, 0);
+---
+
+{
+  group.rules.map((r, i) => (
+    <section class="vd-rule">
+      <h3 id={r.id}>{before + i + 1}. {r.rule}</h3>
+      {r.more && <p>{r.more}</p>}
+      <div class="vd-rule-examples not-content">
+        <div class="vd-rule-example" role="group" aria-label={`Do: ${r.rule}`}>
+          <p class="vd-rule-mark"><void-state color="success">Do</void-state></p>
+          <Fragment set:html={example(r.id, 'do')} />
+        </div>
+        <div class="vd-rule-example" role="group" aria-label={`Don't: ${r.rule}`} data-example="dont">
+          <p class="vd-rule-mark"><void-state color="error">Don't</void-state></p>
+          <Fragment set:html={example(r.id, 'dont')} />
+        </div>
+      </div>
+      <p>See <a href={r.link.href}>{r.link.label}</a>.</p>
+    </section>
+  ))
+}

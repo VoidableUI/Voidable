@@ -90,7 +90,7 @@ func (s styled) element() domain.Element {
 	return e
 }
 
-// Supplement reads rules.json and snippets/<tag>.html.
+// Supplement reads rules.json, style-guide.json and snippets/<tag>.html.
 func (Source) Supplement(_ context.Context) (*domain.Supplement, error) {
 	raw, err := supplementFS.ReadFile("data/supplement/rules.json")
 	if err != nil {
@@ -101,6 +101,12 @@ func (Source) Supplement(_ context.Context) (*domain.Supplement, error) {
 		return nil, fmt.Errorf("decode supplement: %w", err)
 	}
 	sup := &domain.Supplement{Note: r.Note, Snippets: map[string]string{}}
+	if raw, err = supplementFS.ReadFile("data/supplement/style-guide.json"); err != nil {
+		return nil, fmt.Errorf("read style guide: %w", err)
+	}
+	if err := json.Unmarshal(raw, &sup.StyleGuide); err != nil {
+		return nil, fmt.Errorf("decode style guide: %w", err)
+	}
 	for _, s := range r.Styled {
 		if !strings.HasPrefix(s.Tag, "void-") {
 			return nil, fmt.Errorf("decode supplement: styled element %q is not a void-* tag", s.Tag)

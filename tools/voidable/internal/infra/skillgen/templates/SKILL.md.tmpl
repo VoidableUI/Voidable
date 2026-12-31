@@ -159,6 +159,14 @@ Space comes from tokens, in three steps: inside a group `--void-gap-tight|inside
 
 In a table, mark number columns `data-numeric` on the `<th>` and `<td>`, and put row actions in `<void-actions>` holding `<void-button variant="ghost" size="sm">`.
 
+## Style guide: how a screen should look
+
+Follow these when you design a screen, and go through them once more when you look at the result. Each has an example of what to do and what not to do at {{.Style.URL}}.
+{{range .Style.Groups}}
+**{{.Title}}**
+
+{{range .Rules}}- {{.Text}}
+{{end}}{{end}}
 ## UI over an image
 
 `void-media` is an image or video that fills its box with content laid over it. Everything inside it is on the on-media surface: text is off-white in both colour schemes, and buttons, inputs and badges restyle themselves, so write ordinary components and no colour overrides.

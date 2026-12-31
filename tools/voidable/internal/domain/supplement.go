@@ -18,6 +18,8 @@ type Supplement struct {
 	// Removed maps a tag that explicit parts replaced (void-tab-panel) to the
 	// fix. Built from the manifest's voidParts.legacy.tags.
 	Removed map[string]string `json:"removed,omitempty"`
+	// StyleGuide is how a screen should look.
+	StyleGuide StyleGuide `json:"styleGuide"`
 }
 
 // Node is a parsed snippet node. Tag is empty for a text node.

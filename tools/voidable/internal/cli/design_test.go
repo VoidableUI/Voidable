@@ -53,7 +53,7 @@ var fiveControls = actions(rowButton, rowButton, rowButton, rowButton, rowButton
 
 func TestDesignCheckReportsFiveControls(t *testing.T) {
 	out := designCheck(t, "row.html", fiveControls)
-	for _, want := range []string{"row.html:1:1: [crowded-actions]", "holds 5 controls", "hard to scan", "<void-dropdown-menu>", `aria-label="More actions"`} {
+	for _, want := range []string{"row.html:1:1: [crowded-actions]", "holds 5 controls", "One line holds at most four controls.", "https://voidable.dev/guides/style-guide/#four-controls", "<void-dropdown-menu>", `aria-label="More actions"`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in:\n%s", want, out)
 		}

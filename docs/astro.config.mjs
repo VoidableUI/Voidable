@@ -1,11 +1,14 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import starlightLlmsTxt from 'starlight-llms-txt';
+import { loadStyleGuide, styleGuideMarkdown } from '../packages/ui/cem/style-guide.js';
 import { componentSidebar, writeComponentPages } from './src/lib/component-pages.mjs';
 
 // One page per component, written from the Custom Elements Manifest before
 // Starlight scans the content directory.
 writeComponentPages();
+
+const styleGuide = loadStyleGuide();
 
 const SITE = 'https://voidable.dev';
 const OG_IMAGE = `${SITE}/og.png`;
@@ -46,7 +49,8 @@ export default defineConfig({
           description:
             'Voidable is a framework-agnostic web component library built on Lit 3. Components render in the light DOM and ship with no visual CSS until the @voidable/theme token package is loaded. Every component is a `void-*` custom element, so the same markup works in HTML, React, Rails, Phoenix, Laravel and any other stack.',
           details:
-            'Each component page lists its attributes (type, values, default), events with their `detail`, where children go, form behaviour, keyboard keys, accessibility notes and common mistakes, with an example in HTML, JSX, ERB, HEEx and Blade. Those pages are generated from the library\'s Custom Elements Manifest, so they match the code that ships. The `voidable` command-line tool (`ref`, `check`, `gen snippet`, `mcp`) carries the same data offline; start with the "For AI agents" page.',
+            'Each component page lists its attributes (type, values, default), events with their `detail`, where children go, form behaviour, keyboard keys, accessibility notes and common mistakes, with an example in HTML, JSX, ERB, HEEx and Blade. Those pages are generated from the library\'s Custom Elements Manifest, so they match the code that ships. The `voidable` command-line tool (`ref`, `check`, `gen snippet`, `mcp`) carries the same data offline; start with the "For AI agents" page.\n\n'
+            + `## Style guide\n\nHow a screen should look. Each rule has an example of what to do and what not to do at ${styleGuide.url}\n\n${styleGuideMarkdown(styleGuide)}`,
         }),
       ],
       head: [
@@ -100,6 +104,7 @@ export default defineConfig({
         {
           label: 'Guides',
           items: [
+            { label: 'Style guide', slug: 'guides/style-guide' },
             { label: 'Forms', slug: 'guides/forms' },
             { label: 'Composition and parts', slug: 'guides/composition' },
             { label: 'Events', slug: 'guides/events' },

@@ -6,6 +6,8 @@ import Example from '../../../components/Example.astro';
 
 `<void-toolbar>` is a row (or column) of controls that is **one tab stop**. Tab enters it on the control last focused, the first one otherwise, and the arrow keys, Home and End move between the buttons, toggles and links; Tab again leaves. It is `role="toolbar"`, so a screen reader announces it as one group. Use it for the formatting buttons of an editor or composer, the actions above a list, or the filter row above a table. Give it a name with `label` (or `aria-label`).
 
+For the filters above a list, see [Filters take one line](/guides/style-guide/#filters-in-one-line) in the style guide.
+
 ## A formatting toolbar
 
 Toggles for what is on or off, ghost buttons for what happens once, a vertical `void-divider` between groups. Each control needs an `aria-label`: there is no room for text.

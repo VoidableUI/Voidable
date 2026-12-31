@@ -92,7 +92,8 @@ func (b *Builder) skillMD(cat *domain.Catalog) (string, error) {
 	data := struct {
 		Version string
 		Count   int
-	}{cat.Version, len(cat.Elements)}
+		Style   domain.StyleGuide
+	}{cat.Version, len(cat.Elements), b.lib.Supplement().StyleGuide}
 	if err := t.Execute(&buf, data); err != nil {
 		return "", fmt.Errorf("render skill template: %w", err)
 	}
