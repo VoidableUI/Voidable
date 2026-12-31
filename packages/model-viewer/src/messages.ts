@@ -10,6 +10,7 @@ export const defaultModelViewerMessages = {
   UNSUPPORTED_FORMAT: 'This kind of file cannot be shown here.',
   PARSE_FAILED: 'Could not read this model.',
   EMPTY_MODEL: 'This model has nothing in it.',
+  TOO_LARGE: 'This file is too large to show here.',
   WEBGL_UNAVAILABLE: 'This browser cannot show 3D graphics.',
   CONTEXT_LOST: 'The browser stopped the 3D view.',
 } as const;

@@ -11,6 +11,7 @@ export type VoidModelErrorCode =
   | 'UNSUPPORTED_FORMAT'
   | 'PARSE_FAILED'
   | 'EMPTY_MODEL'
+  | 'TOO_LARGE'
   | 'WEBGL_UNAVAILABLE'
   | 'CONTEXT_LOST';
 
@@ -50,6 +51,12 @@ export function isObj(buffer: ArrayBuffer): boolean {
   const head = headOf(buffer);
   return /^[ \t]*(v|vn|vt|f)[ \t]+-?[\d.]/m.test(head) || /^[ \t]*(mtllib|usemtl)[ \t]+\S/m.test(head);
 }
+
+/** Whether the text starts as G-code does: with a slicer's comment, or with commands. */
+export const isGcode = (buffer: ArrayBuffer): boolean => {
+  const head = headOf(buffer);
+  return /^;[ \t]*(generated (by|with)|FLAVOR:|HEADER_BLOCK_START|THUMBNAIL)/im.test(head) || /^[ \t]*(N\d+[ \t]*)?(G([0-4]|2[01]|28|9[0-2])|M(82|83|10[4-9]|140|190))(?=[\s;(*]|[XYZEFS][-\d.]|$)/im.test(head);
+};
 
 /** Whether this is an ISO 10303-21 exchange file, which a STEP file is. */
 export const isStep = (buffer: ArrayBuffer): boolean => /^[^a-z]{0,16}ISO-10303-21\s*;/i.test(headOf(buffer));

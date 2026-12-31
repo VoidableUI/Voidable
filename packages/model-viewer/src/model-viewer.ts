@@ -7,7 +7,7 @@ import { ModelError, unitScale, type VoidModelErrorCode } from './format.js';
 import { modelViewerKeys, type ModelViewerAction } from './keymap.js';
 import { isMeshData, measure, place, sphereOf, toFile, type ParsedModel, type Placement, type UpAxis, type VoidModelMeshData } from './mesh.js';
 import { langOf, modelViewerMsg } from './messages.js';
-import { findFormat, registerFormat, type VoidModelFormat } from './registry.js';
+import { findFormat, formatByName, registerFormat, type VoidModelFormat } from './registry.js';
 import type { ModelScene } from './scene.js';
 import { readColors, resolveColors, watchTheme } from './theme.js';
 
@@ -54,6 +54,11 @@ export interface VoidModelViewerLoadDetail {
   size: { x: number; y: number; z: number };
   /** What could not be read and is missing from the view, for example faces of a STEP file. Empty when nothing is. */
   warnings: readonly string[];
+  /**
+   * For G-code: the height of each layer's top above the plate, in millimetres and in the order of the print, so that
+   * `builtHeight = layers[44]` shows 45 layers built. Empty for other files.
+   */
+  layers: readonly number[];
 }
 
 export interface VoidModelViewerErrorDetail {
@@ -88,7 +93,7 @@ export interface VoidModelViewerPictureOptions {
 const round = (value: number): number => Math.round(value * 1000) / 1000;
 
 /**
- * A 3D view of a part from an STL, 3MF, OBJ or STEP file, on a build plate, with its dimensions as text. Drag to turn it,
+ * A 3D view of a part from an STL, 3MF, OBJ, STEP or G-code file, on a build plate, with its dimensions as text. Drag to turn it,
  * drag with the right button or Shift to move it, and scroll to zoom once the view has the focus. A new `src` (or
  * `model`) replaces the part and leaves the camera where it is, so a design can be watched as it changes. When
  * some of a file cannot be read, the view says so and `void-load` lists it in `warnings`.
@@ -121,6 +126,7 @@ export class VoidModelViewer extends VoidElement {
     gridCell: { type: Number, attribute: 'grid-cell' },
     builtHeight: { attribute: 'built-height', converter: builtConverter },
     selection: { attribute: false },
+    colors: { attribute: false },
     camera: { attribute: false, noAccessor: true },
     keys: { attribute: 'keys', converter: keysConverter },
   };
@@ -139,7 +145,7 @@ export class VoidModelViewer extends VoidElement {
    * is not copied; to show a change, set a new object.
    */
   declare model: ArrayBuffer | Blob | VoidModelMeshData | null;
-  /** `stl`, `3mf`, `obj` or a registered format, when neither the name nor the content of the file says. */
+  /** `stl`, `3mf`, `obj`, `step`, `gcode` or a registered format, when neither the name nor the content of the file says. */
   declare format: string | null;
   /** The address of an OBJ's MTL file, for its colours. */
   declare mtl: string | null;
@@ -169,6 +175,8 @@ export class VoidModelViewer extends VoidElement {
   declare builtHeight: number | string | null;
   /** The names of the meshes to highlight. */
   declare selection: readonly string[] | null;
+  /** CSS colours for meshes by their name, instead of the file's and the theme's: `{ T0: 'orange' }` for the first tool of G-code. */
+  declare colors: Readonly<Record<string, string>> | null;
   /** Rebinds or turns off key actions (see `modelViewerKeys`). */
   declare keys: KeyOverrides | null;
 
@@ -216,7 +224,7 @@ export class VoidModelViewer extends VoidElement {
 
   constructor() {
     super();
-    this.src = this.model = this.format = this.mtl = this.crossOrigin = this.builtHeight = this.selection = this.keys = null;
+    this.src = this.model = this.format = this.mtl = this.crossOrigin = this.builtHeight = this.selection = this.colors = this.keys = null;
     this.loading = 'eager';
     this.units = 'mm';
     this.up = 'z';
@@ -385,7 +393,7 @@ export class VoidModelViewer extends VoidElement {
         await this._show(signal);
         if (signal.aborted) return;
         this._enter('rendered', null);
-        this._emit('void-load', this._detail()!);
+        this._loaded();
       } catch (error) {
         if (signal.aborted) return;
         const { code, message } = error instanceof ModelError ? error : new ModelError('PARSE_FAILED', error instanceof Error ? error.message : String(error));
@@ -442,16 +450,22 @@ export class VoidModelViewer extends VoidElement {
   private async _read(signal: AbortSignal): Promise<{ model: ParsedModel; format: string }> {
     const source = this.model;
     if (isMeshData(source)) return { model: measure(source), format: 'mesh' };
+    const name = source instanceof Blob ? ((source as Partial<File>).name ?? null) : source ? null : this.src;
+    const pieces = formatByName(this.format, name);
+    if (pieces?.loadBlob) {
+      const file = source instanceof Blob ? source : source ? new Blob([source]) : await (await this._fetch(this.src!, signal)).blob();
+      signal.throwIfAborted();
+      const data = await pieces.loadBlob(file, signal);
+      signal.throwIfAborted();
+      return { model: measure(data), format: pieces.name };
+    }
     let buffer: ArrayBuffer;
-    let name: string | null = null;
     if (source instanceof Blob) {
-      name = (source as Partial<File>).name ?? null;
       buffer = await source.arrayBuffer();
     } else if (source) {
       // A copy: reading hands the buffer to a worker, and this one is the application's.
       buffer = (ArrayBuffer.isView(source) ? new Uint8Array(source.buffer, source.byteOffset, source.byteLength).slice().buffer : source.slice(0)) as ArrayBuffer;
     } else {
-      name = this.src;
       buffer = await (await this._fetch(this.src!, signal)).arrayBuffer();
     }
     signal.throwIfAborted();
@@ -485,7 +499,14 @@ export class VoidModelViewer extends VoidElement {
     }
   }
 
-  private _detail(): VoidModelViewerLoadDetail | null {
+  private _loaded(): void {
+    const detail = this._detail();
+    if (!detail) return;
+    const { scale } = this._placement!;
+    this._emit('void-load', { ...detail, layers: this._shown!.model.layers.map((top) => round(top * scale)) } satisfies VoidModelViewerLoadDetail);
+  }
+
+  private _detail(): Omit<VoidModelViewerLoadDetail, 'layers'> | null {
     if (!this._shown || !this._placement) return null;
     const { model, format } = this._shown;
     const [x, y, z] = [0, 1, 2].map((i) => round((model.max[i]! - model.min[i]!) * this._placement!.scale));
@@ -562,9 +583,9 @@ export class VoidModelViewer extends VoidElement {
   }
 
   private _colour(): void {
-    const named = this._shown?.model.meshes.flatMap(({ color }) => (typeof color === 'string' ? [color] : []));
+    const named = [...(this._shown?.model.meshes ?? []).flatMap(({ color }) => (typeof color === 'string' ? [color] : [])), ...Object.values(this.colors ?? {})];
     const colors = this._scene && this._canvas && readColors(this._canvas, new Set(named));
-    if (colors) this._scene!.setColors(colors);
+    if (colors) this._scene!.setColors(colors, this.colors);
   }
 
   /** Follows the size of the canvas; draws at once, since a new size clears it. */
@@ -634,8 +655,7 @@ export class VoidModelViewer extends VoidElement {
     this._stopWaiting?.();
     this._enter(this._shown ? 'rendered' : 'empty', null);
     this._invalidate();
-    const detail = this._detail();
-    if (detail) this._emit('void-load', detail);
+    this._loaded();
   };
 
   /**

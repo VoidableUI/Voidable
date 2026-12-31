@@ -52,7 +52,7 @@ test.use({
 const cube = '#cube';
 const view = (id = 'cube') => `#${id} > canvas`;
 
-type ModelEvent = { type: string; id: string; format?: string; triangles?: number; size?: object; code?: string; warnings?: string[] };
+type ModelEvent = { type: string; id: string; format?: string; triangles?: number; size?: object; code?: string; warnings?: string[]; layers?: number[] };
 type Camera = { target: number[]; distance: number; azimuth: number; polar: number };
 
 const events = (page: Page, id: string): Promise<ModelEvent[]> => page.evaluate((i) => (window as any).modelEvents.filter((e: any) => e.id === i), id);
@@ -1145,6 +1145,133 @@ const states = (page: Page): Promise<string[]> => page.evaluate(() => [...docume
 /** Which of the list are within 200px of the viewport, and which have a context that works. */
 const near = (page: Page): Promise<boolean[]> => page.evaluate(() => [...document.querySelectorAll('#list > void-model-viewer')].map((el) => { const b = el.getBoundingClientRect(); return b.bottom > -200 && b.top < innerHeight + 200; }));
 const live = (page: Page): Promise<number> => page.evaluate(() => (window as any).liveContexts());
+
+// ── G-code ──────────────────────────────────────────────────────────────────
+
+const BOX = '/models/box.gcode';
+
+test('GcodeFromAddress: its tools, layers and size, read in a worker that loads with the first file', async ({ page }) => {
+  const fetched: string[] = [];
+  page.on('request', (request) => { if (/gcode/.test(request.url())) fetched.push(new URL(request.url()).pathname); });
+  await open(page);
+  expect(fetched).toEqual([]);
+  await page.locator(cube).evaluate((el, src) => el.setAttribute('src', src), BOX);
+  await expect.poll(async () => (await events(page, 'cube')).length).toBe(2);
+  const [, load] = await events(page, 'cube') as [ModelEvent, ModelEvent & { layers: number[] }];
+  expect(load).toMatchObject({ type: 'void-load', format: 'gcode', warnings: [] });
+  expect(load.layers).toHaveLength(40);
+  expect(load.layers.slice(0, 2)).toEqual([0.25, 0.5]);
+  // The line that primes the nozzle, beside the box, is not in its size.
+  await expect(page.locator(cube)).toContainText(/40\.\d+ × 30\.\d+ × 10 mm/);
+  await expect(page.locator(cube)).not.toHaveAttribute('data-incomplete');
+  expect(fetched.some((path) => path.endsWith('/gcode-worker.js'))).toBe(true);
+  expect(page.workers()).toHaveLength(0);
+});
+
+test('GcodeFromApplication: a file by its name, bytes by their content', async ({ page }) => {
+  await open(page);
+  await page.evaluate(async (src) => {
+    const bytes = await (await fetch(src)).arrayBuffer();
+    const el = document.getElementById('cube') as any;
+    const loaded = () => new Promise((resolve) => el.addEventListener('void-load', resolve, { once: true }));
+    let load = loaded();
+    el.model = new File([bytes], 'job.gco');
+    await load;
+    load = loaded();
+    el.model = bytes;
+    await load;
+  }, BOX);
+  expect((await events(page, 'cube')).slice(1).map(({ type, format }) => [type, format])).toEqual([['void-load', 'gcode'], ['void-load', 'gcode']]);
+});
+
+test('GcodeReplacedWhileLoading: a newer model ends the worker, and only its own part shows', async ({ page }) => {
+  await open(page);
+  await page.evaluate(async (src) => {
+    const box = await (await fetch(src)).text();
+    // The box a thousand times over: long enough to be under way when the next model comes.
+    const el = document.getElementById('cube') as any;
+    const { terminate } = Worker.prototype;
+    (window as any).ended = 0;
+    Worker.prototype.terminate = function () { (window as any).ended++; return terminate.call(this); };
+    el.model = new File(Array(1000).fill(box), 'long.gcode');
+    await el.updateComplete;
+    const { postMessage } = Worker.prototype;
+    await new Promise<void>((resolve) => { Worker.prototype.postMessage = function (...args: any) { (postMessage as any).apply(this, args); resolve(); }; });
+    el.model = null;
+    el.src = '/models/dial.3mf';
+  }, BOX);
+  await expect.poll(async () => (await events(page, 'cube')).length).toBe(2);
+  expect((await events(page, 'cube'))[1]).toMatchObject({ type: 'void-load', format: '3mf' });
+  expect(await page.evaluate(() => (window as any).ended)).toBe(1);
+  expect(page.workers()).toHaveLength(0);
+});
+
+test('GcodeBroken: not readable, nothing to draw, partly readable', async ({ page }) => {
+  await open(page);
+  const give = (text: string) => page.evaluate((t) => { (document.getElementById('cube') as any).model = new File([t], 'a.gcode'); }, text);
+  await give('<title>Not found</title>');
+  await expect(page.locator(cube)).toContainText('Could not read this model.');
+  await give('G28\nG0 X10\n');
+  await expect(page.locator(cube)).toContainText('This model has nothing in it.');
+  await give('M83\nG0 Z0.2\nG1 X10 E1\nG1 Xten E1\n');
+  await expect(page.locator(cube)).toHaveAttribute('data-incomplete');
+  await expect(page.locator(cube)).toContainText('Some of this model could not be read.');
+  expect((await events(page, 'cube')).slice(1).map(({ code, warnings }) => code ?? warnings)).toEqual(['PARSE_FAILED', 'EMPTY_MODEL', ['Line 4: a move that cannot be read was left out.']]);
+});
+
+test('GcodeTooLarge: says so instead of drawing', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    const lines = ['M83\nG0 Z0.2\n'];
+    for (let i = 0; i < 1_000_100; i++) lines.push(i & 1 ? 'G1 X1 E1\n' : 'G1 X0 Y9 E1\n');
+    (document.getElementById('cube') as any).model = new File([lines.join('')], 'large.gcode');
+  });
+  await expect(page.locator(cube)).toContainText('This file is too large to show here.', { timeout: 20_000 });
+  expect((await events(page, 'cube'))[1]).toMatchObject({ type: 'void-error', code: 'TOO_LARGE' });
+});
+
+test('GcodeColors: a mesh for each tool, in the colours the application gives', async ({ page }) => {
+  await open(page);
+  await page.locator(cube).evaluate((el, src) => { el.setAttribute('hide-grid', ''); el.setAttribute('src', src); }, BOX);
+  await expect.poll(async () => (await events(page, 'cube')).length).toBe(2);
+  await lookFrom(page, 'cube', 0, 0, 1);
+  const lid = async () => (await still(page, 'cube')).center;
+  const spread = ([r, g, b]: number[]) => Math.max(r!, g!, b!) - Math.min(r!, g!, b!);
+  expect(spread(await lid())).toBeLessThan(40);
+  await page.locator(cube).evaluate((el: any) => { el.colors = { T0: 'rgb(20, 60, 230)', T1: 'rgb(230, 60, 20)' }; });
+  let [r, , b] = await lid();
+  expect(r).toBeGreaterThan(b! + 80);
+  await lookFrom(page, 'cube', 0, -1, 0);
+  [r, , b] = await lid();
+  expect(b).toBeGreaterThan(r! + 80);
+  await page.locator(cube).evaluate((el: any) => { el.colors = null; });
+  expect(spread(await lid())).toBeLessThan(40);
+  expect(await events(page, 'cube'), 'no load').toHaveLength(2);
+});
+
+test('GcodeBuiltHeight: solid up to a layer, a ghost of one surface above', async ({ page }) => {
+  await open(page);
+  await page.locator(cube).evaluate((el, src) => { el.setAttribute('hide-grid', ''); el.setAttribute('src', src); }, BOX);
+  await expect.poll(async () => (await events(page, 'cube')).length).toBe(2);
+  await lookFrom(page, 'cube', 0, -1, 0);
+  // The box is 18 pixels high here, and the first and last are smoothed.
+  expect((await still(page, 'cube')).share).toBeGreaterThan(0.85);
+  await page.locator(cube).evaluate((el: any) => { el.builtHeight = (window as any).modelEvents.at(-1).layers[19]; });
+  await expect(page.locator(cube)).toContainText('Built to 5 of 10 mm');
+  const half = await still(page, 'cube');
+  expect(half.share).toBeCloseTo(0.5, 1);
+  // A line of sight goes through dozens of strands: they must not add up to a solid.
+  await build(page, 'cube', 0);
+  const none = await still(page, 'cube');
+  expect(none.solid).toBe(0);
+  expect(none.center[3]).toBeLessThan(150);
+  // From above, the filling shows at the cut, not a flat surface over it.
+  await build(page, 'cube', 5);
+  await lookFrom(page, 'cube', 0, 0, 1);
+  const inside = await still(page, 'cube');
+  await build(page, 'cube', null);
+  expect(different(inside, await still(page, 'cube'))).toBeGreaterThan(500);
+});
 
 test('thirty lazy viewers: only those near the viewport load and have a context', async ({ page }) => {
   test.setTimeout(90_000);
