@@ -47,6 +47,7 @@ export const SAMPLES = {
   'void-bar-chart': '<void-bar-chart aria-label="Passes per day, bars" height="140" data=\'{"series":[{"name":"Passes","values":[3,5,4]}],"labels":["Mon","Tue","Wed"]}\'></void-bar-chart>',
   'void-donut-chart': '<void-donut-chart aria-label="Passes by station" data=\'{"segments":[{"name":"Kiruna","value":3},{"name":"Troll","value":5}]}\'></void-donut-chart>',
   'void-line-chart': '<void-line-chart aria-label="Passes per day" height="140" data=\'{"series":[{"name":"Passes","values":[3,5,4]}],"labels":["Mon","Tue","Wed"]}\'></void-line-chart>',
+  'void-list': '<void-list aria-label="Stations"><void-list-item interactive><void-checkbox value="a" aria-label="Select Kiruna"><void-avatar initials="KI"></void-avatar></void-checkbox><a href="#a">Kiruna</a></void-list-item><void-list-item interactive><void-checkbox value="b" aria-label="Select Troll"><void-avatar initials="TR"></void-avatar></void-checkbox><a href="#b">Troll</a></void-list-item></void-list>',
   'void-list-item': '<void-list aria-label="Stations"><void-list-item interactive>Kiruna</void-list-item><void-list-item interactive>Troll</void-list-item></void-list>',
   'void-menu-item': '<void-menu open><void-menu-content><void-menu-item value="a">New</void-menu-item><void-menu-item value="b">Open</void-menu-item></void-menu-content></void-menu>',
   'void-multiselect': `<void-multiselect aria-label="Cities" placeholder="Choose"><void-multiselect-content>${OPTIONS}</void-multiselect-content></void-multiselect>`,
