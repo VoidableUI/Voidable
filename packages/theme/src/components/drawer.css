@@ -228,15 +228,27 @@ void-drawer-body > :where(p, ul, ol, dl, pre, blockquote, form, fieldset, table,
   margin-block-start: var(--void-gap-inside);
 }
 
+/* The row and the stack of buttons are in modal.css. */
 void-drawer-actions {
-  display: flex;
-  flex-wrap: wrap;
-  flex-shrink: 0;
-  justify-content: flex-end;
-  gap: var(--void-space-2);
   padding: var(--void-space-4) var(--void-container-padding);
   border-top: var(--void-rule-between);
   border-image: var(--_void-drawer-line-image);
+}
+
+/* A sheet from the top or the bottom can be lower than the window allows the
+   stack to be: the stack gives way, and a line of the body stays in sight. */
+void-drawer-body:has(~ void-drawer-actions) {
+  min-block-size: var(--void-space-10);
+}
+
+void-drawer-actions[orientation="vertical"] {
+  flex-shrink: 1;
+}
+
+@media (max-width: 30rem) {
+  void-drawer-actions {
+    flex-shrink: 1;
+  }
 }
 
 void-drawer::part(close) {

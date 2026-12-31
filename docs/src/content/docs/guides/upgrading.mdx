@@ -718,6 +718,12 @@ No markup changes, and overrides you wrote for these can go.
 - **A `<void-deck-item>` that the deck focuses has no focus ring.** The next Tab goes to its first control. An item with a `tabindex="0"` of your own keeps the ring.
 - **`<void-row role="button">`, `role="link"` and `tabindex="0"` on a row are reported** by `voidable check` (`host-control`) and the development warnings. Write a `<button>` or an `<a href>` in the `<void-row-text>` instead: [rows you can press](/patterns/description-list/#rows-you-can-press).
 
+## A drawer's buttons on a phone
+
+A change to the default look; no markup changes. In a window up to 30rem wide the buttons in `<void-drawer-actions>` are full width and below each other, in the order you wrote them, as in a dialog. Write the main button last, so that it is at the bottom. `orientation="vertical"` does the same at any width. See [The buttons of a dialog](/components/overlays/#the-buttons-of-a-dialog).
+
+A page that loads the theme's stylesheets one by one, from source, needs `components/modal.css` before `components/dialog.css` and `components/drawer.css`; the built per-component files hold it.
+
 ## Controls are drawn bigger on phones, and a switch for it
 
 A change to the default look where the main pointer is a finger (a phone, a tablet); no markup changes. Until now only the invisible area that takes a tap grew to 44px there, and a button was still drawn 36px high, a small one 28px. Now every size is drawn 44px high. This replaces what the entries above say about drawn sizes that never change. With a mouse the sizes stay as they are, also on a laptop that has a touch screen, until the person switches it on.

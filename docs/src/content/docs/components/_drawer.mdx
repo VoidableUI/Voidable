@@ -39,3 +39,7 @@ export const long = `
 - **The line above the buttons** is there only if you wrote a `<void-drawer-actions>`.
 - **A form may wrap the parts.** The body still scrolls between the title and the actions.
 - **With the keyboard**, a body with nothing to focus in it is a tab stop while it scrolls, so the arrow keys reach it.
+
+## Buttons
+
+The actions are a row, in the order you write them, with the main button last. On a phone they are full width and below each other in the same order, so the main button is at the bottom, and `orientation="vertical"` on `<void-drawer-actions>` does the same in a wide window: see [The buttons of a dialog](/components/overlays/#the-buttons-of-a-dialog), which holds for a drawer too.

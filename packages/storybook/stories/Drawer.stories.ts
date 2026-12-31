@@ -141,6 +141,23 @@ export const NotClosable: Story = {
   `,
 };
 
+export const VerticalActions: Story = {
+  parameters: {
+    docs: { description: { story: 'In a window up to 30rem wide, as on a phone, the actions are full width and below each other in the order written, with the main button last. A button that shows only an icon or a symbol stays small, beside the button after it. `orientation="vertical"` on `<void-drawer-actions>` does the same at any width, for a step with one main action.' } },
+  },
+  render: () => html`
+    <void-button @click=${openNext}>Open wizard step</void-button>
+    <void-drawer>
+      <void-drawer-title>Connect the antenna</void-drawer-title>
+      <void-drawer-body><p>Turn the antenna on and wait for the green light.</p></void-drawer-body>
+      <void-drawer-actions orientation="vertical">
+        <void-button @click=${closeOwn}>Back</void-button>
+        <void-button variant="filled" @click=${closeOwn}>Continue</void-button>
+      </void-drawer-actions>
+    </void-drawer>
+  `,
+};
+
 export const SwipeToDismiss: Story = {
   parameters: {
     docs: {

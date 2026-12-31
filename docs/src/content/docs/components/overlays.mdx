@@ -61,11 +61,11 @@ To stack them in a wide window too, for a wizard step with one main action, writ
 
 - **Order.** Nothing is moved: what you write first is on top, a checkbox or a line of text too. Write the main button last, so that it is at the end of the row and at the bottom of the stack.
 - **Keyboard and screen readers** follow the same order as the eye, in every browser.
-- **A small button for more actions.** A button that shows only an icon or a symbol, such as a `ghost` button with `⋯` that opens a menu, keeps its small size and shares a line with the button after it. Write it first: `⋯` and Cancel are then on one line, and the main button is below them at full width. Written last, it is alone at the start of a line. A symbol such as `⋯` is recognised in a `ghost` button, an icon in every variant.
+- **A small button for more actions.** A button that shows only an icon, such as one with three dots that opens a menu, keeps its small size and shares a line with the button after it. Write it first: the dots and Cancel are then on one line, and the main button is below them at full width. Written last, it is alone at the start of a line. Use an icon (an `<svg>`) for the three dots: it stays small in every variant, while `⋯` typed as text stays small only in a `ghost` button.
 - **Long labels** wrap inside their button.
 - **Many buttons.** A stack takes at most 40% of the window's height and scrolls inside, so that the body keeps its room.
 
-The drawer's actions stay a row at every width.
+All of this holds for `<void-drawer-actions>` too, whichever side the drawer is on. In a sheet from the top or the bottom that is lower than its buttons need, the stack is lower still, so that a line of the body stays in sight.
 
 ## Events
 

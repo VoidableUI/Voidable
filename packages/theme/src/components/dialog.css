@@ -162,101 +162,12 @@ void-dialog-body > :where(p, ul, ol, dl, pre, blockquote, form, fieldset, table,
 }
 
 /* The actions close the dialog: they stand clear of the last line or field
-   of the body, and keep the container padding below and beside them. */
+   of the body, and keep the container padding below and beside them. The row
+   and the stack of buttons are in modal.css. */
 void-dialog-actions {
-  display: flex;
-  flex-wrap: wrap;
-  flex-shrink: 0;
-  justify-content: flex-end;
-  gap: var(--void-space-2);
   padding: var(--void-space-4) var(--void-container-padding) var(--void-container-padding);
   border-top: var(--void-rule-between);
   border-image: var(--_void-dialog-line-image);
-}
-
-/* Buttons below each other in the order written, each as wide as the dialog: by
-   themselves in a window as narrow as a phone, whatever the size of the dialog,
-   and at any width with orientation="vertical". A child is a button or an
-   element around one. A label too long for the line wraps. */
-void-dialog-actions[orientation="vertical"] {
-  justify-content: flex-start;
-  align-items: center;
-  /* Many buttons, or large text: the bar never takes more than this and
-     scrolls inside, so the body keeps most of the dialog. */
-  max-block-size: 40vh;
-  max-block-size: 40dvh;
-  overflow-y: auto;
-}
-
-void-dialog-actions[orientation="vertical"] > * {
-  box-sizing: border-box;
-  flex: 0 0 100%;
-  max-inline-size: 100%;
-}
-
-void-dialog-actions[orientation="vertical"] :is(void-button:where(void-dialog-actions > *, void-dialog-actions > form > *), :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button):not(:where([icon-only], [symbol-only])) {
-  box-sizing: border-box;
-  inline-size: 100%;
-  padding-block: var(--void-space-1);
-  white-space: normal;
-  overflow-wrap: anywhere;
-  text-align: center;
-}
-
-void-dialog-actions[orientation="vertical"] > void-spacer {
-  display: none;
-}
-
-/* A button that shows only an icon or a symbol keeps its size, and the button
-   after it fills the rest of its line. Written last, it is alone at the start
-   of a line. */
-void-dialog-actions[orientation="vertical"] > :where(void-button:is([icon-only], [symbol-only]), form:has(> void-button:is([icon-only], [symbol-only])), :has(> :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button:is([icon-only], [symbol-only]))) + :where(void-button, form, void-dropdown-menu, void-popover, void-tooltip),
-void-dialog-actions[orientation="vertical"] > :where(void-button:is([icon-only], [symbol-only]), form:has(> void-button:is([icon-only], [symbol-only])), :has(> :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button:is([icon-only], [symbol-only]))) + :where(void-spacer) + :where(void-button, form, void-dropdown-menu, void-popover, void-tooltip) {
-  flex: 1 1 0;
-  min-inline-size: 0;
-}
-
-void-dialog-actions[orientation="vertical"] > :where(void-button:is([icon-only], [symbol-only]), form:has(> void-button:is([icon-only], [symbol-only])), :has(> :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button:is([icon-only], [symbol-only]))) {
-  flex: none;
-}
-
-@media (max-width: 30rem) {
-  void-dialog-actions {
-    justify-content: flex-start;
-    align-items: center;
-    max-block-size: 40vh;
-    max-block-size: 40dvh;
-    overflow-y: auto;
-  }
-
-  void-dialog-actions > * {
-    box-sizing: border-box;
-    flex: 0 0 100%;
-    max-inline-size: 100%;
-  }
-
-  void-dialog-actions :is(void-button:where(void-dialog-actions > *, void-dialog-actions > form > *), :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button):not(:where([icon-only], [symbol-only])) {
-    box-sizing: border-box;
-    inline-size: 100%;
-    padding-block: var(--void-space-1);
-    white-space: normal;
-    overflow-wrap: anywhere;
-    text-align: center;
-  }
-
-  void-dialog-actions > void-spacer {
-    display: none;
-  }
-
-  void-dialog-actions > :where(void-button:is([icon-only], [symbol-only]), form:has(> void-button:is([icon-only], [symbol-only])), :has(> :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button:is([icon-only], [symbol-only]))) + :where(void-button, form, void-dropdown-menu, void-popover, void-tooltip),
-  void-dialog-actions > :where(void-button:is([icon-only], [symbol-only]), form:has(> void-button:is([icon-only], [symbol-only])), :has(> :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button:is([icon-only], [symbol-only]))) + :where(void-spacer) + :where(void-button, form, void-dropdown-menu, void-popover, void-tooltip) {
-    flex: 1 1 0;
-    min-inline-size: 0;
-  }
-
-  void-dialog-actions > :where(void-button:is([icon-only], [symbol-only]), form:has(> void-button:is([icon-only], [symbol-only])), :has(> :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button:is([icon-only], [symbol-only]))) {
-    flex: none;
-  }
 }
 
 /* Where the whole dialog scrolls (a very short window), the bar does not. */

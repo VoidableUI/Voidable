@@ -309,15 +309,11 @@ const modalParts = (tag, noun) => ({
     {
       tag: `${tag}-actions`,
       max: 1,
-      ...(tag === 'void-dialog'
-        ? {
-            description:
-              'The buttons at the end: a row at the trailing edge. In a window up to 30rem wide, as on a phone, they are full width and below each other, in the order written. Write the main button last.',
-            attributes: [
-              { name: 'orientation', type: 'string', description: '`vertical` puts the buttons below each other at full width in a window of any width, as for a wizard step with one main action. `horizontal` (default) is the row.' },
-            ],
-          }
-        : { description: 'Row of buttons at the end, at the trailing edge.' }),
+      description:
+        'The buttons at the end: a row at the trailing edge. In a window up to 30rem wide, as on a phone, they are full width and below each other, in the order written. Write the main button last.',
+      attributes: [
+        { name: 'orientation', type: 'string', description: '`vertical` puts the buttons below each other at full width in a window of any width, as for a wizard step with one main action. `horizontal` (default) is the row.' },
+      ],
     },
   ],
 });
