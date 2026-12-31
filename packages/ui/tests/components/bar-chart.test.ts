@@ -369,13 +369,13 @@ describe('VoidBarChart', () => {
       expect(el.querySelector('.void-bar-chart-values')).toBeNull();
     });
 
-    it('renders a rounded label above every bar when enabled', async () => {
+    it('renders the value above every bar when enabled', async () => {
       const el = await mount<VoidBarChart>(TAG, {
         data: { series: [{ name: 'A', values: [1.4, 2.6, 3] }] },
         showValue: true,
       });
       const labels = Array.from(el.querySelectorAll('.void-bar-chart-values text'));
-      expect(labels.map((t) => t.textContent)).toEqual(['1', '3', '3']);
+      expect(labels.map((t) => t.textContent)).toEqual(['1.4', '2.6', '3']);
       const bs = bars(el);
       labels.forEach((t, i) => expect(num(t, 'y')).toBeLessThan(num(bs[i]!, 'y')));
     });

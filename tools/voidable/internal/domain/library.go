@@ -75,6 +75,27 @@ func (l *Library) Theme() *Theme { return l.theme }
 // Version is the library version the manifest was built from.
 func (l *Library) Version() string { return l.cat.Version }
 
+// ReactComponents maps the name of each component of @voidable/ui-react to the
+// element it wraps. The package has one for every element and part in the
+// Custom Elements Manifest, named after the tag (packages/react/scripts/parts.mjs
+// writes those of the parts); page patterns and add-on elements have none.
+func (l *Library) ReactComponents() map[string]string {
+	out := map[string]string{}
+	for _, e := range l.cat.Elements {
+		if e.Addon || (e.CSSOnly && e.PartOf == "") {
+			continue
+		}
+		var name strings.Builder
+		for _, word := range strings.Split(strings.TrimPrefix(e.Tag, TagPrefix), "-") {
+			if word != "" {
+				name.WriteString(strings.ToUpper(word[:1]) + word[1:])
+			}
+		}
+		out[name.String()] = e.Tag
+	}
+	return out
+}
+
 // Lookup finds an element by its tag, with or without the void- prefix (an
 // exact tag wins), or returns ErrUnknownElement with the closest tags.
 func (l *Library) Lookup(tag string) (*Element, error) {

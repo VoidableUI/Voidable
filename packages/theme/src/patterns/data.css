@@ -150,7 +150,9 @@ void-state {
   --_void-tone: var(--void-color-text-disabled);
 
   display: inline-flex;
-  align-items: flex-start;
+  /* The word lends the state its baseline, so that it stands on the line of
+     the text beside it. Without this, the baseline is the foot of the dot. */
+  align-items: baseline;
   max-width: 100%;
   gap: var(--void-gap-tight);
 }
@@ -158,6 +160,7 @@ void-state {
 void-state::before {
   content: "";
   flex: none;
+  align-self: flex-start;
   /* Centred on the first line of a state that wraps. */
   margin-block-start: calc((1lh - 0.5rem) / 2);
   width: 0.5rem;

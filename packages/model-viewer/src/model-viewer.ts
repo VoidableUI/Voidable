@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import { VoidElement } from '@voidable/ui/base';
+import { builtConverter, builtHeightOf, readBuilt } from './built.js';
 import { actionFor, keysConverter, type KeyMap, type KeyOverrides } from '@voidable/ui/keys';
 import { between, frame, fromCamera, HOME, orbit, pan, point, same, toCamera, widen, zoom, type CameraState, type Point, type Sphere, type VoidModelViewerCamera } from './camera.js';
 import { ModelError, unitScale, type VoidModelErrorCode } from './format.js';
@@ -118,6 +119,7 @@ export class VoidModelViewer extends VoidElement {
     hideGrid: { type: Boolean, reflect: true, attribute: 'hide-grid' },
     hideDimensions: { type: Boolean, reflect: true, attribute: 'hide-dimensions' },
     gridCell: { type: Number, attribute: 'grid-cell' },
+    builtHeight: { attribute: 'built-height', converter: builtConverter },
     selection: { attribute: false },
     camera: { attribute: false, noAccessor: true },
     keys: { attribute: 'keys', converter: keysConverter },
@@ -160,6 +162,11 @@ export class VoidModelViewer extends VoidElement {
   declare hideDimensions: boolean;
   /** Size of the plate's cells in millimetres. */
   declare gridCell: number;
+  /**
+   * How far the part is built, as a print in progress: solid up to here, a ghost above. Millimetres above the plate,
+   * or a share of the part's height such as `38%`. Null: all of it is solid. A change draws one frame and loads nothing.
+   */
+  declare builtHeight: number | string | null;
   /** The names of the meshes to highlight. */
   declare selection: readonly string[] | null;
   /** Rebinds or turns off key actions (see `modelViewerKeys`). */
@@ -209,7 +216,7 @@ export class VoidModelViewer extends VoidElement {
 
   constructor() {
     super();
-    this.src = this.model = this.format = this.mtl = this.crossOrigin = this.selection = this.keys = null;
+    this.src = this.model = this.format = this.mtl = this.crossOrigin = this.builtHeight = this.selection = this.keys = null;
     this.loading = 'eager';
     this.units = 'mm';
     this.up = 'z';
@@ -271,6 +278,19 @@ export class VoidModelViewer extends VoidElement {
 
   protected override updated(changed: Map<string, unknown>): void {
     super.updated(changed);
+    if (changed.has('builtHeight')) {
+      const value = this.builtHeight;
+      if (value !== null && value !== undefined && !readBuilt(value)) {
+        this.reportDev('model-built-height', 'built-height', `<${this.localName}> built-height is millimetres above the plate, such as 12.4, or a share of the height, such as 38%; got "${value}". The whole part is shown as built.`);
+      }
+      // As often as a slider moves: only the cut and the text change.
+      if (changed.size === 1 && this._shown) {
+        this._cut();
+        this._wire();
+        this._invalidate();
+        return;
+      }
+    }
     if (this._lazy !== !!this._sight) this._watchSight();
     if (['src', 'model', 'format', 'mtl'].some((name) => changed.has(name))) {
       this._shown = null;
@@ -524,8 +544,21 @@ export class VoidModelViewer extends VoidElement {
     this._placement = place(model, unitScale(model.units ?? this.units), this._axis);
     this._scene?.setPlacement(this._placement, this.hideGrid ? 0 : this.gridCell > 0 ? this.gridCell : 10);
     this._scene?.setWireframe(this.wireframe);
+    this._cut();
     this._colour();
     this._invalidate();
+  }
+
+  /** How much is built, in millimetres, or null without `built-height`. */
+  private get _built(): { height: number; total: number } | null {
+    const { min, max } = this._placement ?? {};
+    return min && max ? builtHeightOf(this.builtHeight, max[2] - min[2]) : null;
+  }
+
+  private _cut(): void {
+    const built = this._built;
+    // Built to the top is drawn as a part without the attribute is, and costs the same.
+    this._scene?.setCut(built && built.height < built.total ? this._placement!.min[2] + built.height : null);
   }
 
   private _colour(): void {
@@ -727,7 +760,10 @@ export class VoidModelViewer extends VoidElement {
     const shown = this._detail();
     const box = shown && [shown.size.x, shown.size.y, shown.size.z];
     this.setHostAttribute('data-size', box ? box.join('x') : null);
-    write(size, box ? `${box.map((v) => this._number(v)).join(' × ')} mm` : '');
+    const built = box && this._built;
+    const text = box ? [`${box.map((v) => this._number(v)).join(' × ')} mm`] : [];
+    if (built) text.push(modelViewerMsg(this, 'built').replace('{height}', this._number(built.height)).replace('{total}', this._number(built.total)));
+    write(size, text.join(' · '));
     // Without a part there is nothing to say, but where the element promises to keep its height the line stays.
     const kept = this._lazy || !!this.querySelector(`:scope > ${POSTER}`);
     set(size, 'hidden', (box || kept) && !this.hideDimensions ? null : '');

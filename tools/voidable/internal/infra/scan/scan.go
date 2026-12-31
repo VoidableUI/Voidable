@@ -18,7 +18,13 @@ import (
 )
 
 // Scanner implements domain.MarkupScanner and domain.StyleScanner.
-type Scanner struct{}
+type Scanner struct {
+	// React maps the name of each export of @voidable/ui-react to the element
+	// it wraps. When set, a JSX source's imported wrappers are returned as
+	// those elements; when nil, a component is left as one whose output is not
+	// known.
+	React map[string]string
+}
 
 var tagNameRe = regexp.MustCompile(`^void-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$`)
 
@@ -29,8 +35,12 @@ type region struct {
 }
 
 // Scan returns every void-* start tag in src.
-func (Scanner) Scan(_ context.Context, src []byte, lang domain.Lang) ([]domain.Tag, error) {
+func (sc Scanner) Scan(_ context.Context, src []byte, lang domain.Lang) ([]domain.Tag, error) {
 	s := &state{src: src, lines: lineStarts(src)}
+	if lang == domain.LangJSX && len(sc.React) > 0 {
+		s.src, s.edits = unwrapReact(src, sc.React)
+		src = s.src
+	}
 	regions := []region{{0, len(src), lang}}
 	if lang == domain.LangMarkdown {
 		regions = fences(src)
@@ -47,6 +57,8 @@ func (Scanner) Scan(_ context.Context, src []byte, lang domain.Lang) ([]domain.T
 type state struct {
 	src   []byte
 	lines []int
+	// edits are where src differs from the file, whose lines are in lines.
+	edits []edit
 	// done holds the tags of earlier regions, so ParentIndex indexes the
 	// whole result.
 	done []domain.Tag
@@ -63,6 +75,7 @@ func lineStarts(src []byte) []int {
 }
 
 func (s *state) pos(off int) (int, int) {
+	off = original(s.edits, off)
 	i := sort.Search(len(s.lines), func(i int) bool { return s.lines[i] > off }) - 1
 	return i + 1, off - s.lines[i] + 1
 }
@@ -108,6 +121,7 @@ type frame struct {
 	tag   int // index into the region's tags, for kindVoid
 	start int // offset just after the start tag
 	attrs []domain.AttrToken
+	depth int // how many `{` were open at the tag, in a dialect with expressions
 }
 
 type frameKind int
@@ -161,6 +175,7 @@ func (s *state) scanRegion(r region) []domain.Tag {
 	var stack []frame
 	labelFor := map[string]bool{}
 	base := len(s.done)
+	depth := 0
 	for i := r.start; i < r.end; i++ {
 		if end := skipComment(src, i); end > i {
 			i = end - 1
@@ -173,6 +188,14 @@ func (s *state) scanRegion(r region) []domain.Tag {
 			}
 		}
 		if src[i] != '<' {
+			if expressions(r.lang) {
+				switch src[i] {
+				case '{':
+					depth++
+				case '}':
+					depth--
+				}
+			}
 			continue
 		}
 		if r.lang == domain.LangJSX && typeArguments(src, i) {
@@ -237,8 +260,8 @@ func (s *state) scanRegion(r region) []domain.Tag {
 					break
 				}
 				t, next := s.parseTag(src, i, native, r.lang)
-				if owner := holder(stack); owner >= 0 && isControl(native, t.Attrs) {
-					tags[owner].NativeControls++
+				if owner := holder(stack); owner >= 0 && depth <= stack[owner].depth && isControl(native, t.Attrs) {
+					tags[stack[owner].tag].NativeControls++
 				}
 				if !t.SelfClosing && isControl(native, t.Attrs) {
 					stack = append(stack, frame{name: native, kind: kindControl})
@@ -279,6 +302,7 @@ func (s *state) scanRegion(r region) []domain.Tag {
 			if stack[k].kind == kindVoid {
 				t.Parent = stack[k].name
 				t.ParentIndex = base + stack[k].tag
+				t.InExpression = depth > stack[k].depth
 				break
 			}
 			// A framework component (<.void_menu_item>, <x-voidable::menu-item>) between this tag and the
@@ -311,7 +335,7 @@ func (s *state) scanRegion(r region) []domain.Tag {
 				t.Content.Dynamic, t.Dynamic = true, true
 			}
 		} else {
-			stack = append(stack, frame{name: name, kind: kindVoid, tag: len(tags), start: next, attrs: t.Attrs})
+			stack = append(stack, frame{name: name, kind: kindVoid, tag: len(tags), start: next, attrs: t.Attrs, depth: depth})
 		}
 		tags = append(tags, t)
 		i = next - 1
@@ -331,6 +355,10 @@ func (s *state) scanRegion(r region) []domain.Tag {
 // markup inside it (JSX, or Lit tagged templates), so its comments and type
 // arguments are not markup.
 func script(lang domain.Lang) bool { return lang == domain.LangJSX || lang == domain.LangLit }
+
+// expressions reports whether a dialect writes branches and lists as JavaScript
+// expressions in braces (`{ready && <void-button>}`, `{rows.map(...)}`).
+func expressions(lang domain.Lang) bool { return script(lang) || lang == domain.LangAstro }
 
 // skipScriptComment returns the offset after a JavaScript comment starting at
 // i (`/* ... */`, or `// ...` to the end of the line), or i when there is none.
@@ -418,14 +446,14 @@ var dynamicMarkers = [][]byte{
 	[]byte("v-if"), []byte("x-for"), []byte("<template"), []byte("<."), []byte("<x-"), []byte("<%="),
 }
 
-// holder returns the index of the void-* tag that directly holds what is
+// holder returns the stack index of the void-* tag that directly holds what is
 // written at this point, or -1 when that is a framework component, another
 // control or nothing. A <label> in between does not count.
 func holder(stack []frame) int {
 	for k := len(stack) - 1; k >= 0; k-- {
 		switch stack[k].kind {
 		case kindVoid:
-			return stack[k].tag
+			return k
 		case kindLabel:
 			continue
 		}
@@ -444,7 +472,7 @@ var (
 // alternatives reports whether content chooses between branches, so its tags
 // are not all rendered together.
 func alternatives(b []byte, lang domain.Lang) bool {
-	return branchRe.Match(b) || ((script(lang) || lang == domain.LangAstro) && ternaryRe.Match(b))
+	return branchRe.Match(b) || (expressions(lang) && ternaryRe.Match(b))
 }
 
 // dynamicContent reports whether element content holds a template expression.

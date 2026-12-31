@@ -3,6 +3,8 @@
 export const defaultModelViewerMessages = {
   model: '3D model',
   loading: 'Loading model…',
+  /** `{height}` and `{total}` are numbers in the page's language. */
+  built: 'Built to {height} of {total} mm',
   incomplete: 'Some of this model could not be read.',
   FETCH_FAILED: 'Could not load this model.',
   UNSUPPORTED_FORMAT: 'This kind of file cannot be shown here.',

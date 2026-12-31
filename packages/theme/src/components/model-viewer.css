@@ -8,6 +8,7 @@
    --void-model-viewer-body-border    Colour of the lines with `wireframe`.
    --void-model-viewer-grid-border    Colour of the lines on the build plate.
    --void-model-viewer-plate-surface  Fill of the build plate.
+   --void-model-viewer-ghost-surface  Colour of what `built-height` leaves unbuilt, over the file's colours too. Its opacity is that of the ghost.
    --void-model-viewer-surface        Fill of the frame, behind the part.
    --void-model-viewer-border         Edge colour of the frame.
    --void-model-viewer-radius         Corner radius of the frame.
@@ -19,6 +20,7 @@ void-model-viewer {
   --_void-model-viewer-edge: var(--void-model-viewer-body-border, var(--void-color-text));
   --_void-model-viewer-grid: var(--void-model-viewer-grid-border, var(--void-color-border-strong));
   --_void-model-viewer-plate: var(--void-model-viewer-plate-surface, var(--void-color-bg-hover));
+  --_void-model-viewer-ghost: var(--void-model-viewer-ghost-surface, color-mix(in srgb, var(--void-color-text) 16%, transparent));
 
   display: flex;
   flex-wrap: wrap;

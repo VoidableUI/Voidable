@@ -125,7 +125,7 @@ It reads the same files as `voidable check`, prints the same formats (`--format 
 
 | Rule | Reports |
 | --- | --- |
-| `crowded-actions` | A `<void-actions>` that directly holds more than four controls, against [this rule of the style guide](/guides/style-guide/#four-controls); [More than four actions](/patterns/page-head/#more-than-four-actions) shows the menu to use instead. A menu counts as one control, whatever it holds. A `<void-toolbar>` is not judged, nor is a row whose content chooses between branches (`<% else %>`, `@else`, a ternary), and framework components such as the React `<Button>` are not counted. |
+| `crowded-actions` | A `<void-actions>` that directly holds more than four controls, against [this rule of the style guide](/guides/style-guide/#four-controls); [More than four actions](/patterns/page-head/#more-than-four-actions) shows the menu to use instead. A menu counts as one control, whatever it holds. A `<void-toolbar>` is not judged, nor is a row whose content chooses between branches (`<% else %>`, `@else`, a ternary). In JSX and TSX, a component imported from `@voidable/ui-react` counts as the element it wraps, also when you rename it on import. Not counted, because the check cannot know how many are on the page: a control behind `&&` or in a list made with `.map()`, and any other framework component, with what is inside it. |
 
 Run `voidable check` on every file you write, and fix what it reports before showing the result. Run `import '@voidable/ui/dev'` in development so the browser reports what static checking cannot (see [Development warnings](/getting-started/development-warnings/)).
 
