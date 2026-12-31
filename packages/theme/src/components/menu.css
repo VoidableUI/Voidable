@@ -39,7 +39,8 @@ void-menu-search > input::placeholder {
 /* ── The list: the content part ── */
 void-menu-content {
   display: block;
-  padding: var(--void-space-1) 0;
+  padding: var(--_void-float-item-inset) 0;
+  scroll-padding-block: var(--_void-float-item-inset);
   max-height: 20rem;
   overflow-y: auto;
 }
@@ -49,7 +50,9 @@ void-menu-item {
   display: flex;
   align-items: center;
   gap: var(--void-space-2);
-  padding: var(--void-space-2) var(--void-space-3);
+  margin-inline: var(--_void-float-item-inset);
+  border-radius: var(--_void-float-item-radius);
+  padding: var(--void-space-2) calc(var(--void-space-3) - var(--_void-float-item-inset));
   font-family: var(--void-font-sans);
   font-size: var(--void-control-text);
   color: var(--void-color-text);
@@ -154,7 +157,7 @@ void-menu[size='sm'] void-menu-search > input {
   font-size: var(--void-text-xs);
 }
 void-menu[size='sm'] void-menu-item {
-  padding: var(--void-space-1h) var(--void-space-2);
+  padding: var(--void-space-1h) calc(var(--void-space-2) - var(--_void-float-item-inset));
   font-size: var(--void-text-xs);
 }
 void-menu[size='sm'] void-menu-content {
@@ -169,7 +172,7 @@ void-menu[size='lg'] void-menu-search > input {
   font-size: var(--void-text-base);
 }
 void-menu[size='lg'] void-menu-item {
-  padding: var(--void-space-3) var(--void-space-4);
+  padding: var(--void-space-3) calc(var(--void-space-4) - var(--_void-float-item-inset));
   font-size: var(--void-text-base);
 }
 void-menu[size='lg'] void-menu-content {

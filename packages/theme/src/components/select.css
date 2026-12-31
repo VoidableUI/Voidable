@@ -122,7 +122,8 @@ void-select select :is(option, optgroup) {
     box-sizing: border-box;
     min-inline-size: anchor-size(inline);
     margin-block: var(--void-space-1);
-    padding: var(--void-space-1);
+    padding: var(--_void-float-item-inset);
+    scroll-padding-block: var(--_void-float-item-inset);
     border: var(--void-float-border-width) solid var(--void-float-border);
     border-radius: var(--void-float-radius);
     background: var(--void-float-surface);
@@ -142,7 +143,8 @@ void-select select :is(option, optgroup) {
     gap: var(--void-space-2);
     min-block-size: var(--void-control-height);
     padding: 0 var(--void-control-padding);
-    border-radius: var(--void-control-radius);
+    /* A list box (multiple, or size above 1) is a control, not a float, and has no such property. */
+    border-radius: var(--_void-float-item-radius, var(--void-control-radius));
     background: transparent;
     color: var(--void-color-text);
     cursor: pointer;

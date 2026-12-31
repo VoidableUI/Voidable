@@ -112,7 +112,7 @@ void-nav-menu-content {
   min-width: 12rem; /* token-ok: intrinsic dropdown minimum width */
   max-height: 100dvh;
   overflow: auto;
-  padding: var(--void-space-2);
+  padding: var(--_void-float-item-inset);
   background: var(--void-float-surface);
   border: var(--void-float-border-width) solid var(--void-float-border);
   border-radius: var(--void-float-radius);
@@ -120,6 +120,12 @@ void-nav-menu-content {
   font-size: var(--void-control-text);
   color: var(--void-color-text);
   translate: var(--_void-nav-menu-slide);
+}
+
+/* The panel holds anything, and pads it by more than a menu does. A plain link in it has the corners that fit
+   the panel, for its focus ring and for a fill of the application's own. */
+:where(void-nav-menu-content) :where(a) {
+  border-radius: var(--_void-float-item-radius);
 }
 
 /* [popover]: above the shared transition, below the one that turns it off (data-void-reshow). */

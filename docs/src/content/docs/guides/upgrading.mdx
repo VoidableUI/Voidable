@@ -651,6 +651,14 @@ A change to the default look of `<void-nav-links>`; no markup changes.
 
 See [App shell](/patterns/app-shell/#navigation-links).
 
+## Rounded rows in menus and lists
+
+A change to the default look; no markup changes. The highlight and the focus ring of a row in a dropdown menu, a menu, or the list of a select, combobox, multiselect or compose input no longer run from edge to edge with square corners. They lie 4px inside the box, with corners that fit its corners. The text of a row, the height of a row and the size of the box stay the same. Separators still go from edge to edge.
+
+- **Square boxes keep square rows:** the Slab skin, `data-shape="sharp"` and `--void-radius: 0px`. The corners follow `--void-float-radius`, wherever you set it.
+- **Check your own CSS for rows.** If you set `padding` on a `<void-option>`, `<void-dropdown-menu-item>` or `<void-menu-item>`, its text now starts 4px further in, because the row has a margin of that size: take 4px off the inline padding.
+- **A plain link in the panel of a `<void-nav-menu>`** has rounded corners that fit the panel, which show in its focus ring and in a background of your own.
+
 ## Overlays opened over an image
 
 **A dialog, menu or tooltip opened over a picture looks like one on the page.** No markup changes. An overlay opened from inside a lightbox, `<void-media>`, `<void-glass>` or `data-void-surface` took the colours meant for text over an image, although it has a solid background of its own. It now has the page's colours, theme, skin and colour scheme. This holds for the dialog, drawer, popover, menus, hover card, tooltip, toast, date picker, compact colour picker, and the lists of the select, combobox and multiselect.
