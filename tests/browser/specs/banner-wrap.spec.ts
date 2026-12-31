@@ -83,8 +83,9 @@ for (const width of [390, 320]) {
     await load(page, '/banner-wrap');
     await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
     await settle(page);
-    // Few characters fit beside the close control on a line of large text; nothing is outside or covered.
-    expectStacked(await measure(page), false, 4);
+    // Few characters fit beside the close control on a line of large text; nothing is outside or covered. The room is
+    // the same everywhere, but not the width of a character: 78px is a little less than four in a wide fallback font.
+    expectStacked(await measure(page), false, 3.5);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
 }
