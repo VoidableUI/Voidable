@@ -3,7 +3,7 @@
 // Reads G-code into strands: what the nozzle lays down, as a low bar along each path, with a mesh for each tool.
 // Reads the bytes in pieces, so the text of a large file is never in memory as a whole.
 import { ModelError } from './format.js';
-import type { Triple, VoidModelMesh, VoidModelMeshData } from './mesh.js';
+import type { Bounds, Triple, VoidModelMesh, VoidModelMeshData } from './mesh.js';
 
 /** Bytes read at a time. */
 const PIECE = 4 << 20;
@@ -28,11 +28,28 @@ const FACES = [[0, 1], [1, 3], [3, 2]] as const;
 
 /** What the outside of a part hides, as slicers call it in their `TYPE` or `FEATURE` comments. */
 const INSIDE = /^(perimeter|inner wall|wall-inner|internal infill|sparse infill|fill|solid infill|internal solid infill|gap (fill|infill))$/i;
+/** What is laid down beside a part to help the print, as slicers call it: drawn, but no part of the size. */
+const BESIDE = /^(skirt|brim|skirt\s*\/\s*brim|(prime|wipe)[ _-]?tower|prime pillar)$/i;
 /** The comments that start a layer. The one a file uses first counts. */
 const LAYER = /^;\s*(LAYER_CHANGE|CHANGE_LAYER|LAYER:(?=\s*-?\d)|layer (?=\d+\b))/i;
 
-/** Mesh data with the bounds of each mesh, which the reader knows without going through them again. */
-export type GcodeData = VoidModelMeshData & { bounds: Array<{ min: Triple; max: Triple }> };
+/**
+ * Mesh data with the bounds of each mesh, which the reader knows without going through them again, and those the size is
+ * taken from, when something laid down beside the part is not in it.
+ */
+export type GcodeData = VoidModelMeshData & { bounds: Bounds[]; part?: Bounds };
+
+const nowhere = (): Bounds => ({ min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] });
+const around = (boxes: Bounds[]): Bounds => {
+  const all = nowhere();
+  for (const { min, max } of boxes) {
+    for (let i = 0; i < 3; i++) {
+      all.min[i] = Math.min(all.min[i]!, min[i]!);
+      all.max[i] = Math.max(all.max[i]!, max[i]!);
+    }
+  }
+  return all;
+};
 
 class TooMany extends Error {}
 
@@ -54,8 +71,9 @@ class Grow<T extends Float32Array | Uint32Array> {
 interface Tool {
   positions: Grow<Float32Array>;
   indices: Grow<Uint32Array>;
-  min: Triple;
-  max: Triple;
+  /** Around the strands of the part, and around those beside it. */
+  part: Bounds;
+  beside: Bounds;
 }
 
 const code = (c: string): number => c.charCodeAt(0);
@@ -88,6 +106,7 @@ class Reader {
   private _height = 0;
   private _heightFor = NaN;
   private _inside = false;
+  private _beside = false;
 
   /** The strand being laid down: x, y, z of each point. */
   private _path: number[] = [];
@@ -141,9 +160,14 @@ class Reader {
     const first = bytes[at]! & 0xdf;
     if (first !== T && first !== F && first !== 76 && first !== 67) return;
     const text = String.fromCharCode(...bytes.subarray(from, to)).trimEnd();
-    const kind = /^;\s*(?:TYPE|FEATURE):\s*(.+)$/i.exec(text);
+    // One slicer writes `; feature skirt`, without a colon.
+    const kind = /^;\s*(?:TYPE:|FEATURE(?::|\s))\s*(.+)$/i.exec(text);
     if (kind) {
       this._inside = INSIDE.test(kind[1]!);
+      const beside = BESIDE.test(kind[1]!);
+      // A strand belongs to one or the other.
+      if (beside !== this._beside) this._end();
+      this._beside = beside;
       return;
     }
     const marker = LAYER.exec(text)?.[1]!.toUpperCase();
@@ -458,10 +482,11 @@ class Reader {
     }
     let tool = this._tools.get(this._tool);
     if (!tool) {
-      tool = { positions: new Grow(new Float32Array(1 << 14)), indices: new Grow(new Uint32Array(1 << 14)), min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
+      tool = { positions: new Grow(new Float32Array(1 << 14)), indices: new Grow(new Uint32Array(1 << 14)), part: nowhere(), beside: nowhere() };
       this._tools.set(this._tool, tool);
     }
-    const { positions, indices, min, max } = tool;
+    const { positions, indices } = tool;
+    const { min, max } = this._beside ? tool.beside : tool.part;
     const half = this._width / 2;
     const count = path.length / 3;
     // A sharp turn has two cuts across, every other point one.
@@ -529,10 +554,15 @@ class Reader {
     if (this._marker) this._closeLayer();
     const tools = [...this._tools].sort(([a], [b]) => a - b);
     const meshes = tools.map(([number, { positions, indices }]): VoidModelMesh => ({ name: `T${number}`, open: true, positions: positions.done(), indices: indices.done() }));
-    const bottom = Math.min(...tools.map(([, { min }]) => min[2]));
+    const bounds = tools.map(([, { part, beside }]) => around([part, beside]));
+    const { min: [, , bottom], max: [, , top] } = around(bounds);
+    const part = around(tools.map(([, tool]) => tool.part));
+    // The height stays that of the whole print, which `layers` and `built-height` count in.
+    part.min[2] = bottom;
+    part.max[2] = top;
     if (this._problems > MAX_WARNINGS) this._warnings.push(`${this._problems - MAX_WARNINGS} more lines cannot be read.`);
-    const layers = (this._marker ? this._layers : this._heights).map((top) => Math.max(0, Math.round((top - bottom) * 1000) / 1000));
-    return { meshes, units: 'mm', warnings: this._warnings, layers: meshes.length ? layers : [], bounds: tools.map(([, { min, max }]) => ({ min, max })) };
+    const layers = (this._marker ? this._layers : this._heights).map((z) => Math.max(0, Math.round((z - bottom) * 1000) / 1000));
+    return { meshes, units: 'mm', warnings: this._warnings, layers: meshes.length ? layers : [], bounds, ...(part.min[0] < Infinity ? { part } : {}) };
   }
 }
 

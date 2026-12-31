@@ -39,11 +39,12 @@ export interface VoidModelMeshData {
   layers?: readonly number[];
 }
 
-type Bounds = { min: Triple; max: Triple };
+export type Bounds = { min: Triple; max: Triple };
 /** Of data a reader of this package made and measured in its worker: a large one is not gone through again in the page. */
-const measured = new WeakMap<VoidModelMeshData, readonly Bounds[]>();
-export function withBounds(data: VoidModelMeshData, bounds: readonly Bounds[]): VoidModelMeshData {
-  measured.set(data, bounds);
+const measured = new WeakMap<VoidModelMeshData, { bounds: readonly Bounds[]; part?: Bounds }>();
+/** `bounds` has one for each mesh; `part` is what the size is taken from, when that is not all of them. */
+export function withBounds(data: VoidModelMeshData, bounds: readonly Bounds[], part?: Bounds): VoidModelMeshData {
+  measured.set(data, { bounds, part });
   return data;
 }
 
@@ -64,6 +65,8 @@ export interface ParsedModel {
   /** Bounds in the file's own unit and axes. */
   min: Triple;
   max: Triple;
+  /** The bounds the size is taken from: without what a print has beside the part. */
+  part: Bounds;
 }
 
 const isArray = (value: unknown, ...types: string[]): boolean => types.includes(Object.prototype.toString.call(value).slice(8, -1));
@@ -96,7 +99,7 @@ export function measure(data: VoidModelMeshData): ParsedModel {
   const min: Triple = [Infinity, Infinity, Infinity];
   const max: Triple = [-Infinity, -Infinity, -Infinity];
   const seen = new Map<Float32Array, Bounds>();
-  const bounds = measured.get(data);
+  const { bounds, part = { min, max } } = measured.get(data) ?? {};
   const meshes: ParsedModel['meshes'] = [];
   let triangles = 0;
   data.meshes.forEach((mesh, index) => {
@@ -126,7 +129,7 @@ export function measure(data: VoidModelMeshData): ParsedModel {
   });
   if (!triangles) throw new ModelError('EMPTY_MODEL', 'The model has no triangles.');
   if (![...min, ...max].every(Number.isFinite)) refuse('The model has coordinates that are not numbers.');
-  return { meshes, units: data.units, up: data.up, warnings: data.warnings ?? [], layers: data.layers ?? [], triangles, min, max };
+  return { meshes, units: data.units, up: data.up, warnings: data.warnings ?? [], layers: data.layers ?? [], triangles, min, max, part };
 }
 
 /** Every buffer of the data once, to transfer rather than copy. */

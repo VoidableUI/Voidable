@@ -1263,6 +1263,36 @@ test('GcodeFromAddress: its tools, layers and size, read in a worker that loads 
   expect(page.workers()).toHaveLength(0);
 });
 
+test('GcodeSkirt: not in the size, but in the first view; the height is of the whole print', async ({ page }) => {
+  const ring = (from: number, to: number) => [`G0 X${from} Y${from}`, ...[[to, from], [to, to], [from, to], [from, from]].map(([x, y]) => `G1 X${x} Y${y} E2`)];
+  const lines = ['G90', 'M83'];
+  // The tower goes on for ten layers above the part.
+  for (let l = 1; l <= 20; l++) {
+    lines.push(';LAYER_CHANGE', `G0 Z${l}`);
+    if (l === 1) lines.push(';TYPE:Skirt', ...ring(0, 85));
+    if (l <= 10) lines.push(';TYPE:External perimeter', ...ring(10, 75));
+    lines.push(';TYPE:Prime tower', ...ring(78, 82));
+  }
+  await page.route('**/skirt.gcode', (route) => route.fulfill({ body: lines.join('\n') }));
+  await open(page);
+  const { size, layers } = await add(page, 'skirt', { src: '/skirt.gcode', 'built-height': '50%' }) as ModelEvent & { size: { x: number; y: number; z: number }; layers: number[] };
+  for (const side of [size.x, size.y]) {
+    expect(side).toBeGreaterThan(65);
+    expect(side).toBeLessThan(67);
+  }
+  expect(size.z).toBe(20);
+  expect(layers.at(-1)).toBe(20);
+  await expect(page.locator('#skirt')).toContainText('Built to 10 of 20 mm');
+  // The camera looks at the middle of all that is drawn, from far enough for the skirt.
+  const { target, distance } = await page.locator('#skirt').evaluate((el: any) => {
+    const { position: p, target: t } = el.camera;
+    return { target: t, distance: Math.hypot(p.x - t.x, p.y - t.y, p.z - t.z) };
+  });
+  expect(target.x).toBeCloseTo(42.5, 1);
+  expect(target.y).toBeCloseTo(42.5, 1);
+  expect(distance).toBeGreaterThan(Math.hypot(85, 85, 20) / 2 / Math.sin(Math.PI / 12));
+});
+
 test('GcodeFromApplication: a file by its name, bytes by their content', async ({ page }) => {
   await open(page);
   await page.evaluate(async (src) => {

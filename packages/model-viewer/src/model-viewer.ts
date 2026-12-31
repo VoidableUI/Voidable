@@ -52,7 +52,10 @@ export interface VoidModelViewerLoadDetail {
   /** The name of the format, or `mesh` for mesh data. */
   format: string;
   triangles: number;
-  /** The bounding box in millimetres, along the file's own axes. */
+  /**
+   * The bounding box in millimetres, along the file's own axes. For G-code, its width and depth leave out what the slicer
+   * names as skirt, brim, prime tower or wipe tower; its height is that of the whole print.
+   */
   size: { x: number; y: number; z: number };
   /** What could not be read and is missing from the view, for example faces of a STEP file. Empty when nothing is. */
   warnings: readonly string[];
@@ -572,7 +575,8 @@ export class VoidModelViewer extends VoidElement {
   private _detail(): VoidModelViewerLoadDetail | null {
     if (!this._shown || !this._placement) return null;
     const { model, format } = this._shown;
-    const [x, y, z] = [0, 1, 2].map((i) => round((model.max[i]! - model.min[i]!) * this._placement!.scale));
+    const { min, max } = model.part;
+    const [x, y, z] = [0, 1, 2].map((i) => round((max[i]! - min[i]!) * this._placement!.scale));
     return { format, triangles: model.triangles, size: { x: x!, y: y!, z: z! }, warnings: model.warnings };
   }
 
