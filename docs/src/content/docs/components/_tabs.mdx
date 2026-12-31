@@ -1,0 +1,35 @@
+---
+title: Tabs
+---
+
+import Example from '../../../components/Example.astro';
+
+## Tabs above a list
+
+One line runs along the content and up around the open tab, and the first tab starts exactly where that line does. Put the row of tabs at the same inset as the rows or the text below it: the edge of the first tab, the line and the selected row are then in one column.
+
+Do not put padding or a margin around the tabs alone. It moves the row away from the content, and the edges no longer line up. Give the padding to the box that holds both.
+
+export const list = `
+<void-tabs value="running">
+  <void-tabs-list aria-label="Jobs">
+    <void-tabs-trigger value="running">Running <void-badge size="sm">3</void-badge></void-tabs-trigger>
+    <void-tabs-trigger value="queued">Queued <void-badge size="sm">4</void-badge></void-tabs-trigger>
+    <void-tabs-trigger value="recent">Recent jobs</void-tabs-trigger>
+  </void-tabs-list>
+  <void-tabs-content value="running">
+    <void-list aria-label="Running jobs">
+      <void-list-item interactive selected>Nightly backup</void-list-item>
+      <void-list-item interactive>Rebuild the search index</void-list-item>
+      <void-list-item interactive>Send the weekly report</void-list-item>
+    </void-list>
+  </void-tabs-content>
+  <void-tabs-content value="queued">Four jobs are waiting.</void-tabs-content>
+  <void-tabs-content value="recent">Finished jobs.</void-tabs-content>
+</void-tabs>`;
+
+<Example html={list} live={`<div style="max-width: 23rem">${list}</div>`} />
+
+## What the open tab shows
+
+The open tab has no fill of its own, so it opens into whatever is behind it: the page, a card, a dialog or a sidebar. To change the look, set the tokens of this component listed on this page. A skin does the same: Slab draws the line in heavy ink, and Loft draws no line but one soft tray with the open tab cut out of it.

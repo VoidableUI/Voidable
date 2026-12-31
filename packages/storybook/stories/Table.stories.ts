@@ -403,6 +403,48 @@ const stationRows = [
   ['punta2', 'Punta Arenas 2', '1020', '2026-09-30', '30 Sep'],
 ];
 
+export const LinksInARow: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'An `<a>` directly in a cell is the name of its row: medium weight, underlined on hover and focus, and tapped anywhere in its cell on a touch screen. A link in a sentence (in a `<p>`) keeps its underline. An expand arrow and a `<void-row-text>` go in a `<void-cluster>`.',
+      },
+    },
+  },
+  render: () => html`
+    <div style="display: grid; gap: var(--void-gap-section);">
+      <void-table aria-label="Stations by name">
+        <table>
+          <thead><tr><th>Station</th><th>Note</th><th data-align="end">Passes</th></tr></thead>
+          <tbody>
+            <tr><td><a href="#svalbard-1">Svalbard 1</a></td><td><p>Shares its antenna with <a href="#svalbard-2">Svalbard 2</a>.</p></td><td>212</td></tr>
+            <tr><td><a href="#troll">Troll</a></td><td><p>Closed for the winter.</p></td><td>0</td></tr>
+          </tbody>
+        </table>
+      </void-table>
+      <void-table aria-label="Stations that expand">
+        <table>
+          <thead><tr><th>Station</th><th data-align="end">Passes</th></tr></thead>
+          <tbody>
+            ${[['Svalbard 1', '78.23° N, 15.39° E', '212'], ['Troll', '72.01° S, 2.53° E', '0']].map(([name, place, passes]) => html`
+              <tr>
+                <td>
+                  <void-cluster>
+                    <void-button variant="ghost" size="sm" aria-expanded="false" aria-label="Show the passes of ${name}"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l4 4-4 4"></path></svg></void-button>
+                    <void-row-text><a href="#station">${name}</a><span data-void-type="caption">${place}</span></void-row-text>
+                  </void-cluster>
+                </td>
+                <td>${passes}</td>
+              </tr>
+            `)}
+          </tbody>
+        </table>
+      </void-table>
+    </div>
+  `,
+};
+
 const sortableHead = html`
   <thead>
     <tr>

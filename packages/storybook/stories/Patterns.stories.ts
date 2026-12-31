@@ -764,7 +764,7 @@ export const Cluster: Story = {
     `),
 };
 
-// A state as a dot and a word: colour is never the only signal.
+// A state as a dot and a word, an error as a triangle and a word: colour is never the only signal.
 export const State: Story = {
   render: () =>
     inPage(html`
@@ -778,6 +778,7 @@ export const State: Story = {
         <void-state color="notice">Preview</void-state>
         <void-state>Idle</void-state>
         <void-state size="lg" color="success" pulse>Tracking MRD-0412</void-state>
+        <void-state size="lg" color="error">Offline</void-state>
       </void-stack>
     `),
 };

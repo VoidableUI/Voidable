@@ -502,6 +502,10 @@ Nothing breaks, and no carousel looks different until you add the button. Put a 
 
 See [Carousel](/components/carousel/#autoplay).
 
+## An error state is a triangle
+
+A change to the default look; no markup changes. `<void-state color="error">` has a small filled triangle in place of the dot, so that a failure is recognisable without its colour. It is 2px larger than the dot and centred on its place: the word and the height of the row stay where they were, at both sizes. Every other colour keeps its dot. CSS of your own that sets the size or the `background` of `void-state::before` still applies; a `border-radius` or a `box-shadow` there no longer shows on an error, and an error with `pulse` also uses `::after`. See [State](/patterns/state/#colours).
+
 ## Video and audio in a lightbox stop when the lightbox leaves them
 
 A `<video>` or `<audio>` written straight into a `<void-lightbox-content>` is now paused when the lightbox closes or browses to another element, as the video of a `<void-player>` is. Before, it played on, with its sound, in content that is not on the page. No markup changes. To keep one playing, call its `play()` when `void-hide` fires, which is after the pause:
@@ -513,6 +517,16 @@ lightbox.addEventListener('void-hide', () => video.play());
 When the user closes a lightbox, `void-hide` now fires after the parts of the element are back in it, as it already did after `open = false` and after browsing. A listener that looked for them in the lightbox's `<dialog>` finds them in the element instead.
 
 See [Lightbox](/components/lightbox/).
+
+## Tabs have a new default look
+
+`<void-tabs>` without a `variant` (`folder`) is drawn differently. No markup changes, the row is as high as before, and the content stays where it was.
+
+- **Breaking: the look.** A stronger line runs along the content and up around the open tab, which has a level bar on top. The other tabs are lower, filled shapes. The first tab starts at the edge of the content, 8px further out than before: remove any margin or padding you added to correct that.
+- **Breaking: Slab and Loft.** In Slab the open tab is outlined in ink with a coloured bar, and no longer inverted. In Loft the row is one soft tray with the open tab cut out of it, and no longer a lifted tile. The other variants follow in these two skins, and keep their look without a skin.
+- **The line no longer follows `--void-rule-head`** in this variant. Set `--void-tabs-rule` (a whole border) to change it.
+- **New tokens** for this variant: `--void-tabs-gap`, `--void-tabs-drop`, `--void-tabs-list-surface`, `--void-tabs-trigger-surface` (also `-hover` and `-disabled`), `--void-tabs-trigger-border-disabled` and `--void-tabs-trigger-radius`. The tokens you may have set already keep their meaning.
+- To go back to quiet labels on a line, use `variant="underline"`.
 
 ## Save bar
 
@@ -560,3 +574,14 @@ A change to the default look; no markup changes. Normal text was 14px and most o
 - **On a phone, a `<void-nav-bar>`** that is too narrow for its content puts the rest on a second row. Group its buttons in `<void-actions>` so that they move together.
 
 See [Theming](/getting-started/theming/#type-roles).
+
+## Sortable columns and links in a table
+
+Two changes to the default look of `<void-table>`; no markup changes.
+
+- **A sortable column shows that it can be sorted.** A header with `data-sort` has a faint pair of chevrons at rest; before, an arrow showed only on hover and on the sorted column. The sorted column has one arrow, in the same room. In a column with `data-align="end"` or `data-numeric` it stands before the name, which now ends where the numbers end. The sortable columns are a few pixels wider.
+- **A link directly in a cell is not underlined at rest.** It is taken for the name of its row: medium weight, underlined on hover and keyboard focus (its row then gets a light fill) and always in forced colours. On a touch screen its whole cell opens it. Links in the header row are as before. If a cell holds a sentence with a link in it, put the sentence in a `<p>`, and the link keeps its underline.
+
+A button, checkbox or other control beside a `<void-row-text>` link in the same cell now takes its own clicks; the link used to cover it.
+
+See [Links in a row](/components/table/#links-in-a-row) and [Sorting](/components/table/#sorting).
