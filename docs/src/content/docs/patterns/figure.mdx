@@ -85,7 +85,7 @@ A figure's children are the [type roles](/getting-started/theming/#type-roles), 
 | Label | `<span data-void-type="label">` | What is being counted. Required. |
 | Value | `<span data-void-type="value">` | The number, in tabular figures. Format it yourself (`1,284`, not `1284`). |
 | Unit | `<span data-void-type="unit">` **inside** the value | "TB", "ms", "of 44". Smaller and quieter, on the number's baseline. |
-| Progress | `<void-progress size="sm">` | Optional, when the number is a share of a known whole. Give it an `aria-label`. |
+| Progress | `<void-progress size="sm">` | Optional, for something that fills up or moves towards an end: storage, a limit, a running step. A steady count, such as "41 of 44", has no bar. Give it an `aria-label`. |
 | Caption | `<span data-void-type="caption">` | What the number means: a comparison, a breakdown, a time span. |
 | Change | `<void-delta>` inside the caption | Optional. An arrow and a colour around the amount. |
 
