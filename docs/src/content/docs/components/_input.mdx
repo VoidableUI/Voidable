@@ -1,0 +1,30 @@
+---
+title: Input
+---
+
+import Example from '../../../components/Example.astro';
+
+## Date and time fields
+
+`type="date"`, `datetime-local`, `time`, `month` and `week` give the browser's own field. The browser decides how a date is written, from its language and region; `value` and the form always carry the standard form (`2026-03-04`). For a calendar that looks and works the same in every browser, use [`void-date-picker`](/components/date-picker/).
+
+export const dates = `
+<void-field label="Start date">
+  <void-input type="date" name="start"></void-input>
+</void-field>`;
+
+export const datesJsx = `
+import { Field, Input } from '@voidable/ui-react';
+
+<Field label="Start date">
+  <Input type="date" name="start" />
+</Field>`;
+
+<Example html={dates} jsx={datesJsx} />
+
+- **Empty.** Chrome, Edge and Firefox show a format hint such as `mm/dd/yyyy`. Safari and other WebKit browsers would show today's date, which looks like a date somebody picked, so the theme hides it until the field has focus.
+- **Partly typed.** A date without its year stays visible when the field loses focus. `value` is `''` until the date is complete, and `validity.badInput` on the native `<input>` is true.
+- **Picker button.** Chrome, Edge and Firefox draw one. WebKit draws none, so the component adds one to `date` and `datetime-local` fields. `time` and `month` get none there, because WebKit has no picker for them.
+- **Not every browser has every type.** Firefox and Safari on a Mac show `month` and `week` as plain text fields.
+
+For CSS of your own: the native `<input>` has the attribute `data-void-empty` while a date or time field holds nothing at all, not even a partly typed date.

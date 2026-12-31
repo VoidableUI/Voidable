@@ -372,6 +372,10 @@
     background-color: GrayText;
   }
 
+  void-input input::-webkit-calendar-picker-indicator {
+    background-color: ButtonText;
+  }
+
   void-accordion-trigger::after,
   void-collapsible-trigger::after,
   void-diff[collapsible] > void-diff-title::before,

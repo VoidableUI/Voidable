@@ -7,10 +7,22 @@ import { writeSpellcheck, type Spellcheck } from '../spellcheck.js';
 import { describeByError, errorId } from '../error-message.js';
 import { NativeFormControl } from '../form-control.js';
 import { isImeKey } from '../keys.js';
+import { msg } from '../messages.js';
 import { SecretValue, dropReflectedValue } from '../secret-value.js';
 import { useProjection } from '../projection.js';
 
 useProjection();
+
+/** Types the browser edits in parts (day, month, hour), where it has a control for them. */
+const DATE_TYPES = new Set(['date', 'datetime-local', 'month', 'time', 'week']);
+
+/** Types whose picker opens in every engine that draws no button for it; `time` and `month` open nothing there. */
+const PICKER_TYPES = new Set(['date', 'datetime-local']);
+
+/** Whether the engine (WebKit) can open a date picker but draws no button for it in the field. */
+const lacksPickerButton = (): boolean =>
+  typeof CSS !== 'undefined' && typeof HTMLInputElement !== 'undefined' && 'showPicker' in HTMLInputElement.prototype &&
+  !!CSS.supports?.('selector(::-webkit-datetime-edit)') && !CSS.supports('selector(::-webkit-calendar-picker-indicator)');
 
 /** Single-line text entry for login forms, search fields, and structured data capture. */
 export class VoidInput extends NativeFormControl(VoidElement) {
@@ -21,7 +33,10 @@ export class VoidInput extends NativeFormControl(VoidElement) {
   static override editState = ['value'];
   /** Keeps a hidden value out of the page. Before `value`, whose first change it handles. */
   readonly #secret = new SecretValue(this, () => this.type === 'password');
-  /** Native input type. Every text-like type is forwarded to the native control. */
+  /**
+   * Native input type. Every text-like type is forwarded to the native control. While a date or time field
+   * holds nothing, not even a partly typed date, its `<input>` has the attribute `data-void-empty`, for themes.
+   */
   @property({ type: String, reflect: true }) type: 'text' | 'email' | 'password' | 'number' | 'tel' | 'url' | 'search' | 'date' | 'datetime-local' | 'month' | 'time' | 'week' = 'text';
   /**
    * The text in the field. Reflected to the `value` attribute as it changes, and setting the attribute
@@ -115,6 +130,7 @@ export class VoidInput extends NativeFormControl(VoidElement) {
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     describeByError(this.formNativeControl(), this._errorId, !!this.error);
+    this._markEmpty();
     // A field turned into a password field takes back what it wrote as text: the reflected value and the reset target.
     if (this.type === 'password' && changed.get('type') !== undefined) {
       dropReflectedValue(this);
@@ -146,7 +162,26 @@ export class VoidInput extends NativeFormControl(VoidElement) {
         @input=${this._onInput}
         @change=${this._onChange}
         @keydown=${this._onKeydown}
+        @keyup=${this._markEmpty}
+        @blur=${this._markEmpty}
       />
+      ${PICKER_TYPES.has(this.type) && !this.readonly && lacksPickerButton() ? html`
+        <button
+          type="button"
+          class="void-input-picker"
+          aria-label=${msg(this, 'datePicker.dialog')}
+          ?disabled=${this.disabled}
+          tabindex="-1"
+          @click=${this._openPicker}
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--void-icon-stroke-width)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+        </button>
+      ` : nothing}
       ${this.error ? html`<span class="void-input-error" id=${this._errorId} role="alert">${this.error}</span>` : ''}
     `;
   }
@@ -164,11 +199,34 @@ export class VoidInput extends NativeFormControl(VoidElement) {
   protected formReadNative(): void {
     const control = this.querySelector<HTMLInputElement | HTMLTextAreaElement>('input');
     if (control) this.value = control.value;
+    this._markEmpty();
   }
 
   protected formSyncNative(): void {
     const control = this.querySelector<HTMLInputElement | HTMLTextAreaElement>('input');
     if (control && control.value !== this.value) control.value = this.value;
+    this._markEmpty();
+  }
+
+  /**
+   * WebKit draws today's date in an empty date field, so a theme has to know that it is empty. `value` cannot
+   * say: it is empty for a partly typed date too, which only `badInput` tells apart, and no event but the key's
+   * own reports that.
+   */
+  private _markEmpty(): void {
+    const control = this.querySelector<HTMLInputElement>('input');
+    control?.toggleAttribute('data-void-empty', DATE_TYPES.has(control.type) && !control.value && !control.validity?.badInput);
+  }
+
+  private _openPicker(): void {
+    const control = this.querySelector<HTMLInputElement>('input');
+    if (!control) return;
+    control.focus();
+    try {
+      control.showPicker();
+    } catch {
+      // Refused in a frame from another origin: the field has focus, to type in.
+    }
   }
 
   /**
@@ -202,6 +260,7 @@ export class VoidInput extends NativeFormControl(VoidElement) {
   private _onInput(e: Event): void {
     const input = e.target as HTMLInputElement;
     this.value = input.value;
+    this._markEmpty();
     this.dispatchEvent(new CustomEvent('void-input', { bubbles: true, composed: true, detail: { value: this.value } }));
   }
 
