@@ -160,7 +160,8 @@ test('HorizontalBarLabelsFit', async ({ page }) => {
         expect(overlaps([...names, ...values], 3), id).toEqual([]);
         for (const t of [...names, ...values]) {
           expect(t.left, `${id} ${t.text}`).toBeGreaterThanOrEqual(svg!.left - 0.5);
-          expect(t.right, `${id} ${t.text}`).toBeLessThanOrEqual(svg!.right + 0.5);
+          // A text that ends at the edge has a box that is rounded up, by more than half a pixel in some fonts.
+          expect(t.right, `${id} ${t.text}`).toBeLessThanOrEqual(svg!.right + 1);
         }
         const bars = await boxes(page, `#${id} :is(.void-bar-chart-bar, .void-bar-chart-track, .void-bar-chart-rest)`);
         const left = Math.min(...bars.filter((b) => b.right > b.left).map((b) => b.left));
