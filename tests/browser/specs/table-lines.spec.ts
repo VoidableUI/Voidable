@@ -171,7 +171,7 @@ for (const dir of ['ltr', 'rtl']) {
       const found = await page.evaluate(() => {
         const rtl = document.documentElement.dir === 'rtl';
         const row = document.querySelector('tbody tr')!.getBoundingClientRect();
-        const start = (r: DOMRect) => Math.round(rtl ? row.right - r.right : r.left - row.left);
+        const start = (r: DOMRect) => Math.round(rtl ? row.right - r.right : r.left - row.left) + 0; // -0 is 0 too
         const middle = (r: DOMRect) => r.top + r.height / 2;
         const range = document.createRange();
         const title = document.querySelector('tbody td[data-stack="title"]')!;
