@@ -3,6 +3,7 @@
 // `@voidable/model-viewer`: real files in real WebGL, the pointer, the wheel and the keys, and what it gives back.
 import { test as base, expect, type Page } from '../helpers/test';
 import { addAxe } from '../helpers/axe';
+import { boardGlb } from '../../../packages/model-viewer/scripts/glb';
 
 /**
  * Firefox has no WebGL on a machine without a GPU unless it is told to draw in software, through EGL
@@ -1411,6 +1412,158 @@ test('GcodeBuiltHeight: solid up to a layer, a ghost of one surface above', asyn
   await build(page, 'cube', 0.25);
   const first = await still(page, 'cube');
   expect(first.solid).toBeGreaterThan(lid.solid * 0.95);
+});
+
+// ── Many parts ──────────────────────────────────────────────────────────────
+
+/** Serves a board with this many components, named `U1` and up in rows from one corner, and shows it. */
+async function showBoard(page: Page, parts: number, triangles = 12): Promise<void> {
+  const body = Buffer.from(boardGlb(parts, triangles, true));
+  await page.route('/models/board.glb', (route) => route.fulfill({ body }));
+  const loads = (await events(page, 'cube')).length;
+  await page.locator(cube).evaluate((el) => { el.setAttribute('hide-grid', ''); el.setAttribute('src', '/models/board.glb'); });
+  await expect.poll(async () => (await events(page, 'cube')).length, { timeout: 20_000 }).toBe(loads + 1);
+}
+/** Looks straight down at component `i` of a board of `parts`, close enough that it fills the middle of the view. */
+const lookAtPart = (page: Page, parts: number, i: number) =>
+  page.evaluate(([n, index]) => {
+    const rows = Math.ceil(Math.sqrt(n!));
+    const cell = 150.4 / rows;
+    const [x, y] = [((index! - 1) % rows + 0.5) * cell - 75.2, -((Math.floor((index! - 1) / rows) + 0.5) * cell - 75.2)];
+    (document.getElementById('cube') as any).camera = { position: { x, y: y - 0.001, z: 60 }, target: { x, y, z: 0 }, fov: 1 };
+  }, [parts, i]);
+
+test('ManyPartsAreFewDrawCalls', async ({ page }) => {
+  await open(page);
+  await showBoard(page, 2000);
+  expect((await events(page, 'cube')).at(-1)).toMatchObject({ type: 'void-load', format: 'glb', triangles: 32_196 });
+  const calls = () => page.evaluate(() => (document.getElementById('cube') as any)._scene._renderer.info.render.calls);
+  await frames(page);
+  expect(await calls()).toBeLessThanOrEqual(3);
+  // Selected, coloured, cut and as lines: a few more, and none for each part.
+  await page.locator(cube).evaluate((el: any) => { el.selection = ['U1', 'U77']; el.colors = { U5: 'red', U6: 'blue' }; el.builtHeight = '60%'; });
+  await frames(page);
+  expect(await calls()).toBeLessThanOrEqual(12);
+  await page.locator(cube).evaluate((el: any) => { el.wireframe = true; });
+  await frames(page);
+  expect(await calls()).toBeLessThanOrEqual(6);
+});
+
+test('SelectInAMergedModel', async ({ page }) => {
+  await open(page);
+  await showBoard(page, 2000);
+  await page.locator(cube).evaluate((el) => {
+    el.setAttribute('style', '--void-model-viewer-body-surface-selected: rgb(20, 160, 60)');
+    (window as any).picked = [];
+    el.addEventListener('void-select', (e) => (window as any).picked.push((e as CustomEvent).detail));
+  });
+  for (const part of [1, 1234, 2000]) {
+    await lookAtPart(page, 2000, part);
+    await frames(page);
+    await page.locator(view()).click();
+    // Its place in the file: the board itself comes first.
+    await expect.poll(() => page.evaluate(() => (window as any).picked.at(-1))).toMatchObject({ value: `U${part}`, item: { name: `U${part}`, index: part } });
+  }
+  // The last one is in the middle of the view: only it changes, and changes back.
+  const green = async () => { const [r, g, b] = (await still(page, 'cube')).center; return g! > r! + 40 && g! > b! + 40; };
+  expect(await green()).toBe(false);
+  await page.locator(cube).evaluate((el: any) => { el.selection = ['U1234']; });
+  expect(await green()).toBe(false);
+  await page.locator(cube).evaluate((el: any) => { el.selection = ['U2000']; });
+  expect(await green()).toBe(true);
+  await page.locator(cube).evaluate((el: any) => { el.selection = null; });
+  expect(await green()).toBe(false);
+});
+
+test('ColoursChangeWithoutARebuild', async ({ page }) => {
+  await open(page);
+  await showBoard(page, 10_000);
+  await lookAtPart(page, 10_000, 4321);
+  await frames(page);
+  const { uploads, geometries } = await page.evaluate(async () => {
+    const el = document.getElementById('cube') as any;
+    const count = () => el._scene._renderer.info.memory.geometries;
+    const before = count();
+    const proto = WebGL2RenderingContext.prototype as any;
+    const kept = { bufferData: proto.bufferData, bufferSubData: proto.bufferSubData };
+    let uploads = 0;
+    for (const name of Object.keys(kept) as Array<keyof typeof kept>) proto[name] = function (...args: any[]) { uploads++; return kept[name].apply(this, args); };
+    for (const change of [{ selection: ['U1'] }, { colors: { U2: 'red' } }, { selection: null }, { colors: { U4321: 'rgb(20, 60, 230)' } }]) {
+      Object.assign(el, change);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    }
+    Object.assign(proto, kept);
+    return { uploads, geometries: count() - before };
+  });
+  expect([uploads, geometries], 'geometry sent to the GPU again, or made').toEqual([0, 0]);
+  const [r, , b] = (await still(page, 'cube')).center;
+  expect(b).toBeGreaterThan(r! + 80);
+  expect(await events(page, 'cube'), 'no load').toHaveLength(2);
+});
+
+test('TooManyPartsEndsWithTooLarge', async ({ page }) => {
+  await open(page);
+  // 5 MB for 50,001 parts, and one more: the board.
+  const body = Buffer.from(boardGlb(50_000, 12, true));
+  await page.route('/models/board.glb', (route) => route.fulfill({ body }));
+  await page.locator(cube).evaluate((el) => el.setAttribute('src', '/models/board.glb'));
+  await expect(page.locator(cube)).toContainText('This file is too large to show here.', { timeout: 20_000 });
+  expect((await events(page, 'cube')).at(-1)).toMatchObject({ type: 'void-error', code: 'TOO_LARGE', message: 'The model has more than 50000 parts.' });
+  // And so does an application's own data; the next model shows.
+  await page.locator(cube).evaluate((el: any) => { el.model = { meshes: Array(60_000).fill({ positions: new Float32Array(9) }) }; });
+  await expect.poll(async () => (await events(page, 'cube')).length).toBe(3);
+  expect((await events(page, 'cube')).at(-1)).toMatchObject({ type: 'void-error', code: 'TOO_LARGE' });
+  await show(page, 'cube', [[0, 0, 0, 20, 20, 20]]);
+  await expect(page.locator(cube)).toHaveAttribute('state', 'rendered');
+});
+
+test('MergedLooksLikeSeparate: colours, see-through parts behind each other, open ones, a cut and lines', async ({ page }) => {
+  await open(page);
+  // 99 boxes, which are drawn one by one, and the same with a hundredth that is a single point in the first, so that
+  // it shows nowhere, not even as lines. These are drawn together.
+  const give = async (count: number) => {
+    const loads = (await events(page, 'cube')).length;
+    await page.evaluate((n) => {
+      let seed = 7;
+      const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      const box = (x: number, y: number, z: number, w: number, d: number, h: number) => new Float32Array([0, 1, 2, 3, 4, 5, 6, 7].flatMap((c) => [x + (c & 1 ? w : 0), y + (c & 2 ? d : 0), z + (c & 4 ? h : 0)]));
+      const indices = new Uint16Array([0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5]);
+      const meshes = Array.from({ length: 99 }, (_, i) => ({
+        name: `B${i}`,
+        indices,
+        positions: i ? box(random() * 60, random() * 60, random() * 20, 4 + random() * 20, 4 + random() * 20, 4 + random() * 20) : box(0, 0, 0, 80, 80, 4),
+        color: i % 5 === 1 ? undefined : i % 2 ? `rgb(${(i * 37) % 255}, ${(i * 91) % 255}, 120)` : [random(), random(), random()],
+        colors: i % 5 === 1 ? Float32Array.from({ length: 24 }, random) : undefined,
+        normals: i % 3 === 1 ? new Float32Array(24).fill(Math.sqrt(1 / 3)) : undefined,
+        opacity: i % 4 === 2 ? 0.5 : undefined,
+        open: i % 13 === 3 || undefined,
+      }));
+      const el = document.getElementById('cube') as any;
+      el.hideGrid = true;
+      el.model = { meshes: [...meshes, { name: 'Hidden', indices, positions: box(1, 1, 1, 0, 0, 0) }].slice(0, n) };
+    }, count);
+    await expect.poll(async () => (await events(page, 'cube')).length).toBe(loads + 1);
+  };
+  const looks = [{}, { selection: ['B2', 'B40', 'B41'], colors: { B7: 'rgb(255, 0, 200)', B10: 'lime' } }, { builtHeight: '53%', selection: ['B2', 'B40'] }, { wireframe: true, builtHeight: '53%', selection: ['B2', 'B40'] }];
+  const stills = async () => {
+    const all: Still[] = [];
+    for (const [x, y, z] of [[0.6, -0.6, 0.5], [-0.3, 0.8, 0.6]] as const) {
+      await lookFrom(page, 'cube', x, y, z);
+      for (const look of looks) {
+        await page.locator(cube).evaluate((el, set) => { Object.assign(el, { selection: null, colors: null, builtHeight: null, wireframe: false }, set); }, look);
+        all.push(await still(page, 'cube'));
+      }
+    }
+    return all;
+  };
+  await give(99);
+  const separate = await stills();
+  await give(100);
+  const merged = await stills();
+  expect(await page.evaluate(() => (document.getElementById('cube') as any)._scene._drawn.length), 'one for each kind').toBeLessThanOrEqual(10);
+  expect(separate[0]!.solid).toBeGreaterThan(5000);
+  expect(different(separate[0]!, separate[1]!)).toBeGreaterThan(100);
+  expect(merged.map((one, i) => different(one, separate[i]!, true))).toEqual(separate.map(() => 0));
 });
 
 test('thirty lazy viewers: only those near the viewport load and have a context', async ({ page }) => {

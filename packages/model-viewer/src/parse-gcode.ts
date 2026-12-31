@@ -3,7 +3,7 @@
 // Reads G-code into strands: what the nozzle lays down, as a low bar along each path, with a mesh for each tool.
 // Reads the bytes in pieces, so the text of a large file is never in memory as a whole.
 import { ModelError } from './format.js';
-import type { Bounds, Triple, VoidModelMesh, VoidModelMeshData } from './mesh.js';
+import { withBounds, type Bounds, type Triple, type VoidModelMesh, type VoidModelMeshData } from './mesh.js';
 
 /** Bytes read at a time. */
 const PIECE = 4 << 20;
@@ -586,7 +586,8 @@ async function pass(file: Blob, outside: boolean, limit: number, signal?: AbortS
 export async function parseGcode(file: Blob, signal?: AbortSignal, full = FULL_SEGMENTS, max = MAX_SEGMENTS): Promise<GcodeData> {
   for (const [outside, limit] of [[false, full], [true, max]] as const) {
     try {
-      return await pass(file, outside, limit, signal);
+      const data = await pass(file, outside, limit, signal);
+      return withBounds(data, data.bounds, data.part);
     } catch (error) {
       if (!(error instanceof TooMany)) throw error;
     }
