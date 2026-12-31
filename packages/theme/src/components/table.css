@@ -17,7 +17,7 @@
    --void-table-padding-inline  Inline padding of a cell.
    --void-table-edge            Setting: padding at the table's first and last column.
    --void-table-stack-at        Setting: container width below which [stack] stacks.
-   --void-table-tile            Setting: least width of one label and value pair when stacked.
+   --void-table-tile            Setting: least width of one label and value pair when stacked, 30rem or wider. Narrower, each pair is a line.
    --void-table-row-size        Setting: height assumed for a stacked row of a long table that is out of view.
    --void-table-fade            Setting: width of the scroll-edge fade.
    --void-table-sticky-top      Setting: offset of a sticky header from the top. */
@@ -33,6 +33,9 @@ void-table {
   --_void-table-fade: var(--void-table-fade, var(--void-space-8));
   --_void-table-sticky-top: var(--void-table-sticky-top, 0);
   --void-table-max-height: none;
+  /* Room in front of a stacked row's title: the checkbox, and the button that unfolds the row. */
+  --_void-table-select: 0px;
+  --_void-table-toggle: 0px;
   --_void-table-row-rule: var(--void-table-rule, var(--void-rule-between));
 
   /* visible: nothing here clips a menu, popover or tooltip opened from a cell.
@@ -137,7 +140,7 @@ void-table :is(th, td)[data-stack="actions"] {
    and the checkbox next to the name. Set on the header cell, which a stacked
    table does not draw. */
 @media (min-width: 48.0625rem) {
-  void-table th:is([data-stack="actions"], [data-stack="select"]) {
+  void-table th:is([data-stack="actions"], [data-stack="select"], [data-stack="toggle"]) {
     inline-size: 1px;
   }
 }
@@ -392,8 +395,9 @@ void-table[sticky-column][data-overflow-start]:nth-child(n of :where(:dir(rtl)))
    (--void-table-stack-at), so one rule set serves any breakpoint: the query
    below reads "narrower than 1em" and em is the container's own font-size.
    Everything inside resets font-size from tokens, so nothing else sees it.
-   Each row becomes a block of label and value pairs; the label of a pair is
-   the column's header text, copied to the cell as data-label.
+   Each row becomes a block of label and value pairs (tiles, or lines on a
+   phone); the label of a pair is the column's header text, copied to the cell
+   as data-label.
 
    Header cells stay in the page for assistive technology (clipped, not
    hidden), except those that hold a control (select all, sort buttons),
@@ -407,6 +411,14 @@ void-table[stack] {
    toolbar the author writes beside it, sets the body size back; whatever is inside inherits that. */
 void-table[stack] > * {
   font-size: var(--void-type-body-size);
+}
+
+void-table[data-stack-select] {
+  --_void-table-select: var(--void-space-8);
+}
+
+void-table[data-stack-toggle] {
+  --_void-table-toggle: max(var(--void-space-8), calc(var(--void-control-height-sm) + var(--void-space-1)));
 }
 
 void-table[stack="always"] {
@@ -485,8 +497,6 @@ void-table[stack="always"] {
   void-table[stack] :is(tbody, tfoot) > tr:where(:not(td :not(td void-table *))) {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(var(--_void-table-tile), 100%), 1fr));
-    gap: var(--void-space-3) var(--void-gap-inside);
     padding: var(--void-space-4) var(--_void-table-edge);
     border-bottom: var(--_void-table-row-rule);
   }
@@ -498,18 +508,9 @@ void-table[stack="always"] {
     contain-intrinsic-size: auto var(--_void-table-row-size);
   }
 
-  /* A pair: the column's label over the cell's value. */
-  void-table[stack] td[data-label]:not([data-label=""], [data-stack="title"], [data-stack="select"], [data-stack="actions"]):where(:not(td :not(td void-table *)))::before {
-    content: attr(data-label);
-    display: block;
-    margin-block-end: var(--void-space-0h);
-    font-family: var(--void-type-label-family);
-    font-size: var(--void-type-label-size);
-    line-height: var(--void-type-label-leading);
-    font-weight: var(--void-type-label-weight);
-    letter-spacing: var(--void-type-label-tracking);
-    text-transform: var(--void-type-label-case);
-    color: var(--void-type-label-color);
+  /* A cell across every column (an unfolded detail): the full width, no label. */
+  void-table[stack] td[data-cell="span"] {
+    grid-column: 1 / -1;
   }
 
   /* The block's title: first, the full width, no label. */
@@ -518,24 +519,6 @@ void-table[stack="always"] {
     order: -1;
     font-size: var(--void-text-md);
     line-height: var(--void-type-body-leading);
-  }
-
-  /* A row checkbox sits beside the title. */
-  void-table[stack][data-stack-title] td[data-stack="select"]:where(:not(void-table[data-stack-title] void-table:not([data-stack-title]) *)) {
-    /* Placed against the row's content area (its grid area), not its padding edge. */
-    position: absolute;
-    inset-block-start: var(--void-space-4);
-    inset-inline-start: 0;
-    order: -2;
-  }
-
-  void-table[stack][data-stack-select] td[data-stack="title"]:where(:not(void-table[data-stack-select] void-table:not([data-stack-select]) *)) {
-    padding-inline-start: var(--void-space-8);
-  }
-
-  void-table[stack] td[data-stack="select"] {
-    grid-column: 1 / -1;
-    order: -2;
   }
 
   /* Actions: last, the full width, from the block's edge. */
@@ -584,6 +567,160 @@ void-table[stack="always"] {
     position: static;
     background-color: transparent;
     box-shadow: none;
+  }
+}
+
+/* Stacked and 30rem or wider: the pairs are tiles, the label over the value. */
+@container (max-width: 1em) and (width >= 30rem) {
+  void-table[stack] :is(tbody, tfoot) > tr:where(:not(td :not(td void-table *))) {
+    grid-template-columns: repeat(auto-fit, minmax(min(var(--_void-table-tile), 100%), 1fr));
+    gap: var(--void-space-3) var(--void-gap-inside);
+  }
+
+  /* A pair: the column's label over the cell's value. */
+  void-table[stack] td[data-label]:not([data-label=""], [data-stack="title"], [data-stack="select"], [data-stack="toggle"], [data-stack="actions"], [data-cell="span"]):where(:not(td :not(td void-table *)))::before {
+    content: attr(data-label);
+    display: block;
+    margin-block-end: var(--void-space-0h);
+    font-family: var(--void-type-label-family);
+    font-size: var(--void-type-label-size);
+    line-height: var(--void-type-label-leading);
+    font-weight: var(--void-type-label-weight);
+    letter-spacing: var(--void-type-label-tracking);
+    text-transform: var(--void-type-label-case);
+    color: var(--void-type-label-color);
+  }
+
+  /* A row checkbox, and the button that unfolds the row, sit beside the title. */
+  void-table[stack][data-stack-title] td:is([data-stack="select"], [data-stack="toggle"]):where(:not(void-table[data-stack-title] void-table:not([data-stack-title]) *)) {
+    /* Placed against the row's content area (its grid area), not its padding edge. */
+    position: absolute;
+    inset-block-start: var(--void-space-4);
+    inset-inline-start: 0;
+    order: -2;
+  }
+
+  void-table[stack][data-stack-title] td[data-stack="toggle"]:where(:not(void-table[data-stack-title] void-table:not([data-stack-title]) *)) {
+    inset-inline-start: var(--_void-table-select);
+  }
+
+  void-table[stack]:is([data-stack-select], [data-stack-toggle]) td[data-stack="title"] {
+    padding-inline-start: calc(var(--_void-table-select) + var(--_void-table-toggle));
+  }
+
+  void-table[stack] td:is([data-stack="select"], [data-stack="toggle"]) {
+    grid-column: 1 / -1;
+    order: -2;
+  }
+}
+
+/* Stacked and narrower than 30rem (a phone): one column of lines, the label at the start and the value at the
+   end. Wider than that a value would stand too far from its label.
+
+   The value is whatever the author wrote. One piece (text, or one element) is a flex item, which goes below its
+   label when it does not fit beside it. Several pieces side by side must stay one run of text, which no box
+   surrounds: the element marks such a cell data-cell="mixed", its label floats, and the element writes "below"
+   instead when the run needs more than one line. */
+@container (max-width: 1em) and (width < 30rem) {
+  void-table[stack] :is(tbody, tfoot) > tr:where(:not(td :not(td void-table *))) {
+    grid-template-columns: var(--_void-table-select) var(--_void-table-toggle) minmax(0, 1fr);
+    gap: calc(var(--void-space-4) - var(--void-space-0h)) 0;
+  }
+
+  void-table[stack] :is(tbody, tfoot) > tr > :is(td, th):where(:not(td :not(td void-table *))),
+  void-table[stack] :is(tbody, tfoot) > tr > :is(td, th):is([data-stack="title"], [data-stack="actions"], [data-cell="span"], [data-cell="empty"]):where(:not(td :not(td void-table *))) {
+    grid-column: 3;
+  }
+
+  /* A row header is a value like the others. */
+  void-table[stack] :is(tbody, tfoot) > tr > th:where(:not(td :not(td void-table *))) {
+    font-family: var(--void-type-body-family);
+    font-size: var(--void-type-body-size);
+    line-height: inherit;
+    font-weight: inherit;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--void-color-text);
+  }
+
+  void-table[stack] :is(tbody, tfoot) > tr > th[data-stack="title"]:where(:not(td :not(td void-table *))) {
+    order: -1;
+    font-size: var(--void-text-md);
+    line-height: var(--void-type-body-leading);
+  }
+
+  void-table[stack] :is(tbody, tfoot) > tr > :is(td, th)[data-label]:not([data-label=""], [data-stack="title"], [data-stack="select"], [data-stack="toggle"], [data-stack="actions"], [data-cell="span"], [data-cell="empty"]):where(:not(td :not(td void-table *))) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--void-space-0h) var(--void-space-4);
+  }
+
+  void-table[stack] :is(tbody, tfoot) > tr > :is(td, th)[data-label]:not([data-label=""], [data-stack="title"], [data-stack="select"], [data-stack="toggle"], [data-stack="actions"], [data-cell="span"], [data-cell="empty"]):where(:not(td :not(td void-table *)))::before {
+    content: attr(data-label);
+    margin-inline-end: auto;
+    font-family: var(--void-type-caption-family);
+    font-size: var(--void-type-caption-size);
+    font-weight: var(--void-type-caption-weight);
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--void-type-caption-color);
+  }
+
+  void-table[stack] :is(tbody, tfoot) > tr > :is(td, th)[data-label]:not([data-label=""], [data-stack="title"], [data-stack="select"], [data-stack="toggle"], [data-stack="actions"], [data-cell="span"], [data-cell="empty"])[data-cell="mixed"]:where(:not(td :not(td void-table *))) {
+    display: flow-root;
+    text-align: end;
+  }
+
+  void-table[stack] :is(tbody, tfoot) > tr > :is(td, th)[data-label]:not([data-label=""], [data-stack="title"], [data-stack="select"], [data-stack="toggle"], [data-stack="actions"], [data-cell="span"], [data-cell="empty"])[data-cell="mixed"]:where(:not(td :not(td void-table *)))::before {
+    float: inline-start;
+    margin-inline-end: var(--void-space-4);
+    text-align: start;
+    /* The line of the value, so the two stand level: a float is not aligned on a baseline. */
+    line-height: 1lh;
+  }
+
+  void-table[stack] :is(tbody, tfoot) > tr > :is(td, th)[data-label]:not([data-label=""], [data-stack="title"], [data-stack="select"], [data-stack="toggle"], [data-stack="actions"], [data-cell="span"], [data-cell="empty"])[data-cell="below"]:where(:not(td :not(td void-table *))),
+  void-table[stack] :is(tbody, tfoot) > tr > :is(td, th)[data-label]:not([data-label=""], [data-stack="title"], [data-stack="select"], [data-stack="toggle"], [data-stack="actions"], [data-cell="span"], [data-cell="empty"])[data-cell="bar"]:where(:not(td :not(td void-table *))) {
+    display: block;
+  }
+
+  void-table[stack] :is(tbody, tfoot) > tr > :is(td, th)[data-label]:not([data-label=""], [data-stack="title"], [data-stack="select"], [data-stack="toggle"], [data-stack="actions"], [data-cell="span"], [data-cell="empty"])[data-cell="below"]:where(:not(td :not(td void-table *)))::before {
+    display: block;
+    margin-block-end: var(--void-space-0h);
+  }
+
+  /* A bar has the whole line; its label is for assistive technology only. */
+  void-table[stack] :is(tbody, tfoot) > tr > :is(td, th)[data-label]:not([data-label=""], [data-stack="title"], [data-stack="select"], [data-stack="toggle"], [data-stack="actions"], [data-cell="span"], [data-cell="empty"])[data-cell="bar"]:where(:not(td :not(td void-table *)))::before {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  void-table[stack] :is(tbody, tfoot) > tr > :is(td, th)[data-cell="bar"]:where(:not(td :not(td void-table *))) > :is(progress, meter) {
+    inline-size: 100%;
+  }
+
+  void-table[stack] :is(tbody, tfoot) > tr > :is(td, th)[data-cell="empty"]:where(:not(td :not(td void-table *))) {
+    display: none;
+  }
+
+  /* What stands in front of the title is centred on the title's first line. */
+  void-table[stack] :is(tbody, tfoot) > tr > :is(td, th):is([data-stack="select"], [data-stack="toggle"]):not([data-cell="empty"]):where(:not(td :not(td void-table *))) {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    block-size: 1lh;
+    font-size: var(--void-text-md);
+    line-height: var(--void-type-body-leading);
+  }
+
+  void-table[stack] :is(tbody, tfoot) > tr > :is(td, th)[data-stack="toggle"]:not([data-cell="empty"]):where(:not(td :not(td void-table *))) {
+    grid-column: 2;
   }
 }
 

@@ -158,6 +158,62 @@ interface Column {
   align: string | null;
 }
 
+/** A bar takes the full width of a stacked row, without a label. */
+const BARS = 'void-progress, progress, meter';
+
+/** Elements without a box of their own: what is in them stands in the cell itself. */
+const BOXLESS = new Set(['VOID-DROPDOWN-MENU', 'VOID-POPOVER', 'VOID-TOOLTIP', 'VOID-HOVER-CARD', 'SLOT']);
+const NOT_DRAWN = new Set(['TEMPLATE', 'SCRIPT', 'STYLE']);
+
+/** Width (rem) below which a stacked row is a column of lines: the theme's container query. */
+const LINES_BELOW = 30;
+
+type CellKind = 'empty' | 'bar' | 'mixed' | null;
+
+/**
+ * What a cell holds, for the layout of a stacked row: nothing (white space and comments count as nothing), a bar,
+ * several pieces side by side, or one piece (null).
+ */
+function kindOf(cell: Element): CellKind {
+  let pieces = 0;
+  let text = false;
+  let element = false;
+  for (let n = cell.firstChild; n; n = n.nextSibling) {
+    if (n.nodeType === 3) {
+      // Text on both sides of a comment is one piece.
+      if (!text && /\S/.test((n as Text).data)) {
+        text = true;
+        pieces++;
+      }
+    } else if (n.nodeType === 1 && !NOT_DRAWN.has((n as Element).tagName)) {
+      element = true;
+      text = false;
+      pieces += BOXLESS.has((n as Element).tagName) ? 2 : 1;
+    }
+  }
+  if (pieces === 0) return 'empty';
+  if (element) {
+    const bar = cell.querySelector(BARS);
+    if (bar && bar.closest('td, th') === cell) return 'bar';
+  }
+  return pieces > 1 ? 'mixed' : null;
+}
+
+/** Whether what a cell holds takes more than one line: its boxes and lines of text have no height in common. */
+function wraps(cell: Element): boolean {
+  const range = cell.ownerDocument.createRange();
+  range.selectNodeContents(cell);
+  let top = -Infinity;
+  let bottom = Infinity;
+  for (const r of range.getClientRects()) {
+    // Text for a screen reader only is clipped to a pixel.
+    if (r.width <= 1 || r.height <= 1) continue;
+    top = Math.max(top, r.top);
+    bottom = Math.min(bottom, r.bottom);
+  }
+  return top >= bottom;
+}
+
 /** What a cell across every column takes from the header row: nothing. */
 const WHOLE_ROW: Column = { label: '', stack: null, align: null };
 
@@ -167,11 +223,13 @@ const WHOLE_ROW: Column = { label: '', stack: null, align: null };
  * than its container (`scrollable`, `sticky-header`, `sticky-column`).
  *
  * **Stacked presentation.** `stack` turns each row into a block of label and value pairs while the
- * table's container (not the viewport) is narrower than a breakpoint (`stack="48rem"`, `stack="always"`). The label of a cell is the
+ * table's container (not the viewport) is narrower than a breakpoint (`stack="48rem"`, `stack="always"`). Below 30rem (a phone)
+ * each pair is a line, the label at the start and the value at the end; an empty cell is left out, a bar takes the full width,
+ * and a value too long for the line goes below its label. From 30rem the pairs are tiles. The label of a cell is the
  * text of the header cell of its column; it is copied to the cell as `data-label` (a `data-label`
  * written on a cell is kept). `data-stack` on a header cell sets the role of a column in the block:
- * `title` (the block's heading, no label), `select` (a row checkbox, beside the title), `actions`
- * (buttons, grouped at the end) or `hide` (left out). It is copied to the cells of the column.
+ * `title` (the block's heading, no label), `select` (a row checkbox, beside the title), `actions` (buttons, grouped at the end) or `hide` (left out). It is copied to
+ * the cells of the column. A cell that spans every column (the unfolded row) has no label.
  * `data-align="end"` on a header cell right-aligns a numeric column. Because browsers can drop table
  * semantics when `display` changes, a table with `stack` carries explicit table, row and cell roles.
  *
@@ -227,7 +285,8 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
   /** For a table placed in a card or panel: its dividers and stripes run to the container's edge and its text stays aligned with the container's content. */
   @property({ type: Boolean, reflect: true }) inset = false;
   /**
-   * Presents each row as a block of label and value pairs while the table's container is narrow.
+   * Presents each row as a block of label and value pairs while the table's container is narrow: one line for
+   * each pair below 30rem (a phone), tiles from there.
    * Present without a value: stack below the theme's breakpoint (`--void-table-stack-at`, 40rem).
    * A CSS length (`48rem`, `600px`) sets the breakpoint for this table, `always` stacks at every
    * width. Absent: always a table.
@@ -305,12 +364,24 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
   /** The resize observer has reported since the table was connected. */
   #resized = false;
   #coverFrame = 0;
+  /** The pass that is due comes from the resize observer. */
+  #resizing = false;
+  #fitFrame = 0;
+  /** Rows of a long table that came into view and whose values are to be measured. */
+  #drawn = new Set<Element>();
+  #fitAll = false;
   #autoLabels = new WeakMap<Element, string>();
   #tableLabels = new WeakMap<Element, string>();
   /** Watches the host's own name, which no property reflects. */
   #nameWatch: MutationObserver | null = null;
   #autoStack = new WeakMap<Element, string>();
   #autoAlign = new WeakMap<Element, string>();
+  #autoCell = new WeakMap<Element, string>();
+  #autoIndex = new WeakMap<Element, string>();
+  /** The table, header cells and rows' cells that carry a column number, because a cell of theirs is left out. */
+  #indexed = new Set<Element>();
+  /** The cells that hold several pieces, whose fit beside the label is measured. */
+  #mixed: Element[] = [];
   #writtenLabel: string | null = null;
   #wroteTabindex = false;
   #wroteRole = false;
@@ -346,11 +417,13 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
     if (typeof ResizeObserver !== 'undefined') {
       this.#resize ??= new ResizeObserver(() => {
         this.#resized = true;
+        this.#resizing = true;
         this.#schedule();
       });
       this.#resize.observe(this);
     }
     this.addEventListener('scroll', this.#onScroll, { passive: true });
+    this.addEventListener('contentvisibilityautostatechange', this.#onRowShown, true);
     this.#schedule();
   }
 
@@ -361,8 +434,10 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
     this.#nameWatch?.disconnect();
     this.#resize?.disconnect();
     cancelAnimationFrame(this.#coverFrame);
+    cancelAnimationFrame(this.#fitFrame);
     this.#resized = false;
     this.removeEventListener('scroll', this.#onScroll);
+    this.removeEventListener('contentvisibilityautostatechange', this.#onRowShown, true);
     this.removeEventListener('click', this.#onClickCapture, true);
     this.removeEventListener('click', this.#onClick);
     this.#touch?.release();
@@ -488,6 +563,10 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
       this.#queued = false;
       if (!this.isConnected) return;
       this.#syncCells(this.stack !== null);
+      // A value that moves below its label resizes the table: not while the observer's reports are handed out.
+      if (this.#resizing) this.#fitLater();
+      else this.#fit(this.#mixed);
+      this.#resizing = false;
       this.#syncData();
       this.#syncRegion();
       this.#syncCover();
@@ -502,6 +581,8 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
   #syncCells(stacked: boolean): void {
     let title = false;
     let select = false;
+    const indexed = new Set<Element>();
+    this.#mixed = [];
     let rowCount = 0;
     let primary: HTMLTableElement | null = null;
     let sortable = false;
@@ -540,7 +621,9 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
         if (stacked) this.#setRole(row);
         const inHead = row.parentElement?.tagName === 'THEAD' || row === headRow;
         let index = 0;
-        for (const cell of cellsOf(row)) {
+        let leftOut = false;
+        const cells = cellsOf(row);
+        for (const cell of cells) {
           if (stacked) {
             if (cell.tagName === 'TH') this.#setRole(cell, inHead || cell.getAttribute('scope') === 'col' ? 'columnheader' : 'rowheader');
             else this.#setRole(cell);
@@ -548,17 +631,33 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
           if (!inHead) {
             const own = columns[index];
             // A cell across every column (an unfolded detail) belongs to none: it takes no label, role or alignment.
-            const column = own && columns.length > 1 && span(cell) >= columns.length ? WHOLE_ROW : own;
+            const whole = columns.length > 1 && span(cell) >= columns.length;
+            const column = own && whole ? WHOLE_ROW : own;
             if (column) {
               if (stacked) this.#sync(cell, 'data-label', column.label, this.#autoLabels, true);
               this.#sync(cell, 'data-stack', column.stack, this.#autoStack);
               this.#sync(cell, 'data-align', column.align, this.#autoAlign);
             }
+            if (stacked) {
+              const kind = kindOf(cell);
+              if (kind === 'empty') leftOut = true;
+              this.#syncKind(cell, whole && kind !== 'empty' ? 'span' : kind);
+            }
           }
           index += span(cell);
         }
+        if (leftOut) this.#number(cells, indexed);
+      }
+      if (indexed.size && headRow) {
+        this.#number(cellsOf(headRow), indexed);
+        this.#sync(table, 'aria-colcount', String(columns.length), this.#autoIndex);
+        indexed.add(table);
       }
     }
+    for (const el of this.#indexed) {
+      if (!indexed.has(el)) this.#sync(el, el.tagName === 'TABLE' ? 'aria-colcount' : 'aria-colindex', null, this.#autoIndex);
+    }
+    this.#indexed = indexed;
     this.#table = primary;
     this.#sortable = sortable;
     // Where a title or row checkbox is, the checkbox sits beside the title (CSS cannot ask a row what it holds cheaply).
@@ -588,6 +687,65 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
     if (current !== hostLabel) table.setAttribute('aria-label', hostLabel);
     this.#tableLabels.set(table, hostLabel);
   }
+
+  /**
+   * Numbers the columns of a row that leaves a cell out on a phone: a cell that is not drawn is not in the
+   * accessibility tree, and the ones after it would be read with the header before theirs.
+   */
+  #number(cells: Element[], indexed: Set<Element>): void {
+    let column = 1;
+    for (const cell of cells) {
+      this.#sync(cell, 'aria-colindex', String(column), this.#autoIndex);
+      indexed.add(cell);
+      column += span(cell);
+    }
+  }
+
+  /** Tells the theme what a cell holds (`data-cell`). A cell of several pieces keeps "below" until it is measured again. */
+  #syncKind(cell: Element, kind: CellKind | 'span'): void {
+    const line = !cell.hasAttribute('data-stack') && cell.getAttribute('data-label') !== '';
+    let next: string | null = kind;
+    if (kind === 'mixed' || kind === 'bar') {
+      if (!line) next = null;
+      else if (kind === 'mixed') {
+        this.#mixed.push(cell);
+        if (this.#autoCell.get(cell) === 'below') next = 'below';
+      }
+    }
+    this.#sync(cell, 'data-cell', next, this.#autoCell);
+  }
+
+  /**
+   * On a phone, puts a value of several pieces below its label when it does not fit beside it. CSS does that for a
+   * value of one piece; several have no box around them that could move. Rows out of view in a long table are
+   * measured when the browser draws them.
+   */
+  #fit(cells: Element[]): void {
+    if (!cells.length || typeof this.getClientRects !== 'function') return;
+    const rem = Number.parseFloat(getComputedStyle(this.ownerDocument.documentElement).fontSize) || 16;
+    if (this.clientWidth >= LINES_BELOW * rem) return;
+    const drawn = this.hasAttribute('data-long') ? cells.filter((c) => c.checkVisibility?.({ contentVisibilityAuto: true }) ?? true) : cells;
+    for (const c of drawn) if (this.#autoCell.get(c) === 'below') this.#sync(c, 'data-cell', 'mixed', this.#autoCell);
+    const long = drawn.filter(wraps);
+    for (const c of long) this.#sync(c, 'data-cell', 'below', this.#autoCell);
+  }
+
+  /** Measures in the next frame: every value of several pieces, or those of one row. */
+  #fitLater(row?: Element): void {
+    if (row) this.#drawn.add(row);
+    else this.#fitAll = true;
+    cancelAnimationFrame(this.#fitFrame);
+    this.#fitFrame = requestAnimationFrame(() => {
+      const rows = this.#drawn;
+      this.#fit(this.#fitAll ? this.#mixed : this.#mixed.filter((c) => c.parentElement !== null && rows.has(c.parentElement)));
+      rows.clear();
+      this.#fitAll = false;
+    });
+  }
+
+  #onRowShown = (e: Event): void => {
+    if (!(e as ContentVisibilityAutoStateChangeEvent).skipped && e.target instanceof Element && this.#mixed.length) this.#fitLater(e.target);
+  };
 
   #headerRow(table: HTMLTableElement): HTMLTableRowElement | null {
     const headRows = table.querySelectorAll<HTMLTableRowElement>(':scope > thead > tr');

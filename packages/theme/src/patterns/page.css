@@ -306,6 +306,14 @@ void-table td:last-child > void-actions {
   }
 }
 
+/* On a phone a value is one line of the row: many tags in it wrap, and start below the label. */
+@container (max-width: 1em) and (width < 30rem) {
+  void-table[stack] td > void-actions {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+}
+
 /* ── void-section: a titled part of a page ──
      <void-section>
        <void-section-head>

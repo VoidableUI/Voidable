@@ -236,6 +236,32 @@ describe('VoidTable', () => {
       el.remove();
     });
 
+    it('says what each cell holds: nothing, a bar, several pieces, or one', async () => {
+      const el = createElement();
+      el.setAttribute('stack', '');
+      const cells = ['Ada', '', ' \n <!-- none --> ', 'by <a href="#x">Ada</a>', '<progress></progress>', '<div>4 of 10 <void-progress></void-progress></div>', '<svg></svg>', 'one<!-- --> piece', '<void-tooltip>x</void-tooltip>'];
+      el.innerHTML = `<table><thead><tr><th data-stack="toggle"></th>${cells.map((_, i) => `<th>C${i}</th>`).join('')}</tr></thead>
+        <tbody><tr><td><button>Unfold</button></td>${cells.map((c) => `<td>${c}</td>`).join('')}</tr>
+        <tr><td colspan="${cells.length + 1}">by <a href="#x">Ada</a></td></tr></tbody></table>`;
+      document.body.appendChild(el);
+      await settle(el);
+      const kinds = Array.from(el.querySelectorAll('tbody tr:first-child td')).map((c) => c.getAttribute('data-cell'));
+      expect(kinds).toEqual([null, null, 'empty', 'empty', 'mixed', 'bar', 'bar', null, null, 'mixed']);
+      const whole = el.querySelector('tbody tr:last-child td')!;
+      expect([whole.getAttribute('data-cell'), whole.getAttribute('data-label'), whole.getAttribute('data-stack')]).toEqual(['span', '', null]);
+      el.remove();
+    });
+
+    it('leaves the cells of a table inside a row alone', async () => {
+      const el = build();
+      const row = el.querySelector('tbody')!.insertRow();
+      row.innerHTML = '<td colspan="5"><table><thead><tr><th>Tag</th></tr></thead><tbody><tr><td>v1</td></tr></tbody></table></td>';
+      await settle(el);
+      const cell = row.querySelector('table td')!;
+      expect(cell.getAttributeNames()).toEqual([]);
+      el.remove();
+    });
+
     it('copies the column role and alignment from the header cell', async () => {
       const el = build();
       await settle(el);

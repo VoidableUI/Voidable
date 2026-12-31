@@ -88,6 +88,8 @@ Run `voidable skill install` in a project to write the skill to `.claude/skills/
 
 ### Select-all (`select-all`)
 
+A `<void-table stack>` lays out its rows for a phone by itself: one line for each value, label at the start and value at the end. Write no phone layout of your own, leave the cell of a missing value empty (it is left out), and mark the special columns on the header cell: `data-stack="title"`, `select`, `actions` or `hide`.
+
 `voidable check` also hints (a warning; it does not fail the run) when a `<void-table selectable>` that selects many rows has no checkbox in a header cell, because without one there is no select-all. Write `<th data-stack="select"><input type="checkbox" aria-label="Select all rows"></th>`. `selectable="single"` needs none, and a table whose content or `selectable` is an expression is not judged.
 
 ### Theme CSS

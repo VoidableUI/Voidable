@@ -60,6 +60,36 @@ When to use a table, and what to put above it: see [Data](/guides/style-guide/#d
 | a CSS length (`stack="48rem"`) | While the container is narrower than that |
 | `always` | At every width |
 
+### On a phone: one line for each value
+
+While the container is narrower than 30rem, a stacked row is one column: the title, then a line for each value with its label at the start and the value at the end. From 30rem up to the breakpoint, where a value would stand too far from its label, the pairs are tiles of at least `--void-table-tile`.
+
+- **A value too long for the line** goes below its label, whole. Only a value longer than the whole line wraps, and one with no spaces breaks where the cell ends.
+- **A value of several pieces** (text, a link and a badge) stays together as you wrote it.
+- **A cell with a bar** (`<void-progress>`, native `<progress>` or `<meter>`) takes the full width. Its label is not drawn but stays in the accessible name; write the amount and the percent in the cell.
+- **An empty cell is left out**, so a missing value needs no dash. White space and comments count as empty; an icon, an image, a control or any other element does not. A cell that is filled later appears.
+- **A cell that spans every column** (`colspan`, the detail of an unfolded row) has no label, at any width. A table inside it stacks by its own `stack` and its own width.
+
+<div class="vd-example not-content">
+  <div class="vd-box" style="max-width: 24rem">
+    <void-table stack aria-label="Storage">
+      <table>
+        <thead>
+          <tr><th data-stack="title" data-sort>Name</th><th data-sort>Used</th><th>Owner</th><th data-sort="date">Created</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>telemetry</td><td>8 of 10 GiB, 80%<void-progress value="80" aria-label="Storage used by telemetry"></void-progress></td><td>Ada Lovelace</td><td>Nov 18, 2026, 9:15 AM</td>
+          </tr>
+          <tr>
+            <td>archive</td><td>4 of 20 GiB, 20%<void-progress value="20" aria-label="Storage used by archive"></void-progress></td><td></td><td>Nov 12, 2026, 4:30 PM</td>
+          </tr>
+        </tbody>
+      </table>
+    </void-table>
+  </div>
+</div>
+
 The breakpoint is a container query, so a table in a sidebar stacks before the same table in the main column. To change it for every table, set `--void-table-stack-at` on any ancestor or in your theme. A table written with `stack` makes its element a size container (`container-type: inline-size`): give it a width of its own when it is a flex item.
 
 ### Column roles
@@ -72,7 +102,9 @@ The breakpoint is a container query, so a table in a sidebar stacks before the s
 | `select` | A row checkbox, beside the title |
 | `actions` | Buttons grouped at the end, their boxes starting on the edge of the row's text; they wrap when there are many. No label |
 | `hide` | The column is left out |
-| absent | A label over a value |
+| absent | A label and a value |
+
+On a phone the lines, the actions and an unfolded detail start where the title's text starts, after a `select` column.
 
 A value wraps inside its cell, and one with no spaces (an ID, a hash, a URL) breaks where the cell ends, so a stacked block never scrolls sideways because of it. Tags, badges and buttons stay in one piece.
 
@@ -116,7 +148,7 @@ The label is the header text unless you write one. `data-label` on a header cell
 
 ### Accessibility
 
-A stacked row is still a table row to assistive technology. Browsers can drop table semantics when the `display` of table elements changes, so a table with `stack` carries explicit `table`, `rowgroup`, `row`, `columnheader`, `rowheader` and `cell` roles (a role you wrote is kept). The label of a pair is in the accessible name of its cell, so a screen reader reads "State online" whether it moves cell by cell or reads on. A column marked `hide` is removed from the page, for everyone.
+A stacked row is still a table row to assistive technology. Browsers can drop table semantics when the `display` of table elements changes, so a table with `stack` carries explicit `table`, `rowgroup`, `row`, `columnheader`, `rowheader` and `cell` roles (a role you wrote is kept). The label of a pair is in the accessible name of its cell, so a screen reader reads "State online" whether it moves cell by cell or reads on. A column marked `hide` is removed from the page, for everyone. A row that leaves out an empty cell carries `aria-colindex`, so each cell keeps its own column header.
 
 ## Scroll region: a table that stays a table
 
@@ -582,6 +614,6 @@ Cell padding, the spacing of stacked blocks and the row actions follow the theme
 
 ## Header cells and tokens
 
-On header cells: `data-stack` (`title`, `select`, `actions`, `hide`), `data-align` (`end`, `center`) and `data-label`. Tokens, all set on `void-table` and open to any ancestor or theme: `--void-table-padding-block`, `--void-table-padding-inline`, `--void-table-stack-at`, `--void-table-tile` (least width of one pair when stacked), `--void-table-surface` (what sticky cells are painted with), `--void-table-item-surface-selected` and `--void-table-item-ink-selected` (a selected row; set them together), `--void-table-fade`, `--void-table-sticky-top`.
+On header cells: `data-stack` (`title`, `select`, `actions`, `hide`), `data-align` (`end`, `center`) and `data-label`. Tokens, all set on `void-table` and open to any ancestor or theme: `--void-table-padding-block`, `--void-table-padding-inline`, `--void-table-stack-at`, `--void-table-tile` (least width of one pair when stacked, from 30rem), `--void-table-surface` (what sticky cells are painted with), `--void-table-item-surface-selected` and `--void-table-item-ink-selected` (a selected row; set them together), `--void-table-fade`, `--void-table-sticky-top`.
 
 All stories, with controls: [Table in Storybook](/storybook/?path=/docs/components-table--docs).

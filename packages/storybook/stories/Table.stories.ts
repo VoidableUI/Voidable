@@ -177,7 +177,7 @@ export const Stack: Story = {
     docs: {
       description: {
         story:
-          '`stack` turns every row into a block of label and value pairs while the table\'s own container is narrower than the breakpoint (40rem unless the theme sets `--void-table-stack-at`). The viewport is irrelevant: the same table is tabular in the wide box and stacked in the narrow one. The label is the text of the column\'s header cell, copied to the cells, so nothing is repeated on each row.',
+          '`stack` turns every row into a block of label and value pairs while the table\'s own container is narrower than the breakpoint (40rem unless the theme sets `--void-table-stack-at`). The viewport is irrelevant: the same table is tabular in the wide box and stacked in the narrow one. The label is the text of the column\'s header cell, copied to the cells, so nothing is repeated on each row. In a container narrower than 30rem each pair is one line: label at the start, value at the end.',
       },
     },
   },
