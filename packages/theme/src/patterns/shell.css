@@ -37,7 +37,7 @@ void-shell > main {
   min-width: 0;
 }
 
-/* The bar's content lines up with the page column below it. */
+/* The bar's content starts and ends where the page below it does. */
 void-shell > void-nav-bar {
   padding-inline: var(--void-page-inset);
   flex-wrap: wrap;

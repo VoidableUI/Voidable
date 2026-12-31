@@ -408,8 +408,6 @@ const ogImage = new URL('/og.png', canonical).href;
 
     <style is:global>
       html {
-        /* The workspace is wider than a reading page; the bar lines up with it. */
-        --void-measure-page: 100rem;
         font-family: var(--void-font-sans);
         color: var(--void-color-text);
         background: var(--void-color-bg);
@@ -438,13 +436,11 @@ const ogImage = new URL('/og.png', canonical).href;
       void-nav-links > a:has(.tb-icon) { display: inline-flex; align-items: center; gap: var(--void-space-2); }
       [data-theme="dark"] .tb-moon, [data-theme="light"] .tb-sun { display: none; }
 
-      /* One column, wider than a reading page: this is a workspace. */
+      /* The full width: this is a workspace. */
       .tb {
         --tb-rail: 20rem;
         box-sizing: border-box;
         width: 100%;
-        max-width: 100rem;
-        margin-inline: auto;
         padding: var(--void-gap-stack) var(--void-gutter) var(--void-gap-section);
         display: flex;
         flex-direction: column;
@@ -746,8 +742,6 @@ const ogImage = new URL('/og.png', canonical).href;
       .tb-foot {
         box-sizing: border-box;
         width: 100%;
-        max-width: 100rem;
-        margin-inline: auto;
         padding: var(--void-gap-stack) var(--void-gutter) var(--void-gap-group);
         display: flex;
         align-items: center;

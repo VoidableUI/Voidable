@@ -204,14 +204,26 @@ export const switcher = `
 
 `nav="overlay"` lays the bar over the top of the page, for a page that opens on a photograph. Give the bar `data-void-surface="media"` so its text is off-white over the image. Where the browser supports scroll-driven animation the bar stays with you and becomes a blurred bar once the image has scrolled past; elsewhere it scrolls away with the page. See [UI over imagery](/patterns/ui-over-imagery/#navigation-over-the-image).
 
-## The page column
+## The width of the page
+
+A page fills the space it has, with a gutter (`--void-gutter`) at both sides. The bar above it and a [save bar](/patterns/save-bar/) below it start and end on the same edges.
+
+Full width does not mean stretched. On such a page the patterns give each kind of content its size, and you write no `max-width`:
+
+- **Text keeps a readable line.** A paragraph stops at `--void-measure` (34rem). The text of an alert may be half as long again, so a short message stays on one line.
+- **Fields keep the size of a field.** A field, a pair of fields in a `<void-split>`, and rows with a control or a value at their end stop at `--void-measure-form` (42.5rem). Rows in columns side by side fill their column, up to 72rem.
+- **Figures, cards and tables use the room.** Figures are set larger on a wide screen, a card grid fits more columns, and a table spreads its columns while its row actions stay next to the last of them. A table of up to three columns stops at 72rem.
+
+A form or a settings page has nothing that wants the whole width. Give its sections [`head="side"`](/patterns/section/#heading-beside-the-content), so that the heading stands beside the fields.
 
 | `void-page` attribute | Values | |
 |---|---|---|
-| `width` | `narrow` | 42.5rem of content: for a form or for reading |
-| | *(default)* | 66rem of content (`--void-measure-page` less the gutters) |
-| | `wide` | A third wider, for a dense table |
-| | `full` | No maximum; only the gutter |
+| `width` | *(default)*, `full` | All the space there is, less the gutter |
+| | `column` | One centred column: 72rem (`--void-measure-page`), gutters included |
+| | `narrow` | A centred column with 42.5rem of content: for one short form, or for reading |
+| | `wide` | A centred column a third wider than `column` |
+
+In `column` and `narrow` the column is the measure, and what is in it fills it. The bars line up with a `column` or `wide` page. Over a `narrow` page the bar of the shell keeps the full width, so that its links stay where they are from page to page.
 
 Direct children of a page sit a group apart (`--void-gap-group`), and one section follows another a section apart (`--void-gap-section`). A `<form>` directly inside the page behaves like the page, so wrapping the sections of a form changes nothing.
 
