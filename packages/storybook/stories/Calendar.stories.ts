@@ -148,6 +148,24 @@ export const DatePickerCustomFormat: Story = {
   `,
 };
 
+/** In words, in the language of `locale` or of the closest `lang` (use the Locale toolbar). The year shows when it is not the current one. */
+export const DatePickerLong: Story = {
+  // The date picker's own attributes (color, placeholder, format, open) on top of the calendar's.
+  argTypes: argTypesFor('void-date-picker'),
+  name: 'Date Picker — In Words',
+  render: () => {
+    const year = new Date().getFullYear();
+    return html`
+      <div style="display: flex; flex-direction: column; gap: 12px; max-width: 300px;">
+        <void-date-picker aria-label="This year" format="long" value="${year}-03-11"></void-date-picker>
+        <void-date-picker aria-label="Next year" format="long" value="${year + 1}-03-11"></void-date-picker>
+        <void-date-picker aria-label="German" format="long" locale="de-DE" value="${year + 1}-03-11"></void-date-picker>
+        <void-date-picker aria-label="Japanese" format="long" locale="ja-JP" value="${year + 1}-03-11"></void-date-picker>
+      </div>
+    `;
+  },
+};
+
 export const DatePickerDisabled: Story = {
   // The date picker's own attributes (color, placeholder, format, open) on top of the calendar's.
   argTypes: argTypesFor('void-date-picker'),

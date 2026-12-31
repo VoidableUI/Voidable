@@ -101,6 +101,42 @@ function dateFormat(locale: string, options: Intl.DateTimeFormatOptions): Intl.D
   }
 }
 
+/**
+ * A date in words, in the language and order of `locale`: short weekday, month in full, day, and the year when it
+ * is not the current one. Text that is not a real date comes back as it is.
+ */
+function formatLong(iso: string, locale: string): string {
+  const parts = toDateParts(iso);
+  if (!parts || parts[1] < 0 || parts[1] > 11 || parts[2] < 1 || parts[2] > daysInMonth(parts[0], parts[1])) return iso;
+  const [y, m, d] = parts;
+  const year = y === new Date().getFullYear() ? {} : { year: 'numeric' as const };
+  return dateFormat(locale, { weekday: 'short', month: 'long', day: 'numeric', ...year }).format(new Date(y, m, d));
+}
+
+/** The order and separator `locale` writes a date in numbers with, as a `format` (`DD.MM.YYYY` for `de`). */
+function numericFormat(locale: string): string {
+  const parts = dateFormat(locale, { year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(2024, 10, 22));
+  const names: Record<string, string> = { year: 'YYYY', month: 'MM', day: 'DD' };
+  const order = parts.filter(p => p.type in names);
+  const between = parts[parts.indexOf(order[0]) + 1];
+  const separator = between?.type === 'literal' ? between.value.replace(MARKS, '') : '';
+  return order.map(p => names[p.type]).join(separator || '/');
+}
+
+/** Invisible direction marks, which `Intl` writes into dates of right-to-left languages. */
+const MARKS = /[\u061c\u200e\u200f]/g;
+
+/** Text as it is compared: without direction marks, and with one plain space for any white space. */
+function plain(text: string): string {
+  return text.replace(MARKS, '').replace(/\s+/g, ' ').trim();
+}
+
+/** `text` with the digits of `locale` written as 0 to 9. */
+function latinDigits(text: string, locale: string): string {
+  const digits = Array.from({ length: 10 }, (_, n) => numberFormat(locale).format(n));
+  return Array.from(text, c => (digits.includes(c) ? String(digits.indexOf(c)) : c)).join('');
+}
+
 /** Whole numbers in the digits of `locale`, without grouping. */
 function numberFormat(locale: string): Intl.NumberFormat {
   try {
@@ -645,7 +681,8 @@ declare global {
  * field open it with focus on the selected (or current) day. Choosing a day, Escape, or a press outside closes
  * it and focus returns to the input.
  *
- * The field also takes a typed date, in `format` or as ISO `YYYY-MM-DD`: it is read when the field loses focus
+ * The field also takes a typed date, in `format` (with `format="long"`, in numbers in the order of the locale) or
+ * as ISO `YYYY-MM-DD`: it is read when the field loses focus
  * and on Enter, the calendar follows, and `void-change` fires once with the ISO value. A date that is not a date,
  * or is before `min` or after `max`, is refused: the text stays for correction, `error` explains it, the field
  * is `aria-invalid` and described by the message, and the form is not submitted (`badInput`, `rangeUnderflow` or
@@ -680,7 +717,8 @@ export class VoidDatePicker extends InternalsFormControl(VoidElement) {
   @property({ type: String, reflect: true }) size: 'sm' | 'md' | 'lg' = 'md';
   /**
    * BCP 47 language tag for the calendar's month and weekday names and numbers, such as `de-DE`. Without it the
-   * calendar follows the closest `lang`, and `en-US` where there is none. It does not change `format`.
+   * calendar follows the closest `lang`, and `en-US` where there is none. `format="long"` is written in this
+   * language too; a `format` of `YYYY`, `MM` and `DD` does not change with it.
    */
   @property({ type: String }) locale = '';
   /** Day the calendar week starts on, as a number from 0 (Sunday) to 6 (Saturday). Without it, the locale's first day of the week, else Sunday. */
@@ -691,8 +729,10 @@ export class VoidDatePicker extends InternalsFormControl(VoidElement) {
   @property({ type: String }) placeholder = '';
   private get _hint(): string { return this.placeholder || msg(this, 'datePicker.placeholder'); }
   /**
-   * How the date is written in the field, using `YYYY`, `MM` and `DD`. Defaults to `MM/DD/YYYY`. A date
-   * typed into the field is read the same way (and as ISO `YYYY-MM-DD` always); the value stays `YYYY-MM-DD`.
+   * How the date is written in the field: a pattern of `YYYY`, `MM` and `DD`, or `long` for words in the language
+   * of `locale` (`Wed, March 11`, with the year when it is not the current one). Defaults to `MM/DD/YYYY`. A date
+   * typed into the field is read by the pattern, with `long` in numbers in the order of the locale (`03/11/2026`),
+   * and as ISO `YYYY-MM-DD` always; the value stays `YYYY-MM-DD`.
    */
   @property({ type: String }) format = 'MM/DD/YYYY';
   /** Status colour of the field: `default`, `error`, `warning`, `caution`, `success`, `info`, `notice` or `highlight`. */
@@ -707,6 +747,8 @@ export class VoidDatePicker extends InternalsFormControl(VoidElement) {
 
   /** Text typed and not committed yet; null while the field shows `value`. Survives re-renders and morphs until committed. */
   private _draft: string | null = null;
+  /** Each text `format="long"` wrote into the field and its date, so that the field understands its own words. */
+  private readonly _written = new Map<string, string>();
   /** Why the committed text was refused, as the browser's validity reports it; null when it was taken. */
   private _rejected: { flags: ValidityStateFlags; message: string } | null = null;
   /** The message this field wrote into `error`, so one the author wrote is told apart from it. */
@@ -747,11 +789,12 @@ export class VoidDatePicker extends InternalsFormControl(VoidElement) {
   }
 
   render() {
-    const display = this.value ? formatDisplay(this.value, this.format) : '';
+    const display = this._display;
+    if (this._long && this.value) this._written.set(plain(display), this.value);
     return html`
       <div class="void-date-picker-anchor">
         <input
-          class="void-date-picker-input"
+          class="void-date-picker-input${this._long ? ' void-date-picker-input--long' : ''}"
           .value=${live(this._draft ?? display)}
           placeholder=${this._hint}
           ?disabled=${this.disabled}
@@ -818,18 +861,44 @@ export class VoidDatePicker extends InternalsFormControl(VoidElement) {
 
   /** What the field shows for the committed value. */
   private get _display(): string {
-    return this.value ? formatDisplay(this.value, this.format) : '';
+    return this.value ? this._write(this.value) : '';
+  }
+
+  /** `format`, or its default when the attribute was removed or is empty. */
+  private get _format(): string {
+    return this.format || 'MM/DD/YYYY';
+  }
+
+  /** Whether the date is written in words. */
+  private get _long(): boolean {
+    return this._format === 'long';
+  }
+
+  /** `iso` the way the field writes it. */
+  private _write(iso: string): string {
+    return this._long ? formatLong(iso, localeOf(this, this.locale)) : formatDisplay(iso, this._format);
+  }
+
+  /** The pattern a typed date is read by: `format`, or with `long` the numbers of the locale. */
+  private get _pattern(): string {
+    return this._long ? numericFormat(localeOf(this, this.locale)) : this._format;
+  }
+
+  /** The date `text` stands for, or null: with `long` also what the field wrote itself, and the digits of the locale. */
+  private _read(text: string): string | null {
+    if (!this._long) return parseDisplay(text, this._format);
+    return this._written.get(plain(text)) ?? parseDisplay(latinDigits(plain(text), localeOf(this, this.locale)), this._pattern);
   }
 
   private _onInput = (e: Event): void => {
     this._draft = (e.target as HTMLInputElement).value;
   };
 
-  /** Takes the typed text: a date in `format` or ISO sets the value, anything else is refused and kept for correction. */
+  /** Takes the typed text: a date `_read` understands sets the value, anything else is refused and kept for correction. */
   private _commit = (): void => {
     if (this._draft === null || this.disabled) return;
     const text = this._draft.trim();
-    if (text === this._display) {
+    if (text === this._display || (this._long && this.value && this._written.get(plain(text)) === this.value)) {
       this._draft = null;
       this._accept();
       return;
@@ -840,15 +909,15 @@ export class VoidDatePicker extends InternalsFormControl(VoidElement) {
       this._setTyped('');
       return;
     }
-    const iso = parseDisplay(text, this.format);
+    const iso = this._read(text);
     const flags: ValidityStateFlags | null = !iso ? { badInput: true }
       : this.min && iso < this.min ? { rangeUnderflow: true }
       : this.max && iso > this.max ? { rangeOverflow: true }
       : null;
     if (flags || !iso) {
-      const message = flags?.rangeUnderflow ? msg(this, 'datePicker.tooEarly', { date: formatDisplay(this.min, this.format) })
-        : flags?.rangeOverflow ? msg(this, 'datePicker.tooLate', { date: formatDisplay(this.max, this.format) })
-        : msg(this, 'datePicker.invalid', { format: this.format });
+      const message = flags?.rangeUnderflow ? msg(this, 'datePicker.tooEarly', { date: this._write(this.min) })
+        : flags?.rangeOverflow ? msg(this, 'datePicker.tooLate', { date: this._write(this.max) })
+        : msg(this, 'datePicker.invalid', { format: this._pattern });
       this._rejected = { flags: flags ?? { badInput: true }, message };
       if (!this.error || this.error === this._ownError) {
         this.error = message;

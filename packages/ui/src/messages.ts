@@ -38,7 +38,7 @@ export interface MessageParameters {
   'datePicker.placeholder': undefined;
   'datePicker.toggle': undefined;
   'datePicker.dialog': undefined;
-  /** A typed date that is not a date: `format` is the field's `format`. */
+  /** A typed date that is not a date: `format` is the field's `format` (with `long`, the numbers of the locale, such as `DD.MM.YYYY`). */
   'datePicker.invalid': { format: string };
   /** A typed date before `min`; `date` is `min` written in the field's format. */
   'datePicker.tooEarly': { date: string };

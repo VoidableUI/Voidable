@@ -1048,3 +1048,59 @@ describe('VoidDatePicker typed entry', () => {
     expect(input().value).toBe('03/03/2026');
   });
 });
+
+describe('VoidDatePicker format="long"', () => {
+  const year = new Date().getFullYear();
+
+  const make = async (attributes: Record<string, string>) => {
+    const el = document.createElement('void-date-picker') as VoidDatePicker;
+    for (const [name, value] of Object.entries({ format: 'long', ...attributes })) el.setAttribute(name, value);
+    document.body.appendChild(el);
+    await el.updateComplete;
+    const input = el.querySelector('.void-date-picker-input') as HTMLInputElement;
+    const enter = async (text: string) => {
+      input.value = text;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new FocusEvent('blur'));
+      await el.updateComplete;
+    };
+    return { el, input, enter };
+  };
+
+  afterEach(() => document.body.replaceChildren());
+
+  it.each([
+    ['en-US', '03/12/2024', '2024-03-12'],
+    ['de-DE', '12.03.2024', '2024-03-12'],
+    ['ja-JP', '2024/03/12', '2024-03-12'],
+    ['hu-HU', '2024. 03. 12', '2024-03-12'],
+    ['ar-EG', '١٢/٣/٢٠٢٤', '2024-03-12'],
+    ['not a locale', '03/12/2024', '2024-03-12'],
+  ])('reads the numbers of %s', async (locale, text, iso) => {
+    const { el, enter } = await make({ locale });
+    await enter(text);
+    expect(el.value).toBe(iso);
+  });
+
+  it('writes the year only when it is not the current one', async () => {
+    const { el, input } = await make({ locale: 'en-US', value: `${year}-03-11` });
+    expect(input.value).toMatch(/^\w{3}, March 11$/);
+    el.value = `${year + 1}-03-11`;
+    await el.updateComplete;
+    expect(input.value).toMatch(new RegExp(`^\\w{3}, March 11, ${year + 1}$`));
+  });
+
+  it('understands what it wrote for an earlier value', async () => {
+    const { el, input, enter } = await make({ locale: 'en-US', value: '2024-03-11' });
+    const before = input.value;
+    await enter('03/12/2024');
+    await enter(before);
+    expect(el.value).toBe('2024-03-11');
+    expect(el.error).toBe('');
+  });
+
+  it('shows a value that is not a real date as it is', async () => {
+    const { input } = await make({ value: '2024-02-31' });
+    expect(input.value).toBe('2024-02-31');
+  });
+});

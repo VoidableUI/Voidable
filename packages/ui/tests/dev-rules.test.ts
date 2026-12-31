@@ -107,6 +107,15 @@ describe('attributes', () => {
     expect(checkAttribute(table, make('<void-input max="-1.5"></void-input>'), 'max')).toBeUndefined();
   });
 
+  it('reports a date picker format that is neither long nor a whole pattern', () => {
+    const dates: DevTable = { 'void-date-picker': { m: 'calendar', a: { format: 0 }, e: [] } };
+    const check = (format: string) => checkAttribute(dates, make(`<void-date-picker format="${format}"></void-date-picker>`), 'format');
+    for (const ok of ['long', '', 'MM/DD/YYYY', 'DD.MM.YYYY', 'YYYY-MM-DD']) expect(check(ok), ok).toBeUndefined();
+    expect(check('Long')?.message).toContain('Did you mean "long"?');
+    expect(check('dd/mm/yyyy')?.message).toContain('Did you mean "DD/MM/YYYY"?');
+    for (const bad of ['short', 'MM/YYYY', 'MMM D, YYYY']) expect(check(bad)?.kind, bad).toBe('invalid-value');
+  });
+
   it('reports a boolean set to "false"', () => {
     const w = checkAttribute(table, make('<void-button disabled="false"></void-button>'), 'disabled')!;
     expect(w.kind).toBe('boolean-false');

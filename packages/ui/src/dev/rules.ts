@@ -155,6 +155,25 @@ function checkKeys(el: Element, value: string, where: string): DevWarning | unde
   return undefined;
 }
 
+/** The `format` of a date picker: `long`, or a pattern that holds `YYYY`, `MM` and `DD` once each. */
+function checkDateFormat(el: Element, value: string, where: string): DevWarning | undefined {
+  if (value === '' || value === 'long' || ['YYYY', 'MM', 'DD'].every((field) => value.split(field).length === 2)) return undefined;
+  const near = suggest(value, ['long']) ?? (/[ymd]/.test(value) ? suggestPattern(value) : undefined);
+  return warning(
+    'invalid-value',
+    el.localName,
+    'format',
+    `${where}: "${value}" is not a date format, so the field cannot write or read a whole date. Write "long", or a pattern with YYYY, MM and DD such as "DD.MM.YYYY".${near ? ` Did you mean "${near}"?` : ''}`,
+    el,
+  );
+}
+
+/** `dd/mm/yyyy` written the way the date picker reads it, when that makes a whole pattern. */
+function suggestPattern(value: string): string | undefined {
+  const upper = value.toUpperCase();
+  return ['YYYY', 'MM', 'DD'].every((field) => upper.split(field).length === 2) ? upper : undefined;
+}
+
 export function checkAttribute(table: DevTable, el: Element, name: string): DevWarning | undefined {
   const tag = table[el.localName];
   if (!tag) return undefined;
@@ -164,6 +183,8 @@ export function checkAttribute(table: DevTable, el: Element, name: string): DevW
   const where = describe(el, name);
 
   if (name === 'keys' && rule !== undefined) return checkKeys(el, value, where);
+
+  if (name === 'format' && el.localName === 'void-date-picker' && rule !== undefined) return checkDateFormat(el, value, where);
 
   if (rule === undefined) {
     if (tag.h?.includes(name) || isForeignAttribute(name)) return undefined;

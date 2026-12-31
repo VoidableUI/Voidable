@@ -42,7 +42,7 @@ export const messageMeta = {
   'datePicker.placeholder': { tags: ['void-date-picker'], purpose: 'Hint of the empty field, which is also its name when no label names it.', override: placeholder },
   'datePicker.toggle': { tags: ['void-date-picker'], purpose: 'Name of the button that opens and closes the calendar.', override: null },
   'datePicker.dialog': { tags: ['void-date-picker', 'void-input'], purpose: 'Name of the calendar popup, and of the button that opens the browser\'s own picker in a date `void-input`.', override: null },
-  'datePicker.invalid': { tags: ['void-date-picker'], purpose: 'Error for typed text that is not a date. `format` is the field\'s `format`.', override: null },
+  'datePicker.invalid': { tags: ['void-date-picker'], purpose: 'Error for typed text that is not a date. `format` is the field\'s `format` (with `long`, the numbers of the locale, such as `DD.MM.YYYY`).', override: null },
   'datePicker.tooEarly': { tags: ['void-date-picker'], purpose: 'Error for a typed date before `min`. `date` is `min` in the field\'s `format`.', override: null },
   'datePicker.tooLate': { tags: ['void-date-picker'], purpose: 'Error for a typed date after `max`. `date` is `max` in the field\'s `format`.', override: null },
   'carousel.slide': { tags: ['void-carousel'], purpose: 'Name of one slide: its place among the others (`index`, `count`).', override: { attribute: 'aria-label', on: 'void-carousel-item' } },
