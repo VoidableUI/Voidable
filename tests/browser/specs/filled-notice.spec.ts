@@ -25,6 +25,7 @@ const notice = (tag: string, color: string) => `
       <void-button data-is="text" variant="ghost" aria-label="More">${ICON}</void-button>
       <void-button data-is="filled" variant="filled">Filled</void-button>
       <void-button data-is="filled" variant="filled" color="success">Filled</void-button>
+      <void-button data-is="filled" variant="filled" color="caution">Yellow</void-button>
       <void-button data-is="filled" variant="inverse">Inverse</void-button>
       <void-input data-is="field"><input aria-label="Name" value="Name"></void-input>
     </${tag}-actions>
@@ -139,7 +140,7 @@ for (const scheme of ['dark', 'light']) for (const [theme, skin] of [['aurora', 
     // The focus ring, reached with the keyboard. WebKit stops at links only with Alt.
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     const reached = new Set<string>();
-    for (let i = 0; i < 4 * 11; i++) {
+    for (let i = 0; i < 4 * 12; i++) {
       await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
       const ring = await page.evaluate(() => {
         const active = document.activeElement!;

@@ -167,12 +167,18 @@
    inside: those do not take the colours of the notice. What a skin makes from
    these tokens is written out for this rule by the build (build/skins.js). */
 :where(:is(void-banner, void-alert)[variant="filled"]) {
-  --_void-notice-fill: var(--_void-tone);
-  --_void-notice-ink: var(--void-color-text-on-accent);
+  --_void-notice-fill: var(--_void-tone-fill);
+  --_void-notice-ink: var(--_void-fill-ink);
+  --_void-notice-fg: calc(1 - var(--void-scheme-dark)) 0 0; /* the ink as "L C H" */
+}
+
+/* A yellow notice has black text in both schemes. */
+:where(:is(void-banner, void-alert)[variant="filled"][color="caution"]) {
+  --_void-notice-fg: 0 0 0;
 }
 
 :where(:is(void-banner, void-alert)[variant="filled"] > *) {
-  --void-fg: calc(1 - var(--void-scheme-dark)) 0 0; /* --void-color-text-on-accent as "L C H" */
+  --void-fg: var(--_void-notice-fg);
   --void-tone-tint: 6%; /* the fills of a coloured button are tints of the ink itself; more takes the label below 4.5:1 */
 
   --void-color-page: var(--_void-notice-fill);
@@ -215,6 +221,9 @@
   --void-color-error: var(--_void-notice-ink);
   --void-color-warning: var(--_void-notice-ink);
   --void-color-caution: var(--_void-notice-ink);
+  --void-color-caution-fill: var(--_void-notice-ink);
+  --void-color-text-on-caution: var(--_void-notice-fill);
+  --_void-caution-edge: var(--_void-notice-ink);
   --void-color-success: var(--_void-notice-ink);
   --void-color-info: var(--_void-notice-ink);
   --void-color-notice: var(--_void-notice-ink);
