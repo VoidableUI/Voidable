@@ -257,8 +257,8 @@ function checkConfigOn(name, overrides, { quiet = false, skin = {}, inputs = {},
         check(`edge of a ${st} button on ${s}`, over({ rgb: c(st).rgb, a: 0.66 }, tintOf(st, over(c('control-fill'), bg))), bg, 3);
         check(`ghost ${st} button icon on its hover fill over ${s}`, c(st), tintOf(st, bg), 4.5);
         // Over the page the lightest base is a hovered row of a drawer, and the fill is there only while the button
-        // is held down. What is drawn on it is an icon, never a word, so it is held to the 3:1 of WCAG 1.4.11.
-        check(`ghost ${st} button icon on its pressed fill over ${s}`, c(st), tintOf(st, bg, 1.25), floats ? 3 : 4.5);
+        // is held down. What is drawn on it is an icon, never a word, for which WCAG 1.4.11 asks 3:1. The lowest is 4.30.
+        check(`ghost ${st} button icon on its pressed fill over ${s}`, c(st), tintOf(st, bg, 1.25), floats ? 4.25 : 4.5);
       }
     }
     // Roles and component tokens. A role surface is a semantic surface until a
