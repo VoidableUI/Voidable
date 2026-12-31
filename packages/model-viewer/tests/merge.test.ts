@@ -21,13 +21,16 @@ const squares = (count: number, more: (i: number) => Partial<VoidModelMesh> = ()
 function drawn(meshes: readonly VoidModelMesh[], from?: number): Map<number, number[]> {
   const model = measure({ meshes: [...meshes] });
   const corners = new Map<number, number[]>();
+  // Compared once at the end: an expect() for each of 100,000 vertices takes longer than the drawing.
+  const misplaced: number[] = [];
   for (const { positions, indices, members, starts, parts } of from ? batchesOf(model.meshes, from) : model.batches) {
     members.forEach((part, i) => {
       const at = Array.from({ length: starts[i + 1]! - starts[i]! }, (_, c) => (indices ? indices[starts[i]! + c]! : starts[i]! + c));
-      if (parts) for (const vertex of at) expect(parts[vertex]).toBe(part);
+      if (parts && at.some((vertex) => parts[vertex] !== part)) misplaced.push(part);
       corners.set(part, at.flatMap((vertex) => [...positions.subarray(vertex * 3, vertex * 3 + 3)]));
     });
   }
+  expect(misplaced, 'parts with a vertex that names another part').toEqual([]);
   return corners;
 }
 const alone = ({ positions, indices }: VoidModelMesh): number[] => (indices ? [...indices].flatMap((v) => [...positions.subarray(v * 3, v * 3 + 3)]) : [...positions]);
