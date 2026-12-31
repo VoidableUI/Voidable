@@ -77,7 +77,7 @@
     position: sticky;
     top: var(--void-split-sticky-top, 0px);
     z-index: var(--void-z-sticky);
-    max-height: var(--void-split-sticky-max, 50svh);
+    max-height: var(--void-split-sticky-max, calc(var(--void-shell-height, 100svh) / 2));
     overflow: auto;
     padding-block-end: var(--void-gap-tight);
     background: var(--_void-under, var(--void-color-bg));

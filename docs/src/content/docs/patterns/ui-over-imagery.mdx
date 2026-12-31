@@ -63,7 +63,7 @@ export const heroJsx = `
 
 Put an `<img>`, `<picture>` or `<video>` first, then one `<void-media-content>`. The media fills the box and is cropped to fit (`object-fit: cover`).
 
-**Height.** `height` is a share of the viewport: `sm`, `md` (default, about 60%), `lg` (about 80%) or `screen`. Or give the surface a shape with `ratio`: `1:1`, `4:3`, `16:9`, `21:9`, `3:1`. The surface grows if its content needs more room; content is never clipped.
+**Height.** `height` is a share of the viewport: `sm`, `md` (default, about 60%), `lg` (about 80%) or `screen` (all of it, or the room a [host application](/patterns/app-shell/#inside-another-application) gives the shell). Or give the surface a shape with `ratio`: `1:1`, `4:3`, `16:9`, `21:9`, `3:1`. The surface grows if its content needs more room; content is never clipped.
 
 **Focal point.** A wide photograph cropped to a phone keeps only its middle. Say which part must survive: `focal="top"`, `bottom`, `start`, `end`, or an exact point with `style="--void-media-focal: 65% 40%"` (65% across, 40% down).
 

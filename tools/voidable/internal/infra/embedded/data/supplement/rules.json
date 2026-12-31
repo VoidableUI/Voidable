@@ -13,7 +13,7 @@
   "styled": [
     {
       "tag": "void-shell",
-      "description": "Frame of an application: a void-nav-bar or void-sidebar, then <main>. The first thing in <body>.",
+      "description": "Frame of an application: a void-nav-bar or void-sidebar, then <main>. The first thing in <body>. As high as the window; inside a host application the host sets --void-shell-height: 100cqh, with container-type: size, on the element that holds the application and scrolls.",
       "attributes": [
         {
           "name": "nav",

@@ -195,7 +195,7 @@ A child with `sticky` stays in view while the column beside it scrolls. It has t
 
 - **Bare `sticky`**: sticks on a wide screen and is an ordinary block once the split stacks below 48rem.
 - **`sticky="always"`, wide**: the same as bare `sticky`.
-- **`sticky="always"`, stacked**: the child stays stuck at the top for the whole length of the split, and the rest scrolls under it. Put it first, so it sits above the list it belongs to. It is painted with the page surface and lies above the content, and it never grows taller than half the screen (`--void-split-sticky-max`, default `50svh`): beyond that it scrolls inside.
+- **`sticky="always"`, stacked**: the child stays stuck at the top for the whole length of the split, and the rest scrolls under it. Put it first, so it sits above the list it belongs to. It is painted with the page surface and lies above the content, and it never grows taller than half the screen (`--void-split-sticky-max`, default half the window, or half of [`--void-shell-height`](/patterns/app-shell/#inside-another-application)): beyond that it scrolls inside.
 
 A grid item can only stick inside its own row, which is why a stacked split with such a child is laid out as one column of flex items: the child's range is then the whole split. Nothing changes for a split without `sticky="always"`.
 
