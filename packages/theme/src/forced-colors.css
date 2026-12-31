@@ -381,6 +381,7 @@
     background-color: ButtonText;
   }
 
+  void-alert:is([color="warning"], [color="caution"], [color="error"]):not([hide-icon])::before,
   void-accordion-trigger::after,
   void-collapsible-trigger::after,
   void-diff[collapsible] > void-diff-title::before,

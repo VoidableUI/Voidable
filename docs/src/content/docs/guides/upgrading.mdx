@@ -589,6 +589,17 @@ A change to the default look; no markup changes. A `ghost` button with a word on
 
 See [Button](/components/button/#ghost).
 
+## A warning sign in alerts
+
+A change to the default look; no markup changes. A `<void-alert>` with `color="warning"`, `"caution"` or `"error"` now draws a warning sign at the start, so that it is recognised without its colour. The text starts 32px further in at the default density.
+
+- **Remove an icon of your own** from these alerts, or write `hide-icon` on the alert. Otherwise it has two signs.
+- **In a small box**, `hide-icon` gives the text its old width.
+- **If your CSS sets `padding` on `void-alert`**, set `padding-block` and `padding-inline-end` instead, or write `hide-icon`: the room for the sign is the padding at the start.
+- **`hide-icon` is new**: `hideIcon` in React, `hide_icon` in HEEx.
+
+The other colours, `<void-banner>` and `<void-toast>` are unchanged. See [Alert](/components/alert/#the-warning-sign).
+
 ## Normal text is 16px
 
 A change to the default look; no markup changes. Normal text was 14px and most other text 12 or 13px. Now normal text is 16px in every theme (17px in Dune), a sentence is at least 14px and a label at least 12px.

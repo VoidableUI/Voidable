@@ -69,7 +69,7 @@ defmodule VoidableUI.Components do
   Every boolean is off when it is absent. Something drawn by default is
   turned off with a `hide_*` attribute (`hide_close` on `dialog` and
   `drawer`, `hide_border` on `nav_bar`, `hide_input` on `color_picker`,
-  `hide_icon` on `error_fallback`, `hide_value`, `hide_tick_min` and
+  `hide_icon` on `alert` and `error_fallback`, `hide_value`, `hide_tick_min` and
   `hide_tick_max` on `gauge`), rendered as a plain boolean attribute.
   """
 
@@ -293,10 +293,16 @@ defmodule VoidableUI.Components do
   Write its parts as children: an optional `<void-alert-title>`, the `<void-alert-description>`, an optional `<void-alert-actions>` (buttons or links, small by default) and an optional
   `<void-alert-close>` wrapping the one control that dismisses it (without it the alert cannot be dismissed).
   With `events`, closing it pushes `void-close`.
+
+  The theme draws a warning sign in a `warning`, `caution` or `error` alert; `hide_icon` leaves it out.
   """
   attr :id, :string, default: nil
   attr :color, :string, default: nil
   attr :variant, :string, default: nil
+
+  attr :hide_icon, :boolean,
+    default: false,
+    doc: "draws no warning sign in a `warning`, `caution` or `error` alert"
 
   attr :close_on_right_click, :boolean,
     default: false,
@@ -320,6 +326,7 @@ defmodule VoidableUI.Components do
       id={@id || auto_id("void-alert", @rest)}
       color={@color}
       variant={@variant}
+      hide-icon={@hide_icon}
       close-on-right-click={@close_on_right_click}
       close-on-swipe={@close_on_swipe}
       close-on-two-finger-tap={@close_on_two_finger_tap}

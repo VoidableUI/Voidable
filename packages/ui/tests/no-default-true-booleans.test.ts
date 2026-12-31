@@ -18,6 +18,7 @@ const cases: Array<[tag: string, attribute: string, prop: string]> = [
   ['void-gauge', 'hide-tick-min', 'hideTickMin'],
   ['void-gauge', 'hide-tick-max', 'hideTickMax'],
   ['void-color-picker', 'hide-input', 'hideInput'],
+  ['void-alert', 'hide-icon', 'hideIcon'],
   ['void-error-fallback', 'hide-icon', 'hideIcon'],
   ['void-dialog', 'hide-close', 'hideClose'],
   ['void-drawer', 'hide-close', 'hideClose'],

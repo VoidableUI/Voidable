@@ -3,6 +3,7 @@ import React, { act, createRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import {
+  Alert,
   Button,
   Calendar,
   Gauge,
@@ -115,6 +116,14 @@ describe('hide-* booleans (no attribute defaults to true, #23)', () => {
     await rerender(<ErrorFallback hideIcon={false} />);
     await el.updateComplete;
     expect(el.hideIcon).toBe(false);
+  });
+
+  it('works for alert hideIcon', async () => {
+    const c = await render(<Alert color="error" hideIcon>x</Alert>);
+    const el = c.querySelector('void-alert') as HTMLElement & { hideIcon: boolean; updateComplete: Promise<boolean> };
+    await el.updateComplete;
+    expect(el.hideIcon).toBe(true);
+    expect(el.hasAttribute('hide-icon')).toBe(true);
   });
 
   it('works for nav-bar hideBorder', async () => {

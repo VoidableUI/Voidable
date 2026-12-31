@@ -33,6 +33,12 @@ export class VoidAlert extends VoidElement {
    */
   @property({ type: String, reflect: true }) variant: 'subtle' | 'filled' = 'subtle';
   /**
+   * Draws no warning sign. The theme puts one at the start of a `warning`, `caution` or `error` alert, so that it is
+   * recognised without its colour; the other colours have none. For a small box, or an alert with an icon of its own.
+   */
+  @property({ type: Boolean, reflect: true, attribute: 'hide-icon' })
+  hideIcon = false;
+  /**
    * A right-click on the alert (or a long press, where the browser sends `contextmenu` for one) closes it instead of
    * opening the browser's menu. Off by default. Needs a `<void-alert-close>` part: an alert without one ignores it. The
    * browser's menu still opens on selected text of the alert and on its links, buttons and fields.

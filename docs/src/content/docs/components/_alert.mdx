@@ -1,0 +1,33 @@
+---
+title: Alert
+---
+
+import Example from '../../../components/Example.astro';
+
+## The warning sign
+
+An alert with `color="warning"`, `"caution"` or `"error"` has a warning sign at the start, level with the first line of text. So it is recognised without its colour, and it looks the same in every application. The other colours have no sign.
+
+export const signs = `
+<void-stack gap="tight">
+  <void-alert color="error">
+    <void-alert-title>The pass was not saved</void-alert-title>
+    <void-alert-description>The station did not answer. Try again in a minute.</void-alert-description>
+    <void-alert-actions><void-button>Try again</void-button></void-alert-actions>
+  </void-alert>
+  <void-alert color="warning"><void-alert-description>Tromsø 2 runs on its backup link.</void-alert-description></void-alert>
+  <void-alert color="info"><void-alert-description>The next pass starts at 14:20.</void-alert-description></void-alert>
+</void-stack>`;
+
+<Example html={signs} />
+
+- **Don't add an icon of your own** to these alerts, or write `hide-icon` on the alert: with both, it has two signs.
+- **In a small box**, `hide-icon` gives the text the full width.
+- **Screen readers** do not read the sign. Say in the title or the message what is wrong; the alert's role does the rest.
+
+export const hidden = `
+<void-alert color="error" hide-icon>
+  <void-alert-description>The station did not answer.</void-alert-description>
+</void-alert>`;
+
+<Example html={hidden} />
