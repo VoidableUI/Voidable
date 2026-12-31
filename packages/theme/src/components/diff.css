@@ -7,7 +7,8 @@
      the line's `kind`, `old` and `new` attributes, or a cell's `line`), so they
      are never selected or copied;
    - a change is never told by colour alone: the marker says it for a line,
-     the underline and the strike-through for a word (`ins`, `del`);
+     the underline and the strike-through for a word (`ins`, `del`), which
+     `hide-underline` trades for a stronger fill;
    - the marker of a changed line carries a text alternative ("added",
      "removed"; the component sets it from the messages, in the language of the
      page), and the line numbers are silent.
@@ -307,6 +308,8 @@ void-diff-cell {
   min-block-size: 1lh;
   padding-inline: var(--_void-diff-gutter) var(--_void-diff-padding);
   white-space: pre;
+  /* Every character as it is in the file: `!=` is two, not one sign. */
+  font-variant-ligatures: none;
 }
 
 void-diff-cell {
@@ -488,6 +491,30 @@ void-diff[line-numbers] void-diff-cell[kind="empty"]::before {
 :is(void-diff-line, void-diff-cell) del {
   background: var(--void-color-diff-del-strong);
   text-decoration-line: line-through;
+}
+
+/* Without the two lines, which are hard to read through in code, the fill
+   alone marks the words, so it is stronger. */
+void-diff[hide-underline] :is(void-diff-line, void-diff-cell) ins {
+  background: var(--void-color-diff-ins-stronger);
+  text-decoration-line: none;
+}
+
+void-diff[hide-underline] :is(void-diff-line, void-diff-cell) del {
+  background: var(--void-color-diff-del-stronger);
+  text-decoration-line: none;
+}
+
+/* The lines come back for who asks for more contrast, and where fills are not
+   drawn: forced colours, and paper. */
+@media (prefers-contrast: more), (forced-colors: active), print {
+  void-diff[hide-underline] :is(void-diff-line, void-diff-cell) ins {
+    text-decoration-line: underline;
+  }
+
+  void-diff[hide-underline] :is(void-diff-line, void-diff-cell) del {
+    text-decoration-line: line-through;
+  }
 }
 
 /* ── Comments: the + in the gutter of a line that can take one ── */

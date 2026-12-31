@@ -42,6 +42,14 @@ describe('VoidDiff', () => {
     expect(customElements.get('void-diff')).toBe(VoidDiff);
   });
 
+  it('keeps the lines of changed words by default, and reflects hide-underline', async () => {
+    const el = await mount(`<void-diff>${HUNK}</void-diff>`);
+    expect(el.hideUnderline).toBe(false);
+    el.hideUnderline = true;
+    await el.updateComplete;
+    expect(el.hasAttribute('hide-underline')).toBe(true);
+  });
+
   it('defaults to no line numbers and no wrapping, and reflects both', async () => {
     const el = await mount(`<void-diff>${HUNK}</void-diff>`);
     expect(el.lineNumbers).toBe(false);

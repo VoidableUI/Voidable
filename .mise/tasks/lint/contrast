@@ -335,6 +335,10 @@ function checkConfigOn(name, overrides, { quiet = false, skin = {}, inputs = {},
       check(`text on a diff ${kind} line over ${s}`, c('text'), line, 4.5);
       check(`line number (text-secondary) on a diff ${kind} line over ${s}`, c('text-secondary'), line, 4.5);
       check(`text on a diff ${kind} word over ${s}`, c('text'), word, 4.5);
+      // hide-underline: the fill alone marks the word, so it stands out from its line (1.4:1) as well.
+      const marked = over(c(`diff-${kind}-stronger`), line);
+      check(`text on a diff ${kind} word without its line over ${s}`, c('text'), marked, 4.5);
+      check(`fill of a diff ${kind} word without its line, against the changed line over ${s}`, marked, line, 1.4);
       // The inks of a syntax highlighter, on the line and on a changed word.
       for (const syn of syntax) {
         check(`syntax-${syn} on a diff ${kind} line over ${s}`, c(`syntax-${syn}`), line, 4.5);
@@ -343,6 +347,8 @@ function checkConfigOn(name, overrides, { quiet = false, skin = {}, inputs = {},
         // syntax-highlighted diff is page content; in a sidebar its lines and plain text are still proven.
         // The same holds for a diff in a container (a card) in a dialog, at the strongest chrome.
         if (!inSidebar && !(floats && s.endsWith('surface'))) check(`syntax-${syn} on a diff ${kind} word over ${s}`, c(`syntax-${syn}`), word, 4.5);
+        // The stronger fill of hide-underline leaves none on the filled areas there either (--void-color-bg-secondary).
+        if (!inSidebar && !(floats && /surface$|^bg-secondary$/.test(s))) check(`syntax-${syn} on a diff ${kind} word without its line over ${s}`, c(`syntax-${syn}`), marked, 4.5);
       }
     }
     // ...and on a context line, on every surface a diff or a code block sits on.

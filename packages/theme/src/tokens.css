@@ -318,13 +318,18 @@
      words. Text keeps its own colour on both fills (4.5:1, checked by
      lint:contrast with the strong fill over the subtle one), so the
      colours only repeat what the markers, the underline and the
-     strike-through already say. */
+     strike-through already say. The stronger fill takes the place of the
+     strong one where a diff hides those two lines (hide-underline): three
+     tints on white, and on black as much as the quietest syntax colour
+     allows, which is less on green, the lighter of the two. */
   --void-color-diff-ins:        var(--void-color-success);
   --void-color-diff-ins-subtle: color-mix(in srgb, var(--void-color-diff-ins) var(--void-tone-tint), transparent);
   --void-color-diff-ins-strong: color-mix(in srgb, var(--void-color-diff-ins) calc(var(--void-tone-tint) * 1.5), transparent);
+  --void-color-diff-ins-stronger: color-mix(in srgb, var(--void-color-diff-ins) calc(var(--void-tone-tint) * (3 - 1.15 * var(--void-scheme-dark))), transparent);
   --void-color-diff-del:        var(--void-color-error);
   --void-color-diff-del-subtle: color-mix(in srgb, var(--void-color-diff-del) var(--void-tone-tint), transparent);
   --void-color-diff-del-strong: color-mix(in srgb, var(--void-color-diff-del) calc(var(--void-tone-tint) * 1.5), transparent);
+  --void-color-diff-del-stronger: color-mix(in srgb, var(--void-color-diff-del) calc(var(--void-tone-tint) * (3 - 0.75 * var(--void-scheme-dark))), transparent);
 
   /* ── Syntax ──
      Inks for the spans of a syntax highlighter in void-code and void-diff

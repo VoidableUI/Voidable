@@ -825,7 +825,7 @@ defmodule VoidableUI.Components.StaticContainerTest do
 
     html =
       rendered_to_string(~H"""
-      <VoidableUI.Components.diff line_numbers wrap>
+      <VoidableUI.Components.diff line_numbers wrap hide_underline>
         <void-diff-title>app.ex</void-diff-title>
         <void-diff-hunk>
           <%= for line <- @lines do %><void-diff-line kind={line.kind} old={line.old} new={line.new}>{line.text}</void-diff-line><% end %>
@@ -833,7 +833,7 @@ defmodule VoidableUI.Components.StaticContainerTest do
       </VoidableUI.Components.diff>
       """)
 
-    assert html =~ ~r/void-diff line-numbers wrap>/
+    assert html =~ ~r/void-diff line-numbers wrap hide-underline>/
     assert html =~ ~s(<void-diff-line old="1" new="1">a = 1</void-diff-line>)
     assert html =~ ~s(<void-diff-line kind="del" old="2">b = 2</void-diff-line>)
     assert html =~ ~s(<void-diff-line kind="add" new="2">b = 3</void-diff-line>)

@@ -79,7 +79,8 @@ const lineNumber = (value: string | null): number | null => {
  * render into a thread.
  *
  * Changes are not told by colour alone: an added line carries a `+` and a removed line a `−`, inserted words are
- * underlined and deleted words struck through. For assistive technology the marker of a changed line has a text
+ * underlined and deleted words struck through (`hide-underline` marks the words by a stronger fill alone, for code).
+ * For assistive technology the marker of a changed line has a text
  * alternative ("added", "removed", from the messages, so in the language of the page), and `<ins>` and `<del>`
  * keep their native insertion and deletion semantics. Markers and line numbers are drawn by CSS, so selecting and
  * copying takes the text alone.
@@ -116,6 +117,12 @@ export class VoidDiff extends VoidElement {
   @property({ type: String }) language?: string;
   /** Wrap long lines instead of scrolling sideways. */
   @property({ type: Boolean, reflect: true }) wrap = false;
+  /**
+   * Draw no underline under inserted words and no strike-through through deleted ones, which are hard to read through
+   * in code; their fill is stronger instead. Both lines come back with forced colours, with `prefers-contrast: more`
+   * and in print.
+   */
+  @property({ type: Boolean, reflect: true, attribute: 'hide-underline' }) hideUnderline = false;
   /** The title toggles the lines: closed unless `open` is set. Find-in-page opens a closed diff. */
   @property({ type: Boolean, reflect: true }) collapsible = false;
   /** With `collapsible`, whether the lines are shown. Follows the user's toggling. */
