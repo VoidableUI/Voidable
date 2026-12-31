@@ -729,6 +729,14 @@ A change to the default look with the [touch interface](/getting-started/theming
 
 See [List](/components/list/#touch-interface).
 
+## A date in words
+
+Nothing changes unless you ask for it. **New: `format="long"`** on `<void-date-picker>` writes the date in words, in the language of the page: "Wed, March 11", with the year when it is not the current one. The value stays `YYYY-MM-DD`.
+
+With `@voidable/ui/dev`, a `format` that is neither `long` nor a pattern with `YYYY`, `MM` and `DD` is now reported.
+
+See [Date picker](/components/date-picker/#the-date-in-words).
+
 ## No line under titles, except when the content scrolls
 
 A change to the default look; no markup changes. Cards, dialogs and drawers no longer have a line under the title or above the buttons. When the content is too tall and scrolls, the title and the buttons stay in place, each with a line, for as long as there is more than fits. This happens by itself.

@@ -95,7 +95,7 @@ A calendar and a date picker follow the closest `lang` for month and weekday nam
 
 The week starts on the day the locale's week information gives (`Intl.Locale`, so Monday for `fr`, Sunday for `en-US`, Saturday for `ar-EG`). `first-day` (0 is Sunday, 6 is Saturday) overrides it. A browser that does not provide week information starts on Sunday. Month and weekday names are always Gregorian, whatever calendar the language prefers.
 
-A date picker's typed-date parsing is unchanged: it reads ISO `YYYY-MM-DD` always, and the way `format` writes the date. `format` is not locale driven.
+A date picker's typed-date parsing is unchanged: it reads ISO `YYYY-MM-DD` always, and the way `format` writes the date. A `format` of `YYYY`, `MM` and `DD` is not locale driven. `format="long"` is: the field writes the date in words in the language of the locale and reads numbers in its order ([The date in words](/components/date-picker/#the-date-in-words)).
 
 A number input writes its value with the language's digits and decimal separator and reads what was typed the same way (`1234,5` in French), and the data tables of the charts format their numbers for the same language. The form value is always a plain number.
 
