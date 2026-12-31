@@ -167,6 +167,14 @@ function ratio(fg, bg) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+// A solid button is drawn with opacity on hover (0.9) and when pressed (0.8), label and fill together, so what is
+// under it shows through both.
+const checkSolidButton = (check, label, ink, fill, under) => {
+  for (const [state, a] of [['at rest', 1], ['on hover', 0.9], ['pressed', 0.8]]) {
+    check(`${label} ${state}`, over({ rgb: ink.rgb, a }, under), over({ rgb: fill.rgb, a }, under), 4.5);
+  }
+};
+
 // ── the pairs ────────────────────────────────────────────
 const verbose = process.env.CONTRAST_VERBOSE === '1';
 const statuses = ['error', 'warning', 'caution', 'success', 'info', 'notice', 'highlight'];
@@ -246,6 +254,7 @@ function checkConfigOn(name, overrides, { quiet = false, skin = {}, inputs = {},
       check(`border-control on ${s}`, c('border-control'), bg, 3);
       check(`border-focus on ${s}`, c('border-focus'), bg, 3);
       check(`focus-ring-color on ${s}`, color(raw('--void-focus-ring-color')), bg, 3);
+      checkSolidButton(check, `inverse button label over ${s}`, c('page'), c('text'), bg);
       // icon-only ghost button (default tone): the icon on its hover and pressed fills (nothing is drawn at rest)
       check(`ghost button icon on its hover fill over ${s}`, c('text'), over({ rgb: c('text').rgb, a: 0.08 }, bg), 4.5);
       check(`ghost button icon on its pressed fill over ${s}`, c('text'), over({ rgb: c('text').rgb, a: 0.11 }, bg), 4.5);
@@ -367,6 +376,7 @@ function checkSurfaces(name, overrides, { quiet = false } = {}) {
     for (const r of roles) check(`type role ${r} ${where}`, color(raw(`--void-type-${r}-color`)), base, 4.5);
     check(`border-control ${where}`, c('border-control'), base, 3);
     check(`focus ring ${where}`, color(raw('--void-focus-ring-color')), base, 3);
+    checkSolidButton(check, `inverse button label ${where}`, c('page'), c('text'), base);
     check(`ghost button icon on its hover fill ${where}`, c('text'), over({ rgb: c('text').rgb, a: 0.08 }, base), 4.5);
     check(`ghost button icon on its pressed fill ${where}`, c('text'), over({ rgb: c('text').rgb, a: 0.11 }, base), 4.5);
     return { c, tint, raw };
@@ -393,6 +403,7 @@ function checkSurfaces(name, overrides, { quiet = false } = {}) {
         for (const st of ['accent', ...statuses]) {
           check(`outline badge (${st}) on its fill over a bare ${bname} image (${mode} page)`, c(st), over({ rgb: c(st).rgb, a: tint }, fill), 4.5);
         }
+        checkSolidButton(check, `inverse button label over a bare ${bname} image (${mode} page)`, c('page'), c('text'), backdrop);
         check(`filled button label on media (${mode} page)`, c('text-on-accent'), c('accent'), 4.5);
       }
       // glass, translucent and solid

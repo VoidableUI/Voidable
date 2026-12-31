@@ -23,6 +23,7 @@ const CONTROLS: Record<string, string> = {
   'action-input': '<void-action-input @ aria-label="C" value="abc" action-label="Copy"></void-action-input>',
   button: '<void-button @>Label</void-button>',
   'button filled': '<void-button @ variant="filled">Label</void-button>',
+  'button inverse': '<void-button @ variant="inverse">Label</void-button>',
   'button ghost': '<void-button @ variant="ghost">Label</void-button>',
   'button error': '<void-button @ color="error">Label</void-button>',
   'button ghost in a stacked table row': '<void-table stack><table><thead><tr><th scope="col">Station</th><th scope="col">Actions</th></tr></thead><tbody><tr><td>Kiruna</td><td data-stack="actions"><void-button @ variant="ghost">Open</void-button></td></tr></tbody></table></void-table>',

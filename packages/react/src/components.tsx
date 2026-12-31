@@ -395,7 +395,7 @@ export const Badge = wrapWc<VoidBadge, {
 }>('void-badge', 'Badge');
 
 export const Button = wrapWc<VoidButton, {
-  variant?: 'outline' | 'filled' | 'ghost';
+  variant?: 'outline' | 'filled' | 'inverse' | 'ghost';
   color?: 'default' | 'error' | 'warning' | 'caution' | 'success' | 'info' | 'notice' | 'highlight';
   disabled?: boolean;
   type?: 'button' | 'submit' | 'reset';

@@ -48,7 +48,7 @@
 <script>
   const colors = ['default', 'error', 'warning', 'caution', 'success', 'info', 'notice', 'highlight'];
   const fill = (id, html) => { document.getElementById(id).innerHTML = html; };
-  fill('buttons', ['outline', 'filled', 'ghost'].map((v) => colors.map((c) => `<void-button variant="${v}" color="${c}">${v} ${c}</void-button>`).join('')).join(''));
+  fill('buttons', ['outline', 'filled', 'inverse', 'ghost'].map((v) => colors.map((c) => `<void-button variant="${v}" color="${c}">${v} ${c}</void-button>`).join('')).join(''));
   fill('badges', ['filled', 'outline'].map((v) => colors.map((c) => `<void-badge variant="${v}" color="${c}">${v} ${c}</void-badge>`).join('')).join(''));
   fill('tags', colors.map((c) => `<void-tag color="${c}" removable>${c}</void-tag>`).join(''));
   fill('alerts', ['subtle', 'filled'].map((v) => colors.map((c) => `<void-alert color="${c}" variant="${v}"><void-alert-title>${v} ${c}</void-alert-title><void-alert-description>Message with <a href="#a">a link</a>.</void-alert-description></void-alert>`).join('')).join(''));

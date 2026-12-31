@@ -58,6 +58,9 @@ const SYNONYMS: Record<string, string> = {
   solid: 'filled', contained: 'filled', bordered: 'outline', outlined: 'outline', flat: 'ghost',
 };
 
+/** Words for a button in the text colour. Asked after SYNONYMS: `neutral` is a colour's `default` where there is one. */
+const INVERSE_WORDS = ['inverted', 'contrast', 'neutral', 'white'];
+
 /** The closest candidate to `input`, or undefined when nothing is plausibly meant. */
 export function suggest(input: string, candidates: readonly string[], synonyms = false): string | undefined {
   const key = squash(input);
@@ -67,6 +70,7 @@ export function suggest(input: string, candidates: readonly string[], synonyms =
   if (synonyms) {
     const alias = SYNONYMS[key];
     if (alias && candidates.includes(alias)) return alias;
+    if (INVERSE_WORDS.includes(key) && candidates.includes('inverse')) return 'inverse';
   }
   const max = key.length <= 4 ? 1 : 2;
   let best: string | undefined;

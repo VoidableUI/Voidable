@@ -1,6 +1,6 @@
 /* ============================================================
    void-button — Tone system component
-   Three variants, one size: outline (default), filled and ghost are
+   Four variants, one size: outline (default), filled, inverse and ghost are
    the same height and padding at each size step, so buttons in a row
    line up whatever their variant. Every button with a word has a box:
    a ghost button with a word is drawn as the outline one. Only a ghost
@@ -13,8 +13,8 @@
    --void-button-font-size    Size of the label. Applies at every size step; for a proportional change set the --void-control-* steps instead.
    --void-button-font-weight  Weight of the label.
    --void-button-radius       Corner radius.
-   --void-button-border       Edge colour of the default outline button. A coloured button keeps the edge of its tone; a filled one is its tone.
-   --void-button-shadow       Shadow of the outline and filled button at rest, and of a ghost button with a word, which is drawn as an outline one. A ghost button that shows an icon or a symbol casts none. */
+   --void-button-border       Edge colour of the default outline button. A coloured button keeps the edge of its tone; a filled one is its tone, an inverse one the text colour.
+   --void-button-shadow       Shadow of the outline, filled and inverse button at rest, and of a ghost button with a word, which is drawn as an outline one. A ghost button that shows an icon or a symbol casts none. */
 
 void-button {
   /* Tone system — base defaults to accent (monochrome white/black). The hover and
@@ -93,11 +93,28 @@ void-button[variant="filled"] {
   color: var(--void-color-text-on-accent);
 }
 
-void-button[variant="filled"]:hover {
+/* Inverse variant: the filled button in the text colour, with the page's colour as its label. For a button that
+   closes something. It reads the tokens and not the tone, so a `color` changes nothing. The label is
+   --void-color-page and not --void-color-bg, which is a translucent shade over a picture and on glass. */
+void-button[variant="inverse"] {
+  background: var(--void-color-text);
+  border-color: var(--void-color-text);
+  color: var(--void-color-page);
+}
+
+/* An application may set the text colour to a translucent one; as a fill it is solid. */
+@supports (color: oklch(from red l c h)) {
+  void-button[variant="inverse"] {
+    background: oklch(from var(--void-color-text) l c h / 1);
+    border-color: oklch(from var(--void-color-text) l c h / 1);
+  }
+}
+
+void-button:is([variant="filled"], [variant="inverse"]):hover {
   opacity: 0.9;
 }
 
-void-button[variant="filled"]:active {
+void-button:is([variant="filled"], [variant="inverse"]):active {
   opacity: 0.8;
 }
 
@@ -250,7 +267,7 @@ void-button[aria-disabled="true"]:not([disabled]):where(
   cursor: not-allowed;
 }
 
-void-button[variant="filled"][aria-disabled="true"]:not([disabled]):where(
+void-button:is([variant="filled"], [variant="inverse"])[aria-disabled="true"]:not([disabled]):where(
   :not(fieldset[disabled] > :not(legend:first-of-type), fieldset[disabled] > :not(legend:first-of-type) *),
   void-compose-input-actions [type="submit"]
 ) {

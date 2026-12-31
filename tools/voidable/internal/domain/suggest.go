@@ -49,6 +49,20 @@ func Suggest(name string, candidates []string) string {
 	return ""
 }
 
+// valueWords are words people write for a value that is spelled otherwise.
+var valueWords = map[string]string{
+	"inverted": "inverse", "contrast": "inverse", "neutral": "inverse", "white": "inverse",
+}
+
+// valueWord returns the value that a word stands for, or "" when the attribute
+// does not take it.
+func valueWord(word string, values []string) string {
+	if v := valueWords[strings.ToLower(word)]; slices.Contains(values, v) {
+		return v
+	}
+	return ""
+}
+
 // SuggestTags returns the tags closest to name, best first, or none when
 // nothing is close. The void- prefix counts for neither side, so a short name
 // is compared with short names. A clear typo comes first (carusel ->

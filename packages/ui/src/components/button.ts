@@ -69,10 +69,12 @@ export class VoidButton extends VoidElement {
   /**
    * Visual weight. `outline` (default) is a bordered button, for row actions,
    * Cancel and every other secondary action; `filled` is the primary action.
+   * `inverse` is solid in the text colour, for the button that closes or
+   * dismisses something, never the main action; `color` has no effect on it.
    * `ghost` is for a button that shows an icon or a symbol: it draws no border
    * or fill until hovered. With a word on it, it looks like `outline`.
    */
-  @property({ type: String, reflect: true }) variant: 'outline' | 'filled' | 'ghost' = 'outline';
+  @property({ type: String, reflect: true }) variant: 'outline' | 'filled' | 'inverse' | 'ghost' = 'outline';
   /**
    * Status colour: `default`, `error`, `warning`, `caution`, `success`, `info`, `notice` or `highlight`. Use `error`
    * for a destructive action such as Delete.
@@ -173,6 +175,9 @@ export class VoidButton extends VoidElement {
       this._syncDisabledState(this.formDisabled);
     }
     if (changed.has('variant') && this.isConnected) this._syncSymbolOnly();
+    if ((changed.has('variant') || changed.has('color')) && this.variant === 'inverse' && this.color && this.color !== 'default') {
+      this.reportDev('attribute-conflict', 'color', `color="${this.color}" has no effect with variant="inverse": it is always the text colour. Remove color, or use variant="filled".`);
+    }
   }
 
   /** True when disabled directly or via an ancestor `<fieldset disabled>`. */

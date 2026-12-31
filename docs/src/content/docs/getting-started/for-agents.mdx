@@ -94,6 +94,10 @@ A `<void-table stack>` lays out its rows for a phone by itself: one line for eac
 
 `voidable check` also hints (a warning; it does not fail the run) when a `<void-table selectable>` that selects many rows has no checkbox in a header cell, because without one there is no select-all. Write `<th data-stack="select"><input type="checkbox" aria-label="Select all rows"></th>`. `selectable="single"` needs none, and a table whose content or `selectable` is an expression is not judged.
 
+### Attributes without effect (`attribute-conflict`)
+
+`voidable check` warns (it does not fail the run) about a `color` on `<void-button variant="inverse">`: that button is always the text colour. Remove `color`, or use `variant="filled"`.
+
 ### Theme CSS
 
 `voidable check` reads CSS files, `<style>` blocks and the CSS code blocks of Markdown. A stylesheet that sets no `--void-*` property is not judged. In one that does, it reports:

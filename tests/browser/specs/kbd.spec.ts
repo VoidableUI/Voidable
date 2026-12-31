@@ -15,6 +15,7 @@ const CONTEXTS: Record<string, string> = {
   paragraph: `<p style="margin: 0">Press ${key('Esc')} to close.</p>`,
   'filled button': `<void-button variant="filled">Save ${key('S')}</void-button>`,
   'outline button': `<void-button>Search ${key('/')}</void-button>`,
+  'inverse button': `<void-button variant="inverse">Close ${key('W')}</void-button>`,
   'ghost button': `<void-button variant="ghost">Find ${key('F')}</void-button>`,
   'menu item': `<void-dropdown-menu id="menu"><void-dropdown-menu-trigger><void-button>Menu</void-button></void-dropdown-menu-trigger><void-dropdown-menu-content><void-dropdown-menu-item>Copy ${key('C')}</void-dropdown-menu-item></void-dropdown-menu-content></void-dropdown-menu>`,
   tooltip: `<void-tooltip id="tip"><void-tooltip-trigger><void-button>Hint</void-button></void-tooltip-trigger><void-tooltip-content>Open ${key('O')}</void-tooltip-content></void-tooltip>`,

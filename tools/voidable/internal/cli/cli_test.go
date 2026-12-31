@@ -53,14 +53,14 @@ func TestCheckFixtures(t *testing.T) {
 		}, []string{"heading", "x-void-on", "open", "closable", "boolean-false"}},
 		{"App.tsx", []string{
 			`App.tsx:4:59: [legacy-markup] <void-sidebar> no longer dispatches void-toggle (removed in 0.8); listen for void-collapse and void-expand`,
-			`App.tsx:5:22: [invalid-value] variant="primary" is not valid on <void-button>; allowed: outline|filled|ghost`,
+			`App.tsx:5:22: [invalid-value] variant="primary" is not valid on <void-button>; allowed: outline|filled|inverse|ghost`,
 			`App.tsx:5:42: [unknown-event] <void-button> does not dispatch void-change; it dispatches void-click`,
 			`App.tsx:7:7: [missing-name] <void-input> has no accessible name`,
 		}, []string{"collapsedWidth", "collapsed-width", "className", "self-closing", "placeholder"}},
 		{"Explorer.tsx", []string{
 			`Explorer.tsx:14:11: [invalid-parent] <void-tree-item> is not valid inside <void-splitter-item>; it belongs in <void-tree>, <void-tree-group>`,
 			`Explorer.tsx:15:11: [missing-name] <void-tree> has no accessible name`,
-			`Explorer.tsx:21:24: [invalid-value] variant="primary" is not valid on <void-button>; allowed: outline|filled|ghost`,
+			`Explorer.tsx:21:24: [invalid-value] variant="primary" is not valid on <void-button>; allowed: outline|filled|inverse|ghost`,
 			`Explorer.tsx:21:73: [unknown-attribute] unknown attribute innerHtml on <void-button>`,
 		}, []string{"innerHTML", "ref", "onClick", "click", "invalid-parent] <void-splitter-item"}},
 		{"index.astro", []string{
@@ -358,7 +358,7 @@ func TestRefAndGen(t *testing.T) {
 		want []string
 	}{
 		{[]string{"ref"}, []string{"elements.", "void-button Action trigger"}},
-		{[]string{"ref", "void-button", "--format", "markdown"}, []string{"## `<void-button>`", "| `variant` | `outline\\|filled\\|ghost` |"}},
+		{[]string{"ref", "void-button", "--format", "markdown"}, []string{"## `<void-button>`", "| `variant` | `outline\\|filled\\|inverse\\|ghost` |"}},
 		{[]string{"ref", "void-button", "--format", "json"}, []string{`"tag": "void-button"`, `"values": [`}},
 		{[]string{"ref", "void-tabs"}, []string{"keys (rebind or switch off", "next: Right Arrow (Left Arrow in right-to-left text)"}},
 		{[]string{"ref", "void-dialog", "--format", "markdown"}, []string{"| Action | Default keys | What it does |", "| `close` (essential) | Escape |"}},

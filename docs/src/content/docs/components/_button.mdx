@@ -1,13 +1,14 @@
 ---
 title: Button
-description: The three button variants (filled, outline, ghost), their colours, sizes and states, with live examples.
+description: The four button variants (filled, inverse, outline, ghost), their colours, sizes and states, with live examples.
 ---
 
-Buttons have three variants of one size: at every size step they share a height and padding, so buttons in a row line up whatever their variant.
+Buttons have four variants of one size: at every size step they share a height and padding, so buttons in a row line up whatever their variant.
 
 | Variant | Draws | Use for |
 |---|---|---|
 | `filled` | A solid fill in the accent colour | The one primary action in a view |
+| `inverse` | A solid fill in the text colour: white on a dark page, black on a light one | The solid button that closes or dismisses something. Never the main action |
 | `outline` (default) | A control border, no fill at rest; a faint neutral fill on hover, a stronger one when pressed | Secondary actions |
 | `ghost` | With an icon or a symbol: nothing at rest; a faint neutral fill on hover, a stronger one when pressed. With a word: the same box as `outline` | Icon-only buttons: toolbars, a three-dot menu |
 
@@ -46,6 +47,32 @@ A button with `disabled` leaves the tab order, so a keyboard or screen-reader us
 ```
 
 On a link button the inner link or button is the control, so it gets the `aria-disabled` and a copy of the button's `aria-describedby`; a link stays focusable and does not navigate. Use real `disabled` when there is nothing to explain and the control should be skipped. The attribute is yours: the button never writes or removes an `aria-disabled` you set. React (`<Button aria-disabled="true" aria-describedby="why">`), `.heex` (`<.button aria-disabled="true" aria-describedby="why">`) and plain ERB or Blade markup all pass both attributes through to the element.
+
+## Inverse
+
+The solid button that closes or dismisses something. Never the main action. Put it last in the group, right beside the other buttons. It stands out there and does not have the theme's main colour.
+
+<div class="vd-example not-content">
+  <void-toolbar label="Station">
+    <void-button>Open station</void-button>
+    <void-button>Refresh</void-button>
+    <void-button>Share to channel</void-button>
+    <void-button variant="inverse">Close</void-button>
+  </void-toolbar>
+</div>
+
+```html
+<void-toolbar label="Station">
+  <void-button>Open station</void-button>
+  <void-button>Refresh</void-button>
+  <void-button>Share to channel</void-button>
+  <void-button variant="inverse">Close</void-button>
+</void-toolbar>
+```
+
+In a theme without a main colour, such as the default one, `filled` looks the same. There, use only one of the two in a view.
+
+`color` has no effect on it; `voidable check` and the [development warnings](/getting-started/development-warnings/) say so.
 
 ## Ghost
 
@@ -92,7 +119,7 @@ Where a button ends a line, its **box** sits on the edge of the column and lines
 
 ## Colours
 
-`color` takes `default`, `error`, `warning`, `caution`, `success`, `info` and `notice`, on every variant.
+`color` takes `default`, `error`, `warning`, `caution`, `success`, `info` and `notice`, on every variant except `inverse`.
 
 <div class="vd-example not-content">
   <div class="vd-row">
@@ -134,6 +161,6 @@ Where a button ends a line, its **box** sits on the edge of the column and lines
 
 ## Theming
 
-A button has no values of its own. Its height, padding and text size come from `--void-control-*`, its radius from `--void-radius`, its colours from the text, accent and status tokens, so the [theme knobs](/getting-started/theming/) restyle it with everything else. The accent shows on a `filled` button only: an outline or ghost button without a `color` hovers and presses with a neutral tint of the text colour, whatever the theme's accent.
+A button has no values of its own. Its height, padding and text size come from `--void-control-*`, its radius from `--void-radius`, its colours from the text, accent and status tokens, so the [theme knobs](/getting-started/theming/) restyle it with everything else. The accent shows on a `filled` button only; an `inverse` one is the text colour with the page's colour on it. An outline or ghost button without a `color` hovers and presses with a neutral tint of the text colour, whatever the theme's accent.
 
 All stories, with controls: [Button in Storybook](/storybook/?path=/docs/components-button--docs).
