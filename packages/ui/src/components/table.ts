@@ -228,8 +228,10 @@ const WHOLE_ROW: Column = { label: '', stack: null, align: null };
  * and a value too long for the line goes below its label. From 30rem the pairs are tiles. The label of a cell is the
  * text of the header cell of its column; it is copied to the cell as `data-label` (a `data-label`
  * written on a cell is kept). `data-stack` on a header cell sets the role of a column in the block:
- * `title` (the block's heading, no label), `select` (a row checkbox, beside the title), `actions` (buttons, grouped at the end) or `hide` (left out). It is copied to
- * the cells of the column. A cell that spans every column (the unfolded row) has no label.
+ * `title` (the block's heading, no label), `select` (a row checkbox, beside the title), `toggle` (a button that
+ * unfolds the row, beside the title), `actions` (buttons, grouped at the end) or `hide` (left out). It is copied to
+ * the cells of the column. A cell that spans every column (the unfolded row) has no label. While the table is stacked,
+ * the words "Sort by" (message `table.sortBy`) stand in front of the first sort button.
  * `data-align="end"` on a header cell right-aligns a numeric column. Because browsers can drop table
  * semantics when `display` changes, a table with `stack` carries explicit table, row and cell roles.
  *
@@ -380,6 +382,9 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
   #autoIndex = new WeakMap<Element, string>();
   /** The table, header cells and rows' cells that carry a column number, because a cell of theirs is left out. */
   #indexed = new Set<Element>();
+  #autoSortLabel = new WeakMap<Element, string>();
+  /** The header cell with the words in front of the sort buttons. */
+  #sortLabelled: Element | null = null;
   /** The cells that hold several pieces, whose fit beside the label is measured. */
   #mixed: Element[] = [];
   #writtenLabel: string | null = null;
@@ -581,6 +586,8 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
   #syncCells(stacked: boolean): void {
     let title = false;
     let select = false;
+    let toggle = false;
+    let sortCell: Element | null = null;
     const indexed = new Set<Element>();
     this.#mixed = [];
     let rowCount = 0;
@@ -605,8 +612,10 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
           const column: Column = { label, stack: th.getAttribute('data-stack'), align: th.getAttribute('data-align') };
           if (column.stack === 'title') title = true;
           if (column.stack === 'select') select = true;
+          if (column.stack === 'toggle') toggle = true;
           const controls = th.querySelector(CONTROLS) !== null;
           if (controls !== th.hasAttribute('data-controls')) th.toggleAttribute('data-controls', controls);
+          if (stacked && table === primary && controls && sortCell === null && column.stack !== 'hide' && th.hasAttribute('data-sort')) sortCell = th;
           for (let i = 0; i < span(th); i++) columns.push(column);
         }
       }
@@ -658,11 +667,15 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
       if (!indexed.has(el)) this.#sync(el, el.tagName === 'TABLE' ? 'aria-colcount' : 'aria-colindex', null, this.#autoIndex);
     }
     this.#indexed = indexed;
+    if (this.#sortLabelled && this.#sortLabelled !== sortCell) this.#sync(this.#sortLabelled, 'data-sort-label', null, this.#autoSortLabel);
+    if (sortCell) this.#sync(sortCell, 'data-sort-label', msg(this, 'table.sortBy'), this.#autoSortLabel);
+    this.#sortLabelled = sortCell;
     this.#table = primary;
     this.#sortable = sortable;
     // Where a title or row checkbox is, the checkbox sits beside the title (CSS cannot ask a row what it holds cheaply).
     this.setHostAttribute('data-stack-title', title ? '' : null);
     this.setHostAttribute('data-stack-select', select ? '' : null);
+    this.setHostAttribute('data-stack-toggle', toggle ? '' : null);
     // A long table lets the browser skip the rows that are out of view while it stacks.
     this.setHostAttribute('data-long', rowCount > LONG_TABLE ? '' : null);
   }
@@ -815,7 +828,7 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
         th,
         key: th.getAttribute('data-key') ?? String(i),
         type: type === null ? null : type === 'number' || type === 'date' ? type : 'text',
-        skip: stack === 'select' || stack === 'actions' || stack === 'hide',
+        skip: stack === 'select' || stack === 'toggle' || stack === 'actions' || stack === 'hide',
       };
     });
   }

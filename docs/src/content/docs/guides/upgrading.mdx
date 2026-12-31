@@ -107,7 +107,10 @@ A `<void-table stack>` in a container narrower than 30rem draws each row as one 
 
 - **A dash for a missing value.** An empty cell is left out on a phone. In a wide table it is an empty cell, so keep the dash if you want one there.
 - **A second label.** A cell with a progress bar takes the full width without its label.
+- **Words before the sort buttons.** "Sort by" is drawn by the table (message `table.sortBy`).
 - **A workaround for a table inside a row.** It keeps its own layout now: it stacks only when it has `stack` itself.
+
+Mark the column of a button that unfolds the row with `data-stack="toggle"` on its header cell, and it stands beside the title.
 
 ## 0.12.0 at a glance
 

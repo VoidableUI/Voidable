@@ -493,6 +493,33 @@ void-table[stack="always"] {
     border-bottom: var(--void-table-rule-head, var(--void-rule-head));
   }
 
+  /* The sort buttons are a row of controls: words to press, in the text colour. */
+  void-table[stack] thead th[data-controls][data-sort]:where(:not(td :not(td void-table *))) {
+    font-family: var(--void-type-body-family);
+    font-size: var(--void-text-xs);
+    /* The line of a column label, so the row is as high as one that has no sort buttons. */
+    line-height: calc(var(--void-type-label-size) * var(--void-type-label-leading));
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--void-color-text);
+  }
+
+  /* "Sort by", in front of the first sort button and in its cell, so the two stay on one line. The words are the
+     element's message (table.sortBy); they are no part of the column's name. */
+  void-table[stack] thead th[data-sort-label]:where(:not(td :not(td void-table *))) {
+    display: flex;
+    align-items: baseline;
+    gap: calc(var(--void-space-4) - var(--void-space-0h));
+  }
+
+  void-table[stack] thead th[data-sort-label]:where(:not(td :not(td void-table *)))::before {
+    content: attr(data-sort-label);
+    content: attr(data-sort-label) / "";
+    flex: none;
+    font-weight: var(--void-type-caption-weight);
+    color: var(--void-type-caption-color);
+  }
+
   /* One row is one block. */
   void-table[stack] :is(tbody, tfoot) > tr:where(:not(td :not(td void-table *))) {
     position: relative;
@@ -836,6 +863,12 @@ void-table th[data-sort]:is([data-align="end"], [data-numeric]) > button::after 
 @container (max-width: 1em) {
   void-table[stack] th[data-sort]:is([data-align="end"], [data-numeric]) > button::after {
     order: 0;
+  }
+
+  /* Whole pixels: a browser rounds a box of 10.5px up or down by where it stands, and the arrows differ in size. */
+  void-table[stack] thead th[data-controls][data-sort]:where(:not(td :not(td void-table *))) > button::after {
+    inline-size: round(down, 0.75em, 1px);
+    block-size: round(down, 1.05em, 1px);
   }
 }
 

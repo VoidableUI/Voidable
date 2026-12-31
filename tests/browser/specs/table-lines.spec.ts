@@ -159,7 +159,7 @@ test('StackedEmptyCellIsLeftOut', async ({ page }) => {
 const TOGGLE = '<void-button variant="ghost" size="sm" aria-label="Unfold" aria-expanded="false"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M6 3l5 5-5 5"/></svg></void-button>';
 const CHECK = '<input type="checkbox" aria-label="Select">';
 for (const dir of ['ltr', 'rtl']) {
-  for (const [name, front] of Object.entries({ 'a checkbox': ['select'], neither: [] as string[] })) {
+  for (const [name, front] of Object.entries({ 'a checkbox': ['select'], 'an unfold button': ['toggle'], both: ['toggle', 'select'], neither: [] as string[] })) {
     test(`StackedLinesStartAtTheTitle: ${name} (${dir})`, async ({ page }) => {
       const head = front.map((f) => `<th data-stack="${f}">${f === 'select' ? CHECK : ''}</th>`).join('');
       const cells = front.map((f) => `<td data-front>${f === 'select' ? CHECK : TOGGLE}</td>`).join('');
@@ -223,6 +223,38 @@ test('WiderStackedTableKeepsItsTiles', async ({ page }) => {
   await page.evaluate(() => (document.querySelector<HTMLElement>('main > div')!.style.inlineSize = '50rem'));
   expect((await look()).display).toEqual(['table-cell', 'table-cell', 'table-cell']);
 });
+
+for (const dir of ['ltr', 'rtl']) {
+  test(`StackedSortRowSaysSortBy (${dir})`, async ({ page }) => {
+    const head = `<th data-stack="select">${CHECK}</th><th data-stack="title" data-sort>Name</th><th>Plan</th><th data-sort="number" data-align="end">Seats in use</th><th data-sort="date">Created</th><th data-sort>Owner</th>`;
+    const row = `<tr><td>${CHECK}</td><td>Alpha</td><td>Team</td><td>4</td><td>${DATE}</td><td>Ada</td></tr>`;
+    const words = () => page.evaluate(() => [...document.querySelectorAll('thead th')].map((t) => getComputedStyle(t, '::before').content).filter((c) => c !== 'none' && c !== 'normal'));
+    for (const width of [390, 360, 560]) {
+      await mount(page, table(head, row), { width, dir });
+      expect(await words(), `${width}px`).toEqual([expect.stringMatching(/^"Sort by"/)]);
+      const place = await page.evaluate(() => {
+        const rtl = document.documentElement.dir === 'rtl';
+        const th = document.querySelector('thead th[data-sort]')!;
+        const box = th.getBoundingClientRect();
+        const button = th.querySelector('button')!.getBoundingClientRect();
+        return { room: rtl ? box.right - button.right : button.left - box.left, line: button.top < box.bottom && button.bottom > box.top && box.height < 30, colour: getComputedStyle(th, '::before').color !== getComputedStyle(th.querySelector('button')!).color };
+      });
+      expect(place.room, 'the words stand before the first button').toBeGreaterThan(40);
+      expect(place).toMatchObject({ line: true, colour: true });
+      const arrows = await page.evaluate(() => [...document.querySelectorAll('thead th[data-sort] > button')].flatMap((b) => [getComputedStyle(b, '::after').inlineSize, getComputedStyle(b, '::after').blockSize]).map(parseFloat));
+      expect(arrows.filter((n) => !Number.isInteger(n)), 'arrows of whole pixels are all drawn the same size').toEqual([]);
+      expect(await pageScroll(page)).toBeLessThanOrEqual(0);
+    }
+    for (const name of ['Name', 'Seats in use', 'Created', 'Owner']) await expect(page.getByRole('columnheader', { name, exact: true })).toHaveCount(1);
+    await page.setViewportSize({ width: 1000, height: 844 });
+    expect(await words(), 'not while it is a table').toEqual([]);
+
+    await mount(page, table(`<th data-stack="select">${CHECK}</th><th data-stack="title">Name</th>`, `<tr><td>${CHECK}</td><td>Alpha</td></tr>`), { dir });
+    expect(await words(), 'not without a sort button').toEqual([]);
+    await mount(page, table(head, row), { dir, lang: 'fr' });
+    expect(await words()).toEqual([expect.stringMatching(/^"Trier par"/)]);
+  });
+}
 
 test('a value out of view in a long table is measured when it is drawn', async ({ page }) => {
   const row = (i: number) => `<tr><td>Key ${i}</td><td class="m">${NAME} <a href="#x">Ada</a></td></tr>`;

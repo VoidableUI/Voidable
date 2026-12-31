@@ -249,6 +249,24 @@ describe('VoidTable', () => {
       expect(kinds).toEqual([null, null, 'empty', 'empty', 'mixed', 'bar', 'bar', null, null, 'mixed']);
       const whole = el.querySelector('tbody tr:last-child td')!;
       expect([whole.getAttribute('data-cell'), whole.getAttribute('data-label'), whole.getAttribute('data-stack')]).toEqual(['span', '', null]);
+      expect(el.hasAttribute('data-stack-toggle')).toBe(true);
+      el.remove();
+    });
+
+    it('writes "Sort by" to the first header cell with a sort button, and moves or removes it with the button', async () => {
+      const el = build();
+      const heads = Array.from(el.querySelectorAll('thead th'));
+      heads[2].setAttribute('data-sort', '');
+      heads[3].setAttribute('data-sort', 'number');
+      await settle(el);
+      const words = () => heads.map((h) => h.getAttribute('data-sort-label'));
+      expect(words()).toEqual([null, null, 'Sort by', null, null]);
+      heads[1].setAttribute('data-sort', '');
+      await settle(el);
+      expect(words()).toEqual([null, 'Sort by', null, null, null]);
+      el.stack = null;
+      await settle(el);
+      expect(words()).toEqual([null, null, null, null, null]);
       el.remove();
     });
 
