@@ -1936,6 +1936,8 @@ const touch = test.extend({
 
 touch('coarse pointer: a tap above or below a button reaches it', async ({ page }) => {
   await open(page);
+  // Drawn as for a mouse, so that the area lies outside the box.
+  await page.evaluate(() => document.documentElement.style.setProperty('--void-touch-height', '0px'));
   const button = page.getByRole('button', { name: 'Reset view' });
   const box = (await button.boundingBox())!;
   for (const y of [box.y - 5, box.y + box.height + 5]) {

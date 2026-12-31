@@ -512,6 +512,8 @@ test.describe('zoom by touch', () => {
   });
 
   test('the zoom buttons take a tap beside them', async ({ page }) => {
+    // Drawn as for a mouse, so that the area lies outside the box.
+    await page.evaluate(() => document.documentElement.style.setProperty('--void-touch-height', '0px'));
     await open(page, 'solo');
     const b = (await button(page, 'Zoom in').boundingBox())!;
     await page.touchscreen.tap(b.x + b.width / 2, b.y - 3);

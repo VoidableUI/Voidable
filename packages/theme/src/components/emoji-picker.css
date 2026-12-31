@@ -33,7 +33,7 @@ void-emoji-picker[size="lg"] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--_void-emoji-cell-size);
+  width: min(100%, var(--_void-emoji-cell-size));
   height: var(--_void-emoji-cell-size);
   padding: 0;
   border: var(--void-control-border-width) solid transparent;

@@ -17,12 +17,18 @@
       "text": "When one card or button should look different, use its own attributes (variant, and color or size where it has them; `voidable ref <tag>` lists the values). Only when no variant says it, set a component token on that element.",
       "lang": "html",
       "code": "<void-card variant=\"elevated\"><void-card-body>Stands out</void-card-body></void-card>\n<void-card style=\"--void-card-radius: 0px\"><void-card-body>Square, this one only</void-card-body></void-card>"
+    },
+    {
+      "title": "The touch interface, a setting of the person",
+      "text": "On a phone every control is drawn at least 44px high by itself. Anywhere else the person switches it on: `data-void-touch=\"on\"` on `<html>` draws 44px controls and gives 44px tap areas on any device, `\"off\"` draws the sizes of a mouse, and without it the device decides. Offer a switch in the settings, keep the choice on the device, and set it in the `<head>` before the first paint. `data-hit-target=\"off\"` turns every touch size off and wins over it.",
+      "lang": "html",
+      "code": "<script>\n  try {\n    const touch = localStorage.getItem('touch');\n    if (touch) document.documentElement.dataset.voidTouch = touch;\n  } catch {}\n</script>"
     }
   ],
   "roles": {
     "container": "A box that groups content on the page: card, panel, stat.",
     "float": "A box that lies over the page: menu, popover, select list, toast, dialog, drawer.",
-    "control": "Anything pressed or typed into. Its size steps are --void-control-height, --void-control-padding and --void-control-text, each also with -sm and -lg.",
+    "control": "Anything pressed or typed into. Its size steps are --void-control-height, --void-control-padding and --void-control-text, each also with -sm and -lg. With the touch interface a control has a least height: write a height step as max(your height, var(--void-control-least)).",
     "field": "A control that text is entered or chosen in: input, textarea, select, combobox.",
     "item": "The selected one of a set: the current link, the selected list item, the highlighted option.",
     "rule": "A line that separates. Each is a whole border (width, style, colour), so none removes it. between: items of a group; edge: opens and closes a group; head: under a heading; frame: around a box with no fill."

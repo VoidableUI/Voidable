@@ -624,3 +624,16 @@ See [App shell](/patterns/app-shell/#the-width-of-the-page).
 - **If you override a semantic token on every scope** (`:root, [data-theme], [data-void-theme] { … }`), add the overlays you open over images to that list, for example `void-dialog`.
 
 See [UI over imagery](/patterns/ui-over-imagery/#the-on-media-surface).
+
+## Controls are drawn bigger on phones, and a switch for it
+
+A change to the default look where the main pointer is a finger (a phone, a tablet); no markup changes. Until now only the invisible area that takes a tap grew to 44px there, and a button was still drawn 36px high, a small one 28px. Now every size is drawn 44px high. This replaces what the entries above say about drawn sizes that never change. With a mouse the sizes stay as they are, also on a laptop that has a touch screen, until the person switches it on.
+
+- **New: `data-void-touch` on `<html>`.** `"on"` draws the 44px sizes and gives the 44px tap areas on any device, `"off"` draws the sizes of a mouse on a phone too. Offer it as a setting: [Touch interface](/getting-started/theming/#touch-interface) has a complete example.
+- **What grows:** buttons, text fields, selects, comboboxes, search fields, segmented controls, toggles, pagination, tabs and whatever else takes its height from `--void-control-height`, such as navigation links, reactions and emoji. Themes with a low density and the Slab skin reach the same sizes. Text keeps its size; small buttons get a little more side padding. Checkboxes, radios, switches, slider thumbs and close buttons keep their drawn size and their 44px area.
+- **A nav bar wraps on a narrow screen,** with a mouse too. When the title and the buttons of a `<void-nav-bar>` don't fit next to each other, the last buttons go to a second row; before, the title broke into several lines and then the bar ran out of the page. This belongs to the [narrow layout](/patterns/app-shell/#where-the-narrow-layout-starts), so `data-void-narrow` moves it or turns it off.
+- **Check your narrow screens.** A row with several small buttons is wider and higher on a phone. Rows of the library wrap; one of your own needs `flex-wrap: wrap`.
+- **A height you set yourself** (`--void-button-height`, or a `--void-control-height` step in a skin) is not raised. For a step, write `max(…, var(--void-control-least))`, as [Touch targets](/getting-started/theming/#touch-targets) shows.
+- **To keep the drawn sizes of before**, put `data-void-touch="off"` on `<html>`; the areas still grow. `data-hit-target="off"` or `--void-hit-target: 0px` turns both off, and wins over `data-void-touch="on"`.
+- **Remove a density you raised for touch** (`@media (any-pointer: coarse) { :root { --void-density: 1.22 } }`) if its purpose was 44px buttons.
+- **Tests that measure or photograph** pages on an emulated phone see the new sizes.

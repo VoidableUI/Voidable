@@ -189,4 +189,15 @@
       min-block-size: var(--void-hit-target);
     }
   }
+
+  /* The same where a person switched the touch interface on and there is no touch screen. */
+  :where(:root[data-void-touch="on"]:not([data-hit-target="off"])) void-mermaid-source-trigger > button::after,
+  :where(:root[data-void-touch="on"]:not([data-hit-target="off"])) void-mermaid-copy > button::after {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    translate: -50% -50%;
+    min-inline-size: min(var(--void-hit-target), calc(100% + 2 * var(--void-space-1)));
+    min-block-size: var(--void-hit-target);
+  }
 }

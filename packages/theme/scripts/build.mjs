@@ -25,6 +25,7 @@ import * as L from './lib.mjs';
 import { readSkin, scopes, skinCss } from '../build/skins.js';
 import { readFonts, stackCss } from '../build/fonts.js';
 import { writeNarrow } from './narrow.mjs';
+import { touchRules, writeTouch } from './touch.mjs';
 
 const { SRC, DIST } = L;
 const generatedOnly = process.argv.includes('--generated-only');
@@ -55,6 +56,7 @@ const FOCUS_RING = (tags) => {
 };
 
 writeNarrow(SRC);
+writeTouch(SRC);
 const allTags = [...L.allStyledTags()].sort();
 const resetSource = L.RESET_HEADER + L.resetCss(allTags) + FOCUS_RING(allTags);
 L.writeSource(path.join(SRC, 'reset.css'), resetSource);
@@ -165,6 +167,9 @@ for (const name of components) {
   const parts = [statement, impVirtual(`reset-${name}`, wrapReset(tags), 'components.void.reset'), ...files.map((f) => imp(f, 'components.void.components'))];
   // A component whose layout changes at the narrow breakpoint brings those rules along.
   for (const n of chain) if (fs.existsSync(abs(`narrow/${n}.css`))) parts.push(imp(`narrow/${n}.css`, 'components.void.patterns'));
+  // And the tap areas a person can switch on without a touch screen.
+  const touch = chain.map((n) => touchRules(L.read(abs(`components/${n}.css`)), `components/${n}.css`)).join('');
+  if (touch) parts.push(impVirtual(`touch-${name}`, touch, 'components.void.components'));
   if (upg) parts.push(impVirtual(`upgrade-${name}`, upg, 'components.void.components'));
   if (fc) parts.push(impVirtual(`forced-${name}`, fc, 'components.void.a11y'));
   await emit(`components/${name}`, parts.join('\n'));
@@ -190,6 +195,8 @@ for (const [name, files] of Object.entries(patternGroups)) {
   const parts = [statement];
   if (tags.size) parts.push(impVirtual(`reset-pattern-${name}`, wrapReset(tags), 'components.void.reset'));
   for (const f of files) parts.push(imp(f, 'components.void.patterns'));
+  const touch = files.filter((f) => f.startsWith('patterns/')).map((f) => touchRules(L.read(abs(f)), f)).join('');
+  if (touch) parts.push(impVirtual(`touch-pattern-${name}`, touch, 'components.void.patterns'));
   await emit(`patterns/${name}`, parts.join('\n'));
   exportsJson.patterns[name] = { tags: [...tags].sort() };
 }

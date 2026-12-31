@@ -58,10 +58,11 @@ Anything the whole design shares is a semantic token. Slab is square whatever th
   --void-radius-lg: 0px;
   --void-radius-xl: 0px;
 
-  /* Dense, and still scaled by the theme's density knob. */
-  --void-control-height-sm: calc(1.625rem * var(--void-density));
-  --void-control-height: calc(2rem * var(--void-density));
-  --void-control-height-lg: calc(2.5rem * var(--void-density));
+  /* Dense, still scaled by the theme's density knob, and never under the
+     least height of the touch interface. */
+  --void-control-height-sm: max(calc(1.625rem * var(--void-density)), var(--void-control-least));
+  --void-control-height: max(calc(2rem * var(--void-density)), var(--void-control-least));
+  --void-control-height-lg: max(calc(2.5rem * var(--void-density)), var(--void-control-least));
   --void-cell-padding-block: calc(0.5rem * var(--void-density));
   --void-container-padding: calc(1rem * var(--void-density));
 

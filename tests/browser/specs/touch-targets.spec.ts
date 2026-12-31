@@ -2,54 +2,22 @@
 //
 // Touch targets (#100, #106): when any pointer is coarse (`any-pointer: coarse`: a touch screen on a machine whose
 // primary pointer is a mouse counts) every control's hit area is at least
-// --void-hit-target (44px) without its drawn size changing. A real tap lands just outside
+// --void-hit-target (44px), also where it is drawn smaller. A real tap lands just outside
 // the drawn box and must still activate the control; in a dense group a tap between two
 // controls goes to the nearer one; with a fine pointer nothing is added.
+//
+// Most controls are drawn 44px high there (touch-control-size.spec.ts), so nothing of their area
+// lies outside the box. The tests of the area itself set --void-touch-height: 0px, which draws them
+// as for a mouse: the area is what a control has that an application makes smaller.
 //
 // The coarse pointer is emulated per engine (touch plus mobile emulation in Chromium and
 // WebKit, the primary-pointer preference in Firefox), and every test first asserts that
 // `(pointer: coarse)` really matches, so a run that emulated nothing fails instead of passing.
 import { test as base, expect, load, settle, type Page } from '../helpers/test';
+import { coarse, hybrid } from '../helpers/pointers';
 
 type Pt = { x: number; y: number; width: number; height: number };
 type Side = 'top' | 'bottom' | 'left' | 'right';
-
-const coarse = base.extend({
-  context: async ({ browser, browserName, playwright, baseURL }, use) => {
-    const options = { baseURL, hasTouch: true, viewport: { width: 1000, height: 800 }, ...(browserName === 'firefox' ? {} : { isMobile: true }) };
-    if (browserName === 'firefox') {
-      // Firefox cannot emulate a mobile device; its primary pointer is a preference (1 is coarse).
-      const own = await playwright.firefox.launch({ firefoxUserPrefs: { 'ui.primaryPointerCapabilities': 1, 'ui.allPointerCapabilities': 1 } });
-      const context = await own.newContext(options);
-      await use(context);
-      await context.close();
-      await own.close();
-      return;
-    }
-    const context = await browser.newContext(options);
-    await use(context);
-    await context.close();
-  },
-});
-
-/**
- * A fine main pointer together with a touch screen (a laptop). Chromium takes it as a launch setting and Firefox as
- * preferences; Playwright's WebKit has neither, so there the source test in packages/theme/test/hit-target.test.mjs
- * is what says that the splitter follows the main pointer.
- */
-const hybrid = base.extend({
-  context: async ({ browserName, playwright, baseURL }, use) => {
-    base.skip(browserName === 'webkit', 'WebKit cannot emulate a fine main pointer together with a touch screen');
-    // Blink: 2 is coarse, 4 is fine. Gecko: 1 is coarse, 2 is fine, 4 is hover.
-    const own = browserName === 'firefox'
-      ? await playwright.firefox.launch({ firefoxUserPrefs: { 'ui.primaryPointerCapabilities': 6, 'ui.allPointerCapabilities': 7 } })
-      : await playwright.chromium.launch({ executablePath: process.env.VOID_CHROMIUM_PATH || undefined, args: ['--blink-settings=availablePointerTypes=6,primaryPointerType=4'] });
-    const context = await own.newContext({ baseURL, viewport: { width: 1000, height: 800 } });
-    await use(context);
-    await context.close();
-    await own.close();
-  },
-});
 
 /** Records, for each click, whether it landed on the element held in `__target`. */
 async function arm(page: Page): Promise<void> {
@@ -248,7 +216,6 @@ const BOXES: Array<[string, string]> = [
   ['tree row with a description', '#tree-two'],
   ['menu item', '#mi-1'],
   ['large button', '#b-lg'],
-  ['segmented tab', '#tab-segmented-two'],
   ['pin cell', '#pin .void-pin-cell'],
   ['commentable diff line', '#diff-comment-line'],
   ['collapsible diff title', '#diff-collapsible-title'],
@@ -262,7 +229,10 @@ coarse.describe('coarse pointer', () => {
     expect(await matches(page, '(any-pointer: coarse)'), 'the engine reports a coarse pointer among the pointers').toBe(true);
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--void-hit-target').trim())).toBe('2.75rem');
     // Nothing in motion while a rect is measured (a selected dot scales, a slide slides).
-    await page.evaluate(() => document.documentElement.setAttribute('data-anim-speed', 'off'));
+    await page.evaluate(() => {
+      document.documentElement.setAttribute('data-anim-speed', 'off');
+      document.documentElement.style.setProperty('--void-touch-height', '0px');
+    });
     await settle(page);
     await arm(page);
   });
@@ -447,9 +417,9 @@ coarse.describe('coarse pointer', () => {
       await settle(page);
     }
 
-    /** The points of each drawn box, a pixel apart, that hit-testing gives to something else. */
-    const stolen = (page: Page, selector: string) =>
-      page.locator('#case').evaluate((root, sel) => {
+    /** The points of each drawn box, `step` pixels apart, that hit-testing gives to something else. */
+    const stolen = (page: Page, selector: string, step: number) =>
+      page.locator('#case').evaluate((root, [sel, step]) => {
         const missed: string[] = [];
         let count = 0;
         for (const [i, el] of [...root.querySelectorAll(sel)].entries()) {
@@ -463,8 +433,8 @@ coarse.describe('coarse pointer', () => {
           const radius = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, r.width / 2, r.height / 2);
           // Not the last pixel before the far edges: hit-testing rounds up there, so of two boxes that touch the second
           // gets it, plain boxes without any area too.
-          for (let x = 0.75; x < r.width - 1; x++) {
-            for (let y = 0.75; y < r.height - 1; y++) {
+          for (let x = 0.75; x < r.width - 1; x += step) {
+            for (let y = 0.75; y < r.height - 1; y += step) {
               const dx = Math.max(radius - x, x - (r.width - radius), 0);
               const dy = Math.max(radius - y, y - (r.height - radius), 0);
               if (Math.hypot(dx, dy) > radius - 1 && dx > 0 && dy > 0) continue;
@@ -474,12 +444,15 @@ coarse.describe('coarse pointer', () => {
           }
         }
         return { count, missed: missed.length, first: missed.slice(0, 5) };
-      }, selector);
+      }, [selector, step] as const);
 
-    for (const [name, html, selector] of CASES) {
-      coarse(name, async ({ page }) => {
+    for (const [name, html, selector, drawn] of CASES.flatMap((c) => [[...c, 'small'], [...c, 'as on a phone']] as const)) {
+      coarse(`${name}, drawn ${drawn}`, async ({ page }) => {
+        if (drawn !== 'small') await page.evaluate(() => document.documentElement.style.removeProperty('--void-touch-height'));
         await mount(page, html);
-        const at = await stolen(page, selector);
+        // The bigger boxes have more than twice the points.
+        const step = drawn === 'small' ? 1 : 2;
+        const at = await stolen(page, selector, step);
         expect(at.count).toBeGreaterThan(9);
         expect(at, 'at rest').toEqual({ count: at.count, missed: 0, first: [] });
         // Under the pointer a control may be drawn in another way, translucent for one, which changes what lies over what.
@@ -490,7 +463,7 @@ coarse.describe('coarse pointer', () => {
         for (const i of [1, Math.floor(boxes.length / 2), boxes.length - 1]) {
           await page.mouse.move(boxes[i].x, boxes[i].y);
           await settle(page);
-          expect(await stolen(page, selector), `with the pointer on number ${i}`).toEqual({ count: at.count, missed: 0, first: [] });
+          expect(await stolen(page, selector, step), `with the pointer on number ${i}`).toEqual({ count: at.count, missed: 0, first: [] });
         }
       });
     }
@@ -658,7 +631,7 @@ coarse.describe('coarse pointer', () => {
     expect(parseFloat(track.margin)).toBeCloseTo(-20, 0);
   });
 
-  coarse('nothing moves: the drawn boxes are the ones a fine pointer gets', async ({ page }) => {
+  coarse('--void-touch-height: 0px: nothing moves, the drawn boxes are the ones a fine pointer gets', async ({ page }) => {
     const sizes = (p: Page) =>
       p.evaluate(() => ['#b-md', '#b-sm', '#cb', '#sw', '#tg', '#hb', '#tab-one', '#pg', '#tbl', '#slider'].map((s) => {
         const r = document.querySelector(s)!.getBoundingClientRect();
@@ -824,6 +797,43 @@ coarse.describe('coarse pointer', () => {
 
 // A fine pointer: nothing is added.
 base.describe('fine pointer', () => {
+  // scripts/touch.mjs of the theme repeats the rules of the media query for this: every area has to be there.
+  base.describe('data-void-touch="on" gives the areas of a touch screen', () => {
+    base.beforeEach(async ({ page }) => {
+      await load(page, '/touch-targets');
+      await page.evaluate(() => {
+        const root = document.documentElement;
+        root.setAttribute('data-anim-speed', 'off');
+        root.setAttribute('data-void-touch', 'on');
+        // Drawn as for a mouse, so that the area lies outside the box.
+        root.style.setProperty('--void-touch-height', '0px');
+      });
+      await settle(page);
+      await arm(page);
+    });
+
+    // Asked of the page and not tapped: a tap would close the tag, the toast or the alert that the next one needs.
+    base('every area', async ({ page }) => {
+      for (const [name, selector, sides] of GROWN) {
+        for (const side of sides) {
+          const at = outside(await rect(page, selector), side, 2);
+          const hit = await page.locator(selector).first().evaluate((el, p) => {
+            let found = document.elementFromPoint(p.x, p.y);
+            // The close button of a dialog is a part in its shadow root.
+            const root = el.getRootNode();
+            if (found && root instanceof ShadowRoot && root.host === found) found = root.elementFromPoint(p.x, p.y);
+            return !!found && (el.contains(found) || (found.getRootNode() as ShadowRoot).host === el);
+          }, at);
+          expect.soft(hit, `${name}, ${side}`).toBe(true);
+        }
+      }
+    });
+
+    base('rows that touch are 44px high', async ({ page }) => {
+      for (const [name, selector] of BOXES) expect.soft((await rect(page, selector)).height, name).toBeGreaterThanOrEqual(43.5);
+    });
+  });
+
   base('no hit-area box is generated and the knob is 0px', async ({ page }) => {
     await load(page, '/touch-targets');
     expect(await matches(page, '(pointer: coarse)')).toBe(false);

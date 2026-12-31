@@ -55,7 +55,7 @@ export function load() {
 /** The role tokens: the derived tokens named --void-<role>-<property>, with their defaults. */
 export function roleTokens(source) {
   return Object.entries(source.derived)
-    .filter(([name]) => new RegExp(`^--void-(${ROLES.join('|')})(-|$)`).test(name) && !/^--void-control-(height|padding|text)/.test(name))
+    .filter(([name]) => new RegExp(`^--void-(${ROLES.join('|')})(-|$)`).test(name) && !/^--void-control-(height|least|padding|text)/.test(name))
     .map(([name, value]) => ({ name, role: /^--void-([a-z]+)/.exec(name)[1], default: value }));
 }
 

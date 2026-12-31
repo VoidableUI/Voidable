@@ -122,6 +122,10 @@
 @import './components/code.css' layer(components.void.components);
 @import './components/diff.css' layer(components.void.components);
 
+/* Tap areas that data-void-touch="on" switches on without a touch screen: generated from the files above, after all of them */
+@import './touch/components.css' layer(components.void.components);
+@import './touch/patterns.css' layer(components.void.patterns);
+
 /* Pre-upgrade state: :not(:defined) rules, after every component file */
 @import './pre-upgrade.css' layer(components.void.components);
 

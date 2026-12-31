@@ -87,8 +87,21 @@ const preview: Preview = {
         title: 'Narrow layout',
       },
     },
-    // Touch targets: on a coarse pointer (a phone, or a desktop browser emulating one) every control's hit
-    // area grows to 44px; "Off" is data-hit-target="off", the same as --void-hit-target: 0px.
+    // The touch interface: a person's setting, data-void-touch on <html>. Without it the device decides.
+    touch: {
+      toolbar: {
+        icon: 'grow',
+        items: [
+          { value: 'device', title: 'Touch interface: device default' },
+          { value: 'on', title: 'Touch interface: on' },
+          { value: 'off', title: 'Touch interface: off' },
+        ],
+        title: 'Touch interface',
+      },
+    },
+    // Touch targets: on a coarse pointer (a phone, or a desktop browser emulating one) controls are drawn
+    // 44px high and every hit area grows to 44px; "Off" is data-hit-target="off", the same as --void-hit-target: 0px,
+    // and wins over the touch interface.
     hitTarget: {
       toolbar: {
         icon: 'cursor',
@@ -107,6 +120,7 @@ const preview: Preview = {
     locale: 'en',
     voidTheme: 'void',
     voidSkin: 'none',
+    touch: 'device',
     hitTarget: 'device',
   },
   decorators: [
@@ -121,6 +135,9 @@ const preview: Preview = {
       const voidSkin = context.globals['voidSkin'] ?? 'none';
       if (voidSkin === 'none') root.removeAttribute('data-void-skin');
       else root.setAttribute('data-void-skin', voidSkin);
+      const touch = context.globals['touch'] ?? 'device';
+      if (touch === 'device') root.removeAttribute('data-void-touch');
+      else root.setAttribute('data-void-touch', touch);
       if (context.globals['hitTarget'] === 'off') root.setAttribute('data-hit-target', 'off');
       else root.removeAttribute('data-hit-target');
       const narrow = context.globals['narrow'] ?? 'md';

@@ -398,14 +398,21 @@
 
   /* ── Control size (density knob) ──
      One height per size step, shared by every control, so a button,
-     an input and a select in a row line up. */
-  --void-control-height-sm:  calc(1.75rem * var(--void-density));
-  --void-control-height:     calc(2.25rem * var(--void-density));
-  --void-control-height-lg:  calc(2.75rem * var(--void-density));
+     an input and a select in a row line up. With the touch interface
+     (a phone, or data-void-touch="on") no step is lower than
+     --void-control-least, whatever the density; that is 0px without it
+     (see "Touch interface" in primitives.css). A skin or an application
+     that sets the steps itself takes the max() too. */
+  --void-control-least:      min(var(--void-hit-target), var(--void-touch-height, var(--void-hit-target)));
+  --void-control-height-sm:  max(calc(1.75rem * var(--void-density)), var(--void-control-least));
+  --void-control-height:     max(calc(2.25rem * var(--void-density)), var(--void-control-least));
+  --void-control-height-lg:  max(calc(2.75rem * var(--void-density)), var(--void-control-least));
 
-  /* Inline padding of a text field; buttons use a little more. */
-  --void-control-padding-sm:  calc(0.5rem * var(--void-density));
-  --void-control-padding:     calc(0.75rem * var(--void-density));
+  /* Inline padding of a text field; buttons use a little more. A control
+     that a touch screen makes higher keeps about its shape: "Open" on a
+     small button would be a square at 44px. */
+  --void-control-padding-sm:  max(calc(0.5rem * var(--void-density)), calc(0.24 * var(--void-control-least)));
+  --void-control-padding:     max(calc(0.75rem * var(--void-density)), calc(0.24 * var(--void-control-least)));
   --void-control-padding-lg:  calc(1rem * var(--void-density));
 
   --void-control-text-sm:  var(--void-text-sm);
