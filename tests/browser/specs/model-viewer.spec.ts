@@ -870,6 +870,263 @@ test('no picture: nothing loaded, not a size, too large, a lost context', async 
   expect(await refusal(page, 'cube')).toMatch(/^InvalidStateError: .*WebGL context/);
 });
 
+// ── built-height ────────────────────────────────────────────────────────────
+
+/** Replaces the part by boxes `[x, y, z, wide, deep, high, colour, name]`, seen from the front, far away, without the plate. */
+async function show(page: Page, id: string, boxes: Array<[number, number, number, number, number, number, string?, string?]>): Promise<void> {
+  const loads = (await events(page, id)).length;
+  await page.evaluate(([i, list]) => {
+    const el = document.getElementById(i as string) as any;
+    el.hideGrid = true;
+    el.model = {
+      meshes: (list as any[]).map(([x, y, z, w, d, h, color, name]) => ({
+        color,
+        name,
+        positions: new Float32Array([0, 1, 2, 3, 4, 5, 6, 7].flatMap((c) => [x + (c & 1 ? w : 0), y + (c & 2 ? d : 0), z + (c & 4 ? h : 0)])),
+        indices: new Uint16Array([0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5]),
+      })),
+    };
+  }, [id, boxes] as const);
+  await expect.poll(async () => (await events(page, id)).length).toBe(loads + 1);
+}
+/** Looks at the middle of the part from a direction, from so far away that the lines of sight are nearly parallel. */
+const lookFrom = (page: Page, id: string, x: number, y: number, z: number) =>
+  page.evaluate(([i, ...d]) => {
+    const el = document.getElementById(i as string) as any;
+    el.reset();
+    const t = el.camera.target;
+    const [dx, dy, dz] = d as number[];
+    el.camera = { position: { x: t.x + dx * 2000, y: t.y + dy * 2000, z: t.z + dz * 2000 }, target: t, fov: 2 };
+  }, [id, x, y, z] as const);
+type Still = { solid: number; ghost: number; share: number; center: number[]; data: number[] };
+/** What a still holds: its opaque and its see-through pixels, and the opaque share of the column in the middle. */
+const still = (page: Page, id: string): Promise<Still> =>
+  page.evaluate(async (i) => {
+    const blob: Blob = await (document.getElementById(i) as any).toBlob({ type: 'image/png', width: 200, height: 200, background: 'transparent' });
+    const image = await createImageBitmap(blob);
+    const copy = Object.assign(document.createElement('canvas'), { width: 200, height: 200 });
+    const ctx = copy.getContext('2d')!;
+    ctx.drawImage(image, 0, 0);
+    const { data } = ctx.getImageData(0, 0, 200, 200);
+    const count = (step: number, from: number) => {
+      let [solid, ghost] = [0, 0];
+      for (let p = from; p < data.length; p += step) {
+        if (data[p + 3] > 250) solid++;
+        else if (data[p + 3] > 8) ghost++;
+      }
+      return { solid, ghost };
+    };
+    const all = count(4, 0);
+    const column = count(800, 400);
+    const center = (100 * 200 + 100) * 4;
+    return { ...all, share: column.solid / (column.solid + column.ghost), center: [...data.slice(center, center + 4)], data: [...data] };
+  }, id);
+const build = (page: Page, id: string, value: unknown) => page.evaluate(async ([i, v]) => {
+  const el = document.getElementById(i as string) as any;
+  el.builtHeight = v;
+  await el.updateComplete;
+}, [id, value] as const);
+/** Pixels that differ visibly between two stills; with `inside`, only those whose neighbours do too, which leaves out edges. */
+const different = (a: Still, b: Still, inside = false): number => {
+  const differs = (p: number) => [0, 1, 2, 3].some((c) => Math.abs((a.data[p + c] ?? 0) - (b.data[p + c] ?? 0)) > 24);
+  let n = 0;
+  for (let p = 0; p < a.data.length; p += 4) if (differs(p) && (!inside || [-4, 4, -800, 800].every((d) => differs(p + d)))) n++;
+  return n;
+};
+
+test('BuiltHeightCutsAtMillimetres', async ({ page }) => {
+  await open(page);
+  await show(page, 'cube', [[0, 0, 5, 20, 20, 40, 'rgb(20, 60, 230)']]);
+  await lookFrom(page, 'cube', 0, -1, 0);
+  const whole = await still(page, 'cube');
+  // The edge is smoothed: one see-through pixel at each end.
+  expect(whole.share).toBeGreaterThan(0.95);
+  await page.locator(cube).evaluate((el) => el.setAttribute('built-height', '10'));
+  // Above the plate, which is under the part: this one starts at 5 mm in its file.
+  expect((await still(page, 'cube')).share).toBeCloseTo(0.25, 1);
+  await expect(page.locator(cube)).toContainText('20 × 20 × 40 mm · Built to 10 of 40 mm');
+  await build(page, 'cube', 30);
+  expect((await still(page, 'cube')).share).toBeCloseTo(0.75, 1);
+  for (const none of [0, -3]) {
+    await build(page, 'cube', none);
+    const ghost = await still(page, 'cube');
+    expect(ghost.solid).toBe(0);
+    expect(ghost.ghost).toBeGreaterThan(1000);
+  }
+  await expect(page.locator(cube)).toContainText('Built to 0 of 40 mm');
+  for (const all of [40, 999]) {
+    await build(page, 'cube', all);
+    expect(different(await still(page, 'cube'), whole)).toBe(0);
+  }
+  await expect(page.locator(cube)).toContainText('Built to 40 of 40 mm');
+  for (const nothing of ['soon', null]) {
+    await build(page, 'cube', nothing);
+    expect(different(await still(page, 'cube'), whole)).toBe(0);
+    await expect(page.locator(cube)).not.toContainText('Built');
+  }
+});
+
+test('BuiltHeightTakesPercentage', async ({ page }) => {
+  await open(page);
+  await show(page, 'cube', [[0, 0, 0, 20, 20, 40]]);
+  await lookFrom(page, 'cube', 0, -1, 0);
+  await page.locator(cube).evaluate((el) => el.setAttribute('built-height', '31%'));
+  expect((await still(page, 'cube')).share).toBeCloseTo(0.31, 1);
+  await expect(page.locator(cube)).toContainText('Built to 12.4 of 40 mm');
+  const share = await still(page, 'cube');
+  await build(page, 'cube', 12.4);
+  expect(different(await still(page, 'cube'), share)).toBe(0);
+  await build(page, 'cube', '100%');
+  expect((await still(page, 'cube')).share).toBeGreaterThan(0.95);
+});
+
+test('BuiltHeightFollowsUpAxisAndUnits', async ({ page }) => {
+  await open(page);
+  await page.locator(cube).evaluate((el) => { el.setAttribute('up', 'y'); el.setAttribute('units', 'in'); });
+  // Two inches along the file's Y.
+  await show(page, 'cube', [[0, 1, 0, 1, 2, 1]]);
+  await page.evaluate(() => {
+    const el = document.getElementById('cube') as any;
+    const { target: t } = el.camera;
+    el.camera = { position: { x: t.x, y: t.y, z: t.z + 2000 }, target: t, up: { x: 0, y: 1, z: 0 }, fov: 3 };
+  });
+  await page.locator(cube).evaluate((el) => el.setAttribute('built-height', '12.7'));
+  const seen = await still(page, 'cube');
+  expect(seen.share).toBeCloseTo(0.25, 1);
+  // From the ground: the built part is at the bottom of the picture.
+  const row = (y: number) => seen.data[(y * 200 + 100) * 4 + 3];
+  const rows = Array.from({ length: 200 }, (_, y) => row(y));
+  expect(rows.indexOf(255)).toBeGreaterThan(rows.findIndex((a) => a > 8) + 20);
+  await expect(page.locator(cube)).toContainText('Built to 12.7 of 50.8 mm');
+});
+
+test('BuiltHeightLooksClosed', async ({ page }) => {
+  await open(page);
+  await page.locator(cube).evaluate((el) => el.setAttribute('style', '--void-model-viewer-ghost-surface: transparent'));
+  const [blue, orange] = ['rgb(20, 60, 230)', 'rgb(240, 130, 20)'];
+  // A box cut in half looks like one of half the height, from above too: also with another body inside or beside it.
+  const parts = (high: number): Parameters<typeof show>[2] => [[0, 0, 0, 20, 20, high, blue], [5, 5, 2, 5, 5, high - 3, blue], [30, 0, 0, 10, 20, high, orange]];
+  await show(page, 'cube', parts(10));
+  await lookFrom(page, 'cube', 0.5, -0.6, 0.6);
+  const pose = await page.evaluate(() => (document.getElementById('cube') as any).camera);
+  const half = await still(page, 'cube');
+  expect(half.solid).toBeGreaterThan(2000);
+  await show(page, 'cube', parts(20));
+  await page.evaluate((c) => { (document.getElementById('cube') as any).camera = c; }, pose);
+  expect(different(await still(page, 'cube'), half, true)).toBeGreaterThan(1000);
+  await build(page, 'cube', 10);
+  expect(different(await still(page, 'cube'), half, true)).toBe(0);
+});
+
+test('BuiltHeightKeepsCameraAndModel', async ({ page }) => {
+  await open(page);
+  await drag(page, 40, 20);
+  await page.locator(cube).evaluate((el) => el.setAttribute('built-height', '5'));
+  await frames(page, 5);
+  const before = await camera(page);
+  const requests: string[] = [];
+  page.on('request', (r) => requests.push(r.url()));
+  const uploads = await page.evaluate(async () => {
+    const proto = WebGL2RenderingContext.prototype as any;
+    const { bufferData } = proto;
+    let count = 0;
+    proto.bufferData = function (...args: any[]) { count++; return bufferData.apply(this, args); };
+    const el = document.getElementById('cube') as any;
+    for (const value of [8, '50%', 12, 0, 20, null, 3]) {
+      el.builtHeight = value;
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    }
+    proto.bufferData = bufferData;
+    return count;
+  });
+  expect(uploads, 'geometry sent to the GPU again').toBe(0);
+  expect(await camera(page)).toEqual(before);
+  expect(requests).toEqual([]);
+  expect(await events(page, 'cube')).toHaveLength(1);
+});
+
+test('BuiltHeightDrawsNothingWhileIdle', async ({ page }) => {
+  await open(page);
+  await page.locator(cube).evaluate((el) => { el.setAttribute('hide-grid', ''); el.setAttribute('built-height', '5'); });
+  await frames(page, 10);
+  const idle = await draws(page);
+  await frames(page, 30);
+  expect(await draws(page)).toBe(idle);
+  // One frame for each change: the solid, the ghost, two counts and the cap.
+  await build(page, 'cube', 7);
+  await frames(page, 10);
+  expect(await draws(page)).toBe(idle + 5);
+  // All built: nothing but the part.
+  await build(page, 'cube', '100%');
+  await frames(page, 10);
+  expect(await draws(page)).toBe(idle + 6);
+});
+
+test('BuiltHeightInStill', async ({ page }) => {
+  await open(page);
+  await show(page, 'cube', [[0, 0, 0, 20, 20, 20]]);
+  await lookFrom(page, 'cube', 0, -1, 0);
+  // Set just before, and not drawn on the page yet.
+  await page.evaluate(() => { (document.getElementById('cube') as any).builtHeight = '50%'; });
+  expect((await still(page, 'cube')).share).toBeCloseTo(0.5, 1);
+  await page.evaluate(() => {
+    const el = Object.assign(document.createElement('void-model-viewer'), { id: 'away', hidden: true, builtHeight: 0, hideGrid: true, src: '/models/dial.3mf' });
+    document.getElementById('extra')!.append(el);
+  });
+  await expect(page.locator('#away')).toHaveAttribute('state', 'rendered');
+  const away = await still(page, 'away');
+  expect(away.solid).toBe(0);
+  expect(away.ghost).toBeGreaterThan(1000);
+});
+
+test('BuiltHeightWithSelectionAndWireframe', async ({ page }) => {
+  await open(page);
+  await page.locator(cube).evaluate((el) => el.setAttribute('style', '--void-model-viewer-body-surface-selected: rgb(20, 160, 60); --void-model-viewer-body-border: rgb(230, 20, 20)'));
+  await show(page, 'cube', [[0, 0, 0, 20, 20, 20, 'rgb(20, 60, 230)', 'Box']]);
+  await lookFrom(page, 'cube', 0, -1, 0.02);
+  await build(page, 'cube', '60%');
+  expect((await still(page, 'cube')).center[2]).toBeGreaterThan(100);
+  await page.evaluate(() => { (document.getElementById('cube') as any).selection = ['Box']; });
+  const selected = await still(page, 'cube');
+  expect(selected.center[1]).toBeGreaterThan(selected.center[2] + 40);
+  expect(selected.share).toBeCloseTo(0.6, 1);
+  // Its ghost is in the colour of the selection too.
+  const ghost = (await build(page, 'cube', 0).then(() => still(page, 'cube'))).center;
+  expect(ghost[3]).toBeLessThan(250);
+  expect(ghost[1]).toBeGreaterThan(ghost[0] + 40);
+
+  const surface = selected.solid;
+  await page.evaluate(() => { const el = document.getElementById('cube') as any; el.selection = null; el.builtHeight = '60%'; el.wireframe = true; });
+  const lines = await still(page, 'cube');
+  expect(lines.solid + lines.ghost).toBeGreaterThan(200);
+  expect(lines.solid).toBeLessThan(surface / 4);
+});
+
+test('BuiltHeightSurvivesLostContext', async ({ page }) => {
+  await open(page);
+  await show(page, 'cube', [[0, 0, 0, 20, 20, 20]]);
+  await lookFrom(page, 'cube', 0, -1, 0);
+  await build(page, 'cube', '50%');
+  const before = await still(page, 'cube');
+  await page.evaluate(async () => {
+    const lose = document.querySelector<HTMLCanvasElement>('#cube > canvas')!.getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
+    lose.loseContext();
+    await new Promise((r) => setTimeout(r, 100));
+    lose.restoreContext();
+  });
+  await expect(page.locator(cube)).toHaveAttribute('state', 'rendered');
+  expect(different(await still(page, 'cube'), before)).toBe(0);
+  // Taken out, which gives the context back, and put in again.
+  await page.evaluate(async () => {
+    const el = document.getElementById('cube')!;
+    el.remove();
+    await new Promise((r) => setTimeout(r));
+    document.getElementById('extra')!.append(el);
+  });
+  await expect(page.locator(`${cube}[state="rendered"]`)).toHaveCount(1);
+  expect(different(await still(page, 'cube'), before)).toBe(0);
+});
+
 const lazy = (page: Page) => page.goto('/model-viewer-lazy');
 const states = (page: Page): Promise<string[]> => page.evaluate(() => [...document.querySelectorAll('#list > void-model-viewer')].map((el) => el.getAttribute('state')!));
 /** Which of the list are within 200px of the viewport, and which have a context that works. */

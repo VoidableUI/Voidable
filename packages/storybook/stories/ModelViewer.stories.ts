@@ -62,6 +62,25 @@ export const StepWithMissingFaces: Story = {
   },
 };
 
+/** How far a print has got: solid up to `built-height`, a ghost above. Millimetres, or a share of the height. */
+export const PrintProgress: Story = {
+  render: () => html`
+    <void-model-viewer src="media/models/calibration-cube.stl" built-height="38%" aria-label="Calibration cube" style="max-width: 40rem"></void-model-viewer>
+    <void-slider
+      label="Built height"
+      min="0"
+      max="100"
+      value="38"
+      show-value
+      style="max-width: 40rem"
+      @input=${(e: Event) => {
+        const viewer = (e.currentTarget as HTMLElement).parentElement!.querySelector('void-model-viewer')!;
+        viewer.builtHeight = `${(e.target as HTMLInputElement).value}%`;
+      }}
+    ></void-slider>
+  `,
+};
+
 export const Wireframe: Story = {
   render: () => html`
     <void-model-viewer src="media/models/calibration-cube.stl" wireframe hide-grid hide-dimensions aria-label="Calibration cube" style="max-width: 40rem"></void-model-viewer>

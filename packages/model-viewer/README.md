@@ -45,6 +45,7 @@ A new `src` or `model` replaces the part and keeps the camera. To load a file ag
 | `mtl` | | Address of an OBJ's MTL file, for its colours |
 | `units` | `mm` | Unit an STL or OBJ is written in: `mm`, `cm`, `m`, `in`, `um` or `ft`. 3MF and STEP files name their own |
 | `up` | `z` | Axis of the file that points up: `z` or `y` |
+| `built-height` | | How far a print has got: solid up to here, a ghost above. Millimetres above the plate (`12.4`), or a share of the height (`38%`). See [Print progress](#print-progress) |
 | `wireframe` | off | Draws only the edges of the triangles |
 | `hide-grid` | off | Leaves out the build plate |
 | `hide-dimensions` | off | Leaves out the dimensions |
@@ -76,6 +77,14 @@ A new `src` or `model` replaces the part and keeps the camera. To load a file ag
 | `CONTEXT_LOST` | The browser took the graphics context away. The view comes back by itself, with another `void-load`: when the browser returns it, or with a new one a second later if the view is in sight |
 
 `registerModelViewerMessages(locale, messages)` translates the built-in strings.
+
+## Print progress
+
+```html
+<void-model-viewer src="/models/bracket.stl" built-height="38%" aria-label="Bracket"></void-model-viewer>
+```
+
+`built-height` (property `builtHeight`) draws the part solid up to a height and as a ghost above it: millimetres above the plate, or a percentage of the model's height. For layer 45 of 210, set `` `${(100 * 45) / 210}%` ``. A printer's percentage of the time is not the same as a share of the height. `0` is all ghost, the height of the model or more is all solid, and without the attribute the part is drawn as usual. A change draws one frame: it loads nothing, leaves the camera and fires no event. The line below the view says, for example, "Built to 12.4 of 40 mm".
 
 ## Many models on one page
 
@@ -211,7 +220,7 @@ The keys work while the view has the focus. Rebind or turn off an action with `k
 
 ## Theme
 
-The part, its edges and the plate take their colours from the theme where the element is, and follow it when it changes: `--void-model-viewer-body-surface`, `--void-model-viewer-body-surface-selected`, `--void-model-viewer-body-border`, `--void-model-viewer-grid-border` and `--void-model-viewer-plate-surface`. Colours in the file win over the theme's. The frame takes `--void-model-viewer-surface`, `--void-model-viewer-border`, `--void-model-viewer-radius` and `--void-model-viewer-height`.
+The part, its edges and the plate take their colours from the theme where the element is, and follow it when it changes: `--void-model-viewer-body-surface`, `--void-model-viewer-body-surface-selected`, `--void-model-viewer-body-border`, `--void-model-viewer-grid-border`, `--void-model-viewer-plate-surface` and `--void-model-viewer-ghost-surface` (what `built-height` leaves unbuilt). Colours in the file win over the theme's. The frame takes `--void-model-viewer-surface`, `--void-model-viewer-border`, `--void-model-viewer-radius` and `--void-model-viewer-height`.
 
 ## Embedding
 

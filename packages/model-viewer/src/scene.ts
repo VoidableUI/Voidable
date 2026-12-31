@@ -3,39 +3,101 @@
 // Everything that touches three.js and the GPU. Imported when the first model is shown. It draws when told
 // to and never schedules a frame itself.
 import {
+  AlwaysStencilFunc,
+  BackSide,
   BufferAttribute,
   BufferGeometry,
   Color,
+  DecrementWrapStencilOp,
   DirectionalLight,
   DoubleSide,
+  FrontSide,
   Group,
   HemisphereLight,
+  IncrementWrapStencilOp,
   LineBasicMaterial,
   LineSegments,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
+  NotEqualStencilFunc,
   PerspectiveCamera,
+  Plane,
   PlaneGeometry,
   Raycaster,
   Scene,
+  ShaderMaterial,
   SRGBColorSpace,
   Vector2,
   Vector3,
   WebGLRenderer,
+  type Material,
 } from 'three';
 import { axes, eye, type CameraState } from './camera.js';
 import { ModelError } from './format.js';
-import { plateOf, sphereOf, type ParsedModel, type Placement, type Triple, type VoidModelMesh } from './mesh.js';
+import { plateOf, sphereOf, type ParsedMesh, type ParsedModel, type Placement, type Triple, type VoidModelMesh } from './mesh.js';
 import type { ModelColors, Rgba } from './theme.js';
 
 const paint = (color: Color, [r, g, b]: Rgba): Color => color.setRGB(r, g, b, SRGBColorSpace);
+
+/** The mean of the vertex colours: a cap has one colour. */
+function averageOf(colors: Float32Array): Color {
+  const sum = [0, 0, 0];
+  for (let i = 0; i < colors.length; i++) sum[i % 3]! += colors[i]!;
+  return new Color().setRGB(...(sum.map((v) => (v * 3) / colors.length) as Triple));
+}
 
 /** How long the context of a view that is gone waits for the next view. */
 const SPARE_MS = 5000;
 /** How many wait at most: as many lazy views as leave the viewport together, and fewer than a page has contexts. */
 const MAX_SPARES = 6;
+
+/**
+ * The surface that is not built yet: one colour, fainter where it faces the camera and stronger where it turns
+ * away, so that edges and curves show without light. With one colour, the triangles blend to the same picture in
+ * any order: nothing is sorted, and one pass is enough.
+ */
+const ghostSurface = (below: Plane[]): ShaderMaterial =>
+  new ShaderMaterial({
+    uniforms: { color: { value: new Color() }, opacity: { value: 1 } },
+    vertexShader: `
+      #include <clipping_planes_pars_vertex>
+      varying vec3 vView;
+      void main() {
+        #include <begin_vertex>
+        #include <project_vertex>
+        #include <clipping_planes_vertex>
+        vView = -mvPosition.xyz;
+      }`,
+    fragmentShader: `
+      uniform vec3 color;
+      uniform float opacity;
+      varying vec3 vView;
+      #include <clipping_planes_pars_fragment>
+      void main() {
+        #include <clipping_planes_fragment>
+        vec3 across = cross(dFdx(vView), dFdy(vView));
+        float facing = abs(dot(across, normalize(vView))) / max(length(across), 1e-20);
+        gl_FragColor = vec4(color, opacity * mix(2.0, 0.6, facing));
+        #include <colorspace_fragment>
+      }`,
+    clipping: true,
+    clippingPlanes: below,
+    side: DoubleSide,
+    forceSinglePass: true,
+    transparent: true,
+    depthWrite: false,
+  });
+
+/** One mesh of the model, with its own material and what it was made from. */
+interface Part {
+  mesh: Mesh<BufferGeometry, Material>;
+  solid: MeshLambertMaterial;
+  from: ParsedMesh;
+  /** What only a view with `built-height` draws, made when it first does. */
+  cut?: { ghost: Mesh<BufferGeometry, Material>; count: Mesh[]; cap: Mesh<PlaneGeometry, MeshLambertMaterial>; average?: Color };
+}
 
 interface Spare {
   scene: ModelScene;
@@ -81,8 +143,36 @@ export class ModelScene {
   private readonly _selectedWires = new MeshBasicMaterial({ wireframe: true, side: DoubleSide });
   private readonly _grid = new LineSegments(new BufferGeometry(), new LineBasicMaterial({ transparent: true, depthWrite: false }));
   private readonly _plate = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ transparent: true, depthWrite: false, side: DoubleSide }));
-  /** Each mesh with its own material and what it was made from. */
-  private _parts: Array<{ mesh: Mesh; solid: MeshLambertMaterial; from: VoidModelMesh & { index: number } }> = [];
+  /** Keep what is below and above the built height; both in the view, where z is up. */
+  private readonly _below = new Plane(new Vector3(0, 0, -1));
+  private readonly _above = new Plane(new Vector3(0, 0, 1));
+  /** A ghost as surfaces and as lines, and those of the selected meshes. */
+  private readonly _ghosts = [0, 1].map(() => ({
+    surface: ghostSurface([this._above]),
+    wires: new MeshBasicMaterial({ wireframe: true, side: DoubleSide, transparent: true, depthWrite: false, clippingPlanes: [this._above] }),
+  }));
+  /**
+   * Count, in the stencil, the surfaces left behind the cut: more backs than fronts where it goes through the
+   * inside. In the list of what is see-through, like the cap, which is drawn right after them.
+   */
+  private readonly _counters = ([[BackSide, IncrementWrapStencilOp], [FrontSide, DecrementWrapStencilOp]] as const).map(
+    ([side, op]) =>
+      new MeshBasicMaterial({
+        side,
+        colorWrite: false,
+        depthWrite: false,
+        depthTest: false,
+        transparent: true,
+        clippingPlanes: [this._below],
+        stencilWrite: true,
+        stencilFunc: AlwaysStencilFunc,
+        stencilZPass: op,
+      }),
+  );
+  private _parts: Part[] = [];
+  /** Where the model is cut, as a height in the view. Null: it is not. */
+  private _cut: number | null = null;
+  private _colors: ModelColors | null = null;
   private _selection: ReadonlySet<string> = new Set();
   private _placement: Placement | null = null;
   private _wireframe = false;
@@ -96,11 +186,12 @@ export class ModelScene {
     let reason = '';
     const refused = (event: Event) => (reason = (event as WebGLContextEvent).statusMessage);
     canvas.addEventListener('webglcontextcreationerror', refused);
-    const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, depth: true });
+    const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, depth: true, stencil: true });
     canvas.removeEventListener('webglcontextcreationerror', refused);
     if (!gl) throw new ModelError('WEBGL_UNAVAILABLE', `WebGL 2 is not available.${reason && ` ${reason}`}`);
     this._gl = gl;
-    this._renderer = new WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true });
+    this._renderer = new WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true, stencil: true });
+    this._renderer.localClippingEnabled = true;
     this._renderer.setClearColor(0x000000, 0);
     const lost = () => this._onLost();
     const restored = () => this._onRestored();
@@ -143,7 +234,7 @@ export class ModelScene {
       this._model.add(mesh);
       this._parts.push({ mesh, solid, from: part });
     }
-    this.setWireframe(this._wireframe);
+    this._dress();
   }
 
   /** Places the model and draws the plate under it; `cell` is the grid's in millimetres, 0 for no grid. */
@@ -170,8 +261,25 @@ export class ModelScene {
     this._plate.position.set((x0 + x1) / 2, (y0 + y1) / 2, z);
   }
 
+  /**
+   * Draws what is below this height of the view solid and what is above it as a ghost; null draws all of it solid.
+   * Only planes and flags change. The cut goes through a hair below the height and the ghost starts a hair above:
+   * a flat top at exactly this height is then neither solid here and ghost there, nor drawn twice.
+   */
+  setCut(height: number | null): void {
+    this._cut = height;
+    if (height !== null) {
+      const hair = this._placement ? sphereOf(this._placement).radius * 5e-5 : 0;
+      this._below.constant = height - hair;
+      this._above.constant = -(height + hair);
+    }
+    this._dress();
+  }
+
   setColors(colors: ModelColors): void {
-    for (const { solid, from } of this._parts) {
+    this._colors = colors;
+    for (const part of this._parts) {
+      const { solid, from } = part;
       const selected = this._selected(from);
       if (solid.vertexColors !== (!!from.colors && !selected)) {
         solid.vertexColors = !solid.vertexColors;
@@ -182,6 +290,14 @@ export class ModelScene {
       else if (from.color) solid.color.setRGB(...from.color);
       else if (from.colors) solid.color.set(0xffffff);
       else paint(solid.color, colors.body);
+      if (part.cut) part.cut.cap.material.color.copy(solid.vertexColors ? (part.cut.average ??= averageOf(from.colors!)) : solid.color);
+    }
+    for (const [i, { surface, wires }] of this._ghosts.entries()) {
+      const [r, g, b] = i ? colors.selected : colors.ghost;
+      const color: Rgba = [r, g, b, colors.ghost[3]];
+      paint(surface.uniforms['color']!.value, color);
+      paint(wires.color, color);
+      surface.uniforms['opacity']!.value = wires.opacity = color[3];
     }
     paint(this._wires.color, colors.edge);
     paint(this._selectedWires.color, colors.selected);
@@ -195,17 +311,85 @@ export class ModelScene {
 
   setWireframe(on: boolean): void {
     this._wireframe = on;
-    for (const { mesh, solid, from } of this._parts) mesh.material = !on ? solid : this._selected(from) ? this._selectedWires : this._wires;
+    this._dress();
+  }
+
+  /** Gives every mesh the materials for the wireframe, the selection and the cut, and hides what has nothing to draw. */
+  private _dress(): void {
+    const cut = this._cut;
+    const planes = cut === null ? null : [this._below];
+    this._wires.clippingPlanes = this._selectedWires.clippingPlanes = planes;
+    let made = false;
+    for (const part of this._parts) {
+      const { mesh, solid, from } = part;
+      const selected = this._selected(from);
+      mesh.material = !this._wireframe ? solid : selected ? this._selectedWires : this._wires;
+      solid.clippingPlanes = planes;
+      mesh.visible = true;
+      if (cut === null || !this._placement) {
+        if (part.cut) for (const each of [part.cut.ghost, part.cut.cap, ...part.cut.count]) each.visible = false;
+        continue;
+      }
+      const { scale, up, min, max } = this._placement;
+      const axis = up === 'y' ? 1 : 2;
+      const built = cut > from.min[axis] * scale;
+      const whole = cut >= from.max[axis] * scale;
+      if (!part.cut) {
+        part.cut = this._makeCut(part);
+        made = true;
+      }
+      const { ghost, count, cap } = part.cut;
+      const look = this._ghosts[selected ? 1 : 0]!;
+      ghost.material = this._wireframe ? look.wires : look.surface;
+      mesh.visible = built;
+      ghost.visible = !whole;
+      // Lines have no inside to close.
+      cap.visible = built && !whole && !this._wireframe;
+      for (const each of count) each.visible = cap.visible;
+      // Larger than the model, whose edge would otherwise be the edge of the cap.
+      cap.scale.set((max[0] - min[0]) * 1.01 || 1, (max[1] - min[1]) * 1.01 || 1, 1);
+      cap.position.set((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, this._below.constant);
+    }
+    if (made && this._colors) this.setColors(this._colors);
+  }
+
+  /** The meshes a cut adds to one of the model. They share its geometry, so nothing goes to the GPU again. */
+  private _makeCut({ mesh, solid, from }: Part): NonNullable<Part['cut']> {
+    const ghost = new Mesh<BufferGeometry, Material>(mesh.geometry, this._ghosts[0]!.surface);
+    const count = this._counters.map((material) => new Mesh(mesh.geometry, material));
+    const cap = new Mesh(
+      this._plate.geometry,
+      new MeshLambertMaterial({
+        opacity: solid.opacity,
+        transparent: true,
+        depthWrite: !solid.transparent,
+        stencilWrite: true,
+        stencilRef: 0,
+        stencilFunc: NotEqualStencilFunc,
+      }),
+    );
+    // Each mesh is counted and closed on its own, because each has its own colour.
+    cap.onAfterRender = (renderer) => (renderer as WebGLRenderer).clearStencil();
+    // Before the plate, and the ghost after it: a see-through surface does not hide the plate behind it.
+    const order = (from.index + 1) * 2;
+    for (const each of count) each.renderOrder = order - 1e9;
+    cap.renderOrder = order + 1 - 1e9;
+    ghost.renderOrder = 3;
+    for (const each of [ghost, cap, ...count]) each.frustumCulled = false;
+    this._model.add(ghost, ...count);
+    this._scene.add(cap);
+    return { ghost, count, cap };
   }
 
   /** The names of the meshes to highlight. Set the colours afterwards. */
   setSelection(names: ReadonlySet<string>): void {
     this._selection = names;
-    this.setWireframe(this._wireframe);
+    this._dress();
   }
 
   /** The nearest mesh at a point of the view (-1 to 1 each way, y up), as it was last drawn. */
   pick(x: number, y: number): { mesh: VoidModelMesh & { index: number }; point: Triple } | null {
+    // What is not built yet counts too: it is drawn there.
     const ray = new Raycaster();
     ray.setFromCamera(new Vector2(x, y), this._camera);
     const hit = ray.intersectObjects(this._parts.map((part) => part.mesh), false)[0];
@@ -274,9 +458,11 @@ export class ModelScene {
   }
 
   private _clear(): void {
-    for (const { mesh, solid } of this._parts) {
+    for (const { mesh, solid, cut } of this._parts) {
       mesh.geometry.dispose();
       solid.dispose();
+      cut?.cap.material.dispose();
+      cut?.cap.removeFromParent();
     }
     this._parts = [];
     this._model.clear();
@@ -297,6 +483,7 @@ export class ModelScene {
     }
     this._onLost = this._onRestored = () => {};
     this._selection = new Set();
+    this._cut = null;
     this.setModel(null);
     this.setPlacement(null, 0);
     // The drawing buffer too, and the picture in it.
@@ -317,6 +504,8 @@ export class ModelScene {
     this._clear();
     this._wires.dispose();
     this._selectedWires.dispose();
+    for (const { surface, wires } of this._ghosts) for (const material of [surface, wires]) material.dispose();
+    for (const material of this._counters) material.dispose();
     for (const object of [this._grid, this._plate]) {
       object.geometry.dispose();
       object.material.dispose();

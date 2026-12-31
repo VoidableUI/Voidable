@@ -170,11 +170,12 @@ test('a log of 100,000 lines', async ({ page, context }) => {
   judge('log view of 100,000 lines, end to start', (s) => s.scrollMs, reference.log100kScrollMs);
 });
 
-test('a model of a million triangles, and nothing drawn while it is idle', async ({ page, context }) => {
+for (const built of [null, '50%']) test(`a model of a million triangles${built ? `, built to ${built} and further` : ''}, and nothing drawn while it is idle`, async ({ page, context }) => {
   test.setTimeout(90_000);
   await page.goto('/model-viewer');
   await expect(page.locator('#cube[state="rendered"]')).toHaveCount(1);
-  await page.evaluate(() => {
+  await page.evaluate((height) => {
+    (document.getElementById('cube') as any).builtHeight = height;
     // A bumpy sheet as a binary STL: 1000 x 500 cells of two triangles.
     const [w, h] = [1000, 500];
     const stl = new ArrayBuffer(84 + w * h * 2 * 50);
@@ -188,7 +189,7 @@ test('a model of a million triangles, and nothing drawn while it is idle', async
     };
     for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) { facet([x, y], [x + 1, y], [x + 1, y + 1]); facet([x, y], [x + 1, y + 1], [x, y + 1]); }
     (window as any).million = stl;
-  });
+  }, built);
   type R = { ms: number; blocked: number; triangles: number };
   const { samples, judge } = await paired(context, 10, () =>
     page.evaluate(async () => {
@@ -234,12 +235,36 @@ test('a model of a million triangles, and nothing drawn while it is idle', async
     }),
   );
   for (const s of samples) expect(s.triangles).toBe(1_000_000);
-  judge('STL of 1,000,000 triangles, load', (s) => s.ms, reference.modelMillionMs);
+  const named = `STL of 1,000,000 triangles${built ? `, built to ${built}` : ''}`;
+  judge(`${named}, load`, (s) => s.ms, reference.modelMillionMs);
   const blocked = mid(samples.map((s) => s.blocked));
-  console.log(`[perf] STL of 1,000,000 triangles, longest block of the page while it is read: ${blocked.toFixed(1)} ms (limit ${modelMillionBlockedMs} ms)`);
+  console.log(`[perf] ${named}, longest block of the page while it is read: ${blocked.toFixed(1)} ms (limit ${modelMillionBlockedMs} ms)`);
   expect(blocked, 'the page stays responsive while a worker reads the file').toBeLessThanOrEqual(modelMillionBlockedMs);
   const draws = () => page.evaluate(() => (window as any).gpu.draws as number);
   const wait = () => page.evaluate(async () => { for (let i = 0; i < 60; i++) await new Promise((r) => requestAnimationFrame(r)); });
+  if (built) {
+    // What a slider does: the page's own work for each step, from the property to the frame handed to the GPU.
+    const steps = await page.evaluate(async () => {
+      const el = document.getElementById('cube') as any;
+      const times: number[] = [];
+      for (let i = 1; i <= 20; i++) {
+        const start = performance.now();
+        el.builtHeight = `${i * 4.5}%`;
+        await el.updateComplete;
+        const set = performance.now() - start;
+        // The viewer asked for its frame before this one does, so it draws between the two marks.
+        let from = 0;
+        const { clear } = WebGL2RenderingContext.prototype;
+        WebGL2RenderingContext.prototype.clear = function (...args) { from ||= performance.now(); return clear.apply(this, args); };
+        await new Promise((r) => requestAnimationFrame(r));
+        times.push(set + performance.now() - from);
+        WebGL2RenderingContext.prototype.clear = clear;
+      }
+      return times;
+    });
+    console.log(`[perf] ${named}, one change of built-height: ${mid(steps).toFixed(1)} ms (limit ${modelMillionBlockedMs} ms)`);
+    expect(mid(steps), 'a change of built-height does not touch the triangles').toBeLessThanOrEqual(modelMillionBlockedMs);
+  }
   await wait();
   const before = await draws();
   await wait();
