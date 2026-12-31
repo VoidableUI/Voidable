@@ -80,6 +80,7 @@ const maxRowControls = 4
 // controls. A menu is one control, whatever it holds. A <void-toolbar> is not
 // judged, because a row of formatting icons is meant to be long. Nor is a row
 // that chooses between branches: its controls are not all on the page at once.
+// A control in an expression (`&&`, `.map()`) is not counted.
 func crowdedActions(lib *Library, tags []Tag) []designIssue {
 	rows := map[int]int{}
 	for i, t := range tags {
@@ -88,7 +89,7 @@ func crowdedActions(lib *Library, tags []Tag) []designIssue {
 		}
 	}
 	for _, t := range tags {
-		if _, ok := rows[t.ParentIndex]; ok && !t.Mention && isRowControl(lib, t) {
+		if _, ok := rows[t.ParentIndex]; ok && !t.Mention && !t.InExpression && isRowControl(lib, t) {
 			rows[t.ParentIndex]++
 		}
 	}

@@ -69,7 +69,7 @@ func (s *services) designChecker(ctx context.Context) (*domain.DesignChecker, er
 	if err != nil {
 		return nil, err
 	}
-	return domain.NewDesignChecker(lib, scan.Scanner{}), nil
+	return domain.NewDesignChecker(lib, scan.Scanner{React: lib.ReactComponents()}), nil
 }
 
 // NewRootCmd builds the command tree.
