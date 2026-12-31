@@ -1043,7 +1043,7 @@
           "id": "accessibility/1d8dce69"
         }
       ],
-      "reason": "With a mouse, the dots of a carousel, breadcrumb and sidebar links and the compact field of the colour picker are smaller than 24px and too close to their neighbours; on a touch screen they have a 44px hit area, except along the row of dots."
+      "reason": "With a mouse, the dots of a carousel, breadcrumb links and the compact field of the colour picker are smaller than 24px and too close to their neighbours; on a touch screen they have a 44px hit area, except along the row of dots."
     },
     {
       "id": "accessibility/5d91ee70",
@@ -2483,14 +2483,14 @@
       "id": "forms/934435db",
       "guide": "forms/forms",
       "text": "The implementation MUST set `font-size` to at least `1rem` (16px) for inputs.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/accessibility-and-forms.spec.ts",
           "id": "forms/934435db"
         }
       ],
-      "reason": "The text of a field is 14px, on a touch screen too, and Safari on iOS zooms the page in when such a field takes the focus."
+      "note": "At the default size of a field. The small size has text of 15px."
     },
     {
       "id": "forms/35b44e71",

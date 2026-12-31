@@ -66,7 +66,7 @@ void-tags-input[color]:not([color=""]):not([color="default"]) .void-tags-input {
   font-weight: var(--void-weight-medium);
   color: var(--void-color-text);
   white-space: nowrap;
-  line-height: var(--void-leading-normal);
+  line-height: var(--void-leading-tight);
 }
 
 /* Per-tag colors */

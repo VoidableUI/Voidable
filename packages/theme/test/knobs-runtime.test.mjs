@@ -42,7 +42,7 @@ test('numbers and lengths are clamped to the range and snapped to the step, with
     '--void-accent-chroma': '0',
     '--void-density': '0.87',
     '--void-radius': '7px',
-    '--void-font-size': '1.0625rem',
+    '--void-font-size': '1.25rem',
     '--void-anim-scale': '0.6',
     '--void-rhythm': '0.6',
   });

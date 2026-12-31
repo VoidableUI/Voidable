@@ -333,7 +333,6 @@ test.describe('text fields', () => {
 
   test('forms/934435db: on a touch screen the text of a field is at least 16px', async ({ browser, browserName, baseURL }) => {
     test.skip(browserName === 'firefox', 'Firefox cannot emulate a mobile device');
-    expectedFailure('untracked:field-text-under-16px', 'it is 14px, and Safari on iOS zooms the page in when such a field takes the focus');
     const context = await browser.newContext({ baseURL, hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
     const page = await context.newPage();
     await load(page, '/form');

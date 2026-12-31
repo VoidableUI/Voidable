@@ -529,3 +529,34 @@ A change to the default look; no markup changes. A `ghost` button with a word on
 - **Edges reach 3:1 everywhere.** A coloured outline button has a slightly stronger edge, and under the Loft skin the default outline button has the edge of a control, where it had a faint one. Set `--void-button-border` to choose another.
 
 See [Button](/components/button/#ghost).
+
+## Normal text is 16px
+
+A change to the default look; no markup changes. Normal text was 14px and most other text 12 or 13px. Now normal text is 16px in every theme (17px in Dune), a sentence is at least 14px and a label at least 12px.
+
+| | Before | Now |
+| --- | --- | --- |
+| Normal text, buttons, fields | 14px | 16px |
+| Small controls, code | 13px | 15px |
+| Captions, helper and error text, tooltips, badges | 12px | 14px |
+| Labels, column headings | 11px | 12.6px |
+| `--void-text-2xs`: counts, chart values | 10px | 12px |
+| The names along the axes of a chart | 12px | the same |
+| Headings, page titles, figures | 18, 24, 30px | the same |
+
+- **An application that did nothing** gets the larger text. Controls keep their heights (28, 36 and 44px); a button is wider by its label. Look at places that only just fitted: rows of buttons on a phone, and a `<void-table>` without `stack` or `scrollable`.
+- **To go back**, set the size where you load the theme:
+
+  ```css
+  :root {
+    --void-font-size: 0.875rem;
+  }
+  ```
+
+  This also wins over a theme named on `<html>`. For a theme named further down the page, set it on that element. The two smallest steps stay a little larger than they were: `--void-text-xs` is 12.25px (was 12px) and `--void-text-2xs` is 10.5px (was 10px).
+- **An application that sets `--void-font-size` keeps its size.** At `0.875rem` or less, headings and figures keep theirs too. Above that they are smaller than before: at `1rem`, which includes the Paper theme, a page title is 24px (was 27px) and a figure 30px (was 34px).
+- **`--void-font-size` goes up to `1.25rem`** in the theme builder and `parseKnobs` (it was `1.0625rem`). A link to the builder that names a size keeps it. One that names none has the new default.
+- **A label is one to three words.** For a longer note, such as the one at the end of a section head, write `data-void-type="caption"`, which is 14px in sentence case.
+- **On a phone, a `<void-nav-bar>`** that is too narrow for its content puts the rest on a second row. Group its buttons in `<void-actions>` so that they move together.
+
+See [Theming](/getting-started/theming/#type-roles).

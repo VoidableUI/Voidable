@@ -30,7 +30,7 @@ export const knobs = [
   { name: '--void-radius', group: 'shape', type: 'dimension', min: 0, max: 20, step: 1, unit: 'px', pill: { from: 100, value: 999 }, label: 'Radius', description: 'Corner radius of a control; other radii scale from it. 0px is square, 999px makes controls pills.' },
   { name: '--void-density', group: 'space', type: 'number', min: 0.75, max: 1.25, step: 0.01, unit: '', label: 'Density', description: 'Size of things inside components: control height (36px at 1), padding and the spacing scale.' },
   { name: '--void-rhythm', group: 'space', type: 'number', min: 0.6, max: 1.4, step: 0.05, unit: '', label: 'Rhythm', description: 'Space between groups and sections of a page, independent of density.' },
-  { name: '--void-font-size', group: 'type', type: 'dimension', min: 0.75, max: 1.0625, step: 0.03125, unit: 'rem', label: 'Text size', description: 'Body text size; every other text size scales from it.' },
+  { name: '--void-font-size', group: 'type', type: 'dimension', min: 0.75, max: 1.25, step: 0.03125, unit: 'rem', label: 'Text size', description: 'Body text size (16px at 1rem); every other text size scales from it. Below 1rem, captions and helper text are smaller than 14px.' },
   { name: '--void-font-sans', group: 'type', type: 'fontFamily', label: 'Typeface', description: 'The typeface of the interface. @voidable/theme/fonts.css loads the default one.' },
   { name: '--void-font-mono', group: 'type', type: 'fontFamily', label: 'Monospace', description: 'The typeface of labels, code and ids.' },
   { name: '--void-anim-scale', group: 'motion', type: 'number', min: 0, max: 2, step: 0.1, unit: '', label: 'Animation', description: 'Multiplies every duration. 0 switches animation off; 2 is half speed.' },
@@ -263,15 +263,15 @@ export function rng(seed) {
 
 const CHARACTERS = [
   // crisp: sharp corners, hairlines, pure page
-  { radius: [0, 2, 3, 4], density: [0.9, 1], rhythm: [1, 1.2], chrome: [0.1, 0.4], tint: [0, 0], contrast: [0.2, 0.5], fonts: ['inter', 'inter', 'system', 'geometric'], size: [0.8125, 0.875] },
+  { radius: [0, 2, 3, 4], density: [0.9, 1], rhythm: [1, 1.2], chrome: [0.1, 0.4], tint: [0, 0], contrast: [0.2, 0.5], fonts: ['inter', 'inter', 'system', 'geometric'], size: [1] },
   // soft: round corners, filled containers, tinted page
-  { radius: [8, 10, 12, 14], density: [1, 1.14], rhythm: [1, 1.2], chrome: [0.5, 0.95], tint: [0.5, 1], contrast: [0.15, 0.4], fonts: ['inter', 'humanist', 'rounded', 'system'], size: [0.875, 0.9375] },
+  { radius: [8, 10, 12, 14], density: [1, 1.14], rhythm: [1, 1.2], chrome: [0.5, 0.95], tint: [0.5, 1], contrast: [0.15, 0.4], fonts: ['inter', 'humanist', 'rounded', 'system'], size: [1, 1.0625] },
   // technical: square or nearly, compact, strong lines
-  { radius: [0, 0, 2], density: [0.8, 0.92], rhythm: [0.7, 0.95], chrome: [0.4, 0.7], tint: [0, 0.3], contrast: [0.35, 0.6], fonts: ['mono', 'inter', 'system'], size: [0.8125, 0.875] },
+  { radius: [0, 0, 2], density: [0.8, 0.92], rhythm: [0.7, 0.95], chrome: [0.4, 0.7], tint: [0, 0.3], contrast: [0.35, 0.6], fonts: ['mono', 'inter', 'system'], size: [1] },
   // editorial: a serif, paper, little chrome, room to read
-  { radius: [0, 2, 4], density: [1, 1.08], rhythm: [1.1, 1.35], chrome: [0, 0.25], tint: [0.6, 1], contrast: [0.25, 0.5], fonts: ['serif', 'serif', 'humanist'], size: [0.9375, 1] },
+  { radius: [0, 2, 4], density: [1, 1.08], rhythm: [1.1, 1.35], chrome: [0, 0.25], tint: [0.6, 1], contrast: [0.25, 0.5], fonts: ['serif', 'serif', 'humanist'], size: [1.0625, 1.125] },
   // pill: fully round controls, airy, quiet
-  { radius: [999], density: [1, 1.1], rhythm: [1.1, 1.3], chrome: [0.1, 0.35], tint: [0, 0.4], contrast: [0.15, 0.35], fonts: ['inter', 'geometric', 'system'], size: [0.875, 0.9375] },
+  { radius: [999], density: [1, 1.1], rhythm: [1.1, 1.3], chrome: [0.1, 0.35], tint: [0, 0.4], contrast: [0.15, 0.35], fonts: ['inter', 'geometric', 'system'], size: [1, 1.0625] },
 ];
 
 /** A random theme that hangs together. Returns canonical knob values for every knob. */

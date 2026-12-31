@@ -142,6 +142,7 @@ void-tabs-trigger {
   padding: 0 var(--_void-tabs-padding);
   font-family: var(--void-font-sans);
   font-size: var(--_void-tabs-font-size);
+  line-height: var(--void-leading-tight);
   color: var(--void-color-text-secondary);
   cursor: pointer;
   transition: color var(--void-duration-fast) var(--void-ease-in-out),

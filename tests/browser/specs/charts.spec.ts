@@ -104,7 +104,7 @@ const axis = (page: Page, id: string) =>
         return { text: t.textContent!, left: r.left - box.left, right: r.right - box.left, top: r.top - box.top, bottom: r.bottom - box.top, sx: m.a, sy: m.d, font: parseFloat(getComputedStyle(t).fontSize) };
       });
     const probe = document.createElement('span');
-    probe.style.fontSize = 'var(--void-text-xs)';
+    probe.style.fontSize = 'var(--void-text-2xs)';
     svg.parentElement!.parentElement!.append(probe);
     const expected = parseFloat(getComputedStyle(probe).fontSize);
     probe.remove();

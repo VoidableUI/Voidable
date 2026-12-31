@@ -421,18 +421,27 @@
      surface) up with the page column: use it as padding-inline. */
   --void-page-inset: max(var(--void-gutter), calc((100% - var(--void-measure-page)) / 2 + var(--void-gutter)));
 
-  /* ── Type scale (font-size knob) ── */
-  --void-text-2xs:  calc(var(--void-font-size) * 0.7143);
-  --void-text-xs:   calc(var(--void-font-size) * 0.8571);
+  /* ── Type scale (font-size knob) ──
+     At the default size: 12, 14, 15, 16 and 17px, then 18 to 48px for
+     headings and figures. xs is the smallest step for a sentence; 2xs is
+     for counts and labels only.
+
+     Headings and figures scale from a base of their own. It is the text
+     size from 1rem up. A smaller text size does not take them down with it
+     at once: they keep their size down to a text of 0.875rem and shrink
+     below that, so they stay clearly larger than the text. */
+  --void-heading-base: min(var(--void-font-size) * 1.1429, max(var(--void-font-size), 1rem));
+  --void-text-2xs:  calc(var(--void-font-size) * 0.75);
+  --void-text-xs:   calc(var(--void-font-size) * 0.875);
   --void-text-sm:   calc(var(--void-font-size) * 0.9286);
   --void-text-base: var(--void-font-size);
-  --void-text-md:   calc(var(--void-font-size) * 1.1429);
-  --void-text-lg:   calc(var(--void-font-size) * 1.2857);
-  --void-text-xl:   calc(var(--void-font-size) * 1.4286);
-  --void-text-2xl:  calc(var(--void-font-size) * 1.7143);
-  --void-text-3xl:  calc(var(--void-font-size) * 2.1429);
-  --void-text-4xl:  calc(var(--void-font-size) * 2.5714);
-  --void-text-5xl:  calc(var(--void-font-size) * 3.4286);
+  --void-text-md:   max(var(--void-font-size) * 1.0625, var(--void-heading-base));
+  --void-text-lg:   calc(var(--void-heading-base) * 1.125);
+  --void-text-xl:   calc(var(--void-heading-base) * 1.25);
+  --void-text-2xl:  calc(var(--void-heading-base) * 1.5);
+  --void-text-3xl:  calc(var(--void-heading-base) * 1.875);
+  --void-text-4xl:  calc(var(--void-heading-base) * 2.25);
+  --void-text-5xl:  calc(var(--void-heading-base) * 3);
 
   /* ── Type roles ──
      Named jobs for text. Components and the data-void-type attribute
@@ -490,7 +499,7 @@
 
   /* display: the one large line of a hero or a media surface. */
   --void-type-display-family:   var(--void-type-heading-family);
-  --void-type-display-size:     clamp(var(--void-text-4xl), 5.2vw, calc(var(--void-font-size) * 4.5714));
+  --void-type-display-size:     clamp(var(--void-text-4xl), 5.2vw, calc(var(--void-heading-base) * 4));
   --void-type-display-leading:  1.05;
   --void-type-display-weight:   var(--void-type-heading-weight);
   --void-type-display-tracking: -0.03em;

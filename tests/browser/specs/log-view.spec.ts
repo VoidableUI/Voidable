@@ -384,7 +384,8 @@ test.describe('copying', () => {
     const from = await at('line 2');
     await page.mouse.move(from.x + 1, from.y + from.height / 2);
     await page.mouse.down();
-    await page.mouse.move(from.x + 5, from.y + from.height / 2);
+    // Past the middle of the first letter, or nothing is selected yet.
+    await page.mouse.move(from.x + 7, from.y + from.height / 2);
     // Far enough that line 2 would not be drawn if it held no end of the selection. Not with the wheel: while a button
     // is held WebKit cuts every turn of it short, in any scrolling box, so how far it gets depends on the machine.
     const last = await scrollToMiddle(page);

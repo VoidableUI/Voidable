@@ -1,7 +1,7 @@
 /* Paper — editorial.
-   A serif on off-white paper, an ink-blue accent, almost no chrome,
-   larger text and wide margins. The serif is one the operating system
-   already has, so there is nothing to load. */
+   A serif on off-white paper, an ink-blue accent, almost no chrome
+   and wide margins. The serif is one the operating system already has,
+   so there is nothing to load. */
 [data-void-theme="paper"] {
   --void-accent-hue: 258;
   --void-accent-chroma: 0.12;

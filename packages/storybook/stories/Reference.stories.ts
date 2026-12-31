@@ -186,7 +186,7 @@ export const ThemePlayground: Story = {
     radius: { name: '--void-radius (px)', ...range(0, 20, 1) },
     density: { name: '--void-density', ...range(0.75, 1.25, 0.01) },
     rhythm: { name: '--void-rhythm', ...range(0.6, 1.4, 0.05) },
-    fontSize: { name: '--void-font-size (rem)', ...range(0.75, 1, 0.0625) },
+    fontSize: { name: '--void-font-size (rem)', ...range(0.75, 1.25, 0.0625) },
     monospace: { name: '--void-font-sans: monospace', control: 'boolean' },
   },
   args: {

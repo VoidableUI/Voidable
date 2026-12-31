@@ -36,6 +36,12 @@
     --_void-nav-links-bleed: var(--void-gutter);
   }
 
+  /* A bar beside a sidebar or inside the page too: what does not fit goes
+     to a second row, as in the bar of the shell. */
+  void-nav-bar {
+    flex-wrap: wrap;
+  }
+
   void-nav-bar void-nav-links,
   void-shell[nav="side"] > void-sidebar void-nav-links {
     order: 1;

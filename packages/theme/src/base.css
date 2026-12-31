@@ -47,7 +47,7 @@ kbd {
   background: color-mix(in srgb, currentColor var(--void-tone-tint), transparent);
   color: inherit;
   font-family: var(--void-type-code-family);
-  font-size: 0.85em;
+  font-size: 0.875em;
   font-weight: var(--void-type-code-weight);
   line-height: 1;
   text-align: center;

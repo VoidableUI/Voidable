@@ -32,6 +32,7 @@ void-segmented-control-item {
   border-radius: max(0px, calc(var(--void-control-radius) - 2px));
   font-family: var(--void-font-sans);
   font-size: var(--_void-segment-text);
+  line-height: var(--void-leading-tight);
   color: var(--void-color-text-secondary);
   cursor: pointer;
   user-select: none;

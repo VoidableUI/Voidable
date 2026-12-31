@@ -121,7 +121,7 @@ void-color-picker {
 
 .void-color-picker-input {
   flex: 1;
-  min-width: 0;
+  min-width: 7ch; /* token-ok: a whole hex value */
   background: transparent;
   border: none;
   outline: none;

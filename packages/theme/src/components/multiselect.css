@@ -22,7 +22,7 @@ void-multiselect {
   color: var(--void-color-text);
   font-family: inherit;
   font-size: var(--_void-field-text);
-  line-height: var(--void-leading-normal);
+  line-height: var(--void-leading-tight);
   cursor: pointer;
   outline: none;
   transition: border-color var(--void-duration-fast) var(--void-ease-in-out),
@@ -46,7 +46,7 @@ void-multiselect[open] .void-multiselect-trigger {
 .void-multiselect-placeholder {
   color: var(--void-color-text-muted);
   font-size: var(--_void-field-text);
-  line-height: var(--void-leading-normal);
+  line-height: var(--void-leading-tight);
 }
 
 .void-multiselect-pill {
@@ -60,7 +60,7 @@ void-multiselect[open] .void-multiselect-trigger {
   font-size: var(--void-text-xs);
   color: var(--void-color-text);
   white-space: nowrap;
-  line-height: var(--void-leading-normal);
+  line-height: var(--void-leading-tight);
 }
 
 .void-multiselect-pill-remove {
