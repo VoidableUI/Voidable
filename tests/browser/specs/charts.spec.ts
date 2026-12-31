@@ -231,3 +231,27 @@ test('hovering a 416px line chart picks the point under the mouse', async ({ pag
     expect(inside).toBe(true);
   }
 });
+
+test('values and axis labels keep their decimals, and the axis labels stay inside the drawing', async ({ page }) => {
+  const data = { labels: ['a', 'b', 'c'], series: [{ name: 'S', values: [0.012, 0.04, 0.0042] }] };
+  for (const kind of ['bar', 'line']) {
+    const id = `${kind}-decimals`;
+    await addChart(page, `void-${kind}-chart`, id, data);
+    await page.evaluate((id) => document.getElementById(id)!.setAttribute('show-value', ''), id);
+    await settle(page);
+    await expect(page.locator(`#${id} .void-${kind}-chart-values text`)).toHaveText(['0.01', '0.04', '0.0042']);
+    await expect(page.locator(`#${id} .void-${kind}-chart-y-axis text`)).toHaveText(['0', '0.01', '0.02', '0.03', '0.04', '0.05']);
+    const lefts = await page.evaluate(([id, axis]) => {
+      const el = document.getElementById(id)!;
+      const box = el.querySelector('svg')!.getBoundingClientRect();
+      return [...el.querySelectorAll(`${axis} text`)].map((t) => t.getBoundingClientRect().left - box.left);
+    }, [id, `.void-${kind}-chart-y-axis`] as const);
+    expect(Math.min(...lefts)).toBeGreaterThanOrEqual(0);
+  }
+});
+
+test('the line chart tooltip shows the value with its decimals', async ({ page }) => {
+  await addChart(page, 'void-line-chart', 'line-tip', { labels: ['a', 'b', 'c'], series: [{ name: 'S', values: [1, 5.2, 3] }] });
+  await page.locator('#line-tip svg').hover();
+  await expect(page.locator('#line-tip .void-line-chart-tooltip-value')).toHaveText('5.2');
+});

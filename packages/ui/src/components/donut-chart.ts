@@ -8,6 +8,7 @@ import { guard } from 'lit/directives/guard.js';
 import { useProjection } from '../projection.js';
 import { readChartInput, normalizeSegments, isRecord, dataTable, segmentsTable, chartLocale, type ChartSource } from './charts/data.js';
 import { durationToken, numberToken } from './charts/motion.js';
+import { formatValue } from './charts/format.js';
 
 useProjection();
 
@@ -28,16 +29,6 @@ function fin(v: number): number {
 
 function easeOutCubic(t: number) {
   return 1 - Math.pow(1 - t, 3);
-}
-
-function formatTotal(v: number): string {
-  if (Math.abs(v) >= 1000) return `${(v / 1000).toFixed(v >= 10000 ? 0 : 1)}k`;
-  return Math.round(v).toString();
-}
-
-function formatValue(v: number): string {
-  if (Math.abs(v) >= 1000) return `${(v / 1000).toFixed(v >= 10000 ? 0 : 1)}k`;
-  return Math.round(v).toString();
 }
 
 /**
@@ -299,7 +290,7 @@ export class VoidDonutChart extends VoidElement {
     const outerR = this.size / 2 - margin;
     const innerR = outerR * this.inner;
 
-    const displayedTotal = Math.max(this._displayTotal, 0.001);
+    const displayedTotal = this._displayTotal > 0 ? this._displayTotal : 0.001;
     const fullSweep = 2 * Math.PI;
     const stopAngle = -Math.PI / 2 + this._progress * fullSweep;
 
@@ -351,7 +342,7 @@ export class VoidDonutChart extends VoidElement {
         ${this.showTotal
           ? svg`
             <g class="void-donut-chart-total">
-              <text x=${cx} y=${cy} text-anchor="middle" dy="0.32em">${formatTotal(this._displayTotal)}</text>
+              <text x=${cx} y=${cy} text-anchor="middle" dy="0.32em">${formatValue(this._displayTotal, this._targetTotal)}</text>
             </g>
           `
           : nothing}
@@ -360,7 +351,7 @@ export class VoidDonutChart extends VoidElement {
             <g class="void-donut-chart-labels">
               ${segments.map((_seg, i) => {
                 const display = this._displayValues.get(i) ?? 0;
-                if (display < 0.001) return nothing;
+                if (display <= 0) return nothing;
                 let cum = -Math.PI / 2;
                 for (let j = 0; j < i; j++) {
                   cum += ((this._displayValues.get(j) ?? 0) / displayedTotal) * fullSweep;
@@ -369,7 +360,7 @@ export class VoidDonutChart extends VoidElement {
                 const labelR = (outerR + innerR) / 2;
                 const x = cx + labelR * Math.cos(mid);
                 const y = cy + labelR * Math.sin(mid);
-                return svg`<text x=${x} y=${y} text-anchor="middle" dy="0.32em">${formatValue(display)}</text>`;
+                return svg`<text x=${x} y=${y} text-anchor="middle" dy="0.32em">${formatValue(display, this._targetValues.get(i))}</text>`;
               })}
             </g>
           `
@@ -435,7 +426,7 @@ export class VoidDonutChart extends VoidElement {
           class="void-donut-chart-tooltip-value"
           x=${tx + padding}
           y=${ty + padding + titleH + 10}
-        >${formatValue(display)} <tspan class="void-donut-chart-tooltip-pct">(${pct}%)</tspan></text>
+        >${formatValue(display, this._targetValues.get(hi))} <tspan class="void-donut-chart-tooltip-pct">(${pct}%)</tspan></text>
       </g>
     `;
   }

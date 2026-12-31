@@ -10,6 +10,7 @@ import { guard } from 'lit/directives/guard.js';
 import { useProjection } from '../projection.js';
 import { readChartInput, normalizeSeriesData, dataTable, seriesTable, chartLocale, type ChartSource } from './charts/data.js';
 import { durationToken, numberToken } from './charts/motion.js';
+import { formatTicks, formatValue } from './charts/format.js';
 
 useProjection();
 
@@ -26,17 +27,6 @@ export interface LineChartData {
 
 function easeOutCubic(t: number) {
   return 1 - Math.pow(1 - t, 3);
-}
-
-function formatTick(v: number): string {
-  if (v === 0) return '0';
-  if (Math.abs(v) >= 1000) return `${(v / 1000).toFixed(v >= 10000 ? 0 : 1)}k`;
-  return Number.isInteger(v) ? String(v) : v.toFixed(1);
-}
-
-function formatValue(v: number): string {
-  if (Math.abs(v) >= 1000) return `${(v / 1000).toFixed(v >= 10000 ? 0 : 1)}k`;
-  return Math.round(v).toString();
 }
 
 function niceStepLocal(raw: number): number {
@@ -256,7 +246,8 @@ export class VoidLineChart extends VoidElement {
 
     const yTicks = new LinearScale([0, domainMax], [0, 1]).ticks(tickCount(height));
     const xLabels = labels.slice(0, numPoints);
-    const widths = this._box.labels(xLabels, yTicks.map(formatTick));
+    const yLabels = formatTicks(yTicks);
+    const widths = this._box.labels(xLabels, yLabels);
     const plot = plotArea(width, height, widths);
     this._plot = plot;
     const { top: topMargin, left: leftMargin, innerWidth, innerHeight } = plot;
@@ -318,9 +309,9 @@ export class VoidLineChart extends VoidElement {
         </g>
 
         <g class="void-line-chart-y-axis">
-          ${yTicks.map(tick => {
+          ${yTicks.map((tick, i) => {
             const y = yScale.scale(tick);
-            return svg`<text x=${leftMargin - 8} y=${y} dy="0.32em" text-anchor="end">${formatTick(tick)}</text>`;
+            return svg`<text x=${leftMargin - 8} y=${y} dy="0.32em" text-anchor="end">${yLabels[i]}</text>`;
           })}
         </g>
 
@@ -343,7 +334,7 @@ export class VoidLineChart extends VoidElement {
                     const display = this._display.get(this._key(si, pi)) ?? 0;
                     const x = xScale.scale(pi);
                     const y = yScale.scale(display);
-                    return svg`<text x=${x} y=${y - 8} text-anchor="middle">${formatValue(display)}</text>`;
+                    return svg`<text x=${x} y=${y - 8} text-anchor="middle">${formatValue(display, this._targets.get(this._key(si, pi)))}</text>`;
                   })}
                 </g>
               `;
@@ -389,7 +380,7 @@ export class VoidLineChart extends VoidElement {
     const rows = series.map((s, si) => {
       const v = this._display.get(this._key(si, hi)) ?? 0;
       const color = s.color ?? `var(--void-chart-series-${(si % 6) + 1})`;
-      return { name: s.name, value: v, color, y: yScale.scale(v) };
+      return { name: s.name, text: formatValue(v, this._targets.get(this._key(si, hi))), color, y: yScale.scale(v) };
     });
     // Tooltip dimensions / placement
     const padding = 8;
@@ -447,7 +438,7 @@ export class VoidLineChart extends VoidElement {
             x=${tx + tooltipW - padding}
             y=${ty + headerH + padding + i * lineH + 8}
             text-anchor="end"
-          >${formatValue(r.value)}</text>
+          >${r.text}</text>
         `)}
       </g>
     `;
