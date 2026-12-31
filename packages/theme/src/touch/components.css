@@ -59,6 +59,30 @@
   min-inline-size: var(--void-hit-target);
   min-block-size: var(--void-hit-target);
 }
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) void-checkbox:has(> void-avatar) > .void-checkbox-box.void-checkbox-box {
+  position: absolute;
+  inset: 0;
+  inline-size: auto;
+  block-size: auto;
+  border-color: transparent;
+  border-radius: var(--void-radius-full);
+}
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) void-checkbox:has(> void-avatar) > .void-checkbox-box.void-checkbox-box svg {
+  inline-size: 50%;
+  block-size: 50%;
+}
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) void-checkbox > void-avatar {
+  transition: opacity var(--void-duration-fast) var(--void-ease-in-out);
+}
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) :is(void-list[selecting] void-checkbox, void-checkbox[checked]) > void-avatar {
+  opacity: 0;
+}
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) void-list[selecting] void-checkbox:not([checked]):has(> void-avatar) > .void-checkbox-box.void-checkbox-box {
+  border-color: var(--void-control-border);
+}
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) void-checkbox[checked]:has(> void-avatar) > .void-checkbox-box.void-checkbox-box {
+  border-color: var(--_void-tone);
+}
 
 /* components/radio.css */
 :where(:root[data-void-touch="on"]:not([data-hit-target="off"])) void-radio::after {

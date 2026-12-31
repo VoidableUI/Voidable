@@ -921,17 +921,38 @@ defmodule VoidableUI.Components do
   end
 
   # ---------------------------------------------------------------------------
-  # List (static)
+  # List (interactive — void-change, when its rows can be selected)
   # ---------------------------------------------------------------------------
 
-  @doc "Renders a `<void-list>` container."
+  @doc """
+  Renders a `<void-list>` container.
+
+  To let people select several rows, put each row's `<.avatar>` inside a `<.checkbox value={id} aria-label="Select …">`,
+  and point `selection_bar` at the id of a hidden `<.toolbar>`. `void-change` then carries the values of the checked rows.
+  """
+  attr :id, :string, default: nil
   attr :dividers, :boolean, default: false
+  attr :selecting, :boolean, default: false, doc: "The user is selecting rows; the list also sets it itself"
+  attr :selection_bar, :string, default: nil, doc: "The id of the bar shown while selecting"
+  attr :total_rows, :integer, default: nil, doc: "How many rows there are, when the list holds only some of them"
+  attr :all_selected, :boolean, default: false
+  attr :events, :any, default: nil, doc: @events_doc
   attr :rest, :global
   slot :inner_block, required: true
 
   def list(assigns) do
     ~H"""
-    <void-list dividers={@dividers} {@rest}>
+    <void-list
+      id={if @events, do: @id || auto_id("void-list", @rest), else: @id}
+      dividers={@dividers}
+      selecting={@selecting}
+      selection-bar={@selection_bar}
+      total-rows={@total_rows}
+      all-selected={@all_selected}
+      phx-hook={void_hook(@events)}
+      data-void-events={void_events(@events, "void-change")}
+      {@rest}
+    >
       {render_slot(@inner_block)}
     </void-list>
     """

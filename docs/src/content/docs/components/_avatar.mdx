@@ -132,3 +132,15 @@ The rule and the order of the colours do not change between versions, because a 
 | `Марина Иванова` | 5 |
 | `王小明` | 4 |
 | `user-42` | 4 |
+
+## As the control that selects a row
+
+An avatar is a picture and takes no press by itself. In a list where people select several rows, put it inside a [`<void-checkbox>`](/components/checkbox/) with a name:
+
+```html
+<void-checkbox value="42" aria-label="Select Sam Rivera">
+  <void-avatar initials="SR" alt="Sam Rivera"></void-avatar>
+</void-checkbox>
+```
+
+With the touch interface the avatar turns into a check circle while the list is selecting; without it a square checkbox stands before it. See [Selecting several rows](/components/list/#selecting-several-rows).

@@ -694,6 +694,14 @@ A change to the default look; no markup changes. The highlight and the focus rin
 - **Check your own CSS for rows.** If you set `padding` on a `<void-option>`, `<void-dropdown-menu-item>` or `<void-menu-item>`, its text now starts 4px further in, because the row has a margin of that size: take 4px off the inline padding.
 - **A plain link in the panel of a `<void-nav-menu>`** has rounded corners that fit the panel, which show in its focus ring and in a background of your own.
 
+## Selecting several rows of a list
+
+Nothing breaks, unless a `<void-list-item>` of yours already holds a `<void-checkbox>` with a `<void-avatar>` in it: that row can now be selected. Put the row's avatar inside a named `<void-checkbox>`, and `<void-list>` takes care of the rest: a press on a row while selecting, ranges with Shift, Escape, and a bar with "Select all" that takes the place of the search. New on `<void-list>`: `selecting`, `selection-bar`, `total-rows`, `all-selected`, `keys` and the event `void-change`. With the touch interface the avatars turn into check circles; without it a square checkbox stands before each.
+
+**Skins:** `--void-list-item-surface-checked` and `--void-list-item-ink-checked` are the fill and the text of a row whose checkbox is checked. They follow those of the selected item. Set them if your selected item is filled with a strong colour, as Slab does.
+
+See [List](/components/list/#selecting-several-rows).
+
 ## List rows that slide
 
 Nothing breaks. A `<void-list-item>` takes actions in `<void-list-item-action>`: a finger slides the row to do them, and a mouse or the keyboard finds the same buttons at the end of the row. See [List](/components/list/). In `attachSwipeDismiss`, `onDismiss` is now called with the edge, and `accepts` is new.

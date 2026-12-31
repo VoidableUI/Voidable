@@ -214,6 +214,31 @@ defmodule VoidableUI.Components.StaticContainerTest do
     assert html =~ ~s(class="nav")
   end
 
+  test "list renders its selection attributes, and the event bridge only when asked" do
+    assigns = %{}
+
+    html =
+      rendered_to_string(~H"""
+      <VoidableUI.Components.list id="mail" selecting selection_bar="picked" total_rows={50} events={true}>
+        Items
+      </VoidableUI.Components.list>
+      """)
+
+    assert html =~ ~s(selection-bar="picked")
+    assert html =~ ~s(total-rows="50")
+    assert html =~ ~r/\sselecting\s/
+    refute html =~ "all-selected"
+    assert html =~ ~s(data-void-events="void-change")
+
+    plain =
+      rendered_to_string(~H"""
+      <VoidableUI.Components.list>Items</VoidableUI.Components.list>
+      """)
+
+    refute plain =~ "phx-hook"
+    refute plain =~ "id="
+  end
+
   # ---------------------------------------------------------------------------
   # list_item
   # ---------------------------------------------------------------------------

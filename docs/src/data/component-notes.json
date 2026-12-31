@@ -19,7 +19,7 @@
     "events": {
       "void-change": "Fires when the user toggles the checkbox. `detail.checked` is the new state and `detail.value` its value."
     },
-    "children": "The label text."
+    "children": "The label text, or a `void-avatar`; then write an `aria-label`."
   },
   "void-checkbox-group": {
     "group": "forms",
@@ -396,12 +396,15 @@
   },
   "void-list": {
     "group": "data-display",
-    "children": "Takes `void-list-item` children. The list has `role=\"list\"`, or `role=\"group\"` once an item in it is a button (`interactive`, with no control of its own), because ARIA allows no button directly in a list. Give such a list an `aria-label`."
+    "children": "Takes `void-list-item` children. The list has `role=\"list\"`, or `role=\"group\"` once an item in it is a button (`interactive`, with no control of its own), because ARIA allows no button directly in a list. Give such a list an `aria-label`. A `void-checkbox` that holds the `void-avatar` of a row makes the row selectable.",
+    "events": {
+      "void-change": "Fires once when the user changes which rows are selected: a row, a range, \"Select all\" or the end of selecting. `detail.value` is the values of the checked rows, `detail.selecting` whether selecting goes on, and `detail.all` is true when the user chose every one of `total-rows`. Only for rows with a `void-checkbox` that holds their avatar."
+    }
   },
   "void-list-item": {
     "group": "data-display",
     "events": {
-      "void-click": "Fires when an `interactive` item is activated: a click, Enter or Space, or a press of a link or of a button with a word in it. An icon button, a toggle, a checkbox, a switch, a field, and the items of a menu opened from the row do not fire it. A touch that scrolls the list, or stops it while it still moves, does not activate the item, and a link in the item does not open. The button of a `void-list-item-action` never fires it."
+      "void-click": "Fires when an `interactive` item is activated: a click, Enter or Space, or a press of a link or of a button with a word in it. An icon button, a toggle, a checkbox, a switch, a field, and the items of a menu opened from the row do not fire it. A touch that scrolls the list, or stops it while it still moves, does not activate the item, and a link in the item does not open. The button of a `void-list-item-action` never fires it, nor does any press on the item while the list is `selecting`."
     },
     "children": "Any content. An `interactive` item is a button to the keyboard and to assistive technology, so its content is read as one name. For an item with a link or a button in it, that control is the tab stop and the item is a plain list item: make it the control that does what the item does. Last in the item, up to two `void-list-item-action` parts, each around one button, and before them an optional `void-list-item-meta` for a time or a star."
   },

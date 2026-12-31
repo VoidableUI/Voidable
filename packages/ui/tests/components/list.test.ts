@@ -278,3 +278,63 @@ describe('VoidListItem', () => {
     });
   });
 });
+
+describe('selecting several rows', () => {
+  let host: HTMLElement;
+  const row = (id: string, checked = '') => `<void-list-item interactive><void-checkbox value="${id}" ${checked} aria-label="Select ${id}"><void-avatar initials="A"></void-avatar></void-checkbox><a href="#${id}">${id}</a></void-list-item>`;
+  const settle = async () => { for (let i = 0; i < 4; i++) await new Promise((r) => setTimeout(r)); };
+  const mount = async (rows: string, attrs = '') => {
+    host.innerHTML = `<div id="search"></div><div id="bar" data-replaces="search" hidden><button data-clear-selection>x</button><void-checkbox data-select-all></void-checkbox><b data-count></b></div><void-list selection-bar="bar" ${attrs}>${rows}</void-list>`;
+    await settle();
+    const list = host.querySelector('void-list') as VoidList;
+    const heard: unknown[] = [];
+    list.addEventListener('void-change', (e) => heard.push((e as CustomEvent).detail));
+    return { list, heard, bar: host.querySelector('#bar') as HTMLElement, box: (id: string) => host.querySelector(`[value="${id}"]`) as HTMLElement & { checked: boolean } };
+  };
+
+  beforeEach(async () => {
+    await import('../../src/components/checkbox.js');
+    await import('../../src/components/avatar.js');
+    host = document.body.appendChild(document.createElement('div'));
+  });
+  afterEach(() => host.remove());
+
+  it('starts with the first checked row, reports once, and ends with the last', async () => {
+    const { list, heard, bar, box } = await mount(row('a') + row('b'));
+    box('a').click();
+    expect(heard).toEqual([{ value: ['a'], all: false, selecting: true }]);
+    expect(list.selecting).toBe(true);
+    expect(bar.hidden).toBe(false);
+    expect((host.querySelector('#search') as HTMLElement).hidden).toBe(true);
+    expect(bar.querySelector('[data-count]')!.textContent).toBe('1');
+    box('a').click();
+    expect(heard.at(-1)).toEqual({ value: [], all: false, selecting: false });
+    expect(bar.hidden).toBe(true);
+  });
+
+  it('a checked row in the markup is selected and fires nothing', async () => {
+    const { list, heard, bar } = await mount(row('a', 'checked') + row('b'));
+    expect(list.selecting).toBe(true);
+    expect(bar.querySelector('[data-select-all]')!.getAttribute('aria-checked')).toBe('mixed');
+    expect(heard).toEqual([]);
+  });
+
+  it('with total-rows, "Select all" means rows that are not in the list too', async () => {
+    const { list, heard, bar, box } = await mount(row('a') + row('b'), 'total-rows="50"');
+    box('a').click();
+    (bar.querySelector('[data-select-all]') as HTMLElement).click();
+    expect(heard.at(-1)).toEqual({ value: ['a', 'b'], all: true, selecting: true });
+    expect(bar.querySelector('[data-count]')!.textContent).toBe('50');
+    list.insertAdjacentHTML('beforeend', row('c'));
+    await settle();
+    expect(box('c').checked).toBe(true);
+    expect(list.allSelected).toBe(true);
+  });
+
+  it('leaves a checkbox without an avatar to the application', async () => {
+    const { list, heard } = await mount('<void-list-item><void-checkbox value="x">Done</void-checkbox></void-list-item>');
+    (list.querySelector('void-checkbox') as HTMLElement).click();
+    expect(list.selecting).toBe(false);
+    expect(heard).toEqual([{ value: 'x', checked: true }]);
+  });
+});

@@ -34,6 +34,13 @@ export const keysMeta = {
     actions: { activate: 'Presses the toggle.' },
     essential: ['activate'],
   },
+  'void-list': {
+    intro: 'For a list whose rows can be selected: a `void-checkbox` that holds the avatar in each row. The checkbox is a tab stop and Space toggles it; Tab goes on to the link or button of the row, which Enter still opens while selecting.',
+    actions: {
+      selectRange: 'On the checkbox of a row: toggles it, and gives every row between it and the one toggled last the same state.',
+      cancel: 'Ends selecting and unchecks every row, from a row or from the selection bar. Focus in the bar goes back to the row toggled last. An open menu or tooltip in the list or the bar takes the key first.',
+    },
+  },
   'void-list-item': {
     intro: 'For an `interactive` item. One that holds a link or a button of its own leaves the keys to that control.',
     actions: { activate: 'Presses the item (`void-click`).' },

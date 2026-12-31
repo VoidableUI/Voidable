@@ -9,6 +9,15 @@
     <void-list-item interactive><a href="#1041">Order 1041</a></void-list-item>
     <void-list-item interactive selected><a href="#1042">Order 1042</a></void-list-item>
   </void-list>
+  <void-toolbar id="picked" label="Selected mail" hidden>
+    <void-button data-clear-selection>Clear</void-button>
+    <void-checkbox data-select-all>Select all</void-checkbox>
+    <strong><span data-count>0</span> selected</strong>
+  </void-toolbar>
+  <void-list aria-label="Mail" selection-bar="picked">
+    <void-list-item interactive><void-checkbox value="sam" aria-label="Select Sam Rivera"><void-avatar initials="SR"></void-avatar></void-checkbox><a href="#sam">Roadmap notes</a></void-list-item>
+    <void-list-item interactive><void-checkbox value="ann" aria-label="Select Ann Example"><void-avatar initials="AE"></void-avatar></void-checkbox><a href="#ann">My order</a></void-list-item>
+  </void-list>
 </main>
 <script type="module">
   // The application's part: the item pressed becomes the selected one.

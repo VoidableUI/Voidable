@@ -1,0 +1,83 @@
+<main style="max-width: 60rem; padding: 1rem">
+  <h1>Inbox</h1>
+  <button id="before">Before</button>
+  <void-section>
+  <void-toolbar id="search" label="Search mail"><void-input type="search" aria-label="Search this mailbox" placeholder="Search this mailbox"></void-input></void-toolbar>
+  <void-toolbar id="bar" label="Selected mail" data-replaces="search" hidden>
+    <void-button id="clear" variant="ghost" aria-label="Clear selection" data-clear-selection><svg viewBox="0 0 16 16" width="16" height="16" stroke="currentColor" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></void-button>
+    <void-tooltip id="tip"><void-tooltip-trigger><void-checkbox id="all" aria-label="Select all" data-select-all></void-checkbox></void-tooltip-trigger><void-tooltip-content>Select all</void-tooltip-content></void-tooltip>
+    <strong><span id="count" data-count>0</span> selected</strong>
+    <void-spacer></void-spacer>
+    <void-button id="archive" variant="ghost" aria-label="Archive"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" aria-hidden="true"><path d="M2 3h12v3H2zM3 6v7h10V6M6.5 9h3"/></svg></void-button>
+  </void-toolbar>
+  <void-list id="mail" dividers aria-label="Mail" selection-bar="bar">
+    <void-list-item interactive id="sam">
+      <void-checkbox value="sam" aria-label="Select Sam Rivera"><void-avatar initials="SR" alt="Sam Rivera"></void-avatar></void-checkbox>
+      <void-row-text><a href="#open-sam">Sam Rivera</a><span data-void-type="caption">Roadmap notes. Here are my notes from Monday. The first two items are ready to start.</span></void-row-text>
+      <void-spacer></void-spacer>
+      <void-button variant="ghost" size="sm" aria-label="Star Sam Rivera"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" aria-hidden="true"><path d="M8 2l1.8 3.8 4.2.5-3.1 2.9.8 4.1L8 11.3l-3.7 2 .8-4.1L2 6.3l4.2-.5z"/></svg></void-button>
+    </void-list-item>
+    <void-list-item interactive id="priya">
+      <void-checkbox value="priya" aria-label="Select Priya Patel"><void-avatar initials="PP" alt="Priya Patel"></void-avatar></void-checkbox>
+      <void-row-text><a href="#open-priya">Priya Patel</a><span data-void-type="caption">Weekend schedule. Can you cover Saturday morning? I can take Sunday in return.</span></void-row-text>
+      <void-spacer></void-spacer>
+      <void-button variant="ghost" size="sm" aria-label="Star Priya Patel"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" aria-hidden="true"><path d="M8 2l1.8 3.8 4.2.5-3.1 2.9.8 4.1L8 11.3l-3.7 2 .8-4.1L2 6.3l4.2-.5z"/></svg></void-button>
+    </void-list-item>
+    <void-list-item interactive id="ann">
+      <void-checkbox value="ann" aria-label="Select Ann Example"><void-avatar initials="AE" alt="Ann Example"></void-avatar></void-checkbox>
+      <void-row-text><a href="#open-ann">Ann Example</a><span data-void-type="caption">Question about my order. I ordered two notebooks last week, but the invoice lists three.</span></void-row-text>
+      <void-spacer></void-spacer>
+      <void-button variant="ghost" size="sm" aria-label="Star Ann Example"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" aria-hidden="true"><path d="M8 2l1.8 3.8 4.2.5-3.1 2.9.8 4.1L8 11.3l-3.7 2 .8-4.1L2 6.3l4.2-.5z"/></svg></void-button>
+    </void-list-item>
+    <void-list-item interactive id="alex">
+      <void-checkbox value="alex" aria-label="Select Alex Chen"><void-avatar initials="AC" alt="Alex Chen"></void-avatar></void-checkbox>
+      <void-row-text><a href="#open-alex">Alex Chen</a><span data-void-type="caption">Lunch on Friday. The place on the corner has a table for six at noon.</span></void-row-text>
+      <void-spacer></void-spacer>
+      <void-button variant="ghost" size="sm" aria-label="Star Alex Chen"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" aria-hidden="true"><path d="M8 2l1.8 3.8 4.2.5-3.1 2.9.8 4.1L8 11.3l-3.7 2 .8-4.1L2 6.3l4.2-.5z"/></svg></void-button>
+    </void-list-item>
+    <void-list-item interactive id="jo">
+      <void-checkbox value="jo" aria-label="Select Jo Billing"><void-avatar initials="JB" alt="Jo Billing"></void-avatar></void-checkbox>
+      <void-row-text><a href="#open-jo">Jo Billing</a><span data-void-type="caption">Invoice 4082 attached. Your invoice for December is attached. No action is needed.</span></void-row-text>
+      <void-spacer></void-spacer>
+      <void-button variant="ghost" size="sm" aria-label="Star Jo Billing"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" aria-hidden="true"><path d="M8 2l1.8 3.8 4.2.5-3.1 2.9.8 4.1L8 11.3l-3.7 2 .8-4.1L2 6.3l4.2-.5z"/></svg></void-button>
+    </void-list-item>
+    <void-list-item interactive id="kim">
+      <void-checkbox value="kim" aria-label="Select Kim Osei"><void-avatar initials="KO" alt="Kim Osei"></void-avatar></void-checkbox>
+      <void-row-text><a href="#open-kim">Kim Osei</a><span data-void-type="caption">New delivery address. I moved last month. Please use the new address from now on.</span></void-row-text>
+      <void-spacer></void-spacer>
+      <void-button variant="ghost" size="sm" aria-label="Star Kim Osei"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" aria-hidden="true"><path d="M8 2l1.8 3.8 4.2.5-3.1 2.9.8 4.1L8 11.3l-3.7 2 .8-4.1L2 6.3l4.2-.5z"/></svg></void-button>
+    </void-list-item>
+  </void-list>
+  </void-section>
+  <button id="after">After</button>
+  <h2>With actions that a slide reaches</h2>
+  <void-list id="both" aria-label="Messages">
+    <void-list-item id="noor">
+      <void-checkbox value="noor" aria-label="Select Noor Haddad"><void-avatar size="sm" initials="N" aria-hidden="true"></void-avatar></void-checkbox>
+      <void-row-text><span><a href="#open-noor">Noor Haddad</a></span></void-row-text>
+      <void-list-item-meta>8:31 AM</void-list-item-meta>
+      <void-list-item-action side="start" color="success"><button type="button">Archive</button></void-list-item-action>
+      <void-list-item-action side="end" color="error"><button type="button">Delete</button></void-list-item-action>
+    </void-list-item>
+    <void-list-item id="lee">
+      <void-checkbox value="lee" aria-label="Select Lee Park"><void-avatar size="sm" initials="L" aria-hidden="true"></void-avatar></void-checkbox>
+      <void-row-text><span><a href="#open-lee">Lee Park</a></span></void-row-text>
+      <void-list-item-meta>8:31 AM</void-list-item-meta>
+      <void-list-item-action side="start" color="success"><button type="button">Archive</button></void-list-item-action>
+      <void-list-item-action side="end" color="error"><button type="button">Delete</button></void-list-item-action>
+    </void-list-item>
+    <void-list-item id="mia">
+      <void-checkbox value="mia" aria-label="Select Mia Novak"><void-avatar size="sm" initials="M" aria-hidden="true"></void-avatar></void-checkbox>
+      <void-row-text><span><a href="#open-mia">Mia Novak</a></span></void-row-text>
+      <void-list-item-meta>8:31 AM</void-list-item-meta>
+      <void-list-item-action side="start" color="success"><button type="button">Archive</button></void-list-item-action>
+      <void-list-item-action side="end" color="error"><button type="button">Delete</button></void-list-item-action>
+    </void-list-item>
+  </void-list>
+</main>
+<script>
+  // What an application hears.
+  window.heard = [];
+  document.addEventListener('void-change', (e) => { if (e.target.localName !== 'void-input') heard.push({ from: e.target.id, ...e.detail }); });
+  document.addEventListener('void-click', (e) => { heard.push({ from: e.target.id || e.target.getAttribute('aria-label'), pressed: true }); });
+</script>

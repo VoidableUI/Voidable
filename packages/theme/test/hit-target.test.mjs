@@ -5,8 +5,9 @@
 // `any-pointer` apart from `pointer` in every engine, so the browser spec checks both match under emulated touch and this
 // test keeps the primary-pointer query out of the sources.
 //
-// The one exception is the splitter's separator: other controls lie on both sides of it, so its area grows only where
-// the main pointer is a finger, and to 24px at most.
+// Two exceptions. The splitter's separator: other controls lie on both sides of it, so its area grows only where
+// the main pointer is a finger, and to 24px at most. And the checkbox that holds an avatar, which is no area but a look:
+// it turns into a check circle where the controls are drawn for a finger.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -18,9 +19,9 @@ import { DIRS, GATE, touchRules } from '../scripts/touch.mjs';
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
 const files = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : e.name.endsWith('.css') ? [join(dir, e.name)] : []));
 
-test('no theme rule but the splitter separator is gated on the primary pointer', () => {
+test('no theme rule but the splitter separator and the check circle is gated on the primary pointer', () => {
   const gated = files(SRC).filter((f) => /@media[^{]*[( ]pointer:\s*coarse/.test(readFileSync(f, 'utf8')));
-  assert.deepEqual(gated, [join(SRC, 'components', 'splitter.css')]);
+  assert.deepEqual(gated, [join(SRC, 'components', 'checkbox.css'), join(SRC, 'components', 'splitter.css')]);
 });
 
 test('the splitter separator does not grow for a touch screen beside a fine main pointer', () => {

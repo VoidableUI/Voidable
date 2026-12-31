@@ -15,14 +15,16 @@ export const DIRS = ['components', 'patterns'];
 /** data-hit-target="off" wins, so the rules do not apply with it. */
 export const GATE = ':where(:root[data-void-touch="on"]:not([data-hit-target="off"]))';
 const COARSE = '(any-pointer: coarse)';
+/** A look that belongs to the touch interface, not an area: beside a mouse only the switch turns it on. */
+const MAIN = '(pointer: coarse)';
 
 /** The rules of one stylesheet that a touch screen switches on, behind the attribute. '' when it has none. */
 export function touchRules(cssText, file) {
   const out = [];
   postcss.parse(cssText, { from: file }).walkAtRules('media', (media) => {
     if (!media.params.includes('any-pointer')) return;
-    const rest = media.params.split(/\s+and\s+/).filter((p) => p !== COARSE);
-    if (rest.some((p) => /pointer|,|\bnot\b/.test(p)) || media.parent.type !== 'root') throw new Error(`${file}: write @media ${COARSE}, alone or first in an \`and\`, at the top level; found @media ${media.params}`);
+    const rest = media.params.split(/\s+and\s+/).filter((p) => p !== COARSE && p !== MAIN);
+    if (rest.some((p) => /pointer|,|\bnot\b/.test(p)) || media.parent.type !== 'root') throw new Error(`${file}: write @media ${COARSE}, alone or first in an \`and\` (with ${MAIN} for a look), at the top level; found @media ${media.params}`);
     const copy = media.clone();
     copy.walkComments((c) => { c.remove(); });
     copy.walkRules((rule) => { rule.selectors = rule.selectors.map((s) => `${GATE} ${s}`); });

@@ -309,7 +309,7 @@ describe('the key maps', () => {
       'next', 'previous', 'first', 'last', 'nextPage', 'previousPage', 'typeahead',
       'increment', 'decrement', 'add', 'removeLast', 'deleteBackward', 'deleteForward',
       'previousDay', 'nextDay', 'previousWeek', 'nextWeek', 'startOfWeek', 'endOfWeek',
-      'previousMonth', 'nextMonth', 'previousYear', 'nextYear', 'selectAll',
+      'previousMonth', 'nextMonth', 'previousYear', 'nextYear', 'selectAll', 'selectRange',
       'previousColumn', 'nextColumn', 'previousRow', 'nextRow', 'startOfRow', 'endOfRow', 'expand', 'collapse',
       'seekBack', 'seekForward', 'reset', 'search',
       'zoomIn', 'zoomOut', 'zoomFit', 'panLeft', 'panRight', 'panUp', 'panDown',

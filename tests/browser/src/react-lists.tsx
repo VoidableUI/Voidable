@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// React 19 keyed lists on the plain elements. specs/framework-lists.spec.ts.
+// React 19 keyed lists on the plain elements. specs/framework-lists.spec.ts, and specs/list-select.spec.ts for mountSelectList.
 import { createElement as h, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
@@ -29,4 +29,28 @@ const views: Record<string, (items: Item[]) => React.ReactElement> = {
   const root = createRoot(el);
   flushSync(() => root.render(h(App)));
   return { set: (next: Item[]) => flushSync(() => set(next)), dispose: () => root.unmount() };
+};
+
+/** A list whose rows can be selected: the application holds the selection and draws `checked` from it. */
+type Mail = { ids: string[]; selected: string[]; version: number };
+(window as any).mountSelectList = (el: HTMLElement) => {
+  let state: Mail = { ids: ['a', 'b', 'c', 'd'], selected: [], version: 0 };
+  let draw!: (next: Mail) => void;
+  const App = () => {
+    const [mail, setMail] = useState(state);
+    draw = (next) => setMail((state = next));
+    return h('div', null,
+      h('void-toolbar', { id: 'bar', label: 'Selected', hidden: true },
+        h('void-button', { 'data-clear-selection': '', 'aria-label': 'Clear selection' }, '×'),
+        h('void-checkbox', { 'data-select-all': '', 'aria-label': 'Select all' }),
+        h('strong', null, h('span', { 'data-count': '' }), ' selected'),
+        h('void-button', null, 'Archive')),
+      h('void-list', { id: 'host', 'aria-label': 'Mail', 'selection-bar': 'bar', 'onvoid-change': (e: CustomEvent) => draw({ ...state, selected: e.detail.value }) },
+        mail.ids.map((id) => h('void-list-item', { key: `${id}${mail.version}`, interactive: true },
+          h('void-checkbox', { value: id, checked: mail.selected.includes(id), 'aria-label': `Select ${id}` }, h('void-avatar', { initials: id.toUpperCase() })),
+          h('a', { href: `#${id}` }, `Mail ${id}`)))));
+  };
+  const root = createRoot(el);
+  flushSync(() => root.render(h(App)));
+  return { set: (next: Partial<Mail>) => flushSync(() => draw({ ...state, ...next })), get: () => state };
 };
