@@ -5,6 +5,24 @@ import { useProjection } from '../projection.js';
 
 useProjection();
 
+/** How many colours the theme has for avatars: `--void-color-avatar-1` to `--void-color-avatar-8`. */
+const COLORS = 8;
+
+/**
+ * The colour (1 to 8) of a text, or null for a text with nothing in it.
+ *
+ * Never change this rule, nor the order of the colours in the theme: everybody's colour would change. It uses only
+ * the text, so that every browser and server gets the same: trim, Unicode NFC, lower case without a language, then
+ * the 32-bit FNV-1a hash of the UTF-8 bytes, modulo 8, plus 1. It is written down on the docs page of the avatar.
+ */
+function colorOf(text: string): string | null {
+  const key = text.trim().normalize('NFC').toLowerCase();
+  if (!key) return null;
+  let hash = 0x811c9dc5;
+  for (const byte of new TextEncoder().encode(key)) hash = Math.imul(hash ^ byte, 0x01000193);
+  return String(((hash >>> 0) % COLORS) + 1);
+}
+
 /** User identity display for comment threads, user lists, and profile cards; falls back to initials when no image is provided. */
 export class VoidAvatar extends VoidElement {
   /** URL of the image. When it is empty, or the image fails to load, the avatar shows `initials` instead. */
@@ -21,14 +39,27 @@ export class VoidAvatar extends VoidElement {
    * and is `md` anywhere else.
    */
   @property({ type: String, reflect: true }) size?: 'sm' | 'md' | 'lg';
+  /**
+   * `auto` puts the initials on one of eight fixed colours, picked from `alt`, or from `initials` without one: the
+   * same name has the same colour in every application. It has no meaning: red is not an error. Without it the
+   * avatar is grey, as it is when there is nothing to pick from. With an image the colour does not show.
+   */
+  @property({ type: String, reflect: true }) color?: 'auto';
+  /**
+   * With `color="auto"`, the text the colour is picked from instead of the name, such as a stable id. Two people
+   * with the same name can then differ, and somebody who changes their name keeps their colour.
+   */
+  @property({ type: String, reflect: true, attribute: 'color-key' }) colorKey: string = '';
 
   connectedCallback(): void {
     super.connectedCallback();
     this.setHostAttribute('role', 'img');
     this.setHostAttribute('aria-label', this.alt || this.initials);
+    this._pickColor();
   }
 
   updated(changed: Map<string, unknown>): void {
+    this._pickColor();
     if (changed.has('alt') || changed.has('initials')) {
       this.setHostAttribute('aria-label', this.alt || this.initials);
     }
@@ -44,6 +75,12 @@ export class VoidAvatar extends VoidElement {
       return html`<span class="void-avatar-initials" aria-hidden="true">${this.initials}</span>`;
     }
     return html``;
+  }
+
+  /** Tells the theme which colour to draw; none while there is an image, which may be transparent. */
+  private _pickColor(): void {
+    const color = this.color === 'auto' && !this.src ? (colorOf(this.colorKey) ?? colorOf(this.alt) ?? colorOf(this.initials)) : null;
+    this.setHostAttribute('data-void-color', color);
   }
 
   private _onImgError = (): void => {

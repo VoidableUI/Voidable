@@ -269,6 +269,22 @@ Inks for the spans of a syntax highlighter in [`<void-code>`](/components/code/#
 | `--void-color-syntax-operator` | `var(--void-color-text)` |
 | `--void-color-syntax-punctuation` | secondary text, toward the text |
 
+### Avatar colors
+
+The fills of [`<void-avatar color="auto">`](/components/avatar/#a-colour-for-each-person), which picks one by number from the person's name, and the ink of the initials. They tell people apart and have no meaning. They are the same in both schemes and in every theme and skin, and follow no knob. The ink has at least 4.5:1 on each (checked by the contrast lint). Set them on `:root` to use colors of your own.
+
+| Token | Value |
+|---|---|
+| `--void-color-avatar-1` | `var(--void-red-800)` |
+| `--void-color-avatar-2` | `var(--void-orange-700)` |
+| `--void-color-avatar-3` | `var(--void-amber-700)` |
+| `--void-color-avatar-4` | `var(--void-green-700)` |
+| `--void-color-avatar-5` | teal: `--void-green-700` and `--void-blue-700` in equal parts |
+| `--void-color-avatar-6` | `var(--void-blue-700)` |
+| `--void-color-avatar-7` | `var(--void-purple-700)` |
+| `--void-color-avatar-8` | `var(--void-pink-600)` |
+| `--void-color-text-on-avatar` | `var(--void-white)` |
+
 ---
 
 ## Spacing

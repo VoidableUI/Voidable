@@ -133,6 +133,7 @@ func TestCheckFixtures(t *testing.T) {
 			`parts.html:24:1: [missing-name] <void-select> has no accessible name`,
 			`parts.html:25:1: [missing-part] <void-code> has no native <pre> inside, which it needs; write the code in a native <pre><code> inside`,
 			`parts.html:26:12: [invalid-parent] <void-diff-line> is not valid inside <void-diff>; it belongs in <void-diff-hunk>`,
+			`parts.html:68:14: [invalid-value] color="error" is not valid on <void-avatar>; allowed: auto`,
 			`parts.html:26:28: [invalid-value] kind="added" is not valid on <void-diff-line>; allowed: add|del|context`,
 			`parts.html:27:35: [unknown-child] <void-combobox-content> has a native <optgroup> inside, which it does not read; write <void-option-group><void-option-group-label>`,
 			`parts.html:28:84: [unknown-attribute] unknown attribute label on <void-option-group>; write the heading as <void-option-group-label>`,

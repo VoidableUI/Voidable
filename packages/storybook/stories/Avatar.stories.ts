@@ -63,3 +63,34 @@ export const FallbackOnError: Story = {
     <void-avatar src=${args.src} alt=${args.alt} initials=${args.initials} size=${args.size}></void-avatar>
   `,
 };
+
+const PEOPLE = [['Eva Silva', 'ES'], ['Noah Ito', 'NI'], ['Mei Chen', 'MC'], ['Bo Lind', 'BL'], ['Leo Hart', 'LH'], ['Ada Okafor', 'AO'], ['Runa Kvist', 'RK'], ['Olga Mori', 'OM']];
+
+/** `color="auto"` picks one of eight fixed colours from the name. One person for each colour, in every size. */
+export const Colors: Story = {
+  render: () => html`
+    <void-stack>
+      ${(['sm', 'md', 'lg'] as const).map((size) => html`
+        <void-cluster>
+          ${PEOPLE.map(([name, initials]) => html`<void-avatar color="auto" alt=${name} initials=${initials} size=${size}></void-avatar>`)}
+        </void-cluster>
+      `)}
+    </void-stack>
+  `,
+};
+
+/** The colour stays on a selected and a hovered row. */
+export const ColorsInAList: Story = {
+  render: () => html`
+    <void-list aria-label="People" style="max-inline-size: 22rem;">
+      ${PEOPLE.slice(3).map(([name, initials], i) => html`
+        <void-list-item interactive ?selected=${i === 1}>
+          <void-identity>
+            <void-avatar color="auto" alt=${name} initials=${initials} aria-hidden="true"></void-avatar>
+            <void-row-text><span>${name}</span><span data-void-type="caption">Member</span></void-row-text>
+          </void-identity>
+        </void-list-item>
+      `)}
+    </void-list>
+  `,
+};

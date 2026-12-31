@@ -94,6 +94,11 @@ export const attributeHints = {
       },
     ]),
   ),
+  'void-avatar': {
+    name: 'write alt="<the person\'s name>"',
+    tone: 'write color="auto" for a fixed colour picked from the name',
+    variant: 'write color="auto" for a fixed colour picked from the name',
+  },
   'void-deck': {
     current: 'write value="<name of the item to show>"',
     index: 'write value="<name of the item to show>"; each <void-deck-item> has a name',

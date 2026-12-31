@@ -263,16 +263,23 @@ defmodule VoidableUI.Components do
   # Avatar (static)
   # ---------------------------------------------------------------------------
 
-  @doc "Renders a `<void-avatar>` user avatar."
+  @doc """
+  Renders a `<void-avatar>` user avatar.
+
+  `color="auto"` puts the initials on a fixed colour picked from `alt`, or from `initials` without one.
+  `color_key` picks it from another text, such as the id of the user.
+  """
   attr :src, :string, default: nil
   attr :alt, :string, default: nil
   attr :initials, :string, default: nil
   attr :size, :string, default: nil
+  attr :color, :string, default: nil
+  attr :color_key, :any, default: nil
   attr :rest, :global
 
   def avatar(assigns) do
     ~H"""
-    <void-avatar src={@src} alt={@alt} initials={@initials} size={@size} {@rest} />
+    <void-avatar src={@src} alt={@alt} initials={@initials} size={@size} color={@color} color-key={@color_key} {@rest} />
     """
   end
 

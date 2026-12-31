@@ -199,6 +199,14 @@ defmodule DemoWeb.StaticShowcases do
       </div>
     </div>
     <div class="showcase-section">
+      <h3>A Colour From the Name</h3>
+      <div class="showcase-row">
+        <VoidableUI.Components.avatar color="auto" alt="Ada Okafor" initials="AO" />
+        <VoidableUI.Components.avatar color="auto" alt="Runa Kvist" initials="RK" />
+        <VoidableUI.Components.avatar color="auto" color_key="user-42" alt="Bo Lind" initials="BL" />
+      </div>
+    </div>
+    <div class="showcase-section">
       <h3>Fallback on Error</h3>
       <div class="showcase-row">
         <VoidableUI.Components.avatar src="https://example.com/broken-image.png" alt="Broken image" initials="KW" />

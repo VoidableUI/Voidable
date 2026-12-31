@@ -55,6 +55,11 @@
     border-color: CanvasText;
   }
 
+  /* The circle of an avatar with a colour is its fill, which is gone here. */
+  void-avatar[data-void-color] {
+    border: 1px solid CanvasText;
+  }
+
   /* A ghost button without a word shows itself by its hover fill, and forced
      colours repaint a fill to Canvas: here, and only here, it has the border
      every button has, at rest too. */

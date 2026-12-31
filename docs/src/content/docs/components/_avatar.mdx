@@ -1,0 +1,115 @@
+---
+title: Avatar
+description: A person as a picture or as initials, grey or on a fixed colour picked from the name. Live examples.
+---
+
+import Example from '../../../components/Example.astro';
+
+## A colour for each person
+
+With `color="auto"` the initials are on one of eight fixed colours, picked from the name in `alt`, or from `initials` without one. The same name has the same colour in every application. Without `color` the avatar is grey.
+
+export const colors = `
+<void-cluster>
+  <void-avatar color="auto" alt="Eva Silva" initials="ES"></void-avatar>
+  <void-avatar color="auto" alt="Noah Ito" initials="NI"></void-avatar>
+  <void-avatar color="auto" alt="Mei Chen" initials="MC"></void-avatar>
+  <void-avatar color="auto" alt="Bo Lind" initials="BL"></void-avatar>
+  <void-avatar color="auto" alt="Leo Hart" initials="LH"></void-avatar>
+  <void-avatar color="auto" alt="Ada Okafor" initials="AO"></void-avatar>
+  <void-avatar color="auto" alt="Runa Kvist" initials="RK"></void-avatar>
+  <void-avatar color="auto" alt="Olga Mori" initials="OM"></void-avatar>
+</void-cluster>`;
+
+export const colorsJsx = `
+import { Avatar } from '@voidable/ui-react';
+
+{people.map((person) => (
+  <Avatar key={person.id} color="auto" alt={person.name} initials={person.initials} src={person.photo} />
+))}`;
+
+export const colorsErb = `
+<% @people.each do |person| %>
+  <void-avatar color="auto" alt="<%= person.name %>" initials="<%= person.initials %>"></void-avatar>
+<% end %>`;
+
+export const colorsHeex = `
+<.avatar :for={person <- @people} color="auto" alt={person.name} initials={person.initials} />`;
+
+export const colorsBlade = `
+@foreach ($people as $person)
+  <void-avatar color="auto" alt="{{ $person->name }}" initials="{{ $person->initials }}"></void-avatar>
+@endforeach`;
+
+<Example html={colors} jsx={colorsJsx} erb={colorsErb} heex={colorsHeex} blade={colorsBlade} />
+
+- **The colour has no meaning.** An avatar is not a state: red here is not an error, and green is not online. Eight colours are shared by everybody, so two people can have the same one; the initials and the name tell them apart.
+- **`auto` is the only value.** The status colours of other components (`error`, `success` and so on) do nothing here.
+- **With an image the colour does not show.** When the image fails to load, the initials are on their colour.
+- **The colour stays on a selected or hovered row**, where a grey avatar takes a tint of the row.
+- **Beside a written name**, where the avatar has `aria-hidden="true"`, still set `alt` to the name: the colour is picked from it.
+
+### Pick it from an id
+
+`color-key` picks the colour from a text of your choice instead of the name. Give it a stable id: two people with the same name can then differ, and somebody who changes their name keeps their colour. Use the same id in every application that shows the person.
+
+export const key = `
+<void-cluster>
+  <void-avatar color="auto" color-key="user-42" alt="Ada Okafor" initials="AO"></void-avatar>
+  <void-avatar color="auto" color-key="a" alt="Ada Okafor" initials="AO"></void-avatar>
+</void-cluster>`;
+
+export const keyJsx = `
+import { Avatar } from '@voidable/ui-react';
+
+<Avatar color="auto" colorKey={person.id} alt={person.name} initials={person.initials} />`;
+
+export const keyErb = `
+<void-avatar color="auto" color-key="<%= person.id %>" alt="<%= person.name %>" initials="<%= person.initials %>"></void-avatar>`;
+
+export const keyHeex = `
+<.avatar color="auto" color_key={person.id} alt={person.name} initials={person.initials} />`;
+
+export const keyBlade = `
+<void-avatar color="auto" color-key="{{ $person->id }}" alt="{{ $person->name }}" initials="{{ $person->initials }}"></void-avatar>`;
+
+<Example html={key} jsx={keyJsx} erb={keyErb} heex={keyHeex} blade={keyBlade} />
+
+### The colours
+
+| Number | Token | Colour |
+|---|---|---|
+| 1 | `--void-color-avatar-1` | red |
+| 2 | `--void-color-avatar-2` | orange |
+| 3 | `--void-color-avatar-3` | amber |
+| 4 | `--void-color-avatar-4` | green |
+| 5 | `--void-color-avatar-5` | teal |
+| 6 | `--void-color-avatar-6` | blue |
+| 7 | `--void-color-avatar-7` | purple |
+| 8 | `--void-color-avatar-8` | pink |
+
+They are the same in dark and light and in every theme and skin. The initials take `--void-color-text-on-avatar`, which is white and has a contrast of at least 4.5:1 on each. To use colours of your own, set the tokens on `:root`, and keep that contrast:
+
+```css
+:root {
+  --void-color-avatar-1: #7a1f3d;
+  --void-color-avatar-5: #0f5f6b;
+}
+```
+
+### How the colour is picked
+
+The rule and the order of the colours do not change between versions, because a change would give everybody another colour. To find the number somewhere else, such as on a server:
+
+1. Take the first of `color-key`, `alt` and `initials` that is not empty after step 2. When all are empty the avatar is grey.
+2. Remove the white space around the text, normalise it to Unicode NFC, and make it lower case with the rules that belong to no language (`toLowerCase()` in JavaScript, not `toLocaleLowerCase()`).
+3. Take the 32-bit FNV-1a hash of its UTF-8 bytes: start with 2166136261; for each byte, XOR it in, then multiply by 16777619 and keep the lowest 32 bits.
+4. The number is the hash modulo 8, plus 1.
+
+| Text | Number |
+|---|---|
+| `Ada Okafor` | 6 |
+| `José Núñez` | 4 |
+| `Марина Иванова` | 5 |
+| `王小明` | 4 |
+| `user-42` | 4 |

@@ -32,6 +32,15 @@ describe('@voidable/ui/dev', () => {
     expect(seen.find((w) => w.kind === 'invalid-value')!.message).toMatch(/^\[voidable\] <void-button color="primary">: "primary" is not a valid value for color/);
   });
 
+  it('says that an avatar takes no status colour, only auto', async () => {
+    document.body.innerHTML = '<void-avatar alt="Ada" color="auto" color-key="7"></void-avatar>';
+    await tick();
+    expect(seen).toEqual([]);
+    document.body.innerHTML = '<void-avatar alt="Ada" color="error"></void-avatar>';
+    await tick();
+    expect(seen.map((w) => w.message)).toEqual([expect.stringMatching(/"error" is not a valid value for color, so it is ignored\. Valid values: "?auto"?\./)]);
+  });
+
   it('reports again for a different attribute or element type', async () => {
     document.body.innerHTML = '<void-button color="primary"></void-button><void-badge color="primary"></void-badge><void-button size="huge"></void-button>';
     await tick();

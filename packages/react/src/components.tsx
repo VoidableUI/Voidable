@@ -439,6 +439,10 @@ export const Avatar = wrapWc<VoidAvatar, {
   alt?: string;
   initials?: string;
   size?: 'sm' | 'md' | 'lg';
+  /** `auto`: the initials are on a colour picked from the name. */
+  color?: 'auto';
+  /** With `color="auto"`, picks the colour from this text (a stable id) instead of the name. */
+  colorKey?: string;
 }>('void-avatar', 'Avatar');
 
 export const Alert = wrapWc<VoidAlert, {
