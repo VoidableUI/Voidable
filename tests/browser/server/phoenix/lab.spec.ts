@@ -396,6 +396,30 @@ test.describe('the event bridge', () => {
   });
 });
 
+test.describe('a name written on the host of a control', () => {
+  test('stays through patches, and follows the server when the reply to a change names the control again', async ({ page }) => {
+    await lab(page);
+    const field = page.locator('#i-q');
+    const named = async (name: string | null) => {
+      for (const n of ['Search', 'Find']) await expect(field.getByRole('searchbox', { name: n, exact: true }), `fields named ${n}`).toHaveCount(n === name ? 1 : 0);
+      expect(await field.getAttribute('aria-label'), 'the host keeps no name').toBeNull();
+    };
+    await named('Search');
+    await page.click('#bump');
+    await expect(field).toHaveAttribute('data-version', '2');
+    await named('Search');
+    // The form is locked until the reply comes: LiveView patches a clone of it and morphs the form to that.
+    const input = field.locator('input');
+    for (const [typed, name] of [['a', 'Search'], ['find', 'Find'], ['none', null], ['b', 'Search']] as const) {
+      await input.fill(typed);
+      await expect(page.locator('#q-name')).toHaveText(name ?? 'none');
+      await expect(page.locator('#search')).not.toHaveAttribute('data-phx-ref-lock');
+      await settle(page);
+      await named(name);
+    }
+  });
+});
+
 // Every key is a phx-change round trip whose echo arrives a few keys behind,
 // and LiveView patches a clone of the locked form and morphs the page to it
 // when the reply comes, often two morphs in one task.

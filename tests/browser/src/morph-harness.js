@@ -79,6 +79,25 @@
     morphNow(html) {
       engines[engine].morph(html);
     },
+    /**
+     * What LiveView does with an element that waits for the reply to its event (a form after `phx-change`): it patches
+     * a clone of the locked element with each server update, and morphs the element to the clone when the reply comes.
+     * With no `html` nothing came in between. Only for the morphdom page.
+     */
+    async lockedMorph(html) {
+      const patch = (from, to) =>
+        window.morphdom(from, to, {
+          childrenOnly: true,
+          onBeforeElUpdated: (a, b) => {
+            window.VoidLV.VoidDOM.onBeforeElUpdated(a, b);
+            return true;
+          },
+        });
+      const clone = root().cloneNode(true);
+      if (html !== undefined) patch(clone, container(html));
+      patch(root(), clone);
+      await window.__settle(root());
+    },
     /** The same markup rendered fresh into #ref, the reference a morph must match. */
     async fresh(html) {
       const ref = document.getElementById('ref');

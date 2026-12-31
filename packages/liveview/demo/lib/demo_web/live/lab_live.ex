@@ -45,7 +45,8 @@ defmodule DemoWeb.LabLive do
        saved: nil,
        dialog_open: false,
        tab: nil,
-       events: []
+       events: [],
+       q_name: "Search"
      )}
   end
 
@@ -62,6 +63,11 @@ defmodule DemoWeb.LabLive do
 
   def handle_event("save", %{"user" => user}, socket) do
     {:noreply, assign(socket, f: user, saved: user)}
+  end
+
+  # The reply to a change of the search field names that field again: the same name, another one, or none.
+  def handle_event("search", %{"q" => q}, socket) do
+    {:noreply, assign(socket, :q_name, Map.get(%{"find" => "Find", "none" => nil}, q, "Search"))}
   end
 
   def handle_event("bump", _params, socket) do
@@ -227,6 +233,10 @@ defmodule DemoWeb.LabLive do
         <div style="display: flex; gap: 1rem">
           <button id="save" type="submit">Save</button>
         </div>
+      </form>
+      <form id="search" phx-change="search">
+        <V.input id="i-q" type="search" name="q" aria-label={@q_name} data-version={@v} />
+        <span id="q-name">{@q_name || "none"}</span>
       </form>
       <pre id="saved">{Jason.encode!(@saved)}</pre>
       <pre id="current">{Jason.encode!(@f)}</pre>
