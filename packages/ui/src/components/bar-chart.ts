@@ -3,8 +3,8 @@ import { styleProps } from '../style-props.js';
 import { VoidElement } from '../base.js';
 import { msg } from '../messages.js';
 import { property, state } from 'lit/decorators.js';
-import { LinearScale, BandScale } from './charts/scale.js';
-import { ChartBox, placeLabels, plotArea, tickCount } from './charts/axis.js';
+import { LinearScale, BandScale, fitScale } from './charts/scale.js';
+import { ChartBox, placeLabels, plotArea, tickCount, valueRoom, VALUE_GAP } from './charts/axis.js';
 import { guard } from 'lit/directives/guard.js';
 import { useProjection } from '../projection.js';
 import { readChartInput, normalizeSeriesData, dataTable, seriesTable, chartLocale, type ChartSource } from './charts/data.js';
@@ -33,20 +33,10 @@ function easeOutCubic(t: number) {
   return 1 - Math.pow(1 - t, 3);
 }
 
-// Shared with scale.ts to avoid re-import
-function niceStepLocal(raw: number): number {
-  if (raw <= 0) return 1;
-  const exp = Math.floor(Math.log10(raw));
-  const mag = Math.pow(10, exp);
-  const frac = raw / mag;
-  const niceFrac = frac <= 1 ? 1 : frac <= 2 ? 2 : frac <= 5 ? 5 : 10;
-  return niceFrac * mag;
-}
-
 /**
  * Bar chart for comparing categories and series, drawn in SVG with animated bars. Give it `data`
  * (`{ series: [{ name, values }], labels }`) as the `data` property or as JSON in the `data` attribute, so
- * server-rendered markup draws it with no script; it has no children. The drawing is hidden from assistive
+ * server-rendered markup draws it with no script; it has no children. The value axis runs from zero to the first round step past the data. The drawing is hidden from assistive
  * technology and a visually hidden data table (captioned with `aria-label`) carries the values instead; add
  * `show-table` to show the table below the chart too.
  */
@@ -58,7 +48,10 @@ export class VoidBarChart extends VoidElement {
    * horizontal axis do not fit beside each other only every second, third, ... one is drawn.
    */
   @property({ type: Number, reflect: true }) height = 220;
-  /** Print each bar's value above it (below it for a negative value), abbreviated above 1000 (`1.2k`). */
+  /**
+   * Print each bar's value above it (below it for a negative value), abbreviated above 1000 (`1.2k`). The
+   * numbers take their room from the drawing: the axis stays as it is, and the bars are a little shorter.
+   */
   @property({ type: Boolean, attribute: 'show-value', reflect: true }) showValue = false;
   /**
    * How bars are drawn: `filled` (default, solid), `outline` (tinted fill with a border) or `wireframe`
@@ -82,7 +75,7 @@ export class VoidBarChart extends VoidElement {
    */
   @property({ type: Number }) stagger: number | null = null;
 
-  private _box = new ChartBox(this, 'void-bar-chart');
+  private _box = new ChartBox(this, 'void-bar-chart', 'values');
   private _data: BarChartData = { series: [] };
 
   private _source: ChartSource = { text: null };
@@ -211,16 +204,15 @@ export class VoidBarChart extends VoidElement {
 
     const numCategories = Math.max(...series.map(s => s.values.length));
     const allValues = series.flatMap(s => s.values).filter(Number.isFinite);
-    const maxValue = Math.max(...allValues, 0);
-    const minValue = Math.min(...allValues, 0);
+    // The printed values take their room from the drawing: a longer axis would make every bar shorter.
+    const negative = allValues.some(v => v < 0);
     // Bars grow from zero: up for positive values, down for negative ones.
-    const domainMin = minValue < 0 ? -niceStepLocal(-minValue * 1.1) : 0;
-    const domainMax = maxValue > 0 || domainMin === 0 ? niceStepLocal(maxValue * 1.1) || 1 : 0;
-    const yTicks = new LinearScale([domainMin, domainMax], [0, 1]).ticks(tickCount(height));
+    const { min: domainMin, max: domainMax, ticks: yTicks } = fitScale(allValues, tickCount(height, this.showValue ? valueRoom(negative) : undefined));
     const xLabels = labels.slice(0, numCategories);
     const yLabels = formatTicks(yTicks);
-    const widths = this._box.labels(xLabels, yLabels);
-    const { top: topMargin, left: leftMargin, innerWidth, innerHeight } = plotArea(width, height, widths, numCategories);
+    const widths = this._box.labels(xLabels, yLabels, this.showValue ? [formatValue(allValues[0] ?? 0)] : []);
+    const room = this.showValue ? valueRoom(negative, widths?.endHeight) : undefined;
+    const { top: topMargin, left: leftMargin, innerWidth, innerHeight } = plotArea(width, height, widths && { x: widths.x, y: widths.y }, numCategories, room);
     const yScale = new LinearScale([domainMin, domainMax], [topMargin + innerHeight, topMargin]);
     const zeroY = yScale.scale(0);
     const xScale = new BandScale(numCategories, [leftMargin, leftMargin + innerWidth], 0.2);
@@ -289,7 +281,7 @@ export class VoidBarChart extends VoidElement {
                     const display = this._display.get(this._key(si, bi)) ?? 0;
                     const barX = xScale.scale(bi) + subBandWidth * si + (subBandWidth - 2) / 2;
                     const valueY = yScale.scale(display);
-                    const y = display < 0 ? valueY + 14 : valueY - 6;
+                    const y = display < 0 ? valueY + (room?.drop ?? 0) : valueY - VALUE_GAP;
                     return svg`<text x=${barX} y=${y} text-anchor="middle">${formatValue(display, this._targets.get(this._key(si, bi)))}</text>`;
                   })}
                 </g>
@@ -299,7 +291,7 @@ export class VoidBarChart extends VoidElement {
 
         <g class="void-bar-chart-x-axis">
           ${shownLabels.map(({ index, x }) => {
-            const y = topMargin + innerHeight + 18;
+            const y = topMargin + innerHeight + (room?.below ?? 0) + 18;
             return svg`<text x=${x} y=${y} text-anchor="middle">${xLabels[index]}</text>`;
           })}
         </g>

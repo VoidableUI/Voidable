@@ -32,7 +32,7 @@ export interface Plot {
 export interface LabelWidths {
   x: readonly number[];
   y: readonly number[];
-  /** Values printed past the right end of the plot, and the height of a line of them. */
+  /** Values printed on the chart (past the right end of the plot, unless left out here), and the height of a line of them. */
   ends?: readonly number[];
   endHeight?: number;
 }
@@ -40,18 +40,46 @@ export interface LabelWidths {
 /** Space between the right end of the plot and the values printed past it. */
 export const END_GAP = 10;
 
-/** How many intervals the value axis is divided into (about): five, fewer where the chart is low. */
-export function tickCount(height: number): number {
-  return Math.max(1, Math.min(5, Math.floor((height - TOP - BOTTOM) / TICK_HEIGHT)));
+/** Space between the end of a bar and the foot of the value printed above it. */
+export const VALUE_GAP = 6;
+
+/** The height of a line of values until it has been measured. */
+const VALUE_HEIGHT = 16;
+
+/** Space the values printed at the ends of bars need outside the plot. */
+export interface ValueRoom {
+  /** Above the top of the plot. */
+  above: number;
+  /** Between the bottom of the plot and the X labels. */
+  below: number;
+  /** From the end of a negative bar down to the baseline of its value. */
+  drop: number;
+}
+
+/** The room for values in lines `lineHeight` high, above the plot and, with `negative` values, below it. */
+export function valueRoom(negative: boolean, lineHeight = VALUE_HEIGHT): ValueRoom {
+  const line = Math.ceil(lineHeight || VALUE_HEIGHT);
+  // Never less than the line itself: how much of it is below the baseline differs from font to font.
+  return { above: line + VALUE_GAP, below: negative ? Math.ceil(line * 1.3) : 0, drop: line - 2 };
+}
+
+/**
+ * How many intervals the value axis is divided into (about): five, fewer where the chart is low. `room` is that of
+ * values in a line not measured yet, so that the ticks do not depend on a measurement that waits for them.
+ */
+export function tickCount(height: number, room?: ValueRoom): number {
+  const plot = height - Math.max(TOP, room?.above ?? 0) - BOTTOM - (room?.below ?? 0);
+  return Math.max(1, Math.min(5, Math.floor(plot / TICK_HEIGHT)));
 }
 
 /**
  * The plot of a chart `width` by `height`. The left margin fits the widest Y tick label. The first and the
  * last X label are centred on the ends of the plot (moved inwards by half a band with `bands`), so the margins
  * also hold what of them reaches past it, up to an eighth of the width each: {@link placeLabels} moves a
- * longer label inwards instead. The right margin fits the values printed past the plot too. Without `labels` (nothing measured yet) the margins are fixed.
+ * longer label inwards instead. The right margin fits the values printed past the plot too.
+ * Without `labels` (nothing measured yet) the side margins are fixed. `room` is kept free above and below the plot.
  */
-export function plotArea(width: number, height: number, labels: LabelWidths | null, bands = 0): Plot {
+export function plotArea(width: number, height: number, labels: LabelWidths | null, bands = 0, room?: ValueRoom): Plot {
   let left = LEFT_UNMEASURED;
   let right = RIGHT;
   if (labels) {
@@ -62,13 +90,14 @@ export function plotArea(width: number, height: number, labels: LabelWidths | nu
     right = Math.max(right, reach(labels.x[labels.x.length - 1]));
     if (labels.ends?.length) right = Math.max(right, Math.ceil(Math.max(...labels.ends)) + END_GAP + EDGE);
   }
+  const top = Math.max(TOP, room?.above ?? 0);
   return {
     width,
     height,
-    top: TOP,
+    top,
     left,
     innerWidth: Math.max(0, width - left - right),
-    innerHeight: Math.max(0, height - TOP - BOTTOM),
+    innerHeight: Math.max(0, height - top - BOTTOM - (room?.below ?? 0)),
   };
 }
 
@@ -178,8 +207,12 @@ export class ChartBox implements ReactiveController {
   private _measured: { key: string; widths: LabelWidths | null } | null = null;
   private _awaitingFonts = false;
 
-  /** `prefix` is the class prefix of the axis groups, such as `void-bar-chart`. */
-  constructor(private readonly _host: ReactiveControllerHost & HTMLElement, private readonly _prefix: string) {
+  /** `prefix` is the class prefix of the chart's groups, such as `void-bar-chart`; `endsGroup` names that of its printed values. */
+  constructor(
+    private readonly _host: ReactiveControllerHost & HTMLElement,
+    private readonly _prefix: string,
+    private readonly _endsGroup = 'latest',
+  ) {
     _host.addController(this);
   }
 
@@ -190,7 +223,7 @@ export class ChartBox implements ReactiveController {
 
   /**
    * The widths of these labels, or null until they have been measured (another render follows then). `ends` are the
-   * values in the `<prefix>-latest` group, printed past the right end of the plot.
+   * values in the chart's group of printed values.
    */
   labels(x: readonly string[], y: readonly string[], ends: readonly string[] = []): LabelWidths | null {
     this._x = x;
@@ -251,7 +284,7 @@ export class ChartBox implements ReactiveController {
     const sizes = (group: string, labels: readonly string[]) => measureTexts(this._svg?.querySelector(`.${this._prefix}-${group}`), labels);
     const x = sizes('x-axis', this._x);
     const y = sizes('y-axis', this._y);
-    const ends = this._ends.length > 0 ? sizes('latest', this._ends) : { widths: [], height: 0 };
+    const ends = this._ends.length > 0 ? sizes(this._endsGroup, this._ends) : { widths: [], height: 0 };
     const widths = x && y && ends ? { x: x.widths, y: y.widths, ends: ends.widths, endHeight: ends.height } : null;
     this._measured = { key: this._key(), widths };
     // Measured in a fallback font: once more with the real one.

@@ -165,8 +165,8 @@ describe('VoidBarChart', () => {
       const lines = el.querySelectorAll('.void-bar-chart-grid line');
       const labels = texts(el, '.void-bar-chart-y-axis');
       expect(lines.length).toBe(labels.length);
-      // max 3 -> domain 5 -> ticks 0..5
-      expect(labels).toEqual(['0', '1', '2', '3', '4', '5']);
+      // The axis ends at the first step that holds the data.
+      expect(labels).toEqual(['0', '1', '2', '3']);
     });
 
     it('formats large y ticks with a k suffix', async () => {
@@ -216,10 +216,8 @@ describe('VoidBarChart', () => {
     });
 
     it('draws a value equal to the domain maximum at the full plot height', async () => {
-      // 5 is a tick maximum (domain 5 only when max*1.1 <= 5 → use 4)
       const el = await mount<VoidBarChart>(TAG, { data: { series: [{ name: 'A', values: [4] }] }, height: 220 });
-      // max 4 -> 4.4 -> domain 5, so bar is 4/5 of the inner height (172)
-      expect(num(bars(el)[0]!, 'height')).toBeCloseTo((4 / 5) * 172, 5);
+      expect(num(bars(el)[0]!, 'height')).toBeCloseTo(172, 5);
     });
 
     it('anchors every bar on the baseline', async () => {
@@ -410,11 +408,11 @@ describe('VoidBarChart', () => {
     });
 
     it('rescales bars to the new data', async () => {
-      const el = await mount<VoidBarChart>(TAG, { data: { series: [{ name: 'A', values: [1] }] } });
+      const el = await mount<VoidBarChart>(TAG, { data: { series: [{ name: 'A', values: [5] }] } });
       const before = num(bars(el)[0]!, 'height');
       el.data = { series: [{ name: 'A', values: [2] }] };
       await settle(el);
-      // domain moves 1.1 -> 2 (step), then 2.2 -> 5; both bars are value/domain of the plot
+      // 5 of 6, then 2 of 2.
       expect(num(bars(el)[0]!, 'height')).not.toBe(before);
     });
 
@@ -504,14 +502,14 @@ describe('VoidBarChart', () => {
     });
 
     it('morphs from the previous values when data changes rather than from zero', async () => {
-      const el = await mount<VoidBarChart>(TAG, { data: { series: [{ name: 'A', values: [2, 2] }] } });
+      const el = await mount<VoidBarChart>(TAG, { data: { series: [{ name: 'A', values: [7, 7] }] } });
       const old = num(bars(el)[1]!, 'height');
       controlFrames();
       el.style.setProperty('--void-anim-scale', '1');
       el.style.setProperty('--void-duration-chart-enter', '40');
       el.style.setProperty('--void-stagger-chart-bars', '100000');
       el.stagger = null;
-      el.data = { series: [{ name: 'A', values: [2, 4] }] };
+      el.data = { series: [{ name: 'A', values: [7, 8] }] };
       await advance(el, 150);
       // bar 0 has finished (value unchanged); bar 1 is held at its previous height
       // because its stagger start time is far in the future.
