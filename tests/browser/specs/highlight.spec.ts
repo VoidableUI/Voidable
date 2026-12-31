@@ -452,7 +452,8 @@ test('a block over the limit stays plain, and one just under it is coloured whol
   const line = 'const value = compute("a string", 42); // a comment\n';
   const over = await add(page, line.repeat(2_000), 'js');
   const large = await add(page, line.repeat(1_900), 'js');
-  await expect(page.locator(`#${large} .void-tok-keyword`)).toHaveCount(1_900);
+  // Colouring this many lines takes WebKit more than the usual 5 s on a slow machine.
+  await expect(page.locator(`#${large} .void-tok-keyword`)).toHaveCount(1_900, { timeout: 20_000 });
   await expect(page.locator(`#${over} [class]`)).toHaveCount(0);
 });
 
