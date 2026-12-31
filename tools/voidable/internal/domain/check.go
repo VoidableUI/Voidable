@@ -587,10 +587,31 @@ func withinTag(tags []Tag, j, i int) bool {
 	return false
 }
 
+// controlsBeside counts the controls of the linked component tags[i] that the
+// theme lays above its stretched link: those in a part named by Beside, less
+// those in another part inside it (the title and the description of a card's
+// header).
+func controlsBeside(tags []Tag, i int, l *LinkedControl) int {
+	n := 0
+	for j, part := range tags {
+		if !contains(l.Beside, part.Name) || !withinTag(tags, j, i) {
+			continue
+		}
+		n += controlsIn(part, l)
+		for k, inner := range tags {
+			if strings.HasPrefix(inner.Name, tags[i].Name+"-") && withinTag(tags, k, j) {
+				n -= controlsIn(inner, l)
+			}
+		}
+	}
+	return n
+}
+
 // CheckLinked validates a component that can be one link or button as a
 // whole (#116, `<void-card>`): it must not be wrapped in an `<a href>` or a
 // `<button>`, and when its title part holds a control (it is linked) it holds
-// no second control anywhere. A component whose content holds template
+// no second control the stretched link would cover: anywhere but in the parts
+// named by Beside. A component whose content holds template
 // expressions is not checked for the second control.
 func (c *Checker) CheckLinked(file string, tags []Tag) []Finding {
 	var out []Finding
@@ -620,8 +641,8 @@ func (c *Checker) CheckLinked(file string, tags []Tag) []Finding {
 				linked = true
 			}
 		}
-		if linked && controlsIn(t, l) > 1 {
-			out = append(out, finding("<%s> is a link or button (its <%s> holds a control) and also holds a second control; a linked <%s> holds exactly one, and the stretched link covers any other", t.Name, l.Part, t.Name))
+		if linked && controlsIn(t, l)-controlsBeside(tags, i, l) > 1 {
+			out = append(out, finding("<%s> is a link or button (its <%s> holds a control) and also holds a second control that the stretched link covers, so it cannot be clicked", t.Name, l.Part))
 		}
 	}
 	return out

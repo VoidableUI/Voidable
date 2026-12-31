@@ -78,6 +78,7 @@ const enlarged = (id) => async (page) => {
 export const PAGES = [
   { id: 'overview', title: 'Dashboard: figures, table, alert', group: 'screens', files: ['overview'], nav: 'overview', smoke: true },
   { id: 'table', title: 'Queue: toolbar, selection, table, pagination', group: 'screens', files: ['table'], nav: 'table' },
+  { id: 'catalog', title: 'Catalog: search, linked cards with a menu', group: 'screens', files: ['catalog'], nav: null },
   { id: 'form', title: 'Form: groups, validation error', group: 'screens', files: ['form'], nav: 'form', smoke: true },
   {
     id: 'form-dialog',

@@ -410,6 +410,11 @@ void-spacer {
   min-width: 0;
 }
 
+/* The search field of such a toolbar takes the room (components/toolbar.css). */
+void-toolbar[stretch]:not([orientation="vertical"]) > void-spacer {
+  flex: none;
+}
+
 
 /* ── void-brand: the product's name (and mark) in a bar ──
      <void-brand><a href="/">Meridian</a></void-brand> */

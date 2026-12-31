@@ -48,6 +48,11 @@ export class VoidToolbar extends VoidElement {
 
   /** Lay the controls out in a `horizontal` row (default) or a `vertical` column; the arrow keys follow. Exposed as `aria-orientation`. */
   @property({ type: String, reflect: true }) orientation: 'horizontal' | 'vertical' = 'horizontal';
+  /**
+   * Let the search field (`<void-input>`, `<void-action-input>`) take the rest of the row; what stands beside it, such as
+   * a `<void-select>`, keeps its width. Without it the field is at most 20rem wide. For a horizontal toolbar.
+   */
+  @property({ type: Boolean, reflect: true }) stretch = false;
   /** The toolbar's accessible name (`Formatting`), written as `aria-label` unless the author gave an `aria-label` or `aria-labelledby`. */
   @property({ type: String, reflect: true }) label = '';
 

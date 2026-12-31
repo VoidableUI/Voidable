@@ -1,6 +1,6 @@
 ---
 title: Cards and rows as links, and the card grid
-description: A void-card that is one link or one button, with the whole card as the hit area, and void-card-grid, which lays cards out in as many columns as fit. Markup, behaviour, accessibility, and what is not allowed.
+description: A void-card that is one link or one button, with the whole card as the hit area and other controls beside its title, void-card-grid, which lays cards out in as many columns as fit, and a complete catalog page.
 ---
 
 import Tokens from '../../../components/api/Tokens.astro';
@@ -10,7 +10,7 @@ A destination card (a title, a description, maybe a status, the whole card click
 
 ## A card that is a link or a button
 
-A card is one of three things: **static** (no control), **a link**, or **a button**. Never a card with a second control inside.
+A card is one of three things: **static**, **a link**, or **a button**. A card that is a link or a button may hold other controls [beside its title and in its footer](#other-controls-in-a-linked-card).
 
 export const links = `
 <void-card-grid>
@@ -54,22 +54,53 @@ export const linksJsx = `
 
 <Example html={links} erb={linksErb} jsx={linksJsx} />
 
-How it works: the theme stretches the link's (or button's) `::after` over the whole card, so a click anywhere on the card is a click on the control. Nothing else is added: the control is the native element, so it keeps its own keys (Enter follows a link; Enter and Space press a button), its focus order (Tab stops **once** per card, a static card is skipped), its `disabled` state and your event handlers.
+How it works: the theme stretches the link's (or button's) `::after` over the whole card, so a click anywhere on the card is a click on the control. Nothing else is added: the control is the native element, so it keeps its own keys (Enter follows a link; Enter and Space press a button), its focus order (Tab stops **once** on the card, a static card is skipped), its `disabled` state and your event handlers.
 
 - **The accessible name is the link or button text.** Screen readers announce "Ground network, link". The card points the control's `aria-describedby` at `<void-card-description>` (and gives the description an id when it has none), so the description is read after the name. An `aria-describedby` you wrote is kept.
 - **Hover, focus and press come from tokens.** The card fills with `--void-card-surface-hover` while the pointer is over it and `--void-card-surface-active` while pressed; the focus ring is drawn around the whole card, not the title text. A disabled button gives the card the `not-allowed` cursor and no hover.
 - **Put the control in the title.** `<void-card-title><a href>…</a></void-card-title>`, or inside a heading there (`<void-card-title><h3><a href>…</a></h3></void-card-title>`) when the page needs the card to appear in its outline. A link or a button anywhere else in the card does not make it a destination card.
 
+### Other controls in a linked card
+
+Put a menu, a button or a switch in the `<void-card-header>`, beside the title, or in the `<void-card-footer>`. The theme lays it above the stretched link: it takes its own click, tap and keys and never follows the link. Everything around it, a badge or a caption in the same footer too, still belongs to the card.
+
+export const controls = `
+<void-card>
+  <void-card-header>
+    <void-card-title><a href="/networks/ground">Ground network</a></void-card-title>
+    <void-dropdown-menu align="end">
+      <void-dropdown-menu-trigger><void-button variant="ghost" size="sm" aria-label="More actions for Ground network"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.25"></circle><circle cx="8" cy="8" r="1.25"></circle><circle cx="13" cy="8" r="1.25"></circle></svg></void-button></void-dropdown-menu-trigger>
+      <void-dropdown-menu-content>
+        <void-dropdown-menu-item value="rename">Rename</void-dropdown-menu-item>
+        <void-dropdown-menu-item value="archive">Archive</void-dropdown-menu-item>
+      </void-dropdown-menu-content>
+    </void-dropdown-menu>
+    <void-card-description>41 stations, 2 in maintenance.</void-card-description>
+  </void-card-header>
+  <void-card-body>Downlink at 79.6 TB today.</void-card-body>
+  <void-card-footer>
+    <void-button size="sm">Schedule pass</void-button>
+    <span data-void-type="caption">Updated a minute ago</span>
+  </void-card-footer>
+</void-card>`;
+
+<Example html={controls} />
+
+- **Tab** stops on the card, then on each control, in the order of the markup.
+- **Hover and press** of a control leave the card as it is, and so does the menu it opens.
+- **Say whose control it is.** The same button is on every card of a grid, so name it "More actions for Ground network".
+- **On an unavailable card** (`aria-disabled="true"`) the other controls still work, and the card marks them as available (`aria-disabled="false"` on the footer and on what stands beside the title). Disable them yourself if they should not.
+
 ### What not to write
 
 - **Wrapping the card in a link or a button**, as in `<a href="/x"><void-card>…</void-card></a>` or `<button><void-card>…</void-card></button>`. A card is block content and a link or button holds phrasing content only, so this is invalid HTML and announces badly. Put the control in the title instead.
-- **A second control in a linked card**: a `<void-button>` in the footer, a link in the body, an input. The stretched link covers it, so it cannot be clicked, and Tab would stop twice. A card with no control in its title is static and may hold any controls.
+- **A second control in the title, the description or the body of a linked card.** The stretched link covers it, so it cannot be clicked. Move it beside the title or into the footer. A card with no control in its title is static and may hold controls anywhere.
 
-`voidable check` reports both as `nested-control`, and the [development warnings](/getting-started/development-warnings/) report them in the browser, each with the correct markup. If a destination card needs a second action, make the two things two cards, or put the action next to the card (in the `<void-card-grid>` item list), not inside it.
+`voidable check` reports both as `nested-control`, and the [development warnings](/getting-started/development-warnings/) report them in the browser, each with the correct markup.
 
 ### Trade-off: text in a linked card cannot be selected
 
-The stretched box sits on top of the card's content, so a drag across the body does not select it (a static card is untouched). This is the price of a hit area that needs no JavaScript and no nested controls. If the text must be selectable, make the card static and put a link in it as a normal control.
+The stretched box sits on top of the card's content, so a drag across the body does not select it (a static card is untouched). This is the price of a hit area that needs no JavaScript. If the text must be selectable, make the card static and put a link in it as a normal control.
 
 ## An unavailable card
 
@@ -90,7 +121,7 @@ Mark a card that cannot be used right now with `aria-disabled="true"`, as with a
 
 ## A row that is a link or a button
 
-`<void-row>` takes the same form, so a list of destinations needs no chevron link button at the end of each line. Write the one `<a href>` or `<button>` in the `<void-row-text>`; the stretched control, the states, the focus ring (drawn inside the row), the keys and the rules above all apply unchanged. What sits at the far end (a badge, a chevron icon) is decoration, not a control.
+`<void-row>` takes the same form, so a list of destinations needs no chevron link button at the end of each line. Write the one `<a href>` or `<button>` in the `<void-row-text>`; the stretched control, the states, the focus ring (drawn inside the row), the keys and the rules for wrapping apply unchanged. A row takes no other control. What sits at the far end (a badge, a chevron icon) is decoration, not a control.
 
 export const rows = `
 <void-rows>
@@ -119,6 +150,99 @@ A row that is a link or button holds no second control (the switch in the static
 ## The card grid
 
 `<void-card-grid>` is CSS only: its cards go in as many columns as fit, each at least `--void-card-grid-min` wide (`16rem` by default), sharing the row. The count follows the width of the container, not the screen, so the same markup is four columns in a wide page, two in a narrow one and one on a phone. The cards of a row are as tall as the tallest, and each card's body grows, so footers line up along the bottom. The gap is `--void-gap-stack`, so `--void-rhythm` and `--void-density` move it.
+
+## A catalog page
+
+A list of things to open: a page head, a search field that [fills its row](/components/toolbar/#a-search-field-that-fills-the-row), and a grid of linked cards. Each card has a [square avatar](/components/avatar/#a-thing-is-square) as its icon, written before the title. On a phone the page's action goes [under the text](/patterns/page-head/#one-action-under-the-text-on-a-phone). There is no style in it.
+
+export const catalog = `
+<void-page>
+  <void-page-head stack>
+    <h1>Applications</h1>
+    <p>Tools the ground network runs, from planning a pass to checking what came down.</p>
+    <void-actions><void-button variant="filled">Add application</void-button></void-actions>
+  </void-page-head>
+  <void-toolbar stretch label="Find an application">
+    <void-input type="search" placeholder="Search applications" aria-label="Search applications"></void-input>
+    <void-select aria-label="Tag">
+      <select>
+        <option>All tags</option>
+        <option>Planning</option>
+        <option>Radio</option>
+        <option>Weather</option>
+      </select>
+    </void-select>
+  </void-toolbar>
+  <void-card-grid>
+    <void-card>
+      <void-card-header>
+        <void-avatar shape="square" initials="PP" aria-hidden="true"></void-avatar>
+        <void-card-title><a href="#pass-planner">Pass planner</a></void-card-title>
+        <void-dropdown-menu align="end">
+          <void-dropdown-menu-trigger><void-button variant="ghost" size="sm" aria-label="More actions for Pass planner"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.25"></circle><circle cx="8" cy="8" r="1.25"></circle><circle cx="13" cy="8" r="1.25"></circle></svg></void-button></void-dropdown-menu-trigger>
+          <void-dropdown-menu-content>
+            <void-dropdown-menu-item value="edit">Edit</void-dropdown-menu-item>
+            <void-dropdown-menu-item value="duplicate">Duplicate</void-dropdown-menu-item>
+            <void-dropdown-menu-separator></void-dropdown-menu-separator>
+            <void-dropdown-menu-item value="delete" destructive>Delete</void-dropdown-menu-item>
+          </void-dropdown-menu-content>
+        </void-dropdown-menu>
+        <void-card-description>Books antenna time for every satellite and warns about two passes at once.</void-card-description>
+      </void-card-header>
+      <void-card-body>
+        <void-cluster>
+          <void-tag size="sm">Planning</void-tag>
+          <void-tag size="sm">Daily</void-tag>
+        </void-cluster>
+      </void-card-body>
+    </void-card>
+    <void-card>
+      <void-card-header>
+        <void-avatar shape="square" src="/media/ice.jpg" initials="LB" aria-hidden="true"></void-avatar>
+        <void-card-title><a href="#link-budget">Link budget</a></void-card-title>
+        <void-dropdown-menu align="end">
+          <void-dropdown-menu-trigger><void-button variant="ghost" size="sm" aria-label="More actions for Link budget"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.25"></circle><circle cx="8" cy="8" r="1.25"></circle><circle cx="13" cy="8" r="1.25"></circle></svg></void-button></void-dropdown-menu-trigger>
+          <void-dropdown-menu-content>
+            <void-dropdown-menu-item value="edit">Edit</void-dropdown-menu-item>
+            <void-dropdown-menu-item value="duplicate">Duplicate</void-dropdown-menu-item>
+            <void-dropdown-menu-separator></void-dropdown-menu-separator>
+            <void-dropdown-menu-item value="delete" destructive>Delete</void-dropdown-menu-item>
+          </void-dropdown-menu-content>
+        </void-dropdown-menu>
+        <void-card-description>Works out the margin of a downlink from the antenna, the band and the weather.</void-card-description>
+      </void-card-header>
+      <void-card-body>
+        <void-cluster>
+          <void-tag size="sm">Radio</void-tag>
+        </void-cluster>
+      </void-card-body>
+    </void-card>
+    <void-card>
+      <void-card-header>
+        <void-avatar shape="square" src="/media/storm.jpg" initials="WW" aria-hidden="true"></void-avatar>
+        <void-card-title><a href="#weather-watch">Weather watch</a></void-card-title>
+        <void-dropdown-menu align="end">
+          <void-dropdown-menu-trigger><void-button variant="ghost" size="sm" aria-label="More actions for Weather watch"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.25"></circle><circle cx="8" cy="8" r="1.25"></circle><circle cx="13" cy="8" r="1.25"></circle></svg></void-button></void-dropdown-menu-trigger>
+          <void-dropdown-menu-content>
+            <void-dropdown-menu-item value="edit">Edit</void-dropdown-menu-item>
+            <void-dropdown-menu-item value="duplicate">Duplicate</void-dropdown-menu-item>
+            <void-dropdown-menu-separator></void-dropdown-menu-separator>
+            <void-dropdown-menu-item value="delete" destructive>Delete</void-dropdown-menu-item>
+          </void-dropdown-menu-content>
+        </void-dropdown-menu>
+        <void-card-description>Wind, rain and snow at each station, with a warning before an antenna has to be stowed.</void-card-description>
+      </void-card-header>
+      <void-card-body>
+        <void-cluster>
+          <void-tag size="sm">Weather</void-tag>
+          <void-tag size="sm">Alerts</void-tag>
+        </void-cluster>
+      </void-card-body>
+    </void-card>
+  </void-card-grid>
+</void-page>`;
+
+<Example html={catalog} />
 
 ## Tokens
 

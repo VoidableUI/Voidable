@@ -2,8 +2,8 @@
 <button type="button"><void-card><void-card-body>Wrapped in a button</void-card-body></void-card></button>
 <void-card>
   <void-card-header><void-card-title><a href="/projects/ada">Ada</a></void-card-title></void-card-header>
-  <void-card-body>Two controls.</void-card-body>
-  <void-card-footer><void-button>Edit</void-button></void-card-footer>
+  <void-card-body>Two controls, <void-button>Edit</void-button></void-card-body>
+  <void-card-footer>The link covers the button.</void-card-footer>
 </void-card>
 <void-card>
   <void-card-header><void-card-title><a href="/projects/grace">Grace</a></void-card-title></void-card-header>
@@ -20,3 +20,20 @@
   <void-row><void-row-text><a href="/stations/svalbard">Svalbard</a></void-row-text><void-badge>Online</void-badge></void-row>
   <void-row><void-row-text>Static</void-row-text><void-switch aria-label="Mute"></void-switch></void-row>
 </void-rows>
+<void-card>
+  <void-card-header><void-card-title><a href="/a">A</a> <a href="/b">B</a></void-card-title></void-card-header>
+  <void-card-body>Two links in the title.</void-card-body>
+</void-card>
+<void-card>
+  <void-card-header><void-card-title><a href="/a">A</a></void-card-title><void-card-description>See <a href="/b">B</a>.</void-card-description></void-card-header>
+  <void-card-body>A link in the text.</void-card-body>
+</void-card>
+<void-card>
+  <void-card-header>
+    <void-card-title><a href="/a">A</a></void-card-title>
+    <void-dropdown-menu><void-dropdown-menu-trigger><void-button variant="ghost" aria-label="More actions for A">...</void-button></void-dropdown-menu-trigger><void-dropdown-menu-content><void-dropdown-menu-item value="rename">Rename</void-dropdown-menu-item></void-dropdown-menu-content></void-dropdown-menu>
+    <void-card-description>Controls beside the title and in the footer, valid.</void-card-description>
+  </void-card-header>
+  <void-card-body>Body.</void-card-body>
+  <void-card-footer><void-button>Open</void-button> <a href="/docs">Docs</a></void-card-footer>
+</void-card>

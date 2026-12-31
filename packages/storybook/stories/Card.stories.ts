@@ -179,7 +179,7 @@ export const LinkCard: Story = {
     docs: {
       description: {
         story:
-          'The one link goes in the title. Its text is the name, the description is read after it, the whole card is the hit area, and Tab stops once. Text inside the card cannot be selected. Never wrap the card in an <a>, and never put a second control inside.',
+          'The one link goes in the title. Its text is the name, the description is read after it, the whole card is the hit area, and Tab stops once. Text inside the card cannot be selected. Never wrap the card in an <a>, and put any other control beside the title or in the footer.',
       },
     },
   },
@@ -192,6 +192,35 @@ export const LinkCard: Story = {
       <void-card-body>
         <p>Downlink at 79.6 TB today, 64% of the daily plan.</p>
       </void-card-body>
+    </void-card>
+  `,
+};
+
+export const LinkCardWithMenu: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Controls beside the title and in the footer lie above the link: each takes its own click, and the rest of the card still follows the link. Tab stops on the card, then on each control.',
+      },
+    },
+  },
+  render: () => html`
+    <void-card>
+      <void-card-header>
+        <void-avatar shape="square" initials="GN" aria-hidden="true"></void-avatar>
+        <void-card-title><a href="#ground-network">Ground network</a></void-card-title>
+        <void-dropdown-menu align="end">
+          <void-dropdown-menu-trigger><void-button variant="ghost" size="sm" aria-label="More actions for Ground network"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.25"></circle><circle cx="8" cy="8" r="1.25"></circle><circle cx="13" cy="8" r="1.25"></circle></svg></void-button></void-dropdown-menu-trigger>
+          <void-dropdown-menu-content>
+            <void-dropdown-menu-item value="rename">Rename</void-dropdown-menu-item>
+            <void-dropdown-menu-item value="archive">Archive</void-dropdown-menu-item>
+          </void-dropdown-menu-content>
+        </void-dropdown-menu>
+        <void-card-description>41 stations, 2 in maintenance.</void-card-description>
+      </void-card-header>
+      <void-card-body><p>Downlink at 79.6 TB today.</p></void-card-body>
+      <void-card-footer><void-button size="sm">Schedule pass</void-button></void-card-footer>
     </void-card>
   `,
 };

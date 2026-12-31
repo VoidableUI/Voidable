@@ -52,6 +52,17 @@ export const Sizes: Story = {
   `,
 };
 
+// A person is round; an application, a project or another thing is square.
+export const Square: Story = {
+  render: () => html`
+    <void-cluster>
+      <void-avatar shape="square" initials="GN" alt="Ground network" size="sm"></void-avatar>
+      <void-avatar shape="square" initials="GN" alt="Ground network"></void-avatar>
+      <void-avatar shape="square" initials="GN" alt="Ground network" size="lg"></void-avatar>
+    </void-cluster>
+  `,
+};
+
 export const FallbackOnError: Story = {
   args: {
     src: 'https://example.com/broken-image.png',

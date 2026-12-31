@@ -124,9 +124,27 @@ void-card-title {
   color: var(--void-type-heading-color);
 }
 
+/* An icon before the title (void-avatar): it starts the row, and a long title
+   wraps beside it instead of below it. */
+void-card-header:has(> void-avatar:first-child) {
+  align-items: center;
+  row-gap: var(--void-space-3);
+  /* As far from the top as from the side. */
+  padding-block-start: var(--_void-card-padding);
+}
+
+void-card-header:has(> void-avatar:first-child) > void-card-title {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 /* Whatever follows the title and description (a badge, void-actions) sits at the far end. */
 void-card-header > :not(void-card-title, void-card-description):first-of-type {
   margin-inline-start: auto;
+}
+
+void-card-header > void-avatar:first-child:first-of-type {
+  margin-inline-start: 0;
 }
 
 void-card-description {
@@ -230,13 +248,29 @@ void-card[padding="lg"] {
    ::after is stretched over the whole card, so the card is the hit area while
    the link or button stays the one control that gets the name, the focus and
    the keys. Text inside the card cannot be selected (the stretched box is on
-   top of it). A card with no link or button is not touched. */
+   top of it). A card with no link or button is not touched.
+   Other controls may stand in the header, beside the title, and in the
+   footer: they lie above the stretched box (below). */
 void-card:has(> void-card-header > void-card-title :is(a[href], button)) {
   position: relative;
+  /* The controls above the stretched box stay below whatever the page puts over the card. */
+  isolation: isolate;
 }
 
-void-card:not([aria-disabled="true"]):has(> void-card-header > void-card-title :is(a[href], button:not(:disabled))) {
-  cursor: pointer;
+/* The controls beside the title and in the footer, above the stretched box:
+   each takes its own clicks, and what is between them (a caption, a badge, the
+   gap) is still the card's. Only the outermost control is raised, so nothing
+   inside a component is touched. The void-* tags are the `controls` of
+   void-card in packages/ui/cem/supplement.js; a test keeps the two in step. */
+void-card:has(> void-card-header > void-card-title :is(a[href], button)) :is(void-card-header, void-card-footer) :is(a[href], button, input, select, textarea, summary, label, void-button, void-checkbox, void-radio, void-switch, void-toggle, void-toggle-group, void-segmented-control, void-select, void-multiselect, void-combobox, void-input, void-textarea, void-number-input, void-slider, void-dropdown-menu, void-popover, void-hamburger, void-editable, void-date-picker, void-color-picker, void-file-upload, void-pin-input, void-tags-input, void-action-input, void-compose-input, void-tabs):not(void-card-title *, void-card-description *, :is(a[href], button, input, select, textarea, summary, label, void-button, void-checkbox, void-radio, void-switch, void-toggle, void-toggle-group, void-segmented-control, void-select, void-multiselect, void-combobox, void-input, void-textarea, void-number-input, void-slider, void-dropdown-menu, void-popover, void-hamburger, void-editable, void-date-picker, void-color-picker, void-file-upload, void-pin-input, void-tags-input, void-action-input, void-compose-input, void-tabs) *) {
+  position: relative;
+  z-index: 1;
+}
+
+/* A long title wraps beside the controls, which stay at the end of its first line. */
+void-card-header:has(> void-card-title :is(a[href], button)):has(> :is(a[href], button, void-button, void-toggle, void-switch, void-checkbox, void-dropdown-menu, void-popover, void-actions)) > void-card-title {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 void-card-title :is(a[href], button) {
@@ -271,13 +305,15 @@ void-card-title :is(a[href], button):focus-visible::after {
   outline-offset: var(--void-focus-ring-offset);
 }
 
+/* The stretched box is the card's hover and press, so those of another control
+   in the card, or of a menu it opens, leave the card as it is. */
 @media (hover: hover) {
-  void-card:not([aria-disabled="true"]):has(> void-card-header > void-card-title :is(a[href], button:not(:disabled))):hover {
+  void-card:not([aria-disabled="true"]):has(> void-card-header > void-card-title :is(a[href], button:not(:disabled)):hover) {
     background: var(--void-card-surface-hover, var(--void-color-bg-hover));
   }
 }
 
-void-card:not([aria-disabled="true"]):has(> void-card-header > void-card-title :is(a[href], button:not(:disabled))):active {
+void-card:not([aria-disabled="true"]):has(> void-card-header > void-card-title :is(a[href], button:not(:disabled)):active) {
   background: var(--void-card-surface-active, var(--void-color-bg-active));
 }
 
@@ -296,4 +332,13 @@ void-card[aria-disabled="true"] :is(a[href], button) {
 
 void-card[aria-disabled="true"] :is(void-card-title, svg) {
   color: var(--void-card-ink-disabled, var(--void-color-text-disabled));
+}
+
+/* The other controls of an unavailable linked card still work, and look it. */
+void-card[aria-disabled="true"]:has(> void-card-header > void-card-title :is(a[href], button)) :is(void-card-header, void-card-footer) :is(a[href], button):not(void-card-title *, void-card-description *) {
+  cursor: pointer;
+}
+
+void-card[aria-disabled="true"]:has(> void-card-header > void-card-title :is(a[href], button)) :is(void-card-header, void-card-footer) :is(a, button, void-button, void-toggle, void-dropdown-menu, void-popover) svg:not(void-card-title *, void-card-description *) {
+  color: inherit;
 }

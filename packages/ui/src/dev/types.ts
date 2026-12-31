@@ -32,9 +32,9 @@ export interface DevTag {
   w?: Readonly<Record<string, string>>;
   /** What was renamed or removed in 0.8 (#23), with the form to write instead. */
   l?: DevRenamed;
-  /** It can be one link or one button as a whole: the part that holds the control, the correct markup, and (`h`) what to
+  /** It can be one link or one button as a whole: the part that holds the control, the parts (`b`) that may hold others, the correct markup, and (`h`) what to
    * write instead of a role or `tabindex="0"` on the element itself. */
-  k?: { p: string; c: readonly string[]; s: string; h?: string };
+  k?: { p: string; b?: readonly string[]; c: readonly string[]; s: string; h?: string };
 }
 
 /** One renamed or removed attribute (cem/supplement.js `renamed`). */

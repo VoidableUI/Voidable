@@ -79,10 +79,12 @@ func TestCheckFixtures(t *testing.T) {
 		{"linked-card.html", []string{
 			`linked-card.html:1:25: [nested-control] <void-card> is inside <a href>; block content inside a link or a button is invalid HTML and announces badly; instead put the one link or button in the title`,
 			`linked-card.html:2:23: [nested-control] <void-card> is inside <button>;`,
-			`linked-card.html:3:1: [nested-control] <void-card> is a link or button (its <void-card-title> holds a control) and also holds a second control;`,
+			`linked-card.html:3:1: [nested-control] <void-card> is a link or button (its <void-card-title> holds a control) and also holds a second control that the stretched link covers, so it cannot be clicked; instead put the one link or button in the title, any other control in the header beside the title or in the footer`,
+			`linked-card.html:23:1: [nested-control] <void-card> is a link or button`,
+			`linked-card.html:27:1: [nested-control] <void-card> is a link or button`,
 			`linked-card.html:18:30: [nested-control] <void-row> is inside <a href>;`,
-			`linked-card.html:19:3: [nested-control] <void-row> is a link or button (its <void-row-text> holds a control) and also holds a second control;`,
-		}, nil},
+			`linked-card.html:19:3: [nested-control] <void-row> is a link or button (its <void-row-text> holds a control) and also holds a second control that`,
+		}, []string{"linked-card.html:31"}},
 		// ClickableRowIsReported: a row made a control itself, and not the right form.
 		{"clickable-row.html", []string{
 			`clickable-row.html:2:13: [host-control] role="button" does not make <void-row> a control: it gets no pointer, hover, focus ring or keys; instead put a <button> (or, for a link, an <a href>) in the <void-row-text>, which makes the whole row the target: <void-row><void-row-text><button type="button">Kiruna 3</button></void-row-text></void-row>`,

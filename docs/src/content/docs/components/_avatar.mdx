@@ -1,9 +1,28 @@
 ---
 title: Avatar
-description: A person as a picture or as initials, grey or on a fixed colour picked from the name. Live examples.
+description: A person as a round avatar, a thing as a square one, with a picture or initials, grey or on a fixed colour picked from the name. Live examples.
 ---
 
 import Example from '../../../components/Example.astro';
+
+An avatar shows an image, or initials when there is no image or it fails to load.
+
+## A thing is square
+
+A person or an agent is round, the default. Write `shape="square"` for a thing: an application, a project, a team's workspace. Its corners are those of a button, so they follow the theme, the skin and `data-shape="sharp"`. Every size has both shapes.
+
+export const square = `
+<void-cluster>
+  <void-avatar shape="square" size="sm" initials="GN" alt="Ground network"></void-avatar>
+  <void-avatar shape="square" initials="GN" alt="Ground network"></void-avatar>
+  <void-avatar shape="square" size="lg" initials="GN" alt="Ground network"></void-avatar>
+  <void-avatar shape="square" size="lg" src="/media/ice.jpg" alt="Ice survey"></void-avatar>
+  <void-avatar size="lg" initials="AM" alt="Alice Morgan"></void-avatar>
+</void-cluster>`;
+
+<Example html={square} />
+
+Beside the name of the thing the avatar says nothing new, so give it `aria-hidden="true"` there, as in an [identity](/patterns/identity/) or in the header of a [card](/patterns/card-grid/#a-catalog-page).
 
 ## A colour for each person
 

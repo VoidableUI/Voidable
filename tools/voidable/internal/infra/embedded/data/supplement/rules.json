@@ -69,6 +69,12 @@
           "type": "boolean",
           "default": "",
           "description": "no hairline and no padding under the head"
+        },
+        {
+          "name": "stack",
+          "type": "boolean",
+          "default": "",
+          "description": "on a phone (below 30rem) the actions go under the text, across the full width; several share the line"
         }
       ]
     },

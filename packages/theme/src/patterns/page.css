@@ -203,7 +203,8 @@ void-page > form {
        <void-actions>…buttons…</void-actions>
      </void-page-head>
    The text stacks on the left; the actions sit at the bottom right,
-   on the title's line, and drop under the text when there is no room. */
+   on the title's line, and drop under the text when there is no room.
+   With `stack` they always do on a phone, across the full width. */
 void-page-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -558,6 +559,22 @@ void-split > [sticky] {
 
 
 @media (max-width: 30rem) {
+  /* The buttons share the line; one without a word (a menu's three dots) keeps its own width. */
+  void-page-head[stack] {
+    column-gap: 0;
+  }
+
+  void-page-head[stack] > void-actions {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    margin-top: var(--void-gap-inside);
+  }
+
+  void-page-head[stack] > void-actions > :not([icon-only], [symbol-only], [aria-label]:not(:defined), :has(> * > :is([icon-only], [symbol-only], [aria-label]:not(:defined)))),
+  void-page-head[stack] > void-actions > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button:not([icon-only], [symbol-only], [aria-label]:not(:defined)) {
+    flex: 1 1 auto;
+  }
+
   /* An aside that is a row of buttons drops under the heading. */
   void-section-head > void-actions {
     grid-column: 1;

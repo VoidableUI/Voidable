@@ -475,19 +475,19 @@ export const parts = {
         max: 1,
         children: 'any',
         description:
-          'Top row of the card: the title, an optional description, and anything that sits at the far end (a badge, void-actions).',
+          'Top row of the card: the title, an optional description, and anything that sits at the far end (a badge, a menu, void-actions). A void-avatar before the title is its icon.',
         parts: [
           {
             tag: 'void-card-title',
             max: 1,
             description:
-              'Title of the card. Holds plain text, or the one `<a href>` or `<button>` that makes the whole card a link or a button (the card takes no second control).',
+              'Title of the card. Holds plain text, or the one `<a href>` or `<button>` that makes the whole card a link or a button (other controls go beside the title in the header, or in the footer).',
           },
           { tag: 'void-card-description', max: 1, description: 'One line under the title.' },
         ],
       },
       { tag: 'void-card-body', required: true, max: 1, description: "Content of the card, padded by the card's `padding`. It scrolls between the header and the footer when the card is `scrollable`." },
-      { tag: 'void-card-footer', max: 1, description: 'Bottom row of the card: actions or a summary line.' },
+      { tag: 'void-card-footer', max: 1, description: 'Bottom row of the card: actions or a summary line. In a card that is a link, its controls lie above the link.' },
     ],
   },
   'void-alert': {
@@ -1329,23 +1329,25 @@ export const nativeControls = {
 /**
  * Components that can be one link or one button as a whole (#116): the author writes the real
  * `<a href>` or `<button>` inside `part`, and the theme stretches it over the component. The
- * component is never wrapped in a link or a button, and a linked one holds no second control.
+ * component is never wrapped in a link or a button, and a linked one holds no second control, except
+ * in the parts named by `beside` (not in a part inside them, such as the title): the theme lays those above the link.
  * Written to the declaration as `voidLinked`; `voidable check` and the development warnings
  * report both mistakes with `fix`.
  * `controls` are the `void-*` tags that count as a control besides the native `a[href]`,
  * `button`, `input` (not hidden), `select`, `textarea` and `summary`.
- * @type {Record<string, { part: string, controls: string[], fix: string }>}
+ * @type {Record<string, { part: string, beside?: string[], controls: string[], fix: string }>}
  */
 export const linkedControls = {
   'void-card': {
     part: 'void-card-title',
+    beside: ['void-card-header', 'void-card-footer'],
     controls: [
       'void-button', 'void-checkbox', 'void-radio', 'void-switch', 'void-toggle', 'void-toggle-group', 'void-segmented-control',
       'void-select', 'void-multiselect', 'void-combobox', 'void-input', 'void-textarea', 'void-number-input', 'void-slider',
       'void-dropdown-menu', 'void-popover', 'void-hamburger', 'void-editable', 'void-date-picker', 'void-color-picker',
       'void-file-upload', 'void-pin-input', 'void-tags-input', 'void-action-input', 'void-compose-input', 'void-tabs',
     ],
-    fix: 'put the one link or button in the title and leave the card unwrapped: <void-card><void-card-header><void-card-title><a href="/projects/ada">Ada</a></void-card-title><void-card-description>One line.</void-card-description></void-card-header><void-card-body>...</void-card-body></void-card>',
+    fix: 'put the one link or button in the title, any other control in the header beside the title or in the footer, and leave the card unwrapped: <void-card><void-card-header><void-card-title><a href="/projects/ada">Ada</a></void-card-title><void-button variant="ghost" aria-label="Pin Ada">...</void-button><void-card-description>One line.</void-card-description></void-card-header><void-card-body>...</void-card-body></void-card>',
   },
 };
 
