@@ -359,7 +359,7 @@ void-progress:not(:defined)::before {
   display: block;
   height: 0.5rem; /* token-ok: track height, as progress.css */
   background: var(--void-color-bg-hover);
-  border-radius: var(--void-radius-full);
+  border-radius: var(--void-progress-radius, var(--void-radius-full));
 }
 
 void-progress[size="sm"]:not(:defined)::before { height: 0.25rem; /* token-ok: as progress.css */ }

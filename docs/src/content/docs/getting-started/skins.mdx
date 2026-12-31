@@ -51,7 +51,8 @@ Anything the whole design shares is a semantic token. Slab is square whatever th
 
 ```css
 [data-void-skin="slab"] {
-  /* Square. Circles (radio, switch, status dot) keep --void-radius-full. */
+  /* Square. Circles (radio, switch, slider thumb, status dot) keep
+     --void-radius-full. */
   --void-radius-xs: 0px;
   --void-radius-sm: 0px;
   --void-radius-md: 0px;
@@ -133,6 +134,8 @@ What is left are the places where one component should differ from its role. Sla
 
   --void-badge-radius: 0px;     /* badges and tags are pills whatever the radius; not here */
   --void-tag-radius: 0px;
+  --void-progress-radius: 0px;  /* so are the ends of a bar and of a slider's track */
+  --void-slider-radius: 0px;
 
   --void-dialog-shadow: 8px 8px 0 var(--_void-slab-ink);
   --void-alert-border: var(--_void-slab-ink);
