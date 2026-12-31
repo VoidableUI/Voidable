@@ -558,7 +558,11 @@ test.describe('typography', () => {
           .filter((el) => {
             if (!el.checkVisibility() || el.closest('svg') || el.clientHeight === 0 || el.clientWidth <= 1) return false;
             if (![...el.childNodes].some((n) => n.nodeType === 3 && /[\p{L}\d]/u.test(n.textContent!))) return false;
-            return !/auto|scroll/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1;
+            const cs = getComputedStyle(el);
+            // `text-box` makes a box lower than its line on purpose. That cuts nothing while the line fits in the parent.
+            const trimmed = /trim/.test(cs.getPropertyValue('text-box-trim')) && cs.overflowY === 'visible';
+            const room = trimmed ? el.parentElement!.clientHeight : el.clientHeight;
+            return !/auto|scroll/.test(cs.overflowY) && el.scrollHeight > room + 1;
           })
           .map((el) => `${el.localName}.${el.className} "${el.textContent!.trim().slice(0, 20)}" ${el.scrollHeight}>${el.clientHeight}`),
       );

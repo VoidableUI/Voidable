@@ -116,6 +116,27 @@
   :root { --void-glass-solid: 1; }
 }
 
+/* ── Avatars ──
+   The colours of <void-avatar color="auto">, by hue, and the ink of the
+   initials. They tell people apart and mean nothing: 1 is not "error". They
+   are the same in both schemes and in every theme, so somebody keeps their
+   colour, and follow no knob; declared on :root alone, so that one override
+   there reaches every scope below. White has 4.5:1 on each (lint:contrast).
+
+   Never reorder them, and never add or remove one: the element picks a
+   number from the name, so everybody's colour would change. */
+:root {
+  --void-color-avatar-1: #aa1c1c; /* between red-700, too close to the orange, and red-800, almost brown */
+  --void-color-avatar-2: var(--void-orange-700);
+  --void-color-avatar-3: #a16207; /* gold: the amber palette turns olive at this depth */
+  --void-color-avatar-4: var(--void-green-700);
+  --void-color-avatar-5: #0f766e; /* teal */
+  --void-color-avatar-6: var(--void-blue-700);
+  --void-color-avatar-7: var(--void-purple-700);
+  --void-color-avatar-8: var(--void-pink-600);
+  --void-color-text-on-avatar: var(--void-white);
+}
+
 /* ── Shape ──
    data-shape is a preset for the radius knob: sharp zeroes every
    radius under it, curvy restores the theme's radius. */

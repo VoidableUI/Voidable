@@ -130,4 +130,85 @@ describe('VoidAvatar', () => {
       expect(el.querySelector('.void-avatar-initials')).toBeNull();
     });
   });
+
+  describe('color="auto"', () => {
+    const mount = (attrs: Record<string, string>) => {
+      const el = document.createElement('void-avatar') as VoidAvatar;
+      for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, value);
+      document.body.appendChild(el);
+      return el;
+    };
+    const colorOf = (attrs: Record<string, string>) => mount({ color: 'auto', ...attrs }).getAttribute('data-void-color');
+
+    // Never change these numbers: a change gives everybody another colour, in every application.
+    it.each([
+      ['Eva Silva', '1'],
+      ['Noah Ito', '2'],
+      ['Mei Chen', '3'],
+      ['Bo Lind', '4'],
+      ['Leo Hart', '5'],
+      ['Ada Okafor', '6'],
+      ['Runa Kvist', '7'],
+      ['Olga Mori', '8'],
+      ['José Núñez', '4'],
+      ['Zoë Åström', '2'],
+      ['İpek Işık', '1'],
+      ['Марина Иванова', '5'],
+      ['王小明', '4'],
+      ['👩‍🚀 Mae', '6'],
+      ['user-42', '4'],
+      ['', null],
+      ['  \n', null],
+    ])('SameNameSameColour: %j is colour %s', (alt, color) => {
+      expect(colorOf({ alt })).toBe(color);
+      expect(colorOf({ initials: alt })).toBe(color);
+      expect(colorOf({ 'color-key': alt })).toBe(color);
+    });
+
+    it('SameNameSameColour: spaces around it, the case and the Unicode form make no difference', () => {
+      for (const alt of ['José Núñez', '  José Núñez\n', 'JOSÉ NÚÑEZ', 'José Núñez'.normalize('NFD')]) expect(colorOf({ alt })).toBe('4');
+      for (const alt of ['Марина Иванова', 'МАРИНА ИВАНОВА']) expect(colorOf({ alt })).toBe('5');
+    });
+
+    it('picks from alt, and from initials when alt is empty', () => {
+      expect(colorOf({ alt: 'Ada Okafor', initials: 'SR' })).toBe('6');
+      expect(colorOf({ alt: ' ', initials: 'SR' })).toBe('1');
+    });
+
+    it('ColourKeyWins: two people with one name differ, and a new name keeps the colour', async () => {
+      expect(colorOf({ alt: 'Ada Okafor', 'color-key': 'user-42' })).toBe('4');
+      expect(colorOf({ alt: 'Ada Okafor', 'color-key': 'a' })).toBe('5');
+      const el = mount({ color: 'auto', alt: 'Ada Okafor', 'color-key': 'user-42' });
+      el.alt = 'Ada Silva';
+      await el.updateComplete;
+      expect(el.getAttribute('data-void-color')).toBe('4');
+      el.colorKey = '';
+      el.alt = 'Runa Kvist';
+      await el.updateComplete;
+      expect(el.getAttribute('data-void-color')).toBe('7');
+    });
+
+    it('NoColourWithoutTheAttribute', async () => {
+      const el = mount({ alt: 'Ada Okafor', 'color-key': 'user-42' });
+      expect(el.hasAttribute('data-void-color')).toBe(false);
+      expect(mount({ alt: 'Ada Okafor', color: 'error' }).hasAttribute('data-void-color')).toBe(false);
+      el.color = 'auto';
+      await el.updateComplete;
+      expect(el.getAttribute('data-void-color')).toBe('4');
+      el.color = undefined;
+      await el.updateComplete;
+      expect(el.hasAttribute('data-void-color')).toBe(false);
+    });
+
+    it('ImageHidesTheColour, until the image fails', async () => {
+      const el = mount({ color: 'auto', alt: 'Ada Okafor', initials: 'AO', src: '/ada.png' });
+      expect(el.hasAttribute('data-void-color')).toBe(false);
+      await el.updateComplete;
+      expect(el.hasAttribute('data-void-color')).toBe(false);
+      el.querySelector('img')!.dispatchEvent(new Event('error'));
+      await el.updateComplete;
+      expect(el.getAttribute('data-void-color')).toBe('6');
+      expect(el.querySelector('.void-avatar-initials')?.textContent).toBe('AO');
+    });
+  });
 });

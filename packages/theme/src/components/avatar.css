@@ -5,13 +5,37 @@ void-avatar {
   width: 2.5rem;
   height: 2.5rem;
   border-radius: var(--void-radius-full);
-  background: var(--void-color-bg-hover);
-  color: var(--void-color-text-secondary);
+  background: var(--_void-avatar-surface, var(--void-color-bg-hover));
+  color: var(--_void-avatar-ink, var(--void-color-text-secondary));
   font-family: var(--void-font-sans);
   font-size: var(--void-text-sm);
   font-weight: var(--void-weight-semibold);
   overflow: hidden;
   user-select: none;
+}
+
+/* color="auto": the element picks the number from the name (components/avatar.ts)
+   and writes no number while it has an image. Every rule here that fills an avatar
+   reads these two first, so the colour stays on a selected or hovered row. */
+void-avatar[data-void-color] {
+  --_void-avatar-ink: var(--void-color-text-on-avatar);
+
+  print-color-adjust: exact; /* white initials need their fill on paper too */
+}
+
+void-avatar[data-void-color="1"] { --_void-avatar-surface: var(--void-color-avatar-1); }
+void-avatar[data-void-color="2"] { --_void-avatar-surface: var(--void-color-avatar-2); }
+void-avatar[data-void-color="3"] { --_void-avatar-surface: var(--void-color-avatar-3); }
+void-avatar[data-void-color="4"] { --_void-avatar-surface: var(--void-color-avatar-4); }
+void-avatar[data-void-color="5"] { --_void-avatar-surface: var(--void-color-avatar-5); }
+void-avatar[data-void-color="6"] { --_void-avatar-surface: var(--void-color-avatar-6); }
+void-avatar[data-void-color="7"] { --_void-avatar-surface: var(--void-color-avatar-7); }
+void-avatar[data-void-color="8"] { --_void-avatar-surface: var(--void-color-avatar-8); }
+
+/* Centred by their capitals: a font leaves other room above its letters than below,
+   and the line box puts them up to 1px off. A browser without text-box does that. */
+void-avatar .void-avatar-initials {
+  text-box: trim-both cap alphabetic;
 }
 
 void-avatar img {
@@ -25,7 +49,7 @@ void-avatar img {
 :is(void-avatar[size="sm"], void-identity[size="sm"] void-avatar:not([size])) { width: 1.75rem; height: 1.75rem; font-size: var(--void-text-xs); }
 :is(void-avatar[size="lg"], void-identity[size="lg"] void-avatar:not([size])) { width: 3.5rem; height: 3.5rem; font-size: var(--void-text-lg); }
 
-/* On a row that is selected, highlighted or under the pointer. The avatar's own
+/* On a row that is selected, highlighted or under the pointer. The grey avatar's
    fill is the fill of such a row, so its circle would disappear: here it is a
    tint of the row's ink instead, which stands out from any fill, also from one
    that inverts the page (Slab). A tree item's nested items are rows of their own. */
@@ -37,12 +61,12 @@ void-avatar img {
   void-row:has(> :is(void-row-text, void-identity) :is(a[href], button)):hover
 ) void-avatar,
 void-tree-item:is([selected], :hover:not(:has(> void-tree-group:hover))) > :not(void-tree-group) void-avatar {
-  background: color-mix(in srgb, currentColor 14%, transparent);
-  color: inherit;
+  background: var(--_void-avatar-surface, color-mix(in srgb, currentColor 14%, transparent));
+  color: var(--_void-avatar-ink, inherit);
 }
 
 /* Directly in a tree item: the tree gives its ink to the parts of the row, the
    avatar included (components/tree.css). */
 void-tree-item:is([selected], :hover:not(:has(> void-tree-group:hover))) > void-avatar {
-  background: color-mix(in srgb, currentColor 14%, transparent);
+  background: var(--_void-avatar-surface, color-mix(in srgb, currentColor 14%, transparent));
 }

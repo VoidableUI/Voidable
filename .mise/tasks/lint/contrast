@@ -31,6 +31,9 @@ const derived = decls(block(tok, /^:where\(:root,[^{]*\{/m));
 // UI over imagery: the fixed inputs (tokens.css) and the two surfaces
 // (media/surface.css), which override derived tokens on their own element.
 const mediaInputs = decls(block(tok, /^:root\s*\{\s*--void-scrim-strength/m).replace(/^/, '--void-scrim-strength'));
+// The colours of avatars and their ink: fixed, and declared on :root alone (tokens.css).
+const avatarColors = decls(block(tok, /^:root\s*\{\s*(?=--void-color-avatar-1)/m));
+const avatarNames = Object.keys(avatarColors).filter((k) => /^--void-color-avatar-\d+$/.test(k));
 const surfaceCss = read('media/surface.css');
 const onMedia = decls(block(surfaceCss, /^void-media,\s*\[data-void-surface="media"\]\s*\{/m));
 const glass = decls(block(surfaceCss, /^void-glass,\s*\[data-void-surface="glass"\]\s*\{/m));
@@ -39,6 +42,7 @@ const glass = decls(block(surfaceCss, /^void-glass,\s*\[data-void-surface="glass
 // token derived on :root alone would not follow a knob set on a subtree.
 let failures = 0;
 const fail = (msg) => { failures++; console.log('FAIL ' + msg); };
+if (avatarNames.length !== 8) fail(`tokens.css: ${avatarNames.length} avatar colours; <void-avatar color="auto"> picks one of 8`);
 for (const [file, src] of [['primitives.css', prim], ['knobs.css', knobsCss]]) {
   if (/var\(/.test(block(src, /^:root\s*\{/m))) fail(`${file}: :root must hold fixed values only; move anything that uses var() into the derived block of tokens.css`);
 }
@@ -227,7 +231,7 @@ function checkConfigOn(name, overrides, { quiet = false, skin = {}, inputs = {},
   let local = 0;
   const inSidebar = inputs === sidebarInputs;
   for (const [mode, dark] of [['dark', 1], ['light', 0]]) {
-    const pageEnv = { ...primitives, ...knobs, ...mediaInputs, '--void-scheme-system': '1', '--void-scheme-explicit': String(dark), '--void-contrast-boost': '0', '--void-shape': '1', ...overrides, ...derived, ...skin, ...inputs };
+    const pageEnv = { ...primitives, ...knobs, ...mediaInputs, ...avatarColors, '--void-scheme-system': '1', '--void-scheme-explicit': String(dark), '--void-contrast-boost': '0', '--void-shape': '1', ...overrides, ...derived, ...skin, ...inputs };
     const env = floats ? { ...floating, ...Object.fromEntries(floatDeclarations({ declarations: Object.entries(skin) }, themeScopes)), '--void-color-bg': 'var(--void-float-surface)', $inherit: pageEnv } : pageEnv;
     const raw = (token) => substitute(`var(${token})`, env);
     const page = color(raw('--void-color-bg'));
@@ -309,6 +313,9 @@ function checkConfigOn(name, overrides, { quiet = false, skin = {}, inputs = {},
     }
     check('item-icon-ink-selected (icon of the current link) on item-surface-selected', tokenColor('--void-item-icon-ink-selected'), flat(tokenColor('--void-item-surface-selected')), 3);
 
+    // The initials of an avatar with color="auto": the same colours in every scheme, theme and skin.
+    for (const token of avatarNames) check(`text-on-avatar on ${token.slice(7)}`, c('text-on-avatar'), tokenColor(token), 4.5);
+
     check('text on bg-active (pressed, selected segment)', c('text'), solid('bg-active'), 4.5);
     check('text-on-accent on accent fill', c('text-on-accent'), c('accent'), 4.5);
     check('text-on-accent on accent-hover fill', c('text-on-accent'), solid('accent-hover'), 4.5);
@@ -388,7 +395,7 @@ function checkSurfaces(name, overrides, { quiet = false } = {}) {
     return { c, tint, raw };
   };
   for (const [mode, dark] of [['dark', 1], ['light', 0]]) {
-    const baseEnv = { ...primitives, ...knobs, ...mediaInputs, '--void-scheme-system': '1', '--void-scheme-explicit': String(dark), '--void-contrast-boost': '0', '--void-shape': '1', ...overrides, ...derived };
+    const baseEnv = { ...primitives, ...knobs, ...mediaInputs, ...avatarColors, '--void-scheme-system': '1', '--void-scheme-explicit': String(dark), '--void-contrast-boost': '0', '--void-shape': '1', ...overrides, ...derived };
     for (const [bname, backdrop] of Object.entries(backdrops)) {
       // on-media: the same in both page schemes, checked in both anyway
       {

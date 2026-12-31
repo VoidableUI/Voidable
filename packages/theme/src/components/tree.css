@@ -267,8 +267,13 @@ void-tree-item[selected]::after {
 
 /* The whole row takes the selected ink, so text and chevron stay legible on a
    surface that inverts the page (Slab). A badge in the meta keeps its own. */
-void-tree-item[selected] > :is(void-avatar, void-tree-item-label, void-tree-item-description, void-tree-item-meta) {
+void-tree-item[selected] > :is(void-tree-item-label, void-tree-item-description, void-tree-item-meta) {
   color: var(--void-tree-item-ink-selected, var(--void-item-ink-selected));
+}
+
+/* An avatar too, unless it has a colour of its own (avatar.css). */
+void-tree-item[selected] > void-avatar {
+  color: var(--_void-avatar-ink, var(--void-tree-item-ink-selected, var(--void-item-ink-selected)));
 }
 
 void-tree-item[selected]:is([expandable], :has(> void-tree-group))::before {
