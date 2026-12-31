@@ -149,7 +149,7 @@ describe('G-code', () => {
   };
   /** The size the view shows, and the bounds of all that is drawn. */
   const measured = (data: GcodeData) => {
-    const { part, min, max } = measure(withBounds(data, data.bounds, data.part));
+    const { part, min, max } = measure(data);
     const span = (a: readonly number[], b: readonly number[]) => a.map((v, i) => Math.round((b[i]! - v) * 100) / 100);
     return { size: span(part.min, part.max), all: span(min, max) };
   };

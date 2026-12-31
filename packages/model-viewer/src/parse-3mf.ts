@@ -5,29 +5,63 @@ import { Color, type Mesh, type MeshPhongMaterial, type Object3D } from 'three';
 import { Unzip, UnzipInflate } from 'three/addons/libs/fflate.module.js';
 import { ThreeMFLoader } from 'three/addons/loaders/3MFLoader.js';
 import type { VoidModelUnit } from './format.js';
-import type { Triple, VoidModelMesh, VoidModelMeshData } from './mesh.js';
+import { limitParts, type Triple, type VoidModelMesh, type VoidModelMeshData } from './mesh.js';
 
 const UNITS: Record<string, VoidModelUnit> = { micron: 'um', millimeter: 'mm', centimeter: 'cm', inch: 'in', foot: 'ft', meter: 'm' };
 
-/** The unit the model part names: the loader reads it and leaves it out of what it returns. */
-export function unitOf3mf(buffer: ArrayBuffer): VoidModelUnit {
+/** The tags that decide how many parts there are, and the one that names the unit. */
+const TAG = /<(?:\w+:)?(?:(object|component|item)\b[^<>]*?\s(?:object)?id\s*=\s*["']([^"']*)["']|model\b[^>]*>)/g;
+
+/**
+ * Looks through the file before the loader does: for the unit, which that reads and leaves out of what it returns, and
+ * for the number of parts. Assemblies of assemblies can name millions of them in a few lines, and the loader makes them all.
+ */
+export function look3mf(buffer: ArrayBuffer): { unit: VoidModelUnit; parts: number } {
   const bytes = new Uint8Array(buffer);
   let unit: string | undefined;
-  let text = '';
+  /** What each object is made of, by its id: nothing but itself, or others. */
+  const objects = new Map<string, string[]>();
+  const items: string[] = [];
   const unzip = new Unzip((file) => {
-    if (unit !== undefined || !/^\/?3D\/[^/]+\.model$/i.test(file.name)) return;
-    file.ondata = (error, chunk) => {
-      if (error || unit !== undefined) return;
-      text += new TextDecoder().decode(chunk);
-      const tag = /<(?:\w+:)?model\b[^>]*>/.exec(text)?.[0];
-      if (tag) unit = /\bunit\s*=\s*["'](\w+)["']/.exec(tag)?.[1] ?? 'millimeter';
+    if (!/^\/?3D\/.*\.model$/i.test(file.name)) return;
+    const main = /^\/?3D\/[^/]+$/.test(file.name);
+    const decoder = new TextDecoder();
+    let text = '';
+    let inside: string[] = [];
+    file.ondata = (error, chunk, last) => {
+      if (error) return;
+      text += decoder.decode(chunk, { stream: !last });
+      // A tag at the end may go on in the next piece.
+      const end = last ? text.length : text.lastIndexOf('<');
+      if (end < 0) return;
+      for (const [tag, kind, id] of text.slice(0, end).matchAll(TAG)) {
+        if (kind === 'object') objects.set(id!, (inside = []));
+        else if (kind === 'component') inside.push(id!);
+        else if (kind === 'item') items.push(id!);
+        else if (main) unit ??= /\bunit\s*=\s*["'](\w+)["']/.exec(tag)?.[1] ?? 'millimeter';
+      }
+      text = text.slice(end);
     };
     file.start();
   });
   unzip.register(UnzipInflate);
   const step = 1 << 16;
-  for (let at = 0; at < bytes.length && unit === undefined; at += step) unzip.push(bytes.subarray(at, at + step), at + step >= bytes.length);
-  return UNITS[unit ?? 'millimeter'] ?? 'mm';
+  for (let at = 0; at < bytes.length; at += step) unzip.push(bytes.subarray(at, at + step), at + step >= bytes.length);
+
+  const counts = new Map<string, number>();
+  const count = (id: string): number => {
+    let parts = counts.get(id);
+    if (parts === undefined) {
+      // One that is inside itself ends here.
+      counts.set(id, 0);
+      const made = objects.get(id) ?? [];
+      counts.set(id, (parts = made.length ? made.reduce((sum, each) => sum + count(each), 0) : 1));
+    }
+    return parts;
+  };
+  // The loader makes every object once, and again for each place it is in.
+  const parts = [...objects.keys(), ...items].reduce((sum, id) => sum + count(id), 0);
+  return { unit: UNITS[unit ?? 'millimeter'] ?? 'mm', parts };
 }
 
 /** The name of an object, or of the assembly it is in. */
@@ -35,6 +69,8 @@ const nameOf = (object: Object3D | null): string | undefined => (object ? object
 
 /** Objects at the places the build items put them, with their colours. Textures are not drawn. */
 export function parse3mf(buffer: ArrayBuffer): VoidModelMeshData {
+  const { unit, parts } = look3mf(buffer);
+  limitParts(parts);
   const group = new ThreeMFLoader().parse(buffer);
   group.updateMatrixWorld(true);
   const meshes: VoidModelMesh[] = [];
@@ -57,5 +93,5 @@ export function parse3mf(buffer: ArrayBuffer): VoidModelMeshData {
       opacity: material.opacity < 1 ? material.opacity : undefined,
     });
   });
-  return { meshes, units: unitOf3mf(buffer) };
+  return { meshes, units: unit };
 }

@@ -2,10 +2,10 @@
 //
 // One request to one worker, which is ended afterwards.
 import { ModelError, type VoidModelErrorCode } from './format.js';
-import { buffersOf, type VoidModelMeshData } from './mesh.js';
+import { buffersOf, dataOf, measure, type ParsedModel, type VoidModelMeshData } from './mesh.js';
 
 /** What the workers send: `ready` once their script has run, then one answer. */
-export type WorkerReply = { ready: true } | { data: VoidModelMeshData } | { code: VoidModelErrorCode; message: string };
+export type WorkerReply = { ready: true } | { model: ParsedModel } | { code: VoidModelErrorCode; message: string };
 
 /**
  * Sends `request` and resolves to what it reads, or to null when the worker cannot start (a Content Security
@@ -46,19 +46,19 @@ export function inWorker(start: () => Worker, request: unknown, transfer: ArrayB
         return;
       }
       stop();
-      if ('data' in data) resolve(data.data);
+      if ('model' in data) resolve(dataOf(data.model));
       else reject(new ModelError(data.code, data.message));
     };
   });
 }
 
-/** The worker's side: says it is ready and answers one request with `parse`. */
+/** The worker's side: says it is ready, answers one request with `parse`, and makes the triangles ready to draw. */
 export function answer<T>(parse: (request: T) => VoidModelMeshData | Promise<VoidModelMeshData>): void {
   const scope = globalThis as unknown as { postMessage(reply: WorkerReply, transfer?: ArrayBuffer[]): void; onmessage: ((event: MessageEvent<T>) => void) | null };
   scope.onmessage = async ({ data }) => {
     try {
-      const result = await parse(data);
-      scope.postMessage({ data: result }, buffersOf(result));
+      const model = measure(await parse(data), true);
+      scope.postMessage({ model }, buffersOf(model));
     } catch (error) {
       scope.postMessage({ code: error instanceof ModelError ? error.code : 'PARSE_FAILED', message: error instanceof Error ? error.message : String(error) });
     }

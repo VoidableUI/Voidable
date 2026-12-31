@@ -283,7 +283,7 @@ viewer.addEventListener('void-error', (e) => {
 | `UNSUPPORTED_FORMAT` | No format it can read, going by the attribute, the name and the content |
 | `PARSE_FAILED` | The file is broken |
 | `EMPTY_MODEL` | The file has nothing to draw |
-| `TOO_LARGE` | A G-code file has more moves than can be drawn, or a GLB places more triangles than fit in memory |
+| `TOO_LARGE` | A G-code file has more moves than can be drawn, a GLB places more triangles than fit in memory, or a model has more than 50,000 parts |
 | `WEBGL_UNAVAILABLE` | The browser has no WebGL 2, or it is turned off. The view says that this browser cannot show 3D graphics; `message` holds the browser's reason, if it gives one |
 | `CONTEXT_LOST` | The browser took the graphics context away. The view comes back by itself, with another `void-load`: when the browser returns it, or with a new one a second later if the view is in sight |
 
@@ -453,7 +453,7 @@ viewer.model = {
 };
 ```
 
-`positions` and `normals` hold three numbers for each vertex, and `indices` (a `Uint32Array` or `Uint16Array`) three vertices for each triangle. Without `indices`, every three vertices are a triangle; without `normals`, facets are flat. `color` is a CSS colour, which can be a `var(--…)`, or linear `[r, g, b]` from 0 to 1. `open: true` says that a mesh is not a closed body: where `built-height` cuts it, its inside shows. `units` and `up` say what unit the numbers are in and which axis points up (`'z'` or `'y'`); without them, the attributes of the same name decide. The arrays are not copied: to show a change, set a new object. The camera stays.
+`positions` and `normals` hold three numbers for each vertex, and `indices` (a `Uint32Array` or `Uint16Array`) three vertices for each triangle. Without `indices`, every three vertices are a triangle; without `normals`, facets are flat. `color` is a CSS colour, which can be a `var(--…)`, or linear `[r, g, b]` from 0 to 1. `open: true` says that a mesh is not a closed body: where `built-height` cuts it, its inside shows. `units` and `up` say what unit the numbers are in and which axis points up (`'z'` or `'y'`); without them, the attributes of the same name decide. To show a change, set a new object: a change inside the arrays is not picked up. The camera stays.
 
 ### Another file format
 
@@ -492,5 +492,6 @@ In 3MF and OBJ files the names are those of the objects, in STEP and GLB files t
 ## Limits
 
 - A browser keeps about sixteen WebGL contexts for a page and drops the oldest beyond that. A viewer that is removed, or lazy and out of sight, leaves its own to the next one, or gives it back after five seconds. A viewer in sight whose context the browser took draws again after a second, from the same place. More than sixteen in sight at once cannot all draw, so show a long list of parts as [stills](#many-models-on-one-page).
+- A model of 100 parts or more is drawn as a few large meshes, so it turns as smoothly as one part of the same size. Names, `selection`, `colors` and `void-select` work part by part as before. The triangles you set as `model` are copied then; with fewer parts your arrays are used as they are.
 - STL and OBJ files over 1 MB are read in a worker, STEP, GLB and G-code files always. 3MF files are read in the page. Where a worker cannot start (a Content Security Policy without `worker-src`), files are read in the page.
 - On a page that enforces Trusted Types, 3MF files need a `default` policy that lets their XML through: the loader of three.js parses it from a string. STL, OBJ, STEP, GLB and G-code files need nothing, but are read in the page unless that policy also allows the address of the worker (`createScriptURL`).
