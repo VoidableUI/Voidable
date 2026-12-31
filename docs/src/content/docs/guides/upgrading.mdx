@@ -691,6 +691,7 @@ A change to the default look where the main pointer is a finger (a phone, a tabl
 - **To keep the drawn sizes of before**, put `data-void-touch="off"` on `<html>`; the areas still grow. `data-hit-target="off"` or `--void-hit-target: 0px` turns both off, and wins over `data-void-touch="on"`.
 - **Remove a density you raised for touch** (`@media (any-pointer: coarse) { :root { --void-density: 1.22 } }`) if its purpose was 44px buttons.
 - **Tests that measure or photograph** pages on an emulated phone see the new sizes.
+- **44px whatever the base text size.** `--void-hit-target` is now `max(2.75rem, 44px)`. It was `2.75rem`, which made controls and tap areas 38.5px in an application with a base text size of 14px on `<html>`; with 16px or more nothing changes.
 
 ## Rows of lists are bigger with the touch interface
 

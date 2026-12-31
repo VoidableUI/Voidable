@@ -482,7 +482,7 @@ One attribute on `<html>` holds the choice, `data-void-touch="on"` or `"off"`. W
 
 Drawn as for a mouse is 28px for a small control, 36px for a normal one and 44px for a large one, times the density.
 
-This holds for buttons (an icon button is a square of that size), text fields, selects, comboboxes, search fields, segmented controls, toggles, pagination and tabs, so a row of mixed controls still has one height. 44px is a least height: a theme with a low density never goes below it, one with a high density may be above. The text keeps its size. A checkbox, a radio, a switch, the thumb of a slider and a close button keep their drawn size, and their area is 44px, also where there is no touch screen and the person switched it on. Rows that touch each other, such as the items of a menu, are 44px tall wherever the areas are.
+This holds for buttons (an icon button is a square of that size), text fields, selects, comboboxes, search fields, segmented controls, toggles, pagination and tabs, so a row of mixed controls still has one height. 44px is a least height: a theme with a low density never goes below it, one with a high density may be above. It is also never less than 44 CSS pixels where your application has a base text size below 16px on `<html>`, and it grows with the text for a person who has made that larger (55px at 20px). The text keeps its size. A checkbox, a radio, a switch, the thumb of a slider and a close button keep their drawn size, and their area is 44px, also where there is no touch screen and the person switched it on. Rows that touch each other, such as the items of a menu, are 44px tall wherever the areas are.
 
 The rows of a list grow a little more, with their text and icons:
 
@@ -560,12 +560,12 @@ Two inputs are behind the attribute, for an application that wants other sizes:
 
 ```css
 :root {
-  --void-hit-target: 2.75rem;  /* least size of a tap area; 0px where there is no touch screen */
-  --void-touch-height: 0px;    /* least height a control is drawn at, never above the tap area; not set: the same as the tap area */
+  --void-hit-target: max(2.75rem, 44px);  /* least size of a tap area; 0px where there is no touch screen */
+  --void-touch-height: 0px;               /* least height a control is drawn at, never above the tap area; not set: the same as the tap area */
 }
 ```
 
-- **`data-hit-target="off"`** on `<html>`, or `--void-hit-target: 0px`, turns both the bigger controls and the bigger areas off, on every device. It wins over `data-void-touch="on"`: leave it out where you offer the switch. A larger length gives a larger minimum.
+- **`data-hit-target="off"`** on `<html>`, or `--void-hit-target: 0px`, turns both the bigger controls and the bigger areas off, on every device. It wins over `data-void-touch="on"`: leave it out where you offer the switch. A larger length gives a larger minimum. Write a length of your own as `max(3rem, 48px)` rather than `3rem`, so that a small base text size does not make it smaller.
 - **`--void-touch-height`** is the height controls are drawn at. `0px` keeps the size that a mouse gets and grows only the areas; `2.5rem` draws them 40px high.
 - **The rows of a list follow both:** a row is 12/11 of the height controls are drawn at, so 48px beside 44px. The tokens are `--void-touch-row-height`, `-gap`, `-text`, `-count` and `-icon`, all least sizes and all `0px` without the touch interface. Set one with the switch, as in `:root[data-void-touch="on"], :root[data-void-touch="on"] [data-void-theme] { --void-touch-row-height: 3.5rem; }`.
 - **A length that you set on `:root` wins over `data-void-touch`,** because the theme's rules are in a cascade layer. Where you offer the switch, set your length for one state of it: `:root[data-void-touch="on"] { --void-hit-target: 3rem; }`.

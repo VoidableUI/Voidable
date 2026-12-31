@@ -229,8 +229,11 @@
 
 /* ── Touch interface ────────────────────────────────────────────
    --void-hit-target is the least size of the area that takes a tap
-   (WCAG 2.5.5 asks for 44px): 2.75rem when any pointer is coarse (a
+   (WCAG 2.5.5 asks for 44px): 44px when any pointer is coarse (a
    finger), 0px with only fine pointers, where nothing below happens.
+   It is max(2.75rem, 44px): a finger does not shrink with the text of an
+   application whose base size is below 16px, and the size still grows for
+   a person who enlarges the text.
    Two things follow from it:
 
    - Controls are drawn bigger, so that people see where to tap: every
@@ -270,7 +273,7 @@
 :root { --void-hit-target: 0px; }
 
 @media (any-pointer: coarse) {
-  :root { --void-hit-target: 2.75rem; }
+  :root { --void-hit-target: max(2.75rem, 44px); }
   :root { --_void-touch-drawn: ; }
 }
 
@@ -281,7 +284,7 @@
 }
 
 /* On needs one length: with no height of its own, a control follows the area. */
-:root[data-void-touch="on"] { --void-hit-target: 2.75rem; --void-touch-height: initial; }
+:root[data-void-touch="on"] { --void-hit-target: max(2.75rem, 44px); --void-touch-height: initial; }
 :root[data-void-touch="off"] { --void-touch-height: 0px; }
 :root[data-void-touch="on"] { --_void-touch-drawn: ; }
 :root[data-void-touch="off"] { --_void-touch-drawn: initial; }

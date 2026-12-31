@@ -284,12 +284,12 @@ One height per size step, shared by every control, so a button, an input and a s
 | `--void-control-height-sm` | `1.75rem` (28px); at least `--void-control-least` |
 | `--void-control-height` | `2.25rem` (36px); at least `--void-control-least` |
 | `--void-control-height-lg` | `2.75rem` (44px); at least `--void-control-least` |
-| `--void-control-least` | `0px`, and `2.75rem` (44px) with the [touch interface](/getting-started/theming/#touch-interface): on a phone, or with `data-void-touch="on"` on `<html>` |
+| `--void-control-least` | `0px`, and `max(2.75rem, 44px)` (44px, and more where the base text size is above 16px) with the [touch interface](/getting-started/theming/#touch-interface): on a phone, or with `data-void-touch="on"` on `<html>` |
 | `--void-control-padding` (and `-sm`, `-lg`) | `0.75rem` inline padding of a field; buttons use 1.25 times it |
 | `--void-control-text` (and `-sm`, `-lg`) | `--void-text-base`; small is `--void-text-sm` |
 | `--void-cell-padding-block`, `--void-cell-padding-inline` | `0.75rem`: table cells |
 | `--void-container-padding` | `1.25rem`: cards, panels, dialogs |
-| `--void-hit-target` | `0px`, and `2.75rem` (44px) under `@media (any-pointer: coarse)` (any pointer is a finger) and with `data-void-touch="on"`: the least size of the area that takes a tap; see [Touch interface](/getting-started/theming/#touch-interface) |
+| `--void-hit-target` | `0px`, and `max(2.75rem, 44px)` (44px, and more where the base text size is above 16px) under `@media (any-pointer: coarse)` (any pointer is a finger) and with `data-void-touch="on"`: the least size of the area that takes a tap; see [Touch interface](/getting-started/theming/#touch-interface) |
 | `--void-touch-height` | The least height a control is drawn at, `--void-hit-target` at most. Not set, which means the same as `--void-hit-target`; `0px` with a fine main pointer and a touch screen, and with `data-void-touch="off"` |
 | `--void-touch-row-height` | `0px`, and 48px with the touch interface: the least height of a list row that can be tapped, and of a link in a column of `<void-nav-links>`. It is 12/11 of `--void-control-least`. The other `--void-touch-row-*` tokens are least sizes too, and `0px` without the touch interface |
 | `--void-touch-row-gap` | 4px: the space between those rows |

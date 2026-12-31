@@ -14,7 +14,7 @@
 // WebKit, the primary-pointer preference in Firefox), and every test first asserts that
 // `(pointer: coarse)` really matches, so a run that emulated nothing fails instead of passing.
 import { test as base, expect, load, settle, type Page } from '../helpers/test';
-import { coarse, hybrid } from '../helpers/pointers';
+import { coarse, hitTarget, hybrid } from '../helpers/pointers';
 
 type Pt = { x: number; y: number; width: number; height: number };
 type Side = 'top' | 'bottom' | 'left' | 'right';
@@ -227,7 +227,7 @@ coarse.describe('coarse pointer', () => {
     await load(page, '/touch-targets');
     expect(await matches(page, '(pointer: coarse)'), 'the engine reports a coarse pointer').toBe(true);
     expect(await matches(page, '(any-pointer: coarse)'), 'the engine reports a coarse pointer among the pointers').toBe(true);
-    expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--void-hit-target').trim())).toBe('2.75rem');
+    expect(await hitTarget(page)).toBe(44);
     // Nothing in motion while a rect is measured (a selected dot scales, a slide slides).
     await page.evaluate(() => {
       document.documentElement.setAttribute('data-anim-speed', 'off');

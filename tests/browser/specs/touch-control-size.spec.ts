@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test as base, expect, load, settle, type Page } from '../helpers/test';
-import { coarse, hybrid } from '../helpers/pointers';
+import { coarse, hitTarget, hybrid } from '../helpers/pointers';
 import { hydrate } from '../../../packages/storybook/stories/reference/hydrate.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -162,7 +162,7 @@ async function sizesOfAMouse(page: Page): Promise<void> {
 hybrid('TouchLaptopIsUnchangedUntilSwitchedOn', async ({ page }) => {
   await start(page);
   await sizesOfAMouse(page);
-  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--void-hit-target').trim()), 'the areas are 44px').toBe('2.75rem');
+  expect(await hitTarget(page), 'the areas are 44px').toBe(44);
   await look(page, LOOKS[0]);
   for (const [value, expected] of [['on', [44, 44, 44]], [null, [28, 36, 44]], ['off', [28, 36, 44]]] as const) {
     await touch(page, value);
@@ -228,6 +228,39 @@ coarse('data-hit-target="off" draws the sizes a mouse gets', async ({ page }) =>
   await start(page);
   await page.evaluate(() => document.documentElement.setAttribute('data-hit-target', 'off'));
   expect(await steps(page)).toEqual([28, 36, 44]);
+});
+
+// ── The base text size of the application ──
+
+// 44px is the size of a finger: a smaller base text size does not make it smaller, a larger one makes it larger.
+for (const { name, run, set } of DEVICES) {
+  for (const [text, least] of [[14, 44], [16, 44], [20, 55]] as const) {
+    run(`${name}: ${least}px with a base text size of ${text}px`, async ({ page }) => {
+      await start(page);
+      await page.addStyleTag({ content: `html { font-size: ${text}px }` });
+      await touch(page, set);
+      expect(await hitTarget(page)).toBe(least);
+      expect(await steps(page)).toEqual([least, least, least]);
+      for (const m of await measure(page)) expect(near(m.height, least), `${m.name}, ${m.size}: ${m.width}x${m.height}`).toBe(true);
+      await mount(page, '<void-nav-bar aria-label="Main"><void-nav-links><a href="#a" aria-current="page">Home</a><a href="#b">Team</a></void-nav-links></void-nav-bar><div style="padding: 60px"><void-checkbox aria-label="a"></void-checkbox></div>');
+      expect(await page.locator('void-nav-links > a').first().evaluate((el) => el.getBoundingClientRect().height), 'a menu link in a row').toBeCloseTo(least, 1);
+      // Hit-testing rounds at both ends of an area.
+      const area = await reach(page, 'void-checkbox');
+      expect(area, 'the area of a checkbox').toBeGreaterThanOrEqual(least - 1);
+      expect(area, 'the area of a checkbox').toBeLessThanOrEqual(least + 1);
+    });
+  }
+}
+
+base('a base text size of 14px: both ways to switch the touch sizes off still do', async ({ page }) => {
+  await start(page);
+  await page.addStyleTag({ content: 'html { font-size: 14px }' });
+  await touch(page, 'on');
+  expect(await steps(page)).toEqual([44, 44, 44]);
+  await page.evaluate(() => document.documentElement.setAttribute('data-hit-target', 'off'));
+  expect(await steps(page)).toEqual([24.5, 31.5, 38.5]);
+  await page.evaluate(() => { document.documentElement.removeAttribute('data-hit-target'); document.documentElement.style.setProperty('--void-hit-target', '0px'); });
+  expect(await steps(page)).toEqual([24.5, 31.5, 38.5]);
 });
 
 // ── Switching while the page is open ──
