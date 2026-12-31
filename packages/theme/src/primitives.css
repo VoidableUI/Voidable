@@ -196,7 +196,8 @@
 
   /* ── Sidebar ── */
   --void-sidebar-width:           15rem;
-  --void-sidebar-collapsed-width: 3.75rem;
+  --void-sidebar-collapsed-width: 4rem;
+  --void-sidebar-item-size:       2.75rem; /* an icon of a collapsed sidebar */
 
   /* ── Pre-upgrade timeout ── */
   --void-upgrade-timeout: 8s;

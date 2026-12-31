@@ -450,7 +450,11 @@ export const keysMeta = {
       first: 'Narrows the sidebar to `min-width`.',
       last: 'Widens the sidebar to `max-width`.',
       reset: 'Restores the authored width (`width`, or `--void-sidebar-width`), as a double-click on the separator does.',
+      close: 'Hides the name shown beside an item of a `collapsed` sidebar, without moving focus.',
     },
+    browser: [
+      ['Tab (onto an item of a `collapsed` sidebar)', 'Shows the name of the item beside it (keyboard focus only, not a click).'],
+    ],
     essential: ['decrement', 'increment', 'first', 'last'],
   },
   'void-log-view': {

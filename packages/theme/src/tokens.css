@@ -149,7 +149,7 @@
     void-dialog, void-drawer, void-popover-content, void-dropdown-menu-content, void-nav-menu-content, void-menu,
     void-hover-card-content, void-tooltip-content, void-combobox-content, void-multiselect-content,
     void-compose-input-suggestions, void-toast,
-    .void-date-picker-dropdown, .void-color-picker-compact-dropdown, .void-file-chip-whole-name,
+    .void-date-picker-dropdown, .void-color-picker-compact-dropdown, .void-file-chip-whole-name, .void-sidebar-name,
     void-select select:not([multiple], [size]:not([size="1"])),
     void-lightbox-content:not(:has(> :only-child:is(video, void-player)))
   ):not([data-void-surface])
@@ -751,7 +751,7 @@
     void-dialog, void-drawer, void-popover-content, void-dropdown-menu-content, void-nav-menu-content, void-menu,
     void-hover-card-content, void-tooltip-content, void-combobox-content, void-multiselect-content,
     void-compose-input-suggestions, void-toast,
-    .void-date-picker-dropdown, .void-color-picker-compact-dropdown, .void-file-chip-whole-name,
+    .void-date-picker-dropdown, .void-color-picker-compact-dropdown, .void-file-chip-whole-name, .void-sidebar-name,
     void-select select:not([multiple], [size]:not([size="1"])),
     void-lightbox-content:not(:has(> :only-child:is(video, void-player)))
   ):not([data-void-surface])

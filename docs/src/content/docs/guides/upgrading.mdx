@@ -651,6 +651,17 @@ What else to look at:
 
 See [App shell](/patterns/app-shell/#the-width-of-the-page).
 
+## A collapsed sidebar is a rail of icons
+
+A change to the default look of `<void-sidebar collapsed>`; no markup changes. It only got narrower before, and the names of its links were cut off. Now it shows icons, and the name of a link appears beside the sidebar on hover and on keyboard focus.
+
+- **What changes:** the links of `<void-nav-links>`, the `<void-brand>`, and a button or a menu directly in the sidebar show their icon in a square of 44px. A count is a dot, and the label of a group is a line. Anything else stays as you wrote it.
+- **Give every link an icon.** One without shows the first letter of its name.
+- **Breaking: the rail is 64px wide**, it was 60px. To keep the width, set `--void-sidebar-collapsed-width: 3.75rem`. **New: `--void-sidebar-item-size`**, the size of the squares.
+- **Remove what you built for this yourself:** tooltips on the links, and CSS that hides their text.
+
+See [Sidebar](/components/sidebar/#collapsed-a-rail-of-icons).
+
 ## The current link of a menu
 
 A change to the default look of `<void-nav-links>`; no markup changes.

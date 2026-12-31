@@ -79,15 +79,49 @@ export const Resizable: Story = {
   `,
 };
 
+const icons = {
+  logo: 'M3 13V3l10 10V3',
+  home: 'M2 7l6-5 6 5v7H2z',
+  inbox: 'M2 3h12v10H2zM2 9h4l1 2h2l1-2h4',
+  dish: 'M8 8l4-4M3 5a6 6 0 0 0 8 8zM6 12v2',
+  gear: 'M2 5h7M13 5h1M2 11h1M7 11h7M9 5a2 2 0 1 0 4 0 2 2 0 0 0-4 0zM3 11a2 2 0 1 0 4 0 2 2 0 0 0-4 0z',
+  panel: 'M2 3h12v10H2zM6 3v10',
+};
+const icon = (name: keyof typeof icons) => html`<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path d=${icons[name]}/></svg>`;
+
+const toggleSidebar = (e: Event) => {
+  const button = e.currentTarget as HTMLElement;
+  const nav = button.closest('void-sidebar')!;
+  nav.toggle();
+  button.querySelector('span')!.textContent = nav.collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+};
+
 export const Collapsed: Story = {
-  render: () => html`
-    <void-sidebar collapsed style="height:300px">
-      <div style="display:flex;flex-direction:column;gap:var(--void-space-2);padding:var(--void-space-3);align-items:center">
-        <div style="width:24px;height:24px;border-radius:var(--void-radius-sm);background:var(--void-color-bg-secondary);border:1px solid var(--void-color-border)"></div>
-        <div style="width:24px;height:24px;border-radius:var(--void-radius-sm);background:var(--void-color-bg-secondary);border:1px solid var(--void-color-border)"></div>
-        <div style="width:24px;height:24px;border-radius:var(--void-radius-sm);background:var(--void-color-bg-secondary);border:1px solid var(--void-color-border)"></div>
-      </div>
-    </void-sidebar>
+  parameters: {
+    docs: {
+      description: {
+        story: 'With `collapsed` the sidebar is a rail of icons. The name of an item appears beside it on hover and on keyboard focus, and Escape hides it; the name stays in the document, so assistive technology reads the same in both states. A count is a dot, the label of a group a line, and a link without an icon shows its first letter. The button calls `toggle()`.',
+      },
+    },
+  },
+  args: { collapsed: true, side: 'start' },
+  render: (args) => html`
+    <void-shell nav="side" style="min-height: 480px">
+      <void-sidebar ?collapsed=${args.collapsed} side=${args.side} style="height: 480px">
+        <void-brand><a href="#home">${icon('logo')}Meridian</a></void-brand>
+        <void-nav-links>
+          <a href="#overview" aria-current="page">${icon('home')}<span>Overview</span></a>
+          <a href="#inbox">${icon('inbox')}<span>Inbox</span><void-spacer></void-spacer><span>12</span></a>
+          <span data-void-type="label">Network</span>
+          <a href="#stations">${icon('dish')}<span>Stations</span></a>
+          <a href="#settings">${icon('gear')}<span>Settings</span></a>
+          <a href="#reports">Reports</a>
+        </void-nav-links>
+        <void-spacer></void-spacer>
+        <void-button @click=${toggleSidebar}>${icon('panel')}<span>${args.collapsed ? 'Expand sidebar' : 'Collapse sidebar'}</span></void-button>
+      </void-sidebar>
+      <main></main>
+    </void-shell>
   `,
 };
 
