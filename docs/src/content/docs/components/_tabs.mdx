@@ -4,6 +4,14 @@ title: Tabs
 
 import Example from '../../../components/Example.astro';
 
+## When not to use tabs
+
+Do not use tabs for the main navigation of an application. That is a top bar or a sidebar: links to pages, in the frame that the [app shell](/patterns/app-shell/#a-top-bar-or-a-sidebar) gives you. A link has an address of its own, so people can open it in a new window, bookmark it and go back to it. A tab has none.
+
+Tabs are the level below: they switch between views of one thing inside a page, a card or a dialog. In a sidebar they may switch what the sidebar lists, for example between chats and contacts. The entries of the list are then the navigation, and the tabs are not.
+
+To pick a value, such as a day, a week or a month, use a [segmented control](/components/segmented-control/).
+
 ## Tabs above a list
 
 One line runs along the content and up around the open tab, and the first tab starts exactly where that line does. Put the row of tabs at the same inset as the rows or the text below it: the edge of the first tab, the line and the selected row are then in one column.

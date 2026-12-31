@@ -8,6 +8,19 @@ import Example from '../../../components/Example.astro';
 
 `<void-shell>` is the frame of an application: navigation, then `<main>`. `<void-page>` inside `<main>` is the content column: centred, with a gutter that tightens on a narrow screen. Between them they replace the page padding, max-width and sticky-header CSS that every application writes first.
 
+## A top bar or a sidebar
+
+The main navigation of an application is one of the two, never [tabs](/components/tabs/#when-not-to-use-tabs). Tabs switch between views inside one page.
+
+| | Fits when |
+|---|---|
+| **A top bar**, `<void-shell>` | There are up to about seven destinations with short names, and the page needs the full width. |
+| **A sidebar**, `<void-shell nav="side">` | There are more destinations, they form groups, they carry counts, or the list grows, as projects and channels do. |
+
+Use one of them for the whole application, so that the navigation stays in the same place from page to page. The [dashboard](/showcase/dashboard/) is a complete example application with a sidebar.
+
+## Top bar
+
 export const top = `
 <void-shell>
   <void-nav-bar>

@@ -6,6 +6,7 @@
       "title": "What comes first",
       "rules": [
         { "id": "what-matters-first", "rule": "Show what matters most at the top, and give it the most room.", "more": "If something waits for the reader to act, it goes first.", "link": { "label": "Alert", "href": "/components/alert/" } },
+        { "id": "main-navigation", "rule": "The main navigation is a top bar or a sidebar, never tabs.", "more": "Tabs switch between views inside one page, or between two lists in a sidebar.", "link": { "label": "App shell, a top bar or a sidebar", "href": "/patterns/app-shell/#a-top-bar-or-a-sidebar" } },
         { "id": "space-for-the-subject", "rule": "Give the subject the space.", "more": "On a page about a picture, a model or a message, that is the largest thing; progress and settings stand beside it.", "link": { "label": "Section, with columns of unequal width", "href": "/patterns/section/" } },
         { "id": "say-it-once", "rule": "Say each thing once.", "more": "No second link to a page the reader is on, no heading that repeats the title above it.", "link": { "label": "Page head", "href": "/patterns/page-head/" } },
         { "id": "detail-in-place", "rule": "If a page looks empty, show more of the detail in place.", "more": "For example in a row that opens, rather than hiding it behind tabs.", "link": { "label": "Collapsible", "href": "/components/collapsible/" } }
