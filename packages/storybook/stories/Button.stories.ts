@@ -42,8 +42,7 @@ export const Inverse: Story = {
     <void-toolbar label="Station">
       <void-button size=${args.size || 'md'}>Open station</void-button>
       <void-button size=${args.size || 'md'}>Refresh</void-button>
-      <void-button size=${args.size || 'md'}>Share</void-button>
-      <void-spacer></void-spacer>
+      <void-button size=${args.size || 'md'}>Share to channel</void-button>
       <void-button variant=${args.variant} size=${args.size || 'md'} ?disabled=${args.disabled}>Close</void-button>
     </void-toolbar>
   `,
