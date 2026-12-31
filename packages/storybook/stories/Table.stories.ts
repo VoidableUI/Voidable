@@ -184,7 +184,7 @@ export const Stack: Story = {
   render: () => html`
     <div style="display: grid; gap: var(--void-gap-section);">
       <div>
-        <p data-void-type="label">Container 720px: a table</p>
+        <p data-void-type="caption">Container 720px: a table</p>
         ${narrow('720px', html`<void-table stack hoverable>${sampleTable}</void-table>`)}
       </div>
       <div>
@@ -219,11 +219,11 @@ export const StackBreakpoint: Story = {
   render: () => html`
     <div style="display: grid; gap: var(--void-gap-section);">
       <div>
-        <p data-void-type="label">stack="30rem" (480px) in a 560px container: a table</p>
+        <p data-void-type="caption">stack="30rem" (480px) in a 560px container: a table</p>
         ${narrow('560px', html`<void-table stack="30rem">${sampleTable}</void-table>`)}
       </div>
       <div>
-        <p data-void-type="label">stack="30rem" in a 440px container: stacked</p>
+        <p data-void-type="caption">stack="30rem" in a 440px container: stacked</p>
         ${narrow('440px', html`<void-table stack="30rem">${sampleTable}</void-table>`)}
       </div>
     </div>

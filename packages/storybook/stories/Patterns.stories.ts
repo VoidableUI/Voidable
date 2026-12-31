@@ -474,7 +474,7 @@ export const Labels: Story = {
         <void-section>
           <void-section-head>
             <h2>Hardware</h2>
-            <span data-void-type="label">Last checked 4 min ago</span>
+            <span data-void-type="caption">Last checked 4 min ago</span>
           </void-section-head>
           <void-description-list>
             <dl>

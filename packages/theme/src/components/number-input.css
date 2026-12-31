@@ -48,7 +48,7 @@ void-number-input input.void-number-input-field {
   font-family: inherit;
   font-size: var(--_void-field-text);
   font-variant-numeric: tabular-nums;
-  line-height: var(--void-leading-normal);
+  line-height: var(--void-leading-tight);
   outline: none;
   /* Where every other field puts its text, whatever the controls. */
   text-align: var(--void-number-input-value-align, start);
@@ -67,6 +67,7 @@ void-number-input input.void-number-input-field::placeholder {
   color: var(--void-color-text-muted);
   font-family: inherit;
   font-size: var(--_void-field-text);
+  line-height: var(--void-leading-tight);
   user-select: none;
   pointer-events: none;
   white-space: nowrap;
@@ -144,6 +145,9 @@ void-number-input[controls="right"] .void-number-input-btn {
   flex: 1;
   padding: 0 var(--void-control-padding-sm);
   border: none;
+  /* The icons are 1em: two of them and the line between fit the height of the field. */
+  font-size: var(--void-text-2xs);
+  line-height: 1;
 }
 
 void-number-input[controls="right"] .void-number-input-btn-inc {

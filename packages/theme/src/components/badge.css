@@ -65,5 +65,5 @@ void-badge[variant="outline"] {
 }
 
 /* Sizes */
-void-badge[size="sm"]  { --_void-badge-height: var(--void-badge-height, 1.125rem); --_void-badge-padding: var(--void-badge-padding, var(--void-space-1h)); --_void-badge-font-size: var(--void-badge-font-size, var(--void-type-label-size)); }
+void-badge[size="sm"]  { --_void-badge-height: var(--void-badge-height, 1.125rem); --_void-badge-padding: var(--void-badge-padding, var(--void-space-1h)); --_void-badge-font-size: var(--void-badge-font-size, var(--void-text-2xs)); }
 void-badge[size="lg"]  { --_void-badge-height: var(--void-badge-height, 1.75rem);  --_void-badge-padding: var(--void-badge-padding, var(--void-space-3));  --_void-badge-font-size: var(--void-badge-font-size, var(--void-text-sm)); }

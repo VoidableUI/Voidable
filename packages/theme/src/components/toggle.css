@@ -22,6 +22,8 @@ void-toggle {
   color: var(--void-color-text-secondary);
   font-family: var(--void-font-sans);
   font-size: var(--_void-toggle-font-size);
+  /* As in a button, so that the text never makes the control taller than its step. */
+  line-height: var(--void-leading-tight);
   font-weight: var(--void-weight-medium);
   cursor: pointer;
   user-select: none;

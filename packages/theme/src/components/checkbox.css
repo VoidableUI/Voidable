@@ -14,10 +14,16 @@ void-checkbox {
   user-select: none;
 }
 
+/* As high as the control: Firefox hangs its validation message from the lower
+   edge of the input, and from a smaller one it covers the control and takes its
+   clicks. */
 void-checkbox input[type="checkbox"] {
   position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
   width: 1px;
-  height: 1px;
+  height: 100%;
+  margin: 0;
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
 }

@@ -79,7 +79,7 @@ void-line-chart .void-line-chart-grid .void-line-chart-zero {
 void-line-chart .void-line-chart-y-axis text,
 void-line-chart .void-line-chart-x-axis text {
   font-family: var(--void-font-mono);
-  font-size: var(--void-text-xs);
+  font-size: var(--void-text-2xs);
   font-variant-numeric: tabular-nums;
   fill: var(--void-chart-tick-label);
   letter-spacing: var(--void-tracking-wide);

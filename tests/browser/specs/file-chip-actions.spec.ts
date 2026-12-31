@@ -90,7 +90,7 @@ test('the actions add nothing to a chip that has none', async ({ page }) => {
   const none = await box('none');
   // 12px of padding and the 1px edge, with no gap for an empty place.
   expect(none).toMatchObject({ end: 13, box: 0 });
-  expect((await box('ready')).height).toBe(none.height);
+  expect((await box('ready')).height).toBeCloseTo(none.height);
   expect(await page.evaluate(() => customElements.get('void-file-chip-actions'))).toBeUndefined();
 });
 

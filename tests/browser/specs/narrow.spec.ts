@@ -68,7 +68,7 @@ test('the link of the current page stays clear of the fade when a webfont arrive
   await page.evaluate((html) => { document.body.innerHTML = html; }, `
     <style>
       @font-face { font-family: 'Late Face'; src: url('/late-face.woff2') format('woff2'); font-display: swap; size-adjust: 140%; }
-      #late a { font-family: 'Late Face', monospace; }
+      #late a { font-family: 'Late Face', monospace; font-size: 14px; }
     </style>
     <void-shell>
       <void-nav-bar>

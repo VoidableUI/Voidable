@@ -84,8 +84,9 @@
 
   /* ── Type ───────────────────────────────────────────────── */
 
-  /* Body text size; every other text size scales from it. */
-  --void-font-size: 0.875rem;
+  /* Body text size; every other text size scales from it. Below 1rem
+     the captions and helper text fall under 14px. */
+  --void-font-size: 1rem;
 
   /* Typefaces. Import @voidable/theme/fonts.css to load them; without
      it, a computer that lacks them uses the next family in each stack. */

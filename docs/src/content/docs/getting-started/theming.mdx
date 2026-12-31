@@ -94,7 +94,7 @@ Set these on `:root`. Everything else follows.
 | `--void-radius` | `4px` | Corner radius of a control. Smaller and larger radii scale from it. `0px` is square; `999px` makes controls pills (cards and dialogs stop at 24 to 32px). |
 | `--void-density` | `1` | Size of things inside components: control height (36px at 1), padding and the spacing scale. `0.8` is compact, `1.15` is roomy. |
 | `--void-rhythm` | `1` | Space between groups and sections of a page, independent of density. |
-| `--void-font-size` | `0.875rem` | Body text size. Every other text size scales from it. |
+| `--void-font-size` | `1rem` | Body text size: 16px. Every other text size scales from it. Below `1rem`, captions and helper text are smaller than 14px. |
 | `--void-font-sans`, `--void-font-mono` | Inter, JetBrains Mono | Typefaces. Import [`@voidable/theme/fonts.css`](#typefaces) to load them; without it, a computer that lacks them uses the next family in each stack. |
 | `--void-anim-scale` | `1` | Multiplies every duration. `0` switches animation off. `prefers-reduced-motion` sets it to 0. |
 
@@ -141,7 +141,7 @@ A theme is a file that sets knobs and nothing else. The package ships eight; eac
   --void-radius: 10px;
   --void-density: 1.12;
   --void-rhythm: 1.1;
-  --void-font-size: 0.9375rem;
+  --void-font-size: 1.0625rem;
 }
 ```
 
@@ -163,7 +163,7 @@ A theme is a file that sets knobs and nothing else. The package ships eight; eac
 | `capsule` | Everything is a pill: fully rounded controls, no accent colour, faint chrome. |
 | `aurora` | One electric colour: a vivid green accent on a pure page, cool greys, 8px corners. |
 | `iris` | Violet, tinted through: a violet accent and greys of the same hue on a softly tinted page. |
-| `paper` | Editorial: a serif the operating system already has, off-white paper, an ink-blue accent, larger text and wide margins. |
+| `paper` | Editorial: a serif the operating system already has, off-white paper, an ink-blue accent and wide margins. |
 
 Each is one click away in the builder: [void](/theme/?theme=void), [dune](/theme/?theme=dune), [console](/theme/?theme=console), [orbit](/theme/?theme=orbit), [capsule](/theme/?theme=capsule), [aurora](/theme/?theme=aurora), [iris](/theme/?theme=iris), [paper](/theme/?theme=paper).
 
@@ -208,7 +208,7 @@ Two more, to copy (the rest are in `@voidable/theme/themes/`):
   --void-radius: 4px;
   --void-density: 1;
   --void-rhythm: 1;
-  --void-font-size: 0.875rem;
+  --void-font-size: 1rem;
 }
 ```
 
@@ -224,7 +224,7 @@ Two more, to copy (the rest are in `@voidable/theme/themes/`):
   --void-radius: 0px;
   --void-density: 0.8;
   --void-rhythm: 0.7;
-  --void-font-size: 0.8125rem;
+  --void-font-size: 1rem;
   --void-font-sans: 'JetBrains Mono', ui-monospace, 'SF Mono', 'Fira Code', monospace;
 }
 ```
@@ -538,16 +538,16 @@ Text in an interface does a small number of jobs. Each job is a **role**: a grou
 
 | Role | Job | Default |
 |---|---|---|
-| `label` | The small quiet name of a thing: table headers, stat labels, crumbs, section meta | Mono, 11px, medium, uppercase, 0.08em tracking, secondary colour |
+| `label` | The small quiet name of a thing: table headers, stat labels, crumbs, section meta | Mono, 12.6px, medium, uppercase, 0.08em tracking, secondary colour |
 | `value` | The number or word a stat is about | Sans, 30px, regular, tabular figures (`data-size="sm"` and `"lg"` for 20px and 36px) |
-| `unit` | Set after a value: "TB", "ms", "of 44" | 14px, secondary colour |
-| `caption` | The supporting line under a value, field or row | 12px, secondary colour |
+| `unit` | Set after a value: "TB", "ms", "of 44" | 16px, secondary colour |
+| `caption` | The supporting line under a value, field or row | 14px, secondary colour |
 | `heading` | A section heading | 18px, medium |
 | `title` | The page title | 24px, medium |
 | `display` | The headline of a hero or a media surface | 36 to 64px with the viewport, line height 1.05, tight tracking |
-| `lede` | The sentence under a display headline | 16px, line height 1.5, secondary colour |
-| `body` | Running text | 14px, line height 1.5 |
-| `code` | Ids, configuration, anything typed exactly | Mono, 13px, tabular figures |
+| `lede` | The sentence under a display headline | 17px, line height 1.5, secondary colour |
+| `body` | Running text | 16px, line height 1.5 |
+| `code` | Ids, configuration, anything typed exactly | Mono, 15px, tabular figures |
 
 Each role, live:
 
@@ -580,7 +580,7 @@ Role tokens are the second layer of theming, below the knobs: reach for them whe
 
 ### Keyboard keys
 
-The base styles a `<kbd>` as a small raised key: the `code` role's family and weight, a hairline edge a little thicker below, and 0.85 times the size of the text around it, so it fits in a sentence, a button label, a menu item or a tooltip. A combination is one `<kbd>` per key inside another, and only the keys draw a box. Its ink, edge and fill are taken from the text colour it sits in, so it is legible in light and dark, on a filled button, and under every skin, and needs no colour of its own.
+The base styles a `<kbd>` as a small raised key: the `code` role's family and weight, a hairline edge a little thicker below, and 0.875 times the size of the text around it, so it fits in a sentence, a button label, a menu item or a tooltip. A combination is one `<kbd>` per key inside another, and only the keys draw a box. Its ink, edge and fill are taken from the text colour it sits in, so it is legible in light and dark, on a filled button, and under every skin, and needs no colour of its own.
 
 ```html
 <p>Press <kbd>Esc</kbd> to close, or <kbd><kbd>Ctrl</kbd>+<kbd>K</kbd></kbd> to search.</p>

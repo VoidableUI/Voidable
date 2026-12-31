@@ -359,15 +359,17 @@ Defined in `tokens.css`, these mirror the named spacing primitives:
 
 ### Text sizes
 
-Each size is `--void-font-size` (the knob, 14px by default) times a fixed ratio.
+Each size follows `--void-font-size` (the knob, 16px by default). `xs` is the smallest step for a sentence; `2xs` is for counts and labels only.
+
+The steps from `lg` up are for headings and figures. They grow with the text size above `1rem`. Between `0.875rem` and `1rem` they keep the sizes below, and they shrink under that.
 
 | Token | Value |
 |---|---|
-| `--void-text-2xs` | `0.625rem` (10px) |
-| `--void-text-xs` | `0.75rem` (12px) |
-| `--void-text-sm` | `0.8125rem` (13px) |
-| `--void-text-base` | `0.875rem` (14px) |
-| `--void-text-md` | `1rem` (16px) |
+| `--void-text-2xs` | `0.75rem` (12px) |
+| `--void-text-xs` | `0.875rem` (14px) |
+| `--void-text-sm` | `0.9286rem` (15px) |
+| `--void-text-base` | `1rem` (16px) |
+| `--void-text-md` | `1.0625rem` (17px) |
 | `--void-text-lg` | `1.125rem` (18px) |
 | `--void-text-xl` | `1.25rem` (20px) |
 | `--void-text-2xl` | `1.5rem` (24px) |

@@ -62,6 +62,12 @@
     --_void-nav-links-bleed: var(--void-gutter);
   }
 
+  /* A bar beside a sidebar or inside the page too: what does not fit goes
+     to a second row, as in the bar of the shell. */
+  :where(:root[data-void-narrow="sm"]) void-nav-bar {
+    flex-wrap: wrap;
+  }
+
   :where(:root[data-void-narrow="sm"]) void-nav-bar void-nav-links,
   :where(:root[data-void-narrow="sm"]) void-shell[nav="side"] > void-sidebar void-nav-links {
     order: 1;
@@ -198,6 +204,12 @@
     --_void-nav-links-bleed: var(--void-gutter);
   }
 
+  /* A bar beside a sidebar or inside the page too: what does not fit goes
+     to a second row, as in the bar of the shell. */
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-nav-bar {
+    flex-wrap: wrap;
+  }
+
   :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-nav-bar void-nav-links,
   :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-shell[nav="side"] > void-sidebar void-nav-links {
     order: 1;
@@ -332,6 +344,12 @@
   :where(:root[data-void-narrow="lg"]) void-shell > void-nav-bar,
   :where(:root[data-void-narrow="lg"]) void-shell[nav="side"] > void-sidebar {
     --_void-nav-links-bleed: var(--void-gutter);
+  }
+
+  /* A bar beside a sidebar or inside the page too: what does not fit goes
+     to a second row, as in the bar of the shell. */
+  :where(:root[data-void-narrow="lg"]) void-nav-bar {
+    flex-wrap: wrap;
   }
 
   :where(:root[data-void-narrow="lg"]) void-nav-bar void-nav-links,
