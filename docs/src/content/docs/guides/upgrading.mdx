@@ -723,6 +723,12 @@ See [Card](/components/card/#a-card-that-scrolls), [Dialog](/components/dialog/#
 
 Nothing breaks. `<void-button variant="inverse">` is new: solid in the text colour, for a button that closes or dismisses something. See [Button](/components/button/#inverse).
 
+## Square bars in the Slab skin
+
+With the Slab skin the ends of a progress bar and of a slider's track are square, like everything else in it. The slider's thumb stays round. Nothing changes without a skin or with Loft. **New: `--void-progress-radius` and `--void-slider-radius`**, for any design; to have the round ends back in Slab, set both to `var(--void-radius-full)`.
+
+See [Progress](/components/progress/) and [Slider](/components/slider/).
+
 ## An application inside another one
 
 Nothing changes for an application on its own. **New: `--void-shell-height`**, the height `<void-shell>` and its sidebar fill. A host that shows applications below its own bar sets it once, on the element that holds them, and they fit the room that is left: `container-type: size; --void-shell-height: 100cqh`. If you corrected the height of the shell or the sidebar in your own CSS, remove that. The bar of a `nav="overlay"` shell now gets its background when the element it scrolls in has scrolled, not only when the window has.
