@@ -41,14 +41,18 @@ async function show(page: Page, html: string): Promise<void> {
 async function sign(page: Page, selector = 'void-alert') {
   const el = page.locator(selector);
   await el.scrollIntoViewIfNeeded();
-  const shot = async () => (await el.screenshot({ animations: 'disabled' })).toString('base64');
-  const shown = await shot();
-  await page.evaluate(() => {
-    const sheet = new CSSStyleSheet();
-    sheet.replaceSync('void-alert::before { visibility: hidden !important; }');
-    document.adoptedStyleSheets = [sheet];
-  });
-  const hidden = await shot();
+  // The close button is left out of both pictures: it is translucent, and an engine may smooth its symbol a shade
+  // differently when the sign beside it is gone, which would count as a part of the sign.
+  const shot = async (css: string) => {
+    await page.evaluate((css) => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(css);
+      document.adoptedStyleSheets = [sheet];
+    }, `void-alert-close { visibility: hidden !important; } ${css}`);
+    return (await el.screenshot({ animations: 'disabled' })).toString('base64');
+  };
+  const shown = await shot('');
+  const hidden = await shot('void-alert::before { visibility: hidden !important; }');
   await page.evaluate(() => { document.adoptedStyleSheets = []; });
   return page.evaluate(async ([a, b, selector]) => {
     const { ratio } = (window as any).__color;
