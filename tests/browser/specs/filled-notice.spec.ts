@@ -114,7 +114,7 @@ for (const scheme of ['dark', 'light']) for (const skin of ['', ...skins]) {
 }
 
 for (const scheme of ['dark', 'light']) for (const [theme, skin] of [['aurora', ''], ['', ''], ['', 'slab'], ['', 'loft']] as const) {
-  test(`FilledNoticeStates: hovered, pressed and focused (${theme || skin || 'default'}, ${scheme})`, async ({ page }) => {
+  test(`FilledNoticeStates: hovered, pressed and focused (${theme || skin || 'default'}, ${scheme})`, async ({ page, browserName }) => {
     test.slow();
     await open(page, ['error', 'notice', 'default'].map((c) => notice('void-banner', c)).join('') + notice('void-alert', 'info'), scheme);
     await page.evaluate(([theme, skin]) => {
@@ -134,18 +134,28 @@ for (const scheme of ['dark', 'light']) for (const [theme, skin] of [['aurora', 
       expect((await measure(page, '[data-now]')).short, 'pressed').toEqual([]);
       await page.mouse.move(0, 0);
       await page.mouse.up();
-      await page.keyboard.press('Shift'); // the next focus is one of the keyboard
-      const ring = await control.evaluate((e) => {
-        ((e.querySelector('a') ?? e) as HTMLElement).focus({ focusVisible: true } as FocusOptions);
-        const s = getComputedStyle(e);
-        const out = { style: s.outlineStyle, same: s.outlineColor === getComputedStyle(e.closest('void-banner, void-alert')!).color, width: parseFloat(s.outlineWidth) };
-        e.removeAttribute('data-now');
-        return out;
-      });
-      expect(ring.style, 'a focus ring').toBe('solid');
-      expect(ring.width).toBeGreaterThanOrEqual(2);
-      expect(ring.same, 'the ring has the text colour of the notice').toBe(true);
+      await control.evaluate((e) => e.removeAttribute('data-now'));
     }
+    // The focus ring, reached with the keyboard. WebKit stops at links only with Alt.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    const reached = new Set<string>();
+    for (let i = 0; i < 4 * 11; i++) {
+      await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+      const ring = await page.evaluate(() => {
+        const active = document.activeElement!;
+        const host = active.closest('void-banner, void-alert');
+        const e = active.closest('void-button, .close');
+        if (!host || !e) return null;
+        const s = getComputedStyle(e);
+        return { name: `${host.getAttribute('color')} ${e.textContent!.trim()}`, style: s.outlineStyle, width: parseFloat(s.outlineWidth), color: s.outlineColor, ink: getComputedStyle(host).color };
+      });
+      if (!ring) continue;
+      reached.add(ring.name);
+      expect(ring.style, `${ring.name}: a focus ring`).toBe('solid');
+      expect(ring.width, ring.name).toBeGreaterThanOrEqual(2);
+      expect(ring.color, `${ring.name}: the text colour of the notice`).toBe(ring.ink);
+    }
+    expect(reached.size, 'controls reached').toBeGreaterThanOrEqual(4 * 7);
   });
 }
 
