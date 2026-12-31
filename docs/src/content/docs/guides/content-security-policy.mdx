@@ -28,7 +28,7 @@ Add `'allow-duplicates'` if the page loads more than one copy of Lit.
 Two opt-in packages use a library that writes strings itself:
 
 - **[Mermaid](/guides/mermaid/#trusted-types).** Mermaid writes the stylesheet of a diagram as a string. Without a `default` policy that lets it through, `<void-mermaid>` shows the source instead of the diagram.
-- **[Model viewer](/guides/model-viewer/).** STL and OBJ files work. The 3MF loader of three.js parses XML from a string, so without a `default` policy that lets it through a 3MF file ends in `void-error`.
+- **[Model viewer](/guides/model-viewer/).** STL, OBJ and G-code files work. The 3MF loader of three.js parses XML from a string, so without a `default` policy that lets it through a 3MF file ends in `void-error`.
 
 ## How it is tested
 

@@ -217,3 +217,54 @@ END-ISO-10303-21;
 `;
 })();
 writeFileSync(join(out, 'fixture.step'), step);
+
+// ── A box with a lid in a second colour, as a slicer writes it: walls with arcs, a sparse filling, two tools (G-code) ──
+const print = (() => {
+  const [wide, deep, corner, layers, high, line] = [40, 30, 6, 40, 0.25, 0.45];
+  const [cx, cy] = [60, 60];
+  const f = (v) => String(Math.round(v * 1000) / 1000);
+  const fed = (length) => (length * line * high) / (Math.PI * 0.875 ** 2);
+  const out = ['; generated for Voidable UI, MIT', '; layer_height = 0.25', 'G21', 'G90', 'M83', 'G28', 'T0', 'G1 X10 Y5 Z0.3 F6000', 'G1 X60 E6 F1200 ; primes the nozzle, not part of the box'];
+  let at = [60, 5];
+  const travel = (x, y) => { out.push(`G0 X${f(x)} Y${f(y)}`); at = [x, y]; };
+  const lay = (x, y) => { out.push(`G1 X${f(x)} Y${f(y)} E${fed(Math.hypot(x - at[0], y - at[1])).toFixed(4)}`); at = [x, y]; };
+  /** Once around, `inset` from the outline, counter-clockwise from the bottom left. */
+  const wall = (inset) => {
+    const r = corner - inset;
+    const [x0, x1, y0, y1] = [cx - wide / 2 + inset, cx + wide / 2 - inset, cy - deep / 2 + inset, cy + deep / 2 - inset];
+    const turn = (x, y, i, j) => { out.push(`G3 X${f(x)} Y${f(y)} I${f(i)} J${f(j)} E${fed((Math.PI / 2) * r).toFixed(4)}`); at = [x, y]; };
+    travel(x0 + r, y0);
+    lay(x1 - r, y0); turn(x1, y0 + r, 0, r);
+    lay(x1, y1 - r); turn(x1 - r, y1, -r, 0);
+    lay(x0 + r, y1); turn(x0, y1 - r, 0, -r);
+    lay(x0, y0 + r); turn(x0 + r, y0, r, 0);
+  };
+  /** Lines `step` apart inside the walls, along X or along Y. */
+  const fill = (step, along) => {
+    const inset = line * 1.8;
+    const r = corner - inset;
+    const [long, short] = (along ? [wide, deep] : [deep, wide]).map((v) => v / 2 - inset);
+    const count = Math.floor((2 * short) / step);
+    for (let n = 0; n <= count; n++) {
+      const v = -short + n * ((2 * short) / count);
+      const over = Math.max(0, Math.abs(v) - (short - r));
+      const end = (long - r + Math.sqrt(Math.max(0, r * r - over * over))) * (n % 2 ? -1 : 1);
+      const point = (u) => (along ? [cx + u, cy + v] : [cx + v, cy + u]);
+      travel(...point(-end));
+      lay(...point(end));
+    }
+  };
+  for (let n = 1; n <= layers; n++) {
+    out.push(';LAYER_CHANGE', `;Z:${f(n * high)}`);
+    if (n === layers - 5) out.push('T1');
+    out.push(`G0 Z${f(n * high)}`, ';TYPE:External perimeter');
+    wall(line / 2);
+    out.push(';TYPE:Perimeter');
+    wall(line * 1.5);
+    const closed = n <= 2 || n > layers - 2;
+    out.push(closed ? ';TYPE:Solid infill' : ';TYPE:Internal infill');
+    fill(closed ? line : 6, n % 2 === 0);
+  }
+  return [...out, 'G91', 'G1 Z10 E-1', 'G90', 'M104 S0', ''].join('\n');
+})();
+writeFileSync(join(out, 'box.gcode'), print);

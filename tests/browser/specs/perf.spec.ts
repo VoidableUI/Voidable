@@ -273,6 +273,84 @@ for (const built of [null, '50%']) test(`a model of a million triangles${built ?
   expect(await draws(), 'draw calls in 60 idle frames').toBe(before);
 });
 
+for (const [megabytes, rounds, ref] of [[10, 10, reference.gcode10Ms], [100, 6, reference.gcode100Ms]] as const) test(`G-code of ${megabytes} MB, read as a stream in a worker`, async ({ page, context }) => {
+  test.setTimeout(90_000);
+  await page.goto('/model-viewer');
+  await expect(page.locator('#cube[state="rendered"]')).toHaveCount(1);
+  const layers = await page.evaluate((size) => {
+    // A fluted column as a slicer writes it: an outer wall, two inner ones and a sparse filling in each layer.
+    const parts: string[] = ['M83\n'];
+    let bytes = 0;
+    let layer = 0;
+    for (; bytes < size * 1e6; layer++) {
+      const lines = [';LAYER_CHANGE', `G0 X90 Y50 Z${((layer + 1) * 0.1).toFixed(2)} F9000`];
+      for (const [n, type] of ['External perimeter', 'Perimeter', 'Perimeter'].entries()) {
+        lines.push(`;TYPE:${type}`);
+        for (let i = 0; i <= 720; i++) {
+          const angle = (i / 360) * Math.PI;
+          const r = 38 - n * 0.45 + 2 * Math.cos(12 * angle + layer / 100);
+          lines.push(`G1 X${(50 + r * Math.cos(angle)).toFixed(3)} Y${(50 + r * Math.sin(angle)).toFixed(3)} E0.01158`);
+        }
+      }
+      lines.push(';TYPE:Internal infill');
+      for (let i = 0; i < 900; i++) lines.push(`G1 X${(25 + (i % 30) * 1.7).toFixed(3)} Y${(25 + Math.floor(i / 30) * 1.7 + (i % 2) * 0.8).toFixed(3)} E0.03127`);
+      const text = `${lines.join('\n')}\n`;
+      bytes += text.length;
+      parts.push(text);
+    }
+    (window as any).job = new File(parts, 'job.gcode');
+    return layer;
+  }, megabytes);
+  const { samples, judge } = await paired(context, rounds, () =>
+    page.evaluate(async () => {
+      const el = document.getElementById('cube') as any;
+      const loads = () => new Promise<any>((resolve) => el.addEventListener('void-load', (e: CustomEvent) => resolve(e.detail), { once: true }));
+      // Every round starts from the small part: without a GPU, one more frame of the last file takes as long as the load.
+      if (el.model) {
+        const small = loads();
+        el.model = null;
+        await small;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      let blocked = 0;
+      let last = performance.now();
+      let watching = true;
+      const { bufferData } = WebGL2RenderingContext.prototype as any;
+      (WebGL2RenderingContext.prototype as any).bufferData = function (...args: any[]) {
+        if (args[1]?.byteLength > 1e6) {
+          blocked = Math.max(blocked, performance.now() - last);
+          watching = false;
+        }
+        return bufferData.apply(this, args);
+      };
+      const channel = new MessageChannel();
+      channel.port1.onmessage = () => {
+        if (!watching) return;
+        const now = performance.now();
+        blocked = Math.max(blocked, now - last);
+        last = now;
+        channel.port2.postMessage(0);
+      };
+      channel.port2.postMessage(0);
+      const start = performance.now();
+      const loaded = loads();
+      el.model = (window as any).job;
+      const { triangles, layers, warnings } = await loaded;
+      const ms = performance.now() - start;
+      (WebGL2RenderingContext.prototype as any).bufferData = bufferData;
+      return { ms, blocked, triangles: triangles as number, layers: layers.length as number, warnings: warnings.length as number };
+    }),
+  );
+  for (const s of samples) expect({ layers: s.layers, warnings: s.warnings }).toEqual({ layers, warnings: 0 });
+  // Six triangles for each stretch of a strand: what the graphics card is given has a limit, whatever the size of the file.
+  console.log(`[perf] G-code of ${megabytes} MB: ${layers} layers, ${samples[0].triangles} triangles`);
+  expect(samples[0].triangles).toBeLessThanOrEqual(6_000_000);
+  judge(`G-code of ${megabytes} MB, load`, (s) => s.ms, ref);
+  const blocked = mid(samples.map((s) => s.blocked));
+  console.log(`[perf] G-code of ${megabytes} MB, longest block of the page while it is read: ${blocked.toFixed(1)} ms (limit ${modelMillionBlockedMs} ms)`);
+  expect(blocked, 'the page stays responsive while a worker reads the file').toBeLessThanOrEqual(modelMillionBlockedMs);
+});
+
 test('200 dialog open and close cycles, without leaks', async ({ page, context }) => {
   test.setTimeout(180_000);
   const { samples: runs, judge } = await paired(context, 24, (_, phase) => at<{ ms: number; nodeGrowth: number; heapGrowthKB: number | null }>(page, 'dialog200', phase));

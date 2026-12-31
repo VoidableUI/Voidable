@@ -98,6 +98,11 @@ export const reference = {
    *  305 to 331 ms, which is 71 ms normalised. The reference is twice that, because most of the load is copying
    *  memory, which a machine with a fast calibration does not do as much faster. */
   modelMillionMs: 150,
+  /** `<void-model-viewer>` with generated G-code of 10 MB (all of it is drawn) and of 100 MB (only its outside is):
+   *  from setting `model` to `void-load`. */
+  // Measured on a 7-core VM: 83 and 464 ms normalised (medians of 10 and 6, calibration x2.8 and x3.5).
+  gcode10Ms: 110,
+  gcode100Ms: 600,
   /** 200 open/close cycles of a dialog. */
   dialog200Ms: 318,
   /** Gzipped size of `import '@voidable/ui'` (everything, Lit included), minified. */
@@ -126,5 +131,5 @@ export const leaks = {
   heapGrowthKB: 512,
 };
 
-/** The longest the page may be blocked while a worker reads that STL, in ms (absolute, not scaled; measured 12 to 17). */
+/** The longest the page may be blocked while a worker reads that STL or G-code, in ms (absolute, not scaled; measured 12 to 17). */
 export const modelMillionBlockedMs = 50;

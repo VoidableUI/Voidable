@@ -11,7 +11,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'A 3D view of an STL, 3MF, OBJ or STEP part, from the opt-in `@voidable/model-viewer` package.',
+          'A 3D view of an STL, 3MF, OBJ or STEP part, or of G-code, from the opt-in `@voidable/model-viewer` package.',
       },
     },
   },
@@ -60,6 +60,19 @@ export const StepWithMissingFaces: Story = {
     // The top of the plate, on a surface the file does not hold.
     canvasElement.querySelector('void-model-viewer')!.model = new File([file.replace(/(ADVANCED_FACE\('',\([^)]*\),)#\d+/, '$1#99999')], 'broken.step');
   },
+};
+
+/** G-code: what the nozzle lays down, a mesh for each tool in the colours given, built up to layer 24 of 40. */
+export const Gcode: Story = {
+  render: () => html`
+    <void-model-viewer
+      src="media/models/box.gcode"
+      aria-label="Box with a lid"
+      style="max-width: 40rem"
+      .colors=${{ T1: '#f08a24' }}
+      @void-load=${(e: CustomEvent<{ layers?: number[] }>) => { (e.target as HTMLElementTagNameMap['void-model-viewer']).builtHeight = e.detail.layers![23]!; }}
+    ></void-model-viewer>
+  `,
 };
 
 /** How far a print has got: solid up to `built-height`, a ghost above. Millimetres, or a share of the height. */

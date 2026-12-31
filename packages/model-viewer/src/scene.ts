@@ -96,7 +96,7 @@ interface Part {
   solid: MeshLambertMaterial;
   from: ParsedMesh;
   /** What only a view with `built-height` draws, made when it first does. */
-  cut?: { ghost: Mesh<BufferGeometry, Material>; count: Mesh[]; cap: Mesh<PlaneGeometry, MeshLambertMaterial>; average?: Color };
+  cut?: { ghost: Mesh<BufferGeometry, Material>; front?: Mesh; count: Mesh[]; cap?: Mesh<PlaneGeometry, MeshLambertMaterial>; average?: Color };
 }
 
 interface Spare {
@@ -146,6 +146,8 @@ export class ModelScene {
   /** Keep what is below and above the built height; both in the view, where z is up. */
   private readonly _below = new Plane(new Vector3(0, 0, -1));
   private readonly _above = new Plane(new Vector3(0, 0, 1));
+  /** Keeps a flat top at the height itself, for open meshes: no cap takes its place. */
+  private readonly _belowOpen = new Plane(new Vector3(0, 0, -1));
   /** A ghost as surfaces and as lines, and those of the selected meshes. */
   private readonly _ghosts = [0, 1].map(() => ({
     surface: ghostSurface([this._above]),
@@ -169,10 +171,14 @@ export class ModelScene {
         stencilZPass: op,
       }),
   );
+  /** Finds the front of an open mesh's ghost, whose many strands behind each other would add up to a solid. */
+  private readonly _fronts = ghostSurface([this._above]);
   private _parts: Part[] = [];
   /** Where the model is cut, as a height in the view. Null: it is not. */
   private _cut: number | null = null;
   private _colors: ModelColors | null = null;
+  /** The application's colours, by the name of the mesh. */
+  private _given: Readonly<Record<string, string>> | null = null;
   private _selection: ReadonlySet<string> = new Set();
   private _placement: Placement | null = null;
   private _wireframe = false;
@@ -203,6 +209,8 @@ export class ModelScene {
       canvas.removeEventListener('webglcontextrestored', restored);
     };
     this._model.matrixAutoUpdate = false;
+    this._fronts.colorWrite = false;
+    this._fronts.depthWrite = true;
     this._plate.renderOrder = 1;
     this._grid.renderOrder = 2;
     const sky = new HemisphereLight(0xffffff, 0x8a8a8a, 1.5);
@@ -272,25 +280,30 @@ export class ModelScene {
       const hair = this._placement ? sphereOf(this._placement).radius * 5e-5 : 0;
       this._below.constant = height - hair;
       this._above.constant = -(height + hair);
+      this._belowOpen.constant = height + hair;
     }
     this._dress();
   }
 
-  setColors(colors: ModelColors): void {
+  setColors(colors: ModelColors, given = this._given): void {
     this._colors = colors;
+    this._given = given;
     for (const part of this._parts) {
       const { solid, from } = part;
       const selected = this._selected(from);
-      if (solid.vertexColors !== (!!from.colors && !selected)) {
+      const name = from.name ?? '';
+      const color = given && Object.hasOwn(given, name) ? given[name]! : from.color;
+      const own = !!from.colors && !selected && color === from.color;
+      if (solid.vertexColors !== own) {
         solid.vertexColors = !solid.vertexColors;
         solid.needsUpdate = true;
       }
       if (selected) paint(solid.color, colors.selected);
-      else if (typeof from.color === 'string') paint(solid.color, colors.own.get(from.color) ?? colors.body);
-      else if (from.color) solid.color.setRGB(...from.color);
+      else if (typeof color === 'string') paint(solid.color, colors.own.get(color) ?? colors.body);
+      else if (color) solid.color.setRGB(...color);
       else if (from.colors) solid.color.set(0xffffff);
       else paint(solid.color, colors.body);
-      if (part.cut) part.cut.cap.material.color.copy(solid.vertexColors ? (part.cut.average ??= averageOf(from.colors!)) : solid.color);
+      if (part.cut?.cap) part.cut.cap.material.color.copy(solid.vertexColors ? (part.cut.average ??= averageOf(from.colors!)) : solid.color);
     }
     for (const [i, { surface, wires }] of this._ghosts.entries()) {
       const [r, g, b] = i ? colors.selected : colors.ghost;
@@ -324,10 +337,10 @@ export class ModelScene {
       const { mesh, solid, from } = part;
       const selected = this._selected(from);
       mesh.material = !this._wireframe ? solid : selected ? this._selectedWires : this._wires;
-      solid.clippingPlanes = planes;
+      solid.clippingPlanes = planes && from.open ? [this._belowOpen] : planes;
       mesh.visible = true;
       if (cut === null || !this._placement) {
-        if (part.cut) for (const each of [part.cut.ghost, part.cut.cap, ...part.cut.count]) each.visible = false;
+        if (part.cut) for (const each of [part.cut.ghost, part.cut.front, part.cut.cap, ...part.cut.count]) if (each) each.visible = false;
         continue;
       }
       const { scale, up, min, max } = this._placement;
@@ -338,11 +351,13 @@ export class ModelScene {
         part.cut = this._makeCut(part);
         made = true;
       }
-      const { ghost, count, cap } = part.cut;
+      const { ghost, front, count, cap } = part.cut;
       const look = this._ghosts[selected ? 1 : 0]!;
       ghost.material = this._wireframe ? look.wires : look.surface;
       mesh.visible = built;
       ghost.visible = !whole;
+      if (front) front.visible = !whole && !this._wireframe;
+      if (!cap) continue;
       // Lines have no inside to close.
       cap.visible = built && !whole && !this._wireframe;
       for (const each of count) each.visible = cap.visible;
@@ -356,6 +371,16 @@ export class ModelScene {
   /** The meshes a cut adds to one of the model. They share its geometry, so nothing goes to the GPU again. */
   private _makeCut({ mesh, solid, from }: Part): NonNullable<Part['cut']> {
     const ghost = new Mesh<BufferGeometry, Material>(mesh.geometry, this._ghosts[0]!.surface);
+    ghost.renderOrder = 3;
+    ghost.frustumCulled = false;
+    this._model.add(ghost);
+    if (from.open) {
+      const front = new Mesh(mesh.geometry, this._fronts);
+      front.renderOrder = 2.5;
+      front.frustumCulled = false;
+      this._model.add(front);
+      return { ghost, front, count: [] };
+    }
     const count = this._counters.map((material) => new Mesh(mesh.geometry, material));
     const cap = new Mesh(
       this._plate.geometry,
@@ -374,9 +399,8 @@ export class ModelScene {
     const order = (from.index + 1) * 2;
     for (const each of count) each.renderOrder = order - 1e9;
     cap.renderOrder = order + 1 - 1e9;
-    ghost.renderOrder = 3;
-    for (const each of [ghost, cap, ...count]) each.frustumCulled = false;
-    this._model.add(ghost, ...count);
+    for (const each of [cap, ...count]) each.frustumCulled = false;
+    this._model.add(...count);
     this._scene.add(cap);
     return { ghost, count, cap };
   }
@@ -461,8 +485,8 @@ export class ModelScene {
     for (const { mesh, solid, cut } of this._parts) {
       mesh.geometry.dispose();
       solid.dispose();
-      cut?.cap.material.dispose();
-      cut?.cap.removeFromParent();
+      cut?.cap?.material.dispose();
+      cut?.cap?.removeFromParent();
     }
     this._parts = [];
     this._model.clear();
@@ -484,6 +508,7 @@ export class ModelScene {
     this._onLost = this._onRestored = () => {};
     this._selection = new Set();
     this._cut = null;
+    this._given = null;
     this.setModel(null);
     this.setPlacement(null, 0);
     // The drawing buffer too, and the picture in it.
@@ -505,7 +530,7 @@ export class ModelScene {
     this._wires.dispose();
     this._selectedWires.dispose();
     for (const { surface, wires } of this._ghosts) for (const material of [surface, wires]) material.dispose();
-    for (const material of this._counters) material.dispose();
+    for (const material of [this._fronts, ...this._counters]) material.dispose();
     for (const object of [this._grid, this._plate]) {
       object.geometry.dispose();
       object.material.dispose();

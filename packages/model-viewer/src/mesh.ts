@@ -18,6 +18,8 @@ export interface VoidModelMesh {
   /** Linear RGB from 0 to 1 for each vertex. */
   colors?: Float32Array;
   opacity?: number;
+  /** Not a closed body, such as the strands of a print: where `built-height` cuts it, its inside shows. */
+  open?: boolean;
   /** What `void-select` and `selection` call it. Several meshes can share a name. */
   name?: string;
   /** An OBJ's material name, looked up in its MTL. */
@@ -31,6 +33,16 @@ export interface VoidModelMeshData {
   units?: VoidModelUnit;
   /** What the file holds and the meshes lack, one text for each problem. The view then says that it is not complete. */
   warnings?: readonly string[];
+  /** For a print: the height of each layer's top above the lowest point, in `units`. `void-load` reports them in millimetres. */
+  layers?: readonly number[];
+}
+
+type Bounds = { min: Triple; max: Triple };
+/** Of data a reader of this package made and measured in its worker: a large one is not gone through again in the page. */
+const measured = new WeakMap<VoidModelMeshData, readonly Bounds[]>();
+export function withBounds(data: VoidModelMeshData, bounds: readonly Bounds[]): VoidModelMeshData {
+  measured.set(data, bounds);
+  return data;
 }
 
 /** A mesh with its place in the data and its own bounds, in the file's unit and axes. */
@@ -43,6 +55,8 @@ export interface ParsedModel {
   units?: VoidModelUnit;
   /** What is missing. Empty: nothing that is known. */
   warnings: readonly string[];
+  /** The top of each layer above the lowest point, in the file's unit. Empty: the file has none. */
+  layers: readonly number[];
   triangles: number;
   /** Bounds in the file's own unit and axes. */
   min: Triple;
@@ -53,6 +67,23 @@ const isArray = (value: unknown, ...types: string[]): boolean => types.includes(
 
 export const isMeshData = (value: unknown): value is VoidModelMeshData => Array.isArray((value as VoidModelMeshData | null)?.meshes);
 
+function boundsOf(positions: Float32Array): Bounds {
+  let ax = Infinity, ay = Infinity, az = Infinity;
+  let bx = -Infinity, by = -Infinity, bz = -Infinity;
+  for (let i = 0; i + 2 < positions.length; i += 3) {
+    const x = positions[i]!;
+    const y = positions[i + 1]!;
+    const z = positions[i + 2]!;
+    if (x < ax) ax = x;
+    if (x > bx) bx = x;
+    if (y < ay) ay = y;
+    if (y > by) by = y;
+    if (z < az) az = z;
+    if (z > bz) bz = z;
+  }
+  return { min: [ax, ay, az], max: [bx, by, bz] };
+}
+
 /** Checks, counts and measures the meshes. */
 export function measure(data: VoidModelMeshData): ParsedModel {
   const refuse = (what: string): never => {
@@ -61,7 +92,8 @@ export function measure(data: VoidModelMeshData): ParsedModel {
   if (!isMeshData(data)) refuse('The model has no `meshes`.');
   const min: Triple = [Infinity, Infinity, Infinity];
   const max: Triple = [-Infinity, -Infinity, -Infinity];
-  const seen = new Map<Float32Array, { min: Triple; max: Triple }>();
+  const seen = new Map<Float32Array, Bounds>();
+  const bounds = measured.get(data);
   const meshes: ParsedModel['meshes'] = [];
   let triangles = 0;
   data.meshes.forEach((mesh, index) => {
@@ -71,7 +103,7 @@ export function measure(data: VoidModelMeshData): ParsedModel {
     for (const each of [normals, colors]) if (each && each.length !== positions.length) refuse(`Mesh ${index}: \`normals\` and \`colors\` are as long as \`positions\`.`);
     const count = Math.floor(indices ? indices.length / 3 : positions.length / 9);
     if (!count) return;
-    if (indices) {
+    if (indices && !bounds) {
       const vertices = positions.length / 3;
       for (let i = 0; i < indices.length; i++) if (indices[i]! >= vertices) refuse(`Mesh ${index}: \`indices\` names vertex ${indices[i]} of ${vertices}.`);
     }
@@ -81,20 +113,7 @@ export function measure(data: VoidModelMeshData): ParsedModel {
       meshes.push({ ...mesh, index, ...known });
       return;
     }
-    let ax = Infinity, ay = Infinity, az = Infinity;
-    let bx = -Infinity, by = -Infinity, bz = -Infinity;
-    for (let i = 0; i + 2 < positions.length; i += 3) {
-      const x = positions[i]!;
-      const y = positions[i + 1]!;
-      const z = positions[i + 2]!;
-      if (x < ax) ax = x;
-      if (x > bx) bx = x;
-      if (y < ay) ay = y;
-      if (y > by) by = y;
-      if (z < az) az = z;
-      if (z > bz) bz = z;
-    }
-    const own: { min: Triple; max: Triple } = { min: [ax, ay, az], max: [bx, by, bz] };
+    const own = bounds?.[index] ?? boundsOf(positions);
     seen.set(positions, own);
     meshes.push({ ...mesh, index, ...own });
     for (let i = 0; i < 3; i++) {
@@ -104,7 +123,7 @@ export function measure(data: VoidModelMeshData): ParsedModel {
   });
   if (!triangles) throw new ModelError('EMPTY_MODEL', 'The model has no triangles.');
   if (![...min, ...max].every(Number.isFinite)) refuse('The model has coordinates that are not numbers.');
-  return { meshes, units: data.units, warnings: data.warnings ?? [], triangles, min, max };
+  return { meshes, units: data.units, warnings: data.warnings ?? [], layers: data.layers ?? [], triangles, min, max };
 }
 
 /** Every buffer of the data once, to transfer rather than copy. */
