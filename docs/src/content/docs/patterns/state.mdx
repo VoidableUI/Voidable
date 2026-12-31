@@ -1,11 +1,11 @@
 ---
 title: State
-description: void-state shows a state as a coloured dot and a word, so colour is never the only signal. When to use it, a badge or an alert.
+description: void-state shows a state as a coloured dot and a word, and an error as a triangle and a word, so colour is never the only signal. When to use it, a badge or an alert.
 ---
 
 import Example from '../../../components/Example.astro';
 
-`<void-state>` shows a state as a coloured dot and a word. The word is the content of the element and is required, so the colour is never the only thing that carries the meaning: it still works in greyscale, for a colour-blind reader, and for a screen reader.
+`<void-state>` shows a state as a coloured dot and a word; an error has a triangle in place of the dot. The word is the content of the element and is required, so the colour is never the only thing that carries the meaning: it still works in greyscale, for a colour-blind reader, and for a screen reader.
 
 export const states = `
 <void-stack gap="tight">
@@ -51,7 +51,9 @@ export function StationState({ station }) {
 | `notice` | Something new | Preview, New |
 | *(none)* | Nothing to report | Idle, Off, Unknown, Draft |
 
-`pulse` draws an animated ring around the dot: something is happening now (tracking, recording, deploying). It stops under `prefers-reduced-motion`. Use it for at most a few things on a screen.
+An error is a small filled triangle, so that a failure is found in a list without reading every word and without its colour: with red-green colour blindness the green, orange and red dots look almost the same. The triangle takes the room of the dot, so the words of a column stay in line. The other colours differ by colour and word only.
+
+`pulse` draws an animated ring around the dot or the triangle: something is happening now (tracking, recording, deploying). It stops under `prefers-reduced-motion`. Use it for at most a few things on a screen.
 
 ## In context
 
@@ -105,7 +107,7 @@ export const tableJsx = `
 
 ## As a heading
 
-`size="lg"` sets the state in the [heading role](/patterns/labels/), with a dot to match: the state of a device at the top of its block, as large as the section headings around it. It needs no `<h2>` around it to get the size. Where the block needs a heading for navigation, the state can be that heading: put it inside the `<h2>` of a `<void-section-head>`.
+`size="lg"` sets the state in the [heading role](/patterns/labels/), with a dot or a triangle to match: the state of a device at the top of its block, as large as the section headings around it. It needs no `<h2>` around it to get the size. Where the block needs a heading for navigation, the state can be that heading: put it inside the `<h2>` of a `<void-section-head>`.
 
 export const large = `
 <void-stack gap="tight">
@@ -141,8 +143,8 @@ export const largeJsx = `
 
 When the state changes while the page is open, put the `void-state` in a live region (`<span role="status">`) so the change is announced.
 
-A state longer than its line wraps, and the dot stays level with the first line.
+A state longer than its line wraps, and the dot or the triangle stays level with the first line.
 
 ## Why this form
 
-A state is CSS only. The dot is drawn by the theme (`::before`), so the markup is one element and one word, which is all the server needs to render. The existing `void-status-dot` component draws a dot with no text and stays for the few places a dot stands alone next to text that already says the state.
+A state is CSS only. The dot and the triangle are drawn by the theme (`::before`, and `::after` for the ring of an error), so the markup is one element and one word, which is all the server needs to render. The existing `void-status-dot` component draws a dot with no text and stays for the few places a dot stands alone next to text that already says the state.

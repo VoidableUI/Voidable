@@ -502,6 +502,10 @@ Nothing breaks, and no carousel looks different until you add the button. Put a 
 
 See [Carousel](/components/carousel/#autoplay).
 
+## An error state is a triangle
+
+A change to the default look; no markup changes. `<void-state color="error">` has a small filled triangle in place of the dot, so that a failure is recognisable without its colour. It is 2px larger than the dot and centred on its place: the word and the height of the row stay where they were, at both sizes. Every other colour keeps its dot. CSS of your own that sets the size or the `background` of `void-state::before` still applies; a `border-radius` or a `box-shadow` there no longer shows on an error, and an error with `pulse` also uses `::after`. See [State](/patterns/state/#colours).
+
 ## Video and audio in a lightbox stop when the lightbox leaves them
 
 A `<video>` or `<audio>` written straight into a `<void-lightbox-content>` is now paused when the lightbox closes or browses to another element, as the video of a `<void-player>` is. Before, it played on, with its sound, in content that is not on the page. No markup changes. To keep one playing, call its `play()` when `void-hide` fires, which is after the pause:
