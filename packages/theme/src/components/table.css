@@ -305,6 +305,61 @@ void-table[sticky-column] thead th:first-child {
   position: relative;
 }
 
+/* Any other control in that cell stays above the stretched one, so it takes its
+   own clicks. The cell is a stacking context, so what is lifted in it does not
+   pass over a sticky column. */
+:where(void-table :is(td, th):has(> :is(void-row-text, void-identity) :is(a[href], button))) {
+  isolation: isolate;
+}
+
+:where(void-table :is(td, th):has(> :is(void-row-text, void-identity) :is(a[href], button)))
+  > :where(:not(void-row-text, void-identity)):where(a[href], button, input, select, textarea, [tabindex], :has(a[href], button, input, select, textarea, [tabindex])) {
+  position: relative;
+  z-index: 1;
+}
+
+/* A trigger has no box of its own (display: contents): the button in it is lifted. */
+:where(void-table :is(td, th):has(> :is(void-row-text, void-identity) :is(a[href], button)))
+  > :where(void-dropdown-menu, void-popover, void-tooltip, void-hover-card) :where(void-button, button:not(void-button > *)) {
+  position: relative;
+  z-index: 1;
+}
+
+/* A link directly in a cell is the name of its row: the medium weight says it
+   is the thing to open, and the underline comes with hover and focus. A link in
+   a sentence (a p, a list, void-prose) is not a child of the cell and keeps its
+   underline, as does one in the header row, which names a column. */
+void-table :is(td, th):not(thead > tr > *) > a[href] {
+  color: inherit;
+  font-weight: var(--void-weight-medium);
+  text-decoration-line: none;
+}
+
+void-table tbody tr:not([aria-selected="true"]) > th > a[href] {
+  color: var(--void-color-text);
+}
+
+void-table :is(td, th):not(thead > tr > *) > a[href]:is(:hover, :focus-visible) {
+  text-decoration-line: underline;
+}
+
+/* Its row has the fill of a hoverable row. No specificity from the link, so a
+   selected row keeps its own fill. */
+void-table tbody tr:where(:has(> :is(td, th) > a[href]:is(:hover, :focus-visible))) {
+  background: var(--void-color-bg-secondary);
+}
+
+void-table[sticky-column] tbody tr:where(:has(> :is(td, th) > a[href]:is(:hover, :focus-visible))) > :first-child {
+  background-image: linear-gradient(var(--void-color-bg-secondary), var(--void-color-bg-secondary));
+}
+
+/* No weight or fill says "link" in forced colours: the underline does. */
+@media (forced-colors: active) {
+  void-table :is(td, th):not(thead > tr > *) > a[href] {
+    text-decoration-line: underline;
+  }
+}
+
 /* Striped and hovered rows tint the sticky cell too. */
 void-table[sticky-column][striped] tbody tr:nth-child(even of :where(:not([hidden]))) > :first-child,
 void-table[sticky-column][hoverable] tbody tr:hover > :first-child {
@@ -378,7 +433,8 @@ void-table[stack="always"] {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--void-space-2);
+    /* Wide enough between two buttons that an arrow reads with its own name. */
+    gap: var(--void-space-2) var(--void-space-4);
     padding-inline: var(--_void-table-edge);
   }
 
@@ -554,7 +610,8 @@ void-table-empty {
 /* A sortable header: its text is a button that looks like the header. */
 void-table th[data-sort] > button {
   display: inline-flex;
-  align-items: center;
+  /* The line of the name, not of an arrow that stands before it. */
+  align-items: baseline;
   gap: var(--void-space-1);
   margin: 0;
   padding: 0;
@@ -573,28 +630,46 @@ void-table th[data-sort] > button:focus-visible {
   outline-offset: var(--void-focus-ring-offset);
 }
 
-/* The direction is a small chevron after the label, drawn with borders. */
+/* What a sortable column shows: a faint pair of chevrons while it is not
+   sorted (the 3:1 of a control's edge, quieter than the label), one arrow in
+   the text colour while it is. All three are masks over one box, so sorting
+   moves nothing. In forced colours the box is ButtonText (forced-colors.css). */
 void-table th[data-sort] > button::after {
   content: "";
-  inline-size: 0.4em;
-  block-size: 0.4em;
-  border-inline-end: 1px solid currentcolor;
-  border-block-end: 1px solid currentcolor;
-  opacity: 0;
-  transform: translateY(-0.1em) rotate(45deg);
+  flex: none;
+  align-self: center;
+  inline-size: 0.75em;
+  block-size: 1.05em;
+  background: var(--void-color-border-control);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 14' fill='none'%3E%3Cpath d='M2 5l3-3 3 3M2 9l3 3 3-3' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
-void-table th[data-sort]:hover > button::after {
-  opacity: 0.4;
+void-table th[data-sort]:hover > button::after,
+void-table th[data-sort] > button:focus-visible::after {
+  background: var(--void-color-text-muted);
 }
 
 void-table th[aria-sort="ascending"] > button::after,
 void-table th[aria-sort="descending"] > button::after {
-  opacity: 1;
+  background: currentcolor;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 14' fill='none'%3E%3Cpath d='M5 12V2M2 5l3-3 3 3' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
-void-table th[aria-sort="ascending"] > button::after {
-  transform: translateY(0.1em) rotate(-135deg);
+void-table th[aria-sort="descending"] > button::after {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 14' fill='none'%3E%3Cpath d='M5 2v10M2 9l3 3 3-3' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* At the end of a column the arrow stands before the name, so the name ends
+   where the numbers below it end. */
+void-table th[data-sort]:is([data-align="end"], [data-numeric]) > button::after {
+  order: -1;
+}
+
+/* Stacked, the sort buttons are a bar that reads from the start. */
+@container (max-width: 1em) {
+  void-table[stack] th[data-sort]:is([data-align="end"], [data-numeric]) > button::after {
+    order: 0;
+  }
 }
 
 void-table th[aria-sort="ascending"],
@@ -649,5 +724,35 @@ void-table tbody tr[aria-selected="true"] > :first-child:nth-child(n of :where(:
     content: ""; position: absolute; inset: 50% auto auto 50%; translate: -50% -50%;
     min-inline-size: var(--void-hit-target);
     min-block-size: var(--void-hit-target);
+  }
+  /* A name that is a link is tapped over its whole cell, the full height of the
+     row, unless the cell has a second link. Other controls stay above it. */
+  :where(void-table :is(td, th):not(thead > tr > *):has(> a[href]):not(:has(> a[href] ~ a[href], > :is(void-row-text, void-identity) :is(a[href], button)))) {
+    position: relative;
+    isolation: isolate;
+  }
+  :where(void-table :is(td, th):not(thead > tr > *):has(> a[href]):not(:has(> a[href] ~ a[href], > :is(void-row-text, void-identity) :is(a[href], button)))) > a[href]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  :where(void-table :is(td, th):not(thead > tr > *):has(> a[href]):not(:has(> a[href] ~ a[href], > :is(void-row-text, void-identity) :is(a[href], button))))
+    > :where(:not(a[href])):where(button, input, select, textarea, [tabindex], :has(a[href], button, input, select, textarea, [tabindex])) {
+    position: relative;
+    z-index: 1;
+  }
+  :where(void-table :is(td, th):not(thead > tr > *):has(> a[href]):not(:has(> a[href] ~ a[href], > :is(void-row-text, void-identity) :is(a[href], button))))
+    > :where(void-dropdown-menu, void-popover, void-tooltip, void-hover-card) :where(void-button, button:not(void-button > *)) {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+/* A stacked cell has no padding: the area reaches into the gaps of the block. */
+@media (any-pointer: coarse) {
+  @container (max-width: 1em) {
+    void-table[stack] :is(td, th) > a[href]::after {
+      inset-block: calc(-1 * var(--void-space-3));
+    }
   }
 }

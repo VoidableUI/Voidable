@@ -238,9 +238,95 @@ A card pads its content, which doubles the padding of a table's first and last c
 </void-card>
 ```
 
+## Links in a row
+
+The name of a row is often a link to its page. There are two forms.
+
+**A plain link.** An `<a>` directly in the cell is the name of its row. It has the medium weight and no underline; on hover and keyboard focus it is underlined and its row gets a light fill. In forced colours it is always underlined. On a touch screen it can be tapped anywhere in its cell, the full height of the row.
+
+<div class="vd-example not-content">
+  <div class="vd-box">
+    <void-table aria-label="Stations">
+      <table>
+        <thead><tr><th>Station</th><th>Note</th><th data-align="end">Passes</th></tr></thead>
+        <tbody>
+          <tr><td><a href="#links-in-a-row">Svalbard 1</a></td><td><p>Shares its antenna with <a href="#links-in-a-row">Svalbard 2</a>.</p></td><td>212</td></tr>
+          <tr><td><a href="#links-in-a-row">Troll</a></td><td><p>Closed for the winter.</p></td><td>0</td></tr>
+        </tbody>
+      </table>
+    </void-table>
+  </div>
+</div>
+
+```html
+<td><a href="/stations/svalbard-1">Svalbard 1</a></td>
+<td><p>Shares its antenna with <a href="/stations/svalbard-2">Svalbard 2</a>.</p></td>
+```
+
+Put a sentence that holds a link in a `<p>` (or a list, or `<void-prose>`), as in the second cell: a link there keeps its underline, which is what tells it from the words around it. A cell with two links directly in it gives each only its own text to tap.
+
+**A name with a second line.** `<void-row-text>` holds the link and a caption, and the whole cell opens the link, with a mouse too:
+
+```html
+<td>
+  <void-row-text>
+    <a href="/stations/svalbard-1">Svalbard 1</a>
+    <span data-void-type="caption">78.23° N, 15.39° E</span>
+  </void-row-text>
+</td>
+```
+
+### An expand arrow beside the name
+
+Put the button and the `<void-row-text>` in a `<void-cluster>`, which sets them side by side. The link then covers its two lines, and the button takes its own clicks:
+
+<div class="vd-example not-content">
+  <div class="vd-box">
+    <void-table aria-label="Stations">
+      <table>
+        <thead><tr><th>Station</th><th data-align="end">Passes</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>
+              <void-cluster>
+                <void-button variant="ghost" size="sm" aria-expanded="false" aria-label="Show the passes of Svalbard 1"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l4 4-4 4"></path></svg></void-button>
+                <void-row-text><a href="#links-in-a-row">Svalbard 1</a><span data-void-type="caption">78.23° N, 15.39° E</span></void-row-text>
+              </void-cluster>
+            </td>
+            <td>212</td>
+          </tr>
+          <tr>
+            <td>
+              <void-cluster>
+                <void-button variant="ghost" size="sm" aria-expanded="false" aria-label="Show the passes of Troll"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l4 4-4 4"></path></svg></void-button>
+                <void-row-text><a href="#links-in-a-row">Troll</a><span data-void-type="caption">72.01° S, 2.53° E</span></void-row-text>
+              </void-cluster>
+            </td>
+            <td>0</td>
+          </tr>
+        </tbody>
+      </table>
+    </void-table>
+  </div>
+</div>
+
+```html
+<td>
+  <void-cluster>
+    <void-button variant="ghost" size="sm" aria-expanded="false" aria-label="Show the passes of Svalbard 1"><svg aria-hidden="true">…</svg></void-button>
+    <void-row-text>
+      <a href="/stations/svalbard-1">Svalbard 1</a>
+      <span data-void-type="caption">78.23° N, 15.39° E</span>
+    </void-row-text>
+  </void-cluster>
+</td>
+```
+
 ## Sorting
 
 `data-sort` on a header cell makes its column sortable, and nothing else changes in your markup. The component puts a real `<button>` around the header's content (the one place it adds an element to a cell; your nodes stay inside it), writes `aria-sort` on the `<th>`, and cycles **ascending, descending, none** when the button is pressed. Pressing it also says "Sorted by Name, ascending" in a polite live region, because a screen reader reads `aria-sort` when you move through the table, not when you press the button.
+
+A sortable column shows a faint pair of chevrons beside its name, up over down, a little stronger on hover and keyboard focus. The sorted column shows one arrow in the text colour instead: up for ascending, down for descending. It takes the same room, so nothing moves when the sorting changes. In a column with `data-align="end"` or `data-numeric` it stands before the name, so the name ends where the numbers end.
 
 <div class="vd-example not-content">
   <div class="vd-box">
