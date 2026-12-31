@@ -1,0 +1,28 @@
+---
+title: Badge
+description: A small status chip for a count or a status word, alone or with an icon. Live examples.
+---
+
+import Example from '../../../components/Example.astro';
+
+A badge holds a count or a status word.
+
+## With an icon
+
+Write an icon, or a [`<void-status-dot>`](/components/status-dot/), before or after the word. It stands on the line of the word, and the badge is as tall as one without an icon. The word stays on the baseline of the text beside the badge. Give the icon `aria-hidden="true"`: the word says the status.
+
+export const icons = `
+<void-cluster>
+  <void-badge color="success" variant="outline">
+    <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8.5 3.5 3.5L13 4.5"/></svg>
+    Passed
+  </void-badge>
+  <void-badge variant="outline"><void-status-dot status="online"></void-status-dot> Online</void-badge>
+  <void-badge color="info">
+    Next
+    <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+  </void-badge>
+  <void-badge color="error">3</void-badge>
+</void-cluster>`;
+
+<Example html={icons} />

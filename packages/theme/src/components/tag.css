@@ -31,6 +31,15 @@ void-tag {
   white-space: nowrap;
 }
 
+/* An empty line as the first item, so that the tag stands on the baseline of
+   its word and not on the foot of an icon before it (see badge.css). */
+void-tag::before {
+  content: "\a";
+  white-space: pre;
+  margin-block: -0.5lh;
+  margin-inline-end: calc(var(--void-space-1) * -1);
+}
+
 void-tag[color="error"]   { --_void-tone: var(--void-color-error); }
 void-tag[color="warning"] { --_void-tone: var(--void-color-warning); }
 void-tag[color="caution"] { --_void-tone: var(--void-color-caution); }
