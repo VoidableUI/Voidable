@@ -6,6 +6,8 @@
 //
 // What is asserted is what a user gets: the drawn boxes, the generated markers and numbers, keyboard
 // scrolling, the clipboard, and what the accessibility tree says about inserted and removed text.
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test, expect, settle, type Page } from '../helpers/test';
 
 const WIDTH = 420;
@@ -384,6 +386,110 @@ test.describe('diff', () => {
     expect(m.ins[1]).not.toBe('rgba(0, 0, 0, 0)');
     expect(m.ins[1]).not.toBe(m.ins[2]);
     expect(m.del[1]).not.toBe(m.del[2]);
+  });
+
+  /** The line and the fill of the words in `#id`, and that fill's contrast with the fill of their changed line. */
+  const words = (page: Page, id: string) =>
+    page.evaluate((host) => {
+      const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+      // The colours of an element and its ancestors, painted over each other by the engine itself.
+      const painted = (el: Element) => {
+        const stack: string[] = [];
+        for (let n: Element | null = el; n; n = n.parentElement) stack.unshift(getComputedStyle(n).backgroundColor);
+        ctx.fillStyle = '#000';
+        for (const fill of ['#000', ...stack]) {
+          ctx.fillStyle = fill;
+          ctx.fillRect(0, 0, 1, 1);
+        }
+        const [r, g, b] = Array.from(ctx.getImageData(0, 0, 1, 1).data).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const of = (tag: string) => {
+        const el = document.querySelector(`${host} ${tag}`)!;
+        const [a, b] = [painted(el), painted(el.parentElement!)].sort((x, y) => y - x);
+        return { line: getComputedStyle(el).textDecorationLine, contrast: (a + 0.05) / (b + 0.05) };
+      };
+      return { ins: of('ins'), del: of('del') };
+    }, id);
+
+  test('hide-underline: changed words have no line and a stronger fill, in dark and light', async ({ page }) => {
+    for (const theme of ['dark', 'light']) {
+      await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
+      const [plain, fill] = [await words(page, '#diff'), await words(page, '#diff-fill')];
+      for (const kind of ['ins', 'del'] as const) {
+        expect(plain[kind].line).toBe(kind === 'ins' ? 'underline' : 'line-through');
+        expect(fill[kind].line).toBe('none');
+        expect(fill[kind].contrast, `${theme} ${kind}: the word against its line`).toBeGreaterThan(1.4);
+        expect(fill[kind].contrast).toBeGreaterThan(plain[kind].contrast + 0.1);
+      }
+    }
+    // The markers of the lines stay.
+    expect(await content(page, '#diff-fill void-diff-line[kind="add"]', '::before')).toContain('+');
+    expect(await content(page, '#diff-fill void-diff-line[kind="del"]', '::before')).toContain('−');
+  });
+
+  for (const [name, media] of [
+    ['forced colours', { forcedColors: 'active' }],
+    ['prefers-contrast: more', { contrast: 'more' }],
+    ['print', { media: 'print' }],
+  ] as const) {
+    test(`hide-underline: the lines come back with ${name}`, async ({ page, browserName }) => {
+      test.skip(name === 'prefers-contrast: more' && browserName === 'firefox', "Playwright's Firefox tells matchMedia about the emulated contrast, but not style sheets");
+      expect((await words(page, '#diff-fill')).ins.line).toBe('none');
+      await page.emulateMedia(media);
+      const m = await words(page, '#diff-fill');
+      expect([m.ins.line, m.del.line]).toEqual(['underline', 'line-through']);
+    });
+  }
+
+  test('no ligatures: signs are drawn as the characters they are, each as wide as a character', async ({ page, allowPageErrors }) => {
+    // To take a picture in WebKit, Playwright adds a style element, which the policy of the page refuses.
+    allowPageErrors.value = true;
+    // The typeface the theme names, which joins != into one sign. As bytes: the policy of the page lets no data: font in.
+    const dir = join(import.meta.dirname, '../../../packages/theme/dist/fonts');
+    const file = readdirSync(dir).find((f) => /^jetbrains-mono-latin-wght-normal.*\.woff2$/.test(f))!;
+    await page.evaluate(async (data) => {
+      const face = new FontFace('JetBrains Mono', Uint8Array.from(atob(data), (c) => c.charCodeAt(0)));
+      document.fonts.add(await face.load());
+      await document.fonts.ready;
+    }, readFileSync(join(dir, file)).toString('base64'));
+    await settle(page);
+
+    const width = (sel: string) =>
+      page.evaluate((s) => {
+        const range = document.createRange();
+        range.selectNodeContents(document.querySelector(s)!);
+        return range.getBoundingClientRect().width;
+      }, sel);
+    const ch = (await width('#split')) / 2;
+    expect(await width('#signs')).toBeCloseTo(ch * '!= <= => ==='.length, 0);
+
+    const shot = async (sel: string) => (await page.locator(sel).screenshot()).toString('base64');
+    /** How many pixels differ clearly between two pictures of the same size. */
+    const differ = async (a: string, b: string) =>
+      page.evaluate(async (pictures) => {
+        const [one, two] = await Promise.all(pictures.map(async (data) => {
+          const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], { type: 'image/png' }));
+          const ctx = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: bitmap.height }).getContext('2d')!;
+          ctx.drawImage(bitmap, 0, 0);
+          return ctx.getImageData(0, 0, bitmap.width, bitmap.height).data;
+        }));
+        let n = one.length === two.length ? 0 : Infinity;
+        for (let i = 0; i < one.length; i += 4) if (Math.abs(one[i] - two[i]) > 48) n++;
+        return n;
+      }, [a, b]);
+
+    // The same line drawn three times, so that only the characters can differ and not where a pixel row falls.
+    const joined = await shot('#joined');
+    // The font does join them where it may, or this test would prove nothing.
+    await page.evaluate(() => (document.querySelector<HTMLElement>('#joined')!.style.fontVariantLigatures = 'normal'));
+    expect(await differ(await shot('#joined'), joined), '!= with ligatures').toBeGreaterThan(5);
+    await page.evaluate(() => {
+      const line = document.querySelector<HTMLElement>('#joined')!;
+      line.style.fontVariantLigatures = '';
+      line.replaceChildren(...Array.from(document.querySelector('#split')!.childNodes, (n) => n.cloneNode(true)));
+    });
+    expect(await differ(await shot('#joined'), joined), '!= in one element and in two').toBe(0);
   });
 
   test('keyboard: the diff is a tab stop only while it overflows, the arrow keys scroll it and the title stays in view', async ({ page }) => {

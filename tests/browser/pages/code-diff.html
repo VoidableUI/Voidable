@@ -72,6 +72,18 @@ console.log(answer);
   </div>
 
   <div class="cell">
+    <void-diff id="diff-fill" hide-underline>
+      <void-diff-hunk>
+        <void-diff-line kind="del">if (<del>tries != 3</del>) return;</void-diff-line>
+        <void-diff-line kind="add">if (<ins>tries &lt;= limit</ins>) return;</void-diff-line>
+        <void-diff-line id="signs">!= &lt;= =&gt; ===</void-diff-line>
+        <void-diff-line id="joined">!=</void-diff-line>
+        <void-diff-line id="split"><span>!</span><span>=</span></void-diff-line>
+      </void-diff-hunk>
+    </void-diff>
+  </div>
+
+  <div class="cell">
     <void-diff id="diff-wrap" wrap>
       <void-diff-hunk>
         <void-diff-line>The <del>quick</del><ins>fast</ins> brown fox jumps over the lazy dog, and then it does it again and again until the line is far too long to fit.</void-diff-line>

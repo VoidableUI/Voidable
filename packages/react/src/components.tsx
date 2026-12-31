@@ -1477,6 +1477,8 @@ export const Diff = wrapWc<VoidDiff, {
   layout?: 'unified' | 'split';
   lineNumbers?: boolean;
   wrap?: boolean;
+  /** Mark changed words by a stronger fill alone, without the underline and the strike-through. */
+  hideUnderline?: boolean;
   collapsible?: boolean;
   open?: boolean;
   commentable?: boolean;

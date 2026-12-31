@@ -3163,7 +3163,8 @@ defmodule VoidableUI.Components do
   Write an optional `<void-diff-title>` (the file name) and `<void-diff-actions>` (a badge, counts, buttons),
   then one `<void-diff-hunk>` per hunk, each holding an optional `<void-diff-header>` and one `<void-diff-line>`
   per line. A line's `kind` is `add`, `del` or `context` (the default); `old` and `new` are its line numbers,
-  shown with `line_numbers`. Wrap the words that changed inside a line in `<ins>` and `<del>`. In a split diff a
+  shown with `line_numbers`. Wrap the words that changed inside a line in `<ins>` and `<del>`;
+  `hide_underline` marks them by a stronger fill alone, for code. In a split diff a
   hunk holds `<void-diff-row>`s of two `<void-diff-cell>`s, each with `side` (left or right), `kind` and `line`. Wrap the hunks in
   `<void-diff-body>` to make the header stick; put a `<void-diff-thread>` after a line for a review thread, a
   `<void-diff-expand>` between hunks for hidden lines and a `<void-diff-empty>` when there are none to show.
@@ -3188,6 +3189,7 @@ defmodule VoidableUI.Components do
   attr :language, :string, default: nil
   attr :line_numbers, :boolean, default: false
   attr :wrap, :boolean, default: false
+  attr :hide_underline, :boolean, default: false
   attr :collapsible, :boolean, default: false
   attr :open, :boolean, default: false
   attr :commentable, :boolean, default: false
@@ -3203,6 +3205,7 @@ defmodule VoidableUI.Components do
       language={@language}
       line-numbers={@line_numbers}
       wrap={@wrap}
+      hide-underline={@hide_underline}
       collapsible={@collapsible}
       open={@open}
       commentable={@commentable}

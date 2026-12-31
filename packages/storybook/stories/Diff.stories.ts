@@ -26,9 +26,10 @@ export const Default: Story = {
   args: {
     lineNumbers: true,
     wrap: false,
+    hideUnderline: false,
   },
   render: (args) => html`
-    <void-diff ?line-numbers=${args.lineNumbers} ?wrap=${args.wrap} style="max-width: 40rem">
+    <void-diff ?line-numbers=${args.lineNumbers} ?wrap=${args.wrap} ?hide-underline=${args.hideUnderline} style="max-width: 40rem">
       <void-diff-title>src/invoice.js</void-diff-title>
       <void-diff-hunk>
         <void-diff-header>@@ -10,4 +10,5 @@ export function total(items) {</void-diff-header>
@@ -70,6 +71,21 @@ export const Words: Story = {
       <void-diff-hunk>
         <void-diff-line>You may cancel <del>within 14 days</del><ins>within 30 days</ins> of the purchase. Refunds are paid to the <del>original</del> payment method <ins>you choose</ins>.</void-diff-line>
         <void-diff-line>This does not affect your statutory rights.</void-diff-line>
+      </void-diff-hunk>
+    </void-diff>
+  `,
+};
+
+/** For code: changed words are marked by a stronger fill alone, with no underline or strike-through to read through. */
+export const HideUnderline: Story = {
+  render: () => html`
+    <void-diff hide-underline line-numbers style="max-width: 32rem">
+      <void-diff-title>src/retry.js</void-diff-title>
+      <void-diff-hunk>
+        <void-diff-line old="7" new="7">export async function load(url) {</void-diff-line>
+        <void-diff-line kind="del" old="8">  if (<del>tries != 3</del>) return get(url);</void-diff-line>
+        <void-diff-line kind="add" new="8">  if (<ins>tries &lt;= limit</ins>) return get(url);</void-diff-line>
+        <void-diff-line old="9" new="9">}</void-diff-line>
       </void-diff-hunk>
     </void-diff>
   `,

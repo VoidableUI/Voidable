@@ -274,7 +274,7 @@ describe('code and diff', () => {
 
   it('renders a diff and its parts as the tags, with kind, old and new as attributes', async () => {
     const c = await render(
-      <Diff lineNumbers wrap>
+      <Diff lineNumbers wrap hideUnderline>
         <DiffTitle>a.js</DiffTitle>
         <DiffHunk>
           <DiffHeader>@@ -1 +1 @@</DiffHeader>
@@ -287,6 +287,7 @@ describe('code and diff', () => {
     await el.updateComplete;
     expect(el.wrap).toBe(true);
     expect(el.hasAttribute('line-numbers')).toBe(true);
+    expect(el.hasAttribute('hide-underline')).toBe(true);
     const lines = c.querySelectorAll('void-diff-hunk > void-diff-line');
     expect(lines.length).toBe(2);
     expect([lines[0].getAttribute('kind'), lines[0].getAttribute('old'), lines[0].hasAttribute('new')]).toEqual(['del', '1', false]);

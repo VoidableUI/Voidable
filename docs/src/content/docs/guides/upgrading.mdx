@@ -670,3 +670,13 @@ See [Card](/components/card/#a-card-that-scrolls), [Dialog](/components/dialog/#
 Nothing changes for an application on its own. **New: `--void-shell-height`**, the height `<void-shell>` and its sidebar fill. A host that shows applications below its own bar sets it once, on the element that holds them, and they fit the room that is left: `container-type: size; --void-shell-height: 100cqh`. If you corrected the height of the shell or the sidebar in your own CSS, remove that. The bar of a `nav="overlay"` shell now gets its background when the element it scrolls in has scrolled, not only when the window has.
 
 See [App shell](/patterns/app-shell/#inside-another-application).
+
+## No ligatures in a diff, and changed words without a line
+
+A small change to the default look; no markup changes. The lines of a `<void-diff>` are drawn without ligatures. With a font that joins characters, such as JetBrains Mono, `!=` and `<=` were drawn as one sign; now you see the characters that are in the file. Lines keep their width and stay aligned.
+
+- **To have the ligatures back**, set `font-variant-ligatures: normal` on `void-diff-line` and `void-diff-cell`.
+- **New: `hide-underline`** on `<void-diff>`, for code. Changed words have no underline and no strike-through, and a stronger fill. Without it they look as before.
+- **New tokens:** `--void-color-diff-ins-stronger` and `--void-color-diff-del-stronger`, the fills used with `hide-underline`. They follow the two inks, `--void-color-diff-ins` and `--void-color-diff-del`.
+
+See [Changed words](/components/diff/#changed-words).

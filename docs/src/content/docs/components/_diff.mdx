@@ -119,6 +119,25 @@ export const words = `
 
 <Example html={words} />
 
+In code, a line through or under a word makes it hard to read. `hide-underline` draws neither: the words are marked by their fill alone, which is stronger.
+
+export const fill = `
+<void-diff hide-underline line-numbers>
+  <void-diff-title>src/retry.js</void-diff-title>
+  <void-diff-hunk>
+    <void-diff-line old="7" new="7">export async function load(url) {</void-diff-line>
+    <void-diff-line kind="del" old="8">  if (<del>tries != 3</del>) return get(url);</void-diff-line>
+    <void-diff-line kind="add" new="8">  if (<ins>tries &lt;= limit</ins>) return get(url);</void-diff-line>
+    <void-diff-line old="9" new="9">}</void-diff-line>
+  </void-diff-hunk>
+</void-diff>`;
+
+<Example html={fill} />
+
+The underline and the strike-through come back where the fill may not be enough: in forced-colours mode, for people who ask for more contrast (`prefers-contrast: more`), and in print. The `+` and `−` of the line and the `<ins>` and `<del>` elements stay in every case. Leave the attribute off for running text on unchanged lines, as in the terms above, because there is no `+` or `−` beside the words.
+
+Lines are drawn without ligatures, so `!=`, `<=` and `=>` are the separate characters that are in the file, also with a font that joins them.
+
 Any other inline markup inside a line is kept, such as the spans of a [highlighter](#syntax-colours).
 
 ## Not by colour alone
@@ -131,6 +150,8 @@ Every change is said twice, once without colour:
 | Removed line | `−` in the gutter | `--void-color-diff-del-subtle` behind the line, the marker in `--void-color-diff-del` |
 | Inserted words (`<ins>`) | Underline | `--void-color-diff-ins-strong` over the line's fill |
 | Removed words (`<del>`) | Strike-through | `--void-color-diff-del-strong` over the line's fill |
+
+With `hide-underline`, changed words have `--void-color-diff-ins-stronger` and `--void-color-diff-del-stronger` instead, and no underline or strike-through; the `+` or `−` of their line still says what happened to it. Highlighted code keeps 4.5:1 on these fills in the page, and in a dialog or drawer when the diff lies directly on it. In a card inside a dialog, some code colours come out a little lower in dark; plain text does not.
 
 The text keeps its own colour on every fill, and each pair (text, line numbers and marker on a changed line; text on a changed word) is held to 4.5:1 in dark and light, in every theme and in the Loft and Slab skins, by the theme's contrast lint. In forced-colours mode the fills go and the markers, the underline and the strike-through remain. To recolour, set the two inks where the theme's tokens are declared (`:root`, or an element with `data-void-theme`); the fills follow:
 
