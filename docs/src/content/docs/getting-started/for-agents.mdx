@@ -61,7 +61,7 @@ The tool is not installable with `go install`: the library files it embeds are b
 | `voidable gen snippet <tag> --lang html\|jsx\|erb\|heex\|blade` | Prints a working example of one element in the language you are writing. The `void-` prefix is optional here too. |
 | `voidable mcp` | Serves the same four as MCP tools (`voidable_ref`, `voidable_check`, `voidable_design_check`, `voidable_snippet`) plus the skill, over stdio. |
 | `voidable skill install` | Writes the Agent Skill into `.claude/skills/voidable`, for clients that load skills from disk. |
-| `voidable install --dir <path>` | Writes the built library, `lit` and the theme into a project, for pages with no bundler. See [Loading components](/getting-started/loading/). |
+| `voidable install --dir <path>` | Writes the built library, `lit` and the theme into a project, for pages with no bundler. `--fonts` adds Inter and JetBrains Mono. See [Loading components](/getting-started/loading/). |
 | `voidable version` | Prints the version, commit and build date. Makes no network call; no command does. |
 
 ### Connect it to an agent over MCP

@@ -13,6 +13,8 @@
 // say what a user needs. Those scenarios still run with that reader, as expected
 // failures, so a fix turns them red and the entry goes.
 export const KNOWN_ISSUES = {
+  'untracked:firefox-local-fallback':
+    "Browser behaviour, not a defect of the theme: while a web font is loading, Firefox does not load the local() font of a later family in the stack, so 'Inter Fallback' of @voidable/theme/fonts.css is passed over and text is drawn in the next system font, about 7% narrower than Inter, until Inter arrives. Found by fonts.spec.ts.",
   'untracked:slider-track-contrast':
     'The unfilled part of the track of void-slider is drawn with --void-color-border, the faint divider colour, well under 3:1 against the page, so a user with low vision cannot see where the range ends. Found by conformance/specs/form-controls-and-security.spec.ts.',
   'untracked:carousel-dots':

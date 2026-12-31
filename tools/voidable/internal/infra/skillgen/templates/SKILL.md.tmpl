@@ -17,6 +17,7 @@ Void UI (`@voidable/ui` {{.Version}}, {{.Count}} elements) is a set of `<void-*>
 
    ```css
    @import '@voidable/theme';
+   @import '@voidable/theme/fonts.css'; /* Inter and JetBrains Mono, so the app looks the same on every computer */
    ```
 
    ```js
@@ -210,7 +211,7 @@ The whole look is derived from fourteen custom properties, the **knobs**. To cha
 | `--void-density` | `1` | 0.75 to 1.25 | Control height (36px at 1), padding, the spacing scale |
 | `--void-rhythm` | `1` | 0.6 to 1.4 | Space between groups and sections |
 | `--void-font-size` | `0.875rem` | 0.75rem to 1.0625rem | Body text size; other sizes scale from it |
-| `--void-font-sans` | Inter | a font-family list | Typeface of the interface (the theme ships no font files) |
+| `--void-font-sans` | Inter | a font-family list | Typeface of the interface (loaded by `@voidable/theme/fonts.css`) |
 | `--void-font-mono` | JetBrains Mono | a font-family list | Typeface of labels, code and ids |
 | `--void-anim-scale` | `1` | 0 to 2 | Multiplies every duration; 0 switches animation off |
 

@@ -30,7 +30,7 @@ gh attestation verify voidable_linux_amd64.tar.gz --repo VoidableUI/Voidable
 | `voidable design-check [file or dir]` | Optional advice on our design conventions, such as at most four controls in a row of actions; exit 0 whatever it finds, or 1 with `--strict`. A rule is one entry in `internal/domain/design.go`. |
 | `voidable gen snippet <tag> --lang html\|jsx\|erb\|heex\|blade` | A working example of one element. The `void-` prefix is optional here too. |
 | `voidable mcp` | MCP server on stdio: `voidable_ref`, `voidable_check`, `voidable_design_check`, `voidable_snippet` and the skill. |
-| `voidable install --dir <path>` | Copies the built `@voidable/ui` modules, lit and the theme CSS into a project and prints the import map (needs a release binary or `-tags assets`). |
+| `voidable install --dir <path>` | Copies the built `@voidable/ui` modules, lit and the theme CSS into a project (`--fonts` adds Inter and JetBrains Mono) and prints the import map (needs a release binary or `-tags assets`). |
 | `voidable skill install` | Writes the Agent Skill to `.claude/skills/voidable`. |
 
 An MCP client starts the server with `voidable mcp`. The client must find the binary: either it is on its `PATH`, or the configuration gives the absolute path.

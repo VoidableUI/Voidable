@@ -32,6 +32,8 @@ export default defineConfig({
         '@voidable/ui/components/code': new URL('../packages/ui/src/components/code.ts', import.meta.url).pathname,
         '@voidable/ui/components/diff': new URL('../packages/ui/src/components/diff.ts', import.meta.url).pathname,
         '@voidable/ui': new URL('../packages/ui/src/index.ts', import.meta.url).pathname,
+        // The built file: it is made from the font packages, and has no source of its own.
+        '@voidable/theme/fonts.css': new URL('../packages/theme/dist/fonts.css', import.meta.url).pathname,
         '@voidable/theme': new URL('../packages/theme/src/index.css', import.meta.url).pathname,
       },
     },
@@ -56,11 +58,8 @@ export default defineConfig({
         { tag: 'meta', attrs: { property: 'og:image:alt', content: OG_ALT } },
         { tag: 'meta', attrs: { name: 'twitter:image', content: OG_IMAGE } },
         { tag: 'meta', attrs: { name: 'twitter:image:alt', content: OG_ALT } },
-        { tag: 'link', attrs: { rel: 'preconnect', href: 'https://fonts.googleapis.com' } },
-        { tag: 'link', attrs: { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: true } },
-        { tag: 'link', attrs: { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap' } },
       ],
-      customCss: ['./src/styles/voidable-docs.css', './src/styles/fonts.css', './src/styles/starlight-bridge.css', './src/styles/demos.css'],
+      customCss: ['./src/styles/voidable-docs.css', '../packages/theme/dist/fonts.css', './src/styles/starlight-bridge.css', './src/styles/demos.css'],
       components: {
         Head: './src/components/Head.astro',
         Footer: './src/components/Footer.astro',

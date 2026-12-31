@@ -10,6 +10,7 @@
 // is built from Voidable components and patterns, in the default theme:
 // the chrome does not move while you turn a knob.
 import '@voidable/theme';
+import '@voidable/theme/fonts.css';
 import '../../../../packages/theme/dist/skins/loft.css';
 import '../../../../packages/theme/dist/skins/slab.css';
 import knobsCss from '../../../../packages/theme/src/knobs.css?raw';
@@ -96,9 +97,6 @@ const ogImage = new URL('/og.png', canonical).href;
     <meta name="twitter:image" content={ogImage} />
     <meta name="twitter:image:alt" content={title} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
     <script is:inline>
       // The site's own scheme, before first paint: the last choice, else the system's.
       try {
