@@ -2,7 +2,7 @@
 import { VoidElement } from '@voidable/ui/base';
 import { builtConverter, builtHeightOf, readBuilt } from './built.js';
 import { actionFor, keysConverter, type KeyMap, type KeyOverrides } from '@voidable/ui/keys';
-import { between, frame, fromCamera, HOME, orbit, pan, point, same, toCamera, widen, zoom, type CameraState, type Point, type Sphere, type VoidModelViewerCamera } from './camera.js';
+import { between, frame, fromCamera, HOME, orbit, outside, pan, point, same, toCamera, widen, zoom, type CameraState, type Point, type Sphere, type VoidModelViewerCamera } from './camera.js';
 import { ModelError, unitScale, type VoidModelErrorCode } from './format.js';
 import { modelViewerKeys, type ModelViewerAction } from './keymap.js';
 import { isMeshData, measure, place, sphereOf, toFile, type ParsedModel, type Placement, type UpAxis, type VoidModelMeshData } from './mesh.js';
@@ -37,6 +37,8 @@ const RESTORE_MS = 1000;
  */
 const MAX_RENEWALS = 5;
 const RENEWALS_FORGOTTEN_MS = 60_000;
+/** How often a `live` view looks at most whether some of the part is out of the picture: a large one has many points. */
+const LOOK_MS = 100;
 
 /** How far outside the viewport (or a scroller) a view with `loading="lazy"` starts. */
 const NEAR = '200px';
@@ -59,12 +61,23 @@ export interface VoidModelViewerLoadDetail {
    * `builtHeight = layers[44]` shows 45 layers built. Absent for files without layers.
    */
   layers?: readonly number[];
+  /** With `live`: the `src` of the revision that is shown, when it came from there. */
+  src?: string;
+  /** With `live`: the `model` that is shown, the same object that was set. */
+  model?: ArrayBuffer | Blob | VoidModelMeshData;
 }
 
 export interface VoidModelViewerErrorDetail {
   code: VoidModelErrorCode;
   message: string;
+  /** With `live`: the `src` of the revision that cannot be shown, when it came from there. */
+  src?: string;
+  /** With `live`: the `model` that cannot be shown, the same object that was set. */
+  model?: ArrayBuffer | Blob | VoidModelMeshData;
 }
+
+/** What one load reads, as it was set: with `live`, newer ones can arrive meanwhile. */
+type Revision = Pick<VoidModelViewer, 'src' | 'model' | 'format' | 'mtl'>;
 
 export interface VoidModelViewerCameraChangeDetail {
   camera: VoidModelViewerCamera;
@@ -95,12 +108,18 @@ const round = (value: number): number => Math.round(value * 1000) / 1000;
 /**
  * A 3D view of a part from an STL, 3MF, OBJ, STEP, GLB or G-code file, on a build plate, with its dimensions as text. Drag to turn it,
  * drag with the right button or Shift to move it, and scroll to zoom once the view has the focus. A new `src` (or
- * `model`) replaces the part and leaves the camera where it is, so a design can be watched as it changes. When
- * some of a file cannot be read, the view says so and `void-load` lists it in `warnings`.
+ * `model`) replaces the part and leaves the camera where it is. When some of a file cannot be read, the view says so
+ * and `void-load` lists it in `warnings`.
+ *
+ * With `live`, a design can be watched while it is made: a revision that cannot be shown leaves the last good one in
+ * view (`data-failed`), revisions that come faster than they are read are shown as far as there is time, always the
+ * newest in the end, and the view zooms out when the part outgrows it, until somebody moves the camera. When some of
+ * the part is then out of the picture, the element has `data-outside`.
  *
  * Optional parts: `<void-model-viewer-caption>` names the view and shows below it, and
  * `<void-model-viewer-actions>` holds your own buttons; one with `data-action="reset"`, `"frame"` or
- * `"wireframe"` does that to this view. `<void-model-viewer-poster>` holds your `<img>`, shown while no part is.
+ * `"wireframe"` does that to this view. With `data-when="outside"` a button shows over the view, and only while a
+ * `live` view has `data-outside`. `<void-model-viewer-poster>` holds your `<img>`, shown while no part is.
  *
  * three.js is imported when the first model is shown. `VoidModelViewer.registerFormat` adds a file format, and
  * `model` also takes triangles an application already has. `toBlob` gives a picture of the view.
@@ -118,6 +137,7 @@ export class VoidModelViewer extends VoidElement {
     mtl: { type: String },
     crossOrigin: { type: String, attribute: 'crossorigin' },
     loading: { type: String, reflect: true, useDefault: true },
+    live: { type: Boolean, reflect: true },
     units: { type: String },
     up: { type: String },
     wireframe: { type: Boolean, reflect: true },
@@ -156,6 +176,12 @@ export class VoidModelViewer extends VoidElement {
    * when it is far from it again; `eager` (the default) loads at once.
    */
   declare loading: string;
+  /**
+   * For a model that is replaced again and again while it is designed. The last good part stays when a revision cannot
+   * be shown; one that is being read is finished, and of those that arrive meanwhile the newest is next; the view zooms
+   * out when the part no longer fits, until the camera is moved, and again after `reset()` or `frame()`.
+   */
+  declare live: boolean;
   /** The unit an STL or OBJ is written in: `mm`, `cm`, `m`, `in`, `um` or `ft`. */
   declare units: string;
   /** The axis of the file that points up: `z` or `y`. Not used for a GLB, whose own rule is followed. */
@@ -191,7 +217,14 @@ export class VoidModelViewer extends VoidElement {
   private _sight: IntersectionObserver | null = null;
   private _near = false;
   private _load: AbortController | null = null;
-  private _shown: { model: ParsedModel; format: string } | null = null;
+  private _shown: { model: ParsedModel; format: string; revision: Revision } | null = null;
+  /** The newest revision, until it was read or could not be. */
+  private _due: Revision | null = null;
+  /** Why the last revision that was read is not shown. */
+  private _failed: VoidModelErrorCode | null = null;
+  /** With `live`: some of the part is out of the picture. */
+  private _outside = false;
+  private _looking: ReturnType<typeof setTimeout> | undefined;
   private _placement: Placement | null = null;
   private _canvas: HTMLCanvasElement | null = null;
   private _listeners: AbortController | null = null;
@@ -201,7 +234,7 @@ export class VoidModelViewer extends VoidElement {
   private _fitted: Sphere | null = null;
   private _aspect = 1;
   private _frame = 0;
-  private _move: { from: CameraState; to: CameraState; start: number; ms: number } | null = null;
+  private _move: { from: CameraState; to: CameraState; start: number; ms: number; done: number } | null = null;
   private _pointers = new Map<number, { x: number; y: number }>();
   private _panning = false;
   /** Whether the press moved, or was more than one finger: then its click picks nothing. */
@@ -228,7 +261,7 @@ export class VoidModelViewer extends VoidElement {
     this.loading = 'eager';
     this.units = 'mm';
     this.up = 'z';
-    this.wireframe = this.hideGrid = this.hideDimensions = false;
+    this.live = this.wireframe = this.hideGrid = this.hideDimensions = false;
     this.gridCell = 10;
   }
 
@@ -301,11 +334,15 @@ export class VoidModelViewer extends VoidElement {
     }
     if (this._lazy !== !!this._sight) this._watchSight();
     if (['src', 'model', 'format', 'mtl'].some((name) => changed.has(name))) {
-      this._shown = null;
-      this._start();
+      this._due = this.model || this.src ? { src: this.src, model: this.model, format: this.format, mtl: this.mtl } : null;
+      if (!this.live || !this._due) this._shown = null;
+      // A live view that is reading goes on with the newest when it is done.
+      if (!this.live || !this._due || !this._load || this._load.signal.aborted) this._start();
+      if (this.live) this._arrange();
     } else if (this._shown) {
       this._arrange();
     }
+    if (changed.has('live') && !this.live) this._setOutside(false);
     if (changed.has('selection')) this._scene?.setSelection(new Set(this.selection ?? []));
     this._schedule();
   }
@@ -371,9 +408,9 @@ export class VoidModelViewer extends VoidElement {
   /** Shows what there is: the model already read (after a reconnection), or the one to load. */
   private _start(): void {
     this._load?.abort();
-    const load = (this._load = new AbortController());
-    const { signal } = load;
+    this._load = null;
     if (!this.model && !this.src) {
+      this._due = this._failed = null;
       this._clear();
       this._enter('empty', null);
       return;
@@ -382,22 +419,42 @@ export class VoidModelViewer extends VoidElement {
       this._wait();
       return;
     }
-    this._enter('loading', null);
-    const slow = setTimeout(() => {
-      this._slow = true;
-      this._wire();
-    }, SLOW_MS);
-    void (async () => {
+    if (!this._shown) this._due ??= { src: this.src, model: this.model, format: this.format, mtl: this.mtl };
+    void this._work((this._load = new AbortController()));
+  }
+
+  /** Reads and shows one revision after the other until none is due. Only a `live` view has more than one. */
+  private async _work(load: AbortController): Promise<void> {
+    const { signal } = load;
+    let again = false;
+    do {
+      const alive = !!this._shown && !!this._scene && !this._scene.lost;
+      // A part that was read before, and whose context is gone, comes first.
+      again = !!this._shown && !alive && !again;
+      const revision = again ? this._shown!.revision : this._due;
+      if (!revision) break;
+      if (!alive) this._enter('loading', null);
+      const slow = setTimeout(() => {
+        this._slow = this._state === 'loading';
+        this._wire();
+      }, SLOW_MS);
       try {
-        this._shown ??= await this._read(signal);
+        if (!again) {
+          const read = await this._read(revision, signal);
+          signal.throwIfAborted();
+          this._shown = { ...read, revision };
+          if (this._due === revision) this._due = null;
+        }
         await this._show(signal);
         if (signal.aborted) return;
+        if (!again) this._failed = null;
         this._enter('rendered', null);
         this._loaded();
       } catch (error) {
         if (signal.aborted) return;
+        if (this._due === revision) this._due = null;
         const { code, message } = error instanceof ModelError ? error : new ModelError('PARSE_FAILED', error instanceof Error ? error.message : String(error));
-        this._fail(code, message);
+        this._fail(code, message, revision);
       } finally {
         clearTimeout(slow);
         if (this._load === load) {
@@ -405,7 +462,8 @@ export class VoidModelViewer extends VoidElement {
           this._wire();
         }
       }
-    })();
+    } while (this._due && !signal.aborted);
+    if (this._load === load) this._load = null;
   }
 
   private get _lazy(): boolean {
@@ -447,13 +505,12 @@ export class VoidModelViewer extends VoidElement {
     this._enter('waiting', null);
   }
 
-  private async _read(signal: AbortSignal): Promise<{ model: ParsedModel; format: string }> {
-    const source = this.model;
+  private async _read({ src, model: source, format: named, mtl: materials }: Revision, signal: AbortSignal): Promise<{ model: ParsedModel; format: string }> {
     if (isMeshData(source)) return { model: measure(source), format: 'mesh' };
-    const name = source instanceof Blob ? ((source as Partial<File>).name ?? null) : source ? null : this.src;
-    const pieces = formatByName(this.format, name);
+    const name = source instanceof Blob ? ((source as Partial<File>).name ?? null) : source ? null : src;
+    const pieces = formatByName(named, name);
     if (pieces?.loadBlob) {
-      const file = source instanceof Blob ? source : source ? new Blob([source]) : await (await this._fetch(this.src!, signal)).blob();
+      const file = source instanceof Blob ? source : source ? new Blob([source]) : await (await this._fetch(src!, signal)).blob();
       signal.throwIfAborted();
       const data = await pieces.loadBlob(file, signal);
       signal.throwIfAborted();
@@ -466,11 +523,11 @@ export class VoidModelViewer extends VoidElement {
       // A copy: reading hands the buffer to a worker, and this one is the application's.
       buffer = (ArrayBuffer.isView(source) ? new Uint8Array(source.buffer, source.byteOffset, source.byteLength).slice().buffer : source.slice(0)) as ArrayBuffer;
     } else {
-      buffer = await (await this._fetch(this.src!, signal)).arrayBuffer();
+      buffer = await (await this._fetch(src!, signal)).arrayBuffer();
     }
     signal.throwIfAborted();
-    const format = findFormat(this.format, name, buffer);
-    const [data, mtl] = await Promise.all([format.load(buffer, signal), format.name === 'obj' && this.mtl ? this._materials(this.mtl, signal) : null]);
+    const format = findFormat(named, name, buffer);
+    const [data, mtl] = await Promise.all([format.load(buffer, signal), format.name === 'obj' && materials ? this._materials(materials, signal) : null]);
     signal.throwIfAborted();
     if (mtl !== null) (await import('./parse-mtl.js')).applyMtl(data, mtl);
     signal.throwIfAborted();
@@ -504,7 +561,12 @@ export class VoidModelViewer extends VoidElement {
     if (!detail) return;
     const { scale } = this._placement!;
     const { layers } = this._shown!.model;
-    this._emit('void-load', layers.length ? { ...detail, layers: layers.map((top) => round(top * scale)) } : detail);
+    this._emit('void-load', { ...detail, ...(layers.length ? { layers: layers.map((top) => round(top * scale)) } : {}), ...this._which(this._shown!.revision) });
+  }
+
+  /** With `live`, the events say which revision they are about. */
+  private _which({ src, model }: Revision): Pick<VoidModelViewerLoadDetail, 'src' | 'model'> {
+    return !this.live ? {} : model ? { model } : { src: src! };
   }
 
   private _detail(): VoidModelViewerLoadDetail | null {
@@ -514,14 +576,20 @@ export class VoidModelViewer extends VoidElement {
     return { format, triangles: model.triangles, size: { x: x!, y: y!, z: z! }, warnings: model.warnings };
   }
 
-  private _fail(code: VoidModelErrorCode, message: string): void {
-    this._clear();
-    this._enter('error', code);
-    this._emit('void-error', { code, message });
+  private _fail(code: VoidModelErrorCode, message: string, revision: Revision): void {
+    this._failed = code;
+    // The last good part stays, also while it waits for a lost context.
+    if (this.live && this._shown && this._scene && this._state !== 'loading') this._wire();
+    else {
+      this._clear();
+      this._enter('error', code);
+    }
+    this._emit('void-error', { code, message, ...this._which(revision) });
   }
 
   /** Takes the part away; the camera stays for the next one. */
   private _clear(): void {
+    this._setOutside(false);
     this._shown = this._placement = null;
     this._scene?.setModel(null);
     this._scene?.setPlacement(null, 0);
@@ -551,10 +619,13 @@ export class VoidModelViewer extends VoidElement {
     }
     this._scene.setModel(this._shown!.model);
     this._scene.setSelection(new Set(this.selection ?? []));
+    // A live view that was empty begins another design: only the angle is kept, unless the camera was moved.
+    const anew = this.live && !this._placement && !!this._fitted;
+    if (anew) this._move = this._fitted = null;
     this._arrange();
-    if (!this._camera) {
+    if (!this._camera || anew) {
       this._fitted = sphereOf(this._placement!);
-      this._camera = frame(HOME, this._fitted, this._aspect);
+      this._camera = frame(this._camera ?? HOME, this._fitted, this._aspect);
     }
     this._measure();
   }
@@ -568,6 +639,7 @@ export class VoidModelViewer extends VoidElement {
     this._scene?.setWireframe(this.wireframe);
     this._cut();
     this._colour();
+    this._follow();
     this._invalidate();
   }
 
@@ -596,6 +668,8 @@ export class VoidModelViewer extends VoidElement {
     this._aspect = canvas.clientWidth / canvas.clientHeight;
     this._scene.setSize(canvas.clientWidth, canvas.clientHeight, Math.min(window.devicePixelRatio || 1, 2));
     if (this._fitted && this._camera && !this._move) this._camera = frame(this._camera, this._fitted, this._aspect);
+    else if (this._fitted && this._move && this.live) this._move.to = frame(this._move.to, this._fitted, this._aspect);
+    this._follow();
     this._draw();
   }
 
@@ -608,8 +682,9 @@ export class VoidModelViewer extends VoidElement {
     cancelAnimationFrame(this._frame);
     this._frame = 0;
     if (this._move) {
-      const { from, to, start, ms } = this._move;
-      const t = Math.min(1, Math.max(0, (now - start) / ms));
+      const { from, to, start, ms, done } = this._move;
+      // The time of a frame can be before that of a drawing outside of one: the camera does not go back for it.
+      const t = (this._move.done = Math.min(1, Math.max(done, (now - start) / ms)));
       this._camera = t < 1 ? between(from, to, 1 - (1 - t) ** 3) : to;
       if (t < 1) this._invalidate();
       else this._move = null;
@@ -619,7 +694,31 @@ export class VoidModelViewer extends VoidElement {
       this._told = this._camera;
       this.dispatchEvent(new CustomEvent<VoidModelViewerCameraChangeDetail>('void-camera-change', { detail: { camera: this.camera! } }));
     }
+    if (this.live) this._looking ??= setTimeout(() => {
+      this._looking = undefined;
+      this._setOutside(this.live && this._leaves());
+    }, LOOK_MS);
   };
+
+  /** Whether some of the part is out of the picture, or will be where the camera is going. */
+  private _leaves(): boolean {
+    return !!this._camera && !!this._shown && !!this._placement && outside(this._move?.to ?? this._camera, this._aspect, this._shown.model, this._placement);
+  }
+
+  /** Zooms a live view out when the part no longer fits, as long as nobody has moved the camera; never in. */
+  private _follow(): void {
+    if (!this.live || !this._fitted || !this._leaves()) return;
+    const { center, radius } = sphereOf(this._placement!);
+    this._fit(this._move?.to ?? this._camera!, { center, radius: Math.max(radius, this._fitted.radius) });
+  }
+
+  private _setOutside(on: boolean): void {
+    if (on === this._outside) return;
+    this._outside = on;
+    // The button that goes had the focus: it stays in the view.
+    if (!on && this.querySelector(`:scope > ${ACTIONS} [data-when="outside"]:focus-within`)) this.focus({ preventScroll: true });
+    this.setHostAttribute('data-outside', on);
+  }
 
   /** Moves the camera where the user put it. */
   private _look(camera: CameraState): void {
@@ -628,18 +727,18 @@ export class VoidModelViewer extends VoidElement {
     this._invalidate();
   }
 
-  private _fit(angle: Parameters<typeof frame>[0]): void {
-    if (!this._camera || !this._placement) return;
-    const sphere = sphereOf(this._placement);
+  private _fit(angle: Parameters<typeof frame>[0], sphere = this._placement && sphereOf(this._placement)): void {
+    if (!this._camera || !sphere) return;
     const to = frame(angle, sphere, this._aspect);
     const scale = parseFloat(getComputedStyle(this).getPropertyValue('--void-anim-scale'));
     const ms = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : MOVE_MS * (Number.isFinite(scale) ? scale : 1);
-    if (ms > 0) this._move = { from: this._camera, to, start: performance.now(), ms };
+    if (ms > 0) this._move = { from: this._camera, to, start: performance.now(), ms, done: 0 };
     else {
       this._move = null;
       this._camera = to;
     }
     this._fitted = sphere;
+    this._setOutside(false);
     this._invalidate();
   }
 
@@ -702,6 +801,8 @@ export class VoidModelViewer extends VoidElement {
     this._resize = null;
     cancelAnimationFrame(this._frame);
     this._frame = 0;
+    clearTimeout(this._looking);
+    this._looking = undefined;
     this._move = null;
     this._pointers.clear();
     if (!this._scene) return;
@@ -775,6 +876,7 @@ export class VoidModelViewer extends VoidElement {
     // A part with a hole in it must not pass for the whole.
     const incomplete = !this._problem && !!this._shown?.model.warnings.length;
     this.setHostAttribute('data-incomplete', incomplete);
+    this.setHostAttribute('data-failed', this.live ? this._failed : null);
     const message = this._problem ?? (this._slow ? 'loading' : incomplete ? 'incomplete' : null);
     write(problem, message ? modelViewerMsg(this, message) : '');
 

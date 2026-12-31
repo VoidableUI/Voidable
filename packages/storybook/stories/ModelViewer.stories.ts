@@ -99,6 +99,26 @@ export const PrintProgress: Story = {
   `,
 };
 
+/** A design while it is made: a broken revision leaves the last good part, and the view zooms out for a larger one. "Show all" shows while some of the part is out of the picture. */
+export const Live: Story = {
+  args: { live: true },
+  argTypes: { live: { control: 'boolean', description: 'For a model that is replaced again and again while it is designed' } },
+  render: ({ live }) => {
+    const revise = (src: string) => (e: Event) => { (e.currentTarget as HTMLElement).closest('void-model-viewer')!.src = src; };
+    return html`
+      <void-model-viewer ?live=${live} src="media/models/calibration-cube.stl" style="max-width: 40rem">
+        <void-model-viewer-caption>Design</void-model-viewer-caption>
+        <void-model-viewer-actions>
+          <button type="button" @click=${revise('media/models/dial.3mf')}>Larger</button>
+          <button type="button" @click=${revise('media/models/calibration-cube.stl')}>Smaller</button>
+          <button type="button" @click=${revise('media/CREDITS.txt')}>Broken</button>
+          <button type="button" data-action="frame" data-when="outside">Show all</button>
+        </void-model-viewer-actions>
+      </void-model-viewer>
+    `;
+  },
+};
+
 export const Wireframe: Story = {
   render: () => html`
     <void-model-viewer src="media/models/calibration-cube.stl" wireframe hide-grid hide-dimensions aria-label="Calibration cube" style="max-width: 40rem"></void-model-viewer>

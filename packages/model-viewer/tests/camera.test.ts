@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { axes, between, eye, FOV, frame, fromCamera, HOME, orbit, pan, toCamera, zoom, type CameraState, type Vec3 } from '../src/camera.js';
+import { axes, between, eye, FOV, frame, fromCamera, HOME, orbit, outside, pan, toCamera, zoom, type CameraState, type Vec3 } from '../src/camera.js';
+import { measure, place, sphereOf } from '../src/mesh.js';
 
 const sphere = { center: [1, 2, 3] as Vec3, radius: 5 };
 const home = frame(HOME, sphere, 1.5);
@@ -75,5 +76,25 @@ describe('the camera', () => {
     const to = { ...home, azimuth: home.azimuth + 2 * Math.PI - 0.2 };
     expect(between(home, to, 0.5).azimuth).toBeCloseTo(home.azimuth - 0.1);
     expect(between(home, frame(HOME, { center: [0, 0, 0], radius: 1 }, 1), 0)).toEqual(home);
+  });
+
+  it('says when some of a model is out of the picture, by its points and not by its box', () => {
+    // An octahedron, whose box has corners where it has none.
+    const points = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].flatMap((p) => p.map((v) => v * 10));
+    const model = measure({ meshes: [{ positions: new Float32Array(points), indices: new Uint16Array([0, 2, 4, 1, 3, 5]) }] });
+    const front = { target: [0, 0, 0] as Vec3, azimuth: -Math.PI / 2, polar: Math.PI / 2, roll: 0, fov: FOV };
+    const near = 10 / Math.tan(FOV / 2);
+    for (const up of ['z', 'y'] as const) {
+      for (const unit of [1, 25.4]) {
+        const placement = place(model, unit, up);
+        const at = (distance: number, aspect = 1) => outside({ ...front, distance: distance * unit }, aspect, model, placement);
+        expect(at(near * 1.01)).toBe(false);
+        expect(at(near * 0.99)).toBe(true);
+        expect(at(near * 1.01, 0.5)).toBe(true);
+        expect(outside(frame(HOME, sphereOf(placement), 0.7), 0.7, model, placement)).toBe(false);
+        // Behind the camera is outside too.
+        expect(outside({ ...front, distance: near * unit, target: [0, 500 * unit, 0] }, 1, model, placement)).toBe(true);
+      }
+    }
   });
 });

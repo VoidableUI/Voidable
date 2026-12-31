@@ -6,7 +6,7 @@
 // The world is Z-up. The camera looks at `target` from `distance` away, at `azimuth` around the Z axis and
 // `polar` down from it, and is turned by `roll` around its own axis (radians).
 
-import { toFile, toView, type UpAxis } from './mesh.js';
+import { toFile, toView, type ParsedModel, type Placement, type UpAxis } from './mesh.js';
 
 export type Vec3 = readonly [number, number, number];
 
@@ -97,6 +97,29 @@ export function zoom(camera: CameraState, factor: number, x: number, y: number, 
 export function frame({ azimuth, polar, roll = 0, fov = FOV }: Angle, sphere: Sphere, aspect: number): CameraState {
   const half = Math.atan(Math.tan(fov / 2) * Math.min(1, aspect || 1));
   return { azimuth, polar, roll, fov, target: sphere.center, distance: (sphere.radius / Math.sin(half)) * MARGIN };
+}
+
+/**
+ * Whether some of the model is not in the picture. Boxes answer for most models and most cameras; only where a box
+ * reaches out of the picture are the points of its mesh looked at, up to the first that is outside.
+ */
+export function outside(camera: CameraState, aspect: number, model: Pick<ParsedModel, 'meshes' | 'min' | 'max'>, { scale: unit, up: axis }: Pick<Placement, 'scale' | 'up'>): boolean {
+  const { back, right, up } = axes(camera);
+  const at = eye(camera);
+  const tall = Math.tan(camera.fov / 2);
+  // The four sides of the picture, as planes through the camera that face away from it.
+  return ([[right, tall * aspect], [scale(right, -1), tall * aspect], [up, tall], [scale(up, -1), tall]] as const).some(([side, slope]) => {
+    const normal = add(side, back, slope);
+    const [x, y, z] = toFile([...normal], axis);
+    const limit = dot(at, normal) / unit;
+    const reaches = ({ min, max }: Pick<ParsedModel, 'min' | 'max'>): boolean => (x > 0 ? max : min)[0] * x + (y > 0 ? max : min)[1] * y + (z > 0 ? max : min)[2] * z > limit;
+    return reaches(model) && model.meshes.some((mesh) => {
+      if (!reaches(mesh)) return false;
+      const { positions } = mesh;
+      for (let i = 0; i + 2 < positions.length; i += 3) if (positions[i]! * x + positions[i + 1]! * y + positions[i + 2]! * z > limit) return true;
+      return false;
+    });
+  });
 }
 
 /** The same view in a picture of another shape: all of it is in there, with more above and below in a narrower one. */
