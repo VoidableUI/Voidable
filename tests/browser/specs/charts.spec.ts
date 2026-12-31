@@ -54,7 +54,7 @@ test('a NaN value keeps the other bars inside the plot, with no NaN attributes',
   const fit = await page.evaluate(() => {
     const svg = document.querySelector('#bar-nan svg') as SVGSVGElement;
     const box = svg.getBoundingClientRect();
-    const rects = [...svg.querySelectorAll('rect')].map((r) => r.getBoundingClientRect()).filter((r) => r.height > 0);
+    const rects = [...svg.querySelectorAll('.void-bar-chart-bar')].map((r) => r.getBoundingClientRect()).filter((r) => r.height > 0);
     return { bars: rects.length, inside: rects.every((r) => r.top >= box.top - 1 && r.bottom <= box.bottom + 1), nan: svg.outerHTML.includes('NaN') };
   });
   expect(fit.nan).toBe(false);
@@ -200,7 +200,7 @@ for (const tag of ['void-bar-chart', 'void-line-chart']) {
 test('many bars in a narrow chart keep a positive width', async ({ page }) => {
   const values = Array.from({ length: 60 }, (_, i) => i + 1);
   await addSized(page, 'void-bar-chart', 'c', 320, { labels: values.map((v) => `Day ${v}`), series: ['A', 'B', 'C'].map((name) => ({ name, values })) });
-  const widths = await page.locator('#c .void-bar-chart-bar').evaluateAll((bars) => bars.map((b) => Number(b.getAttribute('width'))));
+  const widths = await page.locator('#c .void-bar-chart-bar').evaluateAll((bars) => bars.map((b) => (b as SVGGraphicsElement).getBBox().width));
   expect(widths).toHaveLength(180);
   expect(Math.min(...widths)).toBeGreaterThan(0);
   expectReadable(await axis(page, 'c'));

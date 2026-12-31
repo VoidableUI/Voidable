@@ -1,0 +1,50 @@
+---
+title: Donut Chart
+description: A ring of fine strokes or a solid one, with a list of its segments. Live examples.
+---
+
+import Example from '../../../components/Example.astro';
+
+Point at a segment or its row in the list, touch it, or move along the segments with the arrow keys: its value and share are then in the middle of the ring.
+
+## Fine strokes
+
+The default: for the shares of a whole, with the exact numbers in the list. Every segment above zero has at least one stroke.
+
+export const strokes = `
+<void-donut-chart
+  show-total
+  aria-label="Traffic by source"
+  data='{"segments":[{"name":"Search","value":4820},{"name":"Referral","value":2310},{"name":"Direct","value":1950},{"name":"Paid","value":980}]}'
+></void-donut-chart>`;
+
+<Example html={strokes} />
+
+## Solid
+
+For a small ring, where fine strokes would run together, or a pie (`inner="0"`).
+
+export const solid = `
+<void-donut-chart
+  variant="filled"
+  show-total
+  aria-label="Traffic by source, solid"
+  data='{"segments":[{"name":"Search","value":4820},{"name":"Referral","value":2310},{"name":"Direct","value":1950},{"name":"Paid","value":980}]}'
+></void-donut-chart>`;
+
+<Example html={solid} />
+
+## Only the ring
+
+`hide-list` leaves out the list and `hide-total-label` the word under the total, for a page that shows them elsewhere.
+
+export const ring = `
+<void-donut-chart
+  hide-list
+  hide-total-label
+  show-total
+  aria-label="Traffic by source, ring only"
+  data='{"segments":[{"name":"Search","value":4820},{"name":"Referral","value":2310},{"name":"Direct","value":1950},{"name":"Paid","value":980}]}'
+></void-donut-chart>`;
+
+<Example html={ring} />

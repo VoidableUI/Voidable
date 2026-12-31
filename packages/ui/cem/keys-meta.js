@@ -466,6 +466,26 @@ export const keysMeta = {
       ['End (on the log)', 'Scrolls to the end, which resumes following if scrolling up had stopped it.'],
     ],
   },
+  'void-bar-chart': {
+    intro: 'Pattern: [slider](https://www.w3.org/WAI/ARIA/apg/patterns/slider/). The drawing of a chart with two or more groups of bars is one tab stop. Focus from the keyboard shows the values of the last group, and each key moves to another one. The drawing runs from left to right in every page, so the arrow keys do too. With `orientation="horizontal"` the groups run down the page: with the default keys, Down Arrow goes to the next one and Up Arrow to the one before.',
+    actions: {
+      next: 'Reads the next group.',
+      previous: 'Reads the previous group.',
+      first: 'Reads the first group.',
+      last: 'Reads the last group.',
+      close: 'Hides the values. While none are shown the key is left to the page.',
+    },
+  },
+  'void-donut-chart': {
+    intro: 'Pattern: [slider](https://www.w3.org/WAI/ARIA/apg/patterns/slider/). The ring of a chart with two or more segments is one tab stop. Focus from the keyboard shows the last segment in the centre, and each key moves to another one. The segments run down the list beside the ring: with the default keys, Down Arrow goes to the next one and Up Arrow to the one before.',
+    actions: {
+      next: 'Reads the next segment.',
+      previous: 'Reads the previous segment.',
+      first: 'Reads the first segment.',
+      last: 'Reads the last segment.',
+      close: 'Hides the values. While none are shown the key is left to the page.',
+    },
+  },
   'void-line-chart': {
     intro: 'Pattern: [slider](https://www.w3.org/WAI/ARIA/apg/patterns/slider/). The drawing of a chart with two or more points is one tab stop. Focus from the keyboard shows the values at the last point, and each key moves to another point. The drawing runs from left to right in every page, so the arrow keys do too.',
     actions: {

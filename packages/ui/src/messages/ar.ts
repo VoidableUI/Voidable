@@ -40,6 +40,7 @@ registerMessages('ar', {
   'chart.segment': 'الجزء',
   'chart.value': 'القيمة',
   'chart.share': 'النسبة',
+  'chart.total': 'المجموع',
   'chart.minimum': 'الحد الأدنى',
   'chart.maximum': 'الحد الأقصى',
   'colorPicker.label': 'منتقي الألوان',

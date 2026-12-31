@@ -39,6 +39,7 @@ registerMessages('fr', {
   'chart.segment': 'Segment',
   'chart.value': 'Valeur',
   'chart.share': 'Part',
+  'chart.total': 'Total',
   'chart.minimum': 'Minimum',
   'chart.maximum': 'Maximum',
   'colorPicker.label': 'Sélecteur de couleur',

@@ -5,8 +5,7 @@ import {
   areaPath,
   smoothLinePath,
   smoothAreaPath,
-  arcPath,
-} from '../../src/components/charts/shape.js';
+  arcPath, barPath, shareStrokes } from '../../src/components/charts/shape.js';
 
 type Pt = [number, number];
 
@@ -233,5 +232,42 @@ describe('arcPath', () => {
 
   it('a full pie is one closed circle', () => {
     expect(commands(arcPath(cx, cy, R, 0, 2 * Math.PI)).map((c) => c.cmd).join('')).toBe('MAAZ');
+  });
+});
+
+describe('barPath', () => {
+  it('is flat on the zero line and rounded at its far end, in all four directions', () => {
+    expect(barPath(100, 40, 10, 20, 4, false)).toBe('M 10 100 V 44 Q 10 40 14 40 H 26 Q 30 40 30 44 V 100 Z');
+    expect(barPath(100, 160, 10, 20, 4, false)).toBe('M 10 100 V 156 Q 10 160 14 160 H 26 Q 30 160 30 156 V 100 Z');
+    expect(barPath(100, 160, 10, 20, 4, true)).toBe('M 100 10 H 156 Q 160 10 160 14 V 26 Q 160 30 156 30 H 100 Z');
+    expect(barPath(100, 40, 10, 20, 0, true)).toBe('M 100 10 H 40 V 30 H 100 Z');
+  });
+
+  it('rounds a short bar by half its length at most, and draws nothing for zero', () => {
+    expect(barPath(100, 98, 10, 20, 4, false)).toBe('M 10 100 V 99 Q 10 98 11 98 H 29 Q 30 98 30 99 V 100 Z');
+    expect(barPath(100, 100, 10, 20, 4, false)).toBe('M 10 100');
+  });
+});
+
+describe('shareStrokes', () => {
+  it('adds up, matches the shares and leaves no value above zero out', () => {
+    for (let i = 1; i < 400; i++) {
+      const values = Array.from({ length: 1 + (i % 12) }, (_, k) => ((i * 7919 + k * 104729) % 1009) ** (1 + (i % 3)) * ((i + k) % 5 ? 1 : 0));
+      const total = values.reduce((sum, v) => sum + v, 0);
+      const strokes = shareStrokes(values, 90);
+      expect(strokes.reduce((sum, n) => sum + n, 0)).toBe(total > 0 ? 90 : 0);
+      const lifted = values.filter((v) => v > 0 && (v / total) * 90 < 1).length;
+      values.forEach((v, k) => {
+        expect(strokes[k]! > 0).toBe(v > 0);
+        // One off by rounding, and one more for each that was lifted to a stroke of its own.
+        if (total > 0) expect(Math.abs(strokes[k]! - (v / total) * 90)).toBeLessThanOrEqual(1 + lifted);
+      });
+    }
+  });
+
+  it('has a stroke for each of more values than strokes, and none for NaN or a negative value', () => {
+    expect(shareStrokes(Array(120).fill(1), 90)).toEqual(Array(120).fill(1));
+    expect(shareStrokes([NaN, -4, 3], 90)).toEqual([0, 0, 90]);
+    expect(shareStrokes([0, 0], 90)).toEqual([0, 0]);
   });
 });

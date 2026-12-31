@@ -80,6 +80,19 @@ Charts take their data from markup and carry a data table; two things in existin
 
 New: the `data` attribute (a gauge's `zones` too) with JSON, `show-table`, and the adapter helpers (React `data` as an attribute, Rails `void_bar_chart` and the other chart helpers, Blade `<x-voidable::bar-chart>` and the other chart components). See [Accessibility](/guides/accessibility/#charts-and-gauges) and the [conventions](/guides/conventions/).
 
+### Bar and donut charts have a new default look
+
+A donut chart is a ring of fine strokes with a list of its segments (name, value and share) beside it, or below it where there is no room. Bars stand flat on the zero line with a rounded end, and more than one series gets a legend. What can change in existing code:
+
+- **The donut is wider.** It fills its container, with a ring up to `--void-donut-chart-size`. In a box made for the ring alone, write `hide-list`: the chart is then the square it was. A fixed `height` on the element is too low when the list is below the ring.
+- **`variant="ticks"` is the donut's default, `inner` is 0.8 and `gaps` is on.** Write `variant="filled" inner="0.6" gaps="false"` for the look before.
+- **The total has a word under it.** `hide-total-label` leaves it out. The total and the values of `show-value` are HTML elements over the ring, no longer SVG text.
+- **The legend of a bar chart is part of `height`.** On one line it takes 28px. `hide-legend` leaves it out.
+- **The drawing is a tab stop** with two or more groups of bars or segments: a `slider` whose arrow keys move along them, so a test that counts tab stops, or looks for a hidden `<svg>`, finds one more control.
+- **A bar is a `<path>`, not a `<rect>`,** for a test that read its `x`, `y`, `width` or `height`: use `getBBox()`.
+
+New: `orientation="horizontal"` lays the bars on their side, and `variant="ticks"` draws bars of fine strokes.
+
 ### Line charts have a new default look
 
 A line chart names its series above the drawing when there is more than one, prints the latest value at the end of each line, and has a scale that fits its data. Three things in existing code can change:

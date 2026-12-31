@@ -4,10 +4,15 @@ import { VoidElement } from '../base.js';
 import { msg } from '../messages.js';
 import { property, state } from 'lit/decorators.js';
 import { LinearScale, BandScale, fitScale } from './charts/scale.js';
-import { ChartBox, placeLabels, plotArea, tickCount, valueRoom, VALUE_GAP } from './charts/axis.js';
+import { barPath } from './charts/shape.js';
+import { ChartBox, END_GAP, placeLabels, plotArea, shorten, tickCount, valueRoom, VALUE_GAP, type Plot } from './charts/axis.js';
+import { LEGEND_HEIGHT, legend, seriesColor } from './charts/legend.js';
+import { PointReader, ReadingBox, type Reading } from './charts/reading.js';
+import { keysConverter, type KeyOverrides } from '../keys.js';
+import { chartKeys } from '../keymaps/chart.js';
 import { guard } from 'lit/directives/guard.js';
 import { useProjection } from '../projection.js';
-import { readChartInput, normalizeSeriesData, dataTable, seriesTable, chartLocale, type ChartSource } from './charts/data.js';
+import { readChartInput, normalizeSeriesData, dataTable, seriesTable, spokenPoint, chartLocale, type ChartSource } from './charts/data.js';
 import { durationToken, numberToken } from './charts/motion.js';
 import { formatTicks, formatValue } from './charts/format.js';
 
@@ -33,34 +38,59 @@ function easeOutCubic(t: number) {
   return 1 - Math.pow(1 - t, 3);
 }
 
+/** The widest bar of a chart, and the space between the bars of a group, in pixels. */
+const WIDEST = 28;
+const GAP = 2;
+/** From one stroke of a `ticks` bar to the next; the theme draws each half as long. */
+const TICK = 4;
+/** The height a bar on its side has with the space around it, and the space between two groups of them. */
+const ROW = 16;
+const ROW_GAP = 8;
+
 /**
  * Bar chart for comparing categories and series, drawn in SVG with animated bars. Give it `data`
  * (`{ series: [{ name, values }], labels }`) as the `data` property or as JSON in the `data` attribute, so
- * server-rendered markup draws it with no script; it has no children. The value axis runs from zero to the first round step past the data. The drawing is hidden from assistive
- * technology and a visually hidden data table (captioned with `aria-label`) carries the values instead; add
+ * server-rendered markup draws it with no script; it has no children. The value axis runs from zero to the first round step past the data, and a
+ * legend names the series when there is more than one. `orientation="horizontal"` lays the bars on their side, with
+ * the value of each at the end of its row. The values of a group are shown under the mouse or a finger, and with the
+ * arrow keys, Home, End and Escape while the drawing has focus: it is one tab stop, a `slider` that speaks them. A
+ * visually hidden data table (captioned with `aria-label`) carries all values for assistive technology; add
  * `show-table` to show the table below the chart too.
  */
 export class VoidBarChart extends VoidElement {
+  /** Key bindings for reading the bars, as JSON; `[]` switches an action off. See the keyboard guide. */
+  @property({ attribute: 'keys', converter: keysConverter }) keys: KeyOverrides | null = null;
+  /** @internal The actions of this element and their default keys. */
+  static readonly keyMap = chartKeys;
 
   /**
    * Height of the chart in pixels. Defaults to 220. The width fills the container, and the chart is drawn at
    * that width: its text has the same size in a narrow and a wide one, and where the labels along the
-   * horizontal axis do not fit beside each other only every second, third, ... one is drawn.
+   * horizontal axis do not fit beside each other only every second, third, ... one is drawn. The legend is part of
+   * the height. With `orientation="horizontal"` the chart is higher than this where its rows need more room.
    */
   @property({ type: Number, reflect: true }) height = 220;
   /**
    * Print each bar's value above it (below it for a negative value), abbreviated above 1000 (`1.2k`). The
-   * numbers take their room from the drawing: the axis stays as it is, and the bars are a little shorter.
+   * numbers take their room from the drawing: the axis stays as it is, and the bars are a little shorter. Bars on
+   * their side always have their value at the end of the row.
    */
   @property({ type: Boolean, attribute: 'show-value', reflect: true }) showValue = false;
   /**
-   * How bars are drawn: `filled` (default, solid), `outline` (tinted fill with a border) or `wireframe`
-   * (border only).
+   * How bars are drawn: `filled` (default, solid: the one to use when in doubt), `ticks` (fine strokes up to the
+   * value and pale ones for the rest of the scale: for readings against a limit, such as load or capacity),
+   * `outline` (tinted fill with a border) or `wireframe` (border only).
    */
-  @property({ reflect: true }) variant: 'filled' | 'outline' | 'wireframe' = 'filled';
+  @property({ reflect: true }) variant: 'filled' | 'outline' | 'wireframe' | 'ticks' = 'filled';
+  /**
+   * The direction of the bars: `vertical` (default, upright: for a few categories or periods in order) or
+   * `horizontal` (thin bars on their side, with the name before each row and the value at its end, and no value
+   * axis: for ranked lists and long names). Every `variant` works in both.
+   */
+  @property({ reflect: true }) orientation: 'vertical' | 'horizontal' = 'vertical';
   /**
    * Accessible name of the chart, such as `Revenue by quarter`; it is also the caption of the data table.
-   * Set it: the drawing itself is hidden from assistive technology.
+   * Set it: a drawing has no text that could name it.
    */
   @property({ attribute: 'aria-label' }) ariaLabel = '';
   /**
@@ -69,6 +99,9 @@ export class VoidBarChart extends VoidElement {
    */
   @property({ type: Boolean, attribute: 'show-table', reflect: true }) showTable = false;
 
+  /** Leave out the legend, which names the series above the chart when there is more than one. */
+  @property({ type: Boolean, attribute: 'hide-legend', reflect: true }) hideLegend = false;
+
   /**
    * Delay in milliseconds between the bars as they animate in, one after another. Without it the theme's
    * `--void-stagger-chart-bars` applies; `stagger="0"` animates them together.
@@ -76,6 +109,16 @@ export class VoidBarChart extends VoidElement {
   @property({ type: Number }) stagger: number | null = null;
 
   private _box = new ChartBox(this, 'void-bar-chart', 'values');
+  private _reader = new PointReader(this, {
+    count: () => this._groups(),
+    at: (x, y, nearest) => this._groupAt(x, y, nearest),
+    down: () => this.orientation === 'horizontal',
+  });
+  private _reading = new ReadingBox(this, 'void-bar-chart');
+  /** The plot as last drawn, to find the bars under the mouse. */
+  private _plot: Plot | null = null;
+  /** The theme's corner radius, in pixels. */
+  private _radius = 0;
   private _data: BarChartData = { series: [] };
 
   private _source: ChartSource = { text: null };
@@ -143,6 +186,7 @@ export class VoidBarChart extends VoidElement {
 
   private _startAnimation(prev: Map<string, number>) {
     cancelAnimationFrame(this._rafHandle);
+    this._readRadius();
     const cs = getComputedStyle(this);
     const scale = numberToken(cs, '--void-anim-scale', 1);
     const baseDur = durationToken(cs, '--void-duration-chart-enter', 700);
@@ -194,116 +238,241 @@ export class VoidBarChart extends VoidElement {
     }
   };
 
-  render() {
-    const { series, labels = [] } = this._data;
-    const width = this._box.width;
-    const height = this._box.height(this.height);
-    if (series.length === 0) {
-      return html`<svg width="100%" height=${this.height} viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true"></svg>`;
-    }
+  /** How many groups of bars can be read; one alone has nothing to move to. */
+  private _groups(): number {
+    const count = Math.max(0, ...this._data.series.map(s => s.values.length));
+    return count > 1 ? count : 0;
+  }
 
-    const numCategories = Math.max(...series.map(s => s.values.length));
+  private _groupAt(clientX: number, clientY: number, nearest: boolean): number | null {
+    const plot = this._plot;
+    const count = this._groups();
+    const rect = this.querySelector('svg')?.getBoundingClientRect();
+    if (!plot || !rect || count === 0 || rect.width === 0) return null;
+    if (clientY < rect.top || clientY > rect.top + rect.height) return null;
+    // The place in the drawing's coordinates: the same pixels, unless an ancestor is scaled.
+    const at = this.orientation === 'horizontal'
+      ? (clientY - rect.top) / rect.height
+      : (((clientX - rect.left) / rect.width) * plot.width - plot.left) / (plot.innerWidth || 1);
+    if (!nearest && (at < 0 || at > 1)) return null;
+    return Math.max(0, Math.min(count - 1, Math.floor(at * count)));
+  }
+
+  render() {
+    const { series } = this._data;
+    const width = this._box.width;
+    if (series.length === 0) {
+      return html`<svg width="100%" height=${this.height} viewBox="0 0 ${width} ${this._box.height(this.height)}" preserveAspectRatio="none" aria-hidden="true"></svg>`;
+    }
+    if (this._phase !== 'animating') this._readRadius();
+    const names = this.hideLegend ? nothing : legend('void-bar-chart', series);
+    // The legend takes its line from the chart's height, but never the little a low chart has.
+    const room = names === nothing ? this.height : Math.max(this.height - LEGEND_HEIGHT, Math.min(this.height, 96));
+    const count = Math.max(...series.map(s => s.values.length));
+    const { height, drawing } = this.orientation === 'horizontal' ? this._rows(width, room, count) : this._columns(width, room, count);
+    const readable = this._groups() > 0;
+
+    return html`
+      ${names}
+      <svg
+        width="100%"
+        height=${height}
+        viewBox="0 0 ${width} ${this._box.height(height)}"
+        preserveAspectRatio="none"
+        aria-hidden=${readable ? nothing : 'true'}
+        role=${readable ? 'slider' : nothing}
+        tabindex=${readable ? '0' : nothing}
+        aria-label=${readable ? this._label() : nothing}
+        aria-orientation=${readable && this.orientation === 'horizontal' ? 'vertical' : nothing}
+        aria-valuemin=${readable ? 1 : nothing}
+        aria-valuemax=${readable ? count : nothing}
+        aria-valuenow=${readable ? this._reader.position + 1 : nothing}
+        aria-valuetext=${readable ? this._spoken(this._reader.position) : nothing}
+        data-phase=${this._phase}
+      ><g aria-hidden="true">${drawing}</g></svg>
+      ${this._table()}
+    `;
+  }
+
+  private _shown(si: number, bi: number): number {
+    return this._display.get(this._key(si, bi)) ?? 0;
+  }
+
+  /**
+   * One bar from `zero` to `end`, `thick` wide from `side` on. `limit` is the end of the scale on its side of zero:
+   * how far the pale strokes of a `ticks` bar go.
+   */
+  private _bar(si: number, bi: number, zero: number, end: number, limit: number, side: number, thick: number) {
+    const horizontal = this.orientation === 'horizontal';
+    const active = this._reader.active;
+    const dim = active !== null && active !== bi ? '' : nothing;
+    const style = styleProps({ '--series-color': this._data.series[si]!.colors?.[bi] });
+    // A value other than zero is never drawn as nothing.
+    if (end !== zero && Math.abs(end - zero) < 1) end = zero + Math.sign(end - zero);
+    if (this.variant !== 'ticks') {
+      return svg`<path class="void-bar-chart-bar" data-dim=${dim} style=${style} d=${barPath(zero, end, side, thick, this._radius, horizontal)}></path>`;
+    }
+    const length = Math.abs(end - zero);
+    const up = Math.sign(end - zero);
+    const line = (name: string, from: number, to: number) => {
+      const across = side + thick / 2;
+      return horizontal
+        ? svg`<line class="void-bar-chart-${name}" x1=${from} x2=${to} y1=${across} y2=${across} stroke-width=${thick}></line>`
+        : svg`<line class="void-bar-chart-${name}" x1=${across} x2=${across} y1=${from} y2=${to} stroke-width=${thick}></line>`;
+    };
+    // Whole strokes from zero on, then one that ends at the exact value. A bar too short for both is solid.
+    const strokes = Math.floor((length - 1) / TICK);
+    return svg`<g data-dim=${dim} style=${style}>
+      ${line('rest', zero, limit)}
+      ${line('bar', zero, strokes > 0 ? zero + up * (strokes * TICK - TICK / 2) : zero)}
+      ${line('cap', strokes > 0 ? end - up * (TICK / 2) : zero, end)}
+    </g>`;
+  }
+
+  /** The bars upright, over a value axis. */
+  private _columns(width: number, svgHeight: number, count: number) {
+    const { series, labels = [] } = this._data;
+    const height = this._box.height(svgHeight);
     const allValues = series.flatMap(s => s.values).filter(Number.isFinite);
     // The printed values take their room from the drawing: a longer axis would make every bar shorter.
     const negative = allValues.some(v => v < 0);
     // Bars grow from zero: up for positive values, down for negative ones.
-    const { min: domainMin, max: domainMax, ticks: yTicks } = fitScale(allValues, tickCount(height, this.showValue ? valueRoom(negative) : undefined));
-    const xLabels = labels.slice(0, numCategories);
+    const { min, max, ticks: yTicks } = fitScale(allValues, tickCount(height, this.showValue ? valueRoom(negative) : undefined));
+    const xLabels = labels.slice(0, count);
     const yLabels = formatTicks(yTicks);
-    const widths = this._box.labels(xLabels, yLabels, this.showValue ? [formatValue(allValues[0] ?? 0)] : []);
+    const widths = this._box.labels(xLabels, yLabels, this.showValue ? this._texts() : []);
     const room = this.showValue ? valueRoom(negative, widths?.endHeight) : undefined;
-    const { top: topMargin, left: leftMargin, innerWidth, innerHeight } = plotArea(width, height, widths && { x: widths.x, y: widths.y }, numCategories, room);
-    const yScale = new LinearScale([domainMin, domainMax], [topMargin + innerHeight, topMargin]);
-    const zeroY = yScale.scale(0);
-    const xScale = new BandScale(numCategories, [leftMargin, leftMargin + innerWidth], 0.2);
-    const shownLabels = placeLabels(xLabels, xLabels.map((_, i) => xScale.scale(i) + xScale.bandwidth / 2), widths?.x ?? null, width);
+    const plot = plotArea(width, height, widths && { x: widths.x, y: widths.y }, count, room);
+    this._plot = plot;
+    const { top, left, innerWidth, innerHeight } = plot;
+    const yScale = new LinearScale([min, max], [top + innerHeight, top]);
+    const zero = yScale.scale(0);
+    const xScale = new BandScale(count, [left, left + innerWidth], 0.3);
+    const centre = (bi: number) => xScale.scale(bi) + xScale.bandwidth / 2;
+    const shownLabels = placeLabels(xLabels, xLabels.map((_, i) => centre(i)), widths?.x ?? null, width);
 
-    return html`
-      <svg
-        width="100%"
-        height=${this.height}
-        viewBox="0 0 ${width} ${height}"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-        data-phase=${this._phase}
-      >
-        <g class="void-bar-chart-grid">
-          ${yTicks.map(tick => {
-            const y = yScale.scale(tick);
-            return svg`<line x1=${leftMargin} x2=${leftMargin + innerWidth} y1=${y} y2=${y}></line>`;
-          })}
-        </g>
+    // The bars of a group are beside each other in the middle of its band, apart enough for their values.
+    const most = xScale.bandwidth / series.length;
+    const thick = Math.min(WIDEST, Math.max(most - GAP, most / 2));
+    const pitch = Math.min(most, Math.max(thick + GAP, ...(widths?.ends ?? []).map(w => w + GAP * 2)));
+    const group = pitch * (series.length - 1) + thick;
+    const side = (si: number, bi: number) => centre(bi) - group / 2 + si * pitch;
+    const active = this._reader.active;
 
-        ${domainMin < 0
-          ? svg`<line class="void-bar-chart-baseline" x1=${leftMargin} x2=${leftMargin + innerWidth} y1=${zeroY} y2=${zeroY}></line>`
-          : nothing}
-
-        <g class="void-bar-chart-y-axis">
-          ${yTicks.map((tick, i) => {
-            const y = yScale.scale(tick);
-            return svg`<text x=${leftMargin - 8} y=${y} dy="0.32em" text-anchor="end">${yLabels[i]}</text>`;
-          })}
-        </g>
-
-        ${series.map((s, si) => {
-          const seriesColor = s.color ?? `var(--void-chart-series-${(si % 6) + 1})`;
-          const subBandWidth = xScale.bandwidth / series.length;
-          // Two pixels between bars, less where many bars share a narrow chart.
-          const barWidth = Math.max(subBandWidth - 2, subBandWidth / 2);
-          return svg`
-            <g class="void-bar-chart-series" style=${styleProps({'--series-color': seriesColor})}>
-              ${s.values.map((_, bi) => {
-                const display = this._display.get(this._key(si, bi)) ?? 0;
-                const barX = xScale.scale(bi) + subBandWidth * si;
-                const valueY = yScale.scale(display);
-                const barY = Math.min(valueY, zeroY);
-                const barH = Math.abs(zeroY - valueY);
-                const barColor = s.colors?.[bi];
-                return svg`<rect
-                  class="void-bar-chart-bar"
-                  x=${barX}
-                  y=${barY}
-                  width=${barWidth}
-                  height=${barH}
-                  style=${styleProps({ '--series-color': barColor })}
-                ></rect>`;
-              })}
-            </g>
-          `;
+    return { height: svgHeight, drawing: svg`
+      <g class="void-bar-chart-grid">
+        ${yTicks.map(tick => svg`<line x1=${left} x2=${left + innerWidth} y1=${yScale.scale(tick)} y2=${yScale.scale(tick)}></line>`)}
+      </g>
+      <g class="void-bar-chart-y-axis">
+        ${yTicks.map((tick, i) => svg`<text x=${left - 8} y=${yScale.scale(tick)} dy="0.32em" text-anchor="end">${yLabels[i]}</text>`)}
+      </g>
+      ${series.map((s, si) => svg`<g class="void-bar-chart-series" style=${styleProps({ '--series-color': seriesColor(s, si) })}>
+        ${s.values.map((v, bi) => this._bar(si, bi, zero, yScale.scale(this._shown(si, bi)), yScale.scale(v < 0 || max === 0 ? min : max), side(si, bi), thick))}
+      </g>`)}
+      <line class="void-bar-chart-baseline" x1=${left} x2=${left + innerWidth} y1=${zero} y2=${zero}></line>
+      ${this.showValue ? series.map((s, si) => svg`<g class="void-bar-chart-values">
+        ${s.values.map((_, bi) => {
+          const shown = this._shown(si, bi);
+          const y = yScale.scale(shown) + (shown < 0 ? room?.drop ?? 0 : -VALUE_GAP);
+          return svg`<text x=${side(si, bi) + thick / 2} y=${y} text-anchor="middle">${this._text(si, bi)}</text>`;
         })}
+      </g>`) : nothing}
+      <g class="void-bar-chart-x-axis">
+        ${shownLabels.map(({ index, x }) => svg`<text x=${x} y=${top + innerHeight + (room?.below ?? 0) + 18} text-anchor="middle">${xLabels[index]}</text>`)}
+      </g>
+      ${this._reading.render(active === null ? null : { ...this._readingAt(active), x: centre(active), half: group / 2, top, bottom: top + innerHeight, width })}
+    ` };
+  }
 
-        ${this.showValue
-          ? series.map((s, si) => {
-              const subBandWidth = xScale.bandwidth / series.length;
-              return svg`
-                <g class="void-bar-chart-values">
-                  ${s.values.map((_, bi) => {
-                    const display = this._display.get(this._key(si, bi)) ?? 0;
-                    const barX = xScale.scale(bi) + subBandWidth * si + (subBandWidth - 2) / 2;
-                    const valueY = yScale.scale(display);
-                    const y = display < 0 ? valueY + (room?.drop ?? 0) : valueY - VALUE_GAP;
-                    return svg`<text x=${barX} y=${y} text-anchor="middle">${formatValue(display, this._targets.get(this._key(si, bi)))}</text>`;
-                  })}
-                </g>
-              `;
-            })
-          : nothing}
+  /** The bars on their side, one group to a row: its name, the bars, and their values at the end of the row. */
+  private _rows(width: number, room: number, count: number) {
+    const { series, labels = [] } = this._data;
+    const names = labels.slice(0, count);
+    const widths = this._box.labels(names, [], this._texts());
+    const line = Math.max(ROW, Math.ceil(widths?.endHeight ?? 0));
+    const svgHeight = Math.max(room, count * (series.length * line + ROW_GAP));
+    const height = this._box.height(svgHeight);
+    const nameRoom = Math.min(Math.ceil(Math.max(0, ...(widths?.x ?? names.map(() => width)))), Math.floor(width * 0.4));
+    const left = nameRoom > 0 ? nameRoom + END_GAP : 1;
+    const right = Math.max(left, width - Math.ceil(Math.max(0, ...(widths?.ends ?? [40]))) - END_GAP);
+    this._plot = { width, height, top: 0, left, innerWidth: right - left, innerHeight: height };
 
-        <g class="void-bar-chart-x-axis">
-          ${shownLabels.map(({ index, x }) => {
-            const y = topMargin + innerHeight + (room?.below ?? 0) + 18;
-            return svg`<text x=${x} y=${y} text-anchor="middle">${xLabels[index]}</text>`;
-          })}
-        </g>
-      </svg>
-      ${this._table()}
-    `;
+    let low = 0;
+    let high = 0;
+    for (const v of series.flatMap(s => s.values)) if (Number.isFinite(v)) [low, high] = [Math.min(low, v), Math.max(high, v)];
+    if (low === high) high = 1;
+    const scale = new LinearScale([low, high], [left, right]);
+    const zero = scale.scale(0);
+    const row = height / count;
+    const pitch = Math.min(row / series.length, line);
+    const thick = Math.min(this.variant === 'ticks' ? 10 : this.variant === 'filled' ? 6 : 8, Math.max(pitch - 4, pitch / 2));
+    const middle = (si: number, bi: number) => row * (bi + 0.5) + (si - (series.length - 1) / 2) * pitch;
+    // In a container lower than its rows need: no name or value on top of another.
+    const every = Math.ceil((line - 4) / row);
+    const active = this._reader.active;
+
+    return { height: svgHeight, drawing: svg`
+      <g class="void-bar-chart-x-axis">
+        ${names.map((name, i) => (i % every === 0 ? svg`<text x="0" y=${row * (i + 0.5)} dy="0.35em">${widths ? shorten(name, widths.x[i]!, nameRoom) : name}</text>` : nothing))}
+      </g>
+      <g class="void-bar-chart-y-axis"></g>
+      ${series.map((s, si) => svg`<g class="void-bar-chart-series" style=${styleProps({ '--series-color': seriesColor(s, si) })}>
+        ${s.values.map((v, bi) => {
+          const end = scale.scale(this._shown(si, bi));
+          // On both sides of the bar, not through it.
+          const track = `M ${left} ${middle(si, bi)} H ${Math.min(zero, end)} M ${Math.max(zero, end)} ${middle(si, bi)} H ${right}`;
+          return svg`
+          ${this.variant === 'ticks' ? nothing : svg`<path class="void-bar-chart-track" d=${track}></path>`}
+          ${this._bar(si, bi, zero, end, v < 0 || high === 0 ? left : right, middle(si, bi) - thick / 2, thick)}`;
+        })}
+      </g>`)}
+      <line class="void-bar-chart-baseline" x1=${zero} x2=${zero} y1="0" y2=${height}></line>
+      <g class="void-bar-chart-values">
+        ${series.map((s, si) => s.values.map((_, bi) => (pitch >= line - 4 ? svg`<text x=${width} y=${middle(si, bi)} dy="0.35em" text-anchor="end">${this._text(si, bi)}</text>` : nothing)))}
+      </g>
+      ${this._reading.render(active === null ? null : { ...this._readingAt(active), x: left, row: [row * active, row * (active + 1)], top: 0, bottom: height, width })}
+    ` };
+  }
+
+  /** The printed value of a bar, as far as its animation has got. */
+  private _text(si: number, bi: number): string {
+    return formatValue(this._shown(si, bi), this._targets.get(this._key(si, bi)));
+  }
+
+  /** Every value as it is printed at the end. */
+  private _texts(): string[] {
+    return [...new Set([...this._targets.values()].map(v => formatValue(v)))];
+  }
+
+  private _readRadius(): void {
+    const svg = this.querySelector('svg');
+    // The theme gives the drawing its radius as a border radius: a formula is a length only in a property that takes one.
+    if (svg) this._radius = parseFloat(getComputedStyle(svg).borderTopLeftRadius) || 0;
+  }
+
+  private _label(): string {
+    return this.ariaLabel || msg(this, 'chart.bar');
+  }
+
+  private _spoken(index: number) {
+    return guard([this._data, index, chartLocale(this)], () => spokenPoint(this, this._data, index));
+  }
+
+  /** The name of a group and the values in it; a series that has none there is left out. */
+  private _readingAt(index: number): Pick<Reading, 'title' | 'rows'> {
+    const { series, labels = [] } = this._data;
+    return {
+      title: labels[index] || String(index + 1),
+      rows: series.flatMap((s, si) => (Number.isFinite(s.values[index])
+        ? [{ name: s.name, text: this._text(si, index), color: s.colors?.[index] ?? seriesColor(s, si), y: 0 }]
+        : [])),
+    };
   }
 
   /** The data table for assistive technology (and `show-table`), from the data as given, not the animated state. */
   private _table() {
     const data = this._data;
-    const label = this.ariaLabel || msg(this, 'chart.bar');
+    const label = this._label();
     return guard([data, label, chartLocale(this)], () =>
       dataTable('void-bar-chart-table', seriesTable(this, label, data.series, data.labels ?? [])));
   }

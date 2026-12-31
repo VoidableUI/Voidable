@@ -29,7 +29,7 @@ export const CONTRACT = {
   'void-avatar': { role: 'img', name: 'alt attribute', state: [], gaps: ['without alt the host is role="img" with an empty aria-label: an unnamed image (axe image-alt / role-img-alt)'] },
   'void-badge': { role: null, name: 'text content', state: ['color (reflected)'], gaps: ['no role by design: a badge is text, not a live region (a table of status badges would announce each one); write role="status" on the one whose change must be heard'] },
   'void-banner': { role: 'status', name: 'text content (its void-banner-title and void-banner-description parts)', state: ['color (reflected)', 'role is alert for color error and warning, else status (never banner); an author-written role is kept', 'a void-banner-close part makes it dismissible', 'close-on-right-click (reflected): with a close part, a right-click also dismisses it', 'close-on-swipe and close-on-two-finger-tap (reflected): with a close part, that touch gesture also dismisses it'] },
-  'void-bar-chart': { role: 'figure', name: 'aria-label attribute, which is also the caption of its data table', state: ['show-table (reflected)', 'data: a JSON attribute or the property; the property is not reflected (the data can be large)'] },
+  'void-bar-chart': { role: 'figure', name: 'aria-label attribute, which is also the caption of its data table and the name of its drawing', state: ['the drawing is a slider over the groups (two or more): aria-valuenow is the number of the group, aria-valuetext its label and values', 'show-table (reflected)', 'data: a JSON attribute or the property; the property is not reflected (the data can be large)'] },
   'void-breadcrumbs': { role: 'navigation', name: 'fixed "Breadcrumb"; role="group" with landmark="none" or inside a nav', state: ['void-breadcrumbs-list is role="list" and each void-breadcrumbs-item in it role="listitem"', 'aria-current="page" on the void-breadcrumbs-item part the author marks'], gaps: ['the landmark name is fixed English; there is no attribute to change it'] },
   'void-button': {
     role: 'button',
@@ -109,7 +109,7 @@ export const CONTRACT = {
     probe: { html: '<void-dialog><void-dialog-title>Confirm</void-dialog-title><void-dialog-description>Sure?</void-dialog-description></void-dialog>', set: { open: true }, expect: { host: { open: '' } }, visible: { role: 'dialog', name: 'Confirm' } },
   },
   'void-divider': { role: 'separator', name: 'label attribute', state: ['aria-orientation'] },
-  'void-donut-chart': { role: 'figure', name: 'aria-label attribute, which is also the caption of its data table', state: ['show-table (reflected)', 'data: a JSON attribute or the property; the property is not reflected (the data can be large)'] },
+  'void-donut-chart': { role: 'figure', name: 'aria-label attribute, which is also the caption of its data table and the name of its drawing', state: ['the drawing is a slider over the segments (two or more): aria-valuenow is the number of the segment, aria-valuetext its name, value and share', 'show-table (reflected)', 'data: a JSON attribute or the property; the property is not reflected (the data can be large)'] },
   'void-drawer': {
     role: 'inner',
     name: 'its void-drawer-title part (the native dialog in its shadow root is labelled by it), else aria-label on the host',

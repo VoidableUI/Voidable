@@ -11,7 +11,7 @@ const meta: Meta = {
   parameters: {
     docs: {
       description: {
-        component: 'Animated SVG bar chart with staggered entrance, multi-series support, and theme-driven colors. All durations scale with --void-anim-scale.',
+        component: 'Animated SVG bar chart with staggered entrance, a legend for more than one series, values under the mouse, a finger or the arrow keys, and theme-driven colors. All durations scale with --void-anim-scale.',
       },
     },
   },
@@ -109,7 +109,7 @@ export const Variants: Story = {
   parameters: {
     docs: {
       description: {
-        story: 'Three styling tokens: `filled` (solid, default), `outline` (tinted fill + border), `wireframe` (border only). Wireframe replaces the legacy `ghost` variant for charts.',
+        story: 'Four ways to draw a bar: `filled` (solid, default), `ticks` (fine strokes, with pale ones for the rest of the scale), `outline` (tinted fill + border) and `wireframe` (border only).',
       },
     },
   },
@@ -131,6 +131,10 @@ export const Variants: Story = {
         <div>
           <div style="font-family: var(--void-font-mono); font-size: var(--void-text-2xs); text-transform: uppercase; letter-spacing: var(--void-tracking-widest); color: var(--void-color-text-muted); margin-bottom: var(--void-space-2);">wireframe</div>
           <void-bar-chart variant="wireframe" .data=${sampleData} aria-label="Wireframe variant"></void-bar-chart>
+        </div>
+        <div>
+          <div style="font-family: var(--void-font-mono); font-size: var(--void-text-2xs); text-transform: uppercase; letter-spacing: var(--void-tracking-widest); color: var(--void-color-text-muted); margin-bottom: var(--void-space-2);">ticks</div>
+          <void-bar-chart variant="ticks" .data=${sampleData} aria-label="Ticks variant"></void-bar-chart>
         </div>
       </div>
     `;
@@ -267,6 +271,120 @@ export const WithTable: Story = {
         series: [
           { name: 'North', values: [220, 280, 310, 350] },
           { name: 'South', values: [180, 200, 240, 270] },
+        ],
+      }}
+    ></void-bar-chart>
+  `,
+};
+
+export const Filled: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story: 'Solid upright bars, the default: for a few categories, or periods in order.',
+      },
+    },
+  },
+  render: () => html`
+    <void-bar-chart
+      style="max-width: 600px;"
+      aria-label="Downlink by station, upright"
+      .data=${{
+        labels: ['Svalbard', 'Kiruna', 'Punta Arenas', 'Hartebeesthoek', 'Troll'],
+        series: [{ name: 'Downlink', values: [2940, 2210, 1810, 960, 120] }],
+      }}
+    ></void-bar-chart>
+  `,
+};
+
+export const Horizontal: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story: '`orientation="horizontal"`, thin bars on their side with the value at the end of each row: for ranked lists and long names.',
+      },
+    },
+  },
+  render: () => html`
+    <void-bar-chart
+      orientation="horizontal"
+      style="max-width: 600px;"
+      aria-label="Downlink by station"
+      .data=${{
+        labels: ['Svalbard', 'Kiruna', 'Punta Arenas', 'Hartebeesthoek', 'Troll'],
+        series: [{ name: 'Downlink', values: [2940, 2210, 1810, 960, 120] }],
+      }}
+    ></void-bar-chart>
+  `,
+};
+
+export const Ticks: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story: '`variant="ticks"`, bars of fine strokes over the pale rest of the scale: for readings against a limit, such as load or capacity.',
+      },
+    },
+  },
+  render: () => html`
+    <void-bar-chart
+      variant="ticks"
+      style="max-width: 600px;"
+      aria-label="Downlink by station against the plan"
+      .data=${{
+        labels: ['Svalbard', 'Kiruna', 'Punta Arenas', 'Hartebeesthoek'],
+        series: [
+          { name: 'Today', values: [42, 31, 28, 14] },
+          { name: 'Plan', values: [38, 36, 25, 20] },
+        ],
+      }}
+    ></void-bar-chart>
+  `,
+};
+
+export const HorizontalTicks: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story: 'Every `variant` works in both directions.',
+      },
+    },
+  },
+  render: () => html`
+    <void-bar-chart
+      variant="ticks"
+      orientation="horizontal"
+      style="max-width: 600px;"
+      aria-label="Downlink by station against the plan, on its side"
+      .data=${{
+        labels: ['Svalbard', 'Kiruna', 'Punta Arenas', 'Hartebeesthoek'],
+        series: [
+          { name: 'Today', values: [42, 31, 28, 14] },
+          { name: 'Plan', values: [38, 36, 25, 20] },
+        ],
+      }}
+    ></void-bar-chart>
+  `,
+};
+
+export const HorizontalNegativeValues: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story: 'Negative values grow to the left of the zero line.',
+      },
+    },
+  },
+  render: () => html`
+    <void-bar-chart
+      orientation="horizontal"
+      style="max-width: 600px;"
+      aria-label="Net change and forecast per quarter"
+      .data=${{
+        labels: ['Q1', 'Q2', 'Q3', 'Q4', 'Q5'],
+        series: [
+          { name: 'Net', values: [40, -25, 10, -0.4, 0] },
+          { name: 'Forecast', values: [-12, 18, -30, 5, 22] },
         ],
       }}
     ></void-bar-chart>

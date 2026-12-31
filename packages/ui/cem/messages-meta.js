@@ -60,6 +60,7 @@ export const messageMeta = {
   'chart.segment': { tags: ['void-donut-chart', 'void-gauge'], purpose: 'Header of the first column of the data table of segments.', override: null },
   'chart.value': { tags: ['void-donut-chart', 'void-gauge'], purpose: 'Header of the value column of the data table.', override: null },
   'chart.share': { tags: ['void-donut-chart', 'void-gauge'], purpose: 'Header of the share column (the percentage of the whole) of the data table.', override: null },
+  'chart.total': { tags: ['void-donut-chart'], purpose: 'The word under the sum in the middle of a donut chart.', override: null },
   'chart.minimum': { tags: ['void-gauge'], purpose: 'Header of the minimum column of a gauge\'s data table.', override: null },
   'chart.maximum': { tags: ['void-gauge'], purpose: 'Header of the maximum column of a gauge\'s data table.', override: null },
   'colorPicker.label': { tags: ['void-color-picker'], purpose: 'Name of the compact picker\'s popup.', override: null },

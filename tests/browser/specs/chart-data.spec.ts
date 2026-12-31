@@ -83,7 +83,8 @@ test.describe('on a page', () => {
       await expect(table.getByRole('rowheader')).toHaveText(['Mon', 'Tue', 'Wed']);
       await expect(table.getByRole('cell')).toHaveText(['120', '180', '1,500']);
       // The drawing is not an image to a screen reader: nothing is announced twice.
-      await expect(page.locator('#b svg')).toHaveAttribute('aria-hidden', 'true');
+      await expect(page.locator('#b svg > *')).toHaveCount(1);
+      await expect(page.locator('#b svg > *')).toHaveAttribute('aria-hidden', 'true');
       await expect(figure.getByRole('img')).toHaveCount(0);
     });
 

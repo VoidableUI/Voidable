@@ -63,6 +63,8 @@ export interface MessageParameters {
   'chart.segment': undefined;
   'chart.value': undefined;
   'chart.share': undefined;
+  /** The word under the sum in the middle of a donut chart. */
+  'chart.total': undefined;
   'chart.minimum': undefined;
   'chart.maximum': undefined;
   'colorPicker.label': undefined;
@@ -316,6 +318,7 @@ const english: { [K in MessageKey]: Message<K> } = {
   'chart.segment': 'Segment',
   'chart.value': 'Value',
   'chart.share': 'Share',
+  'chart.total': 'Total',
   'chart.minimum': 'Minimum',
   'chart.maximum': 'Maximum',
   'colorPicker.label': 'Color picker',

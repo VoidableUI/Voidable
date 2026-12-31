@@ -164,7 +164,7 @@ const passes = [
           <span class="chart-panel-title">Node Status</span>
           <span class="chart-panel-meta">online and offline</span>
         </div>
-        <void-donut-chart size="200" variant="outline" show-total aria-label="Nodes by state" data={JSON.stringify(status)}></void-donut-chart>
+        <void-donut-chart show-total aria-label="Nodes by state" data={JSON.stringify(status)}></void-donut-chart>
       </div>
     </div>
 
@@ -183,7 +183,7 @@ const passes = [
           <span class="chart-panel-title">Link Distance</span>
           <span class="chart-panel-meta">km · by station</span>
         </div>
-        <void-bar-chart height="200" variant="outline" aria-label="Mean slant range in kilometres by ground station" data={JSON.stringify(distance)}></void-bar-chart>
+        <void-bar-chart height="200" orientation="horizontal" aria-label="Mean slant range in kilometres by ground station" data={JSON.stringify(distance)}></void-bar-chart>
       </div>
     </div>
 

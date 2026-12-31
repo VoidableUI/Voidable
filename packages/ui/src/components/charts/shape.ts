@@ -115,3 +115,58 @@ export function arcPath(
   const iy1 = cy + innerR * Math.sin(startAngle);
   return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${oR} ${oR} 0 ${largeArc} 1 ${x1.toFixed(2)} ${y1.toFixed(2)} L ${ix0.toFixed(2)} ${iy0.toFixed(2)} A ${rd(innerR)} ${rd(innerR)} 0 ${largeArc} 0 ${ix1.toFixed(2)} ${iy1.toFixed(2)} Z`;
 }
+
+/**
+ * SVG path for a bar from the zero line at `zero` to `end`, `thick` wide from `side` on. It stands flat on the zero
+ * line and only its far end is rounded; a bar too short for the radius gets a smaller one, so it never looks like a dot.
+ */
+export function barPath(zero: number, end: number, side: number, thick: number, radius: number, horizontal: boolean): string {
+  const length = Math.abs(end - zero);
+  const r = Math.min(radius, thick / 2, length / 2);
+  const turn = end - Math.sign(end - zero) * r;
+  const far = side + thick;
+  // Zero has a place but no bar: a border would draw one.
+  if (length === 0) return horizontal ? `M ${zero} ${side}` : `M ${side} ${zero}`;
+  if (horizontal) {
+    return r > 0
+      ? `M ${zero} ${side} H ${turn} Q ${end} ${side} ${end} ${side + r} V ${far - r} Q ${end} ${far} ${turn} ${far} H ${zero} Z`
+      : `M ${zero} ${side} H ${end} V ${far} H ${zero} Z`;
+  }
+  return r > 0
+    ? `M ${side} ${zero} V ${turn} Q ${side} ${end} ${side + r} ${end} H ${far - r} Q ${far} ${end} ${far} ${turn} V ${zero} Z`
+    : `M ${side} ${zero} V ${end} H ${far} V ${zero} Z`;
+}
+
+/**
+ * How many of a ring's strokes each value gets: its share, at least one for every value above zero, and together
+ * exactly `count` (more only where there are more values than strokes). All zero without a value above zero.
+ */
+export function shareStrokes(values: readonly number[], count: number): number[] {
+  const parts = values.map((v) => (v > 0 ? v : 0));
+  const total = parts.reduce((sum, v) => sum + v, 0);
+  if (!(total > 0)) return parts.map(() => 0);
+  const all = Math.max(count, parts.filter((v) => v > 0).length);
+  const exact = parts.map((v) => (v / total) * all);
+  const strokes = exact.map((v) => (v > 0 ? Math.max(1, Math.floor(v)) : 0));
+  for (let left = all - strokes.reduce((sum, n) => sum + n, 0); left !== 0; left -= Math.sign(left)) {
+    // To the one furthest below its share, or from the one furthest above it.
+    let pick = -1;
+    strokes.forEach((n, i) => {
+      if (n === 0 || (left < 0 && n === 1)) return;
+      if (pick < 0 || (exact[i]! - n - (exact[pick]! - strokes[pick]!)) * left > 0) pick = i;
+    });
+    strokes[pick]! += Math.sign(left);
+  }
+  return strokes;
+}
+
+/** SVG path for the strokes `from` to `to` of a ring of `count` strokes, the first one just past the top. */
+export function strokesPath(c: number, outerR: number, innerR: number, from: number, to: number, count: number): string {
+  let d = '';
+  for (let i = from; i < to; i++) {
+    const angle = ((i + 0.5) / count) * 2 * Math.PI;
+    const at = (r: number) => `${(c + r * Math.sin(angle)).toFixed(2)} ${(c - r * Math.cos(angle)).toFixed(2)}`;
+    d += `M${at(innerR)}L${at(outerR)}`;
+  }
+  return d;
+}

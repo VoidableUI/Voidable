@@ -2,38 +2,73 @@
    void-donut-chart — light DOM SVG, theme-driven
    ============================================================ */
 /* @tokens void-donut-chart
-   --void-donut-chart-size  Setting: the largest width (and height) of the chart. It fills its container up to this and shrinks with it below. */
+   --void-donut-chart-size  Setting: the largest width (and height) of the ring. It fills the room it has up to this and shrinks with it below. */
 
-/* A square that fills its container up to a ceiling. Without the ceiling
-   the SVG (width: 100%) grew to the full width of whatever held it, so a
-   donut beside a bar chart was several times its height. */
+/* The ring and the list of its segments: beside each other where both have
+   room, else the list below. The ring is a square that fills its room up to a
+   ceiling: without one it would grow to the width of whatever holds it. */
 void-donut-chart {
-  display: block;
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--void-space-4) var(--void-space-6);
   box-sizing: border-box;
   inline-size: 100%;
-  max-inline-size: var(--void-donut-chart-size, 13.75rem);
-  aspect-ratio: 1;
   font-family: var(--void-font-mono);
   color: var(--void-color-text);
 }
 
+void-donut-chart .void-donut-chart-ring {
+  position: relative;
+  flex: 1 1 calc(var(--void-space-unit) * 40);
+  min-inline-size: 0;
+  max-inline-size: var(--void-donut-chart-size, 13.75rem);
+  aspect-ratio: 1;
+}
+
+/* Only the ring: as large as the ring, wherever the page puts it. */
+void-donut-chart[hide-list]:not([show-table]) {
+  max-inline-size: var(--void-donut-chart-size, 13.75rem);
+}
+
 void-donut-chart svg {
-  /* The drawing is laid out from the left in every page: a direction of its
-     own keeps its labels on their side and a minus before its number. */
+  /* The drawing is laid out from the left in every page. */
   direction: ltr;
   display: block;
   width: 100%;
   height: 100%;
   overflow: visible;
+  /* A finger that moves sideways reads the segments; up and down still scrolls. */
+  touch-action: pan-y pinch-zoom;
+  /* For the focus ring. */
+  border-radius: 50%;
 }
 
-/* Segment — default 'filled' variant.
+void-donut-chart svg:focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: var(--void-focus-ring-offset);
+}
+
+/* Segment — default 'ticks' variant: a path of fine strokes, whose width the
+   component sets with the size of the ring. */
+void-donut-chart .void-donut-chart-segment {
+  fill: none;
+  stroke: var(--segment-color, var(--void-color-accent));
+}
+
+/* While a segment is read, the others step back. */
+void-donut-chart [data-dim] {
+  opacity: 0.35;
+}
+
+/* 'filled' variant.
    Donut shape is inherently circular — sharp/curvy doesn't apply here.
    Use the `gaps` prop on the component to control whitespace between
    segments (boolean or %). */
-void-donut-chart .void-donut-chart-segment {
+void-donut-chart[variant="filled"] .void-donut-chart-segment {
   fill: var(--segment-color, var(--void-color-accent));
-  stroke: var(--segment-color, var(--void-color-accent));
   stroke-width: var(--void-chart-stroke-none);
 }
 
@@ -49,71 +84,104 @@ void-donut-chart[variant="wireframe"] .void-donut-chart-segment {
   stroke-width: var(--void-chart-stroke-thin);
 }
 
-/* Center total (when show-total) */
-void-donut-chart .void-donut-chart-total text {
-  font-family: var(--void-type-value-family);
-  font-size: var(--void-text-xl);
-  font-weight: var(--void-type-value-weight);
-  font-variant-numeric: var(--void-type-value-numeric);
-  fill: var(--void-type-value-color);
-  letter-spacing: var(--void-type-value-tracking);
-}
-
-/* Per-segment labels (when show-values).
-   paint-order: stroke draws a bg-colored halo BEHIND the text, making it
-   legible against any segment color (white text on white segment would
-   otherwise vanish). The halo inverts with theme — black in dark mode,
-   white in light mode. */
-void-donut-chart .void-donut-chart-labels text {
-  font-family: var(--void-font-mono);
-  font-size: var(--void-text-2xs);
-  font-weight: var(--void-weight-medium);
-  fill: var(--void-color-text);
-  letter-spacing: var(--void-tracking-wide);
-  paint-order: stroke;
-  stroke: var(--void-color-bg);
-  stroke-width: var(--void-chart-stroke-thick);
-  stroke-linejoin: round;
-  stroke-linecap: round;
+/* The middle: the total (with show-total), or the segment being read. The texts
+   on the ring are not part of its drawing, so they keep their size in a small one. */
+void-donut-chart .void-donut-chart-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
   pointer-events: none;
 }
 
-/* ── Hover tooltip ───────────────────────────────────────────── */
-
-void-donut-chart .void-donut-chart-tooltip-bg {
-  fill: var(--void-color-bg-elevated);
-  stroke: var(--void-color-border);
-  stroke-width: var(--void-chart-stroke-hairline);
+void-donut-chart .void-donut-chart-total {
+  font-family: var(--void-type-value-family);
+  font-size: var(--void-text-2xl);
+  font-weight: var(--void-type-value-weight);
+  font-variant-numeric: var(--void-type-value-numeric);
+  line-height: var(--void-leading-tight);
+  color: var(--void-type-value-color);
+  letter-spacing: var(--void-type-value-tracking);
 }
 
-void-donut-chart .void-donut-chart-tooltip-name {
-  font-family: var(--void-type-label-family);
-  font-size: var(--void-type-label-size);
-  font-weight: var(--void-type-label-weight);
-  fill: var(--void-color-text);
-  text-transform: var(--void-type-label-case);
-  letter-spacing: var(--void-type-label-tracking);
-}
-
-void-donut-chart .void-donut-chart-tooltip-value {
-  font-family: var(--void-font-mono);
+void-donut-chart .void-donut-chart-word {
+  display: -webkit-box;
+  max-inline-size: 64%;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-family: var(--void-font-sans);
   font-size: var(--void-text-xs);
-  font-weight: var(--void-weight-medium);
-  fill: var(--void-color-text);
+  line-height: var(--void-leading-tight);
+  color: var(--void-color-text-secondary);
 }
 
-void-donut-chart .void-donut-chart-tooltip-pct {
-  fill: var(--void-color-text-secondary);
-  font-weight: var(--void-weight-normal);
+/* Values on the ring (with show-value), on the page's colour so that they can be
+   read over every segment. */
+void-donut-chart .void-donut-chart-labels {
+  position: absolute;
+  inset: 0;
+  direction: ltr;
+  pointer-events: none;
+}
+
+void-donut-chart .void-donut-chart-labels span {
+  position: absolute;
+  translate: -50% -50%;
+  padding-inline: var(--void-space-1);
+  border-radius: var(--void-radius-sm);
+  background: var(--void-color-bg);
+  font-size: var(--void-text-2xs);
+  font-weight: var(--void-weight-medium);
+  color: var(--void-color-text);
+}
+
+/* The list of the segments: colour, name, value and share. It is beside the ring
+   where its longest name has room there on one line. */
+void-donut-chart .void-donut-chart-list {
+  flex: 1 1 max-content;
+  min-inline-size: 0;
+  font-size: var(--void-text-xs);
+  color: var(--void-color-text-secondary);
+}
+
+void-donut-chart .void-donut-chart-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(6ch, auto);
+  align-items: center;
+  gap: var(--void-space-2);
+  min-block-size: var(--void-space-7);
+}
+
+void-donut-chart .void-donut-chart-row i {
+  inline-size: var(--void-space-2);
+  block-size: var(--void-space-2);
+  border-radius: min(var(--void-radius-sm), 1px);
+  background: var(--segment-color, var(--void-color-accent));
+}
+
+void-donut-chart .void-donut-chart-row span {
+  overflow-wrap: anywhere;
+  font-family: var(--void-font-sans);
+}
+
+void-donut-chart .void-donut-chart-row :is(b, em) {
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+void-donut-chart .void-donut-chart-row b,
+void-donut-chart .void-donut-chart-row[data-active] :is(span, em) {
+  color: var(--void-color-text);
 }
 
 /* The data table: the values as text for assistive technology. Out of sight
    (the drawing is hidden from it), but in the accessibility tree; show-table
    puts it below the chart. */
-void-donut-chart {
-  position: relative;
-}
-
 /* The box around the table is what is hidden: a table is never narrower than
    its content, so one hidden by itself makes the page scroll sideways. */
 void-donut-chart:not([show-table]) .void-donut-chart-table-box {
@@ -132,6 +200,7 @@ void-donut-chart[show-table] .void-donut-chart-table-box {
 }
 
 void-donut-chart[show-table] .void-donut-chart-table {
+  flex: 1 0 100%;
   inline-size: 100%;
   margin: var(--void-space-3) 0 0;
   padding: 0;
@@ -157,9 +226,4 @@ void-donut-chart[show-table] .void-donut-chart-table :is(th, td) {
 void-donut-chart[show-table] .void-donut-chart-table thead th {
   font-weight: var(--void-weight-medium);
   color: var(--void-color-text-muted);
-}
-
-/* A donut with its table shown is no longer a square. */
-void-donut-chart[show-table] {
-  aspect-ratio: auto;
 }

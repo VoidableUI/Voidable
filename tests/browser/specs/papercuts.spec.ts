@@ -176,7 +176,7 @@ test.describe('date-picker field', () => {
 
 test.describe('charts', () => {
   test('a single 100% donut segment is a closed ring with no seam', async ({ page }) => {
-    await mount(page, `<void-donut-chart id="d" size="200" aria-label="All"></void-donut-chart>`);
+    await mount(page, `<void-donut-chart id="d" variant="filled" size="200" aria-label="All"></void-donut-chart>`);
     await page.evaluate(async () => {
       const d = document.getElementById('d') as any;
       d.data = { segments: [{ name: 'Only', value: 7 }] };
