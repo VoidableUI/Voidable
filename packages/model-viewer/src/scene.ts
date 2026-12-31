@@ -174,6 +174,11 @@ export class ModelScene {
   /** Finds the front of an open mesh's ghost, whose many strands behind each other would add up to a solid. */
   private readonly _fronts = ghostSurface([this._above]);
   private _parts: Part[] = [];
+  /**
+   * The materials of the model before, until the next is drawn. three.js drops a shader with its last material, and
+   * would compile the same one again for every revision of a design.
+   */
+  private _retired: Material[] = [];
   /** Where the model is cut, as a height in the view. Null: it is not. */
   private _cut: number | null = null;
   private _colors: ModelColors | null = null;
@@ -445,6 +450,11 @@ export class ModelScene {
     // The light goes with the camera, above its left shoulder, so no side of the part is ever black.
     this._light.position.copy(b).addScaledVector(r, -0.45).addScaledVector(u, 0.65);
     this._renderer.render(this._scene, camera);
+    this._retire();
+  }
+
+  private _retire(): void {
+    for (const material of this._retired.splice(0)) material.dispose();
   }
 
   /**
@@ -482,10 +492,11 @@ export class ModelScene {
   }
 
   private _clear(): void {
+    this._retire();
     for (const { mesh, solid, cut } of this._parts) {
       mesh.geometry.dispose();
-      solid.dispose();
-      cut?.cap?.material.dispose();
+      this._retired.push(solid);
+      if (cut?.cap) this._retired.push(cut.cap.material);
       cut?.cap?.removeFromParent();
     }
     this._parts = [];
@@ -510,6 +521,7 @@ export class ModelScene {
     this._cut = null;
     this._given = null;
     this.setModel(null);
+    this._retire();
     this.setPlacement(null, 0);
     // The drawing buffer too, and the picture in it.
     this.setSize(1, 1, 1);
@@ -527,6 +539,7 @@ export class ModelScene {
   private _dispose(): void {
     this._stop();
     this._clear();
+    this._retire();
     this._wires.dispose();
     this._selectedWires.dispose();
     for (const { surface, wires } of this._ghosts) for (const material of [surface, wires]) material.dispose();

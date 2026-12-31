@@ -36,7 +36,7 @@ For a file the application already has, set the `model` property to an `ArrayBuf
 viewer.model = input.files[0];
 ```
 
-A new `src` or `model` replaces the part and keeps the camera. To load a file again that changed at the same address, change its query: `part.stl?v=2`.
+A new `src` or `model` replaces the part and keeps the camera; for a part that is replaced again and again, see [a design while it is made](#a-design-while-it-is-made). To load a file again that changed at the same address, change its query: `part.stl?v=2`.
 
 | Attribute | Default | What it does |
 |---|---|---|
@@ -50,6 +50,7 @@ A new `src` or `model` replaces the part and keeps the camera. To load a file ag
 | `hide-grid` | off | Leaves out the build plate |
 | `hide-dimensions` | off | Leaves out the dimensions |
 | `grid-cell` | `10` | Size of the plate's cells in millimetres |
+| `live` | off | For a model that is replaced while it is designed ([a design while it is made](#a-design-while-it-is-made)) |
 | `loading` | `eager` | `lazy` loads nothing until the view is near the viewport ([many models on one page](#many-models-on-one-page)) |
 | `crossorigin` | | `use-credentials` sends cookies to another origin |
 | `keys` | | Rebinds or turns off key actions (JSON) |
@@ -57,13 +58,15 @@ A new `src` or `model` replaces the part and keeps the camera. To load a file ag
 | `data-size` | | Written by the element: the dimensions in millimetres along the file's own axes, such as `40x20x30` |
 | `data-drawn` | | Written by the element while a part is on the canvas, which is when the poster is hidden |
 | `data-incomplete` | | Written by the element when some of the file could not be read |
+| `data-failed` | | Written by a `live` view while the newest revision it read cannot be shown: the code of the error |
+| `data-outside` | | Written by a `live` view while some of the part is out of the picture |
 
 `viewer.reset()` looks at the whole part from the starting angle, `viewer.frame()` from the current one. `viewer.toBlob()` gives a [still picture](#stills).
 
 | Event | Detail |
 |---|---|
-| `void-load` | `{ format, triangles, size: { x, y, z }, warnings, layers? }`: a model is shown. The size is in millimetres, along the file's own axes. `warnings` lists what could not be read and is missing from the view; it is empty when nothing is. `layers` is the height of each layer of a [G-code](#g-code) file; other files have none |
-| `void-error` | `{ code, message }`: a model cannot be shown |
+| `void-load` | `{ format, triangles, size: { x, y, z }, warnings, layers? }`: a model is shown. The size is in millimetres, along the file's own axes. `warnings` lists what could not be read and is missing from the view; it is empty when nothing is. `layers` is the height of each layer of a [G-code](#g-code) file; other files have none. A `live` view adds `src` or `model`: the revision that is shown |
+| `void-error` | `{ code, message }`: a model cannot be shown. A `live` view adds its `src` or `model` |
 | `void-select` | `{ value, item: { name, index, point } }`: a mesh was clicked. `value` is its name |
 | `void-camera-change` | `{ camera }`: the camera moved. At most once a frame; does not bubble |
 
@@ -78,6 +81,47 @@ A new `src` or `model` replaces the part and keeps the camera. To load a file ag
 | `CONTEXT_LOST` | The browser took the graphics context away. The view comes back by itself, with another `void-load`: when the browser returns it, or with a new one a second later if the view is in sight |
 
 `registerModelViewerMessages(locale, messages)` translates the built-in strings.
+
+## A design while it is made
+
+With `live`, someone can watch a part while a person or a program designs it. Set a new `src` or `model` for each revision:
+
+- **A broken revision does not empty the view.** The last good part stays and can still be turned, and `state` stays `rendered`. `void-error` fires, and the view has `data-failed` with the code of the error until a newer revision is shown. It says nothing about it itself. Before the first good part, an error shows as in any other view.
+- **Fast revisions are shown.** A revision that is being read is finished and shown. Of those that arrive meanwhile, only the newest is read next. `void-load` and `void-error` have the `src` or the `model` they are about.
+- **The part stays in the picture.** When it outgrows the view, the camera moves back, from the same angle. It never moves closer by itself. Once the camera was moved, by a person or by setting `camera`, it stays where it is, until `reset()`, `frame()` or a double-click.
+- **"Show all".** When a moved camera leaves some of the part out of the picture, the view has `data-outside`. A button in the actions with `data-when="outside"` shows over the bottom of the view, and only then. With `data-action="frame"` it brings all of the part back.
+- `selection`, `colors` and `built-height` stay. With neither `src` nor `model`, the view is empty, and the next part starts a new picture.
+
+```html
+<void-model-viewer id="design" live>
+  <void-model-viewer-caption>Bracket</void-model-viewer-caption>
+  <void-model-viewer-actions>
+    <button type="button" data-action="reset">Reset view</button>
+    <button type="button" data-action="frame" data-when="outside">Show all</button>
+  </void-model-viewer-actions>
+</void-model-viewer>
+```
+
+```ts
+const viewer = document.querySelector('#design');
+const revisions = new EventSource('/designs/bracket/revisions');
+
+// Each message is the address of a new revision, such as /designs/bracket/12.step.
+revisions.addEventListener('message', (e) => { viewer.src = e.data; });
+
+// The people who watch keep the last good part. Whoever makes the model hears what is wrong with this one.
+viewer.addEventListener('void-error', (e) => {
+  const { src, code, message } = e.detail;
+  if (code === 'CONTEXT_LOST' || code === 'WEBGL_UNAVAILABLE') return; // this browser, not the model
+  void fetch('/designs/bracket/problems', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ src, code, message }),
+  });
+});
+```
+
+`units` and `up` belong to the view and not to a revision: a file that is written in another unit or stands on another axis needs them changed for all.
 
 ## Print progress
 
@@ -193,7 +237,7 @@ What reads STEP files is WebAssembly, 7 MB to download. It is fetched with the f
   ```
 
 - **Content Security Policy.** `script-src` needs `'wasm-unsafe-eval'`, which allows WebAssembly and not `eval`.
-- **Time.** Most parts take up to a few seconds, a large assembly a minute or more. Another `src` or `model` stops it, and so does scrolling a `loading="lazy"` view out of sight.
+- **Time.** Most parts take up to a few seconds, a large assembly a minute or more. Another `src` or `model` stops it, except in a [`live`](#a-design-while-it-is-made) view, and so does scrolling a `loading="lazy"` view out of sight.
 - **What is missing.** The reader leaves out faces and solids it cannot make sense of and draws the rest. The view then says "Some of this model could not be read.", has the attribute `data-incomplete`, and `void-load` lists each problem in `warnings`:
 
   ```ts

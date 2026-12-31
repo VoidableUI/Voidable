@@ -93,7 +93,7 @@ void-model-viewer[data-drawn] > void-model-viewer-poster {
   display: none;
 }
 
-void-model-viewer:has(> void-model-viewer-poster) {
+void-model-viewer:has(> void-model-viewer-poster, > void-model-viewer-actions > [data-when='outside']) {
   position: relative;
 }
 
@@ -215,6 +215,35 @@ void-model-viewer-actions > button[aria-pressed='true'] {
 void-model-viewer-actions > button:focus-visible {
   outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
   outline-offset: calc(var(--void-focus-ring-width) * -1);
+}
+
+/* The author's "Show all", over the bottom of the view, while a part of a
+   `live` model is out of the picture. It has the size of a normal button. */
+void-model-viewer-actions > [data-when='outside'] {
+  position: absolute;
+  inset-block-start: calc(var(--void-model-viewer-height, 24rem) - var(--void-space-3));
+  inset-inline: 0;
+  inline-size: fit-content;
+  margin-inline: auto;
+  translate: 0 -100%;
+}
+
+void-model-viewer-actions > button[data-when='outside'] {
+  min-block-size: var(--void-control-height);
+  padding-inline: calc(var(--void-control-padding) * 1.25);
+  font-size: var(--void-control-text);
+  border: var(--void-control-border-width) solid var(--void-color-border-control);
+  background: var(--void-float-surface);
+  box-shadow: var(--void-shadow-sm);
+  color: var(--void-color-text);
+}
+
+void-model-viewer-actions > button[data-when='outside']:hover {
+  background: color-mix(in srgb, var(--void-color-text) 8%, var(--void-float-surface));
+}
+
+void-model-viewer:not([data-outside]) > void-model-viewer-actions > [data-when='outside'] {
+  display: none;
 }
 
 /* Touch targets: the hit area grows to --void-hit-target under a coarse

@@ -1516,6 +1516,392 @@ test('a poster and a lazy view measure the same before the script has loaded', a
   expect(await boxes()).toEqual(before);
 });
 
+// ── `live`: a model that is replaced while it is designed ────────────────────
+
+/** Adds a live view with a "Show all" button, and `revise(size, more?)` on the page, which sets a box of that many millimetres. */
+async function addLive(page: Page, attributes: Record<string, string> = {}): Promise<void> {
+  await open(page);
+  await page.evaluate((attrs) => {
+    const el = document.createElement('void-model-viewer') as any;
+    el.id = 'live';
+    el.live = true;
+    for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, value);
+    el.innerHTML = '<void-model-viewer-caption>Design</void-model-viewer-caption><void-model-viewer-actions><button type="button" data-action="reset">Start</button><button type="button" data-action="frame" data-when="outside">Show all</button></void-model-viewer-actions>';
+    document.getElementById('extra')!.append(el);
+    (window as any).revise = ([x, y, z]: number[], more: object[] = []) => {
+      const positions = new Float32Array([0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => [i & 1 ? x! : 0, i & 2 ? y! : 0, i & 4 ? z! : 0]));
+      const indices = new Uint16Array([0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5]);
+      const loaded = new Promise((resolve) => el.addEventListener('void-load', resolve, { once: true }));
+      el.model = { units: 'mm', meshes: [{ name: 'Box', positions, indices }, ...more] };
+      return loaded;
+    };
+  }, attributes);
+}
+const revise = (page: Page, ...size: number[]) => page.evaluate((s) => (window as any).revise(s).then(() => {}), size);
+const liveView = '#live';
+const showAll = (page: Page) => page.locator(liveView).getByRole('button', { name: 'Show all' });
+/** Whether every corner of the box is in the picture, from the public camera and what the element says its size is. */
+const inPicture = (page: Page) => page.evaluate(() => {
+  const el = document.getElementById('live') as any;
+  const { position: p, target: t, up: u, fov } = el.camera;
+  const canvas = el.querySelector('canvas');
+  const minus = (a: any, b: any) => [a.x - b.x, a.y - b.y, a.z - b.z];
+  const dot = (a: number[], b: number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+  const ahead = minus(t, p).map((v, _, all) => v / Math.hypot(...all));
+  const up = [u.x, u.y, u.z];
+  const right = [ahead[1]! * up[2]! - ahead[2]! * up[1]!, ahead[2]! * up[0]! - ahead[0]! * up[2]!, ahead[0]! * up[1]! - ahead[1]! * up[0]!];
+  const tall = Math.tan((fov * Math.PI) / 360);
+  const [x, y, z] = el.dataset.size.split('x').map(Number);
+  return [0, 1, 2, 3, 4, 5, 6, 7].every((i) => {
+    const d = minus({ x: i & 1 ? x : 0, y: i & 2 ? y : 0, z: i & 4 ? z : 0 }, p);
+    const depth = dot(d, ahead);
+    return depth > 0 && Math.abs(dot(d, up)) <= depth * tall && Math.abs(dot(d, right)) <= (depth * tall * canvas.clientWidth) / canvas.clientHeight;
+  });
+});
+/** Longer than the view takes to look whether the part is in the picture, for what must not happen. */
+const looked = (page: Page) => page.evaluate(() => new Promise((r) => setTimeout(r, 250)));
+
+test('BrokenRevisionKeepsTheLastGoodPart', async ({ page }) => {
+  await addLive(page);
+  const el = page.locator(liveView);
+  // Without a good part yet, an error is shown as in any view.
+  await el.evaluate((v) => { v.setAttribute('format', 'stl'); v.setAttribute('src', '/models/clip.mtl'); });
+  await expect(el).toHaveAttribute('state', 'error');
+  await expect(el.getByRole('status')).toHaveText('Could not read this model.');
+  await expect(el).toHaveAttribute('data-failed', 'PARSE_FAILED');
+
+  await el.evaluate((v) => { v.removeAttribute('format'); v.setAttribute('src', '/models/calibration-cube.stl'); });
+  await expect(el).toHaveAttribute('state', 'rendered');
+  await expect(el).not.toHaveAttribute('data-failed');
+  const before = (await pixels(page, 'live')).drawn;
+
+  const states = await el.evaluate((v) => {
+    const seen = ((window as any).states = [] as (string | null)[]);
+    new MutationObserver(() => seen.push(v.getAttribute('state'))).observe(v, { attributeFilter: ['state'] });
+    v.setAttribute('src', '/models/gone.stl');
+    return seen;
+  });
+  expect(states).toEqual([]);
+  await expect(el).toHaveAttribute('data-failed', 'FETCH_FAILED');
+  expect((await events(page, 'live')).at(-1)).toMatchObject({ type: 'void-error', code: 'FETCH_FAILED', src: '/models/gone.stl' });
+  await expect(el).toHaveAttribute('state', 'rendered');
+  await expect(el).toHaveAttribute('data-size', '20x20x20');
+  await expect(el.getByRole('status')).toHaveText('');
+  expect((await pixels(page, 'live')).drawn).toBeCloseTo(before, 2);
+  // It is still a view to use, and to take a picture of.
+  const start = await camera(page, 'live');
+  await page.locator(view('live')).press('ArrowLeft');
+  await page.locator(view('live')).press('+');
+  const moved = await camera(page, 'live');
+  expect(moved.azimuth).not.toBe(start.azimuth);
+  expect(moved.distance).toBeLessThan(start.distance);
+  expect(await el.evaluate(async (v: any) => (await v.toBlob()).size)).toBeGreaterThan(0);
+
+  // The next good one takes its place.
+  await el.evaluate((v) => v.setAttribute('src', '/models/dial.3mf'));
+  await expect(el).toHaveAttribute('data-size', '40x40x9');
+  await expect(el).not.toHaveAttribute('data-failed');
+  expect((await events(page, 'live')).at(-1)).toMatchObject({ type: 'void-load', src: '/models/dial.3mf' });
+  expect(await page.evaluate(() => (window as any).states)).toEqual([]);
+
+  // Nothing still empties the view.
+  await el.evaluate((v) => v.removeAttribute('src'));
+  await expect(el).toHaveAttribute('state', 'empty');
+  await expect(el).not.toHaveAttribute('data-size');
+});
+
+test('FastRevisionsAreShown', async ({ page }) => {
+  await addLive(page);
+  const result = await page.evaluate(async () => {
+    const el = document.getElementById('live') as any;
+    let [reading, most, cancelled] = [0, 0, 0];
+    let started = () => {};
+    (customElements.get('void-model-viewer') as any).registerFormat({
+      name: 'slow',
+      extensions: ['slow'],
+      load: async (buffer: ArrayBuffer, signal: AbortSignal) => {
+        most = Math.max(most, ++reading);
+        signal.addEventListener('abort', () => cancelled++);
+        started();
+        await new Promise((r) => setTimeout(r, 120));
+        reading--;
+        return { units: 'mm', meshes: [{ positions: new Float32Array(buffer) }] };
+      },
+    });
+    const shown: Blob[] = [];
+    const revisions: File[] = [];
+    el.addEventListener('void-load', (e: CustomEvent) => shown.push(e.detail.model));
+    const first = new Promise<void>((resolve) => { started = resolve; });
+    for (let i = 1; i <= 20; i++) {
+      const file = new File([new Float32Array([0, 0, 0, i, 0, 0, 0, 0, i])], `${i}.slow`);
+      revisions.push(file);
+      el.model = file;
+      // Each comes while an earlier one is read.
+      if (i === 1) await first;
+      else await new Promise((r) => setTimeout(r, 30));
+    }
+    await new Promise<void>((resolve) => {
+      const done = () => (shown.at(-1) === revisions.at(-1) ? resolve() : el.addEventListener('void-load', done, { once: true }));
+      done();
+    });
+    return { most, cancelled, shown: shown.map((file) => revisions.indexOf(file as File) + 1) };
+  });
+  expect(result.most).toBe(1);
+  expect(result.cancelled).toBe(0);
+  // The first is finished, some follow in order, each once, and the last is there.
+  expect(result.shown[0]).toBe(1);
+  expect(result.shown.at(-1)).toBe(20);
+  expect(result.shown.length).toBeGreaterThan(2);
+  expect(result.shown.length).toBeLessThan(20);
+  expect([...new Set(result.shown)].sort((a, b) => a - b)).toEqual(result.shown);
+  await expect(page.locator(liveView)).toHaveAttribute('data-size', '20x0x20');
+});
+
+test('GrowingModelStaysInThePicture', async ({ page }) => {
+  await addLive(page);
+  await revise(page, 4, 4, 10);
+  const start = await camera(page, 'live');
+  let last = start.distance;
+  for (const size of [[8, 4, 10], [60, 4, 10], [60, 90, 10], [60, 90, 200]]) {
+    await revise(page, ...size);
+    expect(await inPicture(page), size.join('x')).toBe(true);
+    const now = await camera(page, 'live');
+    expect([now.azimuth, now.polar]).toEqual([start.azimuth, start.polar]);
+    expect(now.distance).toBeGreaterThanOrEqual(last);
+    last = now.distance;
+  }
+  expect(last).toBeGreaterThan(start.distance * 5);
+  // In a narrower view it fits as well.
+  await page.locator(liveView).evaluate((el) => { el.style.inlineSize = '180px'; });
+  await expect.poll(() => inPicture(page)).toBe(true);
+  await looked(page);
+  await expect(page.locator(liveView)).not.toHaveAttribute('data-outside');
+
+  // With motion the camera takes a few frames.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const steps = await page.evaluate(async () => {
+    const el = document.getElementById('live') as any;
+    const seen: number[] = [];
+    el.addEventListener('void-camera-change', (e: CustomEvent) => {
+      const { position: p, target: t } = e.detail.camera;
+      seen.push(Math.hypot(p.x - t.x, p.y - t.y, p.z - t.z));
+    });
+    await (window as any).revise([60, 90, 900]);
+    await new Promise((r) => setTimeout(r, 600));
+    return seen;
+  });
+  expect(steps.length).toBeGreaterThan(1);
+  expect(steps[0]).toBeLessThan(steps.at(-1)! * 0.9);
+  expect([...steps].sort((a, b) => a - b)).toEqual(steps);
+  expect(await inPicture(page)).toBe(true);
+});
+
+test('ShrinkingModelDoesNotZoomIn', async ({ page }) => {
+  await addLive(page);
+  await revise(page, 80, 80, 80);
+  const start = await camera(page, 'live');
+  for (const size of [40, 10, 60, 80]) {
+    await revise(page, size, size, size);
+    expect(await camera(page, 'live')).toEqual(start);
+  }
+  // An emptied view starts anew.
+  await page.locator(liveView).evaluate((el: any) => { el.model = null; });
+  await expect(page.locator(liveView)).toHaveAttribute('state', 'empty');
+  await revise(page, 8, 8, 8);
+  expect((await camera(page, 'live')).distance).toBeCloseTo(start.distance / 10, 3);
+});
+
+test('MovedCameraStays', async ({ page }) => {
+  await addLive(page);
+  const el = page.locator(liveView);
+  await revise(page, 10, 10, 10);
+  await page.locator(view('live')).press('ArrowLeft');
+  const moved = await camera(page, 'live');
+  await revise(page, 100, 10, 10);
+  expect(await camera(page, 'live')).toEqual(moved);
+  await expect(el).toHaveAttribute('data-outside', '');
+  await revise(page, 10, 10, 10);
+  expect(await camera(page, 'live')).toEqual(moved);
+  await expect(el).not.toHaveAttribute('data-outside');
+
+  // The application moves it too.
+  await page.getByRole('button', { name: 'Start' }).click();
+  const set = await el.evaluate((v: any) => {
+    v.camera = { position: { x: 5, y: -60, z: 5 }, target: { x: 5, y: 5, z: 5 } };
+    return v.camera;
+  });
+  await revise(page, 200, 10, 10);
+  expect(await el.evaluate((v: any) => v.camera)).toEqual(set);
+  await expect(el).toHaveAttribute('data-outside', '');
+  // Only a live view says so.
+  await el.evaluate((v: any) => { v.live = false; });
+  await expect(el).not.toHaveAttribute('data-outside');
+});
+
+test('ShowAllAppearsOnlyWhenSomethingIsOutside', async ({ page }) => {
+  await addLive(page);
+  await revise(page, 10, 10, 10);
+  await looked(page);
+  await expect(page.locator(liveView).locator('[data-when]')).toBeHidden();
+  await page.locator(view('live')).press('ArrowLeft');
+  await looked(page);
+  await expect(page.locator(liveView).locator('[data-when]')).toBeHidden();
+  for (let i = 0; i < 8; i++) await page.locator(view('live')).press('+');
+  await expect(showAll(page)).toBeVisible();
+
+  // Over the bottom of the view, in the middle, as high as a normal button.
+  const [button, canvas] = [(await showAll(page).boundingBox())!, (await page.locator(view('live')).boundingBox())!];
+  expect(button.y + button.height).toBeLessThan(canvas.y + canvas.height);
+  expect(button.y).toBeGreaterThan(canvas.y + canvas.height * 0.8);
+  expect(Math.abs(button.x + button.width / 2 - canvas.x - canvas.width / 2)).toBeLessThan(2);
+  expect(button.height).toBeCloseTo(36, 0);
+
+  // By keyboard, and the focus stays in the view when the button goes.
+  await page.getByRole('button', { name: 'Start' }).focus();
+  await page.locator(liveView).evaluate((el) => el.querySelector<HTMLElement>('[data-when]')!.focus());
+  await expect(showAll(page)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator(liveView).locator('[data-when]')).toBeHidden();
+  await expect(page.locator(view('live'))).toBeFocused();
+  expect(await inPicture(page)).toBe(true);
+
+  // Also when a revision fits again without it.
+  for (let i = 0; i < 8; i++) await page.locator(view('live')).press('+');
+  await showAll(page).focus();
+  await revise(page, 0.5, 0.5, 0.5);
+  await page.locator(liveView).evaluate((el: any) => { el.camera = { target: { x: 0, y: 0, z: 0 }, position: { x: 0, y: -50, z: 0 } }; });
+  await expect(page.locator(liveView).locator('[data-when]')).toBeHidden();
+  await expect(page.locator(view('live'))).toBeFocused();
+});
+
+test('ShowAllAndResetFollowAgain', async ({ page }) => {
+  await addLive(page);
+  await revise(page, 10, 10, 10);
+  let size = 10;
+  for (const name of ['Show all', 'Start']) {
+    await page.locator(view('live')).press('ArrowLeft');
+    const moved = await camera(page, 'live');
+    await revise(page, (size *= 4), 10, 10);
+    await expect(showAll(page)).toBeVisible();
+    await page.locator(liveView).getByRole('button', { name }).click();
+    expect(await inPicture(page)).toBe(true);
+    if (name === 'Show all') expect((await camera(page, 'live')).azimuth).toBe(moved.azimuth);
+    await revise(page, (size *= 4), 10, 10);
+    expect(await inPicture(page), `after ${name}`).toBe(true);
+    await looked(page);
+    await expect(page.locator(liveView)).not.toHaveAttribute('data-outside');
+  }
+});
+
+test('live: the selection, the colours and the built height stay with the parts', async ({ page }) => {
+  await addLive(page, { 'built-height': '50%' });
+  await revise(page, 20, 20, 20);
+  await page.locator(liveView).evaluate((el: any) => { el.selection = ['Box']; el.style.setProperty('--void-model-viewer-body-surface-selected', 'rgb(20, 60, 230)'); });
+  await expect.poll(async () => (await pixels(page, 'live')).blue).toBeGreaterThan(1000);
+  await revise(page, 20, 20, 24);
+  expect((await pixels(page, 'live')).blue).toBeGreaterThan(1000);
+  await expect(page.locator(liveView)).toContainText('Built to 12 of 24 mm');
+  await page.locator(liveView).evaluate((el: any) => { el.selection = null; el.builtHeight = null; el.colors = { Box: 'rgb(240, 130, 20)' }; });
+  await revise(page, 20, 20, 22);
+  const shown = await pixels(page, 'live');
+  expect(shown.orange).toBeGreaterThan(1000);
+  expect(shown.blue).toBe(0);
+});
+
+test('live: from one GLB with colours to another, with a broken one in between', async ({ page }) => {
+  await addLive(page);
+  const el = page.locator(liveView);
+  // The next revision of the fixture: its blue plate is green. And one that is cut short.
+  const file = await (await page.request.get('/models/fixture.glb')).body();
+  const long = file.readUInt32LE(12);
+  const json = JSON.parse(file.toString('utf8', 20, 20 + long));
+  const plate = json.materials.find((m: any) => { const [r, , b] = m.pbrMetallicRoughness.baseColorFactor; return b > r; });
+  plate.pbrMetallicRoughness.baseColorFactor = [0.02, 0.5, 0.06, 1];
+  const text = Buffer.from(JSON.stringify(json));
+  const chunk = Buffer.concat([text, Buffer.alloc((4 - (text.length % 4)) % 4, ' ')]);
+  const head = Buffer.from(file.subarray(0, 20));
+  head.writeUInt32LE(file.length - long + chunk.length, 8);
+  head.writeUInt32LE(chunk.length, 12);
+  const green = Buffer.concat([head, chunk, file.subarray(20 + long)]);
+  await page.route('**/revisions/green.glb', (route) => route.fulfill({ body: green }));
+  await page.route('**/revisions/broken.glb', (route) => route.fulfill({ body: green.subarray(0, 9000) }));
+
+  await el.evaluate((v) => v.setAttribute('src', '/models/fixture.glb'));
+  await expect(el).toHaveAttribute('state', 'rendered');
+  const first = await pixels(page, 'live');
+  expect(first.blue).toBeGreaterThan(1000);
+  expect(first.orange).toBeGreaterThan(100);
+  expect(first.green).toBe(0);
+
+  await el.evaluate((v) => v.setAttribute('src', '/revisions/broken.glb'));
+  await expect(el).toHaveAttribute('data-failed', 'PARSE_FAILED');
+  await expect(el).toHaveAttribute('state', 'rendered');
+  const { blue, orange, green: none } = await pixels(page, 'live');
+  expect({ blue, orange, none }).toEqual({ blue: first.blue, orange: first.orange, none: 0 });
+
+  await el.evaluate((v) => v.setAttribute('src', '/revisions/green.glb'));
+  await expect.poll(async () => (await events(page, 'live')).at(-1)).toMatchObject({ type: 'void-load', format: 'glb', src: '/revisions/green.glb' });
+  await expect(el).not.toHaveAttribute('data-failed');
+  const next = await pixels(page, 'live');
+  expect(next.green).toBeGreaterThan(1000);
+  expect(next.orange).toBeGreaterThan(100);
+  expect(next.blue).toBe(0);
+});
+
+test('live: a lost context shows the last good part again, and the revision that was being read', async ({ page }) => {
+  await addLive(page);
+  await revise(page, 20, 20, 20);
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => { answer = resolve; });
+  await page.route('**/held.stl', async (route) => { await held; await route.fulfill({ response: await route.fetch({ url: new URL('/models/calibration-cube.stl', page.url()).href }) }); });
+  const asked = page.waitForRequest('**/held.stl');
+  await page.locator(liveView).evaluate((el: any) => { el.model = null; el.src = '/held.stl'; });
+  await asked;
+  await expect(page.locator(liveView)).toHaveAttribute('state', 'rendered');
+  await page.locator(liveView).evaluate((el: any) => el.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
+  await expect(page.locator(liveView)).toHaveAttribute('state', 'error');
+  answer();
+  await expect.poll(async () => (await events(page, 'live')).at(-1)).toMatchObject({ type: 'void-load', src: '/held.stl', triangles: 280 });
+  await expect(page.locator(liveView)).toHaveAttribute('state', 'rendered');
+  expect((await pixels(page, 'live')).grey).toBeGreaterThan(1000);
+});
+
+test('live: two hundred revisions leave nothing behind', async ({ page }) => {
+  test.setTimeout(120_000);
+  // Small, because it is drawn in software here.
+  await addLive(page, { 'built-height': '50%', style: 'inline-size: 120px; --void-model-viewer-height: 60px' });
+  const used = await page.evaluate(async () => {
+    const el = document.getElementById('live') as any;
+    let running = 0;
+    let started = 0;
+    const { terminate, postMessage } = Worker.prototype;
+    Worker.prototype.postMessage = function (...args: any) { running++; started++; return (postMessage as any).apply(this, args); };
+    Worker.prototype.terminate = function () { running--; return terminate.call(this); };
+    // Large enough for the worker.
+    const count = 21_000;
+    const file = (n: number) => {
+      const data = new DataView(new ArrayBuffer(84 + 50 * count));
+      data.setUint32(80, count, true);
+      for (let i = 0; i < 60; i++) [i % 10, 0, 0, i % 10, 5, 0, i % 10, 0, 5 + n / 100].forEach((v, j) => data.setFloat32(96 + 50 * i + 4 * j, v, true));
+      return data.buffer;
+    };
+    const next = (n: number) => new Promise((resolve, reject) => {
+      el.addEventListener('void-load', resolve, { once: true });
+      el.addEventListener('void-error', reject, { once: true });
+      el.model = file(n);
+    });
+    const now = () => ({ ...el._scene._renderer.info.memory, programs: el._scene._renderer.info.programs.length, running });
+    await next(0);
+    const first = now();
+    for (let n = 1; n < 200; n++) await next(n);
+    return { first, last: now(), started };
+  });
+  expect(used.last).toEqual(used.first);
+  expect(used.last.running).toBe(0);
+  expect(used.started).toBe(200);
+  await expect.poll(() => page.workers().length).toBe(0);
+});
+
 test('has no axe violations in either scheme', async ({ page }) => {
   for (const theme of ['dark', 'light']) {
     await open(page, `?theme=${theme}`);
