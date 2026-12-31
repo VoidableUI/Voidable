@@ -91,6 +91,37 @@ To try your own page, download the samples: [calibration-cube.stl](/media/models
 
 Textures are not drawn.
 
+## Print progress
+
+`built-height` shows how far a print has got: what is built is solid, and the rest is a ghost. Move the slider:
+
+export const progress = `
+<void-model-viewer src="/media/models/fixture.step" loading="lazy" built-height="38%">
+  <void-model-viewer-caption>Plate with two pins</void-model-viewer-caption>
+</void-model-viewer>
+<void-field label="Built height (%)" style="margin-block-start: 1rem" oninput="this.previousElementSibling.builtHeight = event.target.value + '%'">
+  <void-slider min="0" max="100" value="38" show-value></void-slider>
+</void-field>`;
+
+<Example html={progress} />
+
+The value is a number of millimetres above the plate, or a percentage:
+
+```ts
+viewer.builtHeight = 12.4; // millimetres
+viewer.builtHeight = `${(100 * layer) / layers}%`; // layer 45 of 210
+viewer.builtHeight = null; // all of it solid, as without the attribute
+```
+
+- **A percentage is a share of the model's height.** A printer's own percentage is usually a share of the time, which is not the same: the first layers of a wide part can take half of it. Use the layer or the height.
+- `0` is all ghost, and the height of the model or more is all solid. A value that is neither a number nor a percentage counts as not set, and `@voidable/ui/dev` reports it.
+- The height is measured along the `up` axis from the lowest point of the model, in millimetres whatever `units` says.
+- A change draws one frame. It does not load the model again, move the camera or fire `void-load`.
+- The line below the view, which also describes it to screen readers, says how much is built: "Built to 12.4 of 40 mm".
+- The ghost has one colour, the token `--void-model-viewer-ghost-surface`, also where the file has colours; meshes in `selection` keep theirs. A click finds the ghost too.
+
+The cut is closed with a flat surface in the colour of the part. That works for closed meshes, which printable files are; where a mesh has holes, the surface can have gaps or reach too far. A mesh with a colour for each vertex is closed in their average. While the cut goes through a mesh, it is drawn four times instead of once, from the same memory on the graphics card.
+
 ## Files and changes
 
 For a file the application already has, set the `model` property to an `ArrayBuffer`, `Blob` or `File`:
@@ -110,6 +141,7 @@ A new `src` or `model` replaces the part and keeps the camera, so a design can b
 | `mtl` | | Address of an OBJ's MTL file, for its colours |
 | `units` | `mm` | Unit an STL or OBJ is written in: `mm`, `cm`, `m`, `in`, `um` or `ft`. 3MF and STEP files name their own |
 | `up` | `z` | Axis of the file that points up: `z` or `y` |
+| `built-height` | | How far a print has got: solid up to here, a ghost above. Millimetres above the plate (`12.4`), or a share of the height (`38%`). See [Print progress](#print-progress) |
 | `wireframe` | off | Draws only the edges of the triangles |
 | `hide-grid` | off | Leaves out the build plate |
 | `hide-dimensions` | off | Leaves out the dimensions |
@@ -284,6 +316,7 @@ The part, its edges and the plate take their colours from the theme where the el
 | `--void-model-viewer-body-border` | The lines with `wireframe` |
 | `--void-model-viewer-grid-border` | The lines on the build plate |
 | `--void-model-viewer-plate-surface` | The build plate |
+| `--void-model-viewer-ghost-surface` | What `built-height` leaves unbuilt. The opacity of the colour is that of the ghost |
 | `--void-model-viewer-surface`, `-border`, `-radius` | The frame |
 | `--void-model-viewer-height` | Height of the view and of the poster (`24rem` by default) |
 

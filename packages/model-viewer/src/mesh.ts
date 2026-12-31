@@ -33,10 +33,13 @@ export interface VoidModelMeshData {
   warnings?: readonly string[];
 }
 
+/** A mesh with its place in the data and its own bounds, in the file's unit and axes. */
+export type ParsedMesh = VoidModelMesh & { index: number; min: Triple; max: Triple };
+
 /** Mesh data that was checked and measured. */
 export interface ParsedModel {
-  /** Those that have triangles, each with its place in the data. */
-  meshes: Array<VoidModelMesh & { index: number }>;
+  /** Those that have triangles. */
+  meshes: ParsedMesh[];
   units?: VoidModelUnit;
   /** What is missing. Empty: nothing that is known. */
   warnings: readonly string[];
@@ -58,7 +61,7 @@ export function measure(data: VoidModelMeshData): ParsedModel {
   if (!isMeshData(data)) refuse('The model has no `meshes`.');
   const min: Triple = [Infinity, Infinity, Infinity];
   const max: Triple = [-Infinity, -Infinity, -Infinity];
-  const seen = new Set<Float32Array>();
+  const seen = new Map<Float32Array, { min: Triple; max: Triple }>();
   const meshes: ParsedModel['meshes'] = [];
   let triangles = 0;
   data.meshes.forEach((mesh, index) => {
@@ -73,11 +76,13 @@ export function measure(data: VoidModelMeshData): ParsedModel {
       for (let i = 0; i < indices.length; i++) if (indices[i]! >= vertices) refuse(`Mesh ${index}: \`indices\` names vertex ${indices[i]} of ${vertices}.`);
     }
     triangles += count;
-    meshes.push({ ...mesh, index });
-    if (seen.has(positions)) return;
-    seen.add(positions);
-    let [ax, ay, az] = min;
-    let [bx, by, bz] = max;
+    const known = seen.get(positions);
+    if (known) {
+      meshes.push({ ...mesh, index, ...known });
+      return;
+    }
+    let ax = Infinity, ay = Infinity, az = Infinity;
+    let bx = -Infinity, by = -Infinity, bz = -Infinity;
     for (let i = 0; i + 2 < positions.length; i += 3) {
       const x = positions[i]!;
       const y = positions[i + 1]!;
@@ -89,8 +94,13 @@ export function measure(data: VoidModelMeshData): ParsedModel {
       if (z < az) az = z;
       if (z > bz) bz = z;
     }
-    min[0] = ax; min[1] = ay; min[2] = az;
-    max[0] = bx; max[1] = by; max[2] = bz;
+    const own: { min: Triple; max: Triple } = { min: [ax, ay, az], max: [bx, by, bz] };
+    seen.set(positions, own);
+    meshes.push({ ...mesh, index, ...own });
+    for (let i = 0; i < 3; i++) {
+      min[i] = Math.min(min[i]!, own.min[i]!);
+      max[i] = Math.max(max[i]!, own.max[i]!);
+    }
   });
   if (!triangles) throw new ModelError('EMPTY_MODEL', 'The model has no triangles.');
   if (![...min, ...max].every(Number.isFinite)) refuse('The model has coordinates that are not numbers.');

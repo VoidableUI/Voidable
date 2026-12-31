@@ -11,6 +11,8 @@ export interface ModelColors {
   edge: Rgba;
   grid: Rgba;
   plate: Rgba;
+  /** What `built-height` leaves unbuilt; its alpha is that of a surface seen from the front. */
+  ghost: Rgba;
   /** The CSS colours the model itself names. */
   own: Map<string, Rgba>;
 }
@@ -22,6 +24,7 @@ const SOURCES: Record<Exclude<keyof ModelColors, 'own'>, string> = {
   edge: 'var(--_void-model-viewer-edge, gray)',
   grid: 'var(--_void-model-viewer-grid, gray)',
   plate: 'var(--_void-model-viewer-plate, transparent)',
+  ghost: 'var(--_void-model-viewer-ghost, rgb(128 128 128 / 0.2))',
 };
 
 /** Computes CSS colours, `var()` included, as they are inside the canvas. */
@@ -62,7 +65,7 @@ export function readColors(canvas: HTMLCanvasElement, named: Iterable<string> = 
     // Text colours are the foreground at some opacity. The part is solid: it gets what they look like on the page.
     const page = 'var(--void-color-bg, transparent)';
     const own = new Map([...named].map((color) => [color, read(color)] as const));
-    return { own, body: read(SOURCES.body, page), selected: read(SOURCES.selected, page), edge: read(SOURCES.edge, page), grid: read(SOURCES.grid), plate: read(SOURCES.plate) };
+    return { own, body: read(SOURCES.body, page), selected: read(SOURCES.selected, page), edge: read(SOURCES.edge, page), grid: read(SOURCES.grid), plate: read(SOURCES.plate), ghost: read(SOURCES.ghost) };
   });
 }
 
