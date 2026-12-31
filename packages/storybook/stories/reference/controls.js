@@ -44,6 +44,7 @@ export const SAMPLES = {
   'void-image': `<void-image lightbox><img src="${PICTURE}" width="160" height="90" alt="A slope"></void-image>`,
   'void-input': '<void-input aria-label="Name" value="Kiruna"></void-input>',
   'void-lightbox': '<void-lightbox label="report.txt"><void-lightbox-trigger><void-button>report.txt</void-button></void-lightbox-trigger><void-lightbox-content><p>Four passes</p></void-lightbox-content></void-lightbox>',
+  'void-line-chart': '<void-line-chart aria-label="Passes per day" height="140" data=\'{"series":[{"name":"Passes","values":[3,5,4]}],"labels":["Mon","Tue","Wed"]}\'></void-line-chart>',
   'void-list-item': '<void-list aria-label="Stations"><void-list-item interactive>Kiruna</void-list-item><void-list-item interactive>Troll</void-list-item></void-list>',
   'void-menu-item': '<void-menu open><void-menu-content><void-menu-item value="a">New</void-menu-item><void-menu-item value="b">Open</void-menu-item></void-menu-content></void-menu>',
   'void-multiselect': `<void-multiselect aria-label="Cities" placeholder="Choose"><void-multiselect-content>${OPTIONS}</void-multiselect-content></void-multiselect>`,

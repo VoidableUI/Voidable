@@ -32,7 +32,13 @@ export interface Plot {
 export interface LabelWidths {
   x: readonly number[];
   y: readonly number[];
+  /** Values printed past the right end of the plot, and the height of a line of them. */
+  ends?: readonly number[];
+  endHeight?: number;
 }
+
+/** Space between the right end of the plot and the values printed past it. */
+export const END_GAP = 10;
 
 /** How many intervals the value axis is divided into (about): five, fewer where the chart is low. */
 export function tickCount(height: number): number {
@@ -43,7 +49,7 @@ export function tickCount(height: number): number {
  * The plot of a chart `width` by `height`. The left margin fits the widest Y tick label. The first and the
  * last X label are centred on the ends of the plot (moved inwards by half a band with `bands`), so the margins
  * also hold what of them reaches past it, up to an eighth of the width each: {@link placeLabels} moves a
- * longer label inwards instead. Without `labels` (nothing measured yet) the margins are fixed.
+ * longer label inwards instead. The right margin fits the values printed past the plot too. Without `labels` (nothing measured yet) the margins are fixed.
  */
 export function plotArea(width: number, height: number, labels: LabelWidths | null, bands = 0): Plot {
   let left = LEFT_UNMEASURED;
@@ -54,6 +60,7 @@ export function plotArea(width: number, height: number, labels: LabelWidths | nu
     const reach = (w = 0) => Math.ceil(Math.min(w / 2 + EDGE - inset, width / 8));
     left = Math.max(left, reach(labels.x[0]));
     right = Math.max(right, reach(labels.x[labels.x.length - 1]));
+    if (labels.ends?.length) right = Math.max(right, Math.ceil(Math.max(...labels.ends)) + END_GAP + EDGE);
   }
   return {
     width,
@@ -95,11 +102,55 @@ export function placeLabels(
 }
 
 /**
- * The width a text is drawn at, 0 without a layout. The box, because WebKit leaves the letter spacing out of
- * the text length; the length first, because the box of a text that is not displayed is an error in some browsers.
+ * The sizes `labels` are drawn at in `group` (with the font its CSS gives a text, or one of `className`), or null
+ * without a layout. The box, because WebKit leaves the letter spacing out of the text length; the length first,
+ * because the box of a text that is not displayed is an error in some browsers.
  */
-function textWidth(text: SVGTextElement): number {
-  return text.getComputedTextLength?.() ? text.getBBox().width : 0;
+export function measureTexts(group: Element | null | undefined, labels: readonly string[], className = ''): { widths: number[]; height: number } | null {
+  if (!group) return null;
+  // All are added before the first is read: one layout, however many labels.
+  const probes = new Map<string, SVGTextElement>();
+  for (const label of labels) {
+    if (label === '' || probes.has(label)) continue;
+    const probe = group.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'text');
+    if (className) probe.setAttribute('class', className);
+    probe.textContent = label;
+    probes.set(label, probe);
+  }
+  group.append(...probes.values());
+  const widths = new Map<string, number>();
+  let height = 0;
+  for (const [label, probe] of probes) {
+    const box = probe.getComputedTextLength?.() ? probe.getBBox() : null;
+    widths.set(label, box?.width ?? 0);
+    height = Math.max(height, box?.height ?? 0);
+  }
+  for (const probe of probes.values()) probe.remove();
+  return widths.size === 0 || height > 0 ? { widths: labels.map((label) => widths.get(label) ?? 0), height } : null;
+}
+
+/**
+ * Where labels centred on `ys` go so that none is nearer than `gap` to the next, all between `min` and `max`: labels
+ * that are too close move apart evenly and keep their order. There must be room for all of them.
+ */
+export function spreadLabels(ys: readonly number[], gap: number, min: number, max: number): number[] {
+  const order = ys.map((_, i) => i).sort((a, b) => ys[a]! - ys[b]!);
+  const groups: Array<{ items: number[]; first: number }> = [];
+  const place = (items: number[]) => {
+    const mean = items.reduce((sum, i, k) => sum + ys[i]! - k * gap, 0) / items.length;
+    return { items, first: Math.max(min, Math.min(max - (items.length - 1) * gap, mean)) };
+  };
+  for (const i of order) {
+    let group = place([i]);
+    for (let prev = groups[groups.length - 1]; prev && prev.first + prev.items.length * gap > group.first; prev = groups[groups.length - 1]) {
+      groups.pop();
+      group = place([...prev.items, ...group.items]);
+    }
+    groups.push(group);
+  }
+  const out = [...ys];
+  for (const { items, first } of groups) items.forEach((i, k) => (out[i] = first + k * gap));
+  return out;
 }
 
 /**
@@ -122,6 +173,7 @@ export class ChartBox implements ReactiveController {
   private _frame = 0;
   private _x: readonly string[] = [];
   private _y: readonly string[] = [];
+  private _ends: readonly string[] = [];
   /** The labels last measured; `widths` is null when they had no layout. */
   private _measured: { key: string; widths: LabelWidths | null } | null = null;
   private _awaitingFonts = false;
@@ -136,10 +188,14 @@ export class ChartBox implements ReactiveController {
     return Math.min(height, this._maxHeight);
   }
 
-  /** The widths of these labels, or null until they have been measured (another render follows then). */
-  labels(x: readonly string[], y: readonly string[]): LabelWidths | null {
+  /**
+   * The widths of these labels, or null until they have been measured (another render follows then). `ends` are the
+   * values in the `<prefix>-latest` group, printed past the right end of the plot.
+   */
+  labels(x: readonly string[], y: readonly string[], ends: readonly string[] = []): LabelWidths | null {
     this._x = x;
     this._y = y;
+    this._ends = ends;
     return this._measured?.key === this._key() ? this._measured.widths : null;
   }
 
@@ -160,7 +216,7 @@ export class ChartBox implements ReactiveController {
   }
 
   private _key(): string {
-    return JSON.stringify([this._x, this._y]);
+    return JSON.stringify([this._x, this._y, this._ends]);
   }
 
   /** Observes the rendered SVG (the empty chart and the drawn one are different elements). */
@@ -192,9 +248,11 @@ export class ChartBox implements ReactiveController {
 
   /** Measures the current labels in their axis groups; whether they have a layout. */
   private _measure(): boolean {
-    const x = this._widths('x', this._x);
-    const y = this._widths('y', this._y);
-    const widths = x && y ? { x, y } : null;
+    const sizes = (group: string, labels: readonly string[]) => measureTexts(this._svg?.querySelector(`.${this._prefix}-${group}`), labels);
+    const x = sizes('x-axis', this._x);
+    const y = sizes('y-axis', this._y);
+    const ends = this._ends.length > 0 ? sizes('latest', this._ends) : { widths: [], height: 0 };
+    const widths = x && y && ends ? { x: x.widths, y: y.widths, ends: ends.widths, endHeight: ends.height } : null;
     this._measured = { key: this._key(), widths };
     // Measured in a fallback font: once more with the real one.
     const fonts = this._host.ownerDocument.fonts;
@@ -206,23 +264,5 @@ export class ChartBox implements ReactiveController {
       });
     }
     return !!widths;
-  }
-
-  private _widths(axis: 'x' | 'y', labels: readonly string[]): number[] | null {
-    const group = this._svg?.querySelector(`.${this._prefix}-${axis}-axis`);
-    if (!group) return null;
-    // All are added before the first is read: one layout, however many labels.
-    const probes = new Map<string, SVGTextElement>();
-    for (const label of labels) {
-      if (label === '' || probes.has(label)) continue;
-      const probe = this._host.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'text');
-      probe.textContent = label;
-      probes.set(label, probe);
-    }
-    group.append(...probes.values());
-    const widths = new Map([...probes].map(([label, probe]) => [label, textWidth(probe)]));
-    for (const probe of probes.values()) probe.remove();
-    const laidOut = widths.size === 0 || [...widths.values()].some((w) => w > 0);
-    return laidOut ? labels.map((label) => widths.get(label) ?? 0) : null;
   }
 }

@@ -3,12 +3,16 @@ import { styleProps } from '../style-props.js';
 import { VoidElement } from '../base.js';
 import { msg } from '../messages.js';
 import { property, state } from 'lit/decorators.js';
-import { LinearScale } from './charts/scale.js';
+import { LinearScale, fitScale } from './charts/scale.js';
 import { linePath, areaPath, smoothLinePath, smoothAreaPath } from './charts/shape.js';
-import { ChartBox, placeLabels, plotArea, tickCount, type Plot } from './charts/axis.js';
+import { ChartBox, END_GAP, placeLabels, plotArea, spreadLabels, tickCount, type Plot } from './charts/axis.js';
+import { LEGEND_HEIGHT, legend, seriesColor } from './charts/legend.js';
+import { PointReader, ReadingBox, type Reading } from './charts/reading.js';
+import { keysConverter, type KeyOverrides } from '../keys.js';
+import { chartKeys } from '../keymaps/chart.js';
 import { guard } from 'lit/directives/guard.js';
 import { useProjection } from '../projection.js';
-import { readChartInput, normalizeSeriesData, dataTable, seriesTable, chartLocale, type ChartSource } from './charts/data.js';
+import { readChartInput, normalizeSeriesData, dataTable, seriesTable, tableNumbers, chartLocale, type ChartSource } from './charts/data.js';
 import { durationToken, numberToken } from './charts/motion.js';
 import { formatTicks, formatValue } from './charts/format.js';
 
@@ -29,45 +33,43 @@ function easeOutCubic(t: number) {
   return 1 - Math.pow(1 - t, 3);
 }
 
-function niceStepLocal(raw: number): number {
-  if (raw <= 0) return 1;
-  const exp = Math.floor(Math.log10(raw));
-  const mag = Math.pow(10, exp);
-  const frac = raw / mag;
-  const niceFrac = frac <= 1 ? 1 : frac <= 2 ? 2 : frac <= 5 ? 5 : 10;
-  return niceFrac * mag;
-}
-
 /**
  * Line chart for trends over time with one or more series, linear or stepped, drawn in SVG with an animated
- * entry. Give it `data` (`{ series: [{ name, values }], labels }`) as the `data` property or as JSON in the
- * `data` attribute, so server-rendered markup draws it with no script; it has no children. The drawing is
- * hidden from assistive technology and a visually hidden data table (captioned with `aria-label`) carries
- * the values instead; add `show-table` to show the table below the chart too.
+ * entry. Its scale fits the data, a legend names the series when there is more than one, and the latest value is
+ * printed at the end of each line. The values at a point are shown under the mouse or a finger, and with the arrow
+ * keys, Home, End and Escape while the drawing has focus: it is one tab stop, a `slider` that speaks them. Give it `data` (`{ series: [{ name, values }], labels }`) as the `data` property or as JSON in the
+ * `data` attribute, so server-rendered markup draws it with no script; it has no children. A visually hidden data
+ * table (captioned with `aria-label`) carries all values for assistive technology; add `show-table` to show the
+ * table below the chart too.
  */
 export class VoidLineChart extends VoidElement {
+  /** Key bindings for reading the points, as JSON; `[]` switches an action off. See the keyboard guide. */
+  @property({ attribute: 'keys', converter: keysConverter }) keys: KeyOverrides | null = null;
+  /** @internal The actions of this element and their default keys. */
+  static readonly keyMap = chartKeys;
 
   /**
-   * Height of the chart in pixels. Defaults to 220. The width fills the container, and the chart is drawn at
+   * Height of the chart in pixels, with its legend on one line. Defaults to 220. The width fills the container, and the chart is drawn at
    * that width: its text has the same size in a narrow and a wide one, and where the labels along the
    * horizontal axis do not fit beside each other only every second, third, ... one is drawn.
    */
   @property({ type: Number, reflect: true }) height = 220;
-  /** Print each point's value above it, abbreviated above 1000 (`1.2k`). */
+  /** Print each point's value above it, abbreviated above 1000 (`1.2k`). The end of the line then has only its dot. */
   @property({ type: Boolean, attribute: 'show-value', reflect: true }) showValue = false;
   /**
-   * How the area under each line is drawn: `outline` (default, a light tint), `filled` (a stronger tint)
-   * or `wireframe` (no area, just the line).
+   * How the area under the lines is drawn: `outline` (default, a light tint under the first series only),
+   * `filled` (a stronger tint under every series) or `wireframe` (no area, just the lines).
    */
   @property({ reflect: true }) variant: 'filled' | 'outline' | 'wireframe' = 'outline';
   /**
-   * How points are joined: `linear` (default, straight segments) or `step` (a horizontal run, then a
+   * How points are joined: `linear` (default; a curve that never goes past a point, or straight segments where
+   * the theme has sharp corners) or `step` (a horizontal run, then a
    * vertical jump).
    */
   @property({ reflect: true }) interpolation: 'linear' | 'step' = 'linear';
   /**
    * Accessible name of the chart, such as `Visitors per day`; it is also the caption of the data table.
-   * Set it: the drawing itself is hidden from assistive technology.
+   * Set it: a drawing has no text that could name it.
    */
   @property({ attribute: 'aria-label' }) ariaLabel = '';
   /**
@@ -76,7 +78,14 @@ export class VoidLineChart extends VoidElement {
    */
   @property({ type: Boolean, attribute: 'show-table', reflect: true }) showTable = false;
 
+  /** Leave out the legend, which names the series above the chart when there is more than one. */
+  @property({ type: Boolean, attribute: 'hide-legend', reflect: true }) hideLegend = false;
+  /** Leave out the dot and the latest value at the end of each line. */
+  @property({ type: Boolean, attribute: 'hide-latest', reflect: true }) hideLatest = false;
+
   private _box = new ChartBox(this, 'void-line-chart');
+  private _reader = new PointReader(this, { count: () => this._points(), at: (x, y, nearest) => this._pointAt(x, y, nearest) });
+  private _reading = new ReadingBox(this, 'void-line-chart');
   /** The plot as last drawn, to find the point under the mouse. */
   private _plot: Plot | null = null;
   private _data: LineChartData = { series: [] };
@@ -130,23 +139,17 @@ export class VoidLineChart extends VoidElement {
     });
   }
 
-  @state() private _hoverIndex: number | null = null;
-
   connectedCallback() {
     super.connectedCallback();
     // A figure, not an image: an image's children are presentational and would hide the data table.
     this.setHostAttribute('role', 'figure');
     this._refreshTargets();
     requestAnimationFrame(() => { this._entered = true; this._startAnimation(new Map(), true); });
-    this.addEventListener('mousemove', this._onMouseMove);
-    this.addEventListener('mouseleave', this._onMouseLeave);
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     cancelAnimationFrame(this._rafHandle);
-    this.removeEventListener('mousemove', this._onMouseMove);
-    this.removeEventListener('mouseleave', this._onMouseLeave);
   }
 
   private _startAnimation(prev: Map<string, number>, isEntrance: boolean) {
@@ -205,49 +208,49 @@ export class VoidLineChart extends VoidElement {
     }
   };
 
-  private _onMouseMove = (e: MouseEvent) => {
-    const svg = this.querySelector('svg');
-    const plot = this._plot;
-    if (!svg || !plot) return;
-    const numPoints = Math.max(0, ...this._data.series.map(s => s.values.length));
-    if (numPoints < 2) return;
-    const rect = svg.getBoundingClientRect();
-    if (rect.width === 0) return;
-    // Mouse x in the drawing's coordinates: the same pixels, unless an ancestor is scaled.
-    const vbX = ((e.clientX - rect.left) / rect.width) * plot.width;
-    const { left: leftMargin, innerWidth } = plot;
-    if (vbX < leftMargin || vbX > leftMargin + innerWidth) {
-      if (this._hoverIndex !== null) { this._hoverIndex = null; }
-      return;
-    }
-    const xRatio = (vbX - leftMargin) / innerWidth;
-    const index = Math.round(xRatio * (numPoints - 1));
-    if (index !== this._hoverIndex) {
-      this._hoverIndex = index;
-    }
-  };
+  /** How many points can be read; one alone has nothing to move to. */
+  private _points(): number {
+    const count = Math.max(0, ...this._data.series.map(s => s.values.length));
+    return count > 1 ? count : 0;
+  }
 
-  private _onMouseLeave = () => {
-    this._hoverIndex = null;
-  };
+  private _pointAt(clientX: number, clientY: number, nearest: boolean): number | null {
+    const plot = this._plot;
+    const count = this._points();
+    const rect = this.querySelector('svg')?.getBoundingClientRect();
+    if (!plot || !rect || count === 0 || rect.width === 0) return null;
+    if (clientY < rect.top || clientY > rect.top + rect.height) return null;
+    // The place in the drawing's coordinates: the same pixels, unless an ancestor is scaled.
+    const x = ((clientX - rect.left) / rect.width) * plot.width;
+    const at = plot.innerWidth > 0 ? (x - plot.left) / plot.innerWidth : 0;
+    if (!nearest && (at < 0 || at > 1)) return null;
+    return Math.round(Math.max(0, Math.min(1, at)) * (count - 1));
+  }
 
   render() {
     const { series, labels = [] } = this._data;
     const width = this._box.width;
-    const height = this._box.height(this.height);
     if (series.length === 0) {
-      return html`<svg width="100%" height=${this.height} viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true"></svg>`;
+      return html`<svg width="100%" height=${this.height} viewBox="0 0 ${width} ${this._box.height(this.height)}" preserveAspectRatio="none" aria-hidden="true"></svg>`;
     }
 
-    const numPoints = Math.max(...series.map(s => s.values.length));
-    const allValues = series.flatMap(s => s.values).filter(Number.isFinite);
-    const maxValue = Math.max(...allValues, 0);
-    const domainMax = niceStepLocal(maxValue * 1.1) || 1;
+    const names = this.hideLegend ? nothing : legend('void-line-chart', series);
+    // The legend takes its line from the chart's height, but never the little a low chart has.
+    const svgHeight = names === nothing ? this.height : Math.max(this.height - LEGEND_HEIGHT, Math.min(this.height, 96));
+    const height = this._box.height(svgHeight);
 
-    const yTicks = new LinearScale([0, domainMax], [0, 1]).ticks(tickCount(height));
+    const numPoints = Math.max(...series.map(s => s.values.length));
+    const scale = fitScale(series.flatMap(s => s.values), tickCount(height));
+    const yTicks = scale.ticks;
     const xLabels = labels.slice(0, numPoints);
     const yLabels = formatTicks(yTicks);
-    const widths = this._box.labels(xLabels, yLabels);
+    const latest = this.hideLatest ? [] : series.flatMap((s, si) => {
+      let pi = s.values.length - 1;
+      while (pi >= 0 && !Number.isFinite(s.values[pi])) pi--;
+      return pi < 0 ? [] : [{ si, pi, text: formatValue(s.values[pi]!) }];
+    });
+    // With every value printed the last one is there already.
+    const widths = this._box.labels(xLabels, yLabels, this.showValue ? [] : latest.map(l => l.text));
     const plot = plotArea(width, height, widths);
     this._plot = plot;
     const { top: topMargin, left: leftMargin, innerWidth, innerHeight } = plot;
@@ -257,20 +260,14 @@ export class VoidLineChart extends VoidElement {
       [leftMargin, leftMargin + innerWidth],
     );
     const yScale = new LinearScale(
-      [0, domainMax],
+      [scale.min, scale.max],
       [topMargin + innerHeight, topMargin],
     );
     const shownLabels = placeLabels(xLabels, xLabels.map((_, i) => xScale.scale(i)), widths?.x ?? null, width);
-    const baseline = topMargin + innerHeight;
+    const baseline = yScale.scale(0);
 
-    // When the global shape is curvy (--void-radius-sm > 0), interpolate the
-    // line as monotone-cubic Bezier so the curve LOOKS curvy, not just the
-    // segment joins. data-shape="sharp" zeroes the radius and falls back to
-    // straight segments. Stepped interpolation always uses straight (the
-    // staircase shape is the whole point).
-    const cs = getComputedStyle(this);
-    const shapeRadius = parseFloat(cs.getPropertyValue('--void-radius-sm')) || 0;
-    const useSmooth = shapeRadius > 0 && this.interpolation === 'linear';
+    // Monotone cubic curves, which never go past a point; straight segments where the theme has sharp corners.
+    const useSmooth = this.interpolation === 'linear' && this._rounded();
     const linePathFn = useSmooth ? smoothLinePath : linePath;
     const areaPathFn = useSmooth ? smoothAreaPath : areaPath;
 
@@ -291,20 +288,39 @@ export class VoidLineChart extends VoidElement {
       return pts;
     });
 
+    // Values that would overlap move apart; where the plot is too low for all of them, the first series keep theirs.
+    const lineHeight = (widths?.endHeight || 14) + 1;
+    const room = Math.max(1, Math.floor(innerHeight / lineHeight) + 1);
+    const printed = this.showValue ? [] : latest.slice(0, room);
+    const latestY = (l: { si: number; pi: number }) => yScale.scale(this._display.get(this._key(l.si, l.pi)) ?? 0);
+    const printedY = spreadLabels(printed.map(latestY), lineHeight, topMargin, topMargin + innerHeight);
+
+    const readable = this._points() > 0;
+    const active = this._reader.active;
+
     return html`
+      ${names}
       <svg
         width="100%"
-        height=${this.height}
+        height=${svgHeight}
         viewBox="0 0 ${width} ${height}"
         preserveAspectRatio="none"
-        aria-hidden="true"
+        aria-hidden=${readable ? nothing : 'true'}
+        role=${readable ? 'slider' : nothing}
+        tabindex=${readable ? '0' : nothing}
+        aria-label=${readable ? this._label() : nothing}
+        aria-valuemin=${readable ? 1 : nothing}
+        aria-valuemax=${readable ? numPoints : nothing}
+        aria-valuenow=${readable ? this._reader.position + 1 : nothing}
+        aria-valuetext=${readable ? this._spoken(this._reader.position) : nothing}
         data-phase=${this._phase}
         style=${styleProps({'--reveal': this._reveal})}
       >
+        <g aria-hidden="true">
         <g class="void-line-chart-grid">
           ${yTicks.map(tick => {
             const y = yScale.scale(tick);
-            return svg`<line x1=${leftMargin} x2=${leftMargin + innerWidth} y1=${y} y2=${y}></line>`;
+            return svg`<line class=${tick === 0 ? 'void-line-chart-zero' : nothing} x1=${leftMargin} x2=${leftMargin + innerWidth} y1=${y} y2=${y}></line>`;
           })}
         </g>
 
@@ -316,11 +332,13 @@ export class VoidLineChart extends VoidElement {
         </g>
 
         ${series.map((s, si) => {
-          const color = s.color ?? `var(--void-chart-series-${(si % 6) + 1})`;
+          const color = seriesColor(s, si);
           const pts = seriesPoints[si]!;
           return svg`
             <g class="void-line-chart-series" style=${styleProps({'--series-color': color})}>
-              <path class="void-line-chart-area" d=${areaPathFn(pts, baseline)}></path>
+              ${si === 0 || this.variant === 'filled'
+                ? svg`<path class="void-line-chart-area" d=${areaPathFn(pts, baseline)}></path>`
+                : nothing}
               <path class="void-line-chart-line" d=${linePathFn(pts)}></path>
             </g>
           `;
@@ -348,9 +366,17 @@ export class VoidLineChart extends VoidElement {
           })}
         </g>
 
-        ${this._hoverIndex !== null && this._hoverIndex < numPoints
-          ? this._renderHover(series, labels, xScale, yScale, this._hoverIndex, topMargin, innerHeight, leftMargin, innerWidth)
-          : nothing}
+        <g class="void-line-chart-latest">
+          ${latest.map(l => svg`<circle
+            cx=${xScale.scale(l.pi)} cy=${latestY(l)} r="3.5"
+            style=${styleProps({'--series-color': seriesColor(series[l.si]!, l.si)})}
+          ></circle>`)}
+          ${printed.map((l, i) => svg`<text x=${leftMargin + innerWidth + END_GAP} y=${printedY[i]!} dy="0.35em">${
+            formatValue(this._display.get(this._key(l.si, l.pi)) ?? 0, series[l.si]!.values[l.pi])}</text>`)}
+        </g>
+
+        ${this._reading.render(active === null ? null : this._readingAt(active, xScale, yScale, plot))}
+        </g>
       </svg>
       ${this._table()}
     `;
@@ -359,89 +385,50 @@ export class VoidLineChart extends VoidElement {
   /** The data table for assistive technology (and `show-table`), from the data as given, not the animated state. */
   private _table() {
     const data = this._data;
-    const label = this.ariaLabel || msg(this, 'chart.line');
+    const label = this._label();
     return guard([data, label, chartLocale(this)], () =>
       dataTable('void-line-chart-table', seriesTable(this, label, data.series, data.labels ?? [])));
   }
 
-  private _renderHover(
-    series: LineChartSeries[],
-    labels: string[],
-    xScale: LinearScale,
-    yScale: LinearScale,
-    hi: number,
-    topMargin: number,
-    innerHeight: number,
-    leftMargin: number,
-    innerWidth: number,
-  ) {
-    const hx = xScale.scale(hi);
-    // Collect per-series displayed values at the hovered index
-    const rows = series.map((s, si) => {
-      const v = this._display.get(this._key(si, hi)) ?? 0;
-      const color = s.color ?? `var(--void-chart-series-${(si % 6) + 1})`;
-      return { name: s.name, text: formatValue(v, this._targets.get(this._key(si, hi))), color, y: yScale.scale(v) };
-    });
-    // Tooltip dimensions / placement
-    const padding = 8;
-    const lineH = 14;
-    const headerH = 16;
-    const tooltipH = headerH + rows.length * lineH + padding * 2;
-    const tooltipW = 140;
-    // Place tooltip to the right of hairline unless it would clip — then flip left
-    const wouldClip = hx + 12 + tooltipW > leftMargin + innerWidth;
-    const tx = Math.max(0, wouldClip ? hx - 12 - tooltipW : hx + 12);
-    const ty = Math.max(topMargin, Math.min(topMargin + innerHeight - tooltipH, topMargin + 8));
-    const labelText = labels[hi] ?? String(hi);
+  /** Whether the theme rounds its corners. */
+  private _rounded(): boolean {
+    const token = getComputedStyle(this).getPropertyValue('--void-radius-sm').trim();
+    const radius = parseFloat(token);
+    if (token === '' || Number.isFinite(radius)) return radius > 0;
+    // A formula (`min(calc(…), 10px)`) is a length only in a property that takes one: the theme gives the drawing it.
+    const svg = this.querySelector('svg');
+    return !svg || parseFloat(getComputedStyle(svg).borderTopLeftRadius) > 0;
+  }
 
-    return svg`
-      <g class="void-line-chart-hover">
-        <line
-          class="void-line-chart-hairline"
-          x1=${hx} x2=${hx}
-          y1=${topMargin} y2=${topMargin + innerHeight}
-        ></line>
-        ${rows.map(r => svg`
-          <rect
-            class="void-line-chart-marker"
-            x=${hx - 5} y=${r.y - 5}
-            width="10" height="10"
-            style=${styleProps({'--marker-color': r.color})}
-          ></rect>
-        `)}
-        <rect
-          class="void-line-chart-tooltip-bg"
-          x=${tx} y=${ty}
-          width=${tooltipW} height=${tooltipH}
-          rx="6" ry="6"
-        ></rect>
-        <text
-          class="void-line-chart-tooltip-label"
-          x=${tx + padding}
-          y=${ty + padding + 10}
-        >${labelText}</text>
-        ${rows.map((r, i) => svg`
-          <circle
-            class="void-line-chart-tooltip-swatch"
-            cx=${tx + padding + 5}
-            cy=${ty + headerH + padding + i * lineH + 4}
-            r="4"
-            style=${styleProps({'--swatch-color': r.color})}
-          ></circle>
-          <text
-            class="void-line-chart-tooltip-name"
-            x=${tx + padding + 14}
-            y=${ty + headerH + padding + i * lineH + 8}
-          >${r.name}</text>
-          <text
-            class="void-line-chart-tooltip-value"
-            x=${tx + tooltipW - padding}
-            y=${ty + headerH + padding + i * lineH + 8}
-            text-anchor="end"
-          >${r.text}</text>
-        `)}
-      </g>
-    `;
+  private _label(): string {
+    return this.ariaLabel || msg(this, 'chart.line');
+  }
+
+  /** What a screen reader says for a point: its label, and every series with its value as the data table has it. */
+  private _spoken(index: number) {
+    const { series, labels = [] } = this._data;
+    return guard([this._data, index, chartLocale(this)], () => {
+      const { number } = tableNumbers(this);
+      return [labels[index] || String(index + 1), ...series.map(s => `${s.name} ${number(s.values[index]!)}`.trim())].join(', ');
+    });
+  }
+
+  /** The values at a point; a series that has none there is left out. */
+  private _readingAt(index: number, xScale: LinearScale, yScale: LinearScale, plot: Plot): Reading {
+    const { series, labels = [] } = this._data;
+    return {
+      title: labels[index] || String(index + 1),
+      rows: series.flatMap((s, si) => {
+        const value = s.values[index];
+        if (!Number.isFinite(value)) return [];
+        const shown = this._display.get(this._key(si, index)) ?? 0;
+        return [{ name: s.name, text: formatValue(shown, value), color: seriesColor(s, si), y: yScale.scale(shown) }];
+      }),
+      x: xScale.scale(index),
+      top: plot.top,
+      bottom: plot.top + plot.innerHeight,
+      width: plot.width,
+    };
   }
 }
 

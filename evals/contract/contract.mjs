@@ -182,7 +182,7 @@ export const CONTRACT = {
     state: ['value (reflected; not for type="password")', 'error (reflected) -> aria-invalid and aria-describedby (its message, a role="alert" element) on the inner input', 'aria-invalid on the inner input also after an edited value the browser finds invalid loses focus, or a blocked submit', 'disabled (reflected)'],
     probe: { html: '<void-field label="Email"><void-input name="email"></void-input></void-field>', fill: { label: 'Email', text: 'a@b.co' }, event: 'void-input' },
   },
-  'void-line-chart': { role: 'figure', name: 'aria-label attribute, which is also the caption of its data table', state: ['show-table (reflected)', 'data: a JSON attribute or the property; the property is not reflected (the data can be large)'] },
+  'void-line-chart': { role: 'figure', name: 'aria-label attribute, which is also the caption of its data table and the name of its drawing', state: ['the drawing is a slider over the points (two or more): aria-valuenow is the number of the point, aria-valuetext its label and values', 'show-table (reflected)', 'data: a JSON attribute or the property; the property is not reflected (the data can be large)'] },
   'void-list': { role: 'list', name: 'optional aria-label', state: ['role="group" once an item in it is role="button" (see void-list-item)'] },
   'void-list-item': {
     role: 'listitem',

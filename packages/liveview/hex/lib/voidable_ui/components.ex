@@ -2935,8 +2935,9 @@ defmodule VoidableUI.Components do
   @doc """
   Renders a `<void-line-chart>`. Pass `data` as `%{series: [%{name: "Visitors", values: [3, 5, 4]}], labels: ["Mon", "Tue", "Wed"]}`.
 
-  Set `aria_label`: the drawing is hidden from assistive technology and a data table captioned with it
-  carries the values; `show_table` shows that table below the chart.
+  Set `aria_label`: it names the drawing, whose points the arrow keys read, and is the caption of a data table
+  that carries the values for assistive technology; `show_table` shows that table below the chart. `hide_legend`
+  leaves out the names of the series and `hide_latest` the latest value at the end of each line.
   """
   attr :data, :any, default: nil, doc: @chart_data_doc
   attr :height, :integer, default: nil
@@ -2944,6 +2945,8 @@ defmodule VoidableUI.Components do
   attr :show_table, :boolean, default: false
   attr :variant, :string, default: nil
   attr :interpolation, :string, default: nil
+  attr :hide_legend, :boolean, default: false
+  attr :hide_latest, :boolean, default: false
   attr :aria_label, :string, default: nil
   attr :rest, :global
 
@@ -2956,6 +2959,8 @@ defmodule VoidableUI.Components do
       show-table={@show_table}
       variant={@variant}
       interpolation={@interpolation}
+      hide-legend={@hide_legend}
+      hide-latest={@hide_latest}
       aria-label={@aria_label}
       {@rest}
     />
