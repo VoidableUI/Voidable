@@ -424,8 +424,9 @@ void-table[stack] > * {
   font-size: var(--void-type-body-size);
 }
 
+/* Clear of the bigger checkbox of the touch interface, in a dense theme too. */
 void-table[data-stack-select] {
-  --_void-table-select: var(--void-space-8);
+  --_void-table-select: max(var(--void-space-8), calc(var(--void-touch-check-size) + var(--void-space-2)));
 }
 
 void-table[data-stack-toggle] {

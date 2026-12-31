@@ -1,0 +1,20 @@
+---
+title: Radio
+description: One choice out of a few, in a radio group. Sizes for a mouse and for a finger.
+---
+
+## Touch interface
+
+With the [touch interface](/getting-started/theming/#touch-interface) (on a phone, or with `data-void-touch="on"` on `<html>`) a radio is drawn at least 24px big, so that it doesn't look small beside a 44px button:
+
+| `size` | Drawn as for a mouse | With the touch interface |
+|---|---|---|
+| `sm` | 14px | 24px |
+| `md` | 18px | 24px |
+| `lg` | 22px | 24px |
+
+The dot grows with the circle, and the label keeps its size.
+
+The area that takes a tap is 44px high on any touch screen, whatever the size of the circle. In a `<void-radio-group>` the rows move apart with the touch interface, so that each has its 44px and no row takes the taps of another. Drawn as for a mouse, the rows stay close together, and on a touch screen the area ends halfway to the next row.
+
+The size is the token `--void-touch-check-size`. It follows the `--void-font-size` knob.

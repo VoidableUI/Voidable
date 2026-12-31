@@ -35,8 +35,9 @@ void-checkbox input[type="checkbox"] {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 1.125rem;
-  height: 1.125rem;
+  /* Never smaller than the touch interface draws it, at any size (tokens.css). */
+  width: max(1.125rem, var(--void-touch-check-size));
+  height: max(1.125rem, var(--void-touch-check-size));
   border: 1.5px solid var(--void-control-border);
   border-radius: var(--void-radius-xs);
   background: transparent;
@@ -59,8 +60,8 @@ void-checkbox input[type="checkbox"] {
 }
 
 .void-checkbox-box svg {
-  width: 0.75rem;
-  height: 0.75rem;
+  width: max(0.75rem, calc(var(--void-touch-check-size) * 2 / 3));
+  height: max(0.75rem, calc(var(--void-touch-check-size) * 2 / 3));
 }
 
 void-checkbox:hover .void-checkbox-box {
@@ -97,11 +98,11 @@ void-checkbox[color="info"]    { --_void-tone: var(--void-color-info); }
 void-checkbox[color="notice"]  { --_void-tone: var(--void-color-notice); }
 
 void-checkbox[size="sm"] { font-size: var(--void-text-xs); }
-void-checkbox[size="sm"] .void-checkbox-box { width: 0.875rem; height: 0.875rem; }
-void-checkbox[size="sm"] .void-checkbox-box svg { width: 0.625rem; height: 0.625rem; }
+void-checkbox[size="sm"] .void-checkbox-box { width: max(0.875rem, var(--void-touch-check-size)); height: max(0.875rem, var(--void-touch-check-size)); }
+void-checkbox[size="sm"] .void-checkbox-box svg { width: max(0.625rem, calc(var(--void-touch-check-size) * 2 / 3)); height: max(0.625rem, calc(var(--void-touch-check-size) * 2 / 3)); }
 void-checkbox[size="lg"] { font-size: var(--void-text-base); }
-void-checkbox[size="lg"] .void-checkbox-box { width: 1.375rem; height: 1.375rem; }
-void-checkbox[size="lg"] .void-checkbox-box svg { width: 1rem; height: 1rem; }
+void-checkbox[size="lg"] .void-checkbox-box { width: max(1.375rem, var(--void-touch-check-size)); height: max(1.375rem, var(--void-touch-check-size)); }
+void-checkbox[size="lg"] .void-checkbox-box svg { width: max(1rem, calc(var(--void-touch-check-size) * 2 / 3)); height: max(1rem, calc(var(--void-touch-check-size) * 2 / 3)); }
 
 void-checkbox:is([disabled], [aria-disabled="true"]) {
   opacity: 0.5;

@@ -1,6 +1,23 @@
 ---
 title: Checkbox
+description: A box to tick, alone or in a group, that takes part in forms. Sizes for a mouse and for a finger.
 ---
+
+## Touch interface
+
+With the [touch interface](/getting-started/theming/#touch-interface) (on a phone, or with `data-void-touch="on"` on `<html>`) a checkbox is drawn at least 24px big, so that it doesn't look small beside a 44px button:
+
+| `size` | Drawn as for a mouse | With the touch interface |
+|---|---|---|
+| `sm` | 14px | 24px |
+| `md` | 18px | 24px |
+| `lg` | 22px | 24px |
+
+The mark grows with the box, and the label keeps its size. The checkboxes in the rows of a [table](/components/table/) grow in the same way.
+
+The area that takes a tap is 44px high on any touch screen, whatever the size of the box. In a `<void-checkbox-group>` the rows move apart with the touch interface, so that each has its 44px and no row takes the taps of another. Drawn as for a mouse, the rows stay close together, and on a touch screen the area ends halfway to the next row.
+
+The size is the token `--void-touch-check-size`. It follows the `--void-font-size` knob.
 
 ## Around an avatar
 

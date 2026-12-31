@@ -1,5 +1,9 @@
 void-switch {
   --_void-tone: var(--void-color-accent);
+  /* Never smaller than the touch interface draws them, at any size (tokens.css). */
+  --_void-track-width: max(2.25rem, var(--void-touch-switch-width));
+  --_void-track-height: max(1.25rem, var(--void-touch-switch-height));
+  --_void-thumb: max(0.875rem, calc(var(--void-touch-check-size) * 5 / 6));
 
   display: inline-flex;
   align-items: center;
@@ -24,8 +28,8 @@ void-switch[block] {
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
-  width: 2.25rem;
-  height: 1.25rem;
+  width: var(--_void-track-width);
+  height: var(--_void-track-height);
   background: color-mix(in srgb, var(--void-color-text) 20%, transparent);
   border: 1px solid var(--void-control-border);
   border-radius: var(--void-radius-full);
@@ -52,9 +56,10 @@ void-switch[block] .void-switch-track {
 
 .void-switch-thumb {
   position: absolute;
-  inset-inline-start: 2px;
-  width: 0.875rem;
-  height: 0.875rem;
+  /* As far from the edge as it is from the top, which is 1px more on the bigger track. */
+  inset-inline-start: max(2px, calc(var(--void-touch-check-size) / 6 - 1px));
+  width: var(--_void-thumb);
+  height: var(--_void-thumb);
   background: var(--void-color-text-secondary);
   border-radius: var(--void-radius-full);
   transition: transform var(--void-duration-fast) var(--void-ease-in-out),
@@ -67,7 +72,8 @@ void-switch[checked] .void-switch-track {
 }
 
 void-switch[checked] .void-switch-thumb {
-  transform: translateX(calc(var(--_void-dir, 1) * 1rem));
+  /* The same space at both ends, so it travels what the track is longer than high. */
+  transform: translateX(calc(var(--_void-dir, 1) * (var(--_void-track-width) - var(--_void-track-height))));
   background: var(--void-color-text-on-accent);
 }
 
@@ -96,15 +102,19 @@ void-switch[color="success"] { --_void-tone: var(--void-color-success); }
 void-switch[color="info"]    { --_void-tone: var(--void-color-info); }
 void-switch[color="notice"]  { --_void-tone: var(--void-color-notice); }
 
-void-switch[size="sm"] { font-size: var(--void-text-xs); }
-void-switch[size="sm"] .void-switch-track { width: 1.75rem; height: 1rem; }
-void-switch[size="sm"] .void-switch-thumb { width: 0.625rem; height: 0.625rem; }
-void-switch[size="sm"][checked] .void-switch-thumb { transform: translateX(calc(var(--_void-dir, 1) * 0.75rem)); }
+void-switch[size="sm"] {
+  font-size: var(--void-text-xs);
+  --_void-track-width: max(1.75rem, var(--void-touch-switch-width));
+  --_void-track-height: max(1rem, var(--void-touch-switch-height));
+  --_void-thumb: max(0.625rem, calc(var(--void-touch-check-size) * 5 / 6));
+}
 
-void-switch[size="lg"] { font-size: var(--void-text-base); }
-void-switch[size="lg"] .void-switch-track { width: 2.75rem; height: 1.5rem; }
-void-switch[size="lg"] .void-switch-thumb { width: 1.125rem; height: 1.125rem; }
-void-switch[size="lg"][checked] .void-switch-thumb { transform: translateX(calc(var(--_void-dir, 1) * 1.25rem)); } /* token-ok: track size, not a control height */
+void-switch[size="lg"] {
+  font-size: var(--void-text-base);
+  --_void-track-width: max(2.75rem, var(--void-touch-switch-width));
+  --_void-track-height: max(1.5rem, var(--void-touch-switch-height));
+  --_void-thumb: max(1.125rem, calc(var(--void-touch-check-size) * 5 / 6));
+}
 
 /* The thumb slides towards the end edge, so the shift flips in RTL. */
 void-switch:nth-child(n of :where(:dir(rtl))) { --_void-dir: -1; }

@@ -20,7 +20,7 @@
     },
     {
       "title": "The touch interface, a setting of the person",
-      "text": "On a phone every control is drawn at least 44px high by itself. Anywhere else the person switches it on: `data-void-touch=\"on\"` on `<html>` draws 44px controls and gives 44px tap areas on any device, `\"off\"` draws the sizes of a mouse, and without it the device decides. Offer a switch in the settings, keep the choice on the device, and set it in the `<head>` before the first paint. `data-hit-target=\"off\"` turns every touch size off and wins over it.",
+      "text": "On a phone every control is drawn at least 44px high by itself; a checkbox and a radio are 24px and a switch is 52 by 28px, with 44px tap areas. Anywhere else the person switches it on: `data-void-touch=\"on\"` on `<html>` draws 44px controls and gives 44px tap areas on any device, `\"off\"` draws the sizes of a mouse, and without it the device decides. Offer a switch in the settings, keep the choice on the device, and set it in the `<head>` before the first paint. `data-hit-target=\"off\"` turns every touch size off and wins over it.",
       "lang": "html",
       "code": "<script>\n  try {\n    const touch = localStorage.getItem('touch');\n    if (touch) document.documentElement.dataset.voidTouch = touch;\n  } catch {}\n</script>"
     },

@@ -242,8 +242,10 @@
      that height; where it is not set it is --void-hit-target itself.
      tokens.css puts it in the --void-control-height steps, and no
      component has a rule of its own for it.
-   - What is still drawn smaller (a checkbox, a radio, a switch, a close
-     button) takes taps in an area of that size. The component rules for
+     Checkboxes, radios and switches are drawn bigger too, though not
+     44px: tokens.css derives their least sizes (--void-touch-check-size
+     and --void-touch-switch-*) from that height.
+   - What is still drawn smaller (those three, a close button) takes taps in an area of that size. The component rules for
      it sit inside @media (any-pointer: coarse), so a fine pointer pays
      nothing; scripts/touch.mjs repeats them for data-void-touch="on" (the
      splitter's separator, which grows less, follows the main pointer

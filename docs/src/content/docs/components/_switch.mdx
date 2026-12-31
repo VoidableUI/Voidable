@@ -1,0 +1,18 @@
+---
+title: Switch
+description: An on/off toggle for a setting that takes effect at once. Sizes for a mouse and for a finger.
+---
+
+## Touch interface
+
+With the [touch interface](/getting-started/theming/#touch-interface) (on a phone, or with `data-void-touch="on"` on `<html>`) a switch is drawn at least 52 by 28px, so that it doesn't look small beside a 44px button:
+
+| `size` | Drawn as for a mouse | With the touch interface |
+|---|---|---|
+| `sm` | 28 by 16px | 52 by 28px |
+| `md` | 36 by 20px | 52 by 28px |
+| `lg` | 44 by 24px | 52 by 28px |
+
+The thumb grows with the track, and the label keeps its size. The area that takes a tap is 44px high on any touch screen.
+
+The sizes are the tokens `--void-touch-switch-width` and `--void-touch-switch-height`. They follow the `--void-font-size` knob.

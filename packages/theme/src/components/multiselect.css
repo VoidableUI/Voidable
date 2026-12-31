@@ -107,6 +107,10 @@ void-multiselect-content {
    ones. The theme draws the checkbox before the option's content (::before)
    and its check mark over it (::after). */
 void-multiselect-content void-option {
+  /* The checkbox and its mark, as big as those of void-checkbox with the touch interface. */
+  --_void-box: max(1rem, var(--void-touch-check-size));
+  --_void-mark: max(0.625rem, calc(var(--void-touch-check-size) * 2 / 3));
+
   position: relative;
   display: flex;
   align-items: center;
@@ -146,8 +150,8 @@ void-multiselect-content void-option::before {
   content: '';
   flex-shrink: 0;
   box-sizing: border-box;
-  width: 1rem;
-  height: 1rem;
+  width: var(--_void-box);
+  height: var(--_void-box);
   border: 1.5px solid var(--void-color-border-control);
   border-radius: var(--void-radius-sm);
   background: transparent;
@@ -172,10 +176,10 @@ void-multiselect-content void-option[active][aria-selected="true"]::before {
 void-multiselect-content void-option[aria-selected="true"]::after {
   content: '';
   position: absolute;
-  inset-inline-start: calc(var(--void-space-3) - var(--_void-float-item-inset) + 0.1875rem);
-  top: calc(50% - 0.3125rem);
-  width: 0.625rem;
-  height: 0.625rem;
+  inset-inline-start: calc(var(--void-space-3) - var(--_void-float-item-inset) + (var(--_void-box) - var(--_void-mark)) / 2);
+  top: calc(50% - var(--_void-mark) / 2);
+  width: var(--_void-mark);
+  height: var(--_void-mark);
   background: var(--void-color-text-on-accent);
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 6l2.5 2.5 4.5-5' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
 }

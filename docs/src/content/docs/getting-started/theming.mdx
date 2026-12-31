@@ -470,7 +470,7 @@ Each framework guide shows a few lines that track this attribute reactively (the
 
 ## Touch interface
 
-With the touch interface, controls are drawn at least 44px high at every size, so that people see where to tap, and what is still drawn smaller takes taps in an area of 44 by 44 CSS pixels, the size WCAG 2.5.5 and the platform guidelines ask for. It is on by itself where the main pointer is a finger. Anywhere else a person switches it on: some laptops have a touch screen that is never touched, and others are used mostly by hand, and only the person knows which.
+With the touch interface, controls are drawn at least 44px high at every size, so that people see where to tap. Checkboxes, radios and switches are drawn bigger too. What is still drawn smaller takes taps in an area of 44 by 44 CSS pixels, the size WCAG 2.5.5 and the platform guidelines ask for. It is on by itself where the main pointer is a finger. Anywhere else a person switches it on: some laptops have a touch screen that is never touched, and others are used mostly by hand, and only the person knows which.
 
 One attribute on `<html>` holds the choice, `data-void-touch="on"` or `"off"`. Without it, or with any other value, the device decides:
 
@@ -482,7 +482,19 @@ One attribute on `<html>` holds the choice, `data-void-touch="on"` or `"off"`. W
 
 Drawn as for a mouse is 28px for a small control, 36px for a normal one and 44px for a large one, times the density.
 
-This holds for buttons (an icon button is a square of that size), text fields, selects, comboboxes, search fields, segmented controls, toggles, pagination and tabs, so a row of mixed controls still has one height. 44px is a least height: a theme with a low density never goes below it, one with a high density may be above. It is also never less than 44 CSS pixels where your application has a base text size below 16px on `<html>`, and it grows with the text for a person who has made that larger (55px at 20px). The text keeps its size. A checkbox, a radio, a switch, the thumb of a slider and a close button keep their drawn size, and their area is 44px, also where there is no touch screen and the person switched it on. Rows that touch each other, such as the items of a menu, are 44px tall wherever the areas are.
+This holds for buttons (an icon button is a square of that size), text fields, selects, comboboxes, search fields, segmented controls, toggles, pagination and tabs, so a row of mixed controls still has one height. 44px is a least height: a theme with a low density never goes below it, one with a high density may be above. It is also never less than 44 CSS pixels where your application has a base text size below 16px on `<html>`, and it grows with the text for a person who has made that larger (55px at 20px). The text keeps its size.
+
+Checkboxes, radios and switches grow as well, and are not as high as a button. These are least sizes, the same for `sm`, `md` and `lg`:
+
+| Control | With the touch interface | Drawn as for a mouse (`sm`, `md`, `lg`) |
+|---|---|---|
+| Checkbox and radio; the checkboxes of a table too | 24px | 14px, 18px, 22px |
+| The checkbox of a `<void-multiselect>` option | 24px | 16px |
+| Switch | 52 by 28px | 28 by 16px, 36 by 20px, 44 by 24px |
+
+The mark, the dot and the thumb grow with them. The pixel sizes are for the default font size: they follow the `--void-font-size` knob.
+
+The area of these controls is 44px, and so is that of the thumb of a slider and of a close button, which keep their drawn size. That holds where there is no touch screen and the person switched it on, too. The rows of a checkbox group and a radio group move apart for it, about 12px for each option. Rows that touch each other, such as the items of a menu, are 44px tall wherever the areas are.
 
 The rows of a list grow a little more, with their text and icons:
 
@@ -568,6 +580,7 @@ Two inputs are behind the attribute, for an application that wants other sizes:
 - **`data-hit-target="off"`** on `<html>`, or `--void-hit-target: 0px`, turns both the bigger controls and the bigger areas off, on every device. It wins over `data-void-touch="on"`: leave it out where you offer the switch. A larger length gives a larger minimum. Write a length of your own as `max(3rem, 48px)` rather than `3rem`, so that a small base text size does not make it smaller.
 - **`--void-touch-height`** is the height controls are drawn at. `0px` keeps the size that a mouse gets and grows only the areas; `2.5rem` draws them 40px high.
 - **The rows of a list follow both:** a row is 12/11 of the height controls are drawn at, so 48px beside 44px. The tokens are `--void-touch-row-height`, `-gap`, `-text`, `-count` and `-icon`, all least sizes and all `0px` without the touch interface. Set one with the switch, as in `:root[data-void-touch="on"], :root[data-void-touch="on"] [data-void-theme] { --void-touch-row-height: 3.5rem; }`.
+- **Checkboxes, radios and switches** have tokens of their own: `--void-touch-check-size`, `--void-touch-switch-width` and `--void-touch-switch-height`. They are least sizes, and `0px` wherever controls are drawn as for a mouse. The switch follows the checkbox (13/6 and 7/6 of it), so set the first one: `:root[data-void-touch="on"], :root[data-void-touch="on"] [data-void-theme] { --void-touch-check-size: 1.75rem; }`.
 - **A length that you set on `:root` wins over `data-void-touch`,** because the theme's rules are in a cascade layer. Where you offer the switch, set your length for one state of it: `:root[data-void-touch="on"] { --void-hit-target: 3rem; }`.
 
 Both are inputs of the page: set them on `:root`. A skin or an application that sets the `--void-control-height` steps itself takes the least height in with `max()`, as Slab does, for all three steps:
@@ -584,7 +597,7 @@ A control that is still drawn smaller than 44px has an area that grows past its 
 |---|---|
 | Button and toggle where they are drawn smaller (as for a mouse, or with a height of your own), switch, hamburger | A 44px `::after` centred on it. |
 | Segmented control | A 44px `::after` on each segment, as wide as the segment, which lies under the other segments. |
-| Checkbox and radio (a table's row checkbox too) | The same, across the whole control including its label. In a checkbox or radio group the area grows by half the gap between rows at most, so a row never takes the next row's taps. |
+| Checkbox and radio (a table's row checkbox too) | The same, across the whole control including its label. In a checkbox or radio group the area grows by half the gap between rows at most, so a row never takes the next row's taps. With the touch interface the rows of a group are 44px apart, so each has the whole area. |
 | Close buttons of dialog, drawer, toast, alert, banner; the remove button of a tag or chip | A 44px `::after` on the button. |
 | Toggle group, pagination, carousel dots | A 44px `::after` across the row, and along it by half the gap between neighbours at most: a tap between two controls goes to the nearer one. |
 | Emoji picker, `<void-reaction-bar>` | A 44px area on each emoji, reaction and button, which lies under the neighbours: a press anywhere on a drawn control is that control's, and the space between two goes to either. |

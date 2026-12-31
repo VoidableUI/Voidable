@@ -93,7 +93,7 @@
 
 /* components/radio-group.css */
 :where(:root[data-void-touch="on"]:not([data-hit-target="off"])) void-radio-group void-radio::after {
-  min-inline-size: min(var(--void-hit-target), calc(100% + var(--void-space-2)));
+  min-inline-size: max(100%, min(var(--void-hit-target), calc(100% + var(--void-space-2))));
   min-block-size: min(var(--void-hit-target), calc(100% + var(--void-space-2)));
 }
 
@@ -215,7 +215,7 @@
 
 /* components/checkbox-group.css */
 :where(:root[data-void-touch="on"]:not([data-hit-target="off"])) void-checkbox-group void-checkbox::after {
-  min-inline-size: min(var(--void-hit-target), calc(100% + var(--void-space-2)));
+  min-inline-size: max(100%, min(var(--void-hit-target), calc(100% + var(--void-space-2))));
   min-block-size: min(var(--void-hit-target), calc(100% + var(--void-space-2)));
 }
 
