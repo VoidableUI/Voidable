@@ -137,6 +137,16 @@ void-alert-close > button:hover {
   opacity: 1;
 }
 
+/* On a filled alert a faint symbol falls below 4.5:1, so it is drawn at full
+   strength, and the hover is a fill. */
+void-alert[variant="filled"] > void-alert-close > button {
+  opacity: 1;
+}
+
+void-alert[variant="filled"] > void-alert-close > button:hover {
+  background: var(--void-color-bg-hover);
+}
+
 void-alert-close > button:focus-visible {
   opacity: 1;
   outline: var(--void-focus-ring-width) solid currentColor;

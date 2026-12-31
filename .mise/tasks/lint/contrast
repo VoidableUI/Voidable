@@ -57,6 +57,7 @@ if (!/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[^}]*--void-anim-scale:\
 if (!/@media\s*\(prefers-contrast:\s*more\)\s*\{[^}]*--void-contrast-boost:\s*1/.test(tok)) fail('tokens.css: prefers-contrast: more must set --void-contrast-boost: 1');
 
 // ── tiny CSS value evaluator: var(), calc/min/max/clamp, oklch(), color-mix(in srgb) ──
+const inherited = (name, { $inherit: from }) => Boolean(from) && (name in from ? from[name] !== 'initial' : inherited(name, from));
 function substitute(val, env, depth = 0) {
   if (depth > 60) throw new Error('var loop: ' + val);
   let out = '', i = 0;
@@ -70,9 +71,9 @@ function substitute(val, env, depth = 0) {
     const comma = inner.indexOf(',');
     const name = (comma === -1 ? inner : inner.slice(0, comma)).trim();
     // var(--x, fallback): the fallback is used when --x is not set at all
-    if (name in env) out += substitute(env[name], env, depth + 1);
+    if (name in env && env[name] !== 'initial') out += substitute(env[name], env, depth + 1);
     // a thing over the page inherits what is not computed again on it, as the page resolved it
-    else if (env.$inherit && name in env.$inherit) out += substitute(env.$inherit[name], env.$inherit, depth + 1);
+    else if (env[name] !== 'initial' && inherited(name, env)) out += substitute(`var(${name})`, env.$inherit, depth + 1);
     else if (comma !== -1) out += substitute(inner.slice(comma + 1).trim(), env, depth + 1);
     else throw new Error('undefined ' + name);
     i = j;
@@ -173,9 +174,9 @@ function ratio(fg, bg) {
 
 // A solid button is drawn with opacity on hover (0.9) and when pressed (0.8), label and fill together, so what is
 // under it shows through both.
-const checkSolidButton = (check, label, ink, fill, under) => {
-  for (const [state, a] of [['at rest', 1], ['on hover', 0.9], ['pressed', 0.8]]) {
-    check(`${label} ${state}`, over({ rgb: ink.rgb, a }, under), over({ rgb: fill.rgb, a }, under), 4.5);
+const checkSolidButton = (check, label, ink, fill, under, pressed = 4.5) => {
+  for (const [state, a, min] of [['at rest', 1, 4.5], ['on hover', 0.9, 4.5], ['pressed', 0.8, pressed]]) {
+    check(`${label} ${state}`, over({ rgb: ink.rgb, a }, under), over({ rgb: fill.rgb, a }, under), min);
   }
 };
 
@@ -201,7 +202,7 @@ if (!('--void-color-bg' in sidebarInputs)) { console.error('components/sidebar.c
 // from it again. So every configuration is checked a third time, on that fill.
 // The rule repeats formulas of the derived block, because CSS resolves a custom
 // property where it is declared: they must be the same, and none may be missing.
-const { scopes, floatDeclarations } = require(path.resolve('packages/theme/build/skins.js'));
+const { scopes, floatDeclarations, noticeDeclarations } = require(path.resolve('packages/theme/build/skins.js'));
 const themeScopes = scopes(fs.readFileSync(dir + 'tokens.css', 'utf8'));
 const floating = themeScopes.floatTokens;
 if (!/^:where\(:is\(\s*void-dialog, void-drawer,[^{]*\{[^}]*--void-color-bg:\s*var\(--void-float-surface\);/m.test(tok)) fail('tokens.css: what lies over the page must take --void-float-surface as its --void-color-bg');
@@ -219,6 +220,65 @@ for (const [k, v] of Object.entries(floating)) if (derived[k] !== untinted(v)) f
     for (const [k, v] of Object.entries(derived)) if ([...v.matchAll(/var\((--[\w-]+)/g)].some((m) => steps.has(m[1]))) steps.add(k);
   }
   for (const k of steps) if (k !== '--void-color-bg' && !(k in floating) && !(k in PAGE_STEPS)) fail(`tokens.css: ${k} is a step from --void-color-bg, so compute it again for things that lie over the page (or give the reason in PAGE_STEPS of lint:contrast)`);
+}
+
+// The content of a filled banner or alert takes the colours of the notice, in a
+// rule of tokens.css on the children of the notice. No colour may be missing
+// there: it would be the page's, on the fill.
+const filledNotice = '^:where\\(:is\\(void-banner, void-alert\\)\\[variant="filled"\\]';
+const noticeHost = decls(block(tok, new RegExp(`${filledNotice}\\)\\s*\\{`, 'm')));
+const noticeContent = decls(block(tok, new RegExp(`${filledNotice} > \\*\\)\\s*\\{`, 'm')));
+const NOT_ON_A_NOTICE = [
+  [/^--void-(color-bg-aside|page-soft|status-pole)$/, 'only what the other tokens are made from, and the fill of a sidebar'],
+  [/^--void-chart-series-\d$/, 'the series of a chart are told apart by colour'],
+];
+{
+  const made = new Set(['--void-fg', '--void-status-pole', '--void-color-page', '--void-color-bg', '--void-color-accent', '--void-color-text-on-accent']);
+  for (let size = 0; size !== made.size;) {
+    size = made.size;
+    for (const [k, v] of Object.entries(derived)) if ([...v.matchAll(/var\((--[\w-]+)/g)].some((m) => made.has(m[1]))) made.add(k);
+  }
+  for (const k of made) if (!(k in noticeContent) && !NOT_ON_A_NOTICE.some(([re]) => re.test(k))) fail(`tokens.css: ${k} is a colour of the page, so set it for the content of a filled notice too (or give the reason in NOT_ON_A_NOTICE of lint:contrast)`);
+}
+
+// What a filled notice holds, in the eight colours. `env` is where the notice lies. Most settings of the knobs do not
+// change these pairs: they come from the fill, the ink, the faint fill of a container and the skin. The ones that
+// passed are not computed again.
+// `pressed` is the least for a label while the button is held down. It is 4.5 for the default, every theme and every
+// skin; the ink is already pure black or white, so the most saturated accents of the sweeps leave a little less.
+const passedNotices = new Set();
+function checkNotices(check, env, { skin = {}, pressed = 4.5 } = {}) {
+  for (const tone of ['accent', ...statuses]) {
+    const host = { ...env, '--_void-tone': `var(--void-color-${tone})`, ...noticeHost };
+    const key = JSON.stringify([...['--_void-notice-fill', '--_void-notice-ink', '--void-chrome-level'].map((token) => substitute(`var(${token})`, host)), skin, pressed]);
+    if (passedNotices.has(key)) continue;
+    let ok = true;
+    const pair = (label, fg, bg, min) => { check(label, fg, bg, min); ok &&= ratio(fg, bg) >= min; };
+    const content = { ...noticeContent, ...Object.fromEntries(noticeDeclarations({ declarations: Object.entries(skin) }, themeScopes)), $inherit: host };
+    const read = (value) => color(substitute(value, content));
+    const c = (n) => read(`var(--void-color-${n})`);
+    const fill = color(substitute('var(--_void-tone)', host));
+    const where = `on a filled ${tone} notice`;
+    const text = c('text');
+    const tint = num(substitute('var(--void-tone-tint)', content));
+    const mixed = (a, base = fill) => over({ rgb: text.rgb, a }, base);
+    for (const t of ['text', 'text-secondary', 'text-muted', 'text-tertiary', 'accent', ...statuses]) pair(`${t} ${where}`, c(t), fill, 4.5);
+    for (const role of roles) pair(`type role ${role} ${where}`, read(`var(--void-type-${role}-color)`), fill, 4.5);
+    for (const s of ['surface', 'bg-secondary', 'bg-hover']) pair(`text on ${s} ${where}`, text, c(s), 4.5);
+    pair(`field text ${where}`, text, read('var(--void-field-surface)'), 4.5);
+    pair(`selected item ${where}`, read('var(--void-item-ink-selected)'), read('var(--void-item-surface-selected)'), 4.5);
+    for (const edge of ['--void-control-border', '--void-field-border', '--void-color-border-control', '--void-item-border-selected', '--void-focus-ring-color']) pair(`${edge.slice(7)} ${where}`, read(`var(${edge})`), fill, 3);
+    // an outline button, plain and coloured (every colour is the ink there): at rest, on hover and pressed
+    pair(`edge of an outline button ${where}`, read('var(--void-button-border, var(--void-color-border-control))'), fill, 3);
+    pair(`edge of a coloured outline button ${where}`, over({ rgb: text.rgb, a: 0.66 }, mixed(tint)), fill, 3);
+    for (const [state, a, min] of [['on hover', 0.08, 4.5], ['pressed', 0.13, pressed]]) pair(`outline button label ${state} ${where}`, text, mixed(a), min);
+    for (const [state, k, min] of [['at rest', 1, 4.5], ['on hover', 1.5, 4.5], ['pressed', 2, pressed]]) pair(`coloured outline button label ${state} ${where}`, text, mixed(tint * k), min);
+    // a filled button: its label, and the button against the notice
+    checkSolidButton(pair, `filled button label ${where}`, c('text-on-accent'), c('accent'), fill, pressed);
+    checkSolidButton(pair, `inverse button label ${where}`, c('page'), text, fill, pressed);
+    for (const [state, a] of [['at rest', 1], ['on hover', 0.9], ['pressed', 0.8]]) pair(`filled button ${state} against the fill ${where}`, over({ rgb: c('accent').rgb, a }, fill), fill, 3);
+    if (ok) passedNotices.add(key);
+  }
 }
 
 function checkConfig(name, overrides, opts = {}) {
@@ -336,6 +396,7 @@ function checkConfigOn(name, overrides, { quiet = false, skin = {}, inputs = {},
         check(`edge of a caution fill, ${state}, on ${where}`, drawn(c('caution')), base, 3);
       }
     }
+    checkNotices(check, env, { skin, pressed: quiet ? 4.25 : 4.5 });
     // Tone tints (outline badge, alert, stat, tag): --void-tone-tint of the tone over a surface.
     for (const st of ['accent', ...statuses]) for (const s of ['bg', 'surface', 'bg-secondary']) {
       const base = solid(s);
@@ -435,6 +496,7 @@ function checkSurfaces(name, overrides, { quiet = false } = {}) {
         }
         checkSolidButton(check, `inverse button label over a bare ${bname} image (${mode} page)`, c('page'), c('text'), backdrop);
         check(`filled button label on media (${mode} page)`, c('text-on-accent'), c('accent'), 4.5);
+        if (bname === 'white') checkNotices((label, ...pair) => check(`${label}, on media (${mode} page)`, ...pair), env, { pressed: quiet ? 4.25 : 4.5 });
       }
       // glass, translucent and solid
       for (const solidGlass of ['0', '1']) {
@@ -448,6 +510,7 @@ function checkSurfaces(name, overrides, { quiet = false } = {}) {
           check(`outline badge (${st}) ${where}`, c(st), over({ rgb: c(st).rgb, a: tint }, panel), 4.5);
         }
         check(`accent as text ${where}`, c('accent'), panel, 4.5);
+        if (bname === 'white' && solidGlass === '1') checkNotices((label, ...pair) => check(`${label}, on glass (${mode})`, ...pair), env, { pressed: quiet ? 4.25 : 4.5 });
         check(`field text ${where}`, c('text'), over(color(raw('--void-color-surface')), panel), 4.5);
         check(`field placeholder ${where}`, c('text-muted'), over(color(raw('--void-color-surface')), panel), 4.5);
       }

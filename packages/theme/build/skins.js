@@ -50,6 +50,8 @@ const UNDER = '--void-color-bg';
  * skin's own element stands for it) and the surfaces. `float` is the selector of
  * the things that lie over the page (a drawer, a menu), which are no scope: there
  * the theme computes only `floatTokens` again, the fills made from what they lie on.
+ * `notice` is the selector of the content of a filled banner or alert, and
+ * `noticeTokens` the names of the colours the theme gives it.
  */
 export function scopes(tokensCss) {
   const m = /^:where\((:root,[^{]*)\)\s*\{/m.exec(strip(tokensCss));
@@ -60,7 +62,10 @@ export function scopes(tokensCss) {
   if (!over) throw new Error('tokens.css: the rule for what lies over the page, `:where(:is(void-dialog, void-drawer, …)…) {`, was not found');
   const floatTokens = Object.fromEntries([...over[2].matchAll(/(--void-[\w-]+)\s*:\s*([^;]+);/g)].map(([, name, value]) => [name, value.replace(/\s+/g, ' ').trim()]));
   delete floatTokens[UNDER];
-  return { all, surface, page: all.filter((s) => s !== ':root' && !isSurfaceScope(s)), float: over[1].replace(/\s+/g, ' ').replace('( ', '(').replace(' )', ')'), floatTokens };
+  const filled = /^:where\((:is\(void-banner, void-alert\)[^{]*> \*)\)\s*\{([^}]*)\}/m.exec(strip(tokensCss));
+  if (!filled) throw new Error('tokens.css: the rule for the content of a filled notice, `:where(:is(void-banner, void-alert)… > *) {`, was not found');
+  const noticeTokens = [...filled[2].matchAll(/(--void-[\w-]+)\s*:/g)].map((m) => m[1]);
+  return { all, surface, page: all.filter((s) => s !== ':root' && !isSurfaceScope(s)), float: over[1].replace(/\s+/g, ' ').replace('( ', '(').replace(' )', ')'), floatTokens, notice: filled[1], noticeTokens };
 }
 
 /**
@@ -172,13 +177,39 @@ export function floatDeclarations({ declarations }, { floatTokens }) {
 }
 
 /**
+ * What a skin assigns on the content of a filled banner or alert, as [name, value]
+ * pairs. The theme gives that content the colours of the notice, and the skin gives
+ * way to them, as on a surface: its colours are left out and its component colour
+ * tokens reset. What it makes from those colours (a shadow or a rule in the text
+ * colour) is computed again. Everything else inherits.
+ */
+export function noticeDeclarations({ declarations }, { noticeTokens }) {
+  const own = Object.fromEntries(declarations.filter(([name]) => name.startsWith('--_void-')));
+  const given = new Set(noticeTokens);
+  const reaches = (value, seen = new Set()) => [...value.matchAll(/var\(\s*(--[\w-]+)/g)].some(([, name]) => {
+    if (given.has(name)) return true;
+    if (seen.has(name) || !(name in own)) return false;
+    return reaches(own[name], seen.add(name));
+  });
+  const out = [];
+  for (const [name, value] of declarations) {
+    if (isSurfaceOwned(name)) continue;
+    if (isColourName(name) && !name.startsWith('--_void-')) out.push([name, 'initial']);
+    else if (reaches(value) || (given.has(name) && !name.endsWith('-color'))) out.push([name, value]);
+  }
+  return out;
+}
+
+/**
  * The stylesheet of a skin.
  *
- * `scope` is the result of scopes(). Three rules: everything, on the skin's
+ * `scope` is the result of scopes(). Four rules: everything, on the skin's
  * element and on every page scope under it; on the surfaces under it, the
  * structure only, with the skin's component colour tokens reset so the
- * surface's own colours show; and on what lies over the page, the fills
- * computed from its own surface (floatDeclarations).
+ * surface's own colours show; on what lies over the page, the fills
+ * computed from its own surface (floatDeclarations); and on the content of a
+ * filled notice, what is made from its colours (noticeDeclarations). The last has
+ * no specificity, so a scope that is itself a child of the notice wins over it.
  */
 export function skinCss(skin, scope) {
   const { name, declarations } = skin;
@@ -195,5 +226,7 @@ export function skinCss(skin, scope) {
   if (scope.surface.length && onSurface.length) css += `\n${at}:where(${scope.surface.join(', ')}),\n${at} :where(${scope.surface.join(', ')}) {\n${body(onSurface)}\n}\n`;
   const onFloat = floatDeclarations(skin, scope);
   if (onFloat.length) css += `\n${at} ${scope.float} {\n${body(onFloat)}\n}\n`;
+  const onNotice = noticeDeclarations(skin, scope);
+  if (onNotice.length) css += `\n:where(${at} ${scope.notice}) {\n${body(onNotice)}\n}\n`;
   return css;
 }
