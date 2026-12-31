@@ -358,7 +358,7 @@
       "void-expand": "Fires when `toggle()` expands the sidebar. Does not bubble.",
       "void-resize": "Fires once when the user finishes resizing a `resizable` sidebar (end of a drag, a key press on the separator, reset). `detail.width` is the new width in pixels, such as `\"312px\"`. Does not bubble."
     },
-    "children": "The navigation content: links, `void-nav-links` or any markup. A `resizable` sidebar also takes one empty `void-sidebar-separator` as a direct child: the handle the user drags along the inner edge."
+    "children": "The navigation content: `void-brand`, `void-nav-links`, buttons, a menu, or any markup. While `collapsed`, those show their icon alone, with the name beside it on hover and on keyboard focus: give every link an icon and its name as text. A `resizable` sidebar also takes one empty `void-sidebar-separator` as a direct child: the handle the user drags along the inner edge."
   },
   "void-stepper": {
     "group": "navigation"

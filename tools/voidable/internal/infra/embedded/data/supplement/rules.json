@@ -25,12 +25,12 @@
     },
     {
       "tag": "void-brand",
-      "description": "Product name (and mark) in a nav bar or sidebar; put an <a> inside to link it home.",
+      "description": "Product name (and mark) in a nav bar or sidebar; put an <a> inside to link it home. A collapsed sidebar shows the mark alone.",
       "attributes": []
     },
     {
       "tag": "void-nav-links",
-      "description": "Links of a void-nav-bar or void-sidebar: <a> children, the current one marked aria-current=\"page\". A row that scrolls sideways when it runs out of room; a column in a sidebar.",
+      "description": "Links of a void-nav-bar or void-sidebar: <a> children, the current one marked aria-current=\"page\". A row that scrolls sideways when it runs out of room; a column in a sidebar. A link takes an icon, its name and, after a void-spacer, a count; in a collapsed sidebar the icon stays, the count is a dot, and the name appears on hover and keyboard focus.",
       "attributes": [
         {
           "name": "orientation",

@@ -1,9 +1,11 @@
-import { property } from 'lit/decorators.js';
+import { property, state } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
 import { actionFor } from '../keyboard.js';
 import { isRtl, keysConverter, type KeyOverrides } from '../keys.js';
 import { sidebarEndKeys, sidebarKeys } from '../keymaps/sidebar.js';
 import { msg, nameHost } from '../messages.js';
+import { spokenText } from '../native-label.js';
+import { OverlayController } from '../overlay.js';
 import { PartsController, partId } from '../parts.js';
 
 export interface SidebarResizeDetail {
@@ -27,10 +29,29 @@ interface DragState {
   changed: boolean;
 }
 
+/** Milliseconds the pointer rests on an item of the rail before its name appears, and has to reach the name in. */
+const NAME_DELAY = 200;
+
+/** What the theme turns into a square with an icon in a collapsed sidebar (narrow-src/sidebar.css). */
+const RAIL_ITEM = [
+  'void-nav-links > a',
+  'void-sidebar > :is(void-brand, void-button)',
+  'void-sidebar > :is(void-dropdown-menu, void-popover) > :is(void-dropdown-menu-trigger, void-popover-trigger) > void-button',
+].join(',');
+
+/** Keys that neither press nor open the focused item, so its name stays. */
+const PASSIVE_KEYS = new Set(['Escape', 'Tab', 'Shift', 'Control', 'Alt', 'Meta']);
+
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 
 /**
  * Collapsible side navigation for app shells, admin panels, and documentation sites.
+ *
+ * With `collapsed` it is a rail of icons: the links of a `<void-nav-links>`, the `<void-brand>`, and a button or a menu
+ * trigger that is a child of the sidebar show their icon (the first letter of their name without one), a count at the
+ * end of a link is a dot, and the label of a group is a line. The names stay in the document, so assistive technology
+ * reads what it reads in the expanded sidebar; on hover and on keyboard focus the name appears beside the icon, and
+ * Escape hides it. In the narrow layout of `<void-shell>` the sidebar is a bar with its names, collapsed or not.
  *
  * With `resizable` and a `<void-sidebar-separator>` child, the user drags the separator (or focuses it and uses
  * the arrow keys) to change the width between `min-width` and `max-width`. The new width is not written to
@@ -42,13 +63,13 @@ const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.m
  * @fires {CustomEvent<SidebarResizeDetail>} void-resize - The user finished resizing it: at the end of a drag, after a key press on the separator, or on reset (double-click, Enter). `detail.width` is the new width in pixels (`"312px"`). Fired once per resize, never while the pointer moves, and only when the width changed. Does not bubble.
  */
 export class VoidSidebar extends VoidElement {
-  /** Key bindings for the separator's actions, as JSON; `[]` switches an action off. See the keyboard guide. */
+  /** Key bindings for the actions of the separator and of the names in the rail, as JSON; `[]` switches an action off. See the keyboard guide. */
   @property({ attribute: 'keys', converter: keysConverter }) keys: KeyOverrides | null = null;
   /** @internal The actions of this element and their default keys. */
   static readonly keyMap = sidebarKeys;
 
   /**
-   * Show the narrow, collapsed width (a rail that stays on screen, not a closed panel). `toggle()` fires
+   * Show the narrow, collapsed width (a rail of icons that stays on screen, not a closed panel). `toggle()` fires
    * `void-collapse` or `void-expand`; the element
    * has no built-in toggle button, so wire one (for example a `void-hamburger`) to this attribute.
    */
@@ -87,6 +108,26 @@ export class VoidSidebar extends VoidElement {
   /** The width the user resized to (`"312px"`), or null for the authored width. */
   #resized: string | null = null;
   #drag: DragState | null = null;
+  /** The name of an item of the rail is shown beside it. */
+  @state() private _nameShown = false;
+  /** The item whose name is shown, or about to be. */
+  #item: HTMLElement | null = null;
+  /** The element that shows the name: in the document only while it does. */
+  #name: HTMLElement | null = null;
+  #nameTimer: ReturnType<typeof setTimeout> | undefined;
+
+  protected readonly _overlay: OverlayController = new OverlayController(this, {
+    kind: 'tooltip',
+    events: false,
+    surface: () => this.#name,
+    isOpen: () => this._nameShown,
+    setOpen: open => {
+      this._nameShown = open;
+    },
+    anchor: () => this.#item,
+    placement: () => ({ side: this.side === 'end' ? 'left' : 'right', align: 'center' }),
+  });
+
   /** Re-measures the visible box the separator covers when the sidebar's size or padding changes. */
   #viewObserver: ResizeObserver | null = null;
 
@@ -120,6 +161,10 @@ export class VoidSidebar extends VoidElement {
     this.addEventListener('keydown', this._onKeydown);
     this.addEventListener('dblclick', this._onDblClick);
     this.addEventListener('focusin', this._onFocusIn);
+    this.addEventListener('focusout', this._onFocusOut);
+    this.addEventListener('pointerover', this._onPointerOver);
+    this.addEventListener('pointerout', this._onPointerOut);
+    for (const type of ['pointerdown', 'keydown', 'click']) this.addEventListener(type, this._onPress, true);
     this._observeView();
   }
 
@@ -133,6 +178,11 @@ export class VoidSidebar extends VoidElement {
     this.removeEventListener('keydown', this._onKeydown);
     this.removeEventListener('dblclick', this._onDblClick);
     this.removeEventListener('focusin', this._onFocusIn);
+    this.removeEventListener('focusout', this._onFocusOut);
+    this.removeEventListener('pointerover', this._onPointerOver);
+    this.removeEventListener('pointerout', this._onPointerOut);
+    for (const type of ['pointerdown', 'keydown', 'click']) this.removeEventListener(type, this._onPress, true);
+    this._hideName();
     this.#viewObserver?.disconnect();
     this.#viewObserver = null;
     this._endDrag(false);
@@ -144,6 +194,9 @@ export class VoidSidebar extends VoidElement {
 
   updated(changed: Map<string, unknown>): void {
     this._name();
+    // The overlay has closed by now: nothing of it stays among the author's elements.
+    if (!this._nameShown) this.#name?.remove();
+    if (changed.has('collapsed')) this._hideName();
     // A new authored width (the application restoring a saved one, the server) replaces the dragged one.
     if (changed.has('width') && changed.get('width') !== undefined) this.#resized = null;
     if (changed.has('collapsed') || changed.has('width') || changed.has('collapsedWidth')) {
@@ -371,7 +424,7 @@ export class VoidSidebar extends VoidElement {
     const sep = this._target(e);
     if (!sep) return;
     const action = actionFor(this, e, this.side === 'end' ? sidebarEndKeys : sidebarKeys);
-    if (!action) return;
+    if (!action || action === 'close') return;
     e.preventDefault();
     e.stopPropagation();
     if (action === 'reset') {
@@ -413,6 +466,87 @@ export class VoidSidebar extends VoidElement {
     // The container may have changed size since the values were written: refresh them for assistive technology.
     const sep = this._target(e);
     if (sep) this._writeValues(sep);
+    const item = this._railItem(e.target);
+    // Keyboard focus only: a press that focuses the item is not a question about its name.
+    if (item && (e.target as Element).matches(':focus-visible')) this._showName(item, 'focus');
+  };
+
+  // ── The names in the rail ──
+
+  /** The item of the rail that `node` is in, when its name is hidden and nothing else shows it. */
+  private _railItem(node: EventTarget | null): HTMLElement | null {
+    if (!this.collapsed || !(node instanceof Element)) return null;
+    const item = node.closest<HTMLElement>(RAIL_ITEM);
+    if (!item || item.closest('void-sidebar') !== this || item.getAttribute('aria-expanded') === 'true') return null;
+    // The theme says whether this is a rail: without it, and in the shell's narrow layout, the names are there to read.
+    return getComputedStyle(this).getPropertyValue('--_void-rail').trim() ? item : null;
+  }
+
+  private _showName(item: HTMLElement, reason: 'hover' | 'focus'): void {
+    clearTimeout(this.#nameTimer);
+    // The parts of the name one by one: `<span>Inbox</span><span>12</span>` is two words.
+    const text = item.getAttribute('aria-label')?.trim()
+      || Array.from(item.childNodes, n => spokenText(n, null).trim()).filter(Boolean).join(' ').replace(/\s+/g, ' ');
+    if (!text) return;
+    if (!this.#name) {
+      this.#name = this.ownerDocument.createElement('span');
+      this.#name.className = 'void-sidebar-name';
+      this.#name.setAttribute('popover', 'manual');
+      // The item has this name already: it is not read twice.
+      this.#name.setAttribute('aria-hidden', 'true');
+    }
+    this.#name.textContent = text;
+    if (this.#name.parentNode !== this) this.append(this.#name);
+    this.#item = item;
+    // From the item to the edge of the sidebar on the side of the page: the theme starts its gap there.
+    const [box, own] = [this.getBoundingClientRect(), item.getBoundingClientRect()];
+    const room = (this.side === 'end') === isRtl(this) ? box.right - own.right : own.left - box.left;
+    this.#name.style.setProperty('--_void-rail-room', `${Math.max(0, room)}px`);
+    // Shown for another item, it moves to this one.
+    if (this._nameShown) this.requestUpdate();
+    else this._overlay.requestOpen(reason);
+  }
+
+  private _hideName(reason: 'hover' | 'blur' | 'api' = 'api'): void {
+    clearTimeout(this.#nameTimer);
+    this._overlay.requestClose(reason);
+  }
+
+  private _onPointerOver = (e: PointerEvent): void => {
+    if (e.pointerType === 'touch') return;
+    if (this.#name?.contains(e.target as Node)) {
+      clearTimeout(this.#nameTimer);
+      return;
+    }
+    const item = this._railItem(e.target);
+    if (!item || (e.relatedTarget instanceof Node && item.contains(e.relatedTarget))) return;
+    clearTimeout(this.#nameTimer);
+    if (this._nameShown) this._showName(item, 'hover');
+    else this.#nameTimer = setTimeout(() => this._railItem(item) && this._showName(item, 'hover'), NAME_DELAY);
+  };
+
+  private _onPointerOut = (e: PointerEvent): void => {
+    const to = e.relatedTarget;
+    if (to instanceof Node && (this.#name?.contains(to) || (this._railItem(e.target)?.contains(to) ?? false))) return;
+    clearTimeout(this.#nameTimer);
+    if (!this._nameShown) return;
+    this.#nameTimer = setTimeout(() => {
+      // The item with the keyboard focus keeps its name, or takes it back.
+      const focused = this.querySelector(':focus-visible');
+      const item = this._railItem(focused);
+      if (item) this._showName(item, 'focus');
+      else this._hideName('hover');
+    }, NAME_DELAY);
+  };
+
+  private _onFocusOut = (): void => {
+    if (!this.#name?.matches(':hover')) this._hideName('blur');
+  };
+
+  /** A press on an item, or a key that opens it, is the end of the question: a menu opens without the name over it. */
+  private _onPress = (e: Event): void => {
+    if (e instanceof KeyboardEvent && PASSIVE_KEYS.has(e.key)) return;
+    if (!this.#name?.contains(e.target as Node)) this._hideName();
   };
 }
 

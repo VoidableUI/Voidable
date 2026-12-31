@@ -147,3 +147,27 @@ void-sidebar-separator:focus-visible {
     inset-inline-start: 0;
   }
 }
+
+/* ── The name of an item of a collapsed sidebar ──
+   Looks like a tooltip and lies in the top layer (overlay.css), so the
+   sidebar does not clip it. The rail itself is in narrow-src/sidebar.css. */
+.void-sidebar-name {
+  /* Clear of the edge of the sidebar, not only of the item. The sidebar writes how far that is. */
+  --void-overlay-gap: calc(var(--void-space-2) + var(--_void-rail-room, 0px));
+  background: var(--void-tooltip-surface, var(--void-float-surface));
+  border: var(--void-float-border-width) solid var(--void-tooltip-border, var(--void-float-border));
+  border-radius: var(--void-radius-sm);
+  padding: var(--void-space-1) var(--void-space-2);
+  font-family: var(--void-font-sans);
+  font-size: var(--void-text-xs);
+  color: var(--void-tooltip-ink, var(--void-color-text));
+  white-space: nowrap;
+  /* The words run in their own direction. Not a dir on the element: its gap
+     is an inline margin, which has to follow the page. */
+  unicode-bidi: plaintext;
+}
+
+/* The pointer may rest on it (WCAG 1.4.13); one that is not shown takes no press. */
+.void-sidebar-name:not(:popover-open) {
+  pointer-events: none;
+}

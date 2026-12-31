@@ -15,6 +15,46 @@ To change the fill, set `--void-sidebar-surface` on the sidebar or an ancestor; 
 void-sidebar { --void-sidebar-surface: var(--void-color-page); }
 ```
 
+## Collapsed: a rail of icons
+
+`collapsed` shrinks the sidebar to a rail of icons, for a page that needs the width: code, a board, a model. Point at an icon and its square gets a soft fill; point at it, or reach it with Tab, and its name appears beside the sidebar; Escape hides it. You write nothing for this: the name is the text of the link, or its `aria-label`.
+
+export const rail = `
+<div style="display: flex; height: 24rem; border: 1px solid var(--void-color-border);">
+  <void-sidebar collapsed aria-label="Example rail" style="padding-block: var(--void-space-3);">
+    <void-brand><a href="/"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 13V3l10 10V3"/></svg>Meridian</a></void-brand>
+    <void-nav-links>
+      <a href="/" aria-current="page"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="M2 7l6-5 6 5v7H2z"/></svg><span>Overview</span></a>
+      <a href="/inbox"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="M2 3h12v10H2zM2 9h4l1 2h2l1-2h4"/></svg><span>Inbox</span><void-spacer></void-spacer><span>12</span></a>
+      <span data-void-type="label">Network</span>
+      <a href="/stations"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="M8 8l4-4M3 5a6 6 0 0 0 8 8zM6 12v2"/></svg><span>Stations</span></a>
+      <a href="/settings"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="M2 5h7M13 5h1M2 11h1M7 11h7M9 5a2 2 0 1 0 4 0 2 2 0 0 0-4 0zM3 11a2 2 0 1 0 4 0 2 2 0 0 0-4 0z"/></svg><span>Settings</span></a>
+    </void-nav-links>
+    <void-spacer></void-spacer>
+    <void-button onclick="const nav = this.closest('void-sidebar'); nav.toggle(); this.querySelector('span').textContent = nav.collapsed ? 'Expand sidebar' : 'Collapse sidebar'">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="M2 3h12v10H2zM6 3v10"/></svg><span>Expand sidebar</span>
+    </void-button>
+  </void-sidebar>
+</div>`;
+
+<Example html={rail} />
+
+| In the sidebar | In the rail |
+|---|---|
+| A link of `<void-nav-links>` with an icon (`svg`, `i`, `img` or `<void-avatar>`) | The icon, 20 pixels, in the middle of a square of 44 |
+| A link without an icon | The first letter of its name. Two links with the same letter look alike, so give each link an icon |
+| The count at the end of a link (an element after a `<void-spacer>`, or a `<void-badge>`) | A dot at the corner of the icon. Leave the element out, or empty, when there is nothing to count: a `0` is a dot too |
+| The label of a group | A line; nothing above the first group |
+| `<void-brand>` with a logo and a name | The logo, at the size you gave it |
+| A `<void-button>`, or a menu or popover with a `<void-button>` as its trigger, directly in the sidebar | Its icon, or its first letter |
+| Anything else | As you wrote it: hide or replace what does not fit in 64 pixels with `void-sidebar[collapsed]` in your CSS |
+
+**The names stay in the document.** They are clipped, not removed, so a screen reader reads the same in both states, the number of a count included, and focus stays on the link it was on. The name beside the icon is hidden from assistive technology, which has it already.
+
+`toggle()` collapses and expands for the user and fires `void-collapse` or `void-expand`; the library stores nothing, so save the state in their handlers and render `collapsed` on the next visit. The rail is CSS, so a page that opens collapsed is right before the script has run. There is no hover on a touch screen, so nothing shows the names there: keep a button that expands the sidebar within reach. In the narrow layout of [`<void-shell>`](/patterns/app-shell/#a-sidebar-that-shrinks-to-icons) the sidebar is a bar with its names, collapsed or not.
+
+The rail is `--void-sidebar-collapsed-width` wide (4rem), or `collapsed-width` on one sidebar, and its squares are `--void-sidebar-item-size` (2.75rem). A narrower rail narrows the squares with it; keep it at 45 pixels or more, so that a finger finds them.
+
 ## Resizing
 
 Add `resizable` and one empty `<void-sidebar-separator>` as a direct child. The separator lies along the inner edge (it follows `side` and the reading direction) and is drawn only on hover, focus and while dragging. Drag it, or focus it with Tab and use the arrow keys: 10 pixels a press, 50 with Shift, Home and End for the bounds. A double-click or Enter puts the authored width back.

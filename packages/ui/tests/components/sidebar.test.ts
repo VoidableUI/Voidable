@@ -508,4 +508,34 @@ describe('VoidSidebar', () => {
       expect(inSep.getAttribute('tabindex')).toBe('0');
     });
   });
+
+  describe('the name of an item of the rail', () => {
+    const rail = async (flag: string): Promise<VoidSidebar> => {
+      const el = await mount({ collapsed: true });
+      el.style.setProperty('--_void-rail', flag);
+      el.innerHTML = '<void-nav-links><a href="#i"><svg aria-hidden="true"></svg><span>Inbox</span><void-spacer></void-spacer><span>12</span></a></void-nav-links>';
+      return el;
+    };
+    const hover = async (el: VoidSidebar) => {
+      el.querySelector('a')!.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+      await new Promise((r) => setTimeout(r, 250));
+      await el.updateComplete;
+      return el.querySelector('.void-sidebar-name');
+    };
+
+    it('holds the words of the link, hidden from assistive technology, and leaves the markup when it closes', async () => {
+      const el = await rail('1');
+      const name = await hover(el);
+      expect(name?.textContent).toBe('Inbox 12');
+      expect(name?.getAttribute('aria-hidden')).toBe('true');
+      el.toggle(false);
+      await el.updateComplete;
+      await el.updateComplete;
+      expect(el.querySelector('.void-sidebar-name')).toBeNull();
+    });
+
+    it('is not shown where the theme draws no rail (no theme, or the narrow layout of the shell)', async () => {
+      expect(await hover(await rail(''))).toBeNull();
+    });
+  });
 });

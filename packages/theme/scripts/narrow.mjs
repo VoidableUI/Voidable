@@ -13,7 +13,22 @@ import path from 'node:path';
 import postcss from 'postcss';
 import { writeSource } from './lib.mjs';
 
-export const GROUPS = ['shell', 'data', 'page', 'media', 'list-detail'];
+export const GROUPS = ['shell', 'data', 'page', 'media', 'list-detail', 'sidebar'];
+
+// The rail of a collapsed sidebar is for the wide layout of void-shell, and for a sidebar outside a shell at
+// every width: the wide rules of that group are written once more for it, outside any media query.
+const RAIL = 'void-sidebar[collapsed][collapsed]';
+const RAIL_OUTSIDE = `${RAIL}:not(:where(void-shell[nav="side"] > *))`;
+
+function outsideShell(atrule) {
+  const copy = atrule.clone();
+  copy.walkRules((rule) => {
+    const own = rule.selectors.filter((s) => s.startsWith(RAIL));
+    if (own.length) rule.selectors = own.map((s) => s.replace(RAIL, RAIL_OUTSIDE));
+    else rule.remove();
+  });
+  return copy.nodes;
+}
 
 const ATTR = 'data-void-narrow';
 const SIZES = { sm: 36, md: 48, lg: 64 };
@@ -44,6 +59,7 @@ export function expand(cssText, file) {
     const ok = node.type === 'atrule' && node.name === 'media' && ['(max-width: 48rem)', '(min-width: 48.0625rem)'].includes(node.params);
     if (!ok) throw new Error(`${file}: only @media (max-width: 48rem) and (min-width: 48.0625rem) belong in a narrow template, found ${node.toString().slice(0, 60)}`);
     const kind = node.params.startsWith('(max') ? 'max' : 'min';
+    if (file === 'narrow-src/sidebar.css') for (const n of outsideShell(node)) { const c = n.clone(); c.raws.before = '\n\n'; out.append(c); }
     for (const size of ['sm', 'md', 'lg', 'off']) for (const n of variant(node, size, kind)) { const c = n.clone(); c.raws.before = '\n\n'; out.append(c); };
   });
   return out.toString();

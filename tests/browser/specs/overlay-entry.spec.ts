@@ -18,6 +18,8 @@ const CASES: { name: string; html: string; surface: string; mode: 'anchor' | 'fi
   { name: 'date picker', surface: '.void-date-picker-dropdown', mode: 'anchor', exits: false, html: '<void-date-picker id="o" aria-label="Day"></void-date-picker>' },
   // Opens on keyboard focus of the link, and is removed as it closes.
   { name: 'whole name of a file chip', surface: '.void-file-chip-whole-name', mode: 'anchor', exits: false, html: `<void-file-chip id="o" name="${'a-long-name-'.repeat(8)}.pdf" href="#f"></void-file-chip>` },
+  // The same, on focus of a link of the rail.
+  { name: 'name in a collapsed sidebar', surface: '.void-sidebar-name', mode: 'anchor', exits: false, html: '<void-sidebar id="o" collapsed><void-nav-links><a href="#f"><svg width="16" height="16" aria-hidden="true"></svg>Overview</a></void-nav-links></void-sidebar>' },
   { name: 'compose suggestions', surface: 'void-compose-input-suggestions', mode: 'fixed', html: `<void-compose-input id="o" aria-label="Message"><void-compose-input-suggestions>${ITEMS}</void-compose-input-suggestions></void-compose-input>` },
 ];
 

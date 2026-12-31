@@ -5,7 +5,8 @@
    Modal surfaces (dialog, drawer) are native <dialog> elements
    opened with showModal(); non-modal surfaces (popover, dropdown
    menu, navigation menu panel, hover card, tooltip, select-like
-   panels, date-picker popup, the whole name of a file chip) are
+   panels, date-picker popup, the whole name of a file chip, a
+   name in a collapsed sidebar) are
    popover="manual" elements. The component sets on each anchored
    surface:
 
@@ -41,7 +42,8 @@ void-combobox-content,
 void-multiselect-content,
 void-compose-input-suggestions,
 .void-date-picker-dropdown,
-.void-file-chip-whole-name {
+.void-file-chip-whole-name,
+.void-sidebar-name {
   --void-overlay-gap: var(--void-space-2);
   position: fixed;
   inset: auto;
@@ -108,7 +110,8 @@ void-compose-input-suggestions,
   void-multiselect-content,
   void-compose-input-suggestions,
   .void-date-picker-dropdown,
-  .void-file-chip-whole-name
+  .void-file-chip-whole-name,
+  .void-sidebar-name
 ):popover-open {
   opacity: 1;
 }
@@ -123,7 +126,8 @@ void-compose-input-suggestions,
   void-multiselect-content,
   void-compose-input-suggestions,
   .void-date-picker-dropdown,
-  .void-file-chip-whole-name
+  .void-file-chip-whole-name,
+  .void-sidebar-name
 ) {
   opacity: 0;
   transition:
@@ -143,7 +147,8 @@ void-compose-input-suggestions,
   void-multiselect-content,
   void-compose-input-suggestions,
   .void-date-picker-dropdown,
-  .void-file-chip-whole-name
+  .void-file-chip-whole-name,
+  .void-sidebar-name
 ):not([popover]):not([hidden]) {
   opacity: 1;
 }
@@ -159,7 +164,8 @@ void-compose-input-suggestions,
     void-multiselect-content,
     void-compose-input-suggestions,
     .void-date-picker-dropdown,
-    .void-file-chip-whole-name
+    .void-file-chip-whole-name,
+    .void-sidebar-name
   ):popover-open {
     opacity: 0;
   }
@@ -260,6 +266,7 @@ void-drawer[data-void-swiping]::part(surface)::backdrop {
   void-compose-input-suggestions,
   .void-date-picker-dropdown,
   .void-file-chip-whole-name,
+  .void-sidebar-name,
   .void-lightbox-viewer
 )[data-void-reshow],
 .void-lightbox-viewer[data-void-reshow]::backdrop,
@@ -283,7 +290,8 @@ void-drawer[open][data-void-reshow]::part(surface)::backdrop {
   void-multiselect-content,
   void-compose-input-suggestions,
   .void-date-picker-dropdown,
-  .void-file-chip-whole-name
+  .void-file-chip-whole-name,
+  .void-sidebar-name
 )[data-void-entered]:popover-open {
   transition-duration: 0s;
 }
@@ -312,7 +320,8 @@ void-drawer[open][data-void-reshow]::part(surface)::backdrop {
   void-multiselect-content,
   void-compose-input-suggestions,
   .void-date-picker-dropdown,
-  .void-file-chip-whole-name {
+  .void-file-chip-whole-name,
+  .void-sidebar-name {
     border: 1px solid CanvasText;
   }
 
