@@ -79,8 +79,8 @@ for (const width of [390, 360]) {
 
 for (const dir of ['ltr', 'rtl']) {
   test(`StackedLongValueGoesBelowItsLabel (${dir})`, async ({ page }) => {
-    const cells = `<td>Alpha</td><td id="date">${DATE}</td><td id="name"><a href="#x">${NAME}</a></td><td id="id"><code>${ID}</code></td><td id="mixed">${NAME} <a href="#y">Ada</a></td>`;
-    await mount(page, table('<th data-stack="title">Name</th><th>Date it was created in the registry</th><th>Owner of it</th><th>Reference</th><th>Changed by</th>', `<tr>${cells}</tr>`), { dir, width: 360 });
+    const cells = `<td>Alpha</td><td id="date">${DATE}</td><td id="name"><a href="#x">${NAME}</a></td><td id="id"><code>${ID}</code></td><td id="mixed">Communications platform team <a href="#y">Ada</a></td>`;
+    await mount(page, table('<th data-stack="title">Name</th><th>Date it was created in the registry</th><th>Owner of it</th><th>Reference</th><th>Last edited by</th>', `<tr>${cells}</tr>`), { dir, width: 360 });
     for (const id of ['#date', '#name', '#id', '#mixed']) {
       const v = await value(page, id);
       expect.soft(v.below, `${id} is below its label`).toBe(true);
