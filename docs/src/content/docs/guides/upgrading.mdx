@@ -651,6 +651,19 @@ A change to the default look where the main pointer is a finger (a phone, a tabl
 - **Remove a density you raised for touch** (`@media (any-pointer: coarse) { :root { --void-density: 1.22 } }`) if its purpose was 44px buttons.
 - **Tests that measure or photograph** pages on an emulated phone see the new sizes.
 
+## Rows of lists are bigger with the touch interface
+
+A change to the default look with the [touch interface](/getting-started/theming/#touch-interface): on a phone or a tablet, and anywhere with `data-void-touch="on"`. No markup changes. Without it every row looks as before.
+
+- **What grows:** a `<void-list-item>` that is `interactive`, holds a link or can be selected, and the links of `<void-nav-links>` in a sidebar or a column. They are 48px high (44px on a phone before) with 4px between them, the name is 18px, the count 16px and the icon 22px. An icon button in a list row is 48 by 48px with a 22px icon. A list with `dividers` has no gap, because a line in a gap belongs to neither row.
+- **What does not:** an item that does nothing when tapped, and links in a bar.
+- **A long name is cut off with "…"** before the count and the buttons; it wrapped before. This needs the name in an element: `<span>field-reports</span>` or a link. Bare text still wraps.
+- **Breaking: `void-click` no longer fires for everything in a row,** with a mouse too. A press on an icon button, a toggle, a checkbox, a switch or a field in an `interactive` item, or on an item of a menu opened from the row, does its own work and does not select the row. A link or a button that shows a word still fires it. Remove the `stopPropagation()` you may have on such buttons. If a checkbox has to select its row, listen to its `void-change`.
+- **Room on a narrow screen.** A row 358px wide with a chevron, an icon, a three-digit count and two buttons leaves about 120px for the name, some 13 letters. Put what is used less in the menu.
+- **To keep the row sizes of before**, set the tokens to nothing: `:root, [data-void-theme], [data-theme] { --void-touch-row-height: 0px; --void-touch-row-gap: 0px; --void-touch-row-text: 0px; --void-touch-row-count: 0px; --void-touch-row-icon: 0px; }`.
+
+See [List](/components/list/#touch-interface).
+
 ## No line under titles, except when the content scrolls
 
 A change to the default look; no markup changes. Cards, dialogs and drawers no longer have a line under the title or above the buttons. When the content is too tall and scrolls, the title and the buttons stay in place, each with a line, for as long as there is more than fits. This happens by itself.

@@ -1008,3 +1008,23 @@ for (const { name, run, main, any, across, clear } of POINTERS) {
     });
   });
 }
+
+// Rows of lists and their small buttons, as they are drawn on a phone: touch-rows.spec.ts has their sizes.
+coarse.describe('rows of a list', () => {
+  const act = (id: string) => `<void-button id="${id}" size="sm" variant="ghost" aria-label="${id}"><svg viewBox="0 0 16 16" width="16" height="16"></svg></void-button>`;
+  const HTML = `<div style="padding: 40px; max-width: 400px">
+    <void-list aria-label="Rows"><void-list-item id="row-a" interactive><span>One</span></void-list-item><void-list-item id="row-b" interactive>${act('fold')}<span style="flex: 1">Two</span>${act('star')}${act('more')}</void-list-item></void-list>
+    <void-list><void-list-item><a id="row-link" href="#row-link">Three</a></void-list-item></void-list>
+    <void-nav-links orientation="vertical" aria-label="Pages"><a id="nav-link" href="#nav-link">Four</a></void-nav-links></div>`;
+  for (const [id, least] of [['row-a', 48], ['row-b', 48], ['row-link', 48], ['nav-link', 48], ['fold', 48], ['star', 48], ['more', 48]] as Array<[string, number]>) {
+    coarse(`${id}: is ${least}px tall and a tap near its top and bottom edge activates it`, async ({ page }) => {
+      await load(page, '/touch-targets');
+      await mount(page, HTML);
+      await arm(page);
+      const r = await rect(page, `#${id}`);
+      expect(r.height).toBeGreaterThanOrEqual(least - 0.1);
+      const x = id === 'row-b' ? r.x + r.width / 2 : r.x + Math.min(r.width / 2, 24);
+      for (const y of [r.y + 2, r.y + r.height - 2]) expect(await tapAt(page, `#${id}`, { x, y }), await landedOn(page)).toBe(true);
+    });
+  }
+});

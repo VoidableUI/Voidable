@@ -474,6 +474,10 @@ void-row > :not(void-row-text, void-identity) {
 void-row:has(> :is(void-row-text, void-identity) :is(a[href], button)) {
   position: relative;
   cursor: pointer;
+  /* 44px with the touch interface, 0px without it. A row never shrinks in a
+     list of a fixed height: that is the default, until a least height is set. */
+  flex-shrink: 0;
+  min-block-size: var(--void-control-least);
 }
 
 void-row-text :is(a[href], button) {
@@ -557,7 +561,8 @@ void-identity {
   gap: var(--void-space-3);
   min-width: 0;
   font-family: var(--void-font-sans);
-  font-size: var(--void-text-base);
+  /* The name is as big as another name in the row of a list (components/list.css). */
+  font-size: max(var(--void-text-base), var(--_void-row-text, 0px));
   line-height: var(--void-leading-normal);
   color: var(--_void-tone-ink, var(--void-color-text));
 }
@@ -594,7 +599,7 @@ void-identity[size="sm"] > void-row-text {
 
 void-identity[size="lg"] {
   gap: var(--void-space-4);
-  font-size: var(--void-text-md);
+  font-size: max(var(--void-text-md), var(--_void-row-text, 0px));
 }
 
 void-identity[size="lg"] > void-row-text > [data-void-type="caption"] {

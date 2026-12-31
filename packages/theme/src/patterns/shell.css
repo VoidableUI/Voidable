@@ -331,9 +331,45 @@ void-sidebar void-nav-links {
   align-items: stretch;
 }
 
+/* With the touch interface the links of a column are the size of the rows of
+   a list (--void-touch-row-*, all 0px without it; see components/list.css). */
+void-nav-links[orientation="vertical"],
+void-sidebar void-nav-links {
+  gap: max(var(--void-space-1), var(--void-touch-row-gap));
+}
+
 void-nav-links[orientation="vertical"] > a,
 void-sidebar void-nav-links > a {
-  min-height: var(--void-control-height);
+  min-height: max(var(--void-control-height), var(--void-touch-row-height));
+  gap: max(var(--void-gap-tight), min(var(--void-space-3), var(--void-touch-row-height)));
+  font-size: max(var(--void-type-body-size), var(--void-touch-row-text));
+}
+
+void-nav-links[orientation="vertical"] > a > svg,
+void-sidebar void-nav-links > a > svg {
+  min-inline-size: var(--void-touch-row-icon);
+  min-block-size: var(--void-touch-row-icon);
+}
+
+/* A name in a <span> is cut off before the count, as in a list. */
+void-nav-links[orientation="vertical"] > a > :nth-child(1 of span:not([data-void-type], [aria-hidden="true"])),
+void-sidebar void-nav-links > a > :nth-child(1 of span:not([data-void-type], [aria-hidden="true"])) {
+  --_void-row-overflow: var(--_void-touch-drawn) hidden;
+  --_void-row-ellipsis: var(--_void-touch-drawn) ellipsis;
+  --_void-row-shrink: var(--_void-touch-drawn) 9999;
+  flex-shrink: var(--_void-row-shrink, 1);
+  overflow: var(--_void-row-overflow, visible);
+  text-overflow: var(--_void-row-ellipsis, clip);
+}
+
+void-nav-links[orientation="vertical"] > a > void-badge,
+void-sidebar void-nav-links > a > void-badge {
+  --_void-badge-font-size: var(--void-badge-font-size, max(var(--void-text-xs), var(--void-touch-row-count)));
+}
+
+void-nav-links[orientation="vertical"] > a > [data-void-type="caption"],
+void-sidebar void-nav-links > a > [data-void-type="caption"] {
+  font-size: max(var(--void-type-caption-size), var(--void-touch-row-count));
 }
 
 /* ── The links in a bar ──

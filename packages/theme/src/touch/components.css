@@ -118,6 +118,14 @@
   min-block-size: var(--void-hit-target);
 }
 
+/* components/list.css */
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) void-list-item > :is(void-button:is([icon-only], [symbol-only], [aria-label]:not(:defined)), void-toggle)::after, :where(:root[data-void-touch="on"]:not([data-hit-target="off"])) void-list-item > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > :is(void-button:is([icon-only], [symbol-only], [aria-label]:not(:defined)), void-toggle)::after {
+  min-inline-size: max(var(--void-hit-target), var(--_void-row-height));
+  min-block-size: max(var(--void-hit-target), var(--_void-row-height));
+  inline-size: var(--_void-row-fill, auto);
+  block-size: var(--_void-row-fill, auto);
+}
+
 /* components/toast.css */
 :where(:root[data-void-touch="on"]:not([data-hit-target="off"])) void-toast-close > button { position: relative; }
 :where(:root[data-void-touch="on"]:not([data-hit-target="off"])) void-toast-close > button::after {

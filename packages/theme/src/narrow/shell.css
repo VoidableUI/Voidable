@@ -199,10 +199,28 @@
     align-items: center;
     margin-block: calc(-1 * var(--_void-nav-links-inset));
     padding-block: max(0px, calc(var(--_void-nav-links-inset) - var(--void-control-least)));
+    gap: var(--void-space-1);
   }
 
+  /* A row of links, not a column: the sizes of a bar, with the touch
+     interface too. */
   :where(:root[data-void-narrow="sm"]) void-shell[nav="side"] > void-sidebar void-nav-links > a {
     min-height: var(--void-control-height-sm);
+    gap: var(--void-gap-tight);
+    font-size: var(--void-type-body-size);
+  }
+
+  :where(:root[data-void-narrow="sm"]) void-shell[nav="side"] > void-sidebar void-nav-links > a > svg {
+    min-inline-size: 0;
+    min-block-size: 0;
+  }
+
+  :where(:root[data-void-narrow="sm"]) void-shell[nav="side"] > void-sidebar void-nav-links > a > void-badge {
+    --_void-badge-font-size: var(--void-badge-font-size, var(--void-text-xs));
+  }
+
+  :where(:root[data-void-narrow="sm"]) void-shell[nav="side"] > void-sidebar void-nav-links > a > [data-void-type="caption"] {
+    font-size: var(--void-type-caption-size);
   }
 
   :where(:root[data-void-narrow="sm"]) void-shell[nav="side"] > void-sidebar void-nav-links > [data-void-type="label"] {
@@ -375,10 +393,28 @@
     align-items: center;
     margin-block: calc(-1 * var(--_void-nav-links-inset));
     padding-block: max(0px, calc(var(--_void-nav-links-inset) - var(--void-control-least)));
+    gap: var(--void-space-1);
   }
 
+  /* A row of links, not a column: the sizes of a bar, with the touch
+     interface too. */
   :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-shell[nav="side"] > void-sidebar void-nav-links > a {
     min-height: var(--void-control-height-sm);
+    gap: var(--void-gap-tight);
+    font-size: var(--void-type-body-size);
+  }
+
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-shell[nav="side"] > void-sidebar void-nav-links > a > svg {
+    min-inline-size: 0;
+    min-block-size: 0;
+  }
+
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-shell[nav="side"] > void-sidebar void-nav-links > a > void-badge {
+    --_void-badge-font-size: var(--void-badge-font-size, var(--void-text-xs));
+  }
+
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-shell[nav="side"] > void-sidebar void-nav-links > a > [data-void-type="caption"] {
+    font-size: var(--void-type-caption-size);
   }
 
   :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-shell[nav="side"] > void-sidebar void-nav-links > [data-void-type="label"] {
@@ -551,10 +587,28 @@
     align-items: center;
     margin-block: calc(-1 * var(--_void-nav-links-inset));
     padding-block: max(0px, calc(var(--_void-nav-links-inset) - var(--void-control-least)));
+    gap: var(--void-space-1);
   }
 
+  /* A row of links, not a column: the sizes of a bar, with the touch
+     interface too. */
   :where(:root[data-void-narrow="lg"]) void-shell[nav="side"] > void-sidebar void-nav-links > a {
     min-height: var(--void-control-height-sm);
+    gap: var(--void-gap-tight);
+    font-size: var(--void-type-body-size);
+  }
+
+  :where(:root[data-void-narrow="lg"]) void-shell[nav="side"] > void-sidebar void-nav-links > a > svg {
+    min-inline-size: 0;
+    min-block-size: 0;
+  }
+
+  :where(:root[data-void-narrow="lg"]) void-shell[nav="side"] > void-sidebar void-nav-links > a > void-badge {
+    --_void-badge-font-size: var(--void-badge-font-size, var(--void-text-xs));
+  }
+
+  :where(:root[data-void-narrow="lg"]) void-shell[nav="side"] > void-sidebar void-nav-links > a > [data-void-type="caption"] {
+    font-size: var(--void-type-caption-size);
   }
 
   :where(:root[data-void-narrow="lg"]) void-shell[nav="side"] > void-sidebar void-nav-links > [data-void-type="label"] {
