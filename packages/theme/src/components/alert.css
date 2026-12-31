@@ -47,9 +47,8 @@ void-alert-description {
 }
 
 /* Actions (Retry, Sign in again, Undo): a row below the text at the trailing
-   edge, as the banner's and the card's sit, wrapping at narrow widths. The
-   alert's padding already keeps the text, and so this row, clear of the close
-   control. Buttons are small unless one says size="lg". */
+   edge, as the banner's and the card's sit, wrapping at narrow widths, in line
+   with the close control above it. Buttons are small unless one says size="lg". */
 void-alert-actions {
   display: flex;
   flex-wrap: wrap;
@@ -66,9 +65,15 @@ void-alert-actions > void-button:not([size="lg"]) {
 }
 
 /* The close control the author wrote: a part wrapping their own button, in the
-   top corner. The text keeps clear of it. */
+   top corner. The alert's padding keeps everything clear of it, except actions
+   below the text: nothing is beside those, so they take that room back. */
 void-alert:has(> void-alert-close) {
-  padding-inline-end: calc(var(--void-container-padding) + 1.25rem + var(--void-space-3));
+  --_void-alert-close-room: calc(1.25rem + var(--void-space-3));
+  padding-inline-end: calc(var(--void-container-padding) + var(--_void-alert-close-room));
+}
+
+void-alert:has(> void-alert-close) > :is(void-alert-title, void-alert-description):not(:empty, [hidden]) ~ void-alert-actions {
+  margin-inline-end: calc(-1 * var(--_void-alert-close-room));
 }
 
 void-alert-close {

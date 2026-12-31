@@ -25,14 +25,15 @@ void-deck > void-deck-item[hidden] {
   display: none;
 }
 
-/* The deck focuses an item itself when focus was inside the item that left and
-   the new one has no [autofocus]: no ring after a pointer press, the usual
-   ring from the keyboard. */
-void-deck > void-deck-item:focus:not(:focus-visible) {
+/* The deck focuses an item itself (tabindex="-1") when focus was inside the item
+   that left and the new one has no [autofocus]. It is a whole screen and not a
+   control, so it has no ring: the next Tab goes to its first control, which has
+   one. An item the application puts in the Tab order keeps the usual ring. */
+void-deck > void-deck-item:focus-visible {
   outline: none;
 }
 
-void-deck > void-deck-item:focus-visible {
+void-deck > void-deck-item[tabindex]:not([tabindex^="-"]):focus-visible {
   outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
   outline-offset: var(--void-focus-ring-offset);
 }

@@ -97,3 +97,21 @@ export const CloseWithTouch: Story = {
     </void-banner>
   `,
 };
+
+export const Narrow: Story = {
+  render: () => html`
+    <div style="display: flex; flex-direction: column; gap: 0.75rem; max-width: 22rem;">
+      <void-banner color="warning">
+        <void-banner-title>Scheduled maintenance</void-banner-title>
+        <void-banner-description>The service is read-only on Sunday from 02:00 to 04:00.</void-banner-description>
+        <void-banner-actions><void-button size="sm">Remind me</void-button><void-button size="sm" variant="filled">See the schedule</void-button></void-banner-actions>
+        <void-banner-close><button type="button" aria-label="Dismiss">&times;</button></void-banner-close>
+      </void-banner>
+      <void-banner color="info">
+        <void-banner-description>A new version is ready. Reload the page to use it.</void-banner-description>
+        <void-banner-actions><void-button size="sm">Reload</void-button></void-banner-actions>
+        <void-banner-close><button type="button" aria-label="Dismiss">&times;</button></void-banner-close>
+      </void-banner>
+    </div>
+  `,
+};

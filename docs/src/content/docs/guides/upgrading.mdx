@@ -625,6 +625,15 @@ See [App shell](/patterns/app-shell/#the-width-of-the-page).
 
 See [UI over imagery](/patterns/ui-over-imagery/#the-on-media-surface).
 
+## Banners on a phone, alert actions and deck items
+
+No markup changes, and overrides you wrote for these can go.
+
+- **A `<void-banner>` less than 32rem wide stacks:** the title and the description take the whole width, the actions go below at the trailing edge, and the close control stays in the top corner. It goes by the width of the banner, not of the screen. A wider banner looks as before, and a title too long for one line no longer squeezes the description.
+- **The actions of a `<void-alert>` with a close control end at the alert's padding,** in line with the close control. They stopped short of it.
+- **A `<void-deck-item>` that the deck focuses has no focus ring.** The next Tab goes to its first control. An item with a `tabindex="0"` of your own keeps the ring.
+- **`<void-row role="button">`, `role="link"` and `tabindex="0"` on a row are reported** by `voidable check` (`host-control`) and the development warnings. Write a `<button>` or an `<a href>` in the `<void-row-text>` instead: [rows you can press](/patterns/description-list/#rows-you-can-press).
+
 ## Controls are drawn bigger on phones, and a switch for it
 
 A change to the default look where the main pointer is a finger (a phone, a tablet); no markup changes. Until now only the invisible area that takes a tap grew to 44px there, and a button was still drawn 36px high, a small one 28px. Now every size is drawn 44px high. This replaces what the entries above say about drawn sizes that never change. With a mouse the sizes stay as they are, also on a laptop that has a touch screen, until the person switches it on.

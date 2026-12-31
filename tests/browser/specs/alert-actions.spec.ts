@@ -46,11 +46,60 @@ test.describe('alert actions', () => {
     for (const id of ['a-plain', 'a-nodismiss', 'a-default', 'a-caution', 'a-notice', 'a-highlight', 'a-filled']) {
       const alert = await rect(page, `#${id}`);
       const last = await rect(page, `#${id} void-alert-actions void-button:last-child`);
-      const dismissible = await page.evaluate((i) => !!document.querySelector(`#${i} void-alert-close`), id);
-      // Trailing edge: the last button ends at the alert's content edge (padding, plus room for a close control).
-      expect(alert.right - last.right, id).toBeGreaterThan(8);
-      expect(alert.right - last.right, id).toBeLessThan(dismissible ? 80 : 40);
+      // The last button ends at the alert's padding, a close control or not.
+      const padding = await page.evaluate((i) => { const cs = getComputedStyle(document.querySelector(`#${i}`)!); return parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth); }, id);
+      expect(alert.right - last.right, id).toBeCloseTo(padding, 0);
     }
+  });
+
+  for (const dir of ['ltr', 'rtl']) {
+    for (const width of [1440, 390]) {
+      test(`AlertActionsEndAtThePadding: ${dir}, ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.evaluate((d) => {
+          document.documentElement.dir = d;
+          // No description at all, which `voidable check` reports in a page.
+          const bare = document.querySelector('#a-empty')!.cloneNode(true) as Element;
+          bare.id = 'a-bare';
+          bare.querySelector('void-alert-description')!.remove();
+          document.querySelector('#a-empty')!.after(bare);
+        }, dir);
+        const alerts = await page.evaluate((rtl) => [...document.querySelectorAll('void-alert:has(> void-alert-actions)')].map((alert) => {
+          const box = (el: Element) => { const r = el.getBoundingClientRect(); return { top: r.top, left: r.left, right: r.right, bottom: r.bottom }; };
+          const cs = getComputedStyle(alert);
+          const a = box(alert);
+          const end = (r: { left: number; right: number }) => (rtl ? r.left - a.left : a.right - r.right) - parseFloat(cs.paddingInlineStart) - parseFloat(cs.borderInlineStartWidth);
+          const buttons = [...alert.querySelectorAll('void-alert-actions > *')].map(box);
+          const control = alert.querySelector('void-alert-close > *');
+          return {
+            id: alert.id,
+            end: Math.min(...buttons.map(end)),
+            closeEnd: control ? end(box(control)) : 0,
+            buttons,
+            close: control ? box(control) : null,
+            text: [...alert.querySelectorAll('void-alert-title, void-alert-description')].filter((t) => t.textContent).map(box),
+          };
+        }), dir === 'rtl');
+        expect(alerts.length).toBeGreaterThan(9);
+        for (const a of alerts) {
+          expect(a.closeEnd, `${a.id}: close at the padding`).toBeCloseTo(0, 0);
+          if (a.text.length || !a.close) expect(a.end, `${a.id}: actions at the padding`).toBeCloseTo(0, 0);
+          if (a.close) for (const other of [...a.buttons, ...a.text]) expect(overlaps(other, a.close), `${a.id}: under the close control`).toBe(false);
+        }
+      });
+    }
+  }
+
+  test('text outside the title and the description keeps clear of the close control', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.locator('#a-empty > void-alert-description').evaluate((el) => {
+      const p = document.createElement('p');
+      p.textContent = 'The export of all measurements from the northern stations has finished, and it is kept for seven days.';
+      el.replaceWith(p);
+    });
+    const text = await rect(page, '#a-empty > p');
+    expect(text.height).toBeGreaterThan(40); // More than one line, so it is as wide as it may be.
+    expect(text.right).toBeLessThanOrEqual((await rect(page, '#a-empty void-alert-close > button')).left);
   });
 
   test('buttons are small unless one asks for large', async ({ page }) => {
