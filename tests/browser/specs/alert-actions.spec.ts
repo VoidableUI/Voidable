@@ -16,6 +16,18 @@ const rect = (page: Page, sel: string) =>
 const overlaps = (a: { top: number; left: number; right: number; bottom: number }, b: { top: number; left: number; right: number; bottom: number }) =>
   a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
+// The padding of the box and its border, in px. The alert's own start padding also holds the
+// warning sign and its end padding the close control, so neither is the distance to the edge.
+const boxPadding = (sel: string) => {
+  const alert = document.querySelector(sel)!;
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position: absolute; width: var(--void-container-padding)';
+  alert.append(probe);
+  const width = probe.getBoundingClientRect().width;
+  probe.remove();
+  return width + parseFloat(getComputedStyle(alert).borderInlineEndWidth);
+};
+
 test.describe('alert actions', () => {
   test.beforeEach(async ({ page }) => {
     await load(page, '/alert-actions');
@@ -47,7 +59,7 @@ test.describe('alert actions', () => {
       const alert = await rect(page, `#${id}`);
       const last = await rect(page, `#${id} void-alert-actions void-button:last-child`);
       // The last button ends at the alert's padding, a close control or not.
-      const padding = await page.evaluate((i) => { const cs = getComputedStyle(document.querySelector(`#${i}`)!); return parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth); }, id);
+      const padding = await page.evaluate(boxPadding, `#${id}`);
       expect(alert.right - last.right, id).toBeCloseTo(padding, 0);
     }
   });
@@ -64,11 +76,14 @@ test.describe('alert actions', () => {
           bare.querySelector('void-alert-description')!.remove();
           document.querySelector('#a-empty')!.after(bare);
         }, dir);
-        const alerts = await page.evaluate((rtl) => [...document.querySelectorAll('void-alert:has(> void-alert-actions)')].map((alert) => {
+        const paddings: Record<string, number> = {};
+        for (const id of await page.evaluate(() => [...document.querySelectorAll('void-alert:has(> void-alert-actions)')].map((alert) => alert.id))) {
+          paddings[id] = await page.evaluate(boxPadding, `#${id}`);
+        }
+        const alerts = await page.evaluate(({ rtl, paddings }) => [...document.querySelectorAll('void-alert:has(> void-alert-actions)')].map((alert) => {
           const box = (el: Element) => { const r = el.getBoundingClientRect(); return { top: r.top, left: r.left, right: r.right, bottom: r.bottom }; };
-          const cs = getComputedStyle(alert);
           const a = box(alert);
-          const end = (r: { left: number; right: number }) => (rtl ? r.left - a.left : a.right - r.right) - parseFloat(cs.paddingInlineStart) - parseFloat(cs.borderInlineStartWidth);
+          const end = (r: { left: number; right: number }) => (rtl ? r.left - a.left : a.right - r.right) - paddings[alert.id];
           const buttons = [...alert.querySelectorAll('void-alert-actions > *')].map(box);
           const control = alert.querySelector('void-alert-close > *');
           return {
@@ -79,7 +94,7 @@ test.describe('alert actions', () => {
             close: control ? box(control) : null,
             text: [...alert.querySelectorAll('void-alert-title, void-alert-description')].filter((t) => t.textContent).map(box),
           };
-        }), dir === 'rtl');
+        }), { rtl: dir === 'rtl', paddings });
         expect(alerts.length).toBeGreaterThan(9);
         for (const a of alerts) {
           expect(a.closeEnd, `${a.id}: close at the padding`).toBeCloseTo(0, 0);
