@@ -14,7 +14,8 @@ function fixed(v: number, decimals: number): string {
   return read === 0 ? text.replace('-', '') : text;
 }
 
-const trimZeros = (text: string): string => (text.includes('.') ? text.replace(/\.?0+$/, '') : text);
+/** Without the zeros that end its decimals: "1.50" is "1.5", "1.0k" is "1k". */
+const trimZeros = (text: string): string => (text.includes('.') ? text.replace(/\.?0+(k?)$/, '$1') : text);
 
 /** The decimals a value is printed with: at most two, or those of two significant digits below 0.01. */
 function valueDecimals(v: number): number {
@@ -37,7 +38,8 @@ export function formatValue(v: number, final = v): string {
 
 /**
  * The labels of an axis whose ticks are evenly spaced: with the decimals the step needs (no label is rounded
- * away from its position, and no two are the same), without trailing zeros, and from 1000 on in thousands.
+ * away from its position, and no two are the same), without trailing zeros, and from 1000 on in thousands
+ * ("1k", "1.5k").
  */
 export function formatTicks(ticks: readonly number[]): string[] {
   const step = ticks.length > 1 ? Math.abs(ticks[1]! - ticks[0]!) : Math.abs(ticks[0] ?? 0);

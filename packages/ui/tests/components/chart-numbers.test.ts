@@ -123,6 +123,26 @@ describe('ChartAxisLabelsMatchTheirPosition', () => {
   });
 });
 
+describe('AxisLabelsHaveNoNeedlessDecimals', () => {
+  const CHARTS = [['bar', 'void-bar-chart', {}], ['line', 'void-line-chart', {}], ['area', 'void-line-chart', { variant: 'filled' }]] as const;
+  const CASES: Array<[number[], string[]]> = [
+    [[2940], ['0', '1k', '2k', '3k']],
+    [[1450], ['0', '500', '1k', '1.5k']],
+    [[5100], ['0', '2k', '4k', '6k']],
+    [[-2940], ['-3k', '-2k', '-1k', '0']],
+    [[41000], ['0', '20k', '40k', '60k']],
+    [[1.2], ['0', '0.5', '1', '1.5']],
+  ];
+
+  it.each(CHARTS)('%s chart', async (_, tag, props) => {
+    for (const [values, labels] of CASES) {
+      const el = await mount(tag, { data: seriesData(values), ...props });
+      expect(texts(el, '[class$="-chart-y-axis"] text'), String(values)).toEqual(labels);
+      el.remove();
+    }
+  });
+});
+
 describe('ChartLargeValuesUnchanged', () => {
   const values = [999, 1000, 1500, 2249, 9940, 10000, 12000, 1234567];
   const shown = ['999', '1.0k', '1.5k', '2.2k', '9.9k', '10k', '12k', '1235k'];
