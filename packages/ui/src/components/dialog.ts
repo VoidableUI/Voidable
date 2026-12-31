@@ -12,6 +12,9 @@ import { VoidModal } from '../modal.js';
  * button, and returns to the element that had it when the dialog closes. A `<form method="dialog">` inside closes
  * it; the parts may sit inside such a form.
  *
+ * When the content is taller than fits, the body scrolls between the title and the actions, which stay in view, and the
+ * dialog has the attribute `data-overflowing`: the theme draws a line under the title and above the actions from it.
+ *
  * @attr {string} aria-label - Accessible name when there is no `<void-dialog-title>` (prefer the title).
  * @csspart surface - The native `<dialog>` that holds the parts (style its `::backdrop` through it).
  * @csspart close - The close button.

@@ -1,5 +1,5 @@
 <!-- A closed and an open collapsible, one whose frame is turned off, and cards
-     with and without the rule under the header. Specs: collapsible-frame.spec.ts. -->
+     with the rule under the header set with its token, and with none. Specs: collapsible-frame.spec.ts. -->
 <main style="padding: 2rem; width: 32rem; display: grid; gap: 2rem">
   <void-collapsible id="closed">
     <void-collapsible-trigger>Shipping details</void-collapsible-trigger>
@@ -28,7 +28,7 @@
     <void-collapsible-content><void-input id="framed-field" value="Inside" aria-label="Inside"></void-input></void-collapsible-content>
   </void-collapsible>
 
-  <void-card id="card">
+  <void-card id="card" style="--void-card-header-rule: var(--void-rule-head)">
     <void-card-header><void-card-title>Card</void-card-title></void-card-header>
     <void-card-body>Body.</void-card-body>
   </void-card>

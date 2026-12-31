@@ -45,6 +45,8 @@ export class OverflowWatcher {
   /** The sizes at the last report, and the frame in which observing resumes (axis `y`). */
   private _sizes = '';
   private _frame = 0;
+  /** The frame in which it is measured whatever the observer does (axis `y`). */
+  private _soonFrame = 0;
   /** The frame in which `covered` is reported. */
   private _coverFrame = 0;
 
@@ -66,6 +68,24 @@ export class OverflowWatcher {
     if (typeof ResizeObserver === 'undefined') return;
     this._observer ??= new ResizeObserver(() => this._report());
     this._observe();
+    this._soon();
+  }
+
+  /** WebKit on a busy machine can leave out the first report of a new observation, for good when nothing moves later. */
+  private _soon(): void {
+    if (this._axis !== 'y') return;
+    cancelAnimationFrame(this._soonFrame);
+    this._soonFrame = requestAnimationFrame(() => this.measure());
+  }
+
+  /** Measures again after the next layout (a new observation is always reported), without forcing one. */
+  refresh(): void {
+    const el = this._scroller;
+    // Waiting for the next frame, everything is observed again anyway.
+    if (!el || !this._observer || this._frame) return;
+    this._observer.unobserve(el);
+    this._observer.observe(el);
+    this._soon();
   }
 
   /** Measures now (the observer calls this; it is public for an environment without one). */
@@ -91,6 +111,8 @@ export class OverflowWatcher {
   private _release(): void {
     this._observer?.disconnect();
     cancelAnimationFrame(this._frame);
+    this._frame = 0;
+    cancelAnimationFrame(this._soonFrame);
     cancelAnimationFrame(this._coverFrame);
   }
 
@@ -100,7 +122,10 @@ export class OverflowWatcher {
       if (sizes !== this._sizes) {
         this._sizes = sizes;
         this._release();
-        this._frame = requestAnimationFrame(() => this._observe());
+        this._frame = requestAnimationFrame(() => {
+          this._frame = 0;
+          this._observe();
+        });
       }
     }
     this.measure();
@@ -120,4 +145,53 @@ export class OverflowWatcher {
     this.overflowing = value;
     this._onChange();
   }
+}
+
+/**
+ * Whether the body of a dialog, drawer or scrollable card has more than fits, whatever changes it: the window, the text
+ * size, an image that loads, a section that opens, content added or removed.
+ *
+ * A body of a fixed height (a side drawer, a card in a column) does not change size with its content, so everything
+ * directly in it is watched too, and what is beside it (the title, the actions), whose size follows the text size. Text
+ * written straight into the body has no size to observe: a MutationObserver reports it, and children that come and go.
+ */
+export class BodyOverflow {
+  private readonly _watcher: OverflowWatcher;
+  private _mutations: MutationObserver | null = null;
+  private _body: HTMLElement | null = null;
+  private _beside: readonly (Element | null)[] = [];
+
+  constructor(onChange: () => void) {
+    this._watcher = new OverflowWatcher(onChange, 'y');
+  }
+
+  get overflowing(): boolean {
+    return this._watcher.overflowing;
+  }
+
+  /** Watches `body` (null: nothing) and the parts `beside` it. Cheap to call again with the same ones. */
+  watch(body: HTMLElement | null, ...beside: (Element | null)[]): void {
+    this._beside = beside;
+    if (body !== this._body) {
+      this._mutations?.disconnect();
+      this._body = body;
+      if (body) {
+        this._mutations ??= new MutationObserver((records) => {
+          if (records.some((r) => r.type === 'childList')) this._observe();
+          this._watcher.refresh();
+        });
+        this._mutations.observe(body, { childList: true, characterData: true, subtree: true });
+      }
+    }
+    this._observe();
+  }
+
+  private _observe(): void {
+    this._watcher.watch(this._body, ...(this._body ? [...boxes(this._body), ...this._beside] : []));
+  }
+}
+
+/** The children of `el` that have a box; an element drawn as its content (`display: contents`) gives its own children. */
+function boxes(el: Element): Element[] {
+  return Array.from(el.children).flatMap((child) => (getComputedStyle(child).display === 'contents' ? boxes(child) : [child]));
 }

@@ -1,8 +1,9 @@
 import { property } from 'lit/decorators.js';
 import { VoidElement } from './base.js';
-import { OverflowWatcher } from './overflow.js';
-import { OverlayController, tabbables } from './overlay.js';
+import { BodyOverflow } from './overflow.js';
+import { OverlayController } from './overlay.js';
 import { attachChrome, PartsController } from './parts.js';
+import { tabbables } from './tabbable.js';
 import { msg } from './messages.js';
 import { keysConverter, type KeyOverrides } from './keys.js';
 import { overlayKeys } from './keymaps/overlay.js';
@@ -49,7 +50,7 @@ export class VoidModal extends VoidElement {
   });
 
   /** Whether the body has anything to scroll to, watched only while open. */
-  private readonly _overflow = new OverflowWatcher(() => this._parts.sync(), 'y');
+  private readonly _overflow = new BodyOverflow(() => this._parts.sync());
 
   private _chrome(): ShadowRoot {
     return attachChrome(this, doc => {
@@ -76,7 +77,7 @@ export class VoidModal extends VoidElement {
 
   override disconnectedCallback(): void {
     this._chrome().querySelector('button')!.removeEventListener('click', this._close);
-    this._overflow.watch(null, null);
+    this._overflow.watch(null);
     super.disconnectedCallback();
   }
 
@@ -106,7 +107,7 @@ export class VoidModal extends VoidElement {
 
   private _watchBody(): HTMLElement | null {
     const body = this.open && this.isConnected ? this._parts.one(`${this.localName}-body`) : null;
-    this._overflow.watch(body, body?.firstElementChild ?? null);
+    this._overflow.watch(body, ...['title', 'description', 'actions'].map(p => this._parts.one(`${this.localName}-${p}`)));
     return body;
   }
 
@@ -153,6 +154,8 @@ export class VoidModal extends VoidElement {
     // the dialog has opened, so the initial focus does not go there.
     const body = this._watchBody();
     if (body && this._overflow.overflowing && !tabbables(body).length) this._parts.provide(body, 'tabindex', '0');
+    // For the lines of the theme. Closed, it stays as it was: the exit transition still shows the dialog.
+    this._parts.set(this, 'data-overflowing', body ? this._overflow.overflowing : !this.open && this.hasAttribute('data-overflowing'));
   }
 
   private _close = (): void => {

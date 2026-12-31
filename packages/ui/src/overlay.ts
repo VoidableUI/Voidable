@@ -1,6 +1,7 @@
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 import { projectionApi } from './projection-api.js';
 import { actionFor, isImeKey } from './keys.js';
+import { TABBABLE, isRendered, isTabbable, tabbables } from './tabbable.js';
 import { REGISTRY_KEY } from './top-modal.js';
 
 /**
@@ -140,31 +141,6 @@ interface CloseWatcherLike extends EventTarget {
   destroy(): void;
 }
 type CloseWatcherConstructor = new () => CloseWatcherLike;
-
-const TABBABLE =
-  'a[href], area[href], button, input, select, textarea, iframe, summary, audio[controls], video[controls], [contenteditable]:not([contenteditable="false"]), [tabindex]';
-
-/** Whether the element can receive focus by Tab right now. */
-export function isTabbable(el: Element): el is HTMLElement {
-  const h = el as HTMLElement;
-  if (typeof h.focus !== 'function' || h.tabIndex < 0) return false;
-  if ((h as HTMLButtonElement).disabled) return false;
-  if (h.closest('[inert]')) return false;
-  if (h.localName === 'input' && (h as HTMLInputElement).type === 'hidden') return false;
-  return isRendered(h);
-}
-
-function isRendered(el: Element): boolean {
-  if (el.closest('[hidden]')) return false;
-  const check = (el as Element & { checkVisibility?: (o?: object) => boolean }).checkVisibility;
-  if (typeof check === 'function') return check.call(el, { visibilityProperty: true });
-  return true;
-}
-
-/** Tabbable elements inside `root`, in document order. */
-export function tabbables(root: Element): HTMLElement[] {
-  return Array.from(root.querySelectorAll(TABBABLE)).filter(isTabbable);
-}
 
 function canFocus(el: Element | null | undefined): boolean {
   if (!el || !el.isConnected || typeof (el as HTMLElement).focus !== 'function') return false;

@@ -1,0 +1,43 @@
+---
+title: Dialog
+---
+
+import Example from '../../../components/Example.astro';
+
+## Long content
+
+When the content is taller than the window allows, the `<void-dialog-body>` scrolls. The title with the close button and the actions stay in place as two bars, each with a line. When everything fits, there are no lines. You set nothing, and nothing moves when the lines come or go.
+
+export const long = `
+<void-button onclick="this.nextElementSibling.open = true">Edit station</void-button>
+<void-dialog>
+  <void-dialog-title>Edit station</void-dialog-title>
+  <void-dialog-body>
+    <void-field label="Name"><void-input value="Kiruna 3"></void-input></void-field>
+    <void-field label="Region"><void-input value="Arctic"></void-input></void-field>
+    <void-field label="Contact"><void-input value="Ground operations"></void-input></void-field>
+    <void-field label="Downlink"><void-input value="X band"></void-input></void-field>
+    <void-field label="Uplink"><void-input value="S band"></void-input></void-field>
+    <void-field label="Antenna"><void-input value="13 m"></void-input></void-field>
+    <void-field label="Lowest elevation"><void-input value="5 degrees"></void-input></void-field>
+    <void-field label="Backup station"><void-input value="Svalbard"></void-input></void-field>
+    <void-field label="Maintenance window"><void-input value="Sunday, 02:00 to 04:00"></void-input></void-field>
+    <void-field label="Time zone"><void-input value="Europe/Stockholm"></void-input></void-field>
+    <void-field label="Site number"><void-input value="SE-0412"></void-input></void-field>
+    <void-field label="Note"><void-input value="Snow cover from October"></void-input></void-field>
+  </void-dialog-body>
+  <void-dialog-actions>
+    <void-button onclick="this.closest('void-dialog').open = false">Cancel</void-button>
+    <void-button variant="filled" onclick="this.closest('void-dialog').open = false">Save</void-button>
+  </void-dialog-actions>
+</void-dialog>`;
+
+<Example html={long} />
+
+
+- **It follows the content**: a section that opens, an image that loads, larger text or a smaller window. While the body has more than fits, the element has the attribute `data-overflowing`.
+- **The line above the buttons** is there only if you wrote a `<void-dialog-actions>`.
+- **A form may wrap the parts.** The body still scrolls between the title and the actions.
+- **With the keyboard**, a body with nothing to focus in it is a tab stop while it scrolls, so the arrow keys reach it.
+
+In a very short window, such as a phone on its side, there is no room to scroll between two bars: the whole dialog scrolls, without lines.

@@ -14,6 +14,9 @@ import { attachSwipeDismiss } from '../swipe-dismiss.js';
  * flicked, it closes (`void-close` with `reason: 'swipe'`, cancelable; `hide-close` turns the gesture off). Content
  * that scrolls the same way scrolls first, and a slider (or anything marked `data-void-no-swipe`) keeps its own drag.
  *
+ * When the content is taller than fits, the body scrolls between the title and the actions, which stay in view, and the
+ * drawer has the attribute `data-overflowing`: the theme draws a line under the title and above the actions from it.
+ *
  * @attr {string} aria-label - Accessible name when there is no `<void-drawer-title>` (prefer the title).
  * @csspart surface - The native `<dialog>` that holds the parts (style its `::backdrop` through it).
  * @csspart close - The close button.

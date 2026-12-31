@@ -8,6 +8,15 @@ void-drawer {
   /* The same title row as a dialog: one step above the large control. */
   --_void-drawer-row: calc(var(--void-control-height-lg) + var(--void-space-3));
   --_void-drawer-title-inset: calc((var(--_void-drawer-row) - var(--void-type-heading-size) * var(--void-type-heading-leading)) / 2);
+  /* The lines under the title and above the actions are there while the body
+     has more than fits (data-overflowing, written by the component). Until then
+     a transparent border image takes the place of the line: it keeps the
+     line's width, whatever --void-rule-head is, so nothing moves. */
+  --_void-drawer-line-image: linear-gradient(transparent, transparent) 1;
+}
+
+void-drawer[data-overflowing] {
+  --_void-drawer-line-image: none;
 }
 
 /* Modal panel in the top layer (showModal), pinned to one edge; ::backdrop and
@@ -155,6 +164,7 @@ void-drawer-title {
   padding-block: var(--_void-drawer-title-inset);
   padding-inline: var(--void-container-padding) calc(var(--void-container-padding) + 1.5rem + var(--void-space-2));
   border-bottom: var(--void-rule-head);
+  border-image: var(--_void-drawer-line-image);
   font-family: var(--void-type-heading-family);
   font-size: var(--void-type-heading-size);
   line-height: var(--void-type-heading-leading);
@@ -167,7 +177,7 @@ void-drawer[hide-close] void-drawer-title {
   padding-inline-end: var(--void-container-padding);
 }
 
-/* A description joins the title's row: the hairline moves below it. */
+/* A description joins the title's row: the line moves below it. */
 void-drawer-title:has(+ void-drawer-description) {
   padding-bottom: var(--void-space-1);
   border-bottom: none;
@@ -178,6 +188,7 @@ void-drawer-description {
   flex-shrink: 0;
   padding: 0 var(--void-container-padding) var(--void-space-4);
   border-bottom: var(--void-rule-head);
+  border-image: var(--_void-drawer-line-image);
   font-size: var(--void-type-body-size);
   color: var(--void-color-text-secondary);
 }
@@ -187,6 +198,19 @@ void-drawer-body {
   padding: var(--void-container-padding);
   overflow-y: auto;
   flex: 1;
+}
+
+/* One gap between the title, the content and the actions, not two: the title
+   and the actions bring most of it, the body a small step that also keeps the
+   focus ring of a field clear of the edge it scrolls under. */
+:is(void-drawer-title, void-drawer-description) ~ void-drawer-body,
+:is(void-drawer-title, void-drawer-description) ~ form > void-drawer-body {
+  padding-block-start: var(--void-space-2);
+}
+
+void-drawer-body:has(~ void-drawer-actions),
+form:has(~ void-drawer-actions) > void-drawer-body {
+  padding-block-end: var(--void-space-2);
 }
 
 /* A long text is a tab stop, so the arrow keys can scroll it. */
@@ -212,6 +236,7 @@ void-drawer-actions {
   gap: var(--void-space-2);
   padding: var(--void-space-4) var(--void-container-padding);
   border-top: var(--void-rule-between);
+  border-image: var(--_void-drawer-line-image);
 }
 
 void-drawer::part(close) {
@@ -243,6 +268,19 @@ void-drawer::part(close):focus-visible {
   opacity: 1;
   outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
   outline-offset: var(--void-focus-ring-offset);
+}
+
+/* Forced colours paint a transparent colour, and Firefox drops the image:
+   a line that is not there has the colour of what is behind it. */
+@media (forced-colors: active) {
+  void-drawer { --_void-drawer-line-ink: Canvas; }
+  void-drawer[data-overflowing] { --_void-drawer-line-ink: CanvasText; }
+
+  void-drawer-title,
+  void-drawer-description,
+  void-drawer-actions {
+    border-color: var(--_void-drawer-line-ink);
+  }
 }
 
 /* Touch targets: the close button's hit area grows to --void-hit-target

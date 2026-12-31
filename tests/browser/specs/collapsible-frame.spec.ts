@@ -4,7 +4,7 @@
 // frames the trigger and open it frames the trigger and the content together
 // (#125). The trigger has no box of its own. The same holds in every skin, the
 // frame is a token, and nothing moves when the element upgrades. Also here: the
-// rule under a card header is a token that can be turned off.
+// rule under a card header is a token (when there is one: title-lines.spec.ts).
 import { test, expect, load, settle, expectAnimationsDone, styledBeforeScript, type Page } from '../helpers/test';
 
 const SKINS = ['none', 'loft', 'slab'] as const;
@@ -262,7 +262,7 @@ test.describe('card header rule', () => {
     }, id);
 
   for (const skin of SKINS) {
-    test(`${skin}: --void-card-header-rule: none removes the line and keeps the header's height`, async ({ page }) => {
+    test(`${skin}: --void-card-header-rule draws the line, none removes it and keeps the header's height`, async ({ page }) => {
       await loadWith(page, skin);
       const ruled = await header(page, 'card');
       const plain = await header(page, 'card-plain');
@@ -277,7 +277,10 @@ test.describe('card header rule', () => {
 
   test('it can be set once for every card', async ({ page }) => {
     await loadWith(page, 'none');
-    await page.addStyleTag({ content: ':root { --void-card-header-rule: none; }' });
+    await page.evaluate(() => document.getElementById('card')!.removeAttribute('style'));
     expect((await header(page, 'card')).rule).toBe(0);
+    await page.addStyleTag({ content: ':root { --void-card-header-rule: 3px solid; }' });
+    expect((await header(page, 'card')).rule).toBe(3);
+    expect((await header(page, 'card-plain')).rule).toBe(0);
   });
 });

@@ -1,6 +1,8 @@
 import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
+import { BodyOverflow } from '../overflow.js';
 import { PartsController } from '../parts.js';
+import { tabbables } from '../tabbable.js';
 
 /**
  * Content grouping container for dashboard widgets, product listings, and media previews.
@@ -17,6 +19,10 @@ import { PartsController } from '../parts.js';
  * content inside one is invalid HTML and announces badly). The card points the control's `aria-describedby` at the
  * `<void-card-description>`, so the description is announced after the name. Text inside a linked card cannot be
  * selected.
+ *
+ * With `scrollable` the body scrolls between the header and the footer, which stay in view. While it has more than
+ * fits, the card has the attribute `data-overflowing` (the theme draws a line under the header and above the footer
+ * from it), and a body with nothing to focus in it is a tab stop, so the arrow keys can scroll it.
  */
 export class VoidCard extends VoidElement {
   /** Surface style: `default`, `elevated` (lifted, with a shadow) or `bordered` (a visible border). */
@@ -26,6 +32,16 @@ export class VoidCard extends VoidElement {
    * content such as a table or an image.
    */
   @property({ type: String, reflect: true }) padding: 'none' | 'sm' | 'md' | 'lg' = 'md';
+
+  /**
+   * Let the card shrink inside a height-constrained flex or grid parent (or under a `max-height`) and scroll its body
+   * between the header and the footer. Without it the card keeps its content height and never scrolls. A scrollable
+   * card without a `<void-card-body>` scrolls as a whole.
+   */
+  @property({ type: Boolean, reflect: true }) scrollable = false;
+
+  /** Whether the body of a scrollable card has anything to scroll to. */
+  private readonly _overflow = new BodyOverflow(() => this._parts.sync());
 
   protected readonly _parts = new PartsController(this, {
     tags: ['void-card-header', 'void-card-title', 'void-card-description', 'void-card-body', 'void-card-footer'],
@@ -46,6 +62,12 @@ export class VoidCard extends VoidElement {
     super.disconnectedCallback();
     this.removeEventListener('click', this._onClick, true);
     this._watch?.disconnect();
+    this._overflow.watch(null);
+  }
+
+  protected override updated(changed: Map<string, unknown>): void {
+    super.updated(changed);
+    if (changed.has('scrollable') && (this.scrollable || changed.get('scrollable'))) this._parts.sync();
   }
 
   /** An unavailable card (`aria-disabled="true"`) does nothing when its link or button is activated. */
@@ -80,6 +102,13 @@ export class VoidCard extends VoidElement {
       // A static card: the reason is reachable from the card itself.
       this._parts.token(this, 'aria-describedby', describedby);
     }
+    if (!this.scrollable || !this.isConnected) return this._overflow.watch(null);
+    const body = this._parts.one('void-card-body');
+    this._overflow.watch(body, this._parts.one('void-card-header'), this._parts.one('void-card-footer'));
+    const overflowing = !!body && this._overflow.overflowing;
+    this._parts.set(this, 'data-overflowing', overflowing);
+    // As the body of a dialog: Safari does not make a scroller focusable by itself.
+    if (overflowing && !tabbables(body!).length) this._parts.provide(body!, 'tabindex', '0');
   }
 }
 
