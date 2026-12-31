@@ -40,6 +40,15 @@ export const VERSION_ENTRIES = [
   { name: '@voidable/ui', source: 'packages/ui/src/version.ts', packed: 'dist/version.js' },
 ];
 
+// The packages that contain work of other projects (icons, grammars), and the copyright lines their notice must hold.
+// The licences ask for the notice in every copy, so a tarball without it is not released.
+export const NOTICE_FILE = 'THIRD-PARTY.txt';
+export const NOTICES = {
+  '@voidable/ui': ['Copyright (c) 2020-2026 Paweł Kuna', 'Copyright (c) 2013-2023 Cole Bemis'],
+  '@voidable/theme': ['Copyright (c) 2020-2026 Paweł Kuna', 'Copyright (c) 2013-2023 Cole Bemis'],
+  '@voidable/highlight': ['Copyright (c) 2019 Jeff Hykin'],
+};
+
 // Paths whose changes redeploy the docs site and Storybook even without a release.
 export const PAGES_PATHSPECS = ['docs', 'packages/storybook'];
 
@@ -116,6 +125,15 @@ export function versionPairProblem({ version, compatibleSince }, expected) {
   }
   if (compare(compatibleSince, version) > 0) return `compatibleSince ${compatibleSince} is above version ${version}`;
   return null;
+}
+
+/** What is wrong with the notice a package ships (`text`: its content, or null when it is missing), or null. */
+export function noticeProblem(name, text) {
+  const lines = NOTICES[name];
+  if (!lines) return null;
+  if (text === null) return `${NOTICE_FILE} is not in the tarball`;
+  const missing = [...lines, 'Permission is hereby granted, free of charge'].filter((line) => !text.includes(line));
+  return missing.length ? `${NOTICE_FILE} does not hold: ${missing.join('; ')}` : null;
 }
 
 export function read(rel) {

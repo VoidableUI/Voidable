@@ -23,7 +23,8 @@ either that or the binary's absolute path:
 
 Documentation: https://voidable.dev/getting-started/for-agents/
 Source and issues: https://github.com/VoidableUI/Voidable
-Licence: MIT (LICENSE.md)
+Licence: MIT (LICENSE.md). The library files include icons of Tabler Icons and
+Feather, both MIT (THIRD-PARTY-ui.txt and THIRD-PARTY-theme.txt).
 
 Check a download: compare its SHA-256 with checksums.txt on the release page,
 and verify its provenance with

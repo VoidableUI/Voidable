@@ -13,8 +13,9 @@
 // has a valid package.json and none of the files it promises.
 // The version entry of the theme and the core must carry the release version and
 // the oldest compatible one: a package built before the stamp says 0.0.0.
+// A package with work of other projects must carry their notice.
 import { execFileSync } from 'node:child_process';
-import { VERSION_ENTRIES, versionPairProblem } from './lib.mjs';
+import { NOTICE_FILE, VERSION_ENTRIES, noticeProblem, versionPairProblem } from './lib.mjs';
 
 const FIELDS = ['dependencies', 'peerDependencies', 'optionalDependencies', 'devDependencies'];
 
@@ -48,6 +49,8 @@ export async function inspect(tgz, version, compatibleSince) {
     if (problem) errors.push(`${entry.packed}: ${problem}`);
     else if (compatibleSince && loaded.compatibleSince !== compatibleSince) errors.push(`${entry.packed}: compatibleSince is ${loaded.compatibleSince}, expected ${compatibleSince}`);
   } else if (entry) errors.push(`${entry.packed} is not in the tarball`);
+  const notice = noticeProblem(pkg.name, files.has(NOTICE_FILE) ? execFileSync('tar', ['-xzOf', tgz, `package/${NOTICE_FILE}`], { encoding: 'utf8' }) : null);
+  if (notice) errors.push(notice);
   return { name: pkg.name, version: pkg.version, siblings, errors };
 }
 

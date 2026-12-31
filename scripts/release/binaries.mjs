@@ -37,6 +37,17 @@ export const TARGETS = [
 
 const GO_DIR = 'tools/voidable';
 
+/**
+ * What an archive holds beside the executable: its name there, and its source. The executable embeds
+ * the library, so the notices of the icons in it go along.
+ */
+export const ARCHIVE_DOCS = {
+  'LICENSE.md': 'LICENSE.md',
+  'README.txt': `${GO_DIR}/release/README.txt`,
+  'THIRD-PARTY-ui.txt': 'packages/ui/THIRD-PARTY.txt',
+  'THIRD-PARTY-theme.txt': 'packages/theme/THIRD-PARTY.txt',
+};
+
 /** `linux/amd64` -> { os, arch }; throws on a target that is not released. */
 export function parseTarget(s) {
   const t = TARGETS.find((x) => `${x.os}/${x.arch}` === s);
@@ -190,10 +201,10 @@ export function build({ version, out, targets = TARGETS, go = process.env.GO ? [
       mkdirSync(dir, { recursive: true });
       copyFileSync(join(rawDir, exe), join(dir, exe));
       chmodSync(join(dir, exe), 0o755);
-      copyFileSync(join(ROOT, 'LICENSE.md'), join(dir, 'LICENSE.md'));
-      copyFileSync(join(ROOT, GO_DIR, 'release', 'README.txt'), join(dir, 'README.txt'));
-      chmodSync(join(dir, 'LICENSE.md'), 0o644);
-      chmodSync(join(dir, 'README.txt'), 0o644);
+      for (const [name, source] of Object.entries(ARCHIVE_DOCS)) {
+        copyFileSync(join(ROOT, source), join(dir, name));
+        chmodSync(join(dir, name), 0o644);
+      }
       const archive = pack(stage, dirName, target, dist, epoch);
       rows.push({ target, seconds, binary: statSync(join(rawDir, exe)).size, archive: statSync(archive).size });
     }
@@ -223,8 +234,9 @@ export function selfCheck({ version, raw, commit }) {
     execFileSync(exe, ['install', '--dir', dir], { stdio: 'ignore' });
     const installed = readFileSync(join(dir, 'VERSION'), 'utf8').trim();
     if (installed !== version) throw new Error(`install wrote assets of ${installed}, expected ${version}`);
-    for (const f of ['ui/index.js', 'ui/autoloader.js', 'theme/void.min.css']) {
-      const src = join(ROOT, f.startsWith('theme') ? 'packages/theme/dist/void.min.css' : `packages/ui/dist/${f.slice(3)}`);
+    for (const f of ['ui/index.js', 'ui/autoloader.js', 'ui/THIRD-PARTY.txt', 'theme/void.min.css', 'theme/THIRD-PARTY.txt']) {
+      const [pkg, file] = f.split('/');
+      const src = join(ROOT, 'packages', pkg, file === 'THIRD-PARTY.txt' ? file : `dist/${file}`);
       if (!readFileSync(join(dir, f)).equals(readFileSync(src))) throw new Error(`installed ${f} differs from the build in this checkout`);
     }
   } finally {

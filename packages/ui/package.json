@@ -101,7 +101,7 @@
     "./llms.txt": "./dist/llms.txt",
     "./reference.md": "./dist/reference.md"
   },
-  "files": ["dist"],
+  "files": ["dist", "THIRD-PARTY.txt"],
   "customElements": "dist/custom-elements.json",
   "web-types": "./dist/web-types.json",
   "scripts": {

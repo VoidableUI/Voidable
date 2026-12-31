@@ -11,8 +11,9 @@ import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import {
-  TARGETS, archiveDir, archiveName, buildDate, checksumsText, executableName, ldflags, parseChecksums, parseTarget, sha256File, verifyDir,
+  ARCHIVE_DOCS, TARGETS, archiveDir, archiveName, buildDate, checksumsText, executableName, ldflags, parseChecksums, parseTarget, sha256File, verifyDir,
 } from './binaries.mjs';
+import { noticeProblem, read } from './lib.mjs';
 
 const run = promisify(execFile);
 const here = dirname(fileURLToPath(import.meta.url));
@@ -51,6 +52,12 @@ describe('naming and flags', () => {
     assert.equal(buildDate(1767323045), '2026-01-02T03:04:05Z');
     assert.throws(() => buildDate('yesterday'), /Unix timestamp/);
   });
+});
+
+test('an archive carries the notices of the icons the executable embeds', () => {
+  for (const pkg of ['ui', 'theme']) {
+    assert.equal(noticeProblem(`@voidable/${pkg}`, read(ARCHIVE_DOCS[`THIRD-PARTY-${pkg}.txt`])), null);
+  }
 });
 
 describe('checksums', () => {

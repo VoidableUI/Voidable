@@ -173,4 +173,4 @@ A knob set on an element without that attribute changes nothing below it, becaus
 
 ## License
 
-MIT. The font files in `dist/fonts/` are under the SIL Open Font License 1.1; the licence of each typeface is beside them.
+MIT. The font files in `dist/fonts/` are under the SIL Open Font License 1.1; the licence of each typeface is beside them. Two icons are from [Tabler Icons](https://tabler.io/icons) and [Feather](https://feathericons.com) (both MIT): `THIRD-PARTY.txt` holds their licences.
