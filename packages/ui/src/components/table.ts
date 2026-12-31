@@ -158,6 +158,9 @@ interface Column {
   align: string | null;
 }
 
+/** What a cell across every column takes from the header row: nothing. */
+const WHOLE_ROW: Column = { label: '', stack: null, align: null };
+
 /**
  * Data table around a native `<table>`: sets how it looks (`striped`, `hoverable`, `compact`,
  * `bordered`, `inset`), how it behaves when the container is narrow (`stack`) and when it is wider
@@ -503,7 +506,7 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
     let primary: HTMLTableElement | null = null;
     let sortable = false;
     for (const table of this.querySelectorAll('table')) {
-      if (table.closest('void-table') !== this) continue;
+      if (!this.#ownTable(table)) continue;
       primary ??= table;
       this.#syncName(table);
       if (stacked) this.#setRole(table);
@@ -543,7 +546,9 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
             else this.#setRole(cell);
           }
           if (!inHead) {
-            const column = columns[index];
+            const own = columns[index];
+            // A cell across every column (an unfolded detail) belongs to none: it takes no label, role or alignment.
+            const column = own && columns.length > 1 && span(cell) >= columns.length ? WHOLE_ROW : own;
             if (column) {
               if (stacked) this.#sync(cell, 'data-label', column.label, this.#autoLabels, true);
               this.#sync(cell, 'data-stack', column.stack, this.#autoStack);
@@ -657,6 +662,13 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
     });
   }
 
+  /** Whether a table is this element's own: not one in a cell of its table, whether a `<void-table>` or a plain one. */
+  #ownTable(table: Element): boolean {
+    if (!this.#owns(table)) return false;
+    const outer = table.parentElement?.closest('table, void-table');
+    return outer === this;
+  }
+
   #owns(el: Element): boolean {
     return el.closest('void-table') === this;
   }
@@ -664,7 +676,7 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
   /** One coalesced pass over what the sort, filter and selection need: nothing at all for a table that uses none of them. */
   #syncData(): void {
     const table = this.#table;
-    const parts = this.getElementsByTagName('void-table-filter');
+    const parts = Array.from(this.getElementsByTagName('void-table-filter')).filter((p) => this.#owns(p));
     const filtering = !!this.filter?.trim();
     if (!table || !(this.#sortable || filtering || this.selectable !== null || parts.length > 0 || this.#rows)) return;
     const head = this.#headerRow(table);
@@ -718,7 +730,14 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
     const rows = els.map((el, i) => {
       const orig = same ? (prev.get(el)?.orig ?? i) : i;
       let box: HTMLElement | null = null;
-      if (selectCol !== -2) box = (selectCol >= 0 ? cellsOf(el)[selectCol] : el)?.querySelector<HTMLElement>(BOX) ?? null;
+      if (selectCol !== -2) {
+        // A table in an unfolded row has checkboxes of its own.
+        for (const b of (selectCol >= 0 ? cellsOf(el)[selectCol] : el)?.querySelectorAll<HTMLElement>(BOX) ?? []) {
+          if (b.closest('table') !== table) continue;
+          box = b;
+          break;
+        }
+      }
       const row: Row = { el, value: el.getAttribute('data-value') ?? String(orig), orig, cells: null, hay: null, haySig: '\0', key: null, keyCol: -1, box };
       byEl.set(el, row);
       return row;
@@ -1082,7 +1101,7 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
   };
 
   #filterInput(): HTMLInputElement | null {
-    const part = this.getElementsByTagName('void-table-filter')[0];
+    const part = Array.from(this.getElementsByTagName('void-table-filter')).find((p) => this.#owns(p));
     return part?.querySelector('input') ?? null;
   }
 
@@ -1165,7 +1184,7 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
       this.label ||
       (authorLabel || this.hasAttribute('aria-labelledby')
         ? ''
-        : (this.querySelector('caption')?.textContent ?? '').replace(/\s+/g, ' ').trim()) ||
+        : (this.#table?.querySelector(':scope > caption')?.textContent ?? '').replace(/\s+/g, ' ').trim()) ||
       (authorLabel || this.hasAttribute('aria-labelledby') ? '' : msg(this, 'table.scrollRegion'));
     if (!this.hasAttribute('tabindex')) {
       this.setHostAttribute('tabindex', '0');

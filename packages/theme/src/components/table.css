@@ -164,19 +164,21 @@ void-table[compact] {
   --_void-table-padding-inline: var(--void-table-padding-inline, var(--void-space-2));
 }
 
-void-table[bordered] th,
-void-table[bordered] td {
+/* As in a stacked table (below), `:where(:not(…))` keeps `bordered` and the sticky attributes from a table in a
+   cell that does not have them, without adding specificity. */
+void-table[bordered] th:where(:not(void-table[bordered] void-table:not([bordered]) *)),
+void-table[bordered] td:where(:not(void-table[bordered] void-table:not([bordered]) *)) {
   border: var(--void-rule);
 }
 
 /* The grid is thin lines; the line under the header and the frame round the
    whole table are the head and frame rules, so a skin with heavy rules
    draws them heavy (borders collapse, and the wider line wins). */
-void-table[bordered] th {
+void-table[bordered] th:where(:not(void-table[bordered] void-table:not([bordered]) *)) {
   border-bottom: var(--void-table-rule-head, var(--void-rule-head));
 }
 
-void-table[bordered] table {
+void-table[bordered] table:where(:not(void-table[bordered] void-table:not([bordered]) *)) {
   border: var(--void-rule-frame);
 }
 
@@ -282,26 +284,26 @@ void-table[scrollable][sticky-column]:nth-child(n of :where(:dir(rtl)))[data-ove
 /* ── Sticky header and first column ──
    Sticky cells are painted with the surface (nothing may show through), and
    collapsed borders do not travel with a sticky cell, so the table separates. */
-void-table:is([sticky-header], [sticky-column]) table {
+void-table:is([sticky-header], [sticky-column]) table:where(:not(void-table:is([sticky-header], [sticky-column]) void-table:not([sticky-header], [sticky-column]) *)) {
   border-collapse: separate;
   border-spacing: 0;
 }
 
-void-table[sticky-header] thead th {
+void-table[sticky-header] thead th:where(:not(void-table[sticky-header] void-table:not([sticky-header]) *)) {
   position: sticky;
   top: var(--_void-table-sticky-top);
   z-index: 2;
   background-color: var(--_void-table-surface);
 }
 
-void-table[sticky-column] :is(th, td):first-child {
+void-table[sticky-column] :is(th, td):first-child:where(:not(void-table[sticky-column] void-table:not([sticky-column]) *)) {
   position: sticky;
   inset-inline-start: 0;
   z-index: 1;
   background-color: var(--_void-table-surface);
 }
 
-void-table[sticky-column] thead th:first-child {
+void-table[sticky-column] thead th:first-child:where(:not(void-table[sticky-column] void-table:not([sticky-column]) *)) {
   z-index: 3;
 }
 
@@ -411,12 +413,30 @@ void-table[stack="always"] {
   --_void-table-stack-at: var(--void-table-stack-at, 100000px);
 }
 
+/* A rule here reaches the rows of its own table only, never those of a table inside one of its cells:
+   - a void-table inside is a container of its own, so the query asks about that table: its breakpoint
+     when it has [stack], and never true (1em is a text size there) when it has not;
+   - `:where(:not(td :not(td void-table *)))` leaves out a plain <table> in a cell;
+   - `:where(:not(void-table[x] void-table:not([x]) *))` keeps what an attribute of the outer table
+     says from a table inside that does not have it.
+   `:where` adds no specificity, so an override of a rule works as if the guard were not there. */
 @container (max-width: 1em) {
-  void-table[stack] :is(table, caption, thead, tbody, tfoot, tr, th, td) {
+  :where(void-table[stack] void-table:not([stack])) {
+    container-type: inline-size;
+  }
+
+  /* What a stacked cell sets for its own text stops at a table inside it. */
+  :where(void-table[stack] :is(td, th) :is(void-table, table)) {
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: normal;
+  }
+
+  void-table[stack] :is(table, caption, thead, tbody, tfoot, tr, th, td):where(:not(td :not(td void-table *))) {
     display: block;
   }
 
-  void-table[stack] :is(th, td) {
+  void-table[stack] :is(th, td):where(:not(td :not(td void-table *))) {
     padding: 0;
     border: 0;
     text-align: start;
@@ -430,7 +450,7 @@ void-table[stack="always"] {
   }
 
   /* Header cells: out of sight, still announced. Cells with controls stay. */
-  void-table[stack] thead th {
+  void-table[stack] thead th:where(:not(td :not(td void-table *))) {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
@@ -439,7 +459,7 @@ void-table[stack="always"] {
     white-space: nowrap;
   }
 
-  void-table[stack] thead tr {
+  void-table[stack] thead tr:where(:not(td :not(td void-table *))) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -462,7 +482,7 @@ void-table[stack="always"] {
   }
 
   /* One row is one block. */
-  void-table[stack] :is(tbody, tfoot) tr {
+  void-table[stack] :is(tbody, tfoot) > tr:where(:not(td :not(td void-table *))) {
     position: relative;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(var(--_void-table-tile), 100%), 1fr));
@@ -473,13 +493,13 @@ void-table[stack="always"] {
 
   /* A long table does not lay out the blocks that are out of view, so it stacks
      without a long frame. (Table rows cannot be skipped; grid rows can.) */
-  void-table[stack][data-long] :is(tbody, tfoot) tr {
+  void-table[stack][data-long] :is(tbody, tfoot) > tr:where(:not(td :not(td void-table *))):where(:not(void-table[data-long] void-table:not([data-long]) *)) {
     content-visibility: auto;
     contain-intrinsic-size: auto var(--_void-table-row-size);
   }
 
   /* A pair: the column's label over the cell's value. */
-  void-table[stack] td[data-label]:not([data-label=""], [data-stack="title"], [data-stack="select"], [data-stack="actions"])::before {
+  void-table[stack] td[data-label]:not([data-label=""], [data-stack="title"], [data-stack="select"], [data-stack="actions"]):where(:not(td :not(td void-table *)))::before {
     content: attr(data-label);
     display: block;
     margin-block-end: var(--void-space-0h);
@@ -501,7 +521,7 @@ void-table[stack="always"] {
   }
 
   /* A row checkbox sits beside the title. */
-  void-table[stack][data-stack-title] td[data-stack="select"] {
+  void-table[stack][data-stack-title] td[data-stack="select"]:where(:not(void-table[data-stack-title] void-table:not([data-stack-title]) *)) {
     /* Placed against the row's content area (its grid area), not its padding edge. */
     position: absolute;
     inset-block-start: var(--void-space-4);
@@ -509,7 +529,7 @@ void-table[stack="always"] {
     order: -2;
   }
 
-  void-table[stack][data-stack-select] td[data-stack="title"] {
+  void-table[stack][data-stack-select] td[data-stack="title"]:where(:not(void-table[data-stack-select] void-table:not([data-stack-select]) *)) {
     padding-inline-start: var(--void-space-8);
   }
 
@@ -544,23 +564,23 @@ void-table[stack="always"] {
   }
 
   /* Alignment belongs to a column of a table, not to a block. */
-  void-table[stack] :is([data-align], [data-numeric]) {
+  void-table[stack] :is([data-align], [data-numeric]):where(:not(td :not(td void-table *))) {
     text-align: start;
   }
 
-  void-table[stack][bordered] :is(tbody, tfoot) tr {
+  void-table[stack][bordered] :is(tbody, tfoot) > tr:where(:not(td :not(td void-table *))):where(:not(void-table[bordered] void-table:not([bordered]) *)) {
     border: var(--void-rule-frame);
     margin-block-end: var(--void-space-3);
   }
 
-  void-table[stack] :is(th, td):first-child,
-  void-table[stack] :is(th, td):last-child {
+  void-table[stack] :is(th, td):first-child:where(:not(td :not(td void-table *))),
+  void-table[stack] :is(th, td):last-child:where(:not(td :not(td void-table *))) {
     padding-inline: 0;
   }
 
   /* Sticky parts belong to the tabular presentation. */
-  void-table[stack][sticky-header] thead th,
-  void-table[stack][sticky-column] :is(th, td):first-child {
+  void-table[stack][sticky-header] thead th:where(:not(td :not(td void-table *))):where(:not(void-table[sticky-header] void-table:not([sticky-header]) *)),
+  void-table[stack][sticky-column] :is(th, td):first-child:where(:not(td :not(td void-table *))):where(:not(void-table[sticky-column] void-table:not([sticky-column]) *)) {
     position: static;
     background-color: transparent;
     box-shadow: none;
@@ -712,16 +732,16 @@ void-table tbody tr[aria-selected="true"] > :first-child:nth-child(n of :where(:
 /* Stacked, the bar runs down the whole block, not beside its first cell, and
    that cell is not sticky: the block already has the fill. */
 @container (max-width: 1em) {
-  void-table[stack] tbody tr[aria-selected="true"] {
+  void-table[stack] tbody tr[aria-selected="true"]:where(:not(td :not(td void-table *))) {
     box-shadow: inset var(--void-item-border-width-selected) 0 0 var(--void-item-border-selected);
   }
-  void-table[stack] tbody tr[aria-selected="true"]:nth-child(n of :where(:dir(rtl))) {
+  void-table[stack] tbody tr[aria-selected="true"]:nth-child(n of :where(:dir(rtl))):where(:not(td :not(td void-table *))) {
     box-shadow: inset calc(-1 * var(--void-item-border-width-selected)) 0 0 var(--void-item-border-selected);
   }
-  void-table[stack] tbody tr[aria-selected="true"][aria-selected="true"] > :first-child {
+  void-table[stack] tbody tr[aria-selected="true"][aria-selected="true"] > :first-child:where(:not(td :not(td void-table *))) {
     box-shadow: none;
   }
-  void-table[stack][sticky-column] tbody tr[aria-selected="true"][aria-selected="true"] > :first-child {
+  void-table[stack][sticky-column] tbody tr[aria-selected="true"][aria-selected="true"] > :first-child:where(:not(td :not(td void-table *))) {
     background-image: none;
   }
 }
