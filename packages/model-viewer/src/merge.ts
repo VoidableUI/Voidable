@@ -90,9 +90,11 @@ function join(meshes: ParsedMesh[], used: readonly Used[]): Batch {
       }
     }
     parts.fill(part, vertex, vertex + size);
-    const { normals: _, indices: __, ...rest } = mesh;
+    const { normals: own, indices: _, ...rest } = mesh;
     const [from, to] = [vertex * 3, (vertex + size) * 3];
     meshes[part] = { ...rest, positions: positions.subarray(from, to), colors: mesh.colors && colors!.subarray(from, to) };
+    // An MTL, which is read after an OBJ, can have these put together again: they need their normals then.
+    if (own && mesh.material !== undefined) meshes[part]!.normals = normals!.subarray(from, to);
     starts.push((corner += count));
     vertex += size;
   }
@@ -101,7 +103,8 @@ function join(meshes: ParsedMesh[], used: readonly Used[]): Batch {
 
 /**
  * What to draw for these meshes. From `MERGE_FROM` on those of one kind are put together, and their entries in `meshes`
- * replaced by ones without `normals` and `indices`. Colours are not part of the kind: the view looks them up.
+ * replaced by ones without `indices`, and without `normals` unless a material can still change how they are drawn.
+ * Colours are not part of the kind: the view looks them up.
  */
 export function batchesOf(meshes: ParsedMesh[], from = MERGE_FROM): Batch[] {
   if (meshes.length < from) return meshes.map(alone);

@@ -93,6 +93,18 @@ describe('many parts', () => {
     expect(model.meshes.map(({ name }) => name).slice(0, 3)).toEqual(['PCB', 'U1', 'U2']);
   });
 
+  it('keep their normals when an MTL has them put together anew', () => {
+    const up = new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]);
+    const data = dataOf(measure({ meshes: squares(200, (i) => ({ indices: undefined, positions: new Float32Array(9).fill(i), normals: up, material: i % 2 ? 'glass' : 'steel' })) }, true));
+    applyMtl(data, 'newmtl glass\nd 0.5\n');
+    const { batches } = measure(data);
+    expect(batches).toHaveLength(2);
+    for (const { normals, flat } of batches) {
+      expect(flat).toBeUndefined();
+      expect([...normals!]).toEqual(Array.from({ length: 100 }, () => [...up]).flat());
+    }
+  });
+
   it('are put together anew when an MTL makes some of them see-through', () => {
     const model = measure({ meshes: squares(200, (i) => ({ indices: undefined, positions: new Float32Array(9).fill(i), material: i % 2 ? 'glass' : 'steel' })) });
     expect(model.batches).toHaveLength(1);
