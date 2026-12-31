@@ -21,15 +21,15 @@ afterEach(() => {
   el.remove();
 });
 
-function send(type: string, t: number, x: number, y: number) {
-  const touch = { identifier: 1, target: el, clientX: x, clientY: y };
+function send(type: string, t: number, x: number, y: number, target: Element = el) {
+  const touch = { identifier: 1, target, clientX: x, clientY: y };
   const e = new Event(type, { bubbles: true, cancelable: true, composed: true });
   Object.defineProperties(e, {
     timeStamp: { value: t },
     touches: { value: type === 'touchend' ? [] : [touch] },
     changedTouches: { value: [touch] },
   });
-  el.dispatchEvent(e);
+  target.dispatchEvent(e);
 }
 
 /** Plays `[time, offset toward the edge]` moves after a touch-down at time 0, lifts at `lift`; true when dismissed. */
@@ -148,5 +148,40 @@ describe('attachSwipeDismiss to either side', () => {
     } finally {
       detachOuter();
     }
+  });
+});
+
+describe('attachSwipeDismiss edges', () => {
+  const drag = (from: Element, dx: number) => {
+    send('touchstart', 0, 500, 500, from);
+    for (let i = 1; i <= 5; i++) send('touchmove', i * 100, 500 + (dx * i) / 5, 500, from);
+    send('touchend', 700, 500 + dx, 500, from);
+  };
+
+  it('says which edge it went to, and leaves an edge that is not accepted alone', () => {
+    const onDismiss = vi.fn();
+    const onProgress = vi.fn();
+    detach = attachSwipeDismiss(el, { side: 'horizontal', onDismiss, onProgress, accepts: edge => edge === 'left' });
+    drag(el, 200);
+    expect(onProgress).not.toHaveBeenCalled();
+    drag(el, -200);
+    expect(onDismiss.mock.calls).toEqual([['left']]);
+  });
+
+  it('goes on when the node under the finger is taken out of the element, and hears each event once', () => {
+    const inner = el.appendChild(document.createElement('span'));
+    const onDismiss = vi.fn();
+    const onProgress = vi.fn();
+    detach = attachSwipeDismiss(el, { side: 'right', onDismiss, onProgress });
+    send('touchstart', 0, 500, 500, inner);
+    send('touchmove', 100, 560, 500, inner);
+    expect(onProgress).toHaveBeenCalledTimes(1);
+    inner.remove();
+    send('touchmove', 300, 700, 500, inner);
+    expect(onProgress).toHaveBeenLastCalledWith(0.5, 200);
+    send('touchend', 600, 700, 500, inner);
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    send('touchmove', 700, 800, 500, inner);
+    expect(onProgress).toHaveBeenCalledTimes(3);
   });
 });

@@ -784,6 +784,31 @@ export const parts = {
       },
     ],
   },
+  'void-list-item': {
+    children: 'any',
+    skeleton:
+      '<void-list-item><span>Weekend schedule</span><void-list-item-meta>8:31 AM</void-list-item-meta><void-list-item-action side="start" color="success"><button type="button">Archive</button></void-list-item-action><void-list-item-action side="end" color="error"><button type="button">Delete</button></void-list-item-action></void-list-item>',
+    parts: [
+      {
+        tag: 'void-list-item-meta',
+        max: 1,
+        children: 'any',
+        anywhere: true,
+        description: 'Trailing information of the row (a time, a star). The buttons of the actions take its place while they show.',
+      },
+      {
+        tag: 'void-list-item-action',
+        max: 2,
+        control: true,
+        description:
+          'Wraps the one button of an action, with an icon and a word. A finger slides the row away from `side` to press it; with a mouse or the keyboard the same button shows at the end of the row. Write it as a direct child, last in the row, at most one for each side, `start` first.',
+        attributes: [
+          { name: 'side', type: "'start' | 'end'", description: 'The side of the row the action is behind, `end` unless you write it: `start` is uncovered by sliding toward the end (to the right in left-to-right text), `end` the other way.' },
+          { name: 'color', type: "'default' | 'error' | 'warning' | 'caution' | 'success' | 'info' | 'notice' | 'highlight'", description: 'Colour behind the row while it slides.' },
+        ],
+      },
+    ],
+  },
   'void-toast': {
     children: 'parts',
     ordered: true,

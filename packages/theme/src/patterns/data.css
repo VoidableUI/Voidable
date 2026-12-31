@@ -517,6 +517,11 @@ void-row-text :is(a[href], button):focus-visible::after {
   outline-offset: calc(var(--void-focus-ring-offset) * -1);
 }
 
+/* A list row with actions draws the frame itself (components/list.css). */
+void-list-item:has(> void-list-item-action) > :is(void-row-text, void-identity) :is(a[href], button:not([aria-label])):focus-visible::after {
+  outline: none;
+}
+
 @media (forced-colors: active) {
   void-row-text :is(a[href], button):focus-visible::after {
     outline-color: Highlight;
@@ -581,6 +586,12 @@ void-identity > void-row-text > * {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* In a list row with actions each line is cut off where the buttons begin, so
+   it needs no reading width. */
+void-list-item:has(> void-list-item-action) > void-identity > void-row-text {
+  max-width: none;
 }
 
 /* In a table cell the text wraps as the cell's does: a line that is cut off

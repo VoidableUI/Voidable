@@ -37,6 +37,9 @@ const RING_ELSEWHERE = [
   'void-checkbox', 'void-radio', 'void-switch', 'void-tree-item',
   'void-button > :is(a, button)', 'a.void-file-chip-name',
   ':is(void-card-title, void-row-text) :is(a[href], button)',
+  // The link or button that opens a list row with actions: the row draws it.
+  'void-list-item:has(> void-list-item-action) > :is(a[href], button:not([aria-label]))',
+  'void-list-item:has(> void-list-item-action) > span :is(a[href], button:not([aria-label]))',
 ];
 const FOCUS_RING = (tags) => {
   const roots = `:is(${L.resetRoots(tags).join(', ')})`;

@@ -32,11 +32,11 @@ void-list-item {
 }
 
 /* ── Rows that can be tapped, with the touch interface ──
-   A row that is interactive, is a link, or is in a list with a chosen row
-   that the application selects itself. Every length below is 0px and every
+   A row that is interactive, is a link, has actions behind it, or is in a list
+   with a chosen row that the application selects itself. Every length below is 0px and every
    --_void-row-drawn invalid without the touch interface (tokens.css and
    primitives.css), which leaves each property at what it was. */
-void-list-item:is([interactive], :has(> a[href])),
+void-list-item:is([interactive], :has(> :is(a[href], void-list-item-action))),
 void-list:has(> void-list-item[selected]:not([interactive])) > void-list-item {
   --_void-row-height: var(--void-touch-row-height);
   --_void-row-text: var(--void-touch-row-text);
@@ -52,7 +52,7 @@ void-list {
 }
 
 /* Not between lines: one that floats in a gap belongs to neither row. */
-void-list:not([dividers]):has(> void-list-item:is([interactive], [selected]), > void-list-item > a[href]) {
+void-list:not([dividers]):has(> void-list-item:is([interactive], [selected]), > void-list-item > :is(a[href], void-list-item-action)) {
   gap: var(--void-touch-row-gap);
 }
 
@@ -192,4 +192,290 @@ void-list-item[disabled] {
     inline-size: var(--_void-row-fill, auto);
     block-size: var(--_void-row-fill, auto);
   }
+}
+
+/* ── Actions of a row ──
+     <void-list-item>
+       <void-identity>…</void-identity>
+       <void-list-item-meta>8:31 AM</void-list-item-meta>
+       <void-list-item-action side="start" color="success"><button type="button">… Archive</button></void-list-item-action>
+       <void-list-item-action side="end" color="error"><button type="button">… Delete</button></void-list-item-action>
+     </void-list-item>
+   One set of buttons, drawn in two ways: behind the row that a finger slides
+   (packages/ui/src/row-slide.ts writes the state), and at the end of the row a
+   mouse points at or the keyboard is in. Otherwise they are there for
+   assistive technology and the Tab key only.
+   The text of such a row is cut off with an ellipsis: buttons that come and go
+   beside it must not change its height. */
+void-list-item:has(> void-list-item-action) {
+  position: relative;
+  /* Sideways drags are the row's, the browser keeps scrolling and pinch zoom. */
+  touch-action: pan-y pinch-zoom;
+}
+
+void-list-item:has(> void-list-item-action) > * {
+  min-inline-size: 0;
+}
+
+void-list-item:has(> void-list-item-action) > void-identity {
+  flex: 1 1 auto;
+}
+
+void-list-item:has(> void-list-item-action) > :is(a, span) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Trailing information (a time, a star). The buttons take its place. */
+void-list-item-meta {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--void-space-2);
+  margin-inline-start: auto;
+  white-space: nowrap;
+  font-family: var(--void-type-caption-family);
+  font-size: max(var(--void-type-caption-size), var(--_void-row-count));
+  color: var(--void-type-caption-color);
+}
+
+void-list-item > void-list-item-action svg,
+void-list-item-meta svg {
+  min-inline-size: var(--_void-row-icon);
+  min-block-size: var(--_void-row-icon);
+}
+
+void-list-item-action {
+  --_void-tone: var(--void-color-accent);
+  --_void-tone-ink: var(--void-color-text);
+  position: absolute;
+  inset-inline-end: 0;
+  order: 1;
+  box-sizing: border-box;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+void-list-item-action[color]:not([color="default"]) { --_void-tone-ink: var(--_void-tone); }
+
+void-list-item-action[color="error"]     { --_void-tone: var(--void-color-error); }
+void-list-item-action[color="warning"]   { --_void-tone: var(--void-color-warning); }
+void-list-item-action[color="caution"]   { --_void-tone: var(--void-color-caution); }
+void-list-item-action[color="success"]   { --_void-tone: var(--void-color-success); }
+void-list-item-action[color="info"]      { --_void-tone: var(--void-color-info); }
+void-list-item-action[color="notice"]    { --_void-tone: var(--void-color-notice); }
+void-list-item-action[color="highlight"] { --_void-tone: var(--void-color-highlight); }
+
+/* The button is drawn as an outline void-button; a void-button draws itself. */
+void-list-item-action :is(button, a[href]):not(void-button *) {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--void-space-2);
+  box-sizing: border-box;
+  margin-inline: 0;
+  padding: 0 calc(var(--void-control-padding) * 1.25);
+  background: var(--void-color-control-fill);
+  border: var(--void-control-border-width) solid var(--void-color-border-control);
+  border-radius: var(--void-control-radius);
+  font-family: var(--void-font-sans);
+  font-size: var(--void-control-text);
+  font-weight: var(--void-weight-medium);
+  line-height: var(--void-leading-tight);
+  color: var(--void-color-text);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+void-list-item-action :is(button, a[href]):not(void-button *):hover {
+  background: color-mix(in srgb, var(--void-color-text) 8%, var(--void-color-control-fill));
+}
+
+void-list-item-action :is(button, a[href]):not(void-button *):focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  /* With the touch interface the button nearly fills the row: closer, so that the ring stays in it. */
+  outline-offset: calc(var(--void-focus-ring-offset) - min(var(--void-focus-ring-offset), var(--_void-row-height)));
+}
+
+void-list-item-action button:disabled:not(void-button *) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* On the row a mouse points at, where there is a mouse, and never where the
+   touch interface is on. A media query cannot be one of two conditions, so
+   what follows is written once for the pointer and once for the keyboard. */
+@media (any-hover: hover) {
+  :where(:root:not([data-void-touch="on"])) void-list:not([data-void-by-touch]) void-list-item:not([data-void-swiping]):hover > void-list-item-action {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-self: stretch;
+    align-items: center;
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  :where(:root:not([data-void-touch="on"])) void-list:not([data-void-by-touch]) void-list-item:not([data-void-swiping]):has(> void-list-item-action):hover void-list-item-meta:not(:focus-within) {
+    inline-size: 0;
+    overflow: clip;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  :where(:root:not([data-void-touch="on"])) void-list:not([data-void-by-touch]) void-list-item:not([selected]):has(> void-list-item-action):hover {
+    background: var(--void-color-bg-hover);
+  }
+
+  /* The avatar's own fill is that of the row now (see components/avatar.css). */
+  :where(:root:not([data-void-touch="on"])) void-list:not([data-void-by-touch]) void-list-item:has(> void-list-item-action):hover void-avatar {
+    background: color-mix(in srgb, currentColor 14%, transparent);
+    color: inherit;
+  }
+}
+
+void-list-item:not([data-void-swiping]):is(:focus-visible, :has(:focus-visible)) > void-list-item-action {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-self: stretch;
+  align-items: center;
+  inline-size: auto;
+  block-size: auto;
+  overflow: visible;
+  clip-path: none;
+}
+
+/* A control in it that has the focus stays in sight, beside the buttons. */
+void-list-item:not([data-void-swiping]):has(> void-list-item-action):is(:focus-visible, :has(:focus-visible)) void-list-item-meta:not(:focus-within) {
+  inline-size: 0;
+  overflow: clip;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The link or button that opens the row: the frame is around the whole row,
+   inside its edge, where the list does not cut it off. The buttons at the end
+   and what is in the meta part have a frame of their own. patterns/data.css
+   takes off the one of a row text. */
+void-list-item:has(> void-list-item-action):has(> :is(a[href], button:not([aria-label])):focus-visible, > :is(span, void-row-text, void-identity) :is(a[href], button:not([aria-label])):focus-visible) {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: calc(-1 * var(--void-focus-ring-width));
+}
+
+void-list-item:has(> void-list-item-action) > :is(a[href], button:not([aria-label])):focus-visible,
+void-list-item:has(> void-list-item-action) > :is(span, void-row-text, void-identity) :is(a[href], button:not([aria-label])):focus-visible {
+  outline: none;
+}
+
+/* start first, then end, both at the end of the row. */
+void-list-item > void-list-item-action:not([side="start"]) {
+  order: 2;
+}
+
+void-list-item:not([data-void-swiping]) > void-list-item-action[side="start"],
+void-list-item:not([data-void-swiping], :has(> void-list-item-action[side="start"])) > void-list-item-action {
+  margin-inline-start: auto;
+}
+
+void-list-item:not([data-void-swiping]):has(> void-list-item-action[side="start"]) > void-list-item-action:not([side="start"]) {
+  margin-inline-start: calc(var(--void-space-2) - var(--void-space-3));
+}
+
+/* The buttons add nothing to the height of the row, and are no taller than it.
+   With the touch interface they may use its padding, to be 44px high. */
+void-list-item:not([data-void-swiping]) > void-list-item-action {
+  margin-block: calc(-1 * min(var(--void-space-1), var(--_void-row-height)));
+}
+
+void-list-item > void-list-item-action > * {
+  margin-block: calc(-1 * var(--void-control-height));
+  min-block-size: 0;
+  block-size: var(--void-control-height);
+  max-block-size: 100%;
+}
+
+/* ── Sliding ──
+   The row goes with the finger and draws the action beside itself, over the
+   room it leaves: tinted at first, in full colour from where letting go does it.
+   The list cuts off what leaves it, so nothing scrolls sideways. */
+void-list[data-void-swiping] {
+  overflow-x: clip;
+}
+
+void-list-item[data-void-swiping] {
+  translate: var(--_void-slide-x, 0px) 0;
+  transition: none;
+}
+
+void-list-item[data-void-swiping]:not([selected]) {
+  background: var(--void-color-bg-hover);
+}
+
+void-list-item[data-void-swiping] void-avatar {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  color: inherit;
+}
+
+void-list-item[data-void-swiping="start"] > void-list-item-action[side="start"],
+void-list-item[data-void-swiping="end"] > void-list-item-action:not([side="start"]) {
+  display: flex;
+  align-items: center;
+  inset-block: 0;
+  inline-size: var(--_void-slide-size, 0px);
+  block-size: auto;
+  clip-path: none;
+  background: color-mix(in srgb, var(--_void-tone) var(--void-tone-tint), var(--void-color-bg));
+  color: var(--_void-tone-ink);
+  transition:
+    inline-size var(--_void-slide-time, 0s) var(--void-ease-out),
+    background var(--void-duration-fast) var(--void-ease-out),
+    color var(--void-duration-fast) var(--void-ease-out);
+}
+
+void-list-item[data-void-swiping="start"] > void-list-item-action[side="start"] {
+  inset-inline: auto 100%;
+  justify-content: flex-start;
+}
+
+void-list-item[data-void-swiping="end"] > void-list-item-action:not([side="start"]) {
+  inset-inline: 100% auto;
+  justify-content: flex-end;
+}
+
+void-list-item[data-void-swiping="start"][data-void-armed] > void-list-item-action[side="start"],
+void-list-item[data-void-swiping="end"][data-void-armed] > void-list-item-action:not([side="start"]) {
+  background: var(--_void-tone);
+  color: var(--void-color-text-on-accent);
+}
+
+/* Of the button only the icon and the word are left, the icon outermost. */
+void-list-item[data-void-swiping] > void-list-item-action :is(button, a[href], void-button) {
+  flex: none;
+  padding-inline: var(--void-space-6);
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  color: inherit;
+}
+
+void-list-item[data-void-swiping="end"] > void-list-item-action:not([side="start"]) :is(button, a[href], void-button) {
+  flex-direction: row-reverse;
+}
+
+/* Let go: the row goes back, and what it uncovered with it. */
+void-list-item[data-void-settling] {
+  --_void-slide-time: var(--void-duration-normal);
+  transition: translate var(--_void-slide-time) var(--void-ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  void-list-item[data-void-settling] { --_void-slide-time: 0s; }
 }

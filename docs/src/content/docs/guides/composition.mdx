@@ -250,6 +250,7 @@ What every component does today, and what it becomes. **Parts** components are c
 | code | Parts around a native `<pre><code>` | `-title`, `-copy`, the `<pre><code>` (text, or `void-code-line`s) | Parts |
 | diff | Parts | `-title`, `-actions`, `-body`, `-empty`, `-expand`, `void-diff-hunk` > `-header`, `void-diff-line`, `void-diff-row` > `void-diff-cell`, `-thread` | Parts |
 | sidebar | Any content, with one optional part | The navigation, and one `void-sidebar-separator` (a direct child) when `resizable` | Parts |
+| list-item | Any content, with two optional parts | `-meta` (what stands at the end of the row), then `-action` (one control each), at most one for each `side` | Parts |
 | list-detail | Parts | `-list` and `-content`, both direct children; `-back` (one control) first in the content | Parts |
 | file-chip | Content rendered from attributes, with one optional part | `-actions`, held between the rendered Retry and remove buttons | Parts |
 | dropzone | Any content, with one part | `void-dropzone-trigger`, anywhere inside, around the button that opens the file picker | Parts |
