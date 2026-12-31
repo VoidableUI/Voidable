@@ -84,6 +84,25 @@ test('a skin source is one rule of token assignments; anything else is refused',
   assert.match(onSurface, /--_void-x-a: 1;/);
 });
 
+test('every overlay is in the scope list, so that one opened over an image takes the page\'s tokens and the whole skin', () => {
+  const css = readFileSync(join(SRC, 'tokens.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const scope = scopes(css);
+  const over = scope.page.filter((s) => s.startsWith(':is(void-media, void-glass, [data-void-surface]) '));
+  assert.equal(over.length, 1, 'one entry holds the overlays opened from inside a surface');
+  assert.deepEqual(scope.surface, ['[data-void-surface]', 'void-media', 'void-glass']);
+  // The rule at the end of tokens.css (text colour, native controls) names the same elements.
+  const plain = (s) => s.replace(/\s+/g, '');
+  assert.ok(plain(css).endsWith(`color:var(--void-color-text);}`) && plain(css).includes(`:where(${plain(over[0])}){--_void-image-scheme-dark:initial;`), 'the two lists in tokens.css differ');
+  // Everything overlay.css shows in the top layer.
+  const overlays = readFileSync(join(SRC, 'components/overlay.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const names = new Set([...overlays.matchAll(/(?<![\w-])(void-[a-z-]+-content|void-[a-z-]+-suggestions|\.void-[a-z-]+|void-(?:dialog|drawer))(?![\w-])/g)].map((m) => m[1]));
+  names.delete('.void-lightbox-viewer'); // the image's own surface
+  assert.ok(names.size >= 12);
+  for (const n of [...names, 'void-menu', 'void-toast', 'void-select select']) assert.ok(over[0].includes(n), `${n} is an overlay and is not in the scope list of tokens.css`);
+  const [whole, structure] = skinCss(readSkin('[data-void-skin="x"] { --void-tooltip-surface: white; }', 'x'), scope).split('\n\n');
+  assert.ok(whole.includes('void-tooltip-content') && !structure.includes('void-tooltip-content'), 'a skin is written out for them whole');
+});
+
 test('the example skin of the voidable skill and the theming guide is one valid skin that names only real tokens', () => {
   const example = (path) => {
     const m = /\[data-void-skin="mine"\] \{\n[^{}]*\n\}/.exec(readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8'));

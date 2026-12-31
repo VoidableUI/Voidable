@@ -147,7 +147,10 @@ void-lightbox-content > :only-child:is(iframe, embed, object, canvas) {
    An on-media surface (data-void-surface="media"): the page shows through its
    scrim, and what is written on it is light in both colour schemes. */
 .void-lightbox-viewer {
-  --void-scrim-strength: var(--void-lightbox-scrim, 0.7);
+  /* The formula of tokens.css with the strength of the lightbox. The alpha is
+     set and not --void-scrim-strength, which a picture in a dialog opened
+     from here would inherit. */
+  --void-scrim-alpha: calc(0.64 + 0.30 * clamp(0, var(--void-lightbox-scrim, 0.7), 1));
 
   position: fixed;
   inset: 0;

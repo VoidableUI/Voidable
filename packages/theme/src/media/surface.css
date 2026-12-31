@@ -13,6 +13,9 @@
              a media surface it is dark in both schemes, as everything
              else on the image is.
 
+   An overlay opened from either (a dialog, a menu, a tooltip) has a solid
+   background and belongs to the page: tokens.css computes its tokens again.
+
    lint:contrast evaluates both over a pure white and a pure black
    image, so the values below cannot drop text under 4.5:1.
    ============================================================ */
@@ -23,6 +26,8 @@ void-media,
   color-scheme: dark;
   --void-color-scheme: dark; /* what native controls inside a component take */
   --void-scheme-dark: 1;
+  --_void-image-scheme-dark: 1; /* the same two, for glass on this surface */
+  --_void-image-color-scheme: dark;
 
   /* Greys are opacities of the foreground; over an image the steps
      sit closer to it, because the backdrop is not a known black. */
@@ -100,9 +105,11 @@ void-glass,
    both schemes; a panel in the page's light scheme there was 76% white
    over a dark photograph, a flat grey block with dark text beside white
    headlines and white buttons. So it takes the surface's scheme: dark
-   glass. data-theme on the panel itself still chooses otherwise. */
+   glass. data-theme on the panel itself still chooses otherwise. An overlay
+   opened from the surface unsets the two (tokens.css), so that glass in it
+   follows the page. */
 :is(void-media, [data-void-surface="media"]) :is(void-glass, [data-void-surface="glass"]):not([data-theme]) {
-  --void-scheme-dark: 1;
+  --void-scheme-dark: var(--_void-image-scheme-dark, var(--void-page-scheme-dark));
 }
 
 /* Native controls and scrollbars inside glass follow the page too. */
@@ -123,7 +130,7 @@ void-glass,
 }
 
 :is(void-media, [data-void-surface="media"]) :is(void-glass, [data-void-surface="glass"]):not([data-theme]) {
-  color-scheme: dark;
+  color-scheme: var(--_void-image-color-scheme, var(--void-color-scheme));
 }
 
 /* The panel itself. */

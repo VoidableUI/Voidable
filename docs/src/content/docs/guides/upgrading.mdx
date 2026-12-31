@@ -613,3 +613,14 @@ What else to look at:
 - **`--void-measure-page`** sets the width of `width="column"` and no longer that of every page. If you made it larger to get wider pages, remove it.
 
 See [App shell](/patterns/app-shell/#the-width-of-the-page).
+
+## Overlays opened over an image
+
+**A dialog, menu or tooltip opened over a picture looks like one on the page.** No markup changes. An overlay opened from inside a lightbox, `<void-media>`, `<void-glass>` or `data-void-surface` took the colours meant for text over an image, although it has a solid background of its own. It now has the page's colours, theme, skin and colour scheme. This holds for the dialog, drawer, popover, menus, hover card, tooltip, toast, date picker, compact colour picker, and the lists of the select, combobox and multiselect.
+
+- **On a light page these overlays are now light.** They were dark. On a dark page the change is small: a filled `caution` button, for example, is no longer paler than on the page. With the Slab skin a tooltip is now the inverse of the page over an image too.
+- **The content of a `<void-lightbox>` follows the page too:** a document on a light page is a light sheet with dark text. A video alone in it, the header, the caption and the buttons stay on the dark backdrop as before.
+- **To keep an overlay dark**, write `data-theme="dark"` on it. `data-void-surface`, `data-theme` and `data-void-theme` on the overlay itself work as before.
+- **If you override a semantic token on every scope** (`:root, [data-theme], [data-void-theme] { … }`), add the overlays you open over images to that list, for example `void-dialog`.
+
+See [UI over imagery](/patterns/ui-over-imagery/#the-on-media-surface).

@@ -28,7 +28,7 @@ import path from 'node:path';
 import { readComponentTokens } from '../build/component-tokens.js';
 import { evaluate, toPx } from '../build/css-eval.js';
 import { knobs, skins as listedSkins } from '../build/knobs.js';
-import { readSkin, skinTokens } from '../build/skins.js';
+import { readSkin, scopes, skinTokens } from '../build/skins.js';
 import { environment, readSource } from '../build/tokens.js';
 import { readAddonTokens } from './addon-tokens.mjs';
 import * as L from './lib.mjs';
@@ -109,15 +109,20 @@ for (const file of files) {
 }
 for (const s of listedSkins) if (!files.some((f) => path.basename(f, '.css') === s.id)) fail(`build/knobs.js lists the skin "${s.id}" but src/skins/${s.id}.css does not exist`);
 
-// The built skins declare their tokens on every scope and name no component. The scopes that are tags
-// (the two surfaces, and the sidebar, whose tinted fill is its own --void-color-bg) are the scope list, not a styled component.
+// The built skins declare their tokens on every scope and name no component of their own. The scopes that name
+// elements (the two surfaces, the sidebar, whose tinted fill is its own --void-color-bg, and the overlays opened
+// from inside a surface) are the scope list of tokens.css, which the build writes into every skin.
+const scopeList = scopes(src('tokens.css'));
 for (const file of files) {
+  const name = path.basename(file, '.css');
   const built = path.join(L.DIST, file);
   if (!fs.existsSync(built)) continue;
-  for (const { selector, text } of L.selectorsOf(L.read(built), built)) {
-    if (L.tagsOfSelector(selector).size && !/:where\([^)]*void-(media|glass|sidebar)/.test(text)) fail(`dist/${file}: \`${text}\` names a component`);
-    if (L.classesOfSelector(selector).size) fail(`dist/${file}: \`${text}\` names a component's internals`);
-  }
+  const at = `[data-void-skin="${name}"]`;
+  const page = `:where(${scopeList.page.join(', ')})`;
+  const surface = `:where(${scopeList.surface.join(', ')})`;
+  const plain = (text) => text.replace(/\s+/g, '').replaceAll('"', '');
+  const allowed = new Set([at, `${at} ${page}`, `${at}${surface}`, `${at} ${surface}`].map(plain));
+  for (const { text } of L.selectorsOf(L.read(built), built)) if (!allowed.has(plain(text))) fail(`dist/${file}: \`${text}\` is not the skin's element or a scope of tokens.css`);
 }
 
 if (errors.length) {

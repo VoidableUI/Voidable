@@ -134,8 +134,26 @@
    descendant. They are therefore declared on every element that can
    carry a scheme, a theme, a shape or a surface (media, glass).
    :where() keeps the specificity at zero, so any override of a token
-   still wins. */
-:where(:root, [data-theme], [data-void-theme], [data-shape], [data-void-surface], void-media, void-glass, void-sidebar) {
+   still wins.
+
+   The last entry is an overlay opened from inside a surface. It has a
+   solid background of its own, so it belongs to the page and not to the
+   image: computed again from the inputs, which a surface leaves alone,
+   every token is what it is on the page around the surface. An overlay
+   outside a surface is no scope: it inherits. A native select stands for
+   its list, which inherits from it (select.css); the content of a
+   lightbox is a solid sheet unless it is a video alone. A new overlay is
+   added here and to the same list at the end of this file. */
+:where(:root, [data-theme], [data-void-theme], [data-shape], [data-void-surface], void-media, void-glass, void-sidebar,
+  :is(void-media, void-glass, [data-void-surface]) :is(
+    void-dialog, void-drawer, void-popover-content, void-dropdown-menu-content, void-nav-menu-content, void-menu,
+    void-hover-card-content, void-tooltip-content, void-combobox-content, void-multiselect-content,
+    void-compose-input-suggestions, void-toast,
+    .void-date-picker-dropdown, .void-color-picker-compact-dropdown, .void-file-chip-whole-name,
+    void-select select:not([multiple], [size]:not([size="1"])),
+    void-lightbox-content:not(:has(> :only-child:is(video, void-player)))
+  ):not([data-void-surface])
+) {
   /* ── Colour scheme in force ──
      The first of: explicit (data-theme), preferred (a theme or skin),
      system. --void-page-scheme-dark is the scheme of the page itself: a
@@ -638,5 +656,25 @@
    region's surfaces come from the components inside it. */
 [data-theme],
 [data-void-theme] {
+  color: var(--void-color-text);
+}
+
+/* An overlay opened from inside a surface (the last scope above) takes the
+   page's text colour and native controls too, and what lies in it is not
+   over the image (glass reads these two, media/surface.css). */
+:where(
+  :is(void-media, void-glass, [data-void-surface]) :is(
+    void-dialog, void-drawer, void-popover-content, void-dropdown-menu-content, void-nav-menu-content, void-menu,
+    void-hover-card-content, void-tooltip-content, void-combobox-content, void-multiselect-content,
+    void-compose-input-suggestions, void-toast,
+    .void-date-picker-dropdown, .void-color-picker-compact-dropdown, .void-file-chip-whole-name,
+    void-select select:not([multiple], [size]:not([size="1"])),
+    void-lightbox-content:not(:has(> :only-child:is(video, void-player)))
+  ):not([data-void-surface])
+) {
+  --_void-image-scheme-dark: initial;
+  --_void-image-color-scheme: initial;
+
+  color-scheme: var(--void-color-scheme);
   color: var(--void-color-text);
 }
