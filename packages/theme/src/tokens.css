@@ -629,6 +629,9 @@
   --void-item-ink-selected:          var(--void-color-text);
   --void-item-border-selected:       var(--void-color-accent);
   --void-item-border-width-selected: 2px;
+  /* The icon in the link to the current page. A skin whose fill the
+     accent does not show on (3:1) sets it to the ink. */
+  --void-item-icon-ink-selected:     var(--void-item-border-selected);
 
   /* rule: a line that separates. A whole border (width, style,
      colour), so `none` switches it off and `2px solid …` makes it

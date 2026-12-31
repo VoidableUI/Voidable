@@ -84,6 +84,17 @@ The bar's content lines up with the page column under it, at every width.
 
 `<void-nav-links>` holds plain `<a>` elements. Mark the current one with `aria-current="page"`: that is what a screen reader announces, and it is what the theme styles, so the two cannot disagree.
 
+How the current link looks depends on where the menu is:
+
+- **In a row** (a bar, or the row a sidebar becomes on a narrow screen) it has no box. Its text is brighter, and a line in the accent colour lies on the bottom edge of the bar, as wide as what the link holds. A menu does not look like [tabs](/components/tabs/) this way.
+- **In a sidebar**, or with `orientation="vertical"`, it has a fill and a line at its start.
+
+Set `--void-nav-links-item-surface-selected` and `--void-nav-links-item-ink-selected` to give it a fill of your own, in a row too.
+
+**Its icon has the colour of the line.** That is an `<svg>` directly in the link, an `<i aria-hidden="true">` (an icon font), or a `<span aria-hidden="true">` with an `<svg>` directly in it. The icon has to draw with `currentColor`: one with fixed colours does not change. A count, a badge or a status dot in the link keeps its own colour. If you set one of the two tokens above, the icon has the colour of the text, because the accent may not show on your fill; to choose another, set `color` on the icon.
+
+With the [touch interface](/getting-started/theming/#touch-interface) (on a phone, or where the person switches it on) a link in a row is drawn 44px high.
+
 On a narrow screen (below 48rem by default; see [Where the narrow layout starts](#where-the-narrow-layout-starts)) the links move to a row of their own under the brand and scroll sideways. Nothing is truncated and nothing is hidden behind a menu button: with four to seven destinations, a row you can swipe is faster than a drawer, and it works with no JavaScript. For more destinations than that, use a sidebar.
 
 ## Sidebar

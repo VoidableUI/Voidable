@@ -35,7 +35,7 @@ test.describe('navigation bar', () => {
 
   test('navbar/a02d225c: the link to the current page has aria-current="page", which the theme styles', async ({ page }) => {
     await mount(page, `<void-nav-bar><void-nav-links><a id="here" href="#1">Overview</a><a href="#2">Stations</a></void-nav-links></void-nav-bar>${MENU}`);
-    const look = () => page.locator('#here').evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).boxShadow]);
+    const look = () => page.locator('#here').evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el, '::before').content]); // brighter text, and the line under it
     const plain = await look();
     await page.locator('#here').evaluate((el) => el.setAttribute('aria-current', 'page'));
     await expect.poll(async () => (await look()).every((v, i) => v !== plain[i])).toBe(true);

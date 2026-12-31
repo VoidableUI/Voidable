@@ -10,8 +10,9 @@
    ============================================================ */
 
 /* @tokens void-nav-links
-   --void-nav-links-item-surface-selected  Fill of the link to the current page.
-   --void-nav-links-item-ink-selected      Text colour of the link to the current page. Set it with the surface: lint:contrast checks the pair. */
+   --void-nav-links-item-surface-selected       Fill of the link to the current page. In a bar, and in the row a sidebar becomes on a narrow screen, the link has no fill until you set this.
+   --void-nav-links-item-ink-selected           Text colour of the link to the current page. Set it with the surface: lint:contrast checks the pair. Its icon follows the text once either is set.
+   --void-nav-links-item-border-width-selected  Thickness of the line under the link to the current page, in a bar and in the row a sidebar becomes on a narrow screen. */
 
 /* ── void-shell: the frame of an application ──
      <void-shell>                    top bar, then the page
@@ -172,7 +173,22 @@ void-shell[nav="overlay"] > main > void-media:first-child > void-media-content {
        <a href="/stations">Stations</a>
      </void-nav-links>
    In a bar it is a row that scrolls sideways when it runs out of
-   room; in a sidebar it is a column. */
+   room; in a sidebar it is a column.
+
+   The link to the current page is drawn in one of two ways. In a column
+   it is an item: a fill, and a line at its start. In a row (a bar, or a
+   sidebar on a narrow screen) it is bright text over a line that lies on
+   the bottom edge of the bar, with no box, so that a menu does not look
+   like tabs. The rules below are written once; a row switches them with
+   private properties on void-nav-links:
+
+     --_void-nav-links-line    "" draws the line under the link
+     --_void-nav-links-fill    the fill where the application sets none
+     --_void-nav-links-ink     the text colour, likewise
+     --_void-nav-links-icon    the colour of the icon, likewise
+     --_void-nav-links-edge    none: no line inside the link's own box
+     --_void-nav-links-mark    0px: the same, in forced colours
+     --_void-nav-links-inset   the block padding of the bar around it */
 void-nav-links {
   display: flex;
   align-items: center;
@@ -198,8 +214,11 @@ void-nav-links > a {
               background var(--void-duration-fast) var(--void-ease-in-out);
 }
 
-void-nav-links > a:hover {
-  color: var(--void-color-text);
+/* Not on a touch screen, where it would stay on the link after the tap. */
+@media (hover: hover) {
+  void-nav-links > a:hover {
+    color: var(--void-color-text);
+  }
 }
 
 /* The link to the current page: the item fill, and a line in the accent
@@ -207,17 +226,66 @@ void-nav-links > a:hover {
    underline in a row of links, as on a selected tab, a leading bar in a
    column, as on a selected list item. */
 void-nav-links > a[aria-current="page"] {
-  background: var(--void-nav-links-item-surface-selected, var(--void-item-surface-selected));
-  color: var(--void-nav-links-item-ink-selected, var(--void-item-ink-selected));
-  box-shadow: inset 0 calc(-1 * var(--void-item-border-width-selected)) 0 0 var(--void-item-border-selected);
+  --_void-nav-links-text: var(--void-nav-links-item-ink-selected, var(--_void-nav-links-ink, var(--void-item-ink-selected)));
+  background: var(--void-nav-links-item-surface-selected, var(--_void-nav-links-fill, var(--void-item-surface-selected)));
+  color: var(--_void-nav-links-text);
+  box-shadow: var(--_void-nav-links-edge, inset 0 calc(-1 * var(--void-item-border-width-selected)) 0 0 var(--void-item-border-selected));
 }
 void-nav-links[orientation="vertical"] > a[aria-current="page"],
 void-sidebar void-nav-links > a[aria-current="page"] {
-  box-shadow: inset var(--void-item-border-width-selected) 0 0 var(--void-item-border-selected);
+  box-shadow: var(--_void-nav-links-edge, inset var(--void-item-border-width-selected) 0 0 var(--void-item-border-selected));
 }
 void-nav-links[orientation="vertical"] > a[aria-current="page"]:nth-child(n of :where(:dir(rtl))),
 void-sidebar void-nav-links > a[aria-current="page"]:nth-child(n of :where(:dir(rtl))) {
-  box-shadow: inset calc(-1 * var(--void-item-border-width-selected)) 0 0 var(--void-item-border-selected);
+  box-shadow: var(--_void-nav-links-edge, inset calc(-1 * var(--void-item-border-width-selected)) 0 0 var(--void-item-border-selected));
+}
+
+/* The icon of that link has the colour of its line. Where the application
+   sets a fill or a text colour of its own the icon follows the text: the
+   accent may not show there. Each color-mix() is the text colour itself, and
+   exists only when the token named in it is set. An icon with colours of its
+   own keeps them, and so does a count, a badge or a status dot. In forced
+   colours the icon follows the text as every other icon does. */
+@media (forced-colors: none) {
+  void-nav-links > a[aria-current="page"] > :is(svg, i[aria-hidden="true"], span[aria-hidden="true"]:has(> svg)) {
+    --_void-nav-links-on-fill: color-mix(in srgb, var(--void-nav-links-item-surface-selected) 0%, var(--_void-nav-links-text));
+    --_void-nav-links-on-ink: color-mix(in srgb, var(--void-nav-links-item-ink-selected) 100%, transparent);
+    color: var(--_void-nav-links-on-fill, var(--_void-nav-links-on-ink, var(--_void-nav-links-icon, var(--void-item-icon-ink-selected))));
+  }
+}
+
+/* The line under the current link of a row: as wide as what the link
+   holds, and drawn by a box of its own so that nothing moves with it.
+   Without anchor positioning it lies on the bottom edge of the link. */
+void-nav-links > a[aria-current="page"]::before {
+  content: var(--_void-nav-links-line, none);
+  position: absolute;
+  inset: auto var(--void-control-padding) 0;
+  border-block-end: var(--void-nav-links-item-border-width-selected, var(--void-item-border-width-selected)) solid var(--void-item-border-selected);
+  pointer-events: none;
+}
+@supports not (anchor-scope: --void-a) {
+  void-nav-links > a[aria-current="page"] {
+    position: relative;
+  }
+}
+
+/* With it, it is placed in the row, which reaches down to the edge of the
+   bar, and takes its sides from the link. The clamp() is a switch: where an
+   application lets the links wrap, a link that has another line of links
+   under it (its bottom edge is more than a link above that of the row) keeps
+   the line on its own bottom edge. */
+@supports (anchor-scope: --void-a) {
+  void-nav-links {
+    anchor-scope: --void-nav-links-current;
+  }
+  void-nav-links > a[aria-current="page"] {
+    anchor-name: --void-nav-links-current;
+  }
+  void-nav-links > a[aria-current="page"]::before {
+    position-anchor: --void-nav-links-current;
+    inset: auto calc(anchor(right) + var(--void-control-padding)) clamp(0px, (anchor(bottom) - var(--void-control-height-sm)) * 1000, anchor(bottom)) calc(anchor(left) + var(--void-control-padding));
+  }
 }
 
 /* Forced colours drop the line, a shadow: draw it as a border, which they
@@ -226,15 +294,18 @@ void-sidebar void-nav-links > a[aria-current="page"]:nth-child(n of :where(:dir(
    would hide it (see forced-colors.css). */
 @media (forced-colors: active) {
   void-nav-links > a[aria-current="page"] {
+    border-block-end: var(--_void-nav-links-mark, var(--void-space-1)) solid Highlight;
+    padding-block-start: var(--_void-nav-links-mark, var(--void-space-1));
+  }
+  void-nav-links > a[aria-current="page"]::before {
     border-block-end: var(--void-space-1) solid Highlight;
-    padding-block-start: var(--void-space-1);
   }
   void-nav-links[orientation="vertical"] > a[aria-current="page"],
   void-sidebar void-nav-links > a[aria-current="page"] {
     border-block-end: 0;
-    border-inline-start: var(--void-space-1) solid Highlight;
+    border-inline-start: var(--_void-nav-links-mark, var(--void-space-1)) solid Highlight;
     padding-block-start: 0;
-    padding-inline-start: calc(var(--void-control-padding) - var(--void-space-1));
+    padding-inline-start: calc(var(--void-control-padding) - var(--_void-nav-links-mark, var(--void-space-1)));
   }
 }
 
@@ -252,6 +323,33 @@ void-sidebar void-nav-links {
 void-nav-links[orientation="vertical"] > a,
 void-sidebar void-nav-links > a {
   min-height: var(--void-control-height);
+}
+
+/* ── The links in a bar ──
+   The row reaches over the block padding of the bar, down to its divider,
+   where the line of the current link lies; its margins take that back, so
+   the bar is as high as before. The links of the touch interface, which
+   are higher (--void-control-least), take that room themselves. narrow-src/shell.css says the same of a sidebar
+   that has become a bar. */
+void-nav-bar void-nav-links:not([orientation="vertical"]) {
+  --_void-nav-links-line: "";
+  --_void-nav-links-fill: transparent;
+  --_void-nav-links-ink: var(--void-color-text);
+  --_void-nav-links-icon: var(--void-item-border-selected);
+  --_void-nav-links-edge: none;
+  --_void-nav-links-mark: 0px;
+  --_void-nav-links-inset: var(--void-space-2);
+  position: relative;
+  align-self: stretch;
+  margin-block: calc(-1 * var(--_void-nav-links-inset));
+  padding-block: max(0px, calc(var(--_void-nav-links-inset) - var(--void-control-least)));
+}
+
+/* A <nav> around the links is as high as the bar too. */
+void-nav-bar > nav:has(> void-nav-links:only-child) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-self: stretch;
 }
 
 /* A label above a group of links in a sidebar. */

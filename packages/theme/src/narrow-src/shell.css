@@ -145,9 +145,21 @@
     display: none;
   }
 
+  /* So the current link is drawn as in a bar, with the line under it
+     (see "The links in a bar" in patterns/shell.css). */
   void-shell[nav="side"] > void-sidebar void-nav-links {
+    --_void-nav-links-line: "";
+    --_void-nav-links-fill: transparent;
+    --_void-nav-links-ink: var(--void-color-text);
+    --_void-nav-links-icon: var(--void-item-border-selected);
+    --_void-nav-links-edge: none;
+    --_void-nav-links-mark: 0px;
+    --_void-nav-links-inset: var(--void-gap-tight);
+    position: relative;
     flex-direction: row;
     align-items: center;
+    margin-block: calc(-1 * var(--_void-nav-links-inset));
+    padding-block: max(0px, calc(var(--_void-nav-links-inset) - var(--void-control-least)));
   }
 
   void-shell[nav="side"] > void-sidebar void-nav-links > a {

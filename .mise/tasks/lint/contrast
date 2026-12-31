@@ -251,7 +251,8 @@ function checkConfigOn(name, overrides, { quiet = false, skin = {}, inputs = {} 
       check(`focus-ring-color on ${short}`, color(raw('--void-focus-ring-color')), bg, 3);
     }
     // An ink with no surface of its own sits on the page.
-    for (const token of Object.keys(skin).filter((k) => /^--void-[a-z0-9-]+-ink(-[a-z]+)?$/.test(k))) {
+    // (The icon of the current link is not text: it is checked on the fill of its link, below.)
+    for (const token of Object.keys(skin).filter((k) => k !== '--void-item-icon-ink-selected' && /^--void-[a-z0-9-]+-ink(-[a-z]+)?$/.test(k))) {
       if (!(token.replace(/-ink(-[a-z]+)?$/, '-surface$1') in skin)) check(`${token.slice(7)} on bg`, tokenColor(token), page, 4.5);
     }
     // The edge of a field is its only boundary: 3:1 against its fill and the page.
@@ -265,6 +266,7 @@ function checkConfigOn(name, overrides, { quiet = false, skin = {}, inputs = {} 
     for (const [where, base] of [['bg', page], ['container-surface', flat(tokenColor('--void-container-surface'))], ['float-surface', flat(tokenColor('--void-float-surface'))], ['bg-hover', solid('bg-hover')]]) {
       check(`item-border-selected (selected indicator) on ${where}`, tokenColor('--void-item-border-selected'), base, 3);
     }
+    check('item-icon-ink-selected (icon of the current link) on item-surface-selected', tokenColor('--void-item-icon-ink-selected'), flat(tokenColor('--void-item-surface-selected')), 3);
 
     check('text on bg-active (pressed, selected segment)', c('text'), solid('bg-active'), 4.5);
     check('text-on-accent on accent fill', c('text-on-accent'), c('accent'), 4.5);
