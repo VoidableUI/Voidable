@@ -291,7 +291,7 @@ test.describe('scroll hints', () => {
       return { start: !at(3), end: !at(bitmap.width - 4) };
     }, shot.toString('base64'));
   };
-  const PAINT = '#root { background: black } #s, #s * { background: white !important; color: white !important; border-color: white !important; box-shadow: none !important }';
+  const PAINT = '#root { background: black } #s, #s *, #s *::before { background: white !important; color: white !important; border-color: white !important; box-shadow: none !important }';
   const show = async (page: Page, html: string) => {
     await mount(page, `<div style="width: 480px">${html}</div>`);
     await page.addStyleTag({ content: PAINT });

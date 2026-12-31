@@ -122,11 +122,15 @@
   --void-collapsible-radius: var(--void-radius-lg);
   --void-collapsible-shadow: var(--_void-loft-shadow);
 
-  /* Tabs are lifted tiles on a soft tray, with no lines. */
-  --void-tabs-surface: var(--void-color-bg-hover);
-  --void-tabs-trigger-surface-selected: var(--void-color-surface);
-  --void-tabs-trigger-shadow-selected: var(--void-shadow-sm);
-  --void-tabs-trigger-border-width-selected: 0px;
-  --void-tabs-radius: var(--void-radius-lg);
-  --void-tabs-rule: 1px solid transparent;
+  /* Tabs are one soft tray with no lines, and the open tab is cut out of
+     it. The tray is as strong as muted text on it allows (4.5:1). */
+  --_void-loft-tray: color-mix(in srgb, oklch(var(--void-fg)) 10%, var(--void-color-bg));
+  --void-tabs-rule: none;
+  --void-tabs-gap: 0px;
+  --void-tabs-drop: 0px;
+  --void-tabs-list-surface: var(--_void-loft-tray);
+  --void-tabs-trigger-surface: var(--_void-loft-tray);
+  --void-tabs-trigger-surface-disabled: var(--_void-loft-tray);
+  --void-tabs-trigger-border-disabled: transparent;
+  --void-tabs-trigger-radius: 0px;
 }

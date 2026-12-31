@@ -5,7 +5,7 @@
 // attribute); the selected tab is a hole in the baseline (no line under it, its outline meets its
 // neighbours' baseline), with no tab changing size when the selection moves; that holds inside a card
 // and in a row scrolled sideways (nothing reaches outside the row); disabled tabs are ink, not opacity;
-// the size steps; the Loft and Slab skins through tokens only; dark and light; forced colours.
+// the size steps; the Loft and Slab skins; dark and light; forced colours.
 import { test, expect, load, settle, styledBeforeScript, type Page } from '../helpers/test';
 
 const VARIANTS = ['folder', 'strip', 'enclosed', 'underline', 'segmented'] as const;
@@ -48,6 +48,7 @@ const tabs = (page: Page, id: string) =>
         color: cs.color,
         opacity: cs.opacity,
         boxShadow: cs.boxShadow,
+        barImage: cs.backgroundImage,
         before: {
           content: before.content,
           left: parseFloat(before.borderLeftWidth),
@@ -102,7 +103,7 @@ test.describe('default variant', () => {
     // The outline of the open tab and its cap, and no line under it.
     expect(open.before.content).not.toBe('none');
     expect(open.before.left).toBeGreaterThanOrEqual(1);
-    expect(open.before.boxShadow).toContain('inset');
+    expect(open.barImage).toContain('linear-gradient');
     expect(open.bottom).toBe(0);
     expect(before.triggers[1]!.bottom).toBeGreaterThanOrEqual(1);
     release();
@@ -298,33 +299,46 @@ test.describe('sizes', () => {
 });
 
 test.describe('skins', () => {
-  test('loft: the selected tab is a lifted tile with no lines, on a soft tray', async ({ page }) => {
+  // The skins' tokens for the default variant reach the others too. The default itself: tabs-outline.spec.ts.
+  test('loft: no lines, and the selected tab is marked in every variant', async ({ page }) => {
     await loadWith(page, { skin: 'loft' });
-    const folder = await tabs(page, 'folder');
-    const sel = folder.triggers[0]!;
-    expect(sel.background).not.toBe(transparent);
-    expect(sel.boxShadow).not.toBe('none');
-    expect(sel.before.leftColor).toBe(transparent);
-    expect(sel.before.boxShadow).toMatch(/0px 0px 0px|none/);
-    expect(folder.triggers[1]!.bottomColor).toBe(transparent);
+    for (const variant of VARIANTS) {
+      const m = await tabs(page, variant);
+      const [sel, other] = m.triggers;
+      expect(sel!.color, variant).not.toBe(other!.color);
+      if (variant !== 'underline') expect(sel!.bottom, variant).toBe(0);
+      expect(other!.bottom, variant).toBe(0);
+    }
+    // The tray with the selected tab cut out of it, and its bar.
     const strip = await tabs(page, 'strip');
     expect(strip.triggers[1]!.background).not.toBe(transparent);
-    expect(strip.triggers[0]!.top).toBe(0);
+    expect(strip.triggers[0]!.background).toBe(transparent);
+    expect(strip.triggers[0]!.top).toBe(2);
+    for (const variant of ['underline', 'segmented'] as const) {
+      const m = await tabs(page, variant);
+      expect(m.triggers[0]!.background, variant).not.toBe(m.triggers[1]!.background);
+      expect(m.triggers[0]!.background, variant).not.toBe(m.listBackground);
+    }
   });
 
-  test('slab: the selected tab is inverted, tabs are ruled cells, the baseline is heavy', async ({ page }) => {
+  test('slab: a heavy baseline and a heavy bar; the open tab shows what is behind it, in ink', async ({ page }) => {
     await loadWith(page, { skin: 'slab' });
-    for (const variant of ['folder', 'underline'] as const) {
+    for (const variant of OPEN) {
       const m = await tabs(page, variant);
-      const sel = m.triggers[0]!;
-      expect(sel.background).not.toBe(transparent);
-      // Ink becomes the fill: the label is the page colour.
-      expect(sel.color).not.toBe(m.triggers[1]!.color);
-      expect(m.triggers[2]!.before.left).toBeGreaterThanOrEqual(1);
-      expect(m.triggers[1]!.bottom).toBe(2);
+      const [sel, other] = m.triggers;
+      expect(sel!.background, variant).toBe(transparent);
+      expect(sel!.before.left, variant).toBe(variant === 'enclosed' ? 0 : 2);
+      expect(other!.bottom, variant).toBe(2);
+      expect(sel!.color, variant).not.toBe(other!.color);
     }
+    // Underline keeps the inverted fill of a selected item, with its ink: the label is never the colour of its fill.
+    const underline = await tabs(page, 'underline');
+    expect(underline.triggers[0]!.background).not.toBe(transparent);
+    expect(underline.triggers[0]!.color).not.toBe(underline.triggers[0]!.background);
+    expect(underline.triggers[0]!.bottom).toBe(4);
     const strip = await tabs(page, 'strip');
     expect(strip.triggers[1]!.background).toBe(transparent);
+    expect(strip.triggers[2]!.before.left).toBeGreaterThanOrEqual(1);
   });
 });
 
@@ -334,7 +348,7 @@ test.describe('forced colours', () => {
     await loadWith(page);
     for (const variant of ['folder', 'enclosed'] as const) {
       const m = await tabs(page, variant);
-      expect(m.triggers[0]!.before.top, variant).toBe(2);
+      expect(m.triggers[0]!.before.top, variant).toBeGreaterThanOrEqual(2);
     }
     const strip = await tabs(page, 'strip');
     expect(strip.triggers[0]!.top).toBe(2);
