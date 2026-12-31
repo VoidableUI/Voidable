@@ -59,6 +59,13 @@ async function wear(page: Page, look: Look, width: number, text = 100): Promise<
   );
   await page.evaluate(() => document.fonts.ready);
   await settle(page);
+  // A chart takes its new width in a later frame, and until then its text is drawn scaled.
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('void-bar-chart svg, void-line-chart svg')].every((svg) => {
+      const { width } = svg.getBoundingClientRect();
+      return !width || Math.abs((svg as SVGSVGElement).viewBox.baseVal.width - width) <= 1;
+    }),
+  );
 }
 
 test('ThemesHaveTheNewSize: normal text is at least 16px in every theme and skin', async ({ page, reference }) => {

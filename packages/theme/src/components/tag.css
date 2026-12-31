@@ -54,7 +54,7 @@ void-tag[color]:not([color="default"]) {
   --_void-tone-border: color-mix(in srgb, var(--_void-tone) 36%, transparent);
 }
 
-void-tag[size="sm"]  { --_void-tag-height: var(--void-tag-height, 1.125rem); --_void-tag-padding: var(--void-tag-padding, var(--void-space-1h)); --_void-tag-font-size: var(--void-tag-font-size, var(--void-type-label-size)); }
+void-tag[size="sm"]  { --_void-tag-height: var(--void-tag-height, 1.125rem); --_void-tag-padding: var(--void-tag-padding, var(--void-space-1h)); --_void-tag-font-size: var(--void-tag-font-size, var(--void-text-2xs)); }
 void-tag[size="lg"]  { --_void-tag-height: var(--void-tag-height, 1.75rem);  --_void-tag-padding: var(--void-tag-padding, var(--void-space-3));  --_void-tag-font-size: var(--void-tag-font-size, var(--void-text-sm)); }
 
 .void-tag-close {
