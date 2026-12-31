@@ -88,6 +88,30 @@ A line chart names its series above the drawing when there is more than one, pri
 - **The legend is part of `height`.** On one line it takes 28px from the drawing. If the page already names the series beside the chart, leave the legend out with `hide-legend`. `hide-latest` leaves out the dot and the latest value.
 - **The drawing is a tab stop.** With two or more points it is a `slider` whose arrow keys move along the points, so a test that counts tab stops, or looks for a hidden `<svg>`, finds one more control.
 
+## Stacked tables on a phone
+
+A `<void-table stack>` in a container narrower than 30rem draws each row as one column: the title, then a line for each value with its label at the start and the value at the end. Wider stacked tables keep their tiles. What an application can delete now:
+
+```diff
+- /* Our own phone layout for table rows */
+- @media (max-width: 480px) {
+-   void-table[stack] tbody tr { grid-template-columns: 1fr; }
+-   void-table[stack] td { display: flex; justify-content: space-between; }
+- }
+```
+
+```diff
+- <td>{lastUsed ?? '—'}</td>
++ <td>{lastUsed}</td>
+```
+
+- **A dash for a missing value.** An empty cell is left out on a phone. In a wide table it is an empty cell, so keep the dash if you want one there.
+- **A second label.** A cell with a progress bar takes the full width without its label.
+- **Words before the sort buttons.** "Sort by" is drawn by the table (message `table.sortBy`).
+- **A workaround for a table inside a row.** It keeps its own layout now: it stacks only when it has `stack` itself.
+
+Mark the column of a button that unfolds the row with `data-stack="toggle"` on its header cell, and it stands beside the title. Give that header cell a text, such as "Details".
+
 ## 0.12.0 at a glance
 
 Three things change behaviour, and only for code that relied on them:

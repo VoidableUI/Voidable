@@ -17,7 +17,7 @@
    --void-table-padding-inline  Inline padding of a cell.
    --void-table-edge            Setting: padding at the table's first and last column.
    --void-table-stack-at        Setting: container width below which [stack] stacks.
-   --void-table-tile            Setting: least width of one label and value pair when stacked.
+   --void-table-tile            Setting: least width of one label and value pair when stacked, 30rem or wider. Narrower, each pair is a line.
    --void-table-row-size        Setting: height assumed for a stacked row of a long table that is out of view.
    --void-table-fade            Setting: width of the scroll-edge fade.
    --void-table-sticky-top      Setting: offset of a sticky header from the top. */
@@ -33,6 +33,9 @@ void-table {
   --_void-table-fade: var(--void-table-fade, var(--void-space-8));
   --_void-table-sticky-top: var(--void-table-sticky-top, 0);
   --void-table-max-height: none;
+  /* Room in front of a stacked row's title: the checkbox, and the button that unfolds the row. */
+  --_void-table-select: 0px;
+  --_void-table-toggle: 0px;
   --_void-table-row-rule: var(--void-table-rule, var(--void-rule-between));
 
   /* visible: nothing here clips a menu, popover or tooltip opened from a cell.
@@ -137,7 +140,7 @@ void-table :is(th, td)[data-stack="actions"] {
    and the checkbox next to the name. Set on the header cell, which a stacked
    table does not draw. */
 @media (min-width: 48.0625rem) {
-  void-table th:is([data-stack="actions"], [data-stack="select"]) {
+  void-table th:is([data-stack="actions"], [data-stack="select"], [data-stack="toggle"]) {
     inline-size: 1px;
   }
 }
@@ -164,19 +167,21 @@ void-table[compact] {
   --_void-table-padding-inline: var(--void-table-padding-inline, var(--void-space-2));
 }
 
-void-table[bordered] th,
-void-table[bordered] td {
+/* As in a stacked table (below), `:where(:not(…))` keeps `bordered` and the sticky attributes from a table in a
+   cell that does not have them, without adding specificity. */
+void-table[bordered] th:where(:not(void-table[bordered] void-table:not([bordered]) *)),
+void-table[bordered] td:where(:not(void-table[bordered] void-table:not([bordered]) *)) {
   border: var(--void-rule);
 }
 
 /* The grid is thin lines; the line under the header and the frame round the
    whole table are the head and frame rules, so a skin with heavy rules
    draws them heavy (borders collapse, and the wider line wins). */
-void-table[bordered] th {
+void-table[bordered] th:where(:not(void-table[bordered] void-table:not([bordered]) *)) {
   border-bottom: var(--void-table-rule-head, var(--void-rule-head));
 }
 
-void-table[bordered] table {
+void-table[bordered] table:where(:not(void-table[bordered] void-table:not([bordered]) *)) {
   border: var(--void-rule-frame);
 }
 
@@ -282,26 +287,26 @@ void-table[scrollable][sticky-column]:nth-child(n of :where(:dir(rtl)))[data-ove
 /* ── Sticky header and first column ──
    Sticky cells are painted with the surface (nothing may show through), and
    collapsed borders do not travel with a sticky cell, so the table separates. */
-void-table:is([sticky-header], [sticky-column]) table {
+void-table:is([sticky-header], [sticky-column]) table:where(:not(void-table:is([sticky-header], [sticky-column]) void-table:not([sticky-header], [sticky-column]) *)) {
   border-collapse: separate;
   border-spacing: 0;
 }
 
-void-table[sticky-header] thead th {
+void-table[sticky-header] thead th:where(:not(void-table[sticky-header] void-table:not([sticky-header]) *)) {
   position: sticky;
   top: var(--_void-table-sticky-top);
   z-index: 2;
   background-color: var(--_void-table-surface);
 }
 
-void-table[sticky-column] :is(th, td):first-child {
+void-table[sticky-column] :is(th, td):first-child:where(:not(void-table[sticky-column] void-table:not([sticky-column]) *)) {
   position: sticky;
   inset-inline-start: 0;
   z-index: 1;
   background-color: var(--_void-table-surface);
 }
 
-void-table[sticky-column] thead th:first-child {
+void-table[sticky-column] thead th:first-child:where(:not(void-table[sticky-column] void-table:not([sticky-column]) *)) {
   z-index: 3;
 }
 
@@ -390,8 +395,9 @@ void-table[sticky-column][data-overflow-start]:nth-child(n of :where(:dir(rtl)))
    (--void-table-stack-at), so one rule set serves any breakpoint: the query
    below reads "narrower than 1em" and em is the container's own font-size.
    Everything inside resets font-size from tokens, so nothing else sees it.
-   Each row becomes a block of label and value pairs; the label of a pair is
-   the column's header text, copied to the cell as data-label.
+   Each row becomes a block of label and value pairs (tiles, or lines on a
+   phone); the label of a pair is the column's header text, copied to the cell
+   as data-label.
 
    Header cells stay in the page for assistive technology (clipped, not
    hidden), except those that hold a control (select all, sort buttons),
@@ -407,16 +413,42 @@ void-table[stack] > * {
   font-size: var(--void-type-body-size);
 }
 
+void-table[data-stack-select] {
+  --_void-table-select: var(--void-space-8);
+}
+
+void-table[data-stack-toggle] {
+  --_void-table-toggle: max(var(--void-space-8), calc(var(--void-control-height-sm) + var(--void-space-1)));
+}
+
 void-table[stack="always"] {
   --_void-table-stack-at: var(--void-table-stack-at, 100000px);
 }
 
+/* A rule here reaches the rows of its own table only, never those of a table inside one of its cells:
+   - a void-table inside is a container of its own, so the query asks about that table: its breakpoint
+     when it has [stack], and never true (1em is a text size there) when it has not;
+   - `:where(:not(td :not(td void-table *)))` leaves out a plain <table> in a cell;
+   - `:where(:not(void-table[x] void-table:not([x]) *))` keeps what an attribute of the outer table
+     says from a table inside that does not have it.
+   `:where` adds no specificity, so an override of a rule works as if the guard were not there. */
 @container (max-width: 1em) {
-  void-table[stack] :is(table, caption, thead, tbody, tfoot, tr, th, td) {
+  :where(void-table[stack] void-table:not([stack])) {
+    container-type: inline-size;
+  }
+
+  /* What a stacked cell sets for its own text stops at a table inside it. */
+  :where(void-table[stack] :is(td, th) :is(void-table, table)) {
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: normal;
+  }
+
+  void-table[stack] :is(table, caption, thead, tbody, tfoot, tr, th, td):where(:not(td :not(td void-table *))) {
     display: block;
   }
 
-  void-table[stack] :is(th, td) {
+  void-table[stack] :is(th, td):where(:not(td :not(td void-table *))) {
     padding: 0;
     border: 0;
     text-align: start;
@@ -430,7 +462,7 @@ void-table[stack="always"] {
   }
 
   /* Header cells: out of sight, still announced. Cells with controls stay. */
-  void-table[stack] thead th {
+  void-table[stack] thead th:where(:not(td :not(td void-table *))) {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
@@ -439,7 +471,7 @@ void-table[stack="always"] {
     white-space: nowrap;
   }
 
-  void-table[stack] thead tr {
+  void-table[stack] thead tr:where(:not(td :not(td void-table *))) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -461,35 +493,51 @@ void-table[stack="always"] {
     border-bottom: var(--void-table-rule-head, var(--void-rule-head));
   }
 
+  /* The sort buttons are a row of controls: words to press, in the text colour. */
+  void-table[stack] thead th[data-controls][data-sort]:where(:not(td :not(td void-table *))) {
+    font-family: var(--void-type-body-family);
+    font-size: var(--void-text-xs);
+    /* The line of a column label, so the row is as high as one that has no sort buttons. */
+    line-height: calc(var(--void-type-label-size) * var(--void-type-label-leading));
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--void-color-text);
+  }
+
+  /* "Sort by", in front of the first sort button and in its cell, so the two stay on one line. The words are the
+     element's message (table.sortBy); they are no part of the column's name. */
+  void-table[stack] thead th[data-sort-label]:where(:not(td :not(td void-table *))) {
+    display: flex;
+    align-items: baseline;
+    gap: calc(var(--void-space-4) - var(--void-space-0h));
+  }
+
+  void-table[stack] thead th[data-sort-label]:where(:not(td :not(td void-table *)))::before {
+    content: attr(data-sort-label);
+    content: attr(data-sort-label) / "";
+    flex: none;
+    font-weight: var(--void-type-caption-weight);
+    color: var(--void-type-caption-color);
+  }
+
   /* One row is one block. */
-  void-table[stack] :is(tbody, tfoot) tr {
+  void-table[stack] :is(tbody, tfoot) > tr:where(:not(td :not(td void-table *))) {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(var(--_void-table-tile), 100%), 1fr));
-    gap: var(--void-space-3) var(--void-gap-inside);
     padding: var(--void-space-4) var(--_void-table-edge);
     border-bottom: var(--_void-table-row-rule);
   }
 
   /* A long table does not lay out the blocks that are out of view, so it stacks
      without a long frame. (Table rows cannot be skipped; grid rows can.) */
-  void-table[stack][data-long] :is(tbody, tfoot) tr {
+  void-table[stack][data-long] :is(tbody, tfoot) > tr:where(:not(td :not(td void-table *))):where(:not(void-table[data-long] void-table:not([data-long]) *)) {
     content-visibility: auto;
     contain-intrinsic-size: auto var(--_void-table-row-size);
   }
 
-  /* A pair: the column's label over the cell's value. */
-  void-table[stack] td[data-label]:not([data-label=""], [data-stack="title"], [data-stack="select"], [data-stack="actions"])::before {
-    content: attr(data-label);
-    display: block;
-    margin-block-end: var(--void-space-0h);
-    font-family: var(--void-type-label-family);
-    font-size: var(--void-type-label-size);
-    line-height: var(--void-type-label-leading);
-    font-weight: var(--void-type-label-weight);
-    letter-spacing: var(--void-type-label-tracking);
-    text-transform: var(--void-type-label-case);
-    color: var(--void-type-label-color);
+  /* A cell across every column (an unfolded detail): the full width, no label. */
+  void-table[stack] td[data-cell="span"] {
+    grid-column: 1 / -1;
   }
 
   /* The block's title: first, the full width, no label. */
@@ -498,24 +546,6 @@ void-table[stack="always"] {
     order: -1;
     font-size: var(--void-text-md);
     line-height: var(--void-type-body-leading);
-  }
-
-  /* A row checkbox sits beside the title. */
-  void-table[stack][data-stack-title] td[data-stack="select"] {
-    /* Placed against the row's content area (its grid area), not its padding edge. */
-    position: absolute;
-    inset-block-start: var(--void-space-4);
-    inset-inline-start: 0;
-    order: -2;
-  }
-
-  void-table[stack][data-stack-select] td[data-stack="title"] {
-    padding-inline-start: var(--void-space-8);
-  }
-
-  void-table[stack] td[data-stack="select"] {
-    grid-column: 1 / -1;
-    order: -2;
   }
 
   /* Actions: last, the full width, from the block's edge. */
@@ -544,26 +574,180 @@ void-table[stack="always"] {
   }
 
   /* Alignment belongs to a column of a table, not to a block. */
-  void-table[stack] :is([data-align], [data-numeric]) {
+  void-table[stack] :is([data-align], [data-numeric]):where(:not(td :not(td void-table *))) {
     text-align: start;
   }
 
-  void-table[stack][bordered] :is(tbody, tfoot) tr {
+  void-table[stack][bordered] :is(tbody, tfoot) > tr:where(:not(td :not(td void-table *))):where(:not(void-table[bordered] void-table:not([bordered]) *)) {
     border: var(--void-rule-frame);
     margin-block-end: var(--void-space-3);
   }
 
-  void-table[stack] :is(th, td):first-child,
-  void-table[stack] :is(th, td):last-child {
+  void-table[stack] :is(th, td):first-child:where(:not(td :not(td void-table *))),
+  void-table[stack] :is(th, td):last-child:where(:not(td :not(td void-table *))) {
     padding-inline: 0;
   }
 
   /* Sticky parts belong to the tabular presentation. */
-  void-table[stack][sticky-header] thead th,
-  void-table[stack][sticky-column] :is(th, td):first-child {
+  void-table[stack][sticky-header] thead th:where(:not(td :not(td void-table *))):where(:not(void-table[sticky-header] void-table:not([sticky-header]) *)),
+  void-table[stack][sticky-column] :is(th, td):first-child:where(:not(td :not(td void-table *))):where(:not(void-table[sticky-column] void-table:not([sticky-column]) *)) {
     position: static;
     background-color: transparent;
     box-shadow: none;
+  }
+}
+
+/* Stacked and 30rem or wider: the pairs are tiles, the label over the value. */
+@container (max-width: 1em) and (width >= 30rem) {
+  void-table[stack] :is(tbody, tfoot) > tr:where(:not(td :not(td void-table *))) {
+    grid-template-columns: repeat(auto-fit, minmax(min(var(--_void-table-tile), 100%), 1fr));
+    gap: var(--void-space-3) var(--void-gap-inside);
+  }
+
+  /* A pair: the column's label over the cell's value. */
+  void-table[stack] td[data-label]:not([data-label=""], [data-stack="title"], [data-stack="select"], [data-stack="toggle"], [data-stack="actions"], [data-cell="span"]):where(:not(td :not(td void-table *)))::before {
+    content: attr(data-label);
+    display: block;
+    margin-block-end: var(--void-space-0h);
+    font-family: var(--void-type-label-family);
+    font-size: var(--void-type-label-size);
+    line-height: var(--void-type-label-leading);
+    font-weight: var(--void-type-label-weight);
+    letter-spacing: var(--void-type-label-tracking);
+    text-transform: var(--void-type-label-case);
+    color: var(--void-type-label-color);
+  }
+
+  /* A row checkbox, and the button that unfolds the row, sit beside the title. */
+  void-table[stack][data-stack-title] td:is([data-stack="select"], [data-stack="toggle"]):where(:not(void-table[data-stack-title] void-table:not([data-stack-title]) *)) {
+    /* Placed against the row's content area (its grid area), not its padding edge. */
+    position: absolute;
+    inset-block-start: var(--void-space-4);
+    inset-inline-start: 0;
+    order: -2;
+  }
+
+  void-table[stack][data-stack-title] td[data-stack="toggle"]:where(:not(void-table[data-stack-title] void-table:not([data-stack-title]) *)) {
+    inset-inline-start: var(--_void-table-select);
+  }
+
+  void-table[stack]:is([data-stack-select], [data-stack-toggle]) td[data-stack="title"] {
+    padding-inline-start: calc(var(--_void-table-select) + var(--_void-table-toggle));
+  }
+
+  void-table[stack] td:is([data-stack="select"], [data-stack="toggle"]) {
+    grid-column: 1 / -1;
+    order: -2;
+  }
+}
+
+/* Stacked and narrower than 30rem (a phone): one column of lines, the label at the start and the value at the
+   end. Wider than that a value would stand too far from its label.
+
+   The value is whatever the author wrote. One piece (text, or one element) is a flex item, which goes below its
+   label when it does not fit beside it. Several pieces side by side must stay one run of text, which no box
+   surrounds: the element marks such a cell data-cell="mixed", its label floats, and the element writes "below"
+   instead when the run needs more than one line. */
+@container (max-width: 1em) and (width < 30rem) {
+  void-table[stack] :is(tbody, tfoot) > tr:where(:not(td :not(td void-table *))) {
+    grid-template-columns: var(--_void-table-select) var(--_void-table-toggle) minmax(0, 1fr);
+    gap: calc(var(--void-space-4) - var(--void-space-0h)) 0;
+  }
+
+  void-table[stack] :is(tbody, tfoot) > tr > :is(td, th):where(:not(td :not(td void-table *))),
+  void-table[stack] :is(tbody, tfoot) > tr > :is(td, th):is([data-stack="title"], [data-stack="actions"], [data-cell="span"], [data-cell="empty"]):where(:not(td :not(td void-table *))) {
+    grid-column: 3;
+  }
+
+  /* A row header is a value like the others. */
+  void-table[stack] :is(tbody, tfoot) > tr > th:where(:not(td :not(td void-table *))) {
+    font-family: var(--void-type-body-family);
+    font-size: var(--void-type-body-size);
+    line-height: inherit;
+    font-weight: inherit;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--void-color-text);
+  }
+
+  void-table[stack] :is(tbody, tfoot) > tr > th[data-stack="title"]:where(:not(td :not(td void-table *))) {
+    order: -1;
+    font-size: var(--void-text-md);
+    line-height: var(--void-type-body-leading);
+  }
+
+  void-table[stack] :is(tbody, tfoot) > tr > :is(td, th)[data-label]:not([data-label=""], [data-stack="title"], [data-stack="select"], [data-stack="toggle"], [data-stack="actions"], [data-cell="span"], [data-cell="empty"]):where(:not(td :not(td void-table *))) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--void-space-0h) var(--void-space-4);
+  }
+
+  void-table[stack] :is(tbody, tfoot) > tr > :is(td, th)[data-label]:not([data-label=""], [data-stack="title"], [data-stack="select"], [data-stack="toggle"], [data-stack="actions"], [data-cell="span"], [data-cell="empty"]):where(:not(td :not(td void-table *)))::before {
+    content: attr(data-label);
+    margin-inline-end: auto;
+    font-family: var(--void-type-caption-family);
+    font-size: var(--void-type-caption-size);
+    font-weight: var(--void-type-caption-weight);
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--void-type-caption-color);
+  }
+
+  void-table[stack] :is(tbody, tfoot) > tr > :is(td, th)[data-label]:not([data-label=""], [data-stack="title"], [data-stack="select"], [data-stack="toggle"], [data-stack="actions"], [data-cell="span"], [data-cell="empty"])[data-cell="mixed"]:where(:not(td :not(td void-table *))) {
+    display: flow-root;
+    text-align: end;
+  }
+
+  void-table[stack] :is(tbody, tfoot) > tr > :is(td, th)[data-label]:not([data-label=""], [data-stack="title"], [data-stack="select"], [data-stack="toggle"], [data-stack="actions"], [data-cell="span"], [data-cell="empty"])[data-cell="mixed"]:where(:not(td :not(td void-table *)))::before {
+    float: inline-start;
+    margin-inline-end: var(--void-space-4);
+    text-align: start;
+    /* The line of the value, so the two stand level: a float is not aligned on a baseline. */
+    line-height: 1lh;
+  }
+
+  void-table[stack] :is(tbody, tfoot) > tr > :is(td, th)[data-label]:not([data-label=""], [data-stack="title"], [data-stack="select"], [data-stack="toggle"], [data-stack="actions"], [data-cell="span"], [data-cell="empty"])[data-cell="below"]:where(:not(td :not(td void-table *))),
+  void-table[stack] :is(tbody, tfoot) > tr > :is(td, th)[data-label]:not([data-label=""], [data-stack="title"], [data-stack="select"], [data-stack="toggle"], [data-stack="actions"], [data-cell="span"], [data-cell="empty"])[data-cell="bar"]:where(:not(td :not(td void-table *))) {
+    display: block;
+  }
+
+  void-table[stack] :is(tbody, tfoot) > tr > :is(td, th)[data-label]:not([data-label=""], [data-stack="title"], [data-stack="select"], [data-stack="toggle"], [data-stack="actions"], [data-cell="span"], [data-cell="empty"])[data-cell="below"]:where(:not(td :not(td void-table *)))::before {
+    display: block;
+    margin-block-end: var(--void-space-0h);
+  }
+
+  /* A bar has the whole line; its label is for assistive technology only. */
+  void-table[stack] :is(tbody, tfoot) > tr > :is(td, th)[data-label]:not([data-label=""], [data-stack="title"], [data-stack="select"], [data-stack="toggle"], [data-stack="actions"], [data-cell="span"], [data-cell="empty"])[data-cell="bar"]:where(:not(td :not(td void-table *)))::before {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  void-table[stack] :is(tbody, tfoot) > tr > :is(td, th)[data-cell="bar"]:where(:not(td :not(td void-table *))) > :is(progress, meter) {
+    inline-size: 100%;
+  }
+
+  void-table[stack] :is(tbody, tfoot) > tr > :is(td, th)[data-cell="empty"]:where(:not(td :not(td void-table *))) {
+    display: none;
+  }
+
+  /* What stands in front of the title is centred on the title's first line. */
+  void-table[stack] :is(tbody, tfoot) > tr > :is(td, th):is([data-stack="select"], [data-stack="toggle"]):not([data-cell="empty"]):where(:not(td :not(td void-table *))) {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    block-size: 1lh;
+    font-size: var(--void-text-md);
+    line-height: var(--void-type-body-leading);
+  }
+
+  void-table[stack] :is(tbody, tfoot) > tr > :is(td, th)[data-stack="toggle"]:not([data-cell="empty"]):where(:not(td :not(td void-table *))) {
+    grid-column: 2;
   }
 }
 
@@ -680,6 +864,12 @@ void-table th[data-sort]:is([data-align="end"], [data-numeric]) > button::after 
   void-table[stack] th[data-sort]:is([data-align="end"], [data-numeric]) > button::after {
     order: 0;
   }
+
+  /* Whole pixels: a browser rounds a box of 10.5px up or down by where it stands, and the arrows differ in size. */
+  void-table[stack] thead th[data-controls][data-sort]:where(:not(td :not(td void-table *))) > button::after {
+    inline-size: round(down, 0.75em, 1px);
+    block-size: round(down, 1.05em, 1px);
+  }
 }
 
 void-table th[aria-sort="ascending"],
@@ -712,16 +902,16 @@ void-table tbody tr[aria-selected="true"] > :first-child:nth-child(n of :where(:
 /* Stacked, the bar runs down the whole block, not beside its first cell, and
    that cell is not sticky: the block already has the fill. */
 @container (max-width: 1em) {
-  void-table[stack] tbody tr[aria-selected="true"] {
+  void-table[stack] tbody tr[aria-selected="true"]:where(:not(td :not(td void-table *))) {
     box-shadow: inset var(--void-item-border-width-selected) 0 0 var(--void-item-border-selected);
   }
-  void-table[stack] tbody tr[aria-selected="true"]:nth-child(n of :where(:dir(rtl))) {
+  void-table[stack] tbody tr[aria-selected="true"]:nth-child(n of :where(:dir(rtl))):where(:not(td :not(td void-table *))) {
     box-shadow: inset calc(-1 * var(--void-item-border-width-selected)) 0 0 var(--void-item-border-selected);
   }
-  void-table[stack] tbody tr[aria-selected="true"][aria-selected="true"] > :first-child {
+  void-table[stack] tbody tr[aria-selected="true"][aria-selected="true"] > :first-child:where(:not(td :not(td void-table *))) {
     box-shadow: none;
   }
-  void-table[stack][sticky-column] tbody tr[aria-selected="true"][aria-selected="true"] > :first-child {
+  void-table[stack][sticky-column] tbody tr[aria-selected="true"][aria-selected="true"] > :first-child:where(:not(td :not(td void-table *))) {
     background-image: none;
   }
 }
