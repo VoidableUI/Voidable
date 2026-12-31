@@ -496,8 +496,9 @@ void-lightbox-content > :only-child:is(iframe, embed, object, canvas) {
   :is(:where(.void-lightbox-viewer-zoom) > button, .void-lightbox-viewer-previous, .void-lightbox-viewer-next)[aria-disabled]::before { background: GrayText; }
 }
 
-/* Touch targets: the hit areas grow to --void-hit-target (44px) under a
-   coarse pointer, the drawn buttons do not. */
+/* Touch targets: with the touch interface the buttons are drawn 44px high
+   (tokens.css). Where they are drawn as for a mouse, on a laptop with a touch
+   screen for one, their hit areas are still --void-hit-target (44px). */
 @media (any-pointer: coarse) {
   :is(.void-lightbox-viewer-close, .void-lightbox-viewer-download, :where(.void-lightbox-viewer-zoom) > button, .void-lightbox-viewer-previous, .void-lightbox-viewer-next)::after {
     content: ""; position: absolute; inset: 50% auto auto 50%; translate: -50% -50%;

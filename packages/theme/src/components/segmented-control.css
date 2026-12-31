@@ -108,3 +108,21 @@ void-segmented-control-item[disabled] {
 
 void-segmented-control[size="sm"] { --_void-segment-height: var(--void-control-height-sm); --_void-segment-padding: var(--void-control-padding-sm); --_void-segment-text: var(--void-control-text-sm); }
 void-segmented-control[size="lg"] { --_void-segment-height: var(--void-control-height-lg); --_void-segment-padding: var(--void-control-padding-lg); --_void-segment-text: var(--void-control-text-lg); }
+
+/* Touch targets: with the touch interface (--void-control-least above 0px) the
+   control is as high as the others (tokens.css), whatever the thickness of its
+   edge; without it the size is the one above. A segment takes taps
+   over the full height of it, padding and edge included, and 44px at least.
+   The areas lie under the segments, so where these wrap onto rows a press on
+   one is its own. */
+@media (any-pointer: coarse) {
+  void-segmented-control { isolation: isolate; }
+  void-segmented-control-item {
+    position: relative;
+    min-height: max(calc(var(--_void-segment-height) - 4px - 2 * var(--void-control-border-width)), calc(var(--_void-segment-height) - 6px - var(--void-control-least)));
+  }
+  void-segmented-control-item::after {
+    content: ""; position: absolute; z-index: -1;
+    inset: min(-2px - var(--void-control-border-width), (100% - var(--void-hit-target)) / 2) 0;
+  }
+}

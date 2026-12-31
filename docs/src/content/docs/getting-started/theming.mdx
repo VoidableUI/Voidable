@@ -100,7 +100,7 @@ Set these on `:root`. Everything else follows.
 
 The knobs are declared, with the same explanations, in `@voidable/theme/knobs` (`src/knobs.css`).
 
-One more input follows the device and not the look, so it is not a knob: `--void-hit-target`, the least size of the area that takes a tap. See [Touch targets](#touch-targets).
+One more input follows the device and not the look, so it is not a knob: `--void-hit-target`, the least size of the area that takes a tap on a touch screen, and of a control with the touch interface. See [Touch interface](#touch-interface).
 
 ### Try them: the theme builder
 
@@ -468,59 +468,145 @@ function toggleTheme() {
 
 Each framework guide shows a few lines that track this attribute reactively (the React adapter ships a `useTheme` hook).
 
-## Touch targets
+## Touch interface
 
-On a device where any pointer is coarse (`@media (any-pointer: coarse)`: a phone, a tablet, and also a touch laptop or a tablet with a trackpad or mouse, whose primary pointer is fine) every control the library draws takes taps in an area of at least 44 by 44 CSS pixels, the size WCAG 2.5.5 and the platform guidelines ask for. The drawn control does not change and nothing on the page moves: the hit area grows past the box with an empty `::after` centred on the control. On a device with no touch screen nothing is added and nothing costs anything, because the rules live inside the media query.
+With the touch interface, controls are drawn at least 44px high at every size, so that people see where to tap, and what is still drawn smaller takes taps in an area of 44 by 44 CSS pixels, the size WCAG 2.5.5 and the platform guidelines ask for. It is on by itself where the main pointer is a finger. Anywhere else a person switches it on: some laptops have a touch screen that is never touched, and others are used mostly by hand, and only the person knows which.
 
-One input sets the minimum:
+One attribute on `<html>` holds the choice, `data-void-touch="on"` or `"off"`. Without it, or with any other value, the device decides:
 
-```css
-:root { --void-hit-target: 2.75rem; }  /* the default when any pointer is coarse; 0px otherwise */
+| Device | Not set | `on` | `off` |
+|---|---|---|---|
+| The main pointer is a finger (a phone, a tablet) | 44px | 44px | drawn as for a mouse, tap areas 44px |
+| A mouse or a trackpad, and a touch screen (a laptop) | drawn as for a mouse, tap areas 44px | 44px | drawn as for a mouse, tap areas 44px |
+| No touch screen | drawn as for a mouse | 44px | drawn as for a mouse |
+
+Drawn as for a mouse is 28px for a small control, 36px for a normal one and 44px for a large one, times the density.
+
+This holds for buttons (an icon button is a square of that size), text fields, selects, comboboxes, search fields, segmented controls, toggles, pagination and tabs, so a row of mixed controls still has one height. 44px is a least height: a theme with a low density never goes below it, one with a high density may be above. The text keeps its size. A checkbox, a radio, a switch, the thumb of a slider and a close button keep their drawn size, and their area is 44px, also where there is no touch screen and the person switched it on. Rows that touch each other, such as the items of a menu, are 44px tall wherever the areas are.
+
+The sizes never follow what was used last, so no control changes size under a finger. They do change at once when the attribute does: no reload is needed, the focus and open dialogs and menus stay, and the page stays scrolled. What is above the part in view grows, so that part can move; the example below keeps the switch in its place.
+
+### A switch in your settings
+
+Offer it as a setting, like 24-hour time. This page has the switch, remembers the choice on this device, and sets it before the first paint, so nothing jumps while the page loads:
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+    <title>Settings</title>
+    <script>
+      // Before the stylesheets and the page, and not a module: it runs before the first paint. On every page.
+      try {
+        const touch = localStorage.getItem('touch');
+        if (touch) document.documentElement.dataset.voidTouch = touch;
+      } catch { /* No storage: the device decides. */ }
+    </script>
+    <link rel="stylesheet" href="/voidable/void.css">
+    <script type="module" src="/voidable/voidable.js"></script>
+  </head>
+  <body>
+    <void-page>
+      <void-page-head><h1>Settings</h1></void-page-head>
+      <void-rows>
+        <void-row>
+          <void-row-text>
+            <span>Touch interface</span>
+            <span data-void-type="caption">Bigger buttons and fields, for using the screen with your fingers. Saved on this device.</span>
+          </void-row-text>
+          <void-switch id="touch" aria-label="Touch interface"></void-switch>
+        </void-row>
+      </void-rows>
+    </void-page>
+
+    <script type="module">
+      const root = document.documentElement;
+      const control = document.getElementById('touch');
+      await customElements.whenDefined('void-switch');
+      // Until the person chooses, the switch shows what the device decided.
+      control.checked = root.dataset.voidTouch ? root.dataset.voidTouch === 'on' : matchMedia('(pointer: coarse)').matches;
+      control.addEventListener('void-change', () => {
+        const before = control.getBoundingClientRect().top;
+        root.dataset.voidTouch = control.checked ? 'on' : 'off';
+        // What is above the switch grows or shrinks: keep the switch under the finger.
+        scrollBy({ top: control.getBoundingClientRect().top - before, behavior: 'instant' });
+        try { localStorage.setItem('touch', root.dataset.voidTouch); } catch { /* It lasts until the page is closed. */ }
+      });
+    </script>
+  </body>
+</html>
 ```
 
-Set it to `0px` to turn the growth off, or put `data-hit-target="off"` on `<html>` (the way `data-anim-speed` sets the animation knob). A larger length gives a larger minimum. Applications that wrote their own `@media (pointer: coarse)` or `(any-pointer: coarse)` rules for these controls can delete them. On a desktop with a touch screen the rows listed below are 44px tall for mouse users too; `data-hit-target="off"` returns them to their size.
+Keep the choice on the device and not in the account: the same person uses a phone and a desktop. An application that renders on the server can keep it in a cookie and write the attribute itself; the script in the head is not needed then. To give the choice back to the device, remove the attribute and the stored value.
 
-How each kind of control gets there:
+### Touch targets
+
+Two inputs are behind the attribute, for an application that wants other sizes:
+
+```css
+:root {
+  --void-hit-target: 2.75rem;  /* least size of a tap area; 0px where there is no touch screen */
+  --void-touch-height: 0px;    /* least height a control is drawn at, never above the tap area; not set: the same as the tap area */
+}
+```
+
+- **`data-hit-target="off"`** on `<html>`, or `--void-hit-target: 0px`, turns both the bigger controls and the bigger areas off, on every device. It wins over `data-void-touch="on"`: leave it out where you offer the switch. A larger length gives a larger minimum.
+- **`--void-touch-height`** is the height controls are drawn at. `0px` keeps the size that a mouse gets and grows only the areas; `2.5rem` draws them 40px high.
+- **A length that you set on `:root` wins over `data-void-touch`,** because the theme's rules are in a cascade layer. Where you offer the switch, set your length for one state of it: `:root[data-void-touch="on"] { --void-hit-target: 3rem; }`.
+
+Both are inputs of the page: set them on `:root`. A skin or an application that sets the `--void-control-height` steps itself takes the least height in with `max()`, as Slab does, for all three steps:
+
+```css
+--void-control-height: max(calc(2rem * var(--void-density)), var(--void-control-least));
+```
+
+A component token such as `--void-button-height` is absolute: it applies with the touch interface too. Applications that wrote their own `@media (pointer: coarse)` or `(any-pointer: coarse)` rules for these controls can delete them.
+
+A control that is still drawn smaller than 44px has an area that grows past its box:
 
 | Control | How the area grows |
 |---|---|
-| Button (every size, icon-only), toggle, switch, hamburger | A 44px `::after` centred on it. |
+| Button and toggle where they are drawn smaller (as for a mouse, or with a height of your own), switch, hamburger | A 44px `::after` centred on it. |
+| Segmented control | A 44px `::after` on each segment, as wide as the segment, which lies under the other segments. |
 | Checkbox and radio (a table's row checkbox too) | The same, across the whole control including its label. In a checkbox or radio group the area grows by half the gap between rows at most, so a row never takes the next row's taps. |
 | Close buttons of dialog, drawer, toast, alert, banner; the remove button of a tag or chip | A 44px `::after` on the button. |
 | Toggle group, pagination, carousel dots | A 44px `::after` across the row, and along it by half the gap between neighbours at most: a tap between two controls goes to the nearer one. |
 | Emoji picker, `<void-reaction-bar>` | A 44px area on each emoji, reaction and button, which lies under the neighbours: a press anywhere on a drawn control is that control's, and the space between two goes to either. |
 | Reaction beside others, outside a `<void-reaction-bar>` | A 44px area on the first. One that follows another reaction grows only towards its end and downwards, never over the one before it. |
-| Tabs | A tab is as wide as its label and the row scrolls, which would cut off anything outside it, so the row takes the missing height as padding above the tabs (the tabs sit on the rule) and gives it back as a negative margin: nothing moves, and the tab's `::after` fills that space. |
+| Tabs | A tab is as wide as its label and the row scrolls, which would cut off anything outside it, so where a tab is lower than 44px the row takes the missing height as padding above the tabs (the tabs sit on the rule) and gives it back as a negative margin: nothing moves, and the tab's `::after` fills that space. The track of `variant="segmented"` is a drawn box: with the touch interface it is 44px high like the controls beside it, and a tab takes taps over the whole inside of it and no more; drawn as for a mouse on a touch screen, the tabs themselves are 44px high. |
 | Breadcrumb links, calendar previous and next, carousel arrows, table sort buttons | A 44px `::after` (on `::before` for the sort button, whose `::after` is its arrow). |
 | The picker button that a date `<void-input>` adds in WebKit | A 44px wide `::after` from the end of the field, as tall as the field and no taller. |
 | Slider | The input is 44px tall, with padding around the 4px track (the background is clipped to the content box) and a negative margin that gives the padding back, so the track is drawn where it was. |
-| Menu, dropdown menu, combobox, multiselect and select options, accordion triggers | Rows that touch cannot grow past each other, so when any pointer is coarse a row is at least 44px tall. A menu floats over the page, so nothing in the page moves; an accordion trigger is already about that tall at the default density. |
+| Menu, dropdown menu, combobox, multiselect and select options, accordion triggers | Rows that touch cannot grow past each other, so where the areas are 44px a row is at least that tall. A menu floats over the page, so nothing in the page moves; an accordion trigger is already about that tall at the default density. |
 | PIN input cells | A native `<input>` cannot take a pseudo-element, so a cell is at least 44px square (it is 40px otherwise). |
 
 Not covered, and why:
 
-- **Segmented control, number input steppers and calendar days.** Their parts sit in a box that scrolls or clips (the segments scroll sideways, the stepper is inside the field's rounded border) or touch their neighbours (the days of a month), so no area can reach past the drawn box without taking a neighbour's taps. They keep their drawn size. Where this matters in your application, use the density step below.
+- **Number input steppers and calendar days.** A stepper is inside the field's rounded border, as high as the field and less than 44px wide, and the days of a month touch their neighbours, so no area can reach past the drawn box without taking a neighbour's taps. Where this matters in your application, use the density step below.
 - **The separator of a resizable sidebar.** The sidebar clips anything past its edge, and inwards are the controls of its rows, so the area grows over the sidebar's own inline padding only: never less than the 8px strip, never more than `--void-hit-target`. The width can also be changed from the keyboard (arrow keys, Home, End).
 - **The separator of a splitter.** Other controls lie on both sides of the line, so the area is 24px across in total (WCAG 2.5.8), centred on the line and never more than `--void-hit-target`, and only where the main pointer is coarse (`@media (pointer: coarse)`: a phone or a tablet). Where the main pointer is fine, on a touch laptop too, it is the line plus `--void-space-1` (4px) on each side. Keep controls at least 12px from the line. The sizes can also be changed from the keyboard (arrow keys, Home, End).
-- **Small buttons and toggles close together in a row of your own.** An area grows evenly round its button, and the later of two neighbours lies over the earlier one. In a flex row of your own the theme cannot know the gap, so where two 28px icon buttons are less than 8px apart (4px for 36px ones) the second takes presses on the edge of the first. Put them in a [`<void-toolbar>`](/components/toolbar/) (toggles also in a `<void-toggle-group>`), which knows its gap and stops each area halfway, or leave that much space between them.
-- **Text fields.** `<void-input>`, `<void-select>` and friends are 36px tall at the default density, and a field is not a small target the way a button is: the whole field is its hit area.
+- **Small buttons and toggles close together in a row of your own.** An area grows evenly round its button, and the later of two neighbours lies over the earlier one. In a flex row of your own the theme cannot know the gap, so on a laptop with a touch screen, where two small (28px) icon buttons are less than 8px apart (4px for 36px ones), the second takes presses on the edge of the first. Put them in a [`<void-toolbar>`](/components/toolbar/) (toggles also in a `<void-toggle-group>`), which knows its gap and stops each area halfway, or leave that much space between them.
+- **Text fields drawn as for a mouse.** `<void-input>`, `<void-select>` and friends are 36px tall at the default density and have no area past their box: the whole field is its hit area. The touch interface draws them 44px high.
 - **Links inside prose.** They are your elements, not the library's, so the library does nothing to them. For a row of links (a footer, a list of results) a one-line rule gives them the same area:
 
 ```css
-@media (any-pointer: coarse) { footer a { display: inline-block; padding-block: 0.75rem; margin-block: -0.75rem; } }
+footer a { display: inline-block; --grow: max(0px, (var(--void-hit-target) - 1lh) / 2); padding-block: var(--grow); margin-block: calc(-1 * var(--grow)); }
 ```
 
 When two controls in one of the groups above are closer than a finger, a press on a drawn control always reaches that control. In a toolbar, toggle group, pagination, checkbox or radio group or carousel a tap between two goes to the nearer one; between two emoji or two reactions it goes to either.
 
-### Bigger controls on touch
+### More room on touch
 
-The growth above keeps the layout and changes only what takes a tap. An application that wants bigger drawn controls on touch devices (a 44px button, not a 36px button with a 44px area) can raise the density knob for coarse pointers, which scales control height, padding and spacing together. It is a choice, not a default:
+The sizes above change the height of controls and little else. An application that wants everything roomier with the touch interface, padding and spacing too, can raise the density knob for it:
 
 ```css
-@media (any-pointer: coarse) { :root { --void-density: 1.375 } }
+:root[data-void-touch="on"] { --void-density: 1.25 }
+@media (pointer: coarse) { :root:not([data-void-touch="off"]) { --void-density: 1.25 } }
 ```
 
-Controls are 36px at density 1, so `1.375` makes them 49.5px and `1.22` makes them 44px. The two options combine: the growth still applies to whatever the density leaves under 44px.
+The least heights still apply to whatever the density leaves below them.
 
 ## Shape
 

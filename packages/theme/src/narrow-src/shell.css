@@ -31,15 +31,24 @@
     --_void-nav-links-fade: var(--void-space-8);
   }
 
+  /* A title and its buttons that are wider than the screen take a second
+     row. What follows a spacer stays at the far end there too, and the
+     title at the start when it fills a row by itself. */
+  void-nav-bar {
+    flex-wrap: wrap;
+  }
+
+  void-nav-bar:has(> void-spacer) {
+    justify-content: flex-end;
+  }
+
+  void-nav-bar:has(> void-spacer) > :first-child {
+    margin-inline-end: auto;
+  }
+
   void-shell > void-nav-bar,
   void-shell[nav="side"] > void-sidebar {
     --_void-nav-links-bleed: var(--void-gutter);
-  }
-
-  /* A bar beside a sidebar or inside the page too: what does not fit goes
-     to a second row, as in the bar of the shell. */
-  void-nav-bar {
-    flex-wrap: wrap;
   }
 
   void-nav-bar void-nav-links,

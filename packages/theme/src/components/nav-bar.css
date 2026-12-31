@@ -35,3 +35,10 @@ void-nav-bar[variant="elevated"] {
   background: var(--void-nav-bar-surface, var(--void-color-bg-elevated));
   box-shadow: var(--void-nav-bar-shadow, var(--void-shadow-sm));
 }
+
+/* The controls of the touch interface are bigger (tokens.css). On a phone they
+   take the room for it from the gaps before one of them goes to a second row
+   (the narrow rules of patterns/shell.css). */
+@media (any-pointer: coarse) and (max-width: 48rem) {
+  void-nav-bar { gap: max(var(--void-gap-tight), calc(var(--void-gap-inside) - var(--void-control-least))); }
+}

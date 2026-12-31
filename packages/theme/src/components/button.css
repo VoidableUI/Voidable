@@ -272,8 +272,10 @@ void-button[variant="ghost"][aria-disabled="true"]:not([disabled]):where([icon-o
 }
 
 /* ── Touch targets ──
-   Under a coarse pointer the hit area grows to --void-hit-target (44px,
-   WCAG 2.5.5) without moving or resizing anything drawn: an empty ::after
+   With the touch interface the control heights grow to 44px (tokens.css).
+   The hit area is --void-hit-target (44px, WCAG
+   2.5.5) for a button that is smaller, on a laptop with a touch screen
+   or with a height of its own, without moving anything: an empty ::after
    centred on the control, never smaller than the drawn box, that takes the
    taps. It costs nothing on a fine pointer (the rules are inside the media
    query). --void-hit-target: 0px turns it off. */

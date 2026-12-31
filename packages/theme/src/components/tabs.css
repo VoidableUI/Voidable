@@ -502,8 +502,8 @@ void-tabs[variant="segmented"] void-tabs-trigger:not([active]):hover {
    pointer the row instead takes the missing height as padding above the tabs
    (the tabs sit on the rule) and gives it back as a negative margin, so
    nothing moves; the tab's ::after fills that padding. A tab is as wide as its
-   label and is not extended along the row. At the large size a tab is
-   already 44px tall. */
+   label and is not extended along the row. With the touch
+   interface a tab is already 44px tall (tokens.css) and there is nothing to add. */
 @media (any-pointer: coarse) {
   void-tabs-list {
     --_void-tabs-extra: max(0px, calc(var(--void-hit-target) - var(--_void-tabs-height)));
@@ -522,8 +522,11 @@ void-tabs[variant="segmented"] void-tabs-trigger:not([active]):hover {
     background: linear-gradient(var(--_void-tabs-tray), var(--_void-tabs-tray)) top / 100% var(--_void-tabs-extra) no-repeat;
   }
 
-  /* The segmented track is one drawn box, so the padding would draw too:
-     there the tabs themselves are 44px tall. */
+  /* The segmented track is one drawn box, so the padding would draw too. With
+     the touch interface it is as high as the controls beside it, and a tab
+     takes taps over all of it inside its edge, which clips; where controls
+     are drawn as for a mouse (--void-control-least: 0px) the tabs themselves
+     are 44px tall. */
   void-tabs[variant="segmented"] > void-tabs-list {
     --_void-tabs-extra: 0px;
     padding: 2px;
@@ -531,6 +534,8 @@ void-tabs[variant="segmented"] void-tabs-trigger:not([active]):hover {
   }
 
   void-tabs[variant="segmented"] void-tabs-trigger {
-    min-height: max(calc(var(--_void-tabs-height) - 6px), var(--void-hit-target));
+    min-height: max(calc(var(--_void-tabs-height) - 4px - 2 * var(--void-control-border-width)), calc(var(--void-hit-target) - var(--void-control-least)));
   }
+
+  void-tabs[variant="segmented"] void-tabs-trigger::after { inset-block: -2px; }
 }

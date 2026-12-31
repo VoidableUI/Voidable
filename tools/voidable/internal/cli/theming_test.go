@@ -93,7 +93,7 @@ func TestEveryComponentTokenIsShown(t *testing.T) {
 
 func TestRefTheming(t *testing.T) {
 	theme := embeddedTheme(t)
-	if len(theme.Guide) != 3 || len(theme.Knobs) < 10 || len(theme.Roles) != 6 || len(theme.Themes) < 8 || len(theme.Skins) < 2 {
+	if len(theme.Guide) != 4 || len(theme.Knobs) < 10 || len(theme.Roles) != 6 || len(theme.Themes) < 8 || len(theme.Skins) < 2 {
 		t.Fatalf("incomplete theme data: %d steps, %d knobs, %d roles, %d themes, %d skins",
 			len(theme.Guide), len(theme.Knobs), len(theme.Roles), len(theme.Themes), len(theme.Skins))
 	}

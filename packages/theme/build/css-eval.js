@@ -143,6 +143,9 @@ const wrap = (v) => (isSym(v) && v.loose ? `(${v.sym})` : print(v));
 function common(values) {
   const units = new Set(values.map((v) => v.unit));
   if (units.size === 1) return values;
+  // Zero is zero in any unit: max(1.75rem, 0px) stays in rem, which follows the reader's font size.
+  const [unit, ...others] = new Set(values.filter((v) => v.n !== 0).map((v) => v.unit));
+  if (LENGTH.has(unit) && !others.length && [...units].every((u) => LENGTH.has(u) || u === '')) return values.map((v) => ({ n: v.n, unit }));
   if ([...units].every((u) => LENGTH.has(u) || u === '')) {
     return values.map((v) => ({ n: v.unit === 'rem' ? v.n * ROOT_FONT_PX : v.n, unit: 'px' }));
   }

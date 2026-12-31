@@ -50,7 +50,8 @@ const selectors = (prelude) => prelude.split(',').map((s) => s.trim());
  *
  * `css` is { primitives, knobs, tokens } as text. Returns the fixed
  * values, the knob defaults, the fixed inputs declared on :root in
- * tokens.css (scheme, shape, scrim, glass) and the derived block.
+ * tokens.css (scheme, shape, scrim, glass) with the touch target of a
+ * device without a touch screen, and the derived block.
  */
 export function readSource(css) {
   const prim = stripComments(css.primitives);
@@ -60,6 +61,9 @@ export function readSource(css) {
   for (const rule of topLevelRules(tok)) {
     if (selectors(rule.prelude).includes(':root')) Object.assign(inputs, declarations(rule.body));
   }
+  // What a device without a touch screen says; the exported sizes are the ones it draws.
+  const { '--void-hit-target': hitTarget } = Object.assign({}, ...topLevelRules(prim).filter((r) => r.prelude === ':root').map((r) => declarations(r.body)));
+  inputs['--void-hit-target'] = hitTarget;
   return {
     primitives: declarations(ruleBody(prim, /^:root\s*\{/m)),
     knobs: declarations(ruleBody(knobsCss, /^:root\s*\{/m)),
@@ -110,11 +114,11 @@ const isWeight = (name) => /(^--void-weight-|-weight$)/.test(name);
 
 // Working values of the derivation: real custom properties, of no use to a
 // design tool. They stay in the flat JSON and out of the DTCG file.
-const INTERNAL = /^--void-(alpha-|scheme-dark$|page-scheme-dark$|scheme-explicit$|scheme-system$|preferred-scheme-dark$|contrast-boost$|contrast-level$|chrome-level$|page-level$|page-soft$|shape$|neutral-c$|accent-c$|accent-l$|accent-shift$|status-pole$|status-shift$|fg$|glass-solid$|glass-alpha$|scrim-alpha$|space-unit$|radius-base$)/;
+const INTERNAL = /^--void-(alpha-|scheme-dark$|page-scheme-dark$|scheme-explicit$|scheme-system$|preferred-scheme-dark$|contrast-boost$|contrast-level$|chrome-level$|page-level$|page-soft$|shape$|neutral-c$|accent-c$|accent-l$|accent-shift$|status-pole$|status-shift$|fg$|glass-solid$|glass-alpha$|scrim-alpha$|space-unit$|radius-base$|control-least$)/;
 
-// What the user's system says (prefers-color-scheme): an input of the page it
-// is shown on, not a token of the theme.
-const SYSTEM = /^--void-(color-)?scheme-system$/;
+// What the user's system and device say (prefers-color-scheme, any-pointer): an
+// input of the page it is shown on, not a token of the theme.
+const SYSTEM = /^--void-((color-)?scheme-system|hit-target)$/;
 
 /** Resolve every property of an environment. Returns Map(name → evaluated value). */
 export function resolve(env) {

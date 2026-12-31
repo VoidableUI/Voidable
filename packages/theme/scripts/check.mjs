@@ -35,8 +35,8 @@ const LAYER_OF = (file) => {
   if (file === 'reset.css') return 'components.void.reset';
   if (file === 'type.css') return 'components.void.type';
   if (file === 'forced-colors.css') return 'components.void.a11y';
-  if (file === 'pre-upgrade.css' || file.startsWith('components/')) return 'components.void.components';
-  if (/^(patterns|media|app-shell|narrow)\//.test(file)) return 'components.void.patterns';
+  if (file === 'pre-upgrade.css' || file.startsWith('components/') || file === 'touch/components.css') return 'components.void.components';
+  if (/^(patterns|media|app-shell|narrow)\//.test(file) || file === 'touch/patterns.css') return 'components.void.patterns';
   return undefined;
 };
 const imports = L.indexImports();

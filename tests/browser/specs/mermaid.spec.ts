@@ -247,6 +247,8 @@ coarse.describe('coarse pointer', () => {
       coarse(`${name}: a tap 2px outside its ${side} edge reaches it`, async ({ page }) => {
         await open(page);
         expect(await page.evaluate(() => matchMedia('(any-pointer: coarse)').matches)).toBe(true);
+        // Drawn as for a mouse, so that the area lies outside the box.
+        await page.evaluate(() => document.documentElement.style.setProperty('--void-touch-height', '0px'));
         const r = await page.locator(selector).boundingBox();
         expect(r).not.toBeNull();
         const point =

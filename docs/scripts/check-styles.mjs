@@ -31,7 +31,7 @@ const visit = (file, layered) => {
 };
 for (const f of entries) visit(f, false);
 
-const DIRS = ['components', 'patterns', 'media', 'narrow', 'app-shell', 'themes', 'skins'];
+const DIRS = ['components', 'patterns', 'media', 'narrow', 'touch', 'app-shell', 'themes', 'skins'];
 const wanted = DIRS.flatMap(listCss);
 for (const f of wanted) {
   const layered = reached.get(path.join(SRC, f));

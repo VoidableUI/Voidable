@@ -12,6 +12,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import postcss from 'postcss';
+import { DIRS, GATE, touchRules } from '../scripts/touch.mjs';
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
 const files = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : e.name.endsWith('.css') ? [join(dir, e.name)] : []));
@@ -31,4 +33,46 @@ test('the hit-target knob is set under any-pointer: coarse and off with data-hit
   const css = readFileSync(join(SRC, 'primitives.css'), 'utf8');
   assert.match(css, /@media \(any-pointer: coarse\) \{\s*:root \{ --void-hit-target: 2\.75rem; \}/);
   assert.match(css, /:root\[data-hit-target="off"\] \{ --void-hit-target: 0px; \}/);
+});
+
+test('data-void-touch switches the sizes on and off, data-hit-target="off" comes after it, and nothing else sets the height', () => {
+  const css = readFileSync(join(SRC, 'primitives.css'), 'utf8');
+  assert.match(css, /@media \(any-pointer: coarse\) and \(pointer: fine\) \{\s*:root \{ --void-touch-height: 0px; \}/);
+  const on = css.indexOf(':root[data-void-touch="on"] { --void-hit-target: 2.75rem; --void-touch-height: initial; }');
+  const off = css.indexOf(':root[data-void-touch="off"] { --void-touch-height: 0px; }');
+  assert.ok(on > css.indexOf('(pointer: fine)') && off > on);
+  // The same specificity: the later one wins.
+  assert.ok(css.indexOf(':root[data-hit-target="off"] {') > off);
+  const setters = files(SRC).filter((f) => /--void-touch-height\s*:/.test(readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')));
+  assert.deepEqual(setters, [join(SRC, 'primitives.css')]);
+});
+
+test('every control-height step, in a skin too, has the least height of a touch screen in it', () => {
+  for (const file of files(SRC)) {
+    const css = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const [, size = '', value] of css.matchAll(/--void-control-height(-sm|-lg)?\s*:([^;]+);/g)) {
+      assert.ok(value.includes(`var(--void-control-least)`), `${file}: --void-control-height${size}:${value}`);
+    }
+  }
+});
+
+test('the tap areas of a touch screen are repeated for data-void-touch="on", once each and never for a mouse', () => {
+  const rules = (css) => {
+    const out = [];
+    postcss.parse(css).walkRules((r) => out.push(...r.selectors.map((s) => [s.replace(/\s+/g, ' '), r.nodes.filter((n) => n.type === 'decl').map(String).join(';')])));
+    return out;
+  };
+  for (const dir of DIRS) {
+    const css = readFileSync(join(SRC, 'touch', `${dir}.css`), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.doesNotMatch(css, /pointer:/);
+    const wanted = readdirSync(join(SRC, dir)).filter((f) => f.endsWith('.css')).flatMap((f) => {
+      const inside = [];
+      postcss.parse(readFileSync(join(SRC, dir, f), 'utf8')).walkAtRules('media', (m) => { if (m.params.includes('any-pointer')) inside.push(m.nodes.map(String).join('\n')); });
+      return rules(inside.join('\n'));
+    });
+    assert.ok(wanted.length > 0);
+    assert.deepEqual(rules(css).map(([s, d]) => [s.replace(`${GATE} `, ''), d]).sort(), wanted.sort());
+    for (const [s] of rules(css)) assert.ok(s.startsWith(GATE), s);
+  }
+  assert.throws(() => touchRules('@media (any-pointer: coarse), (hover: none) { a { color: red } }', 'x.css'));
 });
