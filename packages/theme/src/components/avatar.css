@@ -32,6 +32,12 @@ void-avatar[data-void-color="6"] { --_void-avatar-surface: var(--void-color-avat
 void-avatar[data-void-color="7"] { --_void-avatar-surface: var(--void-color-avatar-7); }
 void-avatar[data-void-color="8"] { --_void-avatar-surface: var(--void-color-avatar-8); }
 
+/* Centred by their capitals: a font leaves other room above its letters than below,
+   and the line box puts them up to 1px off. A browser without text-box does that. */
+void-avatar .void-avatar-initials {
+  text-box: trim-both cap alphabetic;
+}
+
 void-avatar img {
   width: 100%;
   height: 100%;

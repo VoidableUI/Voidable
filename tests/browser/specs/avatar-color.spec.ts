@@ -14,7 +14,7 @@ const { skins, themes } = JSON.parse(readFileSync(join(DIST, 'exports.json'), 'u
 
 /** One name for each colour, in the order of the colours. */
 const NAMES = ['Eva Silva', 'Noah Ito', 'Mei Chen', 'Bo Lind', 'Leo Hart', 'Ada Okafor', 'Runa Kvist', 'Olga Mori'];
-const COLORS = ['rgb(153, 27, 27)', 'rgb(194, 65, 12)', 'rgb(132, 107, 32)', 'rgb(21, 128, 61)', 'rgb(25, 103, 138)', 'rgb(29, 78, 216)', 'rgb(126, 34, 206)', 'rgb(219, 39, 119)'];
+const COLORS = ['rgb(170, 28, 28)', 'rgb(194, 65, 12)', 'rgb(161, 98, 7)', 'rgb(21, 128, 61)', 'rgb(15, 118, 110)', 'rgb(29, 78, 216)', 'rgb(126, 34, 206)', 'rgb(219, 39, 119)'];
 const WHITE = 'rgb(255, 255, 255)';
 const avatar = (attrs = '') => `<void-avatar initials="SR" alt="Sam Rivera" ${attrs}></void-avatar>`;
 
@@ -136,10 +136,24 @@ test('an application replaces a colour on the root, and the sidebar and a themed
   for (const l of await page.locator('void-avatar').all()) expect(await drawn(l)).toEqual({ fill: 'rgb(1, 2, 3)', ink: 'rgb(250, 251, 252)' });
 });
 
+test('InitialsAreCentred: their capitals, in every size and in a list row', async ({ page }) => {
+  await show(page, `${['sm', 'md', 'lg'].map((s) => avatar(`size="${s}"`)).join('')}<void-list><void-list-item interactive><void-identity>${avatar('')}<void-row-text><span>Sam Rivera</span><span data-void-type="caption">Member</span></void-row-text></void-identity></void-list-item></void-list>`);
+  test.skip(!(await page.evaluate(() => CSS.supports('text-box', 'trim-both cap alphabetic'))), 'this browser centres the line box');
+  for (const a of await page.locator('void-avatar').all()) {
+    const s = await a.evaluate((e) => {
+      const span = e.querySelector('.void-avatar-initials')!;
+      const [o, i] = [e.getBoundingClientRect(), span.getBoundingClientRect()];
+      return { off: Math.abs(i.top + i.height / 2 - o.top - o.height / 2), height: i.height / parseFloat(getComputedStyle(span).fontSize) };
+    });
+    expect(s.off).toBeLessThan(0.1);
+    expect(s.height, 'the box is as high as a capital').toBeLessThan(0.85);
+  }
+});
+
 test('forced colours: the circle has an edge and the initials the text colour', async ({ page, browserName }) => {
   test.skip(browserName === 'webkit', 'WebKit does not emulate forced colours');
   await page.emulateMedia({ forcedColors: 'active' });
-  await show(page, `${avatar('color="auto"')}<void-list><void-list-item interactive selected>${avatar('color="auto"')}</void-list-item></void-list>`);
+  await show(page, `${avatar('color="auto"')}${avatar('')}<void-list><void-list-item interactive selected>${avatar('color="auto"')}</void-list-item></void-list>`);
   for (const a of await page.locator('void-avatar').all()) {
     const s = await a.evaluate((e) => {
       const c = getComputedStyle(e);

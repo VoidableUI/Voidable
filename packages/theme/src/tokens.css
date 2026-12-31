@@ -126,11 +126,11 @@
    Never reorder them, and never add or remove one: the element picks a
    number from the name, so everybody's colour would change. */
 :root {
-  --void-color-avatar-1: var(--void-red-800);
+  --void-color-avatar-1: #aa1c1c; /* between red-700, too close to the orange, and red-800, almost brown */
   --void-color-avatar-2: var(--void-orange-700);
-  --void-color-avatar-3: var(--void-amber-700);
+  --void-color-avatar-3: #a16207; /* gold: the amber palette turns olive at this depth */
   --void-color-avatar-4: var(--void-green-700);
-  --void-color-avatar-5: color-mix(in srgb, var(--void-green-700) 50%, var(--void-blue-700)); /* teal */
+  --void-color-avatar-5: #0f766e; /* teal */
   --void-color-avatar-6: var(--void-blue-700);
   --void-color-avatar-7: var(--void-purple-700);
   --void-color-avatar-8: var(--void-pink-600);

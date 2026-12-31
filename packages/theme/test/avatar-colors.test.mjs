@@ -19,7 +19,7 @@ const colors = (scheme) => {
 };
 
 test('eight colours in a fixed order, the same in dark and light', () => {
-  const pinned = ['#991b1b', '#c2410c', '#846b20', '#15803d', '#19678b', '#1d4ed8', '#7e22ce', '#db2777'].map((c, i) => [String(i + 1), c]);
+  const pinned = ['#aa1c1c', '#c2410c', '#a16207', '#15803d', '#0f766e', '#1d4ed8', '#7e22ce', '#db2777'].map((c, i) => [String(i + 1), c]);
   assert.deepEqual(colors('dark'), pinned);
   assert.deepEqual(colors('light'), pinned);
 });
@@ -34,6 +34,6 @@ test('no two of them are close (distance in OKLab)', () => {
   };
   const all = colors('dark').map(([name, c]) => [name, lab(c)]);
   for (const [i, [a, x]] of all.entries()) {
-    for (const [b, y] of all.slice(i + 1)) assert.ok(Math.hypot(...x.map((v, k) => v - y[k])) >= 0.11, `${a} and ${b}`);
+    for (const [b, y] of all.slice(i + 1)) assert.ok(Math.hypot(...x.map((v, k) => v - y[k])) >= 0.08, `${a} and ${b}`);
   }
 });

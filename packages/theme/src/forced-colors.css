@@ -55,8 +55,8 @@
     border-color: CanvasText;
   }
 
-  /* The circle of an avatar with a colour is its fill, which is gone here. */
-  void-avatar[data-void-color] {
+  /* The circle of an avatar with initials is its fill, which is gone here. */
+  void-avatar:has(> .void-avatar-initials) {
     border: 1px solid CanvasText;
   }
 
