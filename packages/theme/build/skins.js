@@ -41,17 +41,26 @@ function splitList(s) {
   return out;
 }
 
+/** What things sit on. On a thing that lies over the page it is that thing's own fill, --void-float-surface. */
+const UNDER = '--void-color-bg';
+
 /**
  * The scopes: every selector the derived block of tokens.css is declared on.
- * Returns { all, page, surface }; `page` leaves out :root (a skin's own
- * element stands for it) and the surfaces.
+ * Returns { all, page, surface, float, floatTokens }; `page` leaves out :root (a
+ * skin's own element stands for it) and the surfaces. `float` is the selector of
+ * the things that lie over the page (a drawer, a menu), which are no scope: there
+ * the theme computes only `floatTokens` again, the fills made from what they lie on.
  */
 export function scopes(tokensCss) {
   const m = /^:where\((:root,[^{]*)\)\s*\{/m.exec(strip(tokensCss));
   if (!m) throw new Error('tokens.css: the derived block `:where(:root, …) {` was not found');
   const all = splitList(m[1]);
   const surface = all.filter(isSurfaceScope);
-  return { all, surface, page: all.filter((s) => s !== ':root' && !isSurfaceScope(s)) };
+  const over = /^(:where\(:is\(\s*void-dialog, void-drawer,[^{]*?)\s*\{([^}]*)\}/m.exec(strip(tokensCss));
+  if (!over) throw new Error('tokens.css: the rule for what lies over the page, `:where(:is(void-dialog, void-drawer, …)…) {`, was not found');
+  const floatTokens = Object.fromEntries([...over[2].matchAll(/(--void-[\w-]+)\s*:\s*([^;]+);/g)].map(([, name, value]) => [name, value.replace(/\s+/g, ' ').trim()]));
+  delete floatTokens[UNDER];
+  return { all, surface, page: all.filter((s) => s !== ':root' && !isSurfaceScope(s)), float: over[1].replace(/\s+/g, ' ').replace('( ', '(').replace(' )', ')'), floatTokens };
 }
 
 /**
@@ -131,12 +140,45 @@ export const skinTokens = (skin) => Object.fromEntries(skin.declarations);
 // ── Writing a skin ───────────────────────────────────────────────────
 
 /**
+ * What a skin assigns on a thing that lies over the page (a drawer, a menu), as
+ * [name, value] pairs: the fills the theme computes again there, where the
+ * skin has its own, and every token of the skin made from one of them or from
+ * --void-color-bg. The rest inherits, and so do the skin's private working
+ * values: a token made from one keeps the colour it has on the page.
+ *
+ * --void-color-bg is --void-float-surface there. A skin may make that fill from
+ * the page or a container, which would be a circle, so for the fill itself
+ * those are written out as they are on the page.
+ */
+export function floatDeclarations({ declarations }, { floatTokens }) {
+  const own = Object.fromEntries(declarations);
+  const formula = { ...floatTokens, ...own };
+  delete formula[UNDER];
+  const refs = (value) => [...value.matchAll(/var\(\s*(--[\w-]+)/g)].map((m) => m[1]);
+  const reaches = (name, throughPrivate = false, seen = new Set()) => {
+    if (name === UNDER) return true;
+    if (seen.has(name) || !(name in formula) || (!throughPrivate && name.startsWith('--_void-'))) return false;
+    seen.add(name);
+    return refs(formula[name]).some((r) => reaches(r, throughPrivate, seen));
+  };
+  const onPage = (value) => value.replace(/var\(\s*(--[\w-]+)\s*\)/g, (whole, name) => (name === UNDER ? own[UNDER] ?? 'var(--void-color-page)' : reaches(name, true) ? onPage(formula[name]) : whole));
+  const out = [];
+  for (const [name, value] of declarations) {
+    if (name === UNDER) out.push([UNDER, 'var(--void-float-surface)']);
+    else if (name === '--void-float-surface' || name === '--void-color-bg-elevated') { if (reaches(name, true)) out.push([name, onPage(value)]); }
+    else if (name in floatTokens || reaches(name)) out.push([name, value]);
+  }
+  return out;
+}
+
+/**
  * The stylesheet of a skin.
  *
- * `scope` is the result of scopes(). Two rules: everything, on the skin's
- * element and on every page scope under it; and on the surfaces under it,
- * the structure only, with the skin's component colour tokens reset so the
- * surface's own colours show.
+ * `scope` is the result of scopes(). Three rules: everything, on the skin's
+ * element and on every page scope under it; on the surfaces under it, the
+ * structure only, with the skin's component colour tokens reset so the
+ * surface's own colours show; and on what lies over the page, the fills
+ * computed from its own surface (floatDeclarations).
  */
 export function skinCss(skin, scope) {
   const { name, declarations } = skin;
@@ -151,5 +193,7 @@ export function skinCss(skin, scope) {
   }
   let css = `${at}${scope.page.length ? `,\n${at} :where(${scope.page.join(', ')})` : ''} {\n${body(declarations)}\n}\n`;
   if (scope.surface.length && onSurface.length) css += `\n${at}:where(${scope.surface.join(', ')}),\n${at} :where(${scope.surface.join(', ')}) {\n${body(onSurface)}\n}\n`;
+  const onFloat = floatDeclarations(skin, scope);
+  if (onFloat.length) css += `\n${at} ${scope.float} {\n${body(onFloat)}\n}\n`;
   return css;
 }

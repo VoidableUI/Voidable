@@ -657,6 +657,42 @@
   --void-chart-tick-label: var(--void-color-text-muted);
 }
 
+/* ── Things that lie over the page ──
+   A drawer, a dialog, a menu, a popover, a raised card: a box filled with
+   --void-float-surface, which is lighter than the page in dark. As the
+   sidebar does, it takes its own fill as --void-color-bg, what things in it
+   sit on, and the fills that are steps from that one are computed again: a
+   selected, hovered or pressed thing, a container, a field and a stripe are
+   the same step above this surface as they are above the page.
+
+   Only those fills. Any other token inherits, so a value an application
+   sets on :root holds in a dialog too. The formulas are those of the block
+   above (lint:contrast compares the two, and checks text on these fills),
+   but on a tinted page two steps are half a point smaller: the surface is
+   lighter there, and muted text on them would fall just short of 4.5:1.
+   A skin's assignments to these fills are written out for this list by the
+   build (build/skins.js). A native select stands for its list. A new
+   surface of this kind is added here. */
+:where(:is(
+  void-dialog, void-drawer, void-popover-content, void-dropdown-menu-content, void-nav-menu-content, void-menu,
+  void-hover-card-content, void-combobox-content, void-multiselect-content, void-compose-input-suggestions, void-toast,
+  .void-date-picker-dropdown, .void-color-picker-compact-dropdown,
+  void-select select:not([multiple], [size]:not([size="1"])),
+  :is(void-card, void-panel)[variant="elevated"]
+):not([data-void-surface])) {
+  --void-color-bg: var(--void-float-surface);
+
+  --void-color-surface: color-mix(in srgb, oklch(var(--void-fg)) calc((8% - 0.5% * var(--void-page-level)) * var(--void-chrome-level)), var(--void-color-bg));
+  --void-color-bg-secondary: color-mix(in srgb, oklch(var(--void-fg)) 4%, var(--void-color-bg));
+  --void-color-bg-hover: color-mix(in srgb, oklch(var(--void-fg)) calc(8% - 0.5% * var(--void-page-level)), var(--void-color-bg));
+  --void-color-bg-active: color-mix(in srgb, oklch(var(--void-fg)) 13%, var(--void-color-bg));
+  --void-color-bg-accent: var(--void-color-bg-secondary);
+  --void-container-surface: var(--void-color-surface);
+  --void-field-surface: color-mix(in srgb, var(--void-color-surface) calc(100% * var(--void-scheme-dark)), var(--void-color-bg));
+  --void-field-surface-disabled: color-mix(in srgb, oklch(var(--void-fg)) 8%, var(--void-color-bg));
+  --void-item-surface-selected: var(--void-color-bg-hover);
+}
+
 /* ── Scoped regions ──
    Text colour and font inherit, so a region with its own scheme or
    theme re-resolves them from its own tokens. The background is
@@ -682,6 +718,9 @@
 ) {
   --_void-image-scheme-dark: initial;
   --_void-image-color-scheme: initial;
+  /* The page's, which an overlay outside a surface inherits; the block at the
+     top would mix it from the overlay's own fill. */
+  --void-color-accent-hover: color-mix(in srgb, var(--void-color-accent) 92%, var(--void-color-page));
 
   color-scheme: var(--void-color-scheme);
   color: var(--void-color-text);
