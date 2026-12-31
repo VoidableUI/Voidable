@@ -1,10 +1,22 @@
-<void-card>
-  <void-card-header><void-card-title>Stations</void-card-title></void-card-header>
-  <void-card-body>
-    <void-stack gap="tight">
-      <void-progress value="100" aria-label="Stations online"></void-progress>
-      <span data-void-type="value">2</span>
-      <span data-void-type="caption">of 2 online</span>
-    </void-stack>
-  </void-card-body>
-</void-card>
+<void-stack gap="inside">
+  <void-card>
+    <void-card-header><void-card-title>Storage</void-card-title></void-card-header>
+    <void-card-body>
+      <void-stack gap="tight">
+        <void-progress value="64" aria-label="Storage used"></void-progress>
+        <span data-void-type="value">64 <span data-void-type="unit">GB</span></span>
+        <span data-void-type="caption">of 100 GB</span>
+      </void-stack>
+    </void-card-body>
+  </void-card>
+  <void-card>
+    <void-card-header><void-card-title>Stations</void-card-title></void-card-header>
+    <void-card-body>
+      <void-stack gap="tight">
+        <void-progress value="100" aria-label="Stations online"></void-progress>
+        <span data-void-type="value">2</span>
+        <span data-void-type="caption">of 2 online</span>
+      </void-stack>
+    </void-card-body>
+  </void-card>
+</void-stack>
