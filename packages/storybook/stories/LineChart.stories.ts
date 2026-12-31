@@ -11,7 +11,7 @@ const meta: Meta = {
   parameters: {
     docs: {
       description: {
-        component: 'Animated SVG line chart with left-to-right entrance reveal, multi-series support, area fill variants, and theme-driven colors. All durations scale with --void-anim-scale.',
+        component: 'Animated SVG line chart with left-to-right entrance reveal, a legend, the latest value at the end of each line, values under the mouse, a finger or the arrow keys, area fill variants, and theme-driven colors. All durations scale with --void-anim-scale.',
       },
     },
   },
@@ -58,6 +58,31 @@ export const MultiSeries: Story = {
           { name: 'North', values: [220, 280, 310, 350] },
           { name: 'South', values: [180, 200, 240, 270] },
           { name: 'East',  values: [140, 170, 200, 230] },
+        ],
+      }}
+    ></void-line-chart>
+  `,
+};
+
+export const LinesOnly: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story: '`hide-legend` leaves out the names of the series and `hide-latest` the latest value at the end of each line, for a page that shows them elsewhere.',
+      },
+    },
+  },
+  render: () => html`
+    <void-line-chart
+      hide-legend
+      hide-latest
+      style="max-width: 600px;"
+      aria-label="Requests and errors per day"
+      .data=${{
+        labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+        series: [
+          { name: 'Requests', values: [12, 18.5, 16.2, 21, 19.8, 14.5, 11] },
+          { name: 'Errors', values: [1.2, 0.8, 2.4, 1.9, 0.6, 0.4, 0.9] },
         ],
       }}
     ></void-line-chart>

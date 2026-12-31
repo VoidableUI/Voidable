@@ -128,6 +128,8 @@ test.describe('structure', () => {
     await load(page, '/kitchen');
     const exposed = await page.evaluate(() =>
       [...document.querySelectorAll('svg')]
+        // A line chart's drawing is a control, not an image: a slider over its points, which has a name and says its value.
+        .filter((svg) => !(svg.getAttribute('role') === 'slider' && svg.getAttribute('aria-label') && svg.getAttribute('aria-valuetext')))
         .filter((svg) => !svg.closest('[aria-hidden="true"]') && !(svg.getAttribute('role') === 'img' && (svg.hasAttribute('aria-label') || svg.hasAttribute('aria-labelledby') || svg.querySelector('title'))))
         .map((svg) => { let el: Element = svg; while (el.parentElement && !el.localName.startsWith('void-')) el = el.parentElement; return el.localName; }),
     );

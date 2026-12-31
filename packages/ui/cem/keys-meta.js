@@ -466,6 +466,16 @@ export const keysMeta = {
       ['End (on the log)', 'Scrolls to the end, which resumes following if scrolling up had stopped it.'],
     ],
   },
+  'void-line-chart': {
+    intro: 'Pattern: [slider](https://www.w3.org/WAI/ARIA/apg/patterns/slider/). The drawing of a chart with two or more points is one tab stop. Focus from the keyboard shows the values at the last point, and each key moves to another point. The drawing runs from left to right in every page, so the arrow keys do too.',
+    actions: {
+      next: 'Reads the next point.',
+      previous: 'Reads the previous point.',
+      first: 'Reads the first point.',
+      last: 'Reads the last point.',
+      close: 'Hides the values. While none are shown the key is left to the page.',
+    },
+  },
   'void-splitter': {
     intro: 'Pattern: [window splitter](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/). Each `<void-splitter-separator>` is a `role="separator"` tab stop between adjacent `<void-splitter-item>` panes; arrow keys use Up/Down when `orientation="vertical"`.',
     actions: {

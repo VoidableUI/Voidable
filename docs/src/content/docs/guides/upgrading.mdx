@@ -80,6 +80,14 @@ Charts take their data from markup and carry a data table; two things in existin
 
 New: the `data` attribute (a gauge's `zones` too) with JSON, `show-table`, and the adapter helpers (React `data` as an attribute, Rails `void_bar_chart` and the other chart helpers, Blade `<x-voidable::bar-chart>` and the other chart components). See [Accessibility](/guides/accessibility/#charts-and-gauges) and the [conventions](/guides/conventions/).
 
+### Line charts have a new default look
+
+A line chart names its series above the drawing when there is more than one, prints the latest value at the end of each line, and has a scale that fits its data. Three things in existing code can change:
+
+- **One area, not one for each series.** `variant="outline"` (the default) draws a light area under the first series only. Write `variant="filled"` for an area under every series, or `variant="wireframe"` for none.
+- **The legend is part of `height`.** On one line it takes 28px from the drawing. If the page already names the series beside the chart, leave the legend out with `hide-legend`. `hide-latest` leaves out the dot and the latest value.
+- **The drawing is a tab stop.** With two or more points it is a `slider` whose arrow keys move along the points, so a test that counts tab stops, or looks for a hidden `<svg>`, finds one more control.
+
 ## 0.12.0 at a glance
 
 Three things change behaviour, and only for code that relied on them:

@@ -57,3 +57,35 @@ function niceStep(raw: number): number {
   const niceFrac = frac <= 1 ? 1 : frac <= 2 ? 2 : frac <= 5 ? 5 : 10;
   return niceFrac * mag;
 }
+
+/** A value axis: its two ends and the ticks between them. */
+export interface ValueScale {
+  min: number;
+  max: number;
+  ticks: number[];
+}
+
+/**
+ * The value axis for `values`: from zero to the first round step past the data, on both sides of zero where there
+ * are negative values, so that the data takes at least 60% of the height whatever its size. `count` is about how
+ * many intervals there is room for: where there are more steps than that, only every second, third, ... is a tick.
+ */
+export function fitScale(values: readonly number[], count: number): ValueScale {
+  let low = 0;
+  let high = 0;
+  for (const v of values) {
+    if (!Number.isFinite(v)) continue;
+    if (v < low) low = v;
+    if (v > high) high = v;
+  }
+  if (low === high) high = 1;
+  // Steps finer than the labels need: a coarse step past the data on two sides would leave half the plot empty.
+  const step = niceStep(((high - low) / (low < 0 && high > 0 ? 6 : 4)) * (1 - 1e-9));
+  const first = Math.floor(low / step + 1e-9);
+  const last = Math.ceil(high / step - 1e-9);
+  const at = (k: number) => Number((k * step).toPrecision(12)) || 0;
+  const every = Math.max(1, Math.ceil((last - first) / Math.max(1, count)));
+  const ticks: number[] = [];
+  for (let k = Math.ceil(first / every) * every; k <= last; k += every) ticks.push(at(k));
+  return { min: at(first), max: at(last), ticks };
+}
