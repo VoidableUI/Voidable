@@ -67,6 +67,8 @@ function substitute(val, env, depth = 0) {
     const name = (comma === -1 ? inner : inner.slice(0, comma)).trim();
     // var(--x, fallback): the fallback is used when --x is not set at all
     if (name in env) out += substitute(env[name], env, depth + 1);
+    // a thing over the page inherits what is not computed again on it, as the page resolved it
+    else if (env.$inherit && name in env.$inherit) out += substitute(env.$inherit[name], env.$inherit, depth + 1);
     else if (comma !== -1) out += substitute(inner.slice(comma + 1).trim(), env, depth + 1);
     else throw new Error('undefined ' + name);
     i = j;
@@ -182,15 +184,43 @@ if (!sidebarRule) { console.error('components/sidebar.css: the `void-sidebar { â
 const sidebarInputs = Object.fromEntries(Object.entries(decls(sidebarRule[1])).filter(([k]) => k.startsWith('--void-')));
 if (!('--void-color-bg' in sidebarInputs)) { console.error('components/sidebar.css: void-sidebar no longer sets --void-color-bg; update lint:contrast'); process.exit(1); }
 
-function checkConfig(name, overrides, opts = {}) {
-  return checkConfigOn(name, overrides, opts) + checkConfigOn(`${name}, in the sidebar`, overrides, { ...opts, inputs: sidebarInputs });
+// Things that lie over the page (a drawer, a dialog, a menu) take their own
+// fill as --void-color-bg, in a rule of tokens.css that computes the fills made
+// from it again. So every configuration is checked a third time, on that fill.
+// The rule repeats formulas of the derived block, because CSS resolves a custom
+// property where it is declared: they must be the same, and none may be missing.
+const { scopes, floatDeclarations } = require(path.resolve('packages/theme/build/skins.js'));
+const themeScopes = scopes(fs.readFileSync(dir + 'tokens.css', 'utf8'));
+const floating = themeScopes.floatTokens;
+if (!/^:where\(:is\(\s*void-dialog, void-drawer,[^{]*\{[^}]*--void-color-bg:\s*var\(--void-float-surface\);/m.test(tok)) fail('tokens.css: what lies over the page must take --void-float-surface as its --void-color-bg');
+// Steps from --void-color-bg that things over the page leave as the page has them.
+const PAGE_STEPS = {
+  '--void-color-accent-hover': '8% of what lies under the accent does not show',
+};
+// On a tinted page two of them are half a point smaller; without a tint they are the page's.
+const untinted = (v) => v.replace(/(?:calc)?\(8% - 0\.5% \* var\(--void-page-level\)\)/, '8%');
+for (const [k, v] of Object.entries(floating)) if (derived[k] !== untinted(v)) fail(`tokens.css: ${k} is not computed over the page as in the derived block`);
+{
+  const steps = new Set(['--void-color-bg']);
+  for (let size = 0; size !== steps.size;) {
+    size = steps.size;
+    for (const [k, v] of Object.entries(derived)) if ([...v.matchAll(/var\((--[\w-]+)/g)].some((m) => steps.has(m[1]))) steps.add(k);
+  }
+  for (const k of steps) if (k !== '--void-color-bg' && !(k in floating) && !(k in PAGE_STEPS)) fail(`tokens.css: ${k} is a step from --void-color-bg, so compute it again for things that lie over the page (or give the reason in PAGE_STEPS of lint:contrast)`);
 }
 
-function checkConfigOn(name, overrides, { quiet = false, skin = {}, inputs = {} } = {}) {
+function checkConfig(name, overrides, opts = {}) {
+  return checkConfigOn(name, overrides, opts)
+    + checkConfigOn(`${name}, in the sidebar`, overrides, { ...opts, inputs: sidebarInputs })
+    + checkConfigOn(`${name}, over the page`, overrides, { ...opts, floats: true });
+}
+
+function checkConfigOn(name, overrides, { quiet = false, skin = {}, inputs = {}, floats = false } = {}) {
   let local = 0;
   const inSidebar = inputs === sidebarInputs;
   for (const [mode, dark] of [['dark', 1], ['light', 0]]) {
-    const env = { ...primitives, ...knobs, ...mediaInputs, '--void-scheme-system': '1', '--void-scheme-explicit': String(dark), '--void-contrast-boost': '0', '--void-shape': '1', ...overrides, ...derived, ...skin, ...inputs };
+    const pageEnv = { ...primitives, ...knobs, ...mediaInputs, '--void-scheme-system': '1', '--void-scheme-explicit': String(dark), '--void-contrast-boost': '0', '--void-shape': '1', ...overrides, ...derived, ...skin, ...inputs };
+    const env = floats ? { ...floating, ...Object.fromEntries(floatDeclarations({ declarations: Object.entries(skin) }, themeScopes)), '--void-color-bg': 'var(--void-float-surface)', $inherit: pageEnv } : pageEnv;
     const raw = (token) => substitute(`var(${token})`, env);
     const page = color(raw('--void-color-bg'));
     // surfaces are opaque; anything translucent is composited over the page
@@ -226,7 +256,9 @@ function checkConfigOn(name, overrides, { quiet = false, skin = {}, inputs = {} 
         // the edge of a coloured outline button (66% of the tone, over its own tinted fill) against what it lies on
         check(`edge of a ${st} button on ${s}`, over({ rgb: c(st).rgb, a: 0.66 }, tintOf(st, over(c('control-fill'), bg))), bg, 3);
         check(`ghost ${st} button icon on its hover fill over ${s}`, c(st), tintOf(st, bg), 4.5);
-        check(`ghost ${st} button icon on its pressed fill over ${s}`, c(st), tintOf(st, bg, 1.25), 4.5);
+        // Over the page the lightest base is a hovered row of a drawer, and the fill is there only while the button
+        // is held down. What is drawn on it is an icon, never a word, for which WCAG 1.4.11 asks 3:1. The lowest is 4.30.
+        check(`ghost ${st} button icon on its pressed fill over ${s}`, c(st), tintOf(st, bg, 1.25), floats ? 4.25 : 4.5);
       }
     }
     // Roles and component tokens. A role surface is a semantic surface until a
@@ -300,7 +332,8 @@ function checkConfigOn(name, overrides, { quiet = false, skin = {}, inputs = {} 
         // Not in the sidebar: a highlighted word of a syntax-coloured diff is four fills deep there (tint,
         // container, line, word), and the quietest inks have no margin left on a tinted dark page. A
         // syntax-highlighted diff is page content; in a sidebar its lines and plain text are still proven.
-        if (!inSidebar) check(`syntax-${syn} on a diff ${kind} word over ${s}`, c(`syntax-${syn}`), word, 4.5);
+        // The same holds for a diff in a container (a card) in a dialog, at the strongest chrome.
+        if (!inSidebar && !(floats && s.endsWith('surface'))) check(`syntax-${syn} on a diff ${kind} word over ${s}`, c(`syntax-${syn}`), word, 4.5);
       }
     }
     // ...and on a context line, on every surface a diff or a code block sits on.

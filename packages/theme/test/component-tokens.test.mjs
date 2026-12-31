@@ -12,7 +12,7 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { readComponentTokens } from '../build/component-tokens.js';
-import { parseTokenName, readSkin, scopes, skinCss } from '../build/skins.js';
+import { floatDeclarations, parseTokenName, readSkin, scopes, skinCss } from '../build/skins.js';
 import { addonStylesheets, readAddonTokens } from '../scripts/addon-tokens.mjs';
 import { load } from '../scripts/export-tokens.mjs';
 import * as L from '../scripts/lib.mjs';
@@ -101,6 +101,43 @@ test('every overlay is in the scope list, so that one opened over an image takes
   for (const n of [...names, 'void-menu', 'void-toast', 'void-select select']) assert.ok(over[0].includes(n), `${n} is an overlay and is not in the scope list of tokens.css`);
   const [whole, structure] = skinCss(readSkin('[data-void-skin="x"] { --void-tooltip-surface: white; }', 'x'), scope).split('\n\n');
   assert.ok(whole.includes('void-tooltip-content') && !structure.includes('void-tooltip-content'), 'a skin is written out for them whole');
+});
+
+test('a skin\'s fills are written out for what lies over the page, and its other tokens inherit there', () => {
+  const css = readFileSync(join(SRC, 'tokens.css'), 'utf8');
+  const scope = scopes(css);
+  const on = (body) => Object.fromEntries(floatDeclarations(readSkin(`[data-void-skin="x"] { ${body} }`, 'x'), scope));
+  assert.deepEqual(on('--void-card-shadow: none; --void-color-text: red;'), {}, 'nothing made from what it lies on');
+  assert.deepEqual(on('--void-item-surface-selected: black; --void-tree-surface: var(--void-container-surface);'), { '--void-item-surface-selected': 'black', '--void-tree-surface': 'var(--void-container-surface)' });
+  assert.deepEqual(on('--_void-x-tray: var(--void-color-bg); --void-tabs-surface: var(--_void-x-tray);'), {}, 'a private working value stays the page\'s');
+  // The surface's own fill is --void-color-bg there, so it may not be made from it.
+  assert.deepEqual(on('--void-color-bg: white; --void-float-surface: var(--_void-x-a); --_void-x-a: var(--void-color-bg);'), { '--void-color-bg': 'var(--void-float-surface)', '--void-float-surface': 'white' });
+  assert.deepEqual(on('--void-color-bg-elevated: var(--void-color-bg);'), { '--void-color-bg-elevated': 'var(--void-color-page)' });
+  // Everything filled with the float role is in the list of tokens.css, unless nothing in it is selected or hovered.
+  const plain = new Set(['void-tooltip-content', '.void-file-chip-whole-name', 'void-log-view-latest', 'void-model-viewer-actions > button[data-when=\'outside\']', 'void-model-viewer-actions > button[data-when=\'outside\']:hover']);
+  for (const file of readdirSync(join(SRC, 'components'))) {
+    const text = readFileSync(join(SRC, 'components', file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const [, selector] of text.matchAll(/([^{}]+)\{[^{}]*background:[^;{}]*var\(--void-float-surface\)[^{}]*\}/g)) {
+      const host = selector.trim().replace(/::(part|picker)\(\w+\)$/, '').replace(/^(void-card|void-panel)\[variant="elevated"\]$/, ':is(void-card, void-panel)[variant="elevated"]');
+      if (!plain.has(host)) assert.ok(scope.float.includes(host), `${host} is filled with --void-float-surface and is not in the list of tokens.css`);
+    }
+  }
+});
+
+test('things over the page take their own fill as --void-color-bg, and a value set on :root still holds in them', { skip }, async () => {
+  const html = `<void-card id="page">a</void-card><void-popover-content id="over"><void-card id="card">b</void-card></void-popover-content>
+    <void-media><void-popover-content id="image"></void-popover-content></void-media><void-popover-content id="dark" data-theme="dark"></void-popover-content><void-popover-content id="glass" data-void-surface="glass"></void-popover-content>`;
+  const names = ['--void-color-bg', '--void-float-surface', '--void-color-bg-hover', '--void-color-text-muted', '--void-control-radius'];
+  const fn = `Object.fromEntries(['page', 'over', 'card', 'image', 'dark', 'glass'].map((id) => { const cs = getComputedStyle(document.getElementById(id)); return [id, { fill: cs.backgroundColor, ...Object.fromEntries(${JSON.stringify(names)}.map((n) => [n, cs.getPropertyValue(n)])) }]; }))`;
+  for (const skin of ['', ...skins]) {
+    const r = await inPage(html, fn, { attrs: `data-theme="dark" data-void-skin="${skin}"`, sheets: [':root { --void-color-text-muted: rgb(1, 2, 3); --void-control-radius: 13px; }'] });
+    assert.equal(r.over['--void-color-bg'], r.over['--void-float-surface'], skin);
+    assert.notEqual(r.over['--void-color-bg-hover'], r.page['--void-color-bg-hover'], skin);
+    assert.equal(r.over['--void-color-text-muted'], 'rgb(1, 2, 3)');
+    assert.equal(r.over['--void-control-radius'], '13px');
+    for (const id of ['image', 'dark']) assert.equal(r[id]['--void-color-bg-hover'], r.over['--void-color-bg-hover'], `${skin} ${id}`);
+    assert.notEqual(r.glass['--void-color-bg'], r.glass['--void-float-surface'], 'glass keeps its own');
+  }
 });
 
 test('the example skin of the voidable skill and the theming guide is one valid skin that names only real tokens', () => {

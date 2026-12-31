@@ -713,7 +713,7 @@ test('open suggestions popover uses dark-theme overlay tokens and fixed popover 
     const probe = (prop: 'backgroundColor' | 'color', val: string): string => {
       const span = document.createElement('span');
       span.style.setProperty(prop === 'backgroundColor' ? 'background-color' : 'color', val);
-      document.body.appendChild(span);
+      el.appendChild(span); // in the list: its fills are steps from its own surface, not from the page
       const resolved = getComputedStyle(span)[prop];
       span.remove();
       return resolved;
