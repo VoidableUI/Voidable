@@ -75,7 +75,7 @@ export function chartLocale(el: Element): string {
   return localeOf(el);
 }
 
-/** Numbers the way a reader of this element's language expects them, with their full precision (up to three decimals). */
+/** Numbers the way a reader of this element's language expects them, with their full precision (up to three decimals, or three significant digits below 0.01). */
 export function tableNumbers(el: Element): { number: (v: number) => string; percent: (v: number) => string } {
   const make = (options: Intl.NumberFormatOptions) => {
     try {
@@ -85,9 +85,10 @@ export function tableNumbers(el: Element): { number: (v: number) => string; perc
     }
   };
   const plain = make({ maximumFractionDigits: 3 });
+  const small = make({ maximumSignificantDigits: 3 });
   const pct = make({ style: 'percent', maximumFractionDigits: 1 });
   return {
-    number: (v) => (typeof v === 'number' && Number.isFinite(v) ? plain.format(v) : '–'),
+    number: (v) => (typeof v === 'number' && Number.isFinite(v) ? (Math.abs(v) < 0.01 ? small : plain).format(v) : '–'),
     percent: (v) => (Number.isFinite(v) ? pct.format(v) : '–'),
   };
 }

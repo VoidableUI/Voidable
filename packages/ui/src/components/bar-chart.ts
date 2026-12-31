@@ -9,6 +9,7 @@ import { guard } from 'lit/directives/guard.js';
 import { useProjection } from '../projection.js';
 import { readChartInput, normalizeSeriesData, dataTable, seriesTable, chartLocale, type ChartSource } from './charts/data.js';
 import { durationToken, numberToken } from './charts/motion.js';
+import { formatTicks, formatValue } from './charts/format.js';
 
 useProjection();
 
@@ -30,17 +31,6 @@ export interface BarChartData {
 
 function easeOutCubic(t: number) {
   return 1 - Math.pow(1 - t, 3);
-}
-
-function formatTick(v: number): string {
-  if (v === 0) return '0';
-  if (Math.abs(v) >= 1000) return `${(v / 1000).toFixed(v >= 10000 ? 0 : 1)}k`;
-  return Number.isInteger(v) ? String(v) : v.toFixed(1);
-}
-
-function formatValue(v: number): string {
-  if (Math.abs(v) >= 1000) return `${(v / 1000).toFixed(v >= 10000 ? 0 : 1)}k`;
-  return Math.round(v).toString();
 }
 
 // Shared with scale.ts to avoid re-import
@@ -228,7 +218,8 @@ export class VoidBarChart extends VoidElement {
     const domainMax = maxValue > 0 || domainMin === 0 ? niceStepLocal(maxValue * 1.1) || 1 : 0;
     const yTicks = new LinearScale([domainMin, domainMax], [0, 1]).ticks(tickCount(height));
     const xLabels = labels.slice(0, numCategories);
-    const widths = this._box.labels(xLabels, yTicks.map(formatTick));
+    const yLabels = formatTicks(yTicks);
+    const widths = this._box.labels(xLabels, yLabels);
     const { top: topMargin, left: leftMargin, innerWidth, innerHeight } = plotArea(width, height, widths, numCategories);
     const yScale = new LinearScale([domainMin, domainMax], [topMargin + innerHeight, topMargin]);
     const zeroY = yScale.scale(0);
@@ -256,9 +247,9 @@ export class VoidBarChart extends VoidElement {
           : nothing}
 
         <g class="void-bar-chart-y-axis">
-          ${yTicks.map(tick => {
+          ${yTicks.map((tick, i) => {
             const y = yScale.scale(tick);
-            return svg`<text x=${leftMargin - 8} y=${y} dy="0.32em" text-anchor="end">${formatTick(tick)}</text>`;
+            return svg`<text x=${leftMargin - 8} y=${y} dy="0.32em" text-anchor="end">${yLabels[i]}</text>`;
           })}
         </g>
 
@@ -299,7 +290,7 @@ export class VoidBarChart extends VoidElement {
                     const barX = xScale.scale(bi) + subBandWidth * si + (subBandWidth - 2) / 2;
                     const valueY = yScale.scale(display);
                     const y = display < 0 ? valueY + 14 : valueY - 6;
-                    return svg`<text x=${barX} y=${y} text-anchor="middle">${formatValue(display)}</text>`;
+                    return svg`<text x=${barX} y=${y} text-anchor="middle">${formatValue(display, this._targets.get(this._key(si, bi)))}</text>`;
                   })}
                 </g>
               `;
