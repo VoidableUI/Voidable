@@ -248,6 +248,14 @@ describe('suggest', () => {
     expect(suggest('primary', ['default', 'error'])).toBeUndefined();
     expect(suggest('primary', ['default', 'error'], true)).toBe('default');
   });
+
+  it('suggests inverse for the words people use for it, on a button only', () => {
+    for (const word of ['inverted', 'contrast', 'neutral', 'white']) {
+      expect(suggest(word, ['outline', 'filled', 'inverse', 'ghost'], true)).toBe('inverse');
+      expect(suggest(word, ['outline', 'filled'], true)).toBeUndefined();
+    }
+    expect(suggest('neutral', ['default', 'error'], true)).toBe('default');
+  });
 });
 
 describe('accessible names', () => {

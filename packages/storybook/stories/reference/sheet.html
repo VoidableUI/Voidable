@@ -22,6 +22,16 @@
           </void-cluster>
         </void-section>
         <void-section>
+          <span data-void-type="caption">Button inverse, at the end of a row</span>
+          <void-toolbar label="Station">
+            <void-button>Open station</void-button>
+            <void-button>Refresh</void-button>
+            <void-button>Share</void-button>
+            <void-spacer></void-spacer>
+            <void-button variant="inverse">Close</void-button>
+          </void-toolbar>
+        </void-section>
+        <void-section>
           <span data-void-type="caption">Button outline, eight colours</span>
           <void-cluster>
             <void-button variant="outline" color="default">Default</void-button>
@@ -53,6 +63,9 @@
             <void-button variant="filled" size="sm">filled sm</void-button>
             <void-button variant="filled" size="md">filled md</void-button>
             <void-button variant="filled" size="lg">filled lg</void-button>
+            <void-button variant="inverse" size="sm">inverse sm</void-button>
+            <void-button variant="inverse" size="md">inverse md</void-button>
+            <void-button variant="inverse" size="lg">inverse lg</void-button>
             <void-button variant="outline" size="sm">outline sm</void-button>
             <void-button variant="outline" size="md">outline md</void-button>
             <void-button variant="outline" size="lg">outline lg</void-button>
@@ -66,7 +79,7 @@
           <void-actions>
             <void-button disabled>Disabled</void-button>
             <void-button variant="filled" disabled>Disabled</void-button>
-            <void-button disabled>Disabled</void-button>
+            <void-button variant="inverse" disabled>Disabled</void-button>
             <void-button variant="ghost" aria-label="Refresh"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6"/></svg></void-button>
           </void-actions>
         </void-section>

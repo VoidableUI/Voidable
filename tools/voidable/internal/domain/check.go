@@ -45,6 +45,9 @@ const (
 	// `selectable` (many rows) table with no checkbox in a header cell has no
 	// select-all.
 	RuleSelectAll Rule = "select-all"
+	// RuleAttributeConflict (a warning): an attribute that another one on the
+	// same element makes without effect (`color` on an inverse button).
+	RuleAttributeConflict Rule = "attribute-conflict"
 	// RuleUnknownToken: CSS sets a --void-* property that does not exist.
 	RuleUnknownToken Rule = "unknown-token"
 	// RuleSkinKnob: a [data-void-skin] rule sets a knob.
@@ -201,6 +204,10 @@ func (c *Checker) CheckTag(file string, t Tag) []Finding {
 		nf.File = file
 		out = append(out, nf)
 	}
+	if nf, ok := checkInverseColor(el, t); ok {
+		nf.File = file
+		out = append(out, nf)
+	}
 	if nf, ok := checkSelectAll(t); ok {
 		nf.File = file
 		out = append(out, nf)
@@ -353,7 +360,11 @@ func (c *Checker) checkAttr(el *Element, t Tag, a AttrToken, f findingFn) []Find
 	case KindEnum:
 		if !contains(attr.Values, v) && (!attr.Nullable || v != "") {
 			s := Suggest(v, attr.Values)
-			return []Finding{f(a.Line, a.Col, RuleInvalidValue, a.Name, s, "%s=%q is not valid on <%s>; allowed: %s", a.Name, v, el.Tag, strings.Join(attr.Values, "|"))}
+			hint := ""
+			if w := valueWord(v, attr.Values); w != "" {
+				s, hint = w, didYouMean(w, "")
+			}
+			return []Finding{f(a.Line, a.Col, RuleInvalidValue, a.Name, s, "%s=%q is not valid on <%s>; allowed: %s%s", a.Name, v, el.Tag, strings.Join(attr.Values, "|"), hint)}
 		}
 	case KindBoolean:
 		if strings.EqualFold(v, "false") && attr.Default == "true" {
@@ -437,6 +448,38 @@ func checkSelectAll(t Tag) (Finding, bool) {
 		}, true
 	}
 	return Finding{}, false
+}
+
+// checkInverseColor warns about a `color` on an inverse button, which is always
+// the text colour. An expression, and a colour that is not one (reported as an
+// invalid value), are not judged.
+func checkInverseColor(el *Element, t Tag) (Finding, bool) {
+	if el.Tag != "void-button" {
+		return Finding{}, false
+	}
+	var inverse bool
+	var color *AttrToken
+	for i, a := range t.Attrs {
+		if a.Syntax != SyntaxAttr || a.Dynamic || !a.HasValue {
+			continue
+		}
+		switch a.Name {
+		case "variant":
+			inverse = a.Value == "inverse"
+		case "color":
+			color = &t.Attrs[i]
+		}
+	}
+	if !inverse || color == nil || color.Value == "default" {
+		return Finding{}, false
+	}
+	if attr, ok := el.Attribute("color"); !ok || !contains(attr.Values, color.Value) {
+		return Finding{}, false
+	}
+	return Finding{
+		Line: color.Line, Col: color.Col, Rule: RuleAttributeConflict, Tag: t.Name, Attr: color.Name, Value: color.Value, Severity: SeverityWarning,
+		Message: fmt.Sprintf("color=%q has no effect on <%s variant=\"inverse\">, which is always the text colour; remove color, or use variant=\"filled\"", color.Value, el.Tag),
+	}, true
 }
 
 func (c *Checker) unknownAttr(el *Element, a AttrToken, f findingFn) Finding {

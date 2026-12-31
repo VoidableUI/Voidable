@@ -652,6 +652,10 @@ Bars with controls keep their line: code blocks, diffs and log views. So do tabl
 
 See [Card](/components/card/#a-card-that-scrolls), [Dialog](/components/dialog/#long-content) and [Drawer](/components/drawer/#long-content).
 
+## A solid button for closing something
+
+Nothing breaks. `<void-button variant="inverse">` is new: solid in the text colour, for a button that closes or dismisses something. See [Button](/components/button/#inverse).
+
 ## An application inside another one
 
 Nothing changes for an application on its own. **New: `--void-shell-height`**, the height `<void-shell>` and its sidebar fill. A host that shows applications below its own bar sets it once, on the element that holds them, and they fit the room that is left: `container-type: size; --void-shell-height: 100cqh`. If you corrected the height of the shell or the sidebar in your own CSS, remove that. The bar of a `nav="overlay"` shell now gets its background when the element it scrolls in has scrolled, not only when the window has.

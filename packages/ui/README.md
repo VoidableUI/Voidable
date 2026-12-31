@@ -79,7 +79,7 @@ Every module registers its custom element when it is imported, which needs `cust
 
 ## Component attributes
 
-Components that take a `color` accept `default`, `error`, `warning`, `caution`, `success`, `info`, `notice` or `highlight`. Buttons take `variant="outline"` (default), `"filled"` or `"ghost"` (for a button that shows an icon or a symbol; with a word it looks like `outline`). See the docs for each component's attributes.
+Components that take a `color` accept `default`, `error`, `warning`, `caution`, `success`, `info`, `notice` or `highlight`. Buttons take `variant="outline"` (default), `"filled"`, `"inverse"` (solid in the text colour, for closing something; it takes no `color`) or `"ghost"` (for a button that shows an icon or a symbol; with a word it looks like `outline`). See the docs for each component's attributes.
 
 ## Components
 

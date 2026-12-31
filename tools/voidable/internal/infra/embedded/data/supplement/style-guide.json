@@ -18,7 +18,7 @@
         { "id": "buttons-look-like-buttons", "rule": "A button looks like a button: a label has a border or a fill.", "more": "Only an icon may stand alone, such as the three dots.", "link": { "label": "Button", "href": "/components/button/" } },
         { "id": "four-controls", "rule": "One line holds at most four controls.", "more": "Keep the one to three that matter most, and put the rest in a three-dot menu at the end. This holds at every width.", "link": { "label": "More than four actions", "href": "/patterns/page-head/#more-than-four-actions" } },
         { "id": "one-kind-of-control", "rule": "Use one kind of control in a row.", "more": "Don't put a text link beside a button.", "link": { "label": "A row of actions", "href": "/patterns/page-head/#actions-on-their-own" } },
-        { "id": "one-filled-button", "rule": "One filled button per view, for the main action.", "more": "", "link": { "label": "Button", "href": "/components/button/" } },
+        { "id": "one-filled-button", "rule": "One filled button per view, for the main action.", "more": "A button that closes something may be inverse: solid in the text colour.", "link": { "label": "Button", "href": "/components/button/" } },
         { "id": "filters-in-one-line", "rule": "Filters take one line.", "more": "What doesn't fit goes into one \"Filters\" button.", "link": { "label": "Toolbar", "href": "/components/toolbar/" } },
         { "id": "list-beside-detail", "rule": "When each row has several actions or live detail, put the list on the left and the detail with its actions on the right.", "more": "", "link": { "label": "List and detail", "href": "/components/list-detail/" } }
       ]

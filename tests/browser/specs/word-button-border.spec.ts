@@ -19,7 +19,7 @@ const LOOKS = [
   ...skins.map((s) => ({ name: `skin ${s}`, attr: 'data-void-skin', value: s, css: `skins/${s}.css` })),
 ];
 const SCHEMES = ['dark', 'light'] as const;
-const VARIANTS = ['outline', 'filled', 'ghost'];
+const VARIANTS = ['outline', 'filled', 'inverse', 'ghost'];
 const COLORS = ['default', 'error', 'warning', 'caution', 'success', 'info', 'notice', 'highlight'];
 const ICON = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 8h12"/></svg>';
 

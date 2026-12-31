@@ -35,6 +35,20 @@ export const Filled: Story = {
   args: { variant: 'filled' },
 };
 
+/** The solid button that closes or dismisses something, in the text colour. Never the main action. `color` has no effect on it. */
+export const Inverse: Story = {
+  args: { variant: 'inverse' },
+  render: (args) => html`
+    <void-toolbar label="Station">
+      <void-button size=${args.size || 'md'}>Open station</void-button>
+      <void-button size=${args.size || 'md'}>Refresh</void-button>
+      <void-button size=${args.size || 'md'}>Share</void-button>
+      <void-spacer></void-spacer>
+      <void-button variant=${args.variant} size=${args.size || 'md'} ?disabled=${args.disabled}>Close</void-button>
+    </void-toolbar>
+  `,
+};
+
 /** For a button that is one icon: nothing drawn at rest, a faint fill on hover. With a word on it, it looks like `outline`. */
 export const Ghost: Story = {
   args: { variant: 'ghost' },
@@ -49,11 +63,12 @@ export const Ghost: Story = {
   `,
 };
 
-/** The three variants share a height and padding at every size, so they line up in a row. */
+/** The variants share a height and padding at every size, so they line up in a row. */
 export const Variants: Story = {
   render: () => html`
     <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
       <void-button variant="filled">Save</void-button>
+      <void-button variant="inverse">Close</void-button>
       <void-button>Schedule</void-button>
       <void-button color="error">Delete</void-button>
       <void-button disabled>Disabled</void-button>
@@ -121,6 +136,7 @@ export const Disabled: Story = {
     <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
       <void-button disabled>Disabled Outline</void-button>
       <void-button variant="filled" disabled>Disabled Filled</void-button>
+      <void-button variant="inverse" disabled>Disabled Inverse</void-button>
       <void-button color="error" disabled>Disabled Error</void-button>
     </div>
   `,

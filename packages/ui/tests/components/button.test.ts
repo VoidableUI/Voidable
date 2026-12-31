@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { VoidElement } from '../../src/base.js';
 import { VoidButton } from '../../src/components/button.js';
 
@@ -87,6 +87,38 @@ describe('VoidButton', () => {
       el.size = 'lg';
       await el.updateComplete;
       expect(el.getAttribute('size')).toBe('lg');
+    });
+  });
+
+  describe('inverse', () => {
+    const DEV_KEY = Symbol.for('voidable.dev');
+
+    it('warns that a color has no effect, and only then', async () => {
+      const dev = globalThis as Record<symbol, unknown>;
+      const report = vi.fn();
+      dev[DEV_KEY] = { report };
+      const make = async (attrs: Record<string, string>): Promise<VoidButton> => {
+        const el = createElement();
+        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+        document.body.appendChild(el);
+        await el.updateComplete;
+        return el;
+      };
+      try {
+        const el = await make({ variant: 'inverse', color: 'error' });
+        expect(report).toHaveBeenCalledTimes(1);
+        expect(report.mock.calls[0]![0]).toMatchObject({ kind: 'attribute-conflict', tag: TAG, subject: 'color' });
+        report.mockClear();
+        el.remove();
+        const others = [await make({ variant: 'inverse' }), await make({ variant: 'inverse', color: 'default' }), await make({ variant: 'filled', color: 'error' })];
+        expect(report).not.toHaveBeenCalled();
+        others[2]!.variant = 'inverse';
+        await others[2]!.updateComplete;
+        expect(report).toHaveBeenCalledTimes(1);
+        for (const other of others) other.remove();
+      } finally {
+        delete dev[DEV_KEY];
+      }
     });
   });
 
