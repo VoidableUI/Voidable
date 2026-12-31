@@ -193,6 +193,23 @@ void-code[wrap] pre > code {
   inline-size: auto;
 }
 
+/* The rows after the first start under the indent of their line, up to a
+   third of the row (--_void-code-hang-max). The component counts the indent
+   (--_void-indent), and lets the first word of a line break inside when it
+   does not fit beside it: the line would break before it, and its first row
+   would show nothing. */
+void-code[wrap] void-code-line {
+  --_void-code-hang: min(var(--_void-indent, 0) * 1ch, var(--_void-code-hang-max, 8ch));
+
+  padding-inline-start: var(--_void-code-hang);
+  text-indent: calc(var(--_void-code-hang) * -1);
+  word-break: var(--_void-indent-break, normal);
+}
+
+void-code[wrap][line-numbers] void-code-line {
+  padding-inline-start: calc(var(--_void-code-number) + var(--void-space-4) + var(--_void-code-hang));
+}
+
 /* Lines. An empty line is still a line tall. */
 void-code-line {
   display: block;
@@ -216,6 +233,7 @@ void-code[line-numbers] void-code-line::before {
   inset-inline-start: 0;
   inline-size: var(--_void-code-number);
   text-align: end;
+  text-indent: 0;
   white-space: pre;
   color: var(--void-color-text-muted);
   -webkit-user-select: none;
