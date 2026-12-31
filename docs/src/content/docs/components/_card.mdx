@@ -1,0 +1,44 @@
+---
+title: Card
+---
+
+import Example from '../../../components/Example.astro';
+
+## A card that scrolls
+
+A card is as tall as its content. With `scrollable` it shrinks to the room it is given (a flex column of a fixed height, or a `max-height`), and its `<void-card-body>` scrolls. The header and the footer stay in place, each with a line. When everything fits, there are no lines.
+
+export const scrollable = `
+<void-card scrollable style="max-height: 15rem">
+  <void-card-header><void-card-title>Pass log</void-card-title></void-card-header>
+  <void-card-body>
+    <p>14:02 Tracking started at Kiruna 3.</p>
+    <p>14:04 Carrier lock on the X band.</p>
+    <p>14:07 Downlink at 310 Mbit/s.</p>
+    <p>14:09 Two frames sent again.</p>
+    <p>14:11 Downlink complete.</p>
+    <p>14:12 Tracking ended.</p>
+  </void-card-body>
+  <void-card-footer><void-button size="sm">Download</void-button></void-card-footer>
+</void-card>`;
+
+<Example html={scrollable} />
+
+- **It follows the content**: text that is added, a section that opens, an image that loads. While the body has more than fits, the card has the attribute `data-overflowing`.
+- **With the keyboard**, a body with nothing to focus in it is a tab stop while it scrolls, so the arrow keys reach it.
+- **Without a `<void-card-body>`** the card scrolls as a whole.
+
+## A line under the title
+
+A card has no line under its title or above its footer. To draw them, on one card or on `:root` for every card, set the tokens to a whole border:
+
+export const ruled = `
+<void-card style="--void-card-header-rule: var(--void-rule-head); --void-card-footer-rule: var(--void-rule-between)">
+  <void-card-header><void-card-title>Next pass</void-card-title></void-card-header>
+  <void-card-body><p>Kiruna 3 at 14:20, eleven minutes above the horizon.</p></void-card-body>
+  <void-card-footer><void-button size="sm">Open</void-button></void-card-footer>
+</void-card>`;
+
+<Example html={ruled} />
+
+The value `none` removes the line of a card that scrolls too.

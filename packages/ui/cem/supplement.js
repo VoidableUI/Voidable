@@ -15,18 +15,7 @@
  * only the theme CSS matches.
  * @type {Record<string, { name: string, type: string, description: string }[]>}
  */
-export const extraAttributes = {
-  // card.css: `void-card[scrollable]` opts in to an internal scrollbar; no JS reads it.
-  'void-card': [
-    {
-      name: 'scrollable',
-      type: 'boolean',
-      description:
-        'Let the card shrink and scroll its content inside a height-constrained flex or grid parent. ' +
-        'Without it the card keeps its content height and never scrolls.',
-    },
-  ],
-};
+export const extraAttributes = {};
 
 /**
  * Bubbling events from a child element that users listen for on the parent
@@ -456,6 +445,7 @@ export const parts = {
   'void-card': {
     children: 'parts',
     ordered: true,
+    transparent: ['form'],
     skeleton:
       '<void-card><void-card-header><void-card-title>Title</void-card-title><void-card-description>One line.</void-card-description></void-card-header><void-card-body>...</void-card-body><void-card-footer>...</void-card-footer></void-card>',
     legacy: {
@@ -468,7 +458,7 @@ export const parts = {
         max: 1,
         children: 'any',
         description:
-          'Top row of the card, divided from the body by a hairline: the title, an optional description, and anything that sits at the far end (a badge, void-actions).',
+          'Top row of the card: the title, an optional description, and anything that sits at the far end (a badge, void-actions).',
         parts: [
           {
             tag: 'void-card-title',
@@ -479,7 +469,7 @@ export const parts = {
           { tag: 'void-card-description', max: 1, description: 'One line under the title.' },
         ],
       },
-      { tag: 'void-card-body', required: true, max: 1, description: "Content of the card, padded by the card's `padding`." },
+      { tag: 'void-card-body', required: true, max: 1, description: "Content of the card, padded by the card's `padding`. It scrolls between the header and the footer when the card is `scrollable`." },
       { tag: 'void-card-footer', max: 1, description: 'Bottom row of the card: actions or a summary line.' },
     ],
   },

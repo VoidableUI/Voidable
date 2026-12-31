@@ -40,6 +40,17 @@ describe('VoidCard', () => {
     });
   });
 
+  it('scrollable is off by default and reflected', async () => {
+    const el = createElement();
+    expect(el.scrollable).toBe(false);
+    document.body.appendChild(el);
+    el.scrollable = true;
+    await el.updateComplete;
+    expect(el.hasAttribute('scrollable')).toBe(true);
+    expect(el.hasAttribute('data-overflowing')).toBe(false);
+    el.remove();
+  });
+
   describe('variant reflection', () => {
     let el: VoidCard;
 

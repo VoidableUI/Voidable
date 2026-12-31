@@ -7,8 +7,9 @@
    --void-card-border-width  Edge thickness, every variant.
    --void-card-radius        Corner radius; the header, body and footer follow it.
    --void-card-shadow        Shadow of the default card.
-   --void-card-padding       Padding of the header (inline), the body and the footer (inline). Applies whatever the padding attribute says, except padding="none".
-   --void-card-header-rule   Line under the header. A whole border; none removes it, for a header that is only a title.
+   --void-card-padding       Padding of the header (inline), the body and the footer (inline). Applies whatever the padding attribute says, except padding="none". Towards a header or footer the body has a smaller step.
+   --void-card-header-rule   Line under the header. A whole border. Unset, there is a line only while the body of a scrollable card has more than fits; none removes that one too.
+   --void-card-footer-rule   Line above the footer. The same as the header's.
    --void-card-surface-hover   Fill of a card that is a link or a button while the pointer is over it.
    --void-card-surface-active  Fill of that card while it is pressed.
    --void-card-ink-disabled    Colour of the title and any icon (svg) of a card marked aria-disabled="true". */
@@ -25,18 +26,57 @@ void-card {
   /* visible: the card is neither a scroll container (its automatic minimum
      size stays content-based, so flex parents cannot shrink it) nor a clip
      (dropdowns, popovers, tooltips and calendars may extend past its edge).
-     The header and body carry the corner radii instead. Opt in to scrolling
-     with [scrollable]. */
+     The header and body carry the corner radii instead. Opt in to a body
+     that scrolls with [scrollable]. */
   overflow: visible;
   --_void-card-inner-radius: max(0px, calc(var(--_void-card-radius) - var(--_void-card-border-width)));
   background: var(--void-card-surface, var(--void-container-surface));
   box-shadow: var(--void-card-shadow, var(--void-container-shadow));
   font-family: var(--void-font-sans);
+  --_void-card-header-line: none;
+  --_void-card-footer-line: none;
+  --_void-card-line-image: none;
 }
 
+/* The body scrolls between the header and the footer, which keep their place.
+   A card without a body scrolls as a whole, and so does one too short for its
+   header and footer.
+   The two lines are there while the body has more than fits (data-overflowing,
+   written by the component). Until then a transparent border image takes the
+   place of the line: it keeps the line's width, so nothing moves. */
 void-card[scrollable] {
   overflow: auto;
   min-height: 0;
+  --_void-card-header-line: var(--void-rule-head);
+  --_void-card-footer-line: var(--void-rule-between);
+  --_void-card-line-image: linear-gradient(transparent, transparent) 1;
+}
+
+void-card[scrollable][data-overflowing] {
+  --_void-card-line-image: none;
+}
+
+void-card[scrollable] > :is(void-card-header, void-card-footer),
+void-card[scrollable] > form > :is(void-card-header, void-card-footer) {
+  flex-shrink: 0;
+}
+
+void-card[scrollable] > form:has(> void-card-body):not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+void-card[scrollable] > void-card-body,
+void-card[scrollable] > form > void-card-body {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* A long text is a tab stop, so the arrow keys can scroll it. */
+void-card-body:focus-visible {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: calc(var(--void-focus-ring-width) * -1);
 }
 
 void-card[variant="elevated"] {
@@ -69,7 +109,10 @@ void-card-header {
   row-gap: var(--void-space-1);
   border-radius: var(--_void-card-inner-radius) var(--_void-card-inner-radius) 0 0;
   padding: var(--void-space-2) var(--_void-card-padding);
-  border-bottom: var(--void-card-header-rule, var(--void-rule-head));
+  border-bottom: var(--void-card-header-rule, var(--_void-card-header-line));
+  /* A line set with the token is always drawn: a border is no valid value of
+     border-image, which is then none. */
+  border-image: var(--void-card-header-rule, var(--_void-card-line-image));
 }
 
 void-card-title {
@@ -97,6 +140,18 @@ void-card-body {
   padding: var(--_void-card-padding);
 }
 
+/* One gap between the title, the content and the footer, not two: the header
+   and the footer bring the other half of it. */
+void-card-header ~ void-card-body,
+void-card-header ~ form > void-card-body {
+  padding-block-start: min(var(--void-space-3), var(--_void-card-padding));
+}
+
+void-card-body:has(~ void-card-footer),
+form:has(~ void-card-footer) > void-card-body {
+  padding-block-end: min(var(--void-space-3), var(--_void-card-padding));
+}
+
 /* Blocks written straight into the body (a paragraph, then a field) sit a
    step apart. The scoped reset removes every margin, so without this a label
    sat directly under the sentence above it. Only block-level content is
@@ -112,7 +167,8 @@ void-card-footer {
   align-items: center;
   gap: var(--void-space-2);
   padding: var(--void-space-3) var(--_void-card-padding);
-  border-top: var(--void-rule-between);
+  border-top: var(--void-card-footer-rule, var(--_void-card-footer-line));
+  border-image: var(--void-card-footer-rule, var(--_void-card-line-image));
 }
 
 /* The first part takes the top corners, the last the bottom ones. */
@@ -137,7 +193,8 @@ void-card[padding="none"] > void-card-body > :last-child {
   border-end-end-radius: inherit;
 }
 
-void-card[padding="none"] > void-card-body {
+void-card[padding="none"] > void-card-body,
+void-card[padding="none"] > form > void-card-body {
   padding: 0;
 }
 
@@ -147,6 +204,17 @@ void-card[padding="sm"] {
 
 void-card[padding="lg"] {
   --_void-card-padding: var(--void-card-padding, var(--void-space-8));
+}
+
+/* Forced colours paint a transparent colour, and Firefox drops the image: a
+   line that is not there has the colour of what is behind it. One set with a
+   token is drawn: a whole border is no colour, so the text colour is used. */
+@media (forced-colors: active) {
+  void-card[scrollable] { --_void-card-line-ink: Canvas; }
+  void-card,
+  void-card[scrollable][data-overflowing] { --_void-card-line-ink: CanvasText; }
+  void-card-header { border-color: var(--void-card-header-rule, var(--_void-card-line-ink)); }
+  void-card-footer { border-color: var(--void-card-footer-rule, var(--_void-card-line-ink)); }
 }
 
 /* ── A card that is a link or a button ──

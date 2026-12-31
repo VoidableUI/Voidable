@@ -129,7 +129,7 @@ export const InFlexColumn: Story = {
   parameters: {
     docs: {
       description: {
-        story: 'Cards never shrink or scroll inside a height-constrained flex column. Add `scrollable` to opt in to an internal scrollbar.',
+        story: 'Cards never shrink or scroll inside a height-constrained flex column. Add `scrollable` to let the body scroll between the header and the footer.',
       },
     },
   },
@@ -142,23 +142,30 @@ export const InFlexColumn: Story = {
 };
 
 export const Scrollable: Story = {
-  render: () => html`
-    <div style="display: flex; flex-direction: column; height: 10rem;">
-      <void-card scrollable><void-card-header><void-card-title>Scrollable</void-card-title></void-card-header><void-card-body><p>Opt-in.</p><p>Content.</p><p>That</p><p>scrolls</p><p>inside</p><p>the card.</p></void-card-body></void-card>
-    </div>
-  `,
-};
-
-export const NoHeaderRule: Story = {
   parameters: {
     docs: {
       description: {
-        story: 'A header that is only a title may not want the line under it: `--void-card-header-rule: none` removes it, on one card or, set on `:root`, on every card. The header keeps its height.',
+        story: 'The body scrolls and the header and footer stay in place. While there is more than fits, each has a line; when everything fits, there is none. Nothing to set.',
       },
     },
   },
   render: () => html`
-    <void-card style="--void-card-header-rule: none; max-width: 24rem;">
+    <div style="display: flex; flex-direction: column; height: 14rem;">
+      <void-card scrollable><void-card-header><void-card-title>Scrollable</void-card-title></void-card-header><void-card-body><p>Opt-in.</p><p>Content.</p><p>That</p><p>scrolls</p><p>inside</p><p>the card.</p></void-card-body><void-card-footer><void-button size="sm">Open</void-button></void-card-footer></void-card>
+    </div>
+  `,
+};
+
+export const HeaderRule: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story: 'A card has no line under its title. `--void-card-header-rule` draws one, on one card or, set on `:root`, on every card; `--void-card-footer-rule` does the same above the footer.',
+      },
+    },
+  },
+  render: () => html`
+    <void-card style="--void-card-header-rule: var(--void-rule-head); max-width: 24rem;">
       <void-card-header><void-card-title>Next pass</void-card-title></void-card-header>
       <void-card-body>
         <p>Kiruna 3 at 14:20, eleven minutes above the horizon.</p>

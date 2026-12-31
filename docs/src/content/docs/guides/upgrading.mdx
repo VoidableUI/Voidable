@@ -213,7 +213,7 @@ No markup changes. What looks different, and the token for each:
 - **Collapsible in a form.** `--void-collapsible-padding-inline` is the inset of the trigger and the content (16px by default). With `0` and `--void-collapsible-rule-frame: none`, fields inside line up with the fields above and below. The content no longer clips sideways, so a focus ring at its edge shows; content wider than the collapsible now overflows instead of being cut.
 - **Number input.** The value starts at the start edge, as in every other field, with any `controls`; it was centred with `sides` and `right`. For a compact quantity stepper, put `--void-number-input-value-align: center` on the element, an ancestor or `:root` (`end` also works).
 - **Fields.** In light, an enabled field is the colour of the page (white by default), not the faint grey of a container, which read as disabled; dark is unchanged. A disabled field has a grey wash as well as its faded text. Both are role tokens: `--void-field-surface` and the new `--void-field-surface-disabled`. To keep the old fill: `--void-field-surface: var(--void-color-surface)`.
-- **Card.** `--void-card-header-rule: none` removes the line under `void-card-header`, for a header that is only a title. Nothing changes unless you set it.
+- **Card.** `--void-card-header-rule: none` removes the line under `void-card-header`, for a header that is only a title. Nothing changes unless you set it. (Later the line went from every card: see [No line under titles](#no-line-under-titles-except-when-the-content-scrolls).)
 
 
 ### Code and diff
@@ -637,3 +637,17 @@ A change to the default look where the main pointer is a finger (a phone, a tabl
 - **To keep the drawn sizes of before**, put `data-void-touch="off"` on `<html>`; the areas still grow. `data-hit-target="off"` or `--void-hit-target: 0px` turns both off, and wins over `data-void-touch="on"`.
 - **Remove a density you raised for touch** (`@media (any-pointer: coarse) { :root { --void-density: 1.22 } }`) if its purpose was 44px buttons.
 - **Tests that measure or photograph** pages on an emulated phone see the new sizes.
+
+## No line under titles, except when the content scrolls
+
+A change to the default look; no markup changes. Cards, dialogs and drawers no longer have a line under the title or above the buttons. When the content is too tall and scrolls, the title and the buttons stay in place, each with a line, for as long as there is more than fits. This happens by itself.
+
+- **Less space.** Between the title, the content and the buttons there is one gap where there were two, so these boxes are up to 14px lower. Remove any margin you added against the old gap.
+- **A `scrollable` card keeps its header and footer in place.** Its `<void-card-body>` scrolls; before, the whole card did. Code that reads or sets `scrollTop` on the card must use the body. A scrollable card without a `<void-card-body>` scrolls as a whole, as before.
+- **To have the line back in cards**, set `--void-card-header-rule: var(--void-rule-head)` on one card or on `:root`. `--void-card-footer-rule` is new and does the same above the footer. If you set `--void-card-header-rule: none` to remove the line, delete it: it now only removes the line of a card that scrolls.
+- **Slab** keeps the lines in a card. Its dialogs and drawers follow the new default.
+- **`data-overflowing`** is new: a dialog, drawer or scrollable card has it while its body has more than fits.
+
+Bars with controls keep their line: code blocks, diffs and log views. So do tables, tabs, page heads, divided sections and board columns.
+
+See [Card](/components/card/#a-card-that-scrolls), [Dialog](/components/dialog/#long-content) and [Drawer](/components/drawer/#long-content).
