@@ -17,9 +17,6 @@ allowBuilds:
   # It works from its prebuilt binary; its install script never ran here.
   rs-module-lexer: false
 
-overrides:
-  esbuild: '>=0.28.1 <0.29.0'
-
 # @voidable/ui declares @solidjs/web (Solid 2) as an optional peer for its
 # Solid 2 typings; pnpm links the workspace's copy (from type-tests/solid2) into
 # packages/ui, where solid-js is Solid 1 (for type-tests/solid). Nothing in ui

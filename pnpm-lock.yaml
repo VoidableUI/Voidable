@@ -181,9 +181,6 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-overrides:
-  esbuild: '>=0.28.1 <0.29.0'
-
 importers:
 
   .:
@@ -268,7 +265,7 @@ importers:
         specifier: ^4.14.1
         version: 4.14.1
       esbuild:
-        specifier: '>=0.28.1 <0.29.0'
+        specifier: ^0.28.1
         version: 0.28.2
       lit:
         specifier: ^3.3.0
@@ -807,7 +804,7 @@ importers:
         specifier: ^4.14.1
         version: 4.14.1
       esbuild:
-        specifier: '>=0.28.1 <0.29.0'
+        specifier: ^0.28.1
         version: 0.28.2
       mermaid:
         specifier: ^12.4.1
@@ -6281,7 +6278,7 @@ packages:
       '@microsoft/api-extractor': '>=7'
       '@rspack/core': ^1
       '@vue/language-core': ^3.1.5
-      esbuild: '>=0.28.1 <0.29.0'
+      esbuild: '*'
       rolldown: '*'
       rollup: '>=3'
       typescript: '>=4'
@@ -6482,7 +6479,7 @@ packages:
     peerDependencies:
       '@types/node': ^20.19.0 || >=22.12.0
       '@vitejs/devtools': ^0.7.1 || ^0.8.0 || ^0.9.0
-      esbuild: '>=0.28.1 <0.29.0'
+      esbuild: ^0.27.0 || ^0.28.0
       jiti: '>=1.21.0'
       less: ^4.0.0
       sass: ^1.70.0
