@@ -1086,7 +1086,12 @@ defmodule VoidableUI.Components do
   # Drawer (interactive — void-close)
   # ---------------------------------------------------------------------------
 
-  @doc "Renders a `<void-drawer>` slide-out panel (modal, like `dialog/1`); pushes `void-close` with its `reason`. Takes the same parts as `dialog/1` (`<void-drawer-title>`, ...)."
+  @doc """
+  Renders a `<void-drawer>` slide-out panel (modal, like `dialog/1`); pushes `void-close` with its `reason`. Takes the same parts as `dialog/1` (`<void-drawer-title>`, ...).
+
+  In a narrow window (up to 30rem, as on a phone) the actions are full width and below each other, in
+  the order written: write the main button last. `orientation="vertical"` on `<void-drawer-actions>` does the same at any width.
+  """
   attr :id, :string, default: nil
   attr :open, :boolean, default: false
   attr :side, :string, default: nil

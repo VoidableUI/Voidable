@@ -772,6 +772,11 @@ export class OverlayController implements ReactiveController {
     return this._o.keyHost?.() ?? this.host;
   }
 
+  /** Whether the user's last input was a press (mouse, touch, pen) and not a key. Kept while an overlay is open. */
+  get pressed(): boolean {
+    return this._registry.pressed;
+  }
+
   private get _registry(): OverlayRegistry {
     return OverlayRegistry.of(this.host.ownerDocument);
   }

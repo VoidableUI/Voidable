@@ -1,0 +1,142 @@
+<!-- The buttons of a drawer: below each other in a narrow window, a row in a
+     wide one, and orientation="vertical". Specs: drawer-actions.spec.ts. -->
+
+<void-drawer id="left" side="left">
+  <void-drawer-title>Edit station</void-drawer-title>
+  <void-drawer-body><p>Svalbard, Arctic. The change is used from the next pass.</p></void-drawer-body>
+  <void-drawer-actions><void-button>Cancel</void-button><void-button>Save draft</void-button><void-button variant="filled">Save</void-button></void-drawer-actions>
+</void-drawer>
+
+<void-drawer id="right" side="right">
+  <void-drawer-title>Edit station</void-drawer-title>
+  <void-drawer-body><p>Svalbard, Arctic. The change is used from the next pass.</p></void-drawer-body>
+  <void-drawer-actions><void-button>Cancel</void-button><void-button>Save draft</void-button><void-button variant="filled">Save</void-button></void-drawer-actions>
+</void-drawer>
+
+<void-drawer id="start" side="start">
+  <void-drawer-title>Edit station</void-drawer-title>
+  <void-drawer-body><p>Svalbard, Arctic. The change is used from the next pass.</p></void-drawer-body>
+  <void-drawer-actions><void-button>Cancel</void-button><void-button>Save draft</void-button><void-button variant="filled">Save</void-button></void-drawer-actions>
+</void-drawer>
+
+<void-drawer id="end" side="end">
+  <void-drawer-title>Edit station</void-drawer-title>
+  <void-drawer-body><p>Svalbard, Arctic. The change is used from the next pass.</p></void-drawer-body>
+  <void-drawer-actions><void-button>Cancel</void-button><void-button>Save draft</void-button><void-button variant="filled">Save</void-button></void-drawer-actions>
+</void-drawer>
+
+<void-drawer id="top" side="top">
+  <void-drawer-title>Edit station</void-drawer-title>
+  <void-drawer-body><p>Svalbard, Arctic. The change is used from the next pass.</p></void-drawer-body>
+  <void-drawer-actions><void-button>Cancel</void-button><void-button>Save draft</void-button><void-button variant="filled">Save</void-button></void-drawer-actions>
+</void-drawer>
+
+<void-drawer id="bottom" side="bottom">
+  <void-drawer-title>Edit station</void-drawer-title>
+  <void-drawer-body><p>Svalbard, Arctic. The change is used from the next pass.</p></void-drawer-body>
+  <void-drawer-actions><void-button>Cancel</void-button><void-button>Save draft</void-button><void-button variant="filled">Save</void-button></void-drawer-actions>
+</void-drawer>
+
+<void-drawer id="small" size="sm">
+  <void-drawer-title>Edit station</void-drawer-title>
+  <void-drawer-body><p>Svalbard, Arctic. The change is used from the next pass.</p></void-drawer-body>
+  <void-drawer-actions><void-button>Cancel</void-button><void-button variant="filled">Save</void-button></void-drawer-actions>
+</void-drawer>
+
+<void-drawer id="sheet-small" side="bottom" size="sm">
+  <void-drawer-title>Edit station</void-drawer-title>
+  <void-drawer-body><p>Svalbard, Arctic. The change is used from the next pass.</p></void-drawer-body>
+  <void-drawer-actions><void-button>Cancel</void-button><void-button>Save draft</void-button><void-button variant="filled">Save</void-button></void-drawer-actions>
+</void-drawer>
+
+<void-drawer id="one">
+  <void-drawer-title>Saved</void-drawer-title>
+  <void-drawer-body><p>Svalbard, Arctic. The change is used from the next pass.</p></void-drawer-body>
+  <void-drawer-actions><void-button variant="filled">OK</void-button></void-drawer-actions>
+</void-drawer>
+
+<void-drawer id="long">
+  <void-drawer-title>Long words</void-drawer-title>
+  <void-drawer-body><p>Svalbard, Arctic. The change is used from the next pass.</p></void-drawer-body>
+  <void-drawer-actions><void-button>Keep the station and go back to the schedule without saving it</void-button><void-button variant="filled">Bodenstationskonfigurationsverwaltungsdialog</void-button></void-drawer-actions>
+</void-drawer>
+
+<void-drawer id="checkbox">
+  <void-drawer-title>Remove the filter?</void-drawer-title>
+  <void-drawer-body><p>Svalbard, Arctic. The change is used from the next pass.</p></void-drawer-body>
+  <void-drawer-actions><void-checkbox>Do not ask again</void-checkbox><void-spacer></void-spacer><void-button>Cancel</void-button><void-button variant="filled">Remove</void-button></void-drawer-actions>
+</void-drawer>
+
+<void-drawer id="form">
+  <void-drawer-title>New station</void-drawer-title>
+  <form onsubmit="return false">
+  <void-drawer-body><void-stack><void-field label="Name"><void-input name="name"></void-input></void-field><void-field label="Region"><void-input name="region"></void-input></void-field><void-field label="Operator"><void-input name="operator"></void-input></void-field><void-field label="Latitude"><void-input name="latitude"></void-input></void-field><void-field label="Longitude"><void-input name="longitude"></void-input></void-field><void-field label="Contact"><void-input name="contact"></void-input></void-field><void-field label="Antenna"><void-input name="antenna"></void-input></void-field><void-field label="Band"><void-input name="band"></void-input></void-field><void-field label="Backup"><void-input name="backup"></void-input></void-field><void-field label="Notes"><void-input name="notes"></void-input></void-field></void-stack></void-drawer-body>
+  <void-drawer-actions><void-button>Cancel</void-button><void-button>Save draft</void-button><void-button variant="filled">Save</void-button></void-drawer-actions>
+  </form>
+</void-drawer>
+
+<void-drawer id="sheet-form" side="bottom">
+  <void-drawer-title>New station</void-drawer-title>
+  <form onsubmit="return false">
+  <void-drawer-body><void-stack><void-field label="Name"><void-input name="name"></void-input></void-field><void-field label="Region"><void-input name="region"></void-input></void-field><void-field label="Operator"><void-input name="operator"></void-input></void-field><void-field label="Latitude"><void-input name="latitude"></void-input></void-field><void-field label="Longitude"><void-input name="longitude"></void-input></void-field><void-field label="Contact"><void-input name="contact"></void-input></void-field><void-field label="Antenna"><void-input name="antenna"></void-input></void-field><void-field label="Band"><void-input name="band"></void-input></void-field><void-field label="Backup"><void-input name="backup"></void-input></void-field><void-field label="Notes"><void-input name="notes"></void-input></void-field></void-stack></void-drawer-body>
+  <void-drawer-actions><void-button>Cancel</void-button><void-button>Save draft</void-button><void-button variant="filled">Save</void-button></void-drawer-actions>
+  </form>
+</void-drawer>
+
+<void-drawer id="sheet-small-form" side="bottom" size="sm">
+  <void-drawer-title>New station</void-drawer-title>
+  <form onsubmit="return false">
+  <void-drawer-body><void-stack><void-field label="Name"><void-input name="name"></void-input></void-field><void-field label="Region"><void-input name="region"></void-input></void-field><void-field label="Operator"><void-input name="operator"></void-input></void-field><void-field label="Latitude"><void-input name="latitude"></void-input></void-field><void-field label="Longitude"><void-input name="longitude"></void-input></void-field><void-field label="Contact"><void-input name="contact"></void-input></void-field><void-field label="Antenna"><void-input name="antenna"></void-input></void-field><void-field label="Band"><void-input name="band"></void-input></void-field><void-field label="Backup"><void-input name="backup"></void-input></void-field><void-field label="Notes"><void-input name="notes"></void-input></void-field></void-stack></void-drawer-body>
+  <void-drawer-actions><void-button>Cancel</void-button><void-button>Save draft</void-button><void-button variant="filled">Save</void-button></void-drawer-actions>
+  </form>
+</void-drawer>
+
+<void-drawer id="many">
+  <void-drawer-title>Many buttons</void-drawer-title>
+  <void-drawer-body><div style="height: 1500px">Text</div></void-drawer-body>
+  <void-drawer-actions><void-button>One</void-button><void-button>Two</void-button><void-button>Three</void-button><void-button>Four</void-button><void-button>Five</void-button><void-button>Six</void-button><void-button>Seven</void-button><void-button>Eight</void-button><void-button>Nine</void-button><void-button variant="filled">Ten</void-button></void-drawer-actions>
+</void-drawer>
+
+<void-drawer id="sheet-many" side="bottom" size="sm">
+  <void-drawer-title>Many buttons</void-drawer-title>
+  <void-drawer-body><div style="height: 1500px">Text</div></void-drawer-body>
+  <void-drawer-actions><void-button>One</void-button><void-button>Two</void-button><void-button>Three</void-button><void-button>Four</void-button><void-button>Five</void-button><void-button>Six</void-button><void-button>Seven</void-button><void-button>Eight</void-button><void-button>Nine</void-button><void-button variant="filled">Ten</void-button></void-drawer-actions>
+</void-drawer>
+
+<void-drawer id="sheet-form-many" side="bottom" size="sm">
+  <void-drawer-title>Many buttons</void-drawer-title>
+  <form onsubmit="return false">
+  <void-drawer-body><void-stack><void-field label="Name"><void-input name="name"></void-input></void-field><void-field label="Region"><void-input name="region"></void-input></void-field><void-field label="Operator"><void-input name="operator"></void-input></void-field><void-field label="Latitude"><void-input name="latitude"></void-input></void-field><void-field label="Longitude"><void-input name="longitude"></void-input></void-field><void-field label="Contact"><void-input name="contact"></void-input></void-field><void-field label="Antenna"><void-input name="antenna"></void-input></void-field><void-field label="Band"><void-input name="band"></void-input></void-field><void-field label="Backup"><void-input name="backup"></void-input></void-field><void-field label="Notes"><void-input name="notes"></void-input></void-field></void-stack></void-drawer-body>
+  <void-drawer-actions><void-button>One</void-button><void-button>Two</void-button><void-button>Three</void-button><void-button>Four</void-button><void-button>Five</void-button><void-button>Six</void-button><void-button>Seven</void-button><void-button>Eight</void-button><void-button>Nine</void-button><void-button variant="filled">Ten</void-button></void-drawer-actions>
+  </form>
+</void-drawer>
+
+<void-drawer id="more">
+  <void-drawer-title>Install the update?</void-drawer-title>
+  <void-drawer-body><p>Svalbard, Arctic. The change is used from the next pass.</p></void-drawer-body>
+  <void-drawer-actions><void-dropdown-menu><void-dropdown-menu-trigger><void-button variant="ghost" aria-label="More actions">⋯</void-button></void-dropdown-menu-trigger><void-dropdown-menu-content><void-dropdown-menu-item value="log">Show log</void-dropdown-menu-item></void-dropdown-menu-content></void-dropdown-menu><void-button>Cancel</void-button><void-button variant="filled">Install</void-button></void-drawer-actions>
+</void-drawer>
+
+<void-drawer id="more-icon">
+  <void-drawer-title>Install the update?</void-drawer-title>
+  <void-drawer-body><p>Svalbard, Arctic. The change is used from the next pass.</p></void-drawer-body>
+  <void-drawer-actions><void-dropdown-menu><void-dropdown-menu-trigger><void-button aria-label="More actions"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.25"></circle><circle cx="8" cy="8" r="1.25"></circle><circle cx="13" cy="8" r="1.25"></circle></svg></void-button></void-dropdown-menu-trigger><void-dropdown-menu-content><void-dropdown-menu-item value="log">Show log</void-dropdown-menu-item></void-dropdown-menu-content></void-dropdown-menu><void-button>Cancel</void-button><void-button variant="filled">Install</void-button></void-drawer-actions>
+</void-drawer>
+
+<void-drawer id="vertical">
+  <void-drawer-title>Connect the antenna</void-drawer-title>
+  <void-drawer-body><p>Svalbard, Arctic. The change is used from the next pass.</p></void-drawer-body>
+  <void-drawer-actions orientation="vertical"><void-button>Back</void-button><void-button variant="filled">Continue</void-button></void-drawer-actions>
+</void-drawer>
+
+<void-drawer id="vertical-more">
+  <void-drawer-title>Install the update?</void-drawer-title>
+  <void-drawer-body><p>Svalbard, Arctic. The change is used from the next pass.</p></void-drawer-body>
+  <void-drawer-actions orientation="vertical"><void-dropdown-menu><void-dropdown-menu-trigger><void-button aria-label="More actions"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.25"></circle><circle cx="8" cy="8" r="1.25"></circle><circle cx="13" cy="8" r="1.25"></circle></svg></void-button></void-dropdown-menu-trigger><void-dropdown-menu-content><void-dropdown-menu-item value="log">Show log</void-dropdown-menu-item></void-dropdown-menu-content></void-dropdown-menu><void-button>Cancel</void-button><void-button variant="filled">Install</void-button></void-drawer-actions>
+</void-drawer>
+
+<void-drawer id="vertical-sheet" side="bottom">
+  <void-drawer-title>Connect the antenna</void-drawer-title>
+  <void-drawer-body><p>Svalbard, Arctic. The change is used from the next pass.</p></void-drawer-body>
+  <void-drawer-actions orientation="vertical"><void-button>Back</void-button><void-button variant="filled">Continue</void-button></void-drawer-actions>
+</void-drawer>
