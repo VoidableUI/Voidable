@@ -132,6 +132,11 @@
     white-space: nowrap;
   }
 
+  /* Nothing to count, nothing to see: void-sidebar marks a count of 0. */
+  void-sidebar[collapsed][collapsed] void-nav-links > a > [data-void-zero] {
+    clip-path: inset(50%);
+  }
+
   /* The label of a group is a line above its links, and nothing above the
      first group. */
   void-sidebar[collapsed][collapsed] void-nav-links > [data-void-type="label"] {

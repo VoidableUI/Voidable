@@ -191,6 +191,36 @@ test('the count is a dot at the icon, and an empty one is none', async ({ page }
   expect((await boxOf(page, '#count')).width).toBe(0);
 });
 
+test('a count of 0 is no dot, until it is another number; its name and the expanded sidebar keep the 0', async ({ page }) => {
+  await mount(page, shell().replace('id="count">12', 'id="count"> 0 '));
+  // What is painted: the corner of the icon with the count there and without it.
+  const dot = async () => {
+    const { x, y, width, height } = await boxOf(page, '#inbox');
+    const clip = { x, y, width, height };
+    const shown = await page.screenshot({ clip });
+    await page.locator('#count').evaluate((el) => { el.style.opacity = '0'; });
+    const without = await page.screenshot({ clip });
+    await page.locator('#count').evaluate((el) => { el.style.opacity = ''; });
+    return !shown.equals(without);
+  };
+  const write = (text: string) => page.locator('#count').evaluate((el, t) => { el.textContent = t; }, text);
+  expect(await dot()).toBe(false);
+  await expect(page.locator('#inbox')).toHaveAccessibleName('Inbox 0');
+  await write('1');
+  expect(await dot()).toBe(true);
+  await write('0');
+  expect(await dot()).toBe(false);
+
+  await page.keyboard.press('Shift');
+  await page.locator('#inbox').focus();
+  await expect(name(page)).toHaveText('Inbox 0');
+
+  await setCollapsed(page, false);
+  expect(await seen(page, '#inbox')).toBe('Inbox0');
+  await expect(page.locator('#inbox')).toHaveAccessibleName('Inbox 0');
+  expect(await dot()).toBe(true);
+});
+
 test('a group label is a line, the first one nothing', async ({ page }) => {
   await mount(page, shell());
   expect(await seen(page, '#group')).toBe('');

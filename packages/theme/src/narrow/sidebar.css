@@ -135,6 +135,12 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
     white-space: nowrap;
   }
 
+/* Nothing to count, nothing to see: void-sidebar marks a count of 0. */
+
+void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-nav-links > a > [data-void-zero] {
+    clip-path: inset(50%);
+  }
+
 /* The label of a group is a line above its links, and nothing above the
      first group. */
 
@@ -295,6 +301,11 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
     overflow: hidden;
     text-indent: 100%;
     white-space: nowrap;
+  }
+
+  /* Nothing to count, nothing to see: void-sidebar marks a count of 0. */
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-sidebar[collapsed][collapsed] void-nav-links > a > [data-void-zero] {
+    clip-path: inset(50%);
   }
 
   /* The label of a group is a line above its links, and nothing above the
@@ -459,6 +470,11 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
     white-space: nowrap;
   }
 
+  /* Nothing to count, nothing to see: void-sidebar marks a count of 0. */
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-sidebar[collapsed][collapsed] void-nav-links > a > [data-void-zero] {
+    clip-path: inset(50%);
+  }
+
   /* The label of a group is a line above its links, and nothing above the
      first group. */
   :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-sidebar[collapsed][collapsed] void-nav-links > [data-void-type="label"] {
@@ -619,6 +635,11 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
     overflow: hidden;
     text-indent: 100%;
     white-space: nowrap;
+  }
+
+  /* Nothing to count, nothing to see: void-sidebar marks a count of 0. */
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-sidebar[collapsed][collapsed] void-nav-links > a > [data-void-zero] {
+    clip-path: inset(50%);
   }
 
   /* The label of a group is a line above its links, and nothing above the
@@ -785,6 +806,12 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
     overflow: hidden;
     text-indent: 100%;
     white-space: nowrap;
+  }
+
+/* Nothing to count, nothing to see: void-sidebar marks a count of 0. */
+
+:where(:root[data-void-narrow="off"], :host([data-void-narrow="off"])) void-sidebar[collapsed][collapsed] void-nav-links > a > [data-void-zero] {
+    clip-path: inset(50%);
   }
 
 /* The label of a group is a line above its links, and nothing above the

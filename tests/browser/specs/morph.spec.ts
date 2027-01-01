@@ -59,6 +59,20 @@ for (const engine of ENGINES) {
       }
     });
 
+    test('the mark of a count of 0 in a collapsed sidebar follows the server', async ({ page }) => {
+      const nav = (...counts: number[]) => `<void-sidebar id="nav" collapsed><void-nav-links>${counts
+        .map((n, i) => `<a href="#${i}"><span>Link</span><void-spacer></void-spacer><span class="count">${n}</span></a>`).join('')}</void-nav-links></void-sidebar>`;
+      const marks = () => page.locator('#nav .count').evaluateAll((els) => els.map((el) => el.hasAttribute('data-void-zero')));
+      await render(page, nav(0, 3));
+      await settle(page);
+      expect(await marks()).toEqual([true, false]);
+      for (const counts of [[0, 3], [0, 0], [2, 0], [5, 2, 0], [0], [0, 1]]) {
+        await morph(page, nav(...counts));
+        await settle(page);
+        expect(await marks(), counts.join()).toEqual(counts.map((n) => n === 0));
+      }
+    });
+
     // A plain <input>'s typed value is the morpher's business (LiveView, for one, skips the focused
     // input itself), so this checks that the components around it do not take the focus away.
     test('element identity and focus survive morphs', async ({ page }) => {

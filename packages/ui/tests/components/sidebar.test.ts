@@ -509,6 +509,101 @@ describe('VoidSidebar', () => {
     });
   });
 
+  describe('a count of 0 in the rail', () => {
+    const link = (count: string, id = 'n') => `<a href="#${id}"><svg aria-hidden="true"></svg><span>Inbox</span><void-spacer></void-spacer><span id="${id}">${count}</span></a>`;
+    const nav = async (links: string, collapsed = true) => {
+      const el = await mount({ collapsed });
+      el.innerHTML = `<void-nav-links>${links}</void-nav-links>`;
+      await tick();
+      return el;
+    };
+    const tick = () => new Promise((r) => setTimeout(r, 0));
+    const zero = (id = 'n') => document.getElementById(id)!.hasAttribute('data-void-zero');
+
+    it('is marked, with white space around it too, and no other number is', async () => {
+      await nav(link('0', 'a') + link(' \n 0 ', 'b') + link('1', 'c') + link('10', 'd') + link('', 'e') + '<a href="#f">F<void-badge id="f">0</void-badge></a>');
+      expect(['a', 'b', 'c', 'd', 'e', 'f'].map(zero)).toEqual([true, true, false, false, false, true]);
+    });
+
+    it('is marked when the markup is there before the sidebar connects', async () => {
+      document.body.innerHTML = `<void-sidebar collapsed><void-nav-links>${link('0')}</void-nav-links></void-sidebar>`;
+      await tick();
+      expect(zero()).toBe(true);
+    });
+
+    it('follows the text in both directions, replaced or edited in place', async () => {
+      await nav(link('1'));
+      const count = document.getElementById('n')!;
+      // More often than an attribute of a part is repaired: these are changes, not repairs.
+      for (let i = 0; i < 30; i++) {
+        count.textContent = '0';
+        await tick();
+        expect(zero()).toBe(true);
+        (count.firstChild as Text).data = '2';
+        await tick();
+        expect(zero()).toBe(false);
+      }
+    });
+
+    it('is marked on a link added later', async () => {
+      const el = await nav(link('3'));
+      el.querySelector('void-nav-links')!.insertAdjacentHTML('beforeend', link('0', 'late'));
+      await tick();
+      expect([zero(), zero('late')]).toEqual([false, true]);
+    });
+
+    it('is marked only while the sidebar is collapsed', async () => {
+      const el = await nav(link('0'), false);
+      expect(zero()).toBe(false);
+      el.collapsed = true;
+      await el.updateComplete;
+      expect(zero()).toBe(true);
+      el.collapsed = false;
+      await el.updateComplete;
+      expect(zero()).toBe(false);
+      document.getElementById('n')!.textContent = ' 0';
+      await tick();
+      expect(zero()).toBe(false);
+    });
+
+    it('is followed again after the sidebar moved in the document', async () => {
+      const el = await nav(link('1'));
+      el.remove();
+      el.querySelector('#n')!.textContent = '0';
+      document.body.append(el);
+      await tick();
+      expect(zero()).toBe(true);
+      document.getElementById('n')!.textContent = '4';
+      await tick();
+      expect(zero()).toBe(false);
+    });
+
+    it('keeps its mark through a morph, and a mark that lands on another number goes', async () => {
+      const el = await nav(link('0'));
+      const server = (links: string) => {
+        const tpl = document.createElement('template');
+        tpl.innerHTML = `<void-sidebar collapsed><void-nav-links>${links}</void-nav-links></void-sidebar>`;
+        const incoming = tpl.content.firstElementChild as HTMLElement;
+        el.voidBeforeMorph(incoming);
+        return incoming;
+      };
+      expect(server(link('0')).querySelector('#n')!.hasAttribute('data-void-zero')).toBe(true);
+
+      // A morph that drops what the server did not send.
+      document.getElementById('n')!.removeAttribute('data-void-zero');
+      await tick();
+      expect(zero()).toBe(true);
+
+      // The server puts a link without ids first: the mark is paired by position, with a count of 5.
+      document.getElementById('n')!.removeAttribute('id');
+      const incoming = server(link('5', 'new') + link('0', 'old'));
+      expect(incoming.querySelector('#new')!.hasAttribute('data-void-zero')).toBe(true);
+      el.replaceChildren(...incoming.childNodes);
+      await tick();
+      expect([zero('new'), zero('old')]).toEqual([false, true]);
+    });
+  });
+
   describe('the name of an item of the rail', () => {
     const rail = async (flag: string): Promise<VoidSidebar> => {
       const el = await mount({ collapsed: true });
