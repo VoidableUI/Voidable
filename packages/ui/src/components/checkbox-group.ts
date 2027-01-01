@@ -18,6 +18,8 @@ const boxValue = (el: VoidCheckbox): string => el.value ?? el.getAttribute('valu
  * group itself submits nothing and each checkbox resets itself. `required`
  * means "at least one checked", enforced with setCustomValidity on the first
  * enabled checkbox's native input. `disabled` and `form` are forwarded.
+ *
+ * @fires {CustomEvent<{ value: string[] }>} void-change - The user checked or unchecked a box; `value` is every checked value. `preventDefault()` puts the group back to what it was.
  */
 export class VoidCheckboxGroup extends NativeFormControl(VoidElement) {
   /** Name of the group, shown above the boxes and used as its accessible name. */
@@ -182,11 +184,15 @@ export class VoidCheckboxGroup extends NativeFormControl(VoidElement) {
     const target = e.target as Element;
     if (!target.closest('void-checkbox') || target.closest('void-checkbox')?.closest('void-checkbox-group') !== this) return;
     e.stopImmediatePropagation();
-    this.dispatchEvent(new CustomEvent('void-change', {
+    if (e.defaultPrevented) return;
+    const kept = this.dispatchEvent(new CustomEvent('void-change', {
       bubbles: true,
       composed: true,
+      cancelable: true,
       detail: { value: this.value },
     }));
+    // The choice lives on the checkboxes: the one that was pressed puts itself back, and the group follows.
+    if (!kept) e.preventDefault();
   };
 }
 

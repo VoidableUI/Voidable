@@ -6,7 +6,11 @@ import { toggleGroupKeys, toggleGroupVerticalKeys } from '../keymaps/choice.js';
 import { InternalsFormControl, type FormSubmission } from '../form-control.js';
 import type { VoidToggle } from './toggle.js';
 
-/** Multi-button toggle set for text editor toolbars and filter chips where one or many options can be active. */
+/**
+ * Multi-button toggle set for text editor toolbars and filter chips where one or many options can be active.
+ *
+ * @fires {CustomEvent<{ value: string[] } | { value: string }>} void-change - The user pressed or released a toggle; `value` is a list with `multiple`. `preventDefault()` puts the group back to what it was.
+ */
 export class VoidToggleGroup extends InternalsFormControl(VoidElement) {
   /** Key bindings for this element's actions, as JSON (`{"next":["ArrowRight"]}`); `[]` switches an action off. See the keyboard guide. */
   @property({ attribute: 'keys', converter: keysConverter }) keys: KeyOverrides | null = null;
@@ -120,6 +124,8 @@ export class VoidToggleGroup extends InternalsFormControl(VoidElement) {
     if (!toggle || toggle.closest('void-toggle-group') !== this) return;
 
     e.stopImmediatePropagation();
+    // Refused on the toggle itself, which puts itself back.
+    if (e.defaultPrevented) return;
 
     if (this.formDisabled) {
       // e.g. inside <fieldset disabled>: undo the toggle's own flip.
@@ -130,6 +136,9 @@ export class VoidToggleGroup extends InternalsFormControl(VoidElement) {
     const toggleValue = toggle.getAttribute('value') || '';
     if (!toggleValue) return;
 
+    const before = this.value;
+    let after: string;
+    let kept: boolean;
     if (this.multiple) {
       const selected = this._selectedValues();
       const idx = selected.indexOf(toggleValue);
@@ -138,30 +147,36 @@ export class VoidToggleGroup extends InternalsFormControl(VoidElement) {
       } else {
         selected.push(toggleValue);
       }
-      this.value = selected.join(',');
+      this.value = after = selected.join(',');
 
       // sync pressed state back since the toggle already toggled itself
       this._syncToggles();
 
-      this.dispatchEvent(new CustomEvent('void-change', {
+      kept = this.dispatchEvent(new CustomEvent('void-change', {
         bubbles: true,
         composed: true,
+        cancelable: true,
         detail: { value: selected },
       }));
     } else {
       // single mode — clicking the already-selected toggle deselects it
       const newValue = this.value === toggleValue ? '' : toggleValue;
-      this.value = newValue;
+      this.value = after = newValue;
 
       // sync pressed state back
       this._syncToggles();
 
-      this.dispatchEvent(new CustomEvent('void-change', {
+      kept = this.dispatchEvent(new CustomEvent('void-change', {
         bubbles: true,
         composed: true,
+        cancelable: true,
         detail: { value: newValue },
       }));
     }
+    if (kept) return;
+    // The listener may have written another value: that one stays.
+    if (this.value === after) this.value = before;
+    this._syncToggles();
   };
 
   private _handleKeydown = (e: KeyboardEvent): void => {

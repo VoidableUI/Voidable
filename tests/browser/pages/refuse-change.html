@@ -1,0 +1,61 @@
+<!doctype html>
+<!-- A form whose application refuses changes while `refuse` is true (specs/refuse-change.spec.ts). -->
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>refuse change</title>
+<script src="/build/harness.js"></script>
+<link rel="stylesheet" href="/build/theme.css">
+</head>
+<body>
+<main style="max-width: 50rem; padding: 1rem">
+<h1>Settings</h1>
+<form id="form">
+  <void-stack>
+  <void-checkbox id="checkbox" name="checkbox">Check me</void-checkbox>
+  <void-checkbox id="needed" name="needed" required>Terms</void-checkbox>
+  <label id="around"><void-checkbox id="labelled" name="labelled"></void-checkbox> <span>In a label</span></label>
+  <label id="for-switch" for="switch">Its label</label><void-switch id="switch" name="switch" checked>Switch me</void-switch>
+  <void-toggle id="toggle" value="bold">Bold</void-toggle>
+  <void-radio-group id="radios" name="radios" label="Plan" value="a"><void-radio value="a">A</void-radio><void-radio value="b">B</void-radio><void-radio value="c">C</void-radio></void-radio-group>
+  <void-radio-group id="none" name="none" label="Size" required><void-radio value="a">Small</void-radio><void-radio value="b">Large</void-radio></void-radio-group>
+  <div><void-radio id="r1" name="loose" value="1" checked>One</void-radio><void-radio id="r2" name="loose" value="2">Two</void-radio></div>
+  <void-checkbox-group id="checks" name="checks" label="Topics" value='["a"]'><void-checkbox value="a">News</void-checkbox><void-checkbox value="b">Offers</void-checkbox></void-checkbox-group>
+  <void-toggle-group id="toggles" name="toggles" value="a" aria-label="Align"><void-toggle value="a">Left</void-toggle><void-toggle value="b">Right</void-toggle></void-toggle-group>
+  <void-segmented-control id="segments" name="segments" value="a" aria-label="View"><void-segmented-control-item value="a">Day</void-segmented-control-item><void-segmented-control-item value="b">Week</void-segmented-control-item><void-segmented-control-item value="c">Month</void-segmented-control-item></void-segmented-control>
+  <void-field label="Country"><void-select id="select" value="b"><select name="select"><option value="a">Austria</option><option value="b">Brazil</option><option value="c">Chile</option></select></void-select></void-field>
+  <void-field label="Fruit"><void-combobox id="combobox" name="combobox" value="a" clearable><void-combobox-content><void-option value="a">Apple</void-option><void-option value="b">Banana</void-option></void-combobox-content></void-combobox></void-field>
+  <void-field label="City"><void-combobox id="custom" name="custom" value="Oslo" allow-custom><void-combobox-content><void-option value="Oslo">Oslo</void-option><void-option value="Rome">Rome</void-option></void-combobox-content></void-combobox></void-field>
+  <void-field label="Colours"><void-multiselect id="multiselect" name="multiselect" value='["r"]'><void-multiselect-content><void-option value="r">Red</void-option><void-option value="g">Green</void-option></void-multiselect-content></void-multiselect></void-field>
+  <void-field label="Due"><void-date-picker id="date" name="date" value="2026-03-11"></void-date-picker></void-field>
+  <void-calendar id="calendar" name="calendar" value="2026-03-11"></void-calendar>
+  <void-tabs id="tabs" value="a"><void-tabs-list><void-tabs-trigger value="a">First</void-tabs-trigger><void-tabs-trigger value="b">Second</void-tabs-trigger></void-tabs-list><void-tabs-content value="a">One</void-tabs-content><void-tabs-content value="b">Two</void-tabs-content></void-tabs>
+  <void-tree id="tree" aria-label="Files" value="a"><void-tree-item value="a"><void-tree-item-label>Alpha</void-tree-item-label></void-tree-item><void-tree-item value="b"><void-tree-item-label>Beta</void-tree-item-label></void-tree-item></void-tree>
+  <void-pagination id="pages" total="5" value="2"></void-pagination>
+  <void-table id="table" name="table" label="People" selectable><table><thead><tr><th data-stack="select"><void-checkbox aria-label="All rows"></void-checkbox></th><th>Name</th></tr></thead><tbody><tr data-value="a"><td><void-checkbox aria-label="Row a"></void-checkbox></td><td>Ann</td></tr><tr data-value="b"><td><input type="checkbox" aria-label="Row b"></td><td>Bo</td></tr></tbody></table></void-table>
+  <button id="submit">Save</button>
+  </void-stack>
+</form>
+<void-toolbar id="search" label="Search"><void-button>Search</void-button></void-toolbar>
+<void-toolbar id="bar" label="Selected" data-replaces="search" hidden><void-button id="clear" data-clear-selection>Clear</void-button><void-checkbox id="all" data-select-all aria-label="Select all"></void-checkbox><span data-count>0</span></void-toolbar>
+<void-list id="list" aria-label="Mail" selection-bar="bar">
+  <void-list-item id="sam"><void-checkbox value="sam" aria-label="Select Sam"><void-avatar initials="S" aria-hidden="true"></void-avatar></void-checkbox><void-row-text>Sam</void-row-text></void-list-item>
+  <void-list-item id="ann"><void-checkbox value="ann" aria-label="Select Ann"><void-avatar initials="A" aria-hidden="true"></void-avatar></void-checkbox><void-row-text>Ann</void-row-text></void-list-item>
+</void-list>
+</main>
+<script src="/build/ui.js"></script>
+<script>
+  window.refuse = true;
+  window.heard = [];
+  document.addEventListener('void-change', (e) => {
+    heard.push(e.target.id);
+    if (refuse) e.preventDefault();
+  });
+  document.getElementById('form').noValidate = true;
+  document.getElementById('form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    window.sent = [...new FormData(e.target)].map(([k, v]) => `${k}=${v}`);
+  });
+</script>
+</body>
+</html>

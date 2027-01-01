@@ -273,7 +273,7 @@ const WHOLE_ROW: Column = { label: '', stack: null, align: null };
  * @cssprop --void-table-max-height - Height at which a scrollable table starts scrolling vertically.
  * @fires {CustomEvent<{ column: string, direction: 'ascending' | 'descending' | 'none' }>} void-sort - A user activated a sortable header; cancelable.
  * @fires {CustomEvent<{ filter: string, shown: number, total: number }>} void-filter - The user changed the filter.
- * @fires {CustomEvent<{ value: string[], all: boolean }>} void-change - The user changed the selection.
+ * @fires {CustomEvent<{ value: string[], all: boolean }>} void-change - The user changed the selection. `preventDefault()` puts it back to what it was.
  */
 export class VoidTable extends InternalsFormControl(VoidElement) {
   /** Shade every other body row. */
@@ -1154,9 +1154,14 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
     }
   }
 
-  /** The selection changed because the user did something: paint, announce once, fire `void-change` once. */
-  #commit(): void {
+  /**
+   * The selection changed because the user did something: paint, announce once, fire `void-change` once. When the
+   * application refuses it, the selection is `before` again, and the result is false.
+   */
+  #commit(before: Set<string>, anchor: string | null): boolean {
     const wasAll = this.allSelected;
+    const selected = this.#selected;
+    const said = this.#live?.textContent ?? '';
     if (wasAll) this.allSelected = false;
     this.#valueCache = null;
     this.requestUpdate('value', undefined);
@@ -1164,20 +1169,39 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
     const value = this.value;
     this.#say(value.length ? msg(this, 'table.selected', { count: value.length }) : msg(this, 'table.noneSelected'));
     this.#mutations?.takeRecords();
-    this.dispatchEvent(new CustomEvent('void-change', { bubbles: true, composed: true, detail: { value, all: false } }));
+    if (this.dispatchEvent(new CustomEvent('void-change', { bubbles: true, composed: true, cancelable: true, detail: { value, all: false } }))) return true;
+    // The listener may have written another selection: that one stays.
+    if (this.#selected === selected) {
+      this.#selected = before;
+      this.#anchor = anchor;
+      if (wasAll) this.allSelected = true;
+    }
+    this.#valueCache = null;
+    this.requestUpdate('value', undefined);
+    this.#takeBack(said);
+    return false;
   }
 
-  #setShown(on: boolean): void {
+  /** Draws the selection again after a refused change, and takes back what was announced. */
+  #takeBack(said: string): void {
+    this.#paint();
+    if (this.#live) this.#live.textContent = said;
+    this.#mutations?.takeRecords();
+  }
+
+  #setShown(on: boolean): boolean {
+    const before = new Set(this.#selected);
+    const anchor = this.#anchor;
     for (const r of this.#shownRows()) {
       if (on) this.#selected.add(r.value);
       else this.#selected.delete(r.value);
     }
     this.#anchor = null;
-    this.#commit();
+    return this.#commit(before, anchor);
   }
 
-  /** A row checkbox or the select-all checkbox changed. Returns whether it was one of the table's. */
-  #boxChanged(box: HTMLElement): boolean {
+  /** A row checkbox or the select-all checkbox changed (`e`). Returns whether it was one of the table's. */
+  #boxChanged(box: HTMLElement, e: Event): boolean {
     const tr = box.closest('tr');
     if (!tr || !this.#rows || tr.closest('table') !== this.#table || !this.#owns(tr)) return false;
     if (tr === this.#head) {
@@ -1187,7 +1211,8 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
         this.#paint();
         return true;
       }
-      this.#setShown(boxChecked(box));
+      // Refused on the checkbox itself, which puts itself back; or refused as the table's change, and it follows.
+      if (!e.defaultPrevented && !this.#setShown(boxChecked(box))) e.preventDefault();
       return true;
     }
     const row = this.#byEl.get(tr);
@@ -1195,6 +1220,9 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
     const on = boxChecked(box);
     const shift = this.#shift;
     this.#shift = false;
+    if (e.defaultPrevented) return true;
+    const before = new Set(this.#selected);
+    const anchor = this.#anchor;
     if (this.selectable === 'single') {
       this.#selected = new Set(on ? [row.value] : []);
       if (this.#adopting) this.#adopting = false;
@@ -1212,17 +1240,20 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
       }
     }
     this.#anchor = row.value;
-    this.#commit();
+    if (!this.#commit(before, anchor)) e.preventDefault();
     return true;
   }
 
   #selectAcrossPages(): void {
     if (this.allSelected || this.totalRows === null) return;
+    const said = this.#live?.textContent ?? '';
     this.allSelected = true;
     this.#paint();
     this.#say(msg(this, 'table.allSelected', { count: this.totalRows }));
     this.#mutations?.takeRecords();
-    this.dispatchEvent(new CustomEvent('void-change', { bubbles: true, composed: true, detail: { value: this.value, all: true } }));
+    if (this.dispatchEvent(new CustomEvent('void-change', { bubbles: true, composed: true, cancelable: true, detail: { value: this.value, all: true } }))) return;
+    this.allSelected = false;
+    this.#takeBack(said);
   }
 
   // ── Events ────────────────────────────────────────────────────────────────
@@ -1261,14 +1292,14 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
     if (this.selectable === null) return;
     const t = e.target;
     if (!(t instanceof HTMLInputElement) || t.type !== 'checkbox' || t.closest('void-checkbox')) return;
-    this.#boxChanged(t);
+    this.#boxChanged(t, e);
   };
 
   #onVoidChange = (e: Event): void => {
     const t = e.target;
     if (this.selectable === null || t === this || !(t instanceof HTMLElement) || t.tagName !== 'VOID-CHECKBOX') return;
     // A wired checkbox's change is the table's change, reported once below.
-    if (this.#boxChanged(t)) e.stopImmediatePropagation();
+    if (this.#boxChanged(t, e)) e.stopImmediatePropagation();
   };
 
   #filterInput(): HTMLInputElement | null {

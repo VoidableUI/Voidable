@@ -414,7 +414,7 @@ export function buildReference({ manifest, supplement, snippets, theming, styleG
     '## Conventions',
     '',
     '- Booleans are present or absent: `<void-button disabled>`. Never write `disabled="false"`; for a default-true boolean the reference says how to turn it off.',
-    '- Events are `void-*` CustomEvents; read the value from `event.detail`. `void-change` always carries `detail.value`; text controls also fire `void-input` per edit. Overlays fire `void-open` and `void-close` with `detail.reason`; they do not bubble.',
+    '- Events are `void-*` CustomEvents; read the value from `event.detail`. `void-change` always carries `detail.value`; text controls also fire `void-input` per edit. To refuse a change, call `event.preventDefault()` on the `void-change` of a control with a choice (checkbox, switch, radio, select, combobox, tabs, list or table selection): it goes back to what it was, and no second event fires. Text fields and sliders cannot be refused. Overlays fire `void-open` and `void-close` with `detail.reason`; they do not bubble.',
     '- Only attributes listed in `reference.md` exist. A guessed attribute does nothing; the dev warnings and `voidable check` report it.',
     '- Sizes, variants and colours are enumerated attributes (`size="sm|md|lg"`, `variant`, `color`); a value outside the listed set is an error.',
     '',

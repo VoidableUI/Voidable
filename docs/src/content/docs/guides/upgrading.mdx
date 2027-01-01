@@ -870,6 +870,15 @@ A small change to the default look; no markup changes. Text shows the characters
 
 A small change to the default look of `<void-diff wrap>` and `<void-code wrap>`; no markup changes. The rows after the first now start under the indent of their line, up to a third of the width, and a line no longer starts with an empty row: a first word that is too long for its row breaks inside. In a code block this needs one `<void-code-line>` per line. The component writes the indent it counted in the `style` of each indented line; the text and what is copied stay as they are.
 
+## A change can be refused
+
+`preventDefault()` on `void-change` now puts a control with a choice back to what it was. It did nothing before, except on a reaction and on a pagination made of links.
+
+- **If a handler already calls it**, also one on `document` or a form that cancels every event it hears, remove the call where the change should stand.
+- **If you wrote the old value back in the handler** to refuse a change, that still works.
+
+See [API conventions](/guides/conventions/#events).
+
 ## A short label keeps its control beside it
 
 Rows look different on narrow screens; no markup changes. The text of a `<void-row>` now asks for the width of its longest line, and for no more than `--void-rows-label-width` (10rem). It used to ask for the whole 10rem, so that a number field dropped below "Offset" though there was room beside it. A long caption still wraps inside its column and never moves the control.

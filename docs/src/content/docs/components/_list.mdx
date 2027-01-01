@@ -330,6 +330,8 @@ It is the same checkbox element in both, so its state, its name and its place in
 
 Your application does. Write `checked` on the checkboxes of the rows that are selected. When the user changes something, the list fires one `void-change`, however many rows it is about: `detail.value` is the values of the checked rows in their order, `detail.selecting` whether selecting goes on, and `detail.all` whether all of `total-rows` are meant (below). The checkboxes' own `void-change` does not leave the list. Changes your application makes fire nothing.
 
+To refuse a change, call `event.preventDefault()` in the handler. The checkboxes, `selecting`, `all-selected` and the bar are then what they were, for a range and "Select all" too.
+
 `selecting` is on while at least one row is checked, and goes when the last one is unchecked or removed. For a "Select" button, set `selecting` yourself: the circles and the bar show with no row checked. Take it away to end it and uncheck every row.
 
 ### Presses and keys

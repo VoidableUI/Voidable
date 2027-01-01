@@ -55,6 +55,12 @@ import { FIELD_INVALID, InvalidMark } from './invalid-mark.js';
  * Turbo auto-submit pattern) or code that sets a value and submits in the same
  * tick sees the new value.
  *
+ * Refusing: a control with a choice fires a cancelable `void-change` after it
+ * changed, and when `dispatchEvent` returns false it puts back what the user
+ * changed, synchronously, so nothing of the refused value is rendered,
+ * reflected or submitted. What the listener itself wrote meanwhile stays. A
+ * group that reports a child's change as its own cancels the child's event.
+ *
  * Where `attachInternals` is unavailable (old browsers, happy-dom), (b)
  * controls keep working as UI and restore their default on the form's `reset`
  * event, but submit nothing.
@@ -317,11 +323,17 @@ function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
 
     /** Sync before every void-change so listeners that submit see the new value. */
     override dispatchEvent(event: Event): boolean {
-      if (event.type === 'void-change' && this.hasUpdated) {
-        this[interacted] = true;
+      if (event.type !== 'void-change' || !this.hasUpdated) return super.dispatchEvent(event);
+      const touched = this[interacted];
+      this[interacted] = true;
+      this[onFormChange]();
+      const kept = super.dispatchEvent(event);
+      if (!kept && !touched) {
+        // Refused: the control is as untouched as it was. The component puts its value back next.
+        this[interacted] = false;
         this[onFormChange]();
       }
-      return super.dispatchEvent(event);
+      return kept;
     }
 
     /** Called on every change; Native adds the native-control push. */

@@ -21,7 +21,7 @@ useProjection();
  * A prompt is a first option with an empty value: `<option value="" disabled selected hidden>Choose a
  * plan</option>`.
  *
- * @fires {CustomEvent<{ value: string }>} void-change - The user chose an option.
+ * @fires {CustomEvent<{ value: string }>} void-change - The user chose an option. `preventDefault()` puts the select back to what it was.
  */
 export class VoidSelect extends VoidElement {
   /** The host's `aria-label` / `aria-labelledby` name the inner control. */
@@ -225,14 +225,7 @@ export class VoidSelect extends VoidElement {
       return;
     }
     this._pending = false;
-    if (!select.multiple) {
-      if (choice.length && select.value !== choice[0]) select.value = choice[0]!;
-      return;
-    }
-    const wanted = new Set(choice);
-    for (const option of Array.from(select.options)) {
-      if (option.selected !== wanted.has(option.value)) option.selected = wanted.has(option.value);
-    }
+    choose(select, choice);
   }
 
   protected override updated(changed: Map<string, unknown>): void {
@@ -272,13 +265,21 @@ export class VoidSelect extends VoidElement {
     return this.error ? html`<span class="void-select-error" id=${this._errorId} role="alert">${this.error}</span>` : nothing;
   }
 
+  /** What a refused change goes back to: the state before the `input` event, which comes ahead of `change`. */
+  private _before: { choice: string[] | null; pending: boolean; interacted: boolean } | null = null;
+  /** The choice as the last pick wrote it: a different one came from a script or the server since. */
+  private _picked: string[] | null = null;
+
   /** The user picked in the native select. */
   private _onPick = (e: Event): void => {
     const select = this.select;
     if (!select || e.target !== select) return;
     this._pendingReset = null;
     const old = this.value;
-    this._choice = chosen(select);
+    if (!this._before || this._choice !== this._picked) {
+      this._before = { choice: this._choice, pending: this._pending, interacted: this._interacted };
+    }
+    this._choice = this._picked = chosen(select);
     this._pending = false;
     if (e.type === 'change') this._interacted = true;
     this._syncInvalid();
@@ -288,8 +289,27 @@ export class VoidSelect extends VoidElement {
   private _onChange = (e: Event): void => {
     if (e.target !== this.select) return;
     this._onPick(e);
-    this.dispatchEvent(new CustomEvent('void-change', { bubbles: true, composed: true, detail: { value: this.value } }));
+    const before = this._before!;
+    this._before = null;
+    const kept = this.dispatchEvent(new CustomEvent('void-change', { bubbles: true, composed: true, cancelable: true, detail: { value: this.value } }));
+    if (!kept) this._putBack(before);
   };
+
+  /** The application refused the pick, unless it chose something else itself. */
+  private _putBack(before: NonNullable<VoidSelect['_before']>): void {
+    const select = this.select;
+    if (!select || this._choice !== this._picked || !same(chosen(select), this._picked!)) return;
+    const old = this.value;
+    this._choice = before.choice;
+    this._pending = before.pending;
+    this._interacted = before.interacted;
+    // A choice that waits for its option, or none yet, showed what the markup chooses.
+    const shown = before.choice?.every(v => hasOption(select, v)) ? before.choice : marked(select);
+    if (select.multiple || shown.length) choose(select, shown);
+    else select.selectedIndex = -1;
+    this._syncInvalid();
+    this._changed(old);
+  }
 
   // ── Mutations of the native select ──
 
@@ -457,6 +477,18 @@ export class VoidSelect extends VoidElement {
 function hasOption(select: HTMLSelectElement, value: string): boolean {
   for (const o of Array.from(select.options)) if (o.value === value) return true;
   return false;
+}
+
+/** Selects the options with these values (properties only). */
+function choose(select: HTMLSelectElement, values: readonly string[]): void {
+  if (!select.multiple) {
+    if (values.length && select.value !== values[0]) select.value = values[0]!;
+    return;
+  }
+  const wanted = new Set(values);
+  for (const option of Array.from(select.options)) {
+    if (option.selected !== wanted.has(option.value)) option.selected = wanted.has(option.value);
+  }
 }
 
 function same(a: readonly string[], b: readonly string[]): boolean {

@@ -76,3 +76,18 @@ export const WithDisabled: Story = {
     </void-checkbox-group>
   `,
 };
+
+/** `preventDefault()` on `void-change` puts the group back to what it was: here the third box stays empty. */
+export const AtMostTwo: Story = {
+  render: () => html`
+    <void-checkbox-group
+      label="Up to two topics"
+      value='["news"]'
+      @void-change=${(e: CustomEvent<{ value: string[] }>) => { if (e.detail.value.length > 2) e.preventDefault(); }}
+    >
+      <void-checkbox value="news">News</void-checkbox>
+      <void-checkbox value="offers">Offers</void-checkbox>
+      <void-checkbox value="events">Events</void-checkbox>
+    </void-checkbox-group>
+  `,
+};

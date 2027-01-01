@@ -16,6 +16,7 @@ useProjection();
 /**
  * Drag-and-drop file picker for document uploads, image attachment flows, and import wizards.
  *
+ * @fires {CustomEvent<{ value: File[]; files: File[] }>} void-change - The user chose or removed files. `preventDefault()` puts the files back to what they were.
  * @fires {CustomEvent<{ rejected: { file: File; reason: 'type' | 'size' | 'count' }[] }>} void-reject - Files were refused: one entry per file with the reason. Does not bubble.
  */
 export class VoidFileUpload extends InternalsFormControl(VoidElement) {
@@ -185,15 +186,29 @@ export class VoidFileUpload extends InternalsFormControl(VoidElement) {
     }
 
     if (valid.length === 0) return;
+    const { error, _ownError } = this;
     if (rejected.length === 0) this._clearOwnError();
 
-    this._files = this.multiple ? [...this._files, ...valid] : valid;
+    if (this._change(this.multiple ? [...this._files, ...valid] : valid)) return;
+    // The message of the files that were not taken before is back too.
+    if (_ownError && !this.error) Object.assign(this, { error, _ownError });
+  }
+
+  /** The user made the files these. False when the application refused it: then they are the old ones again. */
+  private _change(files: File[]): boolean {
+    const before = this._files;
+    this._files = files;
     this.requestUpdate();
-    this.dispatchEvent(new CustomEvent('void-change', {
+    const kept = this.dispatchEvent(new CustomEvent('void-change', {
       bubbles: true,
       composed: true,
-      detail: { value: [...this._files], files: [...this._files] },
+      cancelable: true,
+      detail: { value: [...files], files: [...files] },
     }));
+    if (kept) return true;
+    this._files = before;
+    this.requestUpdate();
+    return false;
   }
 
   private _message(file: File, reason: FileRejectReason): string {
@@ -226,13 +241,7 @@ export class VoidFileUpload extends InternalsFormControl(VoidElement) {
   }
 
   private _removeFile(index: number): void {
-    this._files = this._files.filter((_, i) => i !== index);
-    this.requestUpdate();
-    this.dispatchEvent(new CustomEvent('void-change', {
-      bubbles: true,
-      composed: true,
-      detail: { value: [...this._files], files: [...this._files] },
-    }));
+    this._change(this._files.filter((_, i) => i !== index));
   }
 }
 

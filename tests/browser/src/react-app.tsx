@@ -8,6 +8,7 @@ import { createElement, StrictMode, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import {
+  Avatar,
   Button,
   Checkbox,
   Dialog,
@@ -21,6 +22,8 @@ import {
   ImageCaption,
   ImageHeader,
   Input,
+  List,
+  ListItem,
   Radio,
   RadioGroup,
   Select,
@@ -43,6 +46,7 @@ declare global {
     mountTheme: () => void;
     mountImages: () => void;
     mountPlainFields: () => void;
+    mountRefuse: () => void;
   }
 }
 
@@ -206,4 +210,52 @@ function PlainFields() {
 window.mountPlainFields = () => {
   root = createRoot(document.getElementById('app')!);
   flushSync(() => root!.render(<StrictMode><PlainFields /></StrictMode>));
+};
+
+/** An application that holds the values and refuses a change: at most two topics and rows, and no plan but these. */
+function Refuse() {
+  const [topics, setTopics] = useState(['a', 'b']);
+  const [rows, setRows] = useState<string[]>([]);
+  const [plan, setPlan] = useState('free');
+  const [country, setCountry] = useState('a');
+  const [on, setOn] = useState(false);
+  const [drawn, setDrawn] = useState(0);
+  Object.assign(window.api, { setDrawn });
+  const change = (ok: (e: any) => boolean, set: (e: any) => void) => (e: any) => {
+    window.events.push(e.target.id);
+    if (ok(e)) set(e);
+    else e.preventDefault();
+  };
+  return (
+    <form id="rf" onSubmit={(e) => { e.preventDefault(); window.submits.push([...new FormData(e.currentTarget)].map(([k, v]) => [k, String(v)])); }}>
+      {['a', 'b', 'c'].map((t) => (
+        <Checkbox key={t} id={`topic-${t}`} name="topic" value={t} checked={topics.includes(t)}
+          onVoidChange={change((e) => !e.detail.checked || topics.length < 2, (e) => setTopics(e.detail.checked ? [...topics, t] : topics.filter((x) => x !== t)))}>
+          Topic {t}
+        </Checkbox>
+      ))}
+      <List id="rows" aria-label="Rows" onVoidChange={change((e) => e.detail.value.length <= 2, (e) => setRows(e.detail.value))}>
+        {['x', 'y', 'z'].map((r) => (
+          <ListItem key={r} id={`row-${r}`}>
+            <Checkbox value={r} checked={rows.includes(r)} aria-label={`Select ${r}`}><Avatar initials={r} /></Checkbox> Row {r}
+          </ListItem>
+        ))}
+      </List>
+      <RadioGroup id="plan" name="plan" label="Plan" value={plan} onVoidChange={change((e) => e.detail.value !== 'pro', (e) => setPlan(e.detail.value))}>
+        <Radio value="free">Free</Radio>
+        <Radio value="pro">Pro</Radio>
+        <Radio value="team">Team</Radio>
+      </RadioGroup>
+      <Select id="country" aria-label="Country" value={country} onVoidChange={change((e) => e.detail.value !== 'b', (e) => setCountry(e.detail.value))}>
+        <select name="country"><option value="a">A</option><option value="b">B</option><option value="c">C</option></select>
+      </Select>
+      <Switch id="on" name="on" checked={on} onVoidChange={change(() => false, (e) => setOn(e.detail.checked))}>On</Switch>
+      <output id="state">{JSON.stringify({ topics, rows, plan, country, on })}</output>
+      <button id="save">Save {drawn}</button>
+    </form>
+  );
+}
+window.mountRefuse = () => {
+  root = createRoot(document.getElementById('app')!);
+  flushSync(() => root!.render(<StrictMode><Refuse /></StrictMode>));
 };

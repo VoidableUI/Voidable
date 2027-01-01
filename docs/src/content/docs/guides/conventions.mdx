@@ -9,8 +9,25 @@ Each rule below says why it is the rule. When you add a component, follow them; 
 
 ## Events
 
-**`void-change` always carries `detail.value`**, the component's new value in the type of its `value` property: a string for a text field or a single choice, a number for a slider or number input, an array for a multi-value control (checkbox group, multiselect, file upload). A control whose state is a boolean also carries that state under its attribute's name, beside `value`: `{ value, checked }` for a checkbox, switch and radio, `{ value, pressed }` for a toggle, `{ value, pressed, count }` for a reaction. Extra keys are allowed (`previous` on a number input and a carousel, `date` on a calendar and date picker, `index` on a carousel) but never replace `value`. Where an update may be rejected by a server or application policy (such as `<void-reaction>`), `void-change` is cancelable: `preventDefault()` keeps the previous state instead of mutating it.
-*Why*: one handler, `(e) => save(e.detail.value)`, works on every control; the boolean under its own name matches what the element exposes (`el.checked`), and a cancelable `void-change` lets optimistic UI reject cleanly without reverting after a morph.
+**`void-change` always carries `detail.value`**, the component's new value in the type of its `value` property: a string for a text field or a single choice, a number for a slider or number input, an array for a multi-value control (checkbox group, multiselect, file upload). A control whose state is a boolean also carries that state under its attribute's name, beside `value`: `{ value, checked }` for a checkbox, switch and radio, `{ value, pressed }` for a toggle, `{ value, pressed, count }` for a reaction. Extra keys are allowed (`previous` on a number input and a carousel, `date` on a calendar and date picker, `index` on a carousel) but never replace `value`.
+*Why*: one handler, `(e) => save(e.detail.value)`, works on every control; the boolean under its own name matches what the element exposes (`el.checked`).
+
+**`preventDefault()` on a `void-change` puts the control back to what it was**, on every control with a choice. An application that holds the value refuses a change this way, in the handler, before any `await`:
+
+```js
+topics.addEventListener('void-change', (e) => {
+  if (e.detail.value.length > 3) e.preventDefault();
+});
+```
+
+- **It works on** checkbox, switch, toggle, radio, reaction, checkbox group, radio group, toggle group, segmented control, select, combobox, multiselect, calendar, date picker, file upload, tabs, tree and pagination, and on the selection of a list and of a table.
+- **Everything goes back:** the property and its attribute, ARIA, the form value and validity, and what the control shows, such as the text of a select or the selection bar of a list. None of the refused value is drawn or submitted, and no second event fires. The focus stays where the user moved it, and a list of options that closed stays closed.
+- **While the handler runs, the control has the new value**, as for a change you allow (a reaction, and a pagination made of links, change after the event). A value the handler writes itself stays.
+- **A group reports for its children.** Refuse the change on the group, the list or the table. Listeners further up still hear the event: they can read `event.defaultPrevented`.
+- **The native events of a select have a life of their own.** The browser fires `input` before `void-change`, with the refused option still chosen, and `change` after it, with the old one back. A handler on `input` sees the refused value.
+- **Not for text and sliders.** On an input, a textarea, an action input, a compose input, a number input, a PIN input, an editable, a tags input, a slider, a splitter and a color picker the event is not cancelable: the value is already typed or dragged when it comes. Show an error, or write the value you want. A carousel follows its scroll position and cannot be refused either. Text typed into a combobox or a date picker is a choice once it is committed, so there it works.
+
+*Why*: a framework that draws the old value again changes nothing, because it compares with what it drew last, so the control would keep the new one. One call that works everywhere is easier to guess than writing the old value back in each control's own form, and it is what `preventDefault()` already does for `void-close`.
 
 **`void-input` per edit, `void-change` on commit**, as the native `input` and `change` events. Every text-entry control (input, textarea, action input, compose input, number input, PIN input, editable) fires `void-input` on each keystroke; `void-change` fires when the value is committed (focus leaves after a change, Enter in an editable, a step button). A combobox fires `void-input` where its text means something to the application: with `allow-custom`, and with `manual`, where the application answers it with the options. A control with no in-between state (switch, checkbox, select, tabs) fires only `void-change`.
 *Why*: it is the model every web developer already knows, and a live search and a save-on-blur form need different moments.

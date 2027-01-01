@@ -46,7 +46,7 @@ const isSelected = (o: Element): boolean => (o instanceof VoidOption ? o.selecte
  * trigger with CSS anchor positioning, flipping above it near the bottom of the viewport. A press outside closes
  * it too.
  *
- * @fires {CustomEvent<{ value: string[] }>} void-change - An option was chosen or unchosen; `value` is every chosen value.
+ * @fires {CustomEvent<{ value: string[] }>} void-change - An option was chosen or unchosen; `value` is every chosen value. `preventDefault()` puts the choice back to what it was; the list stays open.
  * @fires {CustomEvent<{ reason: 'trigger' | 'keyboard' | 'api' }>} void-open - The option list opened.
  * @fires {CustomEvent<{ reason: 'trigger' | 'escape' | 'outside' | 'blur' | 'parent' | 'api' }>} void-close - The option list is closing.
  */
@@ -458,13 +458,18 @@ export class VoidMultiselect extends InternalsFormControl(VoidElement) {
   };
 
   private _toggleOption(opt: VoidOption, on = !opt.selected): void {
+    const { selected } = opt;
     opt.selected = on;
     this.requestUpdate();
-    this.dispatchEvent(new CustomEvent('void-change', {
+    const kept = this.dispatchEvent(new CustomEvent('void-change', {
       bubbles: true,
       composed: true,
+      cancelable: true,
       detail: { value: this.value },
     }));
+    if (kept) return;
+    opt.selected = selected;
+    this.requestUpdate();
   }
 }
 
