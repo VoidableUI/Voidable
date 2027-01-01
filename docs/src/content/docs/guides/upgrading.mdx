@@ -488,6 +488,19 @@ Some accessible names now hold the text the control shows, so that someone using
 | Year button of the month picker | `Switch to year picker` | `2026, Switch to year picker` |
 | `<void-tree-item>` with a `<void-tree-item-meta>` | `src` | `src 3` |
 
+## Padding in Rails layouts
+
+Needs one edit in an application set up with `rails generate voidable:install`. The stylesheet the generator copied for the layout began with a reset that took the padding from every component: dialogs, table cells, inputs and buttons. Updating the gem does not change your copy. Delete these two lines from `voidable-layout.css`, or from both `voidable-layout-topbar.css` and `voidable-layout-sidebar.css`. They are in `app/assets/stylesheets/`, or in `app/javascript/` with Vite:
+
+```css
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+a { color: inherit; text-decoration: none; }
+```
+
+- **Then give the layout's own classes what they need**, as far as your files have them: `margin: 0` on `body`; `margin: 0; padding: 0` on `.app-nav-links`; `text-decoration: none` on `.app-nav-brand`, `.app-nav-links a`, `.sidebar-nav-item a` and `.settings-menu-action`; `color: inherit` on `.sidebar-nav-item a`; and `box-sizing: border-box` on `.devise-container` in `voidable-devise.css`. Your own markup outside components may have relied on the reset too.
+- **Or run the generator again** with the options you used, if you have not changed the layout or its stylesheets: it replaces them. You also get the new look on a phone, where the search field and the buttons are below the title and the sidebar is a bar above the page.
+
 ## Groups of fields
 
 Nothing breaks. [`<void-fieldset>`](/patterns/fieldset/) is a new CSS-only pattern around a native `<fieldset>` and its `<legend>`, with an optional frame (`variant="bordered"`). Use it in place of a `<void-card role="group">` around form fields: `<fieldset disabled>` disables every control inside. A page that loads the theme's stylesheets one by one needs `patterns/form.css`.

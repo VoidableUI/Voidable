@@ -5,7 +5,9 @@
   --void-app-menu-min-width:       10rem;     /* settings popover menu */
 }
 
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+/* Keep element selectors such as `*` and `a` out of this file. It is in no cascade
+   layer, so a rule here beats the theme's, and a reset would take the padding
+   from every component. Style this layout's own classes. */
 
 html {
   font-family: var(--void-font-sans);
@@ -14,6 +16,7 @@ html {
 }
 
 body {
+  margin: 0;
   min-height: 100dvh;
   line-height: var(--void-leading-normal);
 }
@@ -21,8 +24,6 @@ body {
 body:has(.app-shell) {
   display: flex;
 }
-
-a { color: inherit; text-decoration: none; }
 
 /* Sidebar shell */
 .app-shell {
@@ -45,11 +46,8 @@ a { color: inherit; text-decoration: none; }
 }
 
 /* Sidebar header */
-.sidebar-header, .app-content-header {
-  height: var(--void-space-14);
-}
-
 .sidebar-header {
+  height: var(--void-space-14);
   display: flex;
   align-items: center;
   gap: var(--void-space-3);
@@ -148,6 +146,8 @@ a { color: inherit; text-decoration: none; }
   gap: var(--void-space-2);
   padding: var(--void-space-2);
   width: 100%;
+  color: inherit;
+  text-decoration: none;
 }
 
 /* Sidebar footer */
@@ -281,6 +281,7 @@ a { color: inherit; text-decoration: none; }
   font-size: var(--void-text-sm);
   color: var(--void-color-text);
   cursor: pointer;
+  text-decoration: none;
 }
 
 .settings-menu-action i {
@@ -309,10 +310,14 @@ a { color: inherit; text-decoration: none; }
 }
 
 .app-shell .app-content-header {
+  box-sizing: border-box;
+  min-height: var(--void-space-14);
   display: flex;
+  flex-wrap: wrap; /* on a narrow screen the search field and the buttons go below the title */
   align-items: center;
   justify-content: space-between;
-  padding: 0 var(--void-space-4);
+  gap: var(--void-space-2) var(--void-space-3);
+  padding: var(--void-space-2) var(--void-space-4);
   position: sticky;
   top: 0;
   z-index: 10;
@@ -320,15 +325,18 @@ a { color: inherit; text-decoration: none; }
 
 .app-content-header-left {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--void-space-3);
+  column-gap: var(--void-space-3);
   min-width: 0;
 }
 
 .app-content-header-right {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--void-space-3);
+  gap: var(--void-space-2) var(--void-space-3);
+  min-width: 0;
 }
 
 .app-content-header-breadcrumb {
@@ -343,7 +351,7 @@ a { color: inherit; text-decoration: none; }
   color: var(--void-color-text-muted);
 }
 
-.app-content-header-search { width: var(--void-app-search-width); height: var(--void-space-8); }
+.app-content-header-search { flex: 1 1 7rem; width: var(--void-app-search-width); min-width: 0; max-width: var(--void-app-search-width); height: var(--void-space-8); }
 .app-content-header-right void-button { height: var(--void-space-8); }
 
 .app-content-body {
@@ -439,8 +447,10 @@ a { color: inherit; text-decoration: none; }
   padding: var(--void-space-3) var(--void-space-5);
   border-bottom: 1px solid var(--void-color-border);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  column-gap: var(--void-space-3);
   background: var(--void-color-bg-secondary);
   flex-shrink: 0;
 }
@@ -484,3 +494,31 @@ a { color: inherit; text-decoration: none; }
 .table-empty { text-align: center; padding: var(--void-space-6); font-family: var(--void-font-sans); font-size: var(--void-text-sm); color: var(--void-color-text-muted); }
 .pagination-wrapper { display: flex; justify-content: center; margin-top: var(--void-space-4); }
 .back-link-wrapper { margin-top: var(--void-space-4); }
+
+/* Narrow screens: the sidebar is a bar above the page, with the navigation below the name */
+@media (max-width: 40rem) {
+  .app-shell { flex-direction: column; }
+
+  .app-shell > void-sidebar {
+    position: static;
+    flex-flow: row wrap;
+    width: 100%;
+    height: auto;
+    border-inline-end: none;
+    border-bottom: 1px solid var(--void-color-border);
+    background: var(--void-color-bg-secondary);
+  }
+
+  .app-shell .sidebar-header { flex: 1 1 auto; border-bottom: none; }
+  .app-shell .sidebar-footer { border-top: none; }
+
+  .app-shell .sidebar-nav {
+    order: 1;
+    flex: 1 0 100%;
+    padding-block: var(--void-space-2);
+    border-top: 1px solid var(--void-color-border);
+  }
+
+  .app-shell > .app-main { margin-left: 0; height: auto; }
+  .app-shell .app-content-header { position: static; }
+}

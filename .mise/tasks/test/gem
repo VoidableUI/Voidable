@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Run the voidable-hotwire gem's own tests (needs Ruby)"
+set -euo pipefail
+
+cd packages/hotwire/gem
+exec rake test
