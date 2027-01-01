@@ -289,7 +289,7 @@ defmodule VoidableUI.Components.StaticSimpleTest do
 
       html =
         rendered_to_string(~H"""
-        <VoidableUI.Components.avatar src="/img/me.png" alt="Profile" initials="KW" size="lg" color="auto" color_key={42} />
+        <VoidableUI.Components.avatar src="/img/me.png" alt="Profile" initials="KW" size="lg" color="auto" color_key={42} status="away" />
         """)
 
       assert html =~ ~s(src="/img/me.png")
@@ -298,6 +298,7 @@ defmodule VoidableUI.Components.StaticSimpleTest do
       assert html =~ ~s(size="lg")
       assert html =~ ~s(color="auto")
       assert html =~ ~s(color-key="42")
+      assert html =~ ~s(status="away")
     end
 
     test "omits nil attributes" do
@@ -313,6 +314,7 @@ defmodule VoidableUI.Components.StaticSimpleTest do
       refute html =~ "initials="
       refute html =~ "size="
       refute html =~ "color"
+      refute html =~ "status"
     end
 
     test "renders with only initials" do

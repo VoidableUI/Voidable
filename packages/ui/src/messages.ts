@@ -25,6 +25,10 @@ export interface MessageParameters {
   valueMissing: undefined;
   /** A required checkbox group with nothing checked. */
   'checkboxGroup.required': undefined;
+  /** The name of an avatar with a `status`: the person's name, then the state. */
+  'avatar.online': { name: string };
+  'avatar.away': { name: string };
+  'avatar.offline': { name: string };
   'breadcrumbs.label': undefined;
   'calendar.label': undefined;
   'calendar.previousMonth': undefined;
@@ -291,6 +295,9 @@ const english: { [K in MessageKey]: Message<K> } = {
   removeItem: ({ name }) => `Remove ${name}`,
   valueMissing: 'Please fill out this field.',
   'checkboxGroup.required': 'Please check at least one box.',
+  'avatar.online': ({ name }) => `${name}, online`,
+  'avatar.away': ({ name }) => `${name}, away`,
+  'avatar.offline': ({ name }) => `${name}, offline`,
   'breadcrumbs.label': 'Breadcrumb',
   'calendar.label': 'Calendar',
   'calendar.previousMonth': 'Previous month',

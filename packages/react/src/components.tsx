@@ -443,6 +443,8 @@ export const Avatar = wrapWc<VoidAvatar, {
   color?: 'auto';
   /** With `color="auto"`, picks the colour from this text (a stable id) instead of the name. */
   colorKey?: string;
+  /** A dot at the corner, and the state after the name. */
+  status?: 'online' | 'away' | 'offline';
 }>('void-avatar', 'Avatar');
 
 export const Alert = wrapWc<VoidAlert, {

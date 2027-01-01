@@ -56,8 +56,10 @@
     border-color: CanvasText;
   }
 
-  /* The circle of an avatar with initials is its fill, which is gone here. */
-  void-avatar:has(> .void-avatar-initials) {
+  /* The circle of an avatar with initials is its fill, which is gone here. With a
+     status the gap is cut out of the circle, and the shape says the state. */
+  void-avatar:has(> .void-avatar-initials):not([status="online"], [status="away"], [status="offline"]),
+  void-avatar:is([status="online"], [status="away"], [status="offline"]):has(> .void-avatar-initials)::before {
     border: 1px solid CanvasText;
   }
 
@@ -82,6 +84,10 @@
   void-list-item[data-void-armed] > void-list-item-action * {
     background: Highlight;
     color: HighlightText;
+  }
+
+  void-avatar:is([status="online"], [status="away"], [status="offline"])::after {
+    background: CanvasText;
   }
 
   /* A ghost button without a word shows itself by its hover fill, and forced

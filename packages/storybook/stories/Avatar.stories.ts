@@ -106,3 +106,35 @@ export const ColorsInAList: Story = {
     </void-list>
   `,
 };
+
+const STATUSES = ['online', 'away', 'offline'] as const;
+
+/** `status` draws a dot that differs in shape as well as in colour, and is said after the name. */
+export const Status: Story = {
+  render: () => html`
+    <void-stack>
+      ${(['sm', 'md', 'lg'] as const).map((size) => html`
+        <void-cluster>
+          ${STATUSES.map((status, i) => html`<void-avatar status=${status} color="auto" alt=${PEOPLE[i][0]} initials=${PEOPLE[i][1]} size=${size}></void-avatar>`)}
+          ${STATUSES.map((status, i) => html`<void-avatar status=${status} src="media/city.jpg" alt=${PEOPLE[i][0]} size=${size}></void-avatar>`)}
+        </void-cluster>
+      `)}
+    </void-stack>
+  `,
+};
+
+/** The gap around the dot shows the row behind the avatar. Beside a written name the avatar is hidden from a screen reader, so the state is written too. */
+export const StatusInAList: Story = {
+  render: () => html`
+    <void-list aria-label="People" style="max-inline-size: 22rem;">
+      ${PEOPLE.slice(0, 6).map(([name, initials], i) => html`
+        <void-list-item interactive ?selected=${i === 1}>
+          <void-identity size="sm">
+            <void-avatar status=${STATUSES[i % 3]} color="auto" alt=${name} initials=${initials} aria-hidden="true"></void-avatar>
+            <void-row-text><span>${name}</span><span data-void-type="caption">${['Online', 'Away', 'Offline'][i % 3]}</span></void-row-text>
+          </void-identity>
+        </void-list-item>
+      `)}
+    </void-list>
+  `,
+};

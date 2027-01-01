@@ -41,6 +41,15 @@ describe('@voidable/ui/dev', () => {
     expect(seen.map((w) => w.message)).toEqual([expect.stringMatching(/"error" is not a valid value for color, so it is ignored\. Valid values: "?auto"?\./)]);
   });
 
+  it('says which states an avatar can show', async () => {
+    document.body.innerHTML = '<void-avatar alt="Ada" status="away"></void-avatar>';
+    await tick();
+    expect(seen).toEqual([]);
+    document.body.innerHTML = '<void-avatar alt="Ada" status="busy"></void-avatar>';
+    await tick();
+    expect(seen.map((w) => w.message)).toEqual([expect.stringMatching(/"busy" is not a valid value for status.*online.*away.*offline/)]);
+  });
+
   it('reports again for a different attribute or element type', async () => {
     document.body.innerHTML = '<void-button color="primary"></void-button><void-badge color="primary"></void-badge><void-button size="huge"></void-button>';
     await tick();

@@ -137,6 +137,16 @@
   --void-color-text-on-avatar: var(--void-white);
 }
 
+/* ── Presence ──
+   The shapes of online (a disc), away (a moon) and offline (a ring), so that
+   nobody has to tell the colours apart. Masks: draw one at any size over a fill
+   of the state's colour. Whatever shows a presence takes its shape from here. */
+:root {
+  --void-presence-online: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='10'/%3E%3C/svg%3E");
+  --void-presence-away: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 0A10 10 0 1 0 20 10A7.5 7.5 0 1 1 10 0Z'/%3E%3C/svg%3E");
+  --void-presence-offline: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'%3E%3Ccircle cx='10' cy='10' r='8' stroke='black' stroke-width='4'/%3E%3C/svg%3E");
+}
+
 /* ── Shape ──
    data-shape is a preset for the radius knob: sharp zeroes every
    radius under it, curvy restores the theme's radius. */
@@ -676,6 +686,7 @@
      on a floating surface and is what tells selected from hovered. */
   --void-item-surface-selected:      var(--void-color-bg-hover);
   --void-item-ink-selected:          var(--void-color-text);
+  --void-item-status-shift:          0%; /* how far a status colour on it moves toward its ink, for a surface that inverts the page */
   --void-item-border-selected:       var(--void-color-accent);
   --void-item-border-width-selected: 2px;
   /* The icon in the link to the current page. A skin whose fill the

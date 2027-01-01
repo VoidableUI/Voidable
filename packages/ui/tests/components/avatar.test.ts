@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { VoidElement } from '../../src/base.js';
 import { VoidAvatar } from '../../src/components/avatar.js';
+import '../../src/messages/fr.js';
 
 describe('VoidAvatar', () => {
   it('extends VoidElement', () => {
@@ -77,6 +78,57 @@ describe('VoidAvatar', () => {
       el.initials = 'JD';
       await el.updateComplete;
       expect(el.getAttribute('aria-label')).toBe('JD');
+    });
+  });
+
+  describe('status', () => {
+    const mount = (html: string, lang = '') => {
+      const host = document.createElement('div');
+      if (lang) host.lang = lang;
+      host.innerHTML = html;
+      document.body.append(host);
+      return host.firstElementChild as VoidAvatar;
+    };
+
+    it('says the state after the name, and follows a change', async () => {
+      const el = mount('<void-avatar alt="Sam Rivera" initials="SR" status="online"></void-avatar>');
+      expect(el.getAttribute('aria-label')).toBe('Sam Rivera, online');
+      for (const status of ['away', 'offline'] as const) {
+        el.status = status;
+        await el.updateComplete;
+        expect(el.getAttribute('aria-label')).toBe(`Sam Rivera, ${status}`);
+        expect(el.getAttribute('status')).toBe(status);
+      }
+      el.alt = '';
+      await el.updateComplete;
+      expect(el.getAttribute('aria-label')).toBe('SR, offline');
+      el.status = undefined;
+      await el.updateComplete;
+      expect(el.getAttribute('aria-label')).toBe('SR');
+      expect(el.hasAttribute('status')).toBe(false);
+    });
+
+    it('is not a live region, so a change is not announced', () => {
+      const el = mount('<void-avatar alt="Sam Rivera" status="online"></void-avatar>');
+      expect(el.getAttribute('role')).toBe('img');
+      expect(el.hasAttribute('aria-live')).toBe(false);
+    });
+
+    it.each(['busy', 'toString', ''])('says nothing for %j, which is not a state', (status) => {
+      expect(mount(`<void-avatar alt="Sam Rivera" status="${status}"></void-avatar>`).getAttribute('aria-label')).toBe('Sam Rivera');
+    });
+
+    it('stays unnamed without a name', () => {
+      expect(mount('<void-avatar status="online"></void-avatar>').getAttribute('aria-label')).toBe('');
+    });
+
+    it('is said in the language of the page, also when that changes', async () => {
+      const el = mount('<void-avatar alt="Sam Rivera" status="online"></void-avatar>', 'fr');
+      expect(el.getAttribute('aria-label')).toBe('Sam Rivera, en ligne');
+      el.parentElement!.lang = 'en';
+      await new Promise((r) => setTimeout(r));
+      await el.updateComplete;
+      expect(el.getAttribute('aria-label')).toBe('Sam Rivera, online');
     });
   });
 
