@@ -297,6 +297,26 @@ export const Filled: Story = {
   `,
 };
 
+export const NamesInANarrowChart: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story: 'Every bar with a name keeps its label: names that do not fit beside each other are broken over two lines, then shortened. Many or long names are easier to read with `orientation="horizontal"`.',
+      },
+    },
+  },
+  render: () => html`
+    <void-bar-chart
+      style="max-width: 320px;"
+      aria-label="Downlink by station, narrow"
+      .data=${{
+        labels: ['Svalbard', 'Kiruna', 'Punta Arenas', 'Hartebeesthoek', 'Troll'],
+        series: [{ name: 'Downlink', values: [2940, 2210, 1810, 960, 120] }],
+      }}
+    ></void-bar-chart>
+  `,
+};
+
 export const Horizontal: Story = {
   parameters: {
     docs: {

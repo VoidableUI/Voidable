@@ -5,7 +5,8 @@ import { msg } from '../messages.js';
 import { property, state } from 'lit/decorators.js';
 import { LinearScale, BandScale, fitScale } from './charts/scale.js';
 import { barPath } from './charts/shape.js';
-import { ChartBox, END_GAP, placeLabels, plotArea, shorten, tickCount, valueRoom, VALUE_GAP, type Plot } from './charts/axis.js';
+import { ChartBox, END_GAP, placeLabels, plotArea, shorten, tickCount, valueRoom, VALUE_GAP, type LabelWidths, type Plot, type ValueRoom } from './charts/axis.js';
+import { fitNames, isSequence } from './charts/names.js';
 import { LEGEND_HEIGHT, legend, seriesColor } from './charts/legend.js';
 import { PointReader, ReadingBox, type Reading } from './charts/reading.js';
 import { keysConverter, type KeyOverrides } from '../keys.js';
@@ -47,12 +48,20 @@ const TICK = 4;
 const ROW = 16;
 const ROW_GAP = 8;
 
+const bandsOf = ({ left, innerWidth }: Plot, count: number) => new BandScale(count, [left, left + innerWidth], 0.3);
+
+/** The least height of the plot that still gives up room for a second line of names. */
+const LEAST_PLOT = 48;
+/** From the baseline of one line of a name to the next, as a part of the height of a line. */
+const LEADING = 0.95;
+
 /**
  * Bar chart for comparing categories and series, drawn in SVG with animated bars. Give it `data`
  * (`{ series: [{ name, values }], labels }`) as the `data` property or as JSON in the `data` attribute, so
  * server-rendered markup draws it with no script; it has no children. The value axis runs from zero to the first round step past the data, and a
  * legend names the series when there is more than one. `orientation="horizontal"` lays the bars on their side, with
- * the value of each at the end of its row. The values of a group are shown under the mouse or a finger, and with the
+ * the value of each at the end of its row: use it for many or long names. The values of a
+ * group are shown under the mouse or a finger, and with the
  * arrow keys, Home, End and Escape while the drawing has focus: it is one tab stop, a `slider` that speaks them. A
  * visually hidden data table (captioned with `aria-label`) carries all values for assistive technology; add
  * `show-table` to show the table below the chart too.
@@ -65,9 +74,10 @@ export class VoidBarChart extends VoidElement {
 
   /**
    * Height of the chart in pixels. Defaults to 220. The width fills the container, and the chart is drawn at
-   * that width: its text has the same size in a narrow and a wide one, and where the labels along the
-   * horizontal axis do not fit beside each other only every second, third, ... one is drawn. The legend is part of
-   * the height. With `orientation="horizontal"` the chart is higher than this where its rows need more room.
+   * that width: its text has the same size in a narrow and a wide one. Where the labels along the
+   * horizontal axis do not fit beside each other, names are broken over two lines or shortened with an ellipsis, and
+   * of dates, times and numbers only every second, third, ... one is drawn. The legend is part of the
+   * height. With `orientation="horizontal"` the chart is higher than this where its rows need more room.
    */
   @property({ type: Number, reflect: true }) height = 220;
   /**
@@ -85,7 +95,8 @@ export class VoidBarChart extends VoidElement {
   /**
    * The direction of the bars: `vertical` (default, upright: for a few categories or periods in order) or
    * `horizontal` (thin bars on their side, with the name before each row and the value at its end, and no value
-   * axis: for ranked lists and long names). Every `variant` works in both.
+   * axis: for ranked lists, and for many or long names, which are shortened or left out under upright
+   * bars). Every `variant` works in both.
    */
   @property({ reflect: true }) orientation: 'vertical' | 'horizontal' = 'vertical';
   /**
@@ -117,6 +128,8 @@ export class VoidBarChart extends VoidElement {
   private _reading = new ReadingBox(this, 'void-bar-chart');
   /** The plot as last drawn, to find the bars under the mouse. */
   private _plot: Plot | null = null;
+  /** The lines of the names as last fitted, where they go, and what they were fitted for. */
+  private _names: { key: unknown[]; at: number[]; lines: string[][] | null } | null = null;
   /** The theme's corner radius, in pixels. */
   private _radius = 0;
   private _data: BarChartData = { series: [] };
@@ -342,14 +355,14 @@ export class VoidBarChart extends VoidElement {
     const yLabels = formatTicks(yTicks);
     const widths = this._box.labels(xLabels, yLabels, this.showValue ? this._texts() : []);
     const room = this.showValue ? valueRoom(negative, widths?.endHeight) : undefined;
-    const plot = plotArea(width, height, widths && { x: widths.x, y: widths.y }, count, room);
+    const { plot, shownLabels, leading } = this._labelled(xLabels, widths, count, width, height, room);
     this._plot = plot;
     const { top, left, innerWidth, innerHeight } = plot;
     const yScale = new LinearScale([min, max], [top + innerHeight, top]);
     const zero = yScale.scale(0);
-    const xScale = new BandScale(count, [left, left + innerWidth], 0.3);
+    const xScale = bandsOf(plot, count);
     const centre = (bi: number) => xScale.scale(bi) + xScale.bandwidth / 2;
-    const shownLabels = placeLabels(xLabels, xLabels.map((_, i) => centre(i)), widths?.x ?? null, width);
+    const labelY = top + innerHeight + (room?.below ?? 0) + 18;
 
     // The bars of a group are beside each other in the middle of its band, apart enough for their values.
     const most = xScale.bandwidth / series.length;
@@ -378,10 +391,47 @@ export class VoidBarChart extends VoidElement {
         })}
       </g>`) : nothing}
       <g class="void-bar-chart-x-axis">
-        ${shownLabels.map(({ index, x }) => svg`<text x=${x} y=${top + innerHeight + (room?.below ?? 0) + 18} text-anchor="middle">${xLabels[index]}</text>`)}
+        ${shownLabels.map(({ x, lines: [first, second] }) => svg`<text x=${x} y=${labelY} text-anchor="middle">${second === undefined ? first
+          // The space has a place of its own: the text is still one of words, and each line is in the middle.
+          : svg`<tspan>${first}</tspan><tspan x=${x}> </tspan><tspan x=${x} y=${labelY + leading}>${second}</tspan>`}</text>`)}
       </g>
       ${this._reading.render(active === null ? null : { ...this._readingAt(active), x: centre(active), half: group / 2, top, bottom: top + innerHeight, width })}
     ` };
+  }
+
+  /**
+   * The plot, and the lines of the labels under it. Where they do not all fit in one line, every name keeps its place
+   * and the plot gives up the height of a second line; of a sequence, and of more names than there is room for, some
+   * are left out.
+   */
+  private _labelled(labels: string[], widths: LabelWidths | null, count: number, width: number, height: number, room?: ValueRoom) {
+    const centres = (plot: Plot) => {
+      const bands = bandsOf(plot, count);
+      return labels.map((_, i) => bands.scale(i) + bands.bandwidth / 2);
+    };
+    const plot = plotArea(width, height, widths && { x: widths.x, y: widths.y }, count, room);
+    const placed = placeLabels(labels, centres(plot), widths?.x ?? null, width);
+    const plain = { plot, leading: 0, shownLabels: placed.map(({ index, x }) => ({ x, lines: [labels[index]!] })) };
+    if (!widths || placed.length === labels.filter((label) => label !== '').length) return plain;
+
+    const leading = Math.ceil((widths.xHeight ?? 0) * LEADING);
+    const most = plot.innerHeight - leading >= LEAST_PLOT ? 2 : 1;
+    // The widths are measured anew when the labels, their font or the size of the drawing change; a bar that grows changes nothing.
+    const key = [widths, width, most, plot.left, plot.innerWidth];
+    if (!this._names || key.some((part, i) => part !== this._names!.key[i])) {
+      // The names are kept off the edges below, so the margins need no room for them.
+      const at = centres(plotArea(width, height, { x: [], y: widths.y }, count, room));
+      const lines = isSequence(labels, chartLocale(this)) ? null : fitNames(labels, at, widths.x, width, most, (texts) => this._box.measure(texts));
+      this._names = { key, at, lines };
+    }
+    const { at, lines } = this._names;
+    if (!lines) return plain;
+    const two = lines.some((line) => line.length > 1);
+    return {
+      plot: plotArea(width, height - (two ? leading : 0), { x: [], y: widths.y }, count, room),
+      leading,
+      shownLabels: lines.flatMap((line, i) => (line.length > 0 ? [{ x: at[i]!, lines: line }] : [])),
+    };
   }
 
   /** The bars on their side, one group to a row: its name, the bars, and their values at the end of the row. */

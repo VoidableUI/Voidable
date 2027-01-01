@@ -35,6 +35,8 @@ export interface LabelWidths {
   /** Values printed on the chart (past the right end of the plot, unless left out here), and the height of a line of them. */
   ends?: readonly number[];
   endHeight?: number;
+  /** The height of a line of X labels. */
+  xHeight?: number;
 }
 
 /** Space between the right end of the plot and the values printed past it. */
@@ -237,6 +239,12 @@ export class ChartBox implements ReactiveController {
     return this._measured?.key === this._key() ? this._measured.widths : null;
   }
 
+  /** The widths `texts` have as X labels, now: for texts that depend on the widths {@link labels} gave. */
+  measure(texts: readonly string[]): readonly number[] {
+    if (texts.length === 0) return [];
+    return measureTexts(this._svg?.querySelector(`.${this._prefix}-x-axis`), texts)?.widths ?? texts.map(() => 0);
+  }
+
   hostConnected(): void {
     this._watch();
   }
@@ -290,7 +298,7 @@ export class ChartBox implements ReactiveController {
     const x = sizes('x-axis', this._x);
     const y = sizes('y-axis', this._y);
     const ends = this._ends.length > 0 ? sizes(this._endsGroup, this._ends) : { widths: [], height: 0 };
-    const widths = x && y && ends ? { x: x.widths, y: y.widths, ends: ends.widths, endHeight: ends.height } : null;
+    const widths = x && y && ends ? { x: x.widths, y: y.widths, ends: ends.widths, endHeight: ends.height, xHeight: x.height } : null;
     this._measured = { key: this._key(), widths };
     // Measured in a fallback font: once more with the real one.
     const fonts = this._host.ownerDocument.fonts;

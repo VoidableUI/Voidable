@@ -187,7 +187,8 @@ export class ReadingBox implements ReactiveController {
     // Wide enough for its texts, and never so wide that it has no room on either side of a point in the middle.
     const fixed = 2 * PAD + SWATCH + COLUMN_GAP + valueWidth;
     const width = m
-      ? Math.min(Math.max(m.title + 2 * PAD, fixed + Math.max(0, ...m.names)), Math.max(UNMEASURED, r.width * 0.6))
+      // The name of a bar can be shortened below it: here it is whole, as far as the drawing is wide.
+      ? Math.max(Math.min(Math.max(m.title + 2 * PAD, fixed + Math.max(0, ...m.names)), Math.max(UNMEASURED, r.width * 0.6)), r.half === undefined ? 0 : Math.min(m.title + 2 * PAD, r.width))
       : UNMEASURED;
     const line = Math.max(18, Math.ceil(m?.height ?? 0) + 2);
     const height = 2 * PAD - 4 + line * (r.rows.length + 1);
