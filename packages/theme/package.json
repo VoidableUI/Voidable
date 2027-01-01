@@ -51,7 +51,7 @@
       "default": "./dist/version.js"
     }
   },
-  "files": ["src", "dist"],
+  "files": ["src", "dist", "THIRD-PARTY.txt"],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/VoidableUI/Voidable.git",

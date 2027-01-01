@@ -14,6 +14,8 @@ copy_js() { # copy_js <src dir> <dest dir>: production ES modules only
 }
 
 copy_js "$root/packages/ui/dist" "$out/ui"
+# The licences of the icons in the modules and the theme; `voidable install` writes them too.
+cp "$root/packages/ui/THIRD-PARTY.txt" "$out/ui/THIRD-PARTY.txt"
 lit="$(readlink -f "$root/packages/ui/node_modules/lit")"
 store="$(dirname "$lit")"
 for pkg in lit lit-html lit-element @lit/reactive-element; do
@@ -24,6 +26,7 @@ done
 (cd "$root" && pnpm --filter @voidable/theme build)
 mkdir -p "$out/theme/themes" "$out/theme/skins"
 cp "$root/packages/theme/dist/void.min.css" "$out/theme/void.min.css"
+cp "$root/packages/theme/THIRD-PARTY.txt" "$out/theme/THIRD-PARTY.txt"
 cp "$root/packages/theme/dist/fonts.min.css" "$out/theme/fonts.min.css"
 cp -r "$root/packages/theme/dist/fonts" "$out/theme/"
 cp "$root/packages/theme/dist/themes/"*.min.css "$out/theme/themes/"

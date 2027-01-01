@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
 import { inspect } from './inspect-npm.mjs';
-import { ROOT, VERSION_ENTRIES } from './lib.mjs';
+import { NOTICES, NOTICE_FILE, ROOT, VERSION_ENTRIES, read } from './lib.mjs';
 import { FIELDS } from './stamp.mjs';
 
 const scratch = [];
@@ -62,12 +62,13 @@ test('a wrong pair is refused and nothing is written', () => {
   }
 });
 
-test('a packed version entry must carry the released pair', async () => {
-  const pack = (name, entry) => {
+test('a packed version entry must carry the released pair, and a package its third-party notice', async () => {
+  const pack = (name, entry, notice = NOTICES[name] && read(`packages/${name.slice('@voidable/'.length)}/${NOTICE_FILE}`)) => {
     const dir = tmp();
     mkdirSync(join(dir, 'package/dist'), { recursive: true });
     writeFileSync(join(dir, 'package/package.json'), JSON.stringify({ name, version: '1.2.3' }));
     if (entry) writeFileSync(join(dir, 'package/dist/version.js'), entry);
+    if (notice) writeFileSync(join(dir, 'package', NOTICE_FILE), notice);
     execFileSync('tar', ['-czf', join(dir, 'p.tgz'), '-C', dir, 'package']);
     return join(dir, 'p.tgz');
   };
@@ -80,4 +81,11 @@ test('a packed version entry must carry the released pair', async () => {
     assert.match(await errors(pack(name)), /not in the tarball/);
   }
   assert.equal(await errors(pack('@voidable/ui-react')), '');
+  // So must the notice of the icons and grammars a package copied.
+  assert.equal(await errors(pack('@voidable/highlight')), '');
+  for (const name of Object.keys(NOTICES)) {
+    const version = VERSION_ENTRIES.some((e) => e.name === name) ? entry('1.2.3', '1.1.0') : undefined;
+    assert.equal(await errors(pack(name, version, '')), 'THIRD-PARTY.txt is not in the tarball');
+    assert.match(await errors(pack(name, version, 'MIT')), /THIRD-PARTY\.txt does not hold: Copyright/);
+  }
 });
