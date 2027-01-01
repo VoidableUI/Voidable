@@ -1,10 +1,12 @@
 THIRD-PARTY NOTICES OF @voidable/theme
 
-The stylesheet of void-input draws two icons of other projects, on the picker
-button of a date or time field. The shapes are unchanged.
+The stylesheets of void-input (the picker button of a date or time field) and
+void-file-chip (the kinds of file) draw icons of other projects. The shapes are
+unchanged; in void-file-chip, the paths of each icon are joined into one path.
 
 ========================================================================
-Icons:    clock-hour-4 (time fields)
+Icons:    clock-hour-4 (time fields); file, file-text, file-type-pdf,
+          file-zip, photo, file-music and movie (void-file-chip)
 Source:   https://github.com/tabler/tabler-icons
 Licence:  MIT
 ------------------------------------------------------------------------
