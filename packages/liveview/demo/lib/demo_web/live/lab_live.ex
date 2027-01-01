@@ -46,7 +46,12 @@ defmodule DemoWeb.LabLive do
        dialog_open: false,
        tab: nil,
        events: [],
-       q_name: "Search"
+       q_name: "Search",
+       sizes: ["small", "medium", "large"],
+       size: "medium",
+       note: "",
+       extra: false,
+       picked: nil
      )}
   end
 
@@ -69,6 +74,18 @@ defmodule DemoWeb.LabLive do
   def handle_event("search", %{"q" => q}, socket) do
     {:noreply, assign(socket, :q_name, Map.get(%{"find" => "Find", "none" => nil}, q, "Search"))}
   end
+
+  # The components without an id: the form echoes, the order of the sizes turns round, and a field appears before the note.
+  def handle_event("plain", params, socket) do
+    {:noreply, assign(socket, note: params["note"] || "", size: params["size"])}
+  end
+
+  def handle_event("reverse", _params, socket) do
+    {:noreply, assign(socket, :sizes, Enum.reverse(socket.assigns.sizes))}
+  end
+
+  def handle_event("extra", _params, socket), do: {:noreply, assign(socket, :extra, not socket.assigns.extra)}
+  def handle_event("pick", %{"size" => size}, socket), do: {:noreply, assign(socket, :picked, size)}
 
   def handle_event("bump", _params, socket) do
     {:noreply, assign(socket, :v, socket.assigns.v + 1)}
@@ -238,6 +255,28 @@ defmodule DemoWeb.LabLive do
         <V.input id="i-q" type="search" name="q" aria-label={@q_name} data-version={@v} />
         <span id="q-name">{@q_name || "none"}</span>
       </form>
+      <%!-- Components without an id, several of a kind: none of them may render one that another has too. --%>
+      <form id="plain" phx-change="plain" style="display: grid; gap: 1rem">
+        <V.field :if={@extra} label="Extra"><V.input name="extra" /></V.field>
+        <V.field label="Note"><V.input name="note" value={@note} /></V.field>
+        <V.radio_group name="size" label="Size" value={@size}>
+          <V.radio :for={size <- @sizes} value={size}>{String.capitalize(size)}</V.radio>
+        </V.radio_group>
+      </form>
+      <section id="plain-buttons" style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap">
+        <V.button>First, {@ticks}</V.button>
+        <V.button>Second, {@ticks}</V.button>
+        <V.button :for={size <- @sizes} phx-click="pick" phx-value-size={size}>Pick {size}</V.button>
+        <span id="picked">{@picked || "none"}</span>
+        <button id="reverse" type="button" phx-click="reverse">Reverse the sizes</button>
+        <button id="extra" type="button" phx-click="extra">Show or hide the extra field</button>
+      </section>
+      <div id="plain-sidebar" style="height: 8rem; display: flex">
+        <V.sidebar resizable aria-label="Resizable" style="height: 100%">
+          <span>Ticks {@ticks}</span>
+          <void-sidebar-separator></void-sidebar-separator>
+        </V.sidebar>
+      </div>
       <pre id="saved">{Jason.encode!(@saved)}</pre>
       <pre id="current">{Jason.encode!(@f)}</pre>
 

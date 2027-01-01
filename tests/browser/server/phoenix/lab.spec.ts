@@ -21,6 +21,17 @@ const prop = (page: Page, id: string, name: string) => page.evaluate(([id, name]
 /** Waits for the server's tick counter to move past `n`, which proves patches are arriving. */
 const ticksAbove = (page: Page, n: number) => expect.poll(async () => Number((await text(page, '#ticks')).replace('Ticks ', ''))).toBeGreaterThan(n);
 
+/** Every id that more than one element of the page has. LiveView reports them too, but only for some patches. */
+const repeatedIds = (page: Page) =>
+  page.evaluate(() => {
+    const ids = Array.from(document.querySelectorAll('[id]'), (el) => el.id);
+    return [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
+  });
+
+test.afterEach(async ({ page }) => {
+  expect(await repeatedIds(page), 'ids that more than one element has').toEqual([]);
+});
+
 test.describe('render', () => {
   test('the page renders and components upgrade, in the dead render and after the socket connects', async ({ page }) => {
     await page.goto('/lab');
@@ -37,6 +48,21 @@ test.describe('render', () => {
     expect(await page.evaluate(() => document.querySelectorAll('#i-country select').length)).toBe(1);
     expect(await page.evaluate(() => document.querySelectorAll('#i-name input').length)).toBe(1);
   });
+});
+
+test('no page of the showcase renders an id twice', async ({ page }) => {
+  await page.goto('/');
+  const repeated = await page.evaluate(async () => {
+    const paths = [...new Set(Array.from(document.querySelectorAll('a[href^="/components/"]'), (a) => a.getAttribute('href')!))];
+    const pages = paths.map(async (path) => {
+      const html = new DOMParser().parseFromString(await (await fetch(path)).text(), 'text/html');
+      const ids = Array.from(html.querySelectorAll('[id]'), (el) => el.id);
+      return { path, found: ids.length, repeated: ids.filter((id, i) => ids.indexOf(id) !== i) };
+    });
+    return Promise.all(pages);
+  });
+  expect(repeated.length).toBeGreaterThan(20);
+  expect(repeated.filter((p) => p.repeated.length || !p.found)).toEqual([]);
 });
 
 test.describe('form', () => {
@@ -397,9 +423,7 @@ test.describe('the event bridge', () => {
 });
 
 test.describe('a name written on the host of a control', () => {
-  test('stays through patches, and follows the server when the reply to a change names the control again', async ({ page, allowErrors }) => {
-    // Not about names: the radios of the plan share one generated id, which LiveView reports once replies are slow.
-    allowErrors.push('Multiple IDs detected: void-radio-');
+  test('stays through patches, and follows the server when the reply to a change names the control again', async ({ page }) => {
     await lab(page);
     const field = page.locator('#i-q');
     const named = async (name: string | null) => {
@@ -423,6 +447,76 @@ test.describe('a name written on the host of a control', () => {
       await settle(page);
       await named(name);
     }
+  });
+});
+
+test.describe('components without an id', () => {
+  const note = '#plain void-input[name="note"] input';
+  const radios = (page: Page) => page.locator('#plain void-radio');
+  /** The name of the field that has the focus. */
+  const focused = (page: Page) => page.evaluate(() => document.activeElement?.closest('void-input')?.getAttribute('name') ?? null);
+
+  test.beforeEach(async ({ page }) => lab(page));
+
+  test('render none, except the sidebar whose separator refers to it', async ({ page }) => {
+    for (const sel of ['#plain void-input', '#plain void-radio-group', '#plain void-radio', '#plain-buttons void-button']) {
+      for (const el of await page.locator(sel).all()) expect(await el.getAttribute('id'), sel).toBeNull();
+    }
+    const sidebar = page.locator('#plain-sidebar void-sidebar');
+    await expect(sidebar.locator('void-sidebar-separator')).toHaveAttribute('aria-controls', (await sidebar.getAttribute('id'))!);
+  });
+
+  test('are the same elements after many patches', async ({ page }) => {
+    const all = '#plain void-input, #plain void-radio-group, #plain void-radio, #plain-buttons void-button, #plain-sidebar void-sidebar';
+    await page.evaluate((sel) => document.querySelectorAll(sel).forEach((el, i) => ((el as any).__seen = i)), all);
+    await page.click('#timer-on');
+    await ticksAbove(page, 5);
+    const seen = await page.evaluate((sel) => Array.from(document.querySelectorAll(sel), (el) => (el as any).__seen), all);
+    expect(seen).toEqual(seen.map((_, i) => i));
+  });
+
+  test('typing keeps every character and the focus while patches and slow replies arrive', async ({ page }) => {
+    await page.evaluate(() => (window as any).liveSocket.enableLatencySim(200));
+    await page.click('#timer-on');
+    await ticksAbove(page, 1);
+    await page.locator(note).click();
+    await page.keyboard.type('the quick brown fox', { delay: 30 });
+    await settle(page);
+    await expect(page.locator(note)).toHaveValue('the quick brown fox');
+    expect(await focused(page)).toBe('note');
+  });
+
+  test('radios in another order keep the choice, and the next press chooses the one pressed', async ({ page }) => {
+    await page.getByRole('radio', { name: 'Small' }).click();
+    await page.click('#reverse');
+    await expect(radios(page)).toHaveText(['Large', 'Medium', 'Small']);
+    await expect(page.locator('#plain').getByRole('radio', { checked: true })).toHaveText(['Small']);
+    await page.getByRole('radio', { name: 'Large' }).click();
+    await expect(page.locator('#plain').getByRole('radio', { checked: true })).toHaveText(['Large']);
+    expect(await page.evaluate(() => new FormData(document.querySelector('#plain') as HTMLFormElement).getAll('size'))).toEqual(['large']);
+  });
+
+  test('buttons in another order do what they say', async ({ page }) => {
+    await page.click('#reverse');
+    await expect(page.locator('#plain-buttons void-button').nth(2)).toHaveText('Pick large');
+    for (const size of ['large', 'medium', 'small']) {
+      await page.getByRole('button', { name: `Pick ${size}` }).click();
+      await expect(page.locator('#picked')).toHaveText(size);
+    }
+  });
+
+  test('a field that appears before the one being typed in takes neither its text nor the focus', async ({ page }) => {
+    await page.locator(note).click();
+    await page.keyboard.type('abc');
+    await settle(page);
+    // Not a click of the mouse, which would take the focus.
+    await page.evaluate(() => document.getElementById('extra')!.click());
+    await expect(page.locator('#plain void-input')).toHaveCount(2);
+    await settle(page);
+    expect(await focused(page)).toBe('note');
+    await page.keyboard.type('def');
+    await expect(page.locator(note)).toHaveValue('abcdef');
+    await expect(page.locator('#plain void-input[name="extra"] input')).toHaveValue('');
   });
 });
 

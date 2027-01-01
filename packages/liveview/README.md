@@ -83,9 +83,12 @@ adapters.
 
 ## Ids and `phx-update="ignore"`
 
-Components that need an id derive a stable one from their kind, `name` and
-`phx-*` attributes; pass `id` explicitly for several identical anonymous
-components. `phx-update="ignore"` protects the children Voidable components
+A component renders an `id` only when you pass one, or when it needs one: with
+`events` (or a `phx-hook` or `phx-update` of your own), and on a `resizable`
+sidebar. That id is derived from the kind, the `phx-*` attributes, the `name`
+and, for a radio, checkbox, tree item, reaction or file chip, the `value`. Pass
+an `id` to each when a page has more than one of a component with `events`, and
+to the components in a list whose order changes. `phx-update="ignore"` protects the children Voidable components
 relocate, but also blocks all server attribute updates, so it is opt-in per
 element. See the `VoidableUI.Components` moduledoc for guidance.
 

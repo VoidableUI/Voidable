@@ -69,6 +69,19 @@ On plain tags, attach the hook yourself (it needs an id):
 
 You do not need `phx-update="ignore"`: see [DOM preservation](#dom-preservation).
 
+## Ids
+
+The `live_voidable` components render an `id` only when you pass one, or when it is needed: with `events` (or a `phx-hook` or `phx-update` of your own), and on a `resizable` sidebar. Pass one yourself in these cases:
+
+- **More than one of a component with `events` on a page.** LiveView needs a different id for each. The generated one is made from the kind, the `phx-*` attributes, the `name` and, for a radio, checkbox, tree item, reaction or file chip, the `value`; two that are equal in all of these get the same id.
+- **Components in a list whose order changes.** Without an id, LiveView updates the elements where they stand, so a button that had the focus becomes another button and keeps it. With one it moves the element, and the browser may take the focus from it.
+- **Anything that a selector, a test or a `for` refers to.**
+
+```heex
+<.button id="save-top" events>Save</.button>
+<.button id="save-bottom" events>Save</.button>
+```
+
 ## Handle events on the server
 
 Events arrive as standard LiveView events:

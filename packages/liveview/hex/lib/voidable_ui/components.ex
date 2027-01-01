@@ -20,10 +20,19 @@ defmodule VoidableUI.Components do
 
   ## Ids
 
-  `phx-hook` needs a stable DOM id. When you do not pass `id`, one is derived
-  from the component kind, its `name` and its `phx-*` attributes, so it stays
-  the same across re-renders. Pass an explicit `id` when you render several
-  otherwise identical anonymous components on one page.
+  A component renders an `id` only when you pass one, except where the page
+  cannot work without: with `events` (or a `phx-hook` or `phx-update` of your
+  own), because LiveView needs a stable DOM id there, and on a `resizable`
+  sidebar, whose separator refers to it. That id is derived from the component
+  kind, its `phx-*` attributes, its `name` and, for a radio, checkbox, tree
+  item, reaction or file chip, its `value`, so it stays the same across
+  re-renders.
+
+  Two components that are equal in all of these would get the same id, which is
+  an error in LiveView: **pass an `id` to each when a page has more than one of
+  a component with `events`**, for example two buttons, tags or accordion items.
+  Pass one as well to the components in a list whose order changes, and wherever
+  a selector, a test or a `for` refers to the element.
 
   ## Explicit parts
 
@@ -78,7 +87,8 @@ defmodule VoidableUI.Components do
   @events_doc """
   Voidable events to push to the LiveView through the `VoidEvent` hook: `true`
   for every event the component dispatches, or a list (or comma-separated
-  string) of event names. Off by default.
+  string) of event names. Off by default. Pass an `id` too when the page has
+  more than one of this component with `events` (see "Ids" in the module docs).
   """
 
   # The data-void-events value for `events`, or nil (no hook) when it is unset.
@@ -92,30 +102,29 @@ defmodule VoidableUI.Components do
 
   defp void_hook(events), do: if(void_events(events, ""), do: "VoidEvent")
 
-  # Stable id for components that need one (`phx-hook` requires an id).
+  # The id of an element whose caller set none: nil, unless LiveView needs one.
+  # `phx-hook` does (ours for `events`, or the caller's own) and so does
+  # `phx-update`; a resizable sidebar asks for one as if it had `events`, or its
+  # script would add one and LiveView, finding none in the server's markup,
+  # would replace the element. Everything else renders no id: LiveView finds the
+  # elements without one, and a made-up id could only repeat on the page.
   #
-  # The id is derived from the component kind, its `name` and its `phx-*` /
-  # `data-testid` attributes, so it is identical on every re-render of the same
-  # element (a fresh id would make LiveView replace the node and re-mount its
-  # hook). Pass an explicit `id` when rendering several otherwise identical
-  # anonymous components on one page.
-  defp auto_id(prefix, seed) do
-    {name, rest} =
-      case seed do
-        {name, rest} -> {name, rest}
-        rest -> {nil, rest}
-      end
+  # The id is derived from the component kind, its `phx-*` / `data-testid`
+  # attributes and `seed`, what else tells it from its siblings and does not
+  # change while it is shown (a `name`, the `value` of a radio, never the
+  # `value` of an input). So it is identical on every re-render of the same
+  # element; a fresh id would make LiveView replace the node and re-mount its
+  # hook.
+  defp hook_id(prefix, events, rest, seed \\ nil) do
+    if void_hook(events) || rest[:"phx-hook"] || rest[:"phx-update"] do
+      identity =
+        rest
+        |> Enum.map(fn {key, value} -> {to_string(key), value} end)
+        |> Enum.filter(fn {key, _} -> String.starts_with?(key, "phx-") or key == "data-testid" end)
+        |> Enum.sort()
 
-    identity =
-      rest
-      |> Enum.filter(fn {key, _} ->
-        key = to_string(key)
-        String.starts_with?(key, "phx-") or key == "data-testid"
-      end)
-      |> Enum.map(fn {key, value} -> {to_string(key), value} end)
-      |> Enum.sort()
-
-    "#{prefix}-#{:erlang.phash2({prefix, name, identity})}"
+      "#{prefix}-#{:erlang.phash2({prefix, seed, identity})}"
+    end
   end
 
   # ---------------------------------------------------------------------------
@@ -155,7 +164,7 @@ defmodule VoidableUI.Components do
   def button(assigns) do
     ~H"""
     <void-button
-      id={@id || auto_id("void-button", @rest)}
+      id={@id || hook_id("void-button", @events, @rest)}
       variant={@variant}
       color={@color}
       disabled={@disabled}
@@ -246,7 +255,7 @@ defmodule VoidableUI.Components do
   def switch(assigns) do
     ~H"""
     <void-switch
-      id={@id || auto_id("void-switch", @rest)}
+      id={@id || hook_id("void-switch", @events, @rest)}
       checked={@checked}
       disabled={@disabled}
       color={@color}
@@ -326,7 +335,7 @@ defmodule VoidableUI.Components do
   def alert(assigns) do
     ~H"""
     <void-alert
-      id={@id || auto_id("void-alert", @rest)}
+      id={@id || hook_id("void-alert", @events, @rest)}
       color={@color}
       variant={@variant}
       hide-icon={@hide_icon}
@@ -358,7 +367,7 @@ defmodule VoidableUI.Components do
   def tag(assigns) do
     ~H"""
     <void-tag
-      id={@id || auto_id("void-tag", @rest)}
+      id={@id || hook_id("void-tag", @events, @rest)}
       color={@color}
       removable={@removable}
       size={@size}
@@ -447,7 +456,7 @@ defmodule VoidableUI.Components do
   def input(assigns) do
     ~H"""
     <void-input
-      id={@id || auto_id("void-input", {@name, @rest})}
+      id={@id || hook_id("void-input", @events, @rest, @name)}
       type={@type}
       value={@value}
       placeholder={@placeholder}
@@ -495,7 +504,7 @@ defmodule VoidableUI.Components do
   def textarea(assigns) do
     ~H"""
     <void-textarea
-      id={@id || auto_id("void-textarea", {@name, @rest})}
+      id={@id || hook_id("void-textarea", @events, @rest, @name)}
       value={@value}
       placeholder={@placeholder}
       disabled={@disabled}
@@ -544,7 +553,7 @@ defmodule VoidableUI.Components do
   def select(assigns) do
     ~H"""
     <void-select
-      id={@id || auto_id("void-select", @rest)}
+      id={@id || hook_id("void-select", @events, @rest)}
       value={@value}
       size={@size}
       error={@error}
@@ -577,7 +586,7 @@ defmodule VoidableUI.Components do
   def checkbox(assigns) do
     ~H"""
     <void-checkbox
-      id={@id || auto_id("void-checkbox", {@name, @rest})}
+      id={@id || hook_id("void-checkbox", @events, @rest, {@name, @value})}
       checked={@checked}
       disabled={@disabled}
       indeterminate={@indeterminate}
@@ -613,7 +622,7 @@ defmodule VoidableUI.Components do
   def radio(assigns) do
     ~H"""
     <void-radio
-      id={@id || auto_id("void-radio", {@name, @rest})}
+      id={@id || hook_id("void-radio", @events, @rest, {@name, @value})}
       checked={@checked}
       disabled={@disabled}
       name={@name}
@@ -646,7 +655,7 @@ defmodule VoidableUI.Components do
   def radio_group(assigns) do
     ~H"""
     <void-radio-group
-      id={@id || auto_id("void-radio-group", {@name, @rest})}
+      id={@id || hook_id("void-radio-group", @events, @rest, @name)}
       label={@label}
       value={@value}
       name={@name}
@@ -761,7 +770,7 @@ defmodule VoidableUI.Components do
   def multiselect(assigns) do
     ~H"""
     <void-multiselect
-      id={@id || auto_id("void-multiselect", {@name, @rest})}
+      id={@id || hook_id("void-multiselect", @events, @rest, @name)}
       placeholder={@placeholder}
       disabled={@disabled}
       size={@size}
@@ -804,7 +813,7 @@ defmodule VoidableUI.Components do
   def dialog(assigns) do
     ~H"""
     <void-dialog
-      id={@id || auto_id("void-dialog", @rest)}
+      id={@id || hook_id("void-dialog", @events, @rest)}
       open={@open}
       size={@size}
       hide-close={@hide_close}
@@ -839,7 +848,7 @@ defmodule VoidableUI.Components do
   def tabs(assigns) do
     ~H"""
     <void-tabs
-      id={@id || auto_id("void-tabs", @rest)}
+      id={@id || hook_id("void-tabs", @events, @rest)}
       value={@value}
       variant={@variant}
       size={@size}
@@ -889,7 +898,7 @@ defmodule VoidableUI.Components do
   def accordion_item(assigns) do
     ~H"""
     <void-accordion-item
-      id={@id || auto_id("void-accordion-item", @rest)}
+      id={@id || hook_id("void-accordion-item", @events, @rest)}
       open={@open}
       phx-hook={void_hook(@events)}
       data-void-events={void_events(@events, "void-open,void-close")}
@@ -945,7 +954,7 @@ defmodule VoidableUI.Components do
   def list(assigns) do
     ~H"""
     <void-list
-      id={if @events, do: @id || auto_id("void-list", @rest), else: @id}
+      id={@id || hook_id("void-list", @events, @rest)}
       dividers={@dividers}
       selecting={@selecting}
       selection-bar={@selection_bar}
@@ -1034,7 +1043,7 @@ defmodule VoidableUI.Components do
   def toast(assigns) do
     ~H"""
     <void-toast
-      id={@id || auto_id("void-toast", @rest)}
+      id={@id || hook_id("void-toast", @events, @rest)}
       color={@color}
       duration={@duration}
       close-on-right-click={@close_on_right_click}
@@ -1104,7 +1113,7 @@ defmodule VoidableUI.Components do
   def drawer(assigns) do
     ~H"""
     <void-drawer
-      id={@id || auto_id("void-drawer", @rest)}
+      id={@id || hook_id("void-drawer", @events, @rest)}
       open={@open}
       side={@side}
       size={@size}
@@ -1159,7 +1168,7 @@ defmodule VoidableUI.Components do
   def popover(assigns) do
     ~H"""
     <void-popover
-      id={@id || auto_id("void-popover", @rest)}
+      id={@id || hook_id("void-popover", @events, @rest)}
       open={@open}
       side={@side}
       align={@align}
@@ -1311,7 +1320,7 @@ defmodule VoidableUI.Components do
   def table(assigns) do
     ~H"""
     <void-table
-      id={if @events, do: @id || auto_id("void-table", {@name, @rest}), else: @id}
+      id={@id || hook_id("void-table", @events, @rest, @name)}
       sort={@sort}
       sort-direction={@sort_direction}
       filter={@filter}
@@ -1366,7 +1375,7 @@ defmodule VoidableUI.Components do
   def pagination(assigns) do
     ~H"""
     <void-pagination
-      id={@id || auto_id("void-pagination", @rest)}
+      id={@id || hook_id("void-pagination", @events, @rest)}
       total={@total}
       total-items={@total_items}
       page-size={@page_size}
@@ -1428,7 +1437,7 @@ defmodule VoidableUI.Components do
   def checkbox_group(assigns) do
     ~H"""
     <void-checkbox-group
-      id={@id || auto_id("void-checkbox-group", @rest)}
+      id={@id || hook_id("void-checkbox-group", @events, @rest)}
       label={@label}
       orientation={@orientation}
       phx-hook={void_hook(@events)}
@@ -1465,7 +1474,7 @@ defmodule VoidableUI.Components do
   def combobox(assigns) do
     ~H"""
     <void-combobox
-      id={@id || auto_id("void-combobox", {@name, @rest})}
+      id={@id || hook_id("void-combobox", @events, @rest, @name)}
       value={@value}
       placeholder={@placeholder}
       disabled={@disabled}
@@ -1507,7 +1516,7 @@ defmodule VoidableUI.Components do
   def slider(assigns) do
     ~H"""
     <void-slider
-      id={@id || auto_id("void-slider", {@name, @rest})}
+      id={@id || hook_id("void-slider", @events, @rest, @name)}
       value={@value}
       min={@min}
       max={@max}
@@ -1541,7 +1550,7 @@ defmodule VoidableUI.Components do
   def file_upload(assigns) do
     ~H"""
     <void-file-upload
-      id={@id || auto_id("void-file-upload", @rest)}
+      id={@id || hook_id("void-file-upload", @events, @rest)}
       accept={@accept}
       multiple={@multiple}
       disabled={@disabled}
@@ -1602,7 +1611,7 @@ defmodule VoidableUI.Components do
   def attachment_tray(assigns) do
     ~H"""
     <void-attachment-tray
-      id={@id || (@events && auto_id("void-attachment-tray", @rest))}
+      id={@id || hook_id("void-attachment-tray", @events, @rest)}
       phx-hook={void_hook(@events)}
       data-void-events={void_events(@events, "void-remove,void-retry")}
       {@rest}
@@ -1641,7 +1650,7 @@ defmodule VoidableUI.Components do
   def file_chip(assigns) do
     ~H"""
     <void-file-chip
-      id={@id || (@events && auto_id("void-file-chip", @rest))}
+      id={@id || hook_id("void-file-chip", @events, @rest, {@name, @value})}
       value={@value}
       name={@name}
       bytes={@bytes}
@@ -1693,7 +1702,7 @@ defmodule VoidableUI.Components do
   def image(assigns) do
     ~H"""
     <void-image
-      id={@id || (@events && auto_id("void-image", @rest))}
+      id={@id || hook_id("void-image", @events, @rest)}
       lightbox={@lightbox}
       lightbox-group={@lightbox_group}
       expires={@expires}
@@ -1740,7 +1749,7 @@ defmodule VoidableUI.Components do
   def lightbox(assigns) do
     ~H"""
     <void-lightbox
-      id={@id || (@events && auto_id("void-lightbox", @rest))}
+      id={@id || hook_id("void-lightbox", @events, @rest)}
       label={@label}
       lightbox-group={@lightbox_group}
       download-src={@download_src}
@@ -1802,7 +1811,7 @@ defmodule VoidableUI.Components do
   def player(assigns) do
     ~H"""
     <void-player
-      id={@id || (@events && auto_id("void-player", @rest))}
+      id={@id || hook_id("void-player", @events, @rest)}
       expires={@expires}
       seek-step={@seek_step}
       lightbox={@lightbox}
@@ -1855,7 +1864,7 @@ defmodule VoidableUI.Components do
   def hamburger(assigns) do
     ~H"""
     <void-hamburger
-      id={@id || auto_id("void-hamburger", @rest)}
+      id={@id || hook_id("void-hamburger", @events, @rest)}
       open={@open}
       size={@size}
       phx-hook={void_hook(@events)}
@@ -1890,7 +1899,7 @@ defmodule VoidableUI.Components do
   def compose_input(assigns) do
     ~H"""
     <void-compose-input
-      id={@id || auto_id("void-compose-input", @rest)}
+      id={@id || hook_id("void-compose-input", @events, @rest)}
       value={@value}
       placeholder={@placeholder}
       name={@name}
@@ -1920,7 +1929,7 @@ defmodule VoidableUI.Components do
   With `resizable`, put one empty `<void-sidebar-separator>` in the inner block: the user drags it (or uses its
   arrow keys) between `min_width` and `max_width`, and `void-resize` reports the new width once per resize as
   `%{"width" => "312px"}` (opt in with `events`). The dragged width survives re-renders; pass the saved one back
-  as `width` to keep it across visits.
+  as `width` to keep it across visits. Two resizable sidebars on one page need an `id` each.
   """
   attr :id, :string, default: nil
   attr :width, :string, default: nil
@@ -1935,7 +1944,7 @@ defmodule VoidableUI.Components do
   def sidebar(assigns) do
     ~H"""
     <void-sidebar
-      id={@id || auto_id("void-sidebar", @rest)}
+      id={@id || hook_id("void-sidebar", @events || @resizable, @rest)}
       width={@width}
       collapsed-width={@collapsed_width}
       resizable={@resizable}
@@ -1967,7 +1976,7 @@ defmodule VoidableUI.Components do
   def dropdown_menu(assigns) do
     ~H"""
     <void-dropdown-menu
-      id={@id || auto_id("void-dropdown-menu", @rest)}
+      id={@id || hook_id("void-dropdown-menu", @events, @rest)}
       open={@open}
       side={@side}
       align={@align}
@@ -2019,7 +2028,7 @@ defmodule VoidableUI.Components do
   def toggle(assigns) do
     ~H"""
     <void-toggle
-      id={@id || auto_id("void-toggle", @rest)}
+      id={@id || hook_id("void-toggle", @events, @rest)}
       pressed={@pressed}
       disabled={@disabled}
       color={@color}
@@ -2053,7 +2062,7 @@ defmodule VoidableUI.Components do
   def toggle_group(assigns) do
     ~H"""
     <void-toggle-group
-      id={@id || auto_id("void-toggle-group", @rest)}
+      id={@id || hook_id("void-toggle-group", @events, @rest)}
       value={@value}
       multiple={@multiple}
       disabled={@disabled}
@@ -2089,7 +2098,7 @@ defmodule VoidableUI.Components do
   def toolbar(assigns) do
     ~H"""
     <void-toolbar
-      id={@id || auto_id("void-toolbar", @rest)}
+      id={@id || hook_id("void-toolbar", nil, @rest)}
       orientation={@orientation}
       label={@label}
       stretch={@stretch}
@@ -2115,7 +2124,7 @@ defmodule VoidableUI.Components do
   def segmented_control(assigns) do
     ~H"""
     <void-segmented-control
-      id={@id || auto_id("void-segmented-control", @rest)}
+      id={@id || hook_id("void-segmented-control", @events, @rest)}
       value={@value}
       size={@size}
       phx-hook={void_hook(@events)}
@@ -2161,7 +2170,7 @@ defmodule VoidableUI.Components do
   def splitter(assigns) do
     ~H"""
     <void-splitter
-      id={@id || auto_id("void-splitter", @rest)}
+      id={@id || hook_id("void-splitter", @events, @rest)}
       orientation={@orientation}
       disabled={@disabled}
       step={@step}
@@ -2194,7 +2203,7 @@ defmodule VoidableUI.Components do
   def tree(assigns) do
     ~H"""
     <void-tree
-      id={@id || auto_id("void-tree", @rest)}
+      id={@id || hook_id("void-tree", @events, @rest)}
       selection={@selection}
       value={@value}
       phx-hook={void_hook(@events)}
@@ -2233,7 +2242,7 @@ defmodule VoidableUI.Components do
   def tree_item(assigns) do
     ~H"""
     <void-tree-item
-      id={@id || auto_id("void-tree-item", @rest)}
+      id={@id || hook_id("void-tree-item", @events, @rest, @value)}
       value={@value}
       open={@open}
       expandable={@expandable}
@@ -2317,7 +2326,7 @@ defmodule VoidableUI.Components do
   def list_detail(assigns) do
     ~H"""
     <void-list-detail
-      id={@id || auto_id("void-list-detail", @rest)}
+      id={@id || hook_id("void-list-detail", @events, @rest)}
       open={@open}
       phx-hook={void_hook(@events)}
       data-void-events={void_events(@events, "void-close")}
@@ -2406,7 +2415,7 @@ defmodule VoidableUI.Components do
   def menu(assigns) do
     ~H"""
     <void-menu
-      id={@id || auto_id("void-menu", @rest)}
+      id={@id || hook_id("void-menu", @events, @rest)}
       open={@open}
       size={@size}
       phx-hook={void_hook(@events)}
@@ -2487,7 +2496,7 @@ defmodule VoidableUI.Components do
   def carousel(assigns) do
     ~H"""
     <void-carousel
-      id={@id || auto_id("void-carousel", @rest)}
+      id={@id || hook_id("void-carousel", @events, @rest)}
       index={@index}
       loop={@loop}
       autoplay={@autoplay}
@@ -2553,7 +2562,7 @@ defmodule VoidableUI.Components do
   def calendar(assigns) do
     ~H"""
     <void-calendar
-      id={@id || auto_id("void-calendar", @rest)}
+      id={@id || hook_id("void-calendar", @events, @rest)}
       value={@value}
       min={@min}
       max={@max}
@@ -2596,7 +2605,7 @@ defmodule VoidableUI.Components do
   def date_picker(assigns) do
     ~H"""
     <void-date-picker
-      id={@id || auto_id("void-date-picker", @rest)}
+      id={@id || hook_id("void-date-picker", @events, @rest)}
       value={@value}
       min={@min}
       max={@max}
@@ -2645,7 +2654,7 @@ defmodule VoidableUI.Components do
   def number_input(assigns) do
     ~H"""
     <void-number-input
-      id={@id || auto_id("void-number-input", @rest)}
+      id={@id || hook_id("void-number-input", @events, @rest)}
       value={@value}
       min={@min}
       max={@max}
@@ -2686,7 +2695,7 @@ defmodule VoidableUI.Components do
   def collapsible(assigns) do
     ~H"""
     <void-collapsible
-      id={@id || auto_id("void-collapsible", @rest)}
+      id={@id || hook_id("void-collapsible", @events, @rest)}
       open={@open}
       disabled={@disabled}
       phx-hook={void_hook(@events)}
@@ -2716,7 +2725,7 @@ defmodule VoidableUI.Components do
   def editable(assigns) do
     ~H"""
     <void-editable
-      id={@id || auto_id("void-editable", @rest)}
+      id={@id || hook_id("void-editable", @events, @rest)}
       value={@value}
       editing={@editing}
       disabled={@disabled}
@@ -2779,7 +2788,7 @@ defmodule VoidableUI.Components do
   def pin_input(assigns) do
     ~H"""
     <void-pin-input
-      id={@id || auto_id("void-pin-input", @rest)}
+      id={@id || hook_id("void-pin-input", @events, @rest)}
       length={@length}
       groups={@groups}
       value={@value}
@@ -2816,7 +2825,7 @@ defmodule VoidableUI.Components do
   def tags_input(assigns) do
     ~H"""
     <void-tags-input
-      id={@id || auto_id("void-tags-input", @rest)}
+      id={@id || hook_id("void-tags-input", @events, @rest)}
       disabled={@disabled}
       readonly={@readonly}
       max={@max}
@@ -2873,7 +2882,7 @@ defmodule VoidableUI.Components do
   def nav_menu_item(assigns) do
     ~H"""
     <void-nav-menu-item
-      id={@id || auto_id("void-nav-menu-item", @rest)}
+      id={@id || hook_id("void-nav-menu-item", @events, @rest)}
       open={@open}
       disabled={@disabled}
       current={@current}
@@ -2904,7 +2913,7 @@ defmodule VoidableUI.Components do
   def color_picker(assigns) do
     ~H"""
     <void-color-picker
-      id={@id || auto_id("void-color-picker", @rest)}
+      id={@id || hook_id("void-color-picker", @events, @rest)}
       value={@value}
       disabled={@disabled}
       size={@size}
@@ -2944,7 +2953,7 @@ defmodule VoidableUI.Components do
   def action_input(assigns) do
     ~H"""
     <void-action-input
-      id={@id || auto_id("void-action-input", @rest)}
+      id={@id || hook_id("void-action-input", @events, @rest)}
       value={@value}
       placeholder={@placeholder}
       disabled={@disabled}
@@ -3189,7 +3198,7 @@ defmodule VoidableUI.Components do
   def code(assigns) do
     ~H"""
     <void-code
-      id={@id || (@events && auto_id("void-code", @rest))}
+      id={@id || hook_id("void-code", @events, @rest)}
       language={@language}
       line-numbers={@line_numbers}
       wrap={@wrap}
@@ -3235,7 +3244,7 @@ defmodule VoidableUI.Components do
   def log_view(assigns) do
     ~H"""
     <void-log-view
-      id={@id || (@events && auto_id("void-log-view", @rest))}
+      id={@id || hook_id("void-log-view", @events, @rest)}
       follow={@follow}
       show-time={@show_time}
       copy-time={@copy_time}
@@ -3292,7 +3301,7 @@ defmodule VoidableUI.Components do
   def diff(assigns) do
     ~H"""
     <void-diff
-      id={@id || (@events && auto_id("void-diff", @rest))}
+      id={@id || hook_id("void-diff", @events, @rest)}
       layout={@layout}
       language={@language}
       line-numbers={@line_numbers}
@@ -3331,7 +3340,7 @@ defmodule VoidableUI.Components do
   def reaction(assigns) do
     ~H"""
     <void-reaction
-      id={@id || (@events && auto_id("void-reaction", @rest))}
+      id={@id || hook_id("void-reaction", @events, @rest, @value)}
       value={@value}
       pressed={@pressed}
       count={@count}
@@ -3366,7 +3375,7 @@ defmodule VoidableUI.Components do
   def emoji_picker(assigns) do
     ~H"""
     <void-emoji-picker
-      id={@id || (@events && auto_id("void-emoji-picker", @rest))}
+      id={@id || hook_id("void-emoji-picker", @events, @rest)}
       quick={is_list(@quick) && Jason.encode!(@quick) || @quick}
       custom={is_list(@custom) && Jason.encode!(@custom) || @custom}
       manual={@manual}
@@ -3405,7 +3414,7 @@ defmodule VoidableUI.Components do
   def sticker_picker(assigns) do
     ~H"""
     <void-sticker-picker
-      id={@id || (@events && auto_id("void-sticker-picker", @rest))}
+      id={@id || hook_id("void-sticker-picker", @events, @rest)}
       stickers={is_list(@stickers) && Jason.encode!(@stickers) || @stickers}
       manual={@manual}
       hide-search={@hide_search}
