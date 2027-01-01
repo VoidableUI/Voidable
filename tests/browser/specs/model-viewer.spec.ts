@@ -1107,6 +1107,49 @@ test('FloorSurvivesLostContext', async ({ page, browserName }) => {
   if (browserName !== 'webkit') expect(await floorOf(page)).toEqual(before);
 });
 
+test('RemovalAfterLostContextIsQuiet', async ({ page, pageErrors }) => {
+  // Every warning too: browsers differ in how they report an object of a context that was lost.
+  const messages: string[] = [];
+  page.on('console', (m) => { if (['warning', 'error'].includes(m.type())) messages.push(m.text()); });
+  await open(page);
+  // The cut and the wireframe have buffers of their own.
+  await page.locator(cube).evaluate((el) => { el.setAttribute('built-height', '50%'); el.setAttribute('wireframe', ''); });
+  await frames(page);
+  await page.evaluate(() => {
+    const held = ((window as any).held = new Set<object>());
+    const gl = WebGL2RenderingContext.prototype as any;
+    for (const kind of ['Buffer', 'VertexArray', 'Program']) {
+      const [create, remove] = [gl[`create${kind}`], gl[`delete${kind}`]];
+      gl[`create${kind}`] = function () { const made = create.call(this); if (made) held.add(made); return made; };
+      gl[`delete${kind}`] = function (object: object) { held.delete(object); remove.call(this, object); };
+    }
+    const canvas = document.querySelector<HTMLCanvasElement>('#cube > canvas')!;
+    Object.assign(window, { canvas, lose: canvas.getContext('webgl2')!.getExtension('WEBGL_lose_context')! });
+    (window as any).lose.loseContext();
+  });
+  await expect(page.locator(`${cube}[state="error"]`)).toHaveCount(1);
+  await page.evaluate(() => (window as any).lose.restoreContext());
+  await expect(page.locator(`${cube}[state="rendered"]`)).toHaveCount(1);
+  await frames(page);
+  expect(await page.evaluate(() => (window as any).held.size), 'drawn again, with new buffers').toBeGreaterThan(0);
+
+  messages.length = 0;
+  const glError = await page.evaluate(async () => {
+    const gl = (window as any).canvas.getContext('webgl2') as WebGL2RenderingContext;
+    while (gl.getError());
+    document.getElementById('cube')!.remove();
+    await new Promise((r) => setTimeout(r));
+    return gl.getError();
+  });
+  expect(glError).toBe(0);
+  // The context waits a moment for another view, then it goes too.
+  await expect.poll(() => page.evaluate(() => (window as any).canvas.getContext('webgl2').isContextLost()), { timeout: 10_000 }).toBe(true);
+  expect(await page.evaluate(() => (window as any).held.size), 'buffers and programs left').toBe(0);
+  // Firefox writes that the context went, which it did on purpose.
+  expect(messages.filter((text) => !text.includes('WebGL context was lost.'))).toEqual([]);
+  expect(pageErrors).toEqual([]);
+});
+
 // ── built-height ────────────────────────────────────────────────────────────
 
 /** Replaces the part by boxes `[x, y, z, wide, deep, high, colour, name]`, seen from the front, far away, without the plate. */

@@ -429,7 +429,13 @@ export class ModelScene {
     this._renderer = new WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true, stencil: true });
     this._renderer.localClippingEnabled = true;
     this._renderer.setClearColor(0x000000, 0);
-    const lost = () => this._onLost();
+    const lost = () => {
+      // Now, while deleting does nothing: once the context is back, it refuses what was made before, with an error.
+      // three.js makes it all again when it next draws.
+      this._freeBuffers();
+      this._floor.geometry.dispose();
+      this._onLost();
+    };
     const restored = () => this._onRestored();
     canvas.addEventListener('webglcontextlost', lost);
     // After three.js's own listener, which sets the context up again.
@@ -904,16 +910,21 @@ export class ModelScene {
     return this._gl.isContextLost();
   }
 
-  private _clear(): void {
+  /** What the model has on the graphics card. */
+  private _freeBuffers(): void {
     for (const { mesh, geometry, surface, counts } of this._drawn) {
       for (const each of new Set([mesh.geometry, geometry, surface, ...[...counts.values()].flat().map((count) => count.geometry)])) each.dispose();
     }
     // One geometry for all layers.
     for (const cap of this._layers[0]?.caps ?? []) cap.geometry.dispose();
+    this._parts.value?.dispose();
+  }
+
+  private _clear(): void {
+    this._freeBuffers();
     for (const { caps } of this._layers) for (const cap of caps) cap.visible = false;
     this._lid.visible = false;
     this._capped = '';
-    this._parts.value?.dispose();
     this._parts.value = null;
     this._drawn = [];
     this._model = null;
