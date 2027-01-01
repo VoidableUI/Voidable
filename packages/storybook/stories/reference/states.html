@@ -172,6 +172,16 @@
             <void-list-item interactive selected>Selected and hovered</void-list-item>
           </void-list>
         </void-split>
+        <void-split>
+          <void-nav-links orientation="vertical">
+            <a href="#nav-rest">Link at rest</a>
+            <a href="#nav-current" aria-current="page">Current link</a>
+          </void-nav-links>
+          <void-nav-links orientation="vertical" data-force="hover">
+            <a href="#nav-hovered">Hovered link</a>
+            <a href="#nav-current-hovered" aria-current="page">Current link, hovered</a>
+          </void-nav-links>
+        </void-split>
         <void-table selectable value='["aa1"]' hoverable stack aria-label="Stations">
           <table>
             <thead><tr><th scope="col"><input type="checkbox" aria-label="Select all stations"></th><th scope="col">Station</th><th scope="col">Alerts</th><th scope="col">Public</th><th scope="col">Actions</th></tr></thead>

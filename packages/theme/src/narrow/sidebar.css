@@ -49,15 +49,6 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
     overflow: clip;
   }
 
-/* A square with nothing but an icon in it: the fill of a list row says
-     what the pointer is on. Not on a touch screen, where it would stay. */
-
-@media (hover: hover) {
-    void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-nav-links > a:not([aria-current="page"]):hover {
-      background: var(--void-color-bg-hover);
-    }
-  }
-
 /* The first column is as wide as the square. What follows the icon, bare
      text too, comes after it in columns of its own, past the edge. */
 
@@ -221,14 +212,6 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
     overflow: clip;
   }
 
-  /* A square with nothing but an icon in it: the fill of a list row says
-     what the pointer is on. Not on a touch screen, where it would stay. */
-  @media (hover: hover) {
-    :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-sidebar[collapsed][collapsed] void-nav-links > a:not([aria-current="page"]):hover {
-      background: var(--void-color-bg-hover);
-    }
-  }
-
   /* The first column is as wide as the square. What follows the icon, bare
      text too, comes after it in columns of its own, past the edge. */
   :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-sidebar[collapsed][collapsed] void-nav-links > a,
@@ -386,14 +369,6 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
     min-block-size: 0;
     padding: 0;
     overflow: clip;
-  }
-
-  /* A square with nothing but an icon in it: the fill of a list row says
-     what the pointer is on. Not on a touch screen, where it would stay. */
-  @media (hover: hover) {
-    :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-sidebar[collapsed][collapsed] void-nav-links > a:not([aria-current="page"]):hover {
-      background: var(--void-color-bg-hover);
-    }
   }
 
   /* The first column is as wide as the square. What follows the icon, bare
@@ -555,14 +530,6 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
     overflow: clip;
   }
 
-  /* A square with nothing but an icon in it: the fill of a list row says
-     what the pointer is on. Not on a touch screen, where it would stay. */
-  @media (hover: hover) {
-    :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-sidebar[collapsed][collapsed] void-nav-links > a:not([aria-current="page"]):hover {
-      background: var(--void-color-bg-hover);
-    }
-  }
-
   /* The first column is as wide as the square. What follows the icon, bare
      text too, comes after it in columns of its own, past the edge. */
   :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-sidebar[collapsed][collapsed] void-nav-links > a,
@@ -720,15 +687,6 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
     min-block-size: 0;
     padding: 0;
     overflow: clip;
-  }
-
-/* A square with nothing but an icon in it: the fill of a list row says
-     what the pointer is on. Not on a touch screen, where it would stay. */
-
-@media (hover: hover) {
-    :where(:root[data-void-narrow="off"], :host([data-void-narrow="off"])) void-sidebar[collapsed][collapsed] void-nav-links > a:not([aria-current="page"]):hover {
-      background: var(--void-color-bg-hover);
-    }
   }
 
 /* The first column is as wide as the square. What follows the icon, bare

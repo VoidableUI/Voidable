@@ -696,6 +696,14 @@ What else to look at:
 
 See [App shell](/patterns/app-shell/#the-width-of-the-page).
 
+## A link of a sidebar under the pointer
+
+A change to the default look of `<void-nav-links>` in a sidebar or with `orientation="vertical"`; no markup changes. A link under the pointer gets a soft fill, where only its text got brighter before. The fill is weaker than that of the current link, and in a collapsed sidebar it is weaker than it was. Links in a bar or a row look as before. To go back to the text alone:
+
+```css
+void-nav-links > a:not([aria-current="page"]):hover { background: none; }
+```
+
 ## A collapsed sidebar is a rail of icons
 
 A change to the default look of `<void-sidebar collapsed>`; no markup changes. It only got narrower before, and the names of its links were cut off. Now it shows icons, and the name of a link appears beside the sidebar on hover and on keyboard focus.

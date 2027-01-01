@@ -194,7 +194,8 @@ void-shell[nav="overlay"] > main > void-media:first-child > void-media-content {
    private properties on void-nav-links:
 
      --_void-nav-links-line    "" draws the line under the link
-     --_void-nav-links-fill    the fill where the application sets none
+     --_void-nav-links-fill    the fill where the application sets none, and
+                               that of a link under the pointer
      --_void-nav-links-ink     the text colour, likewise
      --_void-nav-links-icon    the colour of the icon, likewise
      --_void-nav-links-edge    none: no line inside the link's own box
@@ -329,6 +330,20 @@ void-nav-links[orientation="vertical"],
 void-sidebar void-nav-links {
   flex-direction: column;
   align-items: stretch;
+}
+
+/* A link of a column is a row as wide as the column, so a fill says which
+   one the pointer is on. It is a smaller step than the fill of the link to
+   the current page (8%), so that nobody takes one for the other: 4% in light
+   and 6% in dark, where 4% is hard to see on many screens. The step is taken
+   from --void-color-bg here, so it is right in a sidebar, in a drawer and on
+   the page. In the row a sidebar becomes on a narrow screen
+   --_void-nav-links-fill is transparent, and there is none. */
+@media (hover: hover) {
+  void-nav-links[orientation="vertical"] > a:not([aria-current="page"]):hover,
+  void-sidebar void-nav-links > a:not([aria-current="page"]):hover {
+    background: var(--_void-nav-links-fill, color-mix(in srgb, oklch(var(--void-fg)) calc(4% + 2% * var(--void-scheme-dark)), var(--void-color-bg)));
+  }
 }
 
 /* With the touch interface the links of a column are the size of the rows of
