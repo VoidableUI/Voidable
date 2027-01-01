@@ -113,6 +113,7 @@ test('a skin\'s fills are written out for what lies over the page, and its other
   // The surface's own fill is --void-color-bg there, so it may not be made from it.
   assert.deepEqual(on('--void-color-bg: white; --void-float-surface: var(--_void-x-a); --_void-x-a: var(--void-color-bg);'), { '--void-color-bg': 'var(--void-float-surface)', '--void-float-surface': 'white' });
   assert.deepEqual(on('--void-color-bg-elevated: var(--void-color-bg);'), { '--void-color-bg-elevated': 'var(--void-color-page)' });
+  assert.deepEqual(on('--void-nav-bar-surface: var(--void-color-surface);'), {}, 'a raised bar is filled from what it lies on, not from its own fill');
   // Everything filled with the float role is in the list of tokens.css, unless nothing in it is selected or hovered.
   const plain = new Set(['void-tooltip-content', '.void-file-chip-whole-name', '.void-sidebar-name', 'void-log-view-latest', 'void-model-viewer-actions > button[data-when=\'outside\']', 'void-model-viewer-actions > button[data-when=\'outside\']:hover']);
   for (const file of readdirSync(join(SRC, 'components'))) {
@@ -141,9 +142,9 @@ test('in a filled notice a skin gives way to the colours of the notice, and what
 
 test('things over the page take their own fill as --void-color-bg, and a value set on :root still holds in them', { skip }, async () => {
   const html = `<void-card id="page">a</void-card><void-popover-content id="over"><void-card id="card">b</void-card></void-popover-content>
-    <void-media><void-popover-content id="image"></void-popover-content></void-media><void-popover-content id="dark" data-theme="dark"></void-popover-content><void-popover-content id="glass" data-void-surface="glass"></void-popover-content>`;
+    <void-media><void-popover-content id="image"></void-popover-content></void-media><void-nav-bar id="bar" variant="elevated"></void-nav-bar><void-media><void-nav-bar id="imagebar" variant="elevated"></void-nav-bar><void-media-content id="caption"></void-media-content></void-media><void-popover-content id="dark" data-theme="dark"></void-popover-content><void-popover-content id="glass" data-void-surface="glass"></void-popover-content>`;
   const names = ['--void-color-bg', '--void-float-surface', '--void-color-bg-hover', '--void-color-text-muted', '--void-control-radius'];
-  const fn = `Object.fromEntries(['page', 'over', 'card', 'image', 'dark', 'glass'].map((id) => { const cs = getComputedStyle(document.getElementById(id)); return [id, { fill: cs.backgroundColor, ...Object.fromEntries(${JSON.stringify(names)}.map((n) => [n, cs.getPropertyValue(n)])) }]; }))`;
+  const fn = `Object.fromEntries(['page', 'over', 'card', 'image', 'dark', 'glass', 'bar', 'imagebar', 'caption'].map((id) => { const cs = getComputedStyle(document.getElementById(id)); return [id, { fill: cs.backgroundColor, ...Object.fromEntries(${JSON.stringify(names)}.map((n) => [n, cs.getPropertyValue(n)])) }]; }))`;
   for (const skin of ['', ...skins]) {
     const r = await inPage(html, fn, { attrs: `data-theme="dark" data-void-skin="${skin}"`, sheets: [':root { --void-color-text-muted: rgb(1, 2, 3); --void-control-radius: 13px; }'] });
     assert.equal(r.over['--void-color-bg'], r.over['--void-float-surface'], skin);
@@ -152,6 +153,8 @@ test('things over the page take their own fill as --void-color-bg, and a value s
     assert.equal(r.over['--void-control-radius'], '13px');
     for (const id of ['image', 'dark']) assert.equal(r[id]['--void-color-bg-hover'], r.over['--void-color-bg-hover'], `${skin} ${id}`);
     assert.notEqual(r.glass['--void-color-bg'], r.glass['--void-float-surface'], 'glass keeps its own');
+    assert.equal(r.bar['--void-color-bg-hover'], r.over['--void-color-bg-hover'], `${skin} a raised bar`);
+    for (const n of ['--void-color-bg', '--void-color-bg-hover']) assert.equal(r.imagebar[n], r.caption[n], `${skin} a bar over an image is transparent: ${n}`);
   }
 });
 
