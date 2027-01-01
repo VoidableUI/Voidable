@@ -37,7 +37,7 @@
     "@voidable/ui": "workspace:*",
     "ajv": "^8.18.0",
     "ajv-formats": "^3.0.1",
-    "happy-dom": "^20.9.0",
+    "happy-dom": "^21.0.4",
     "js-yaml": "^4.1.1",
     "lit": "^3.3.0",
     "typescript": "^6.0.0",
