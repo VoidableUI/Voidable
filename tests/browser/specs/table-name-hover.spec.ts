@@ -142,9 +142,10 @@ test.describe('NameHoverFillReachesPastTheText', () => {
     await mount(page, gutter(24, `<div id="box">${table('scrollable')}</div>`), 1440);
     await page.locator('#box').evaluate((b) => (b.style.inlineSize = '160px'));
     await expect(page.locator('#t')).toHaveAttribute('data-overflowing', '');
-    expect(await page.locator('#t').evaluate((t) => getComputedStyle(t).overflowX)).toBe('auto');
+    await expect(page.locator('#t')).toHaveCSS('overflow-x', 'auto');
     await page.locator('#box').evaluate((b) => (b.style.inlineSize = ''));
     await expect(page.locator('#t')).not.toHaveAttribute('data-overflowing');
+    await expect(page.locator('#t')).toHaveCSS('overflow-x', 'visible');
   });
 });
 

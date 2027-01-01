@@ -365,7 +365,7 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
   #queued = false;
   /** The resize observer has reported since the table was connected. */
   #resized = false;
-  #coverFrame = 0;
+  #barFrame = 0;
   /** The pass that is due comes from the resize observer. */
   #resizing = false;
   #fitFrame = 0;
@@ -438,7 +438,7 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
     this.#mutations?.disconnect();
     this.#nameWatch?.disconnect();
     this.#resize?.disconnect();
-    cancelAnimationFrame(this.#coverFrame);
+    cancelAnimationFrame(this.#barFrame);
     cancelAnimationFrame(this.#fitFrame);
     this.#resized = false;
     this.removeEventListener('scroll', this.#onScroll);
@@ -574,7 +574,7 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
       this.#resizing = false;
       this.#syncData();
       this.#syncRegion();
-      this.#syncCover();
+      this.#syncBar();
       // Writing labels and roles is not news to the observer.
       this.#mutations?.takeRecords();
     });
@@ -1404,16 +1404,29 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
   }
 
   /**
-   * Whether the scrollbar lies over the last row, so that the theme leaves room for it. The room resizes the table,
-   * so once the resize observer is at work it is written in the next frame: an observer around the table has been
-   * served by then. The first pass writes it at once, before the first paint.
+   * Two facts the theme draws from. `data-fits`: all of a scrollable table fits, so nothing has to be clipped.
+   * `data-overlay-scrollbar`: the scrollbar lies over the last row, which leaves room for it.
+   *
+   * A table that no longer fits gets its scrollbar when `data-fits` goes, and room for the bar resizes it too. So once
+   * the resize observer is at work both are written in the next frame: an observer around the table has been served by
+   * then. The first pass writes them at once, before the first paint. A table that is not drawn does not count as one
+   * that fits: it clips from the start when it is shown.
    */
-  #syncCover(): void {
-    cancelAnimationFrame(this.#coverFrame);
-    const covered = this.#overflowing && scrollbarCovers(this);
-    if (covered === this.hasAttribute('data-overlay-scrollbar')) return;
-    const write = (): void => this.setHostAttribute('data-overlay-scrollbar', covered);
-    if (this.#resized) this.#coverFrame = requestAnimationFrame(write);
+  #syncBar(): void {
+    cancelAnimationFrame(this.#barFrame);
+    const overflowing = this.#overflowing;
+    const unclipped = this.hasAttribute('data-fits');
+    // Nothing overflows: clipping or not, the layout is the same.
+    if (!overflowing) this.setHostAttribute('data-fits', this.scrollable && this.clientWidth > 0 ? '' : null);
+    const covered = overflowing && !unclipped && scrollbarCovers(this);
+    if (!(overflowing && unclipped) && covered === this.hasAttribute('data-overlay-scrollbar')) return;
+    const write = (): void => {
+      const over = this.#overflowing;
+      if (over) this.setHostAttribute('data-fits', null);
+      // Only a table that clips has a bar to measure.
+      this.setHostAttribute('data-overlay-scrollbar', over && scrollbarCovers(this) ? '' : null);
+    };
+    if (this.#resized) this.#barFrame = requestAnimationFrame(write);
     else write();
   }
 

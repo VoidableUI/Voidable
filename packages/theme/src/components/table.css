@@ -308,11 +308,11 @@ void-table[scrollable][max-height] {
 }
 
 /* While all of it fits there is nothing to scroll, and the region does not cut
-   off the fill that reaches past the table. `:defined`: until the component has
-   measured, it may not fit. A region with a height or a sticky header stays the
-   box those are measured against. `flow-root` keeps it a block formatting
-   context, as a scroll region is. */
-void-table[scrollable]:defined:not([data-overflowing], [max-height], [sticky-header]) {
+   off the fill that reaches past the table. The component says so once it has
+   measured (data-fits); until then it may not fit. A region with a height or a
+   sticky header stays the box those are measured against. `flow-root` keeps it
+   a block formatting context, as a scroll region is. */
+void-table[scrollable][data-fits]:not([max-height], [sticky-header]) {
   display: flow-root;
   overflow: visible;
 }

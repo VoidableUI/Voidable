@@ -254,6 +254,46 @@ classic.describe('classic scrollbars, or none', () => {
     await expect(page.locator('#code pre')).toHaveCSS('padding-bottom', await page.locator('#code pre').evaluate((el) => getComputedStyle(el).paddingTop));
   });
 
+  // A table that fits does not clip. Its bar comes with the clipping, and makes the table and the box around it taller.
+  classic('a table that no longer fits gets its bar without a resize loop', async ({ page, browserName }) => {
+    await page.evaluate(() => {
+      const box = document.createElement('div');
+      box.id = 'box';
+      box.innerHTML = `<void-table id="narrowed" label="Stations" scrollable><table>
+        <thead><tr><th>Station</th><th>Country</th><th>Height</th></tr></thead>
+        <tbody><tr><td>Svalbard</td><td>Norway</td><td>458 m</td></tr></tbody></table></void-table>`;
+      document.querySelector('main')!.append(box);
+      new ResizeObserver(() => {}).observe(box);
+    });
+    const table = page.locator('#narrowed');
+    const state = () =>
+      table.evaluate((el: HTMLElement) => ({ overflow: getComputedStyle(el).overflowX, bar: el.offsetHeight - el.clientHeight > 4, room: el.hasAttribute('data-overlay-scrollbar') }));
+    const style = (property: 'width' | 'display', value: string) =>
+      page.locator('#box').evaluate((el, [p, v]) => el.style.setProperty(p!, v!), [property, value]);
+    const fits = { overflow: 'visible', bar: false, room: false };
+    const scrolls = { overflow: 'auto', bar: browserName !== 'firefox', room: false };
+
+    await expect.poll(state).toEqual(fits);
+    for (let i = 0; i < 3; i++) {
+      await style('width', '120px');
+      await expect.poll(state).toEqual(scrolls);
+      await settle(page);
+      await style('width', '');
+      await expect.poll(state).toEqual(fits);
+      await settle(page);
+    }
+
+    // Narrowed while it is not drawn: it clips from the start when it is shown.
+    await style('display', 'none');
+    await settle(page);
+    await style('width', '120px');
+    await style('display', '');
+    expect(await table.evaluate((el) => getComputedStyle(el).overflowX)).toBe('auto');
+    await expect.poll(state).toEqual(scrolls);
+    await settle(page);
+    expect(await page.evaluate(() => (window as any).loopErrors)).toEqual([]);
+  });
+
   classic('the bar scrolls the table when it is dragged', async ({ page, browserName }) => {
     classic.skip(browserName !== 'chromium', 'only Chromium moves a scrollbar for a synthetic mouse here');
     expect(await dragBar(page, 4)).toBeGreaterThan(20);
