@@ -31,8 +31,10 @@ type Part struct {
 	Tag         string `json:"tag"`
 	Description string `json:"description"`
 	Required    bool   `json:"required,omitempty"`
-	Max         int    `json:"max,omitempty"`
-	CSSOnly     bool   `json:"cssOnly,omitempty"`
+	// RequiredUnless is the part with which a required one may be left out.
+	RequiredUnless string `json:"requiredUnless,omitempty"`
+	Max            int    `json:"max,omitempty"`
+	CSSOnly        bool   `json:"cssOnly,omitempty"`
 	// Control: the part wraps exactly one element, the control that gets the ARIA.
 	Control bool `json:"control,omitempty"`
 	// Opens: that control opens the component (aria-expanded, aria-controls).

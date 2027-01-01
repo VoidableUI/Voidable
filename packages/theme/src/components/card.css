@@ -8,14 +8,21 @@
    --void-card-radius        Corner radius; the header, body and footer follow it.
    --void-card-shadow        Shadow of the default card.
    --void-card-padding       Padding of the header (inline), the body and the footer (inline). Applies whatever the padding attribute says, except padding="none". Towards a header or footer the body has a smaller step.
-   --void-card-header-rule   Line under the header. A whole border. Unset, there is a line only while the body of a scrollable card has more than fits; none removes that one too.
+   --void-card-header-rule   Line under the header. A whole border. Unset, there is a line only while the body of a scrollable card has more than fits; none removes that one too. A header with nothing after it has no line.
    --void-card-footer-rule   Line above the footer. The same as the header's.
    --void-card-surface-hover   Fill of a card that is a link or a button while the pointer is over it.
    --void-card-surface-active  Fill of that card while it is pressed.
+   --void-card-surface-selected       Fill of a card that is picked: its link has aria-current, or its button aria-pressed="true".
+   --void-card-ink-selected           Text colour of that card. Quiet text, links and buttons in it keep their own colours, so the fill has to carry them too.
+   --void-card-border-selected        Edge colour of that card. The edge is what tells it from a card under the pointer: keep 3:1 against the page.
+   --void-card-border-width-selected  Edge thickness of that card, drawn inwards, so that nothing moves. By default that of the card, at least 1px.
    --void-card-ink-disabled    Colour of the title and any icon (svg) of a card marked aria-disabled="true". */
 
 void-card {
   --_void-card-padding: var(--void-card-padding, var(--void-container-padding));
+
+  /* The fill of a card under the pointer, pressed or picked, for glass too (media/surface.css). */
+  --_void-card-state-surface: initial;
 
   display: flex;
   flex-direction: column;
@@ -201,6 +208,22 @@ void-card-header:has(> void-avatar:first-child) > void-card-title {
   min-width: 0;
 }
 
+/* A person or a thing as the title (void-identity, patterns/data.css): as far
+   from the top as from the side, and from the bottom when nothing follows. */
+void-card-header:has(> void-card-title > void-identity) {
+  align-items: center;
+  padding-block-start: var(--_void-card-padding);
+}
+
+void-card-header:has(> void-card-title > void-identity):last-child {
+  padding-block-end: var(--_void-card-padding);
+}
+
+void-card-header > void-card-title:has(> void-identity) {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 /* Whatever follows the title and description (a badge, void-actions) sits at the far end. */
 void-card-header > :not(void-card-title, void-card-description):first-of-type {
   margin-inline-start: auto;
@@ -377,12 +400,36 @@ void-card-title :is(a[href], button):focus-visible::after {
    in the card, or of a menu it opens, leave the card as it is. */
 @media (hover: hover) {
   void-card:not([aria-disabled="true"]):has(> void-card-header > void-card-title :is(a[href], button:not(:disabled)):hover) {
-    background: var(--void-card-surface-hover, var(--void-color-bg-hover));
+    --_void-card-state-surface: var(--void-card-surface-hover, var(--void-color-bg-hover));
+    background: var(--_void-card-state-surface);
   }
 }
 
+/* ── The picked card ──
+   One of a row of cards is chosen, and the page shows it. The author's own
+   control says so: aria-current on the link, aria-pressed="true" on the button.
+   The fill is that of a selected item, which is also the hover fill, so the
+   edge is what marks the card: that of a control, 3:1 on the page (WCAG 1.4.11),
+   and a step stronger, so that it also holds on the scrim of an image. It is an
+   outline laid over the card's own border, so it can be thicker than that and
+   nothing moves. The fill stays under the pointer and gives way to the press. */
+void-card:has(> void-card-header > void-card-title :is(a[href][aria-current]:not([aria-current="false"], [aria-current=""]), button[aria-pressed="true"])) {
+  --_void-card-border-width-selected: var(--void-card-border-width-selected, max(1px, var(--_void-card-border-width)));
+  --_void-card-state-surface: var(--void-card-surface-selected, var(--void-item-surface-selected));
+  background: var(--_void-card-state-surface);
+  color: var(--void-card-ink-selected, var(--void-item-ink-selected));
+  border-color: transparent;
+  outline: var(--_void-card-border-width-selected) solid var(--void-card-border-selected, color-mix(in srgb, var(--void-color-text) 25%, var(--void-control-border)));
+  outline-offset: calc(-1 * var(--_void-card-border-width-selected));
+}
+
+void-card:has(> void-card-header > void-card-title :is(a[href][aria-current]:not([aria-current="false"], [aria-current=""]), button[aria-pressed="true"])) > void-card-header :is(void-card-title, void-card-title > void-identity) {
+  color: inherit;
+}
+
 void-card:not([aria-disabled="true"]):has(> void-card-header > void-card-title :is(a[href], button:not(:disabled)):active) {
-  background: var(--void-card-surface-active, var(--void-color-bg-active));
+  --_void-card-state-surface: var(--void-card-surface-active, var(--void-color-bg-active));
+  background: var(--_void-card-state-surface);
 }
 
 void-card:has(> void-card-header > void-card-title button:disabled),

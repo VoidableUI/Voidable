@@ -622,6 +622,7 @@ function writeParts(byTag, get) {
       if (!byTag.get(owner)?.attributes?.some((a) => a.name === name)) throw new Error(`cem/supplement.js parts: <${part.tag}> is neededBy "${name}", which is not an attribute of <${owner}>`);
     }
     if (part.neededWhy && !part.neededBy) throw new Error(`cem/supplement.js parts: <${part.tag}> says why it is needed (neededWhy) but not by what (neededBy)`);
+    if (part.requiredUnless && !part.required) throw new Error(`cem/supplement.js parts: <${part.tag}> has requiredUnless but is not required`);
     if (part.opens && !part.control) throw new Error(`cem/supplement.js parts: <${part.tag}> opens but wraps no control`);
     if (part.sole && part.control) throw new Error(`cem/supplement.js parts: <${part.tag}> wraps a control, so it is not one itself (sole)`);
     const cssOnly = !byTag.has(part.tag);
@@ -640,6 +641,7 @@ function writeParts(byTag, get) {
       description: part.description,
       cssOnly,
       ...(part.required ? { required: true } : {}),
+      ...(part.requiredUnless ? { requiredUnless: part.requiredUnless } : {}),
       ...(part.max ? { max: part.max } : {}),
       ...(part.control ? { control: true } : {}),
       ...(part.opens ? { opens: true } : {}),

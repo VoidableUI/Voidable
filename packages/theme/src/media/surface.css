@@ -100,6 +100,12 @@ void-glass,
   color: var(--void-color-text);
 }
 
+/* A card that is glass itself keeps its fills for hover, press and being
+   picked (components/card.css), which are translucent here. */
+void-card[data-void-surface="glass"] {
+  background: var(--_void-card-state-surface, var(--void-color-bg));
+}
+
 /* Glass over a media surface belongs to the image, not to the page. The
    image is dark under its scrim and what is written on it is off-white in
    both schemes; a panel in the page's light scheme there was 76% white

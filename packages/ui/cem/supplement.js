@@ -287,9 +287,10 @@ export const attributeHints = {
  *                with the fix. `natives`, on a CSS-only part: native elements
  *                people write in it by habit (`<optgroup>`), with what to
  *                write instead.
- *   parts        { tag, description, required, max, attributes, control,
+ *   parts        { tag, description, required, requiredUnless, max, attributes, control,
  *                  neededBy, neededWhy, children, ordered, legacy, parts } in canonical order.
- *                `control`: the part wraps exactly one element (the focusable
+ *                `requiredUnless`, on a `required` part: another part of the component
+ *                with which this one may be left out. `control`: the part wraps exactly one element (the focusable
  *                control that gets the ARIA). `opens`, on such a part: the control
  *                opens the component (aria-expanded, aria-controls). `sole`, on a part
  *                that is itself such a control (a heading that opens a panel, a tab): it
@@ -498,7 +499,7 @@ export const parts = {
           { tag: 'void-card-description', max: 1, description: 'One line under the title.' },
         ],
       },
-      { tag: 'void-card-body', required: true, max: 1, description: "Content of the card, padded by the card's `padding`. It scrolls between the header and the footer when the card is `scrollable`." },
+      { tag: 'void-card-body', required: true, requiredUnless: 'void-card-header', max: 1, description: "Content of the card, padded by the card's `padding`. A card whose header says it all (a name to pick) needs none. It scrolls between the header and the footer when the card is `scrollable`." },
       { tag: 'void-card-footer', max: 1, description: 'Bottom row of the card: actions or a summary line. In a card that is a link, its controls lie above the link.' },
     ],
   },

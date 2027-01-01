@@ -808,7 +808,7 @@ func (c *Checker) CheckParts(file string, tags []Tag) []Finding {
 		}
 		if t.Closed && !t.Dynamic {
 			for _, part := range p.Parts {
-				if part.Required && counts[part.Tag] == 0 {
+				if part.Required && counts[part.Tag] == 0 && counts[part.RequiredUnless] == 0 {
 					out = append(out, f(RuleMissingPart, "<%s> has no <%s>, which it needs%s%s", t.Name, part.Tag, legacy, fix))
 				}
 				if counts[part.Tag] > 0 {

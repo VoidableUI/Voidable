@@ -75,7 +75,9 @@ void-avatar[shape="square"] img {
   void-option:is([active], :hover),
   void-dropdown-menu-item:is(:hover, :focus-visible),
   void-table tbody tr:is([aria-selected="true"], :hover),
-  void-row:has(> :is(void-row-text, void-identity) :is(a[href], button)):hover
+  void-row:has(> :is(void-row-text, void-identity) :is(a[href], button)):hover,
+  void-card:not([aria-disabled="true"]):has(> void-card-header > void-card-title :is(a[href], button:not(:disabled)):hover),
+  void-card:has(> void-card-header > void-card-title :is(a[href][aria-current]:not([aria-current="false"], [aria-current=""]), button[aria-pressed="true"]))
 ) void-avatar,
 void-tree-item:is([selected], :hover:not(:has(> void-tree-group:hover))) > :not(void-tree-group) void-avatar {
   --_void-avatar-fill: var(--_void-avatar-surface, color-mix(in srgb, currentColor 14%, transparent));

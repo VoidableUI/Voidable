@@ -60,6 +60,10 @@ How it works: the theme stretches the link's (or button's) `::after` over the wh
 - **Hover, focus and press come from tokens.** The card fills with `--void-card-surface-hover` while the pointer is over it and `--void-card-surface-active` while pressed; the focus ring is drawn around the whole card, not the title text. A disabled button gives the card the `not-allowed` cursor and no hover.
 - **Put the control in the title.** `<void-card-title><a href>…</a></void-card-title>`, or inside a heading there (`<void-card-title><h3><a href>…</a></h3></void-card-title>`) when the page needs the card to appear in its outline. The heading looks as the title does without one, at any level. A link or a button anywhere else in the card does not make it a destination card.
 
+### The one that is picked
+
+With `aria-current` on the link, or `aria-pressed="true"` on the button, the card looks picked. See [A picked card](/components/card/#a-picked-card).
+
 ### Other controls in a linked card
 
 Put a menu, a button or a switch in the `<void-card-header>`, beside the title, or in the `<void-card-footer>`. The theme lays it above the stretched link: it takes its own click, tap and keys and never follows the link. Everything around it, a badge or a caption in the same footer too, still belongs to the card.
@@ -149,7 +153,7 @@ A row that is a link or button holds no second control (the switch in the static
 
 ## The card grid
 
-`<void-card-grid>` is CSS only: its cards go in as many columns as fit, each at least `--void-card-grid-min` wide (`16rem` by default), sharing the row. The count follows the width of the container, not the screen, so the same markup is four columns in a wide page, two in a narrow one and one on a phone. The cards of a row are as tall as the tallest. The gap is `--void-gap-stack`, so `--void-rhythm` and `--void-density` move it.
+`<void-card-grid>` is CSS only: its cards go in as many columns as fit, each at least `--void-card-grid-min` wide (`16rem` by default), sharing the row. The count follows the width of the container, not the screen, so the same markup is four columns in a wide page, two in a narrow one and one on a phone. The cards of a row are as tall as the tallest. `--void-card-grid-max` stops the columns from growing: set it for [a row of cards to pick from](/components/card/#a-picked-card), which would otherwise be half a page wide each. Where only one such card fits, it takes the whole row. The gap is `--void-gap-stack`, so `--void-rhythm` and `--void-density` move it.
 
 **Footers line up.** The `<void-card-footer>` of each card is at the bottom edge, however long the text above it is, also when the parts are in a `<form>`. So put what should line up across a row, such as tags, a price or a button, in the footer and not in the body. A `scrollable` card keeps its own layout.
 
@@ -250,7 +254,7 @@ export const catalog = `
 
 <Tokens component="card-grid" />
 
-The hover and press fills of a card that is a link or a button are two tokens of the card:
+The fills and the edge of a card that is a link or a button are tokens of the card:
 
 <Tokens component="card" />
 

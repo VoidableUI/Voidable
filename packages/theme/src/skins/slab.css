@@ -103,6 +103,12 @@
   --void-card-header-rule: var(--_void-slab-heavy);
   --void-card-footer-rule: var(--void-rule-between);
 
+  /* A picked card is not inverted either, for what it holds. Every card has an
+     edge of ink here, so the picked one has a heavier one. */
+  --void-card-surface-selected: var(--void-color-bg-hover);
+  --void-card-ink-selected: var(--void-color-text);
+  --void-card-border-width-selected: 5px;
+
   /* Chips are framed like everything else; the fill and the text carry the
      tone. */
   --void-badge-radius: 0px;

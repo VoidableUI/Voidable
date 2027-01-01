@@ -21,6 +21,9 @@ import { tabbables } from '../tabbable.js';
  * selected. Other controls, such as a menu, go in the header beside the title or in the footer: the theme lays them
  * above the link, so each takes its own clicks and keys. In the title, the description or the body the link covers them.
  *
+ * One of a row of cards can be picked, and its control says which: `aria-current` on the link when each choice has an
+ * address, `aria-pressed="true"` on the button when not. The theme draws that card as selected.
+ *
  * With `scrollable` the body scrolls between the header and the footer, which stay in view. While it has more than
  * fits, the card has the attribute `data-overflowing` (the theme draws a line under the header and above the footer
  * from it), and a body with nothing to focus in it is a tab stop, so the arrow keys can scroll it.

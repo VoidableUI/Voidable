@@ -301,3 +301,90 @@ export const CardGrid: Story = {
     </void-card-grid>
   `,
 };
+
+export const Picked: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'A row of cards above a page that shows one of them. The control says which: aria-current on the link. --void-card-grid-max keeps the cards at one width.',
+      },
+    },
+  },
+  render: () => html`
+    <void-card-grid style="--void-card-grid-max: 16rem">
+      <void-card>
+        <void-card-header>
+          <void-card-title>
+            <void-identity>
+              <void-avatar initials="PN" color="auto" aria-hidden="true"></void-avatar>
+              <void-row-text>
+                <a href="#priya" aria-current="true">Priya Nair</a>
+                <span data-void-type="caption">Starts Monday</span>
+              </void-row-text>
+            </void-identity>
+          </void-card-title>
+        </void-card-header>
+      </void-card>
+      <void-card>
+        <void-card-header>
+          <void-card-title>
+            <void-identity>
+              <void-avatar initials="LM" color="auto" aria-hidden="true"></void-avatar>
+              <void-row-text>
+                <a href="#leo">Leo Martin</a>
+                <span data-void-type="caption">Second week</span>
+              </void-row-text>
+            </void-identity>
+          </void-card-title>
+        </void-card-header>
+      </void-card>
+      <void-card>
+        <void-card-header>
+          <void-card-title>
+            <void-identity>
+              <void-avatar initials="AO" color="auto" aria-hidden="true"></void-avatar>
+              <void-row-text>
+                <a href="#ada">Ada Okafor</a>
+                <span data-void-type="caption">Third week</span>
+              </void-row-text>
+            </void-identity>
+          </void-card-title>
+        </void-card-header>
+      </void-card>
+    </void-card-grid>
+  `,
+};
+
+/** Show the card of the pressed button as the picked one. */
+const pick = (e: Event) => {
+  const pressed = (e.target as Element).closest('button[aria-pressed]');
+  if (!pressed) return;
+  for (const button of (e.currentTarget as Element).querySelectorAll('button[aria-pressed]')) button.setAttribute('aria-pressed', String(button === pressed));
+};
+
+export const PickedButtons: Story = {
+  parameters: { docs: { description: { story: 'Without an address for each choice the cards are buttons, with aria-pressed. The application moves it, as here on a click.' } } },
+  render: () => html`
+    <void-card-grid style="--void-card-grid-max: 16rem" @click=${pick}>
+      <void-card variant="default">
+        <void-card-header>
+          <void-card-title><button type="button" aria-pressed="true">Ground network</button></void-card-title>
+          <void-card-description>41 stations, 2 in maintenance.</void-card-description>
+        </void-card-header>
+      </void-card>
+      <void-card variant="elevated">
+        <void-card-header>
+          <void-card-title><button type="button" aria-pressed="false">Relay satellites</button></void-card-title>
+          <void-card-description>Six in orbit.</void-card-description>
+        </void-card-header>
+      </void-card>
+      <void-card variant="bordered">
+        <void-card-header>
+          <void-card-title><button type="button" aria-pressed="false">Weather</button></void-card-title>
+          <void-card-description>Twelve sensors.</void-card-description>
+        </void-card-header>
+      </void-card>
+    </void-card-grid>
+  `,
+};
