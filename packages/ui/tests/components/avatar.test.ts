@@ -174,6 +174,39 @@ describe('VoidAvatar', () => {
       expect(img?.getAttribute('alt')).toBe('User avatar');
     });
 
+    it.each([
+      // initials, what the smallest avatar shows, three letters or more, a wide pair
+      ['S', 'S', false, false],
+      ['W', 'W', false, false],
+      ['AK', 'AK', false, false],
+      ['JL', 'JL', false, false],
+      ['MI', 'MI', false, false],
+      ['WW', 'WW', false, true],
+      [' MW ', 'MW', false, true],
+      ['OM', 'OM', false, true],
+      ['E\u0301A\u0300', '\u00c9\u00c0', false, false],
+      ['W\u0302W\u0308', '\u0174\u1e84', false, true],
+      ['MWM', 'MW', true, true],
+      ['ABC', 'AB', true, false],
+      ['AKW', 'AK', true, false],
+      ['王小明', '王小', true, true],
+      ['👩‍💻AB', '👩‍💻A', true, true],
+    ])('marks three letters and a wide pair for the theme (%s)', async (initials, pair, long, wide) => {
+      const el = document.createElement('void-avatar') as VoidAvatar;
+      el.initials = initials;
+      document.body.appendChild(el);
+      await el.updateComplete;
+      const span = el.querySelector('.void-avatar-initials')!;
+      const shown = () => span.textContent!.slice(0, span.textContent!.length - (span.querySelector('.void-avatar-rest')?.textContent!.length ?? 0));
+      expect([shown(), span.hasAttribute('data-void-long'), span.hasAttribute('data-void-wide')]).toEqual([pair, long, wide]);
+      expect(span.textContent).toBe(initials.trim().normalize('NFC'));
+      expect(el.getAttribute('aria-label')).toBe(initials);
+      el.initials = long ? 'AB' : 'ABC';
+      await el.updateComplete;
+      expect([shown(), span.hasAttribute('data-void-long'), span.hasAttribute('data-void-wide')]).toEqual(['AB', !long, false]);
+      el.remove();
+    });
+
     it('renders nothing when src and initials are both empty', async () => {
       const el = document.createElement('void-avatar') as VoidAvatar;
       document.body.appendChild(el);
