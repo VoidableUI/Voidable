@@ -19,9 +19,25 @@ export const upright = `
 
 <Example html={upright} />
 
+Every bar with a name keeps its label. Where the names do not fit beside each other, they are broken at spaces over two lines, and what is still too long ends in an ellipsis; the whole name is in the box that shows the values, and in the data table. Many names, or long ones, are easier to read [on their side](#on-their-side).
+
+export const names = `
+<void-bar-chart
+  style="max-width: 360px"
+  aria-label="Downlink by station in gigabytes"
+  data='{"labels":["Svalbard","Kiruna","Punta Arenas","Hartebeesthoek","Troll"],"series":[{"name":"Downlink","values":[2940,2210,1810,960,120]}]}'
+></void-bar-chart>`;
+
+<Example html={names} />
+
+Some labels are left out in two cases:
+
+- **Dates, times, and numbers that go up evenly**, such as `Mon`, `09:00`, `Week 3` or `10`, `20`, `30`: a reader fills the gaps. One label of another kind, such as `Total`, makes all of them names. The names of days and months are known in English and in the language of the page or the chart; in another one they count as names, so set `lang`.
+- **More bars than there is room for a few letters each**, about ten names on a phone. Use `orientation="horizontal"` there.
+
 ## On their side
 
-For ranked lists and long names: the name is before each row and the value at its end, so there is no value axis. The chart is higher than its `height` where the rows need more room.
+For ranked lists, and for many or long names: the name is before each row and the value at its end, so there is no value axis. The chart is higher than its `height` where the rows need more room.
 
 export const side = `
 <void-bar-chart
