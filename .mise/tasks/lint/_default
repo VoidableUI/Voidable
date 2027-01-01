@@ -1,8 +1,23 @@
 #!/usr/bin/env bash
-#MISE description="Lint all packages (ESLint with lit-a11y)"
+#MISE description="Lint all packages (ESLint with lit-a11y), and fail on a reference to a chat message in a tracked file"
 #MISE depends=["install"]
 #MISE wait_for=["build"]
 set -euo pipefail
 
 # wait_for: the build rewrites the generated tables in packages/ui/src, which ESLint reads.
 pnpm exec eslint .
+
+# The repository is public: a chat message (a channel and a number, each after a #) means
+# nothing to its readers. State the reason itself. An issue reference (#12, owner/repo#12)
+# and a CSS colour have only one #, so they do not match.
+status=0
+found="$(git grep -nIiE '#[a-z][a-z0-9_-]*#[0-9]+' -- .)" || status=$?
+if ((status > 1)); then
+  echo "ERROR: the search for chat references failed" >&2
+  exit 1
+fi
+if [[ -n "$found" ]]; then
+  printf '%s\n' "$found" >&2
+  echo "ERROR: reference to a chat message; write the reason instead" >&2
+  exit 1
+fi

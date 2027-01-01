@@ -178,8 +178,8 @@ test('nothing stays on an icon-only ghost button after a tap', async ({ browser,
   await context.close();
 });
 
-// A default button, ghost or outline, takes no colour from the accent: owner
-// decision, #sharkfin#3384 and #sharkfin#3389.
+// A default button, ghost or outline, hovers and presses neutral, never in the
+// accent colour.
 for (const scheme of SCHEMES) {
   test(`a default button hovers and presses with a neutral tint under a green accent (${scheme})`, async ({ page }) => {
     await open(page, LOOKS[0], scheme);
