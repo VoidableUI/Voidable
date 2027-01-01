@@ -16,7 +16,7 @@ const BOTTOM = 32;
 const LEFT_UNMEASURED = 40;
 const LEFT_MIN = 24;
 /** The least height one Y tick takes, so that the labels of a low chart do not touch. */
-const TICK_HEIGHT = 24;
+export const TICK_HEIGHT = 24;
 
 /** The drawing's size and the rectangle inside it that the axes enclose, in pixels. */
 export interface Plot {
@@ -72,6 +72,16 @@ export function valueRoom(negative: boolean, lineHeight = VALUE_HEIGHT): ValueRo
 export function tickCount(height: number, room?: ValueRoom): number {
   const plot = height - Math.max(TOP, room?.above ?? 0) - BOTTOM - (room?.below ?? 0);
   return Math.max(1, Math.min(5, Math.floor(plot / TICK_HEIGHT)));
+}
+
+/**
+ * Which of `ticks`, `apart` pixels from one to the next, are drawn so that there are `least` pixels between them:
+ * zero, and from there every one, or every second, third, ...
+ */
+export function thinTicks(ticks: readonly number[], apart: number, least: number): boolean[] {
+  const every = apart > 0 ? Math.max(1, Math.ceil(least / apart - 1e-9)) : 1;
+  const zero = Math.max(0, ticks.indexOf(0));
+  return ticks.map((_, i) => (i - zero) % every === 0);
 }
 
 /**
@@ -287,6 +297,8 @@ export class ChartBox implements ReactiveController {
     this._sized = true;
     this.width = box.width;
     this._maxHeight = box.height < height - 0.5 ? box.height : Infinity;
+    // Not in a drawing stretched from its width before: Firefox gives texts, above all joined letters, another width there.
+    if (this._svg?.viewBox?.baseVal) this._svg.viewBox.baseVal.width = box.width;
     // The font can differ at another width (a media query), and a chart that was hidden has no widths yet.
     this._measure();
     this._host.requestUpdate();

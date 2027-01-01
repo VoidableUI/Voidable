@@ -143,12 +143,13 @@ test('DatesStillThinOut', async ({ page }) => {
     const d = await drawn(page, id);
     expect(d.texts.length, id).toBeGreaterThan(1);
     expect(d.texts.length, id).toBeLessThan(labels.length);
-    // Whole, in one line, and evenly spaced.
-    const step = labels.indexOf(d.texts[1]!);
-    expect(d.texts, id).toEqual(labels.filter((_, i) => i % step === 0));
+    // Whole, in one line, and evenly spaced: dates from the last one, times and numbers from the first.
+    const fromLast = id !== 'hours' && id !== 'weeks';
+    const step = Math.abs(labels.indexOf(d.texts[1]!) - labels.indexOf(d.texts[0]!));
+    expect(d.texts, id).toEqual(labels.filter((_, i) => (fromLast ? labels.length - 1 - i : i) % step === 0));
     expect(d.labels.every((rows) => rows.length === 1), id).toBe(true);
-    // Only against each other: how high the box of a letter is depends on the fonts of the machine.
-    expectApart({ ...d, others: [] }, id);
+    // Slanted: that they do not touch is measured in chart-slanted-labels.spec.ts.
+    await expect(page.locator(`#${id} [data-slanted] circle`), id).toHaveCount(d.texts.length);
   }
 });
 

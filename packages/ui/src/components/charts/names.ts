@@ -25,6 +25,8 @@ interface DateWords {
   days: ReadonlySet<string>;
   /** "AM", "PM". */
   halves: RegExp;
+  /** What is written beside the hour, as "Uhr". */
+  hours: ReadonlySet<string>;
 }
 /** For each language asked for, as all its charts share them. */
 const dateWords = new Map<string, DateWords>();
@@ -36,6 +38,7 @@ function wordsOfDates(locale: string): DateWords {
     const words = new Set<string>();
     const halves = new Set<string>();
     const days = new Set<string>();
+    const hours = new Set<string>();
     const formats: Intl.DateTimeFormatOptions[] = [
       { month: 'long' }, { month: 'short' }, { weekday: 'long' }, { weekday: 'short' }, { hour: 'numeric', hour12: true },
       { dateStyle: 'full' }, { weekday: 'short', day: 'numeric' }, { month: 'short', day: 'numeric', year: 'numeric' },
@@ -52,14 +55,17 @@ function wordsOfDates(locale: string): DateWords {
         const parts = format.formatToParts(new Date(2024, 0, 1 + i * 31, i * 2));
         // Not part by part: some languages write a word and the next as one.
         const text = parts.map(({ type, value }) => (type === 'dayPeriod' ? ' ' : value)).join('');
-        for (const word of plain(text).match(WORD) ?? []) words.add(word);
+        for (const word of plain(text).match(WORD) ?? []) {
+          words.add(word);
+          if (options.hour) hours.add(word);
+        }
         for (const { type, value } of parts) {
           if (type === 'dayPeriod') halves.add(plain(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
           if (type === 'weekday') days.add(plain(value));
         }
       }
     }
-    known = { words, days, halves: new RegExp(`(?<!\\p{L})(?:${[...halves].join('|') || '(?!)'})(?!\\p{L})`, 'gu') };
+    known = { words, days, hours, halves: new RegExp(`(?<!\\p{L})(?:${[...halves].join('|') || '(?!)'})(?!\\p{L})`, 'gu') };
     dateWords.set(locale, known);
   }
   return known;
@@ -122,6 +128,20 @@ export function isSequence(labels: readonly string[], locale: string): boolean {
   if (countsEvenly(texts) || joinsRanges(texts)) return true;
   const known = [...new Set([locale, 'en'])].map(wordsOfDates);
   return texts.every((text) => isDate(text, known));
+}
+
+/**
+ * Whether the labels of a sequence are counted from the last one: days, months and weekdays, the last of which is the
+ * one a reader looks for. Times of day and numbers start at the first.
+ */
+export function countsFromLast(labels: readonly string[], locale: string): boolean {
+  const texts = labels.map(plain).filter((text) => text !== '');
+  const known = [...new Set([locale, 'en'])].map(wordsOfDates);
+  const isTime = (text: string) => {
+    const rest = known.reduce((left, { halves }) => left.replace(halves, ' '), text.replace(TIME, ' '));
+    return !/\d{3}|\d\D+\d/.test(rest) && (rest.match(WORD) ?? []).every((word) => known.some(({ hours }) => hours.has(word)));
+  };
+  return texts.every((text) => isDate(text, known)) && !texts.every(isTime);
 }
 
 /** The characters a reader sees in `text`: a letter keeps its accents and marks. */

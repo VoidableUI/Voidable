@@ -6,6 +6,7 @@ import { property, state } from 'lit/decorators.js';
 import { LinearScale, fitScale } from './charts/scale.js';
 import { linePath, areaPath, smoothLinePath, smoothAreaPath } from './charts/shape.js';
 import { ChartBox, END_GAP, placeLabels, plotArea, spreadLabels, tickCount, type Plot } from './charts/axis.js';
+import { SlantedLabels, slantedAxis, slantedTicks } from './charts/slant.js';
 import { LEGEND_HEIGHT, legend, seriesColor } from './charts/legend.js';
 import { PointReader, ReadingBox, type Reading } from './charts/reading.js';
 import { keysConverter, type KeyOverrides } from '../keys.js';
@@ -51,7 +52,9 @@ export class VoidLineChart extends VoidElement {
   /**
    * Height of the chart in pixels, with its legend on one line. Defaults to 220. The width fills the container, and the chart is drawn at
    * that width: its text has the same size in a narrow and a wide one, and where the labels along the
-   * horizontal axis do not fit beside each other only every second, third, ... one is drawn.
+   * horizontal axis do not fit beside each other, only every second, third, ... one is drawn. Dates, times and
+   * numbers are then slanted, with a point under the place on the line each belongs to. They take their room from
+   * the plot; a chart too low for them keeps them flat.
    */
   @property({ type: Number, reflect: true }) height = 220;
   /** Print each point's value above it, abbreviated above 1000 (`1.2k`). The end of the line then has only its dot. */
@@ -88,6 +91,7 @@ export class VoidLineChart extends VoidElement {
   private _reading = new ReadingBox(this, 'void-line-chart');
   /** The plot as last drawn, to find the point under the mouse. */
   private _plot: Plot | null = null;
+  private _slanted = new SlantedLabels();
   private _data: LineChartData = { series: [] };
   private _source: ChartSource = { text: null };
   private _entered = false;
@@ -251,7 +255,8 @@ export class VoidLineChart extends VoidElement {
     });
     // With every value printed the last one is there already.
     const widths = this._box.labels(xLabels, yLabels, this.showValue ? [] : latest.map(l => l.text));
-    const plot = plotArea(width, height, widths);
+    const slant = widths && this._slanted.fit(xLabels, widths, widths, { width, height, count: numPoints, bands: false, locale: chartLocale(this) });
+    const plot = slant ? slant.plot : plotArea(width, height, widths);
     this._plot = plot;
     const { top: topMargin, left: leftMargin, innerWidth, innerHeight } = plot;
 
@@ -263,7 +268,8 @@ export class VoidLineChart extends VoidElement {
       [scale.min, scale.max],
       [topMargin + innerHeight, topMargin],
     );
-    const shownLabels = placeLabels(xLabels, xLabels.map((_, i) => xScale.scale(i)), widths?.x ?? null, width);
+    const drawnTicks = slantedTicks(slant, yTicks, yScale);
+    const shownLabels = slant ? [] : placeLabels(xLabels, xLabels.map((_, i) => xScale.scale(i)), widths?.x ?? null, width);
     const baseline = yScale.scale(0);
 
     // Monotone cubic curves, which never go past a point; straight segments where the theme has sharp corners.
@@ -318,16 +324,16 @@ export class VoidLineChart extends VoidElement {
       >
         <g aria-hidden="true">
         <g class="void-line-chart-grid">
-          ${yTicks.map(tick => {
+          ${drawnTicks.map(({ tick }) => {
             const y = yScale.scale(tick);
             return svg`<line class=${tick === 0 ? 'void-line-chart-zero' : nothing} x1=${leftMargin} x2=${leftMargin + innerWidth} y1=${y} y2=${y}></line>`;
           })}
         </g>
 
         <g class="void-line-chart-y-axis">
-          ${yTicks.map((tick, i) => {
+          ${drawnTicks.map(({ tick, index }) => {
             const y = yScale.scale(tick);
-            return svg`<text x=${leftMargin - 8} y=${y} dy="0.32em" text-anchor="end">${yLabels[i]}</text>`;
+            return svg`<text x=${leftMargin - 8} y=${y} dy="0.32em" text-anchor="end">${yLabels[index]}</text>`;
           })}
         </g>
 
@@ -359,12 +365,12 @@ export class VoidLineChart extends VoidElement {
             })
           : nothing}
 
-        <g class="void-line-chart-x-axis">
+        ${slant ? slantedAxis('void-line-chart', xLabels, slant, (i) => xScale.scale(i), active, () => seriesColor(series[0]!, 0)) : svg`<g class="void-line-chart-x-axis">
           ${shownLabels.map(({ index, x }) => {
             const y = topMargin + innerHeight + 18;
             return svg`<text x=${x} y=${y} text-anchor="middle">${xLabels[index]}</text>`;
           })}
-        </g>
+        </g>`}
 
         <g class="void-line-chart-latest">
           ${latest.map(l => svg`<circle

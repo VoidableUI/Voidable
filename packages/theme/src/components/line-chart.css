@@ -85,6 +85,21 @@ void-line-chart .void-line-chart-x-axis text {
   letter-spacing: var(--void-tracking-wide);
 }
 
+/* The point under the place on the line a slanted label belongs to */
+void-line-chart .void-line-chart-x-point {
+  fill: var(--void-chart-tick-label);
+}
+
+/* The label of what is being read, and its point */
+void-line-chart .void-line-chart-x-axis text[data-active] {
+  font-weight: var(--void-weight-bold);
+  fill: var(--void-color-text);
+}
+
+void-line-chart .void-line-chart-x-point[data-active] {
+  fill: var(--series-color, var(--void-color-accent));
+}
+
 /* Series group — left-to-right reveal via clip-path */
 void-line-chart .void-line-chart-series {
   clip-path: inset(0 calc((1 - var(--reveal, 1)) * 100%) 0 0);

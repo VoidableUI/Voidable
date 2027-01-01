@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { EDGE, LABEL_GAP, placeLabels, plotArea, tickCount } from '../../src/components/charts/axis.js';
+import { EDGE, LABEL_GAP, placeLabels, plotArea, thinTicks, tickCount } from '../../src/components/charts/axis.js';
 
 describe('plotArea', () => {
   it('uses fixed margins until the labels are measured', () => {
@@ -42,6 +42,14 @@ describe('plotArea', () => {
 describe('tickCount', () => {
   it('is five from the default height up, and fewer in a low chart', () => {
     expect([400, 220, 168, 120, 96, 40].map(tickCount)).toEqual([5, 5, 5, 3, 2, 1]);
+  });
+});
+
+describe('thinTicks', () => {
+  it('keeps zero and every second, third, ... tick from there', () => {
+    expect(thinTicks([0, 1, 2, 3, 4], 30, 24)).toEqual([true, true, true, true, true]);
+    expect(thinTicks([0, 1, 2, 3, 4], 20, 24)).toEqual([true, false, true, false, true]);
+    expect(thinTicks([-1, 0, 1, 2], 20, 24)).toEqual([false, true, false, true]);
   });
 });
 
