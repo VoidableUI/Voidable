@@ -91,6 +91,12 @@ void-table td {
   border-bottom: var(--_void-table-row-rule);
 }
 
+/* A bar under its amount ("3.2 of 5 GB") does not touch the words. The same space on both sides, as in
+   void-figure: a bar alone in its cell stays in the middle of the row. */
+void-table :is(td, th) > void-progress {
+  margin-block: var(--void-space-1);
+}
+
 /* The last row closes the table: its line is the edge rule, which a skin
    can switch off where the table sits in a box that has an edge of its own. */
 void-table:not([bordered]) table > :is(tbody, tfoot):last-child > tr:last-child {
