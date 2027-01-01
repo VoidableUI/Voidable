@@ -1,24 +1,22 @@
+/* The shape says the status, so that it shows without colour: a disc is online,
+   a moon is away and a ring is offline, the same as on an avatar. The shapes are
+   masks (tokens.css) over the fill, so what is not painted is see-through. */
 void-status-dot {
   display: inline-block;
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: var(--void-radius-full);
-  background: var(--void-color-text-disabled);
+  width: 0.625rem; /* smaller, the moon is a speck */
+  height: 0.625rem;
+  background: var(--void-color-text-muted);
+  mask: var(--void-presence-offline) center / contain no-repeat;
+  print-color-adjust: exact;
   flex-shrink: 0;
 }
 
 void-status-dot[status="online"] {
   background: var(--void-color-success);
+  mask-image: var(--void-presence-online);
 }
 
-void-status-dot[status="away"] {
+void-status-dot:is([status="away"], [status="caution"]) {
   background: var(--void-color-caution);
-}
-
-void-status-dot[status="caution"] {
-  background: var(--void-color-caution);
-}
-
-void-status-dot[status="offline"] {
-  background: var(--void-color-text-disabled);
+  mask-image: var(--void-presence-away);
 }

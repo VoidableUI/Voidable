@@ -5,8 +5,8 @@ import { msg, nameHost } from '../messages.js';
 /** Presence indicator for user lists and chat rosters showing online/away/offline state at a glance. */
 export class VoidStatusDot extends VoidElement {
   /**
-   * Presence state: `online`, `away` or `offline` (default). Sets the colour and the accessible name
-   * (`Online`, `Away`, `Offline`).
+   * Presence state: `online`, `away` or `offline` (default). Sets the shape (a disc,
+   * a moon, a ring), the colour and the accessible name (`Online`, `Away`, `Offline`).
    */
   @property({ type: String, reflect: true }) status: 'online' | 'away' | 'offline' = 'offline';
 

@@ -110,13 +110,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
     });
 
     test('the statuses of a dot differ by form', async ({ page }) => {
-      // Enlarged: at 8px the 1px ring is mostly a blend.
+      // Enlarged: at 10px much of the ring and the moon is a blend. The moon paints the least, the disc the most.
       await mount(page, '<div style="zoom: 5"><void-status-dot status="online"></void-status-dot> <void-status-dot status="away"></void-status-dot> <void-status-dot status="offline"></void-status-dot></div>');
       const inked = async (status: string) => 1 - (await share(page, `[status="${status}"]`, 'Canvas'));
       const [online, away, offline] = [await inked('online'), await inked('away'), await inked('offline')];
-      expect(offline).toBeGreaterThan(0.2);
-      expect(away).toBeGreaterThan(offline + 0.1);
-      expect(online).toBeGreaterThan(away + 0.1);
+      expect(away).toBeGreaterThan(0.2);
+      expect(offline).toBeGreaterThan(away + 0.1);
+      expect(online).toBeGreaterThan(offline + 0.1);
     });
 
     test('the colour picker keeps its colours', async ({ page }) => {

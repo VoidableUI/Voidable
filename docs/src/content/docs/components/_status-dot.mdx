@@ -1,0 +1,23 @@
+---
+title: Status dot
+description: A small dot that says whether somebody is online, away or offline, by its shape as well as its colour. Live examples.
+---
+
+import Example from '../../../components/Example.astro';
+
+A status dot shows whether somebody is online, away or offline.
+
+## Three shapes
+
+Each status has its own shape, so the three differ without colour: **online** is a filled dot, **away** is a moon and **offline** is an empty ring. An [avatar](/components/avatar/#online-away-or-offline) with a `status` shows the same three. They stay in forced colours, where the system's colour replaces the theme's.
+
+export const shapes = `
+<void-cluster>
+  <span><void-status-dot status="online"></void-status-dot> Ilse Maren</span>
+  <span><void-status-dot status="away"></void-status-dot> Tomas Okafor</span>
+  <span><void-status-dot status="offline"></void-status-dot> Runa Kvist</span>
+</void-cluster>`;
+
+<Example html={shapes} />
+
+All three take the same room, so nothing moves when the status changes. Where there is space, write the word beside the dot as well: a shape this small is easy to miss.
