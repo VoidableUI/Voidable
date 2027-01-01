@@ -304,7 +304,16 @@ test.describe('with the keyboard', () => {
 });
 
 test.describe('drawn by a framework that holds the selection (React)', () => {
+  /**
+   * Waits until React has drawn the selection the application holds. Before that, React still takes a row the user checked for
+   * an unchecked one, and a `set` that leaves it unchecked would write nothing on it.
+   */
+  const drawn = async (page: Page) => {
+    await page.waitForFunction(() => (window as any).mail.isDrawn(), undefined, { polling: 50 });
+    await settle(page);
+  };
   const set = async (page: Page, next: object) => {
+    await drawn(page);
     await page.evaluate((n) => (window as any).mail.set(n), next);
     await settle(page);
   };
@@ -314,12 +323,12 @@ test.describe('drawn by a framework that holds the selection (React)', () => {
     await settle(page);
   });
   const row = (page: Page, id: string) => page.getByRole('checkbox', { name: `Select ${id}`, exact: true });
-  const state = (page: Page) => page.evaluate(() => ({
+  const state = (page: Page) => drawn(page).then(() => page.evaluate(() => ({
     held: (window as any).mail.get().selected.join(''),
     checked: [...document.querySelectorAll('#host void-checkbox[checked]')].map((b) => b.getAttribute('value')).join(''),
     selecting: document.getElementById('host')!.hasAttribute('selecting'),
     count: document.getElementById('bar')!.hidden ? null : document.querySelector('#bar [data-count]')!.textContent,
-  }));
+  })));
 
   test('what the user selects, the application holds, and the other way round', async ({ page }) => {
     await row(page, 'a').click();

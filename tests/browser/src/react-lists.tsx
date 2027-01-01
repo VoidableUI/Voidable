@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
 // React 19 keyed lists on the plain elements. specs/framework-lists.spec.ts, and specs/list-select.spec.ts for mountSelectList.
-import { createElement as h, useState } from 'react';
+import { createElement as h, useLayoutEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 
@@ -31,13 +31,18 @@ const views: Record<string, (items: Item[]) => React.ReactElement> = {
   return { set: (next: Item[]) => flushSync(() => set(next)), dispose: () => root.unmount() };
 };
 
-/** A list whose rows can be selected: the application holds the selection and draws `checked` from it. */
+/**
+ * A list whose rows can be selected: the application holds the selection and draws `checked` from it. React draws some time
+ * after `void-change`, not inside it: `isDrawn` says whether the page shows what the application holds.
+ */
 type Mail = { ids: string[]; selected: string[]; version: number };
 (window as any).mountSelectList = (el: HTMLElement) => {
   let state: Mail = { ids: ['a', 'b', 'c', 'd'], selected: [], version: 0 };
+  let drawn: Mail | undefined;
   let draw!: (next: Mail) => void;
   const App = () => {
     const [mail, setMail] = useState(state);
+    useLayoutEffect(() => { drawn = mail; });
     draw = (next) => setMail((state = next));
     return h('div', null,
       h('void-toolbar', { id: 'bar', label: 'Selected', hidden: true },
@@ -52,5 +57,5 @@ type Mail = { ids: string[]; selected: string[]; version: number };
   };
   const root = createRoot(el);
   flushSync(() => root.render(h(App)));
-  return { set: (next: Partial<Mail>) => flushSync(() => draw({ ...state, ...next })), get: () => state };
+  return { set: (next: Partial<Mail>) => flushSync(() => draw({ ...state, ...next })), get: () => state, isDrawn: () => drawn === state };
 };
