@@ -7,11 +7,11 @@ import Example from '../../../components/Example.astro';
 
 An avatar shows an image, or initials when there is no image or it fails to load.
 
+A picture has a thin edge in the colour of a divider, drawn over it, in a round avatar and in a square one. A dark picture then keeps its shape on a dark page, and a white one on a light page. Initials have no edge.
+
 ## A thing is square
 
 A person or an agent is round, the default. Write `shape="square"` for a thing: an application, a project, a team's workspace. Its corners are those of a button, so they follow the theme, the skin and `data-shape="sharp"`. Every size has both shapes.
-
-A picture in a square avatar has a thin edge in the colour of a divider, drawn over the picture. A dark picture then keeps its shape on a dark card, and a white one on a light card.
 
 export const square = `
 <void-cluster>

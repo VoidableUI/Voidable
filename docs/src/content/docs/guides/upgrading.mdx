@@ -353,6 +353,15 @@ Nothing breaks. `<void-tree-item-description>` after the label of a `<void-tree-
 - **`void-avatar` without a `size`.** Breaking: it no longer writes `size="md"` on itself, and its `size` property is `undefined` until you set it, so that an identity can give it a size. It looks as before. A selector such as `void-avatar[size="md"]` now matches only an avatar you gave that size.
 - An avatar on a selected, highlighted or hovered row takes a tint of the row's text colour. Its circle used to be the colour of the row's fill, and disappeared.
 
+## A thin edge around avatar pictures
+
+A small change to the default look; no markup changes. The picture in every `<void-avatar>`, round or square, has a 1px edge in the colour of a divider, drawn over the picture. A dark portrait no longer disappears on a dark page, nor a white one on a light page. Sizes and corners stay as they are, and initials have no edge.
+
+- **The edge stops at the gap around the dot** of an avatar with a `status`.
+- **If you drew an edge of your own** around avatar pictures, remove one of the two. To remove this one, set `outline: none` on `void-avatar img`.
+
+See [Avatar](/components/avatar/).
+
 ## Rows that wrap
 
 Nothing breaks, but rows look different on narrow screens. `<void-row>` now wraps: its `<void-row-text>` starts from `--void-rows-label-width` (10rem) instead of the length of its text, so a long caption wraps inside the text column and the control stays beside it, and a row narrower than that width plus its control puts the control on a second line. A control is never wider than its row. If you added `flex-wrap: wrap` to rows yourself, you can remove it. Rows with nothing but short text and a value look the same as before.

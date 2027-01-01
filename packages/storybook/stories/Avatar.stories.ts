@@ -42,6 +42,16 @@ export const WithImage: Story = {
   `,
 };
 
+/** A thin edge over the picture, round or square, keeps the shape of a dark picture on a dark page. Initials have none. */
+export const PictureEdge: Story = {
+  render: () => html`
+    <void-cluster>
+      ${(['sm', 'md', 'lg'] as const).map((size) => html`<void-avatar src="media/limb.jpg" alt="Ada Okafor" size=${size}></void-avatar>`)}
+      ${(['sm', 'md', 'lg'] as const).map((size) => html`<void-avatar shape="square" src="media/limb.jpg" alt="Orbit viewer" size=${size}></void-avatar>`)}
+    </void-cluster>
+  `,
+};
+
 export const Sizes: Story = {
   render: () => html`
     <div style="display: flex; align-items: center; gap: 0.75rem;">
