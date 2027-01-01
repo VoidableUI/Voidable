@@ -4,6 +4,8 @@
 
 void-toggle {
   --_void-tone: var(--void-color-accent);
+  --_void-tone-fill: var(--_void-tone);
+  --_void-fill-ink: var(--void-color-text-on-accent);
   --_void-tone-subtle: color-mix(in srgb, var(--_void-tone) 14%, transparent);
   --_void-tone-border: color-mix(in srgb, var(--_void-tone) 36%, transparent);
   --_void-tone-hover: color-mix(in srgb, var(--_void-tone) 22%, transparent);
@@ -53,9 +55,9 @@ void-toggle[pressed]:hover {
 }
 
 void-toggle[variant="filled"][pressed] {
-  background: var(--_void-tone);
+  background: var(--_void-tone-fill);
   border-color: var(--_void-tone);
-  color: var(--void-color-text-on-accent);
+  color: var(--_void-fill-ink);
 }
 
 void-toggle[variant="filled"][pressed]:hover {
@@ -64,7 +66,7 @@ void-toggle[variant="filled"][pressed]:hover {
 
 void-toggle[color="error"]   { --_void-tone: var(--void-color-error); }
 void-toggle[color="warning"] { --_void-tone: var(--void-color-warning); }
-void-toggle[color="caution"] { --_void-tone: var(--void-color-caution); }
+void-toggle[color="caution"] { --_void-tone: var(--void-color-caution); --_void-tone-fill: var(--void-color-caution-fill); --_void-fill-ink: var(--void-color-text-on-caution); }
 void-toggle[color="highlight"] { --_void-tone: var(--void-color-highlight); }
 void-toggle[color="success"] { --_void-tone: var(--void-color-success); }
 void-toggle[color="info"]    { --_void-tone: var(--void-color-info); }

@@ -319,6 +319,17 @@
   --void-color-notice:    color-mix(in srgb, var(--void-status-pole) var(--void-status-shift), color-mix(in srgb, var(--void-purple-400) calc(100% * var(--void-scheme-dark)), var(--void-purple-700)));
   --void-color-highlight: color-mix(in srgb, var(--void-status-pole) var(--void-status-shift), color-mix(in srgb, var(--void-pink-400)   calc(100% * var(--void-scheme-dark)), var(--void-pink-800)));
 
+  /* Caution as a fill (a filled button, a badge, a checked box). The step on
+     white above is a dark brown, which no longer says "be careful" on a
+     large area, so a fill has the yellow of dark mode in both schemes, with
+     black text. Yellow has no contrast with a light page: what it fills has
+     an edge in --void-color-caution. In dark mode the fill is that colour. */
+  --void-status-shift-fill: var(--void-status-shift);
+  --void-color-caution-fill:    color-mix(in srgb, var(--void-color-caution) calc(100% * var(--void-scheme-dark)), color-mix(in srgb, oklch(1 0 0) var(--void-status-shift-fill), var(--void-amber-400)));
+  --void-color-text-on-caution: oklch(0 0 0);
+  /* The edge of a fill that has none of its own in dark mode. */
+  --_void-caution-edge: color-mix(in srgb, var(--void-color-caution) calc(100% * (1 - var(--void-scheme-dark))), transparent);
+
   /* Strength of the tone tints behind outline badges, alerts and
      subtle status fills: 14% on black, 8% on white so tone-coloured
      text on the tint keeps 4.5:1. */

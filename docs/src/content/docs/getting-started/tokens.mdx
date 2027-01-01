@@ -186,6 +186,7 @@ These are steps from what a thing lies on. In a sidebar, and in anything that li
 | `--void-color-text-tertiary` | alias of `text-muted` | | |
 | `--void-color-text-disabled` | 40% | 40% | exempt (disabled) |
 | `--void-color-text-on-accent` | black | white | Text on an accent or status fill |
+| `--void-color-text-on-caution` | black | black | Text on `--void-color-caution-fill` |
 
 The opacities rise with `--void-contrast`. Their floors keep 4.5:1 on every surface.
 
@@ -224,6 +225,14 @@ A fixed set that a theme may override but does not have to. Each is one palette 
 | `--void-color-info` | `var(--void-blue-400)` | `var(--void-blue-700)` |
 | `--void-color-notice` | `var(--void-purple-400)` | `var(--void-purple-700)` |
 | `--void-color-highlight` | `var(--void-pink-400)` | `var(--void-pink-800)` |
+
+Caution has one more, for large areas. In light mode `--void-color-caution` is a dark brown, which suits text, icons and thin lines, but a button filled with it does not say "be careful".
+
+| Token | Dark value | Light value |
+|---|---|---|
+| `--void-color-caution-fill` | the same as `--void-color-caution` | the yellow of dark mode |
+
+It is the fill of a filled `caution` button, badge, alert, banner, toggle, reaction and tag, and of a checked checkbox and radio. A switch keeps `--void-color-caution`, because its track alone shows that it is on. Put text in `--void-color-text-on-caution` on it, and give it an edge in `--void-color-caution`: yellow does not show on a white page, and the edge keeps 3:1. If you set `--void-color-caution` yourself, set `--void-color-caution-fill` for light mode too.
 
 ### Status subtle colors
 

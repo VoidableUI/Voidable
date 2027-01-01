@@ -428,7 +428,10 @@ test.describe('checkbox', () => {
       const low = await page.locator('.void-checkbox-box').evaluateAll((els) => els.flatMap((el) => {
         const { rgba, over, bgOf, ratio } = (window as any).__color;
         const bg = bgOf(el.parentElement!);
-        const contrast = ratio(over(rgba(getComputedStyle(el).backgroundColor), bg), bg);
+        const style = getComputedStyle(el);
+        // Caution is yellow in light mode too, which no light page has 3:1 with: there the edge of the box has it.
+        const drawn = el.closest('void-checkbox')!.getAttribute('color') === 'caution' ? style.borderTopColor : style.backgroundColor;
+        const contrast = parseFloat(style.borderTopWidth) >= 1 ? ratio(over(rgba(drawn), bg), bg) : 0;
         return contrast >= 3 ? [] : [`${el.parentElement!.textContent!.trim()}: ${contrast}`];
       }));
       expect(low, theme).toEqual([]);

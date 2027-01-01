@@ -230,6 +230,7 @@ function checkConfig(name, overrides, opts = {}) {
 function checkConfigOn(name, overrides, { quiet = false, skin = {}, inputs = {}, floats = false } = {}) {
   let local = 0;
   const inSidebar = inputs === sidebarInputs;
+  const cautionFills = [];
   for (const [mode, dark] of [['dark', 1], ['light', 0]]) {
     const pageEnv = { ...primitives, ...knobs, ...mediaInputs, ...avatarColors, '--void-scheme-system': '1', '--void-scheme-explicit': String(dark), '--void-contrast-boost': '0', '--void-shape': '1', ...overrides, ...derived, ...skin, ...inputs };
     const env = floats ? { ...floating, ...Object.fromEntries(floatDeclarations({ declarations: Object.entries(skin) }, themeScopes)), '--void-color-bg': 'var(--void-float-surface)', $inherit: pageEnv } : pageEnv;
@@ -320,8 +321,20 @@ function checkConfigOn(name, overrides, { quiet = false, skin = {}, inputs = {},
     check('text-on-accent on accent fill', c('text-on-accent'), c('accent'), 4.5);
     check('text-on-accent on accent-hover fill', c('text-on-accent'), solid('accent-hover'), 4.5);
     for (const st of statuses) {
-      check(`text-on-accent on ${st} fill`, c('text-on-accent'), c(st), 4.5);
+      if (st !== 'caution') check(`text-on-accent on ${st} fill`, c('text-on-accent'), c(st), 4.5);
       check(`${st} text on own subtle tint over bg`, c(st), over(c(`${st}-subtle`), page), 4.5);
+    }
+    // Caution has a fill of its own, the same yellow in both schemes. A filled button is drawn at 90% when hovered and
+    // 80% when pressed, text, fill and edge together, so each is checked over the page, a card and a dialog. The yellow
+    // does not show on a light page: the edge, in the caution colour, keeps 3:1.
+    const cautionFill = c('caution-fill');
+    cautionFills.push(cautionFill.rgb);
+    for (const [where, base] of [...['bg', 'surface', 'bg-secondary', 'bg-elevated', 'bg-hover'].map((s) => [s, solid(s)]), ['container-surface', flat(tokenColor('--void-container-surface'))], ['float-surface', flat(tokenColor('--void-float-surface'))]]) {
+      for (const [state, a] of [['at rest', 1], ['hovered', 0.9], ['pressed', 0.8]]) {
+        const drawn = (v) => over({ rgb: v.rgb, a }, base);
+        check(`text-on-caution on caution-fill, ${state}, over ${where}`, drawn(c('text-on-caution')), drawn(cautionFill), 4.5);
+        check(`edge of a caution fill, ${state}, on ${where}`, drawn(c('caution')), base, 3);
+      }
     }
     // Tone tints (outline badge, alert, stat, tag): --void-tone-tint of the tone over a surface.
     for (const st of ['accent', ...statuses]) for (const s of ['bg', 'surface', 'bg-secondary']) {
@@ -362,6 +375,10 @@ function checkConfigOn(name, overrides, { quiet = false, skin = {}, inputs = {},
     for (const [s, base] of diffBases) for (const syn of syntax) {
       check(`syntax-${syn} on ${s}`, c(`syntax-${syn}`), base, 4.5);
     }
+  }
+  if (cautionFills[0].some((v, i) => Math.abs(v - cautionFills[1][i]) > 0.01)) {
+    local++;
+    fail(`[${name}] caution-fill is not the same yellow in dark and light: ${cautionFills.map((f) => f.map(Math.round).join(' ')).join(' and ')}`);
   }
   return local;
 }
