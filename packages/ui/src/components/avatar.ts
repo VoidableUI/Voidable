@@ -1,4 +1,4 @@
-import { html } from 'lit';
+import { html, nothing } from 'lit';
 import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
 import { msg } from '../messages.js';
@@ -27,6 +27,26 @@ function colorOf(text: string): string | null {
   return String(((hash >>> 0) % COLORS) + 1);
 }
 
+/** The letters of a text as a reader counts them: an accent or a joined emoji is not one of its own. */
+function lettersOf(text: string): string[] {
+  const clean = text.trim().normalize('NFC');
+  return typeof Intl.Segmenter === 'function' ? [...new Intl.Segmenter().segment(clean)].map((s) => s.segment) : [...clean];
+}
+
+/** About how wide letters are in a semibold sans-serif, in hundredths of the font size; any other letter is 68. */
+const WIDTHS: Array<[RegExp, number]> = [
+  [/[WЖШЩЮ\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Extended_Pictographic}]/u, 100],
+  [/[MmМФЫ]/u, 90],
+  [/[CDGHNOQUwΘОНИ]/u, 75],
+  [/[EFIJLijlftr1]/u, 55],
+];
+
+/** Whether two letters side by side are too wide for the smallest avatar at the size of the others: "WW" and "OM", not "AK". */
+function isWide(pair: string[]): boolean {
+  const width = (letter: string) => WIDTHS.find(([letters]) => letters.test([...letter.normalize('NFD')][0]))?.[1] ?? 68;
+  return pair.length === 2 && width(pair[0]) + width(pair[1]) >= 165;
+}
+
 /**
  * Identity of a person or a thing for comment threads, lists, and cards: an image, or initials when there is none.
  * A person is round, the default; an application, a project or another thing is `shape="square"`.
@@ -39,7 +59,10 @@ export class VoidAvatar extends VoidElement {
    * `initials`.
    */
   @property({ type: String, reflect: true }) alt: string = '';
-  /** One to three letters shown when there is no image. Used as the accessible name when `alt` is empty. */
+  /**
+   * One to three letters shown when there is no image; the smallest avatar shows the first two. Used as the
+   * accessible name, with all its letters, when `alt` is empty.
+   */
   @property({ type: String, reflect: true }) initials: string = '';
   /**
    * Size step: `sm`, `md` or `lg`. Without one the avatar takes the size of the `<void-identity>` it is in,
@@ -86,7 +109,11 @@ export class VoidAvatar extends VoidElement {
     if (this.initials) {
       // The name is the host's aria-label: text inside role="img" must not reach the accessibility tree
       // (WebKitGTK crashes when a screen reader is told of a selection over non-Latin-1 text in an image).
-      return html`<span class="void-avatar-initials" aria-hidden="true">${this.initials}</span>`;
+      // The marks are for the theme, which cannot count or measure letters: three are drawn smaller, or only the first two.
+      const letters = lettersOf(this.initials);
+      const pair = letters.slice(0, 2);
+      const rest = letters.slice(2).join('');
+      return html`<span class="void-avatar-initials" ?data-void-long=${!!rest} ?data-void-wide=${isWide(pair)} aria-hidden="true">${pair.join('')}${rest ? html`<span class="void-avatar-rest">${rest}</span>` : nothing}</span>`;
     }
     return html``;
   }

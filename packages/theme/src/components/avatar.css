@@ -40,6 +40,13 @@ void-avatar .void-avatar-initials {
   text-box: trim-both cap alphabetic;
 }
 
+/* Three letters: "MWM" is wider than the circle at the size two letters have.
+   Never under 12px, the smallest size of a label; the large avatar has room for
+   more. components/avatar.ts counts the letters. */
+void-avatar .void-avatar-initials[data-void-long] {
+  font-size: min(1em, 0.75rem);
+}
+
 void-avatar img {
   width: 100%;
   height: 100%;
@@ -65,6 +72,21 @@ void-avatar[shape="square"] img {
    (patterns/data.css); its own size wins. */
 :is(void-avatar[size="sm"], void-identity[size="sm"] void-avatar:not([size])) { width: 1.75rem; height: 1.75rem; font-size: var(--void-text-xs); }
 :is(void-avatar[size="lg"], void-identity[size="lg"] void-avatar:not([size])) { width: 3.5rem; height: 3.5rem; font-size: var(--void-text-lg); }
+:is(void-avatar[size="lg"], void-identity[size="lg"] void-avatar:not([size])) .void-avatar-initials[data-void-long] { font-size: max(0.75rem, 0.8em); }
+
+/* The smallest has no room for three letters of 12px: it shows the first two. */
+:is(void-avatar[size="sm"], void-identity[size="sm"] void-avatar:not([size])) .void-avatar-initials[data-void-long] { font-size: 1em; }
+:is(void-avatar[size="sm"], void-identity[size="sm"] void-avatar:not([size])) .void-avatar-rest { display: none; }
+
+/* Nor for a wide pair such as "WW" at the size of the others: that one is 12px.
+   Some fonts let two W touch, which looks like a zigzag, so a little space goes
+   between them. It follows the last letter too, on the right also in a page that
+   runs from right to left, and the padding evens that out. */
+:is(void-avatar[size="sm"], void-identity[size="sm"] void-avatar:not([size])) .void-avatar-initials[data-void-wide] {
+  font-size: min(1em, 0.75rem);
+  letter-spacing: calc(var(--void-tracking-wide) / 2);
+  padding-left: calc(var(--void-tracking-wide) / 2);
+}
 
 /* On a row that is selected, highlighted or under the pointer. The grey avatar's
    fill is the fill of such a row, so its circle would disappear: here it is a
