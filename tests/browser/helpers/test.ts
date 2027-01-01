@@ -119,10 +119,12 @@ export async function styledBeforeScript(page: Page): Promise<void> {
  * An animation whose `playState` is `finished` still counts: when a frame is late, WebKit reports that as soon as
  * the time is up, with the element still drawn where the last frame left it. Its `finished` promise resolves with
  * the frame that puts the element in its place.
+ *
+ * Only animations that run on the clock count: one tied to a scroll position (the faded ends of a tab row) has no end.
  */
 export async function expectAnimationsDone(locator: Locator): Promise<void> {
   await locator.evaluate(async (el) => {
-    const running = () => el.getAnimations({ subtree: true }).filter((a) => a.playState !== 'idle');
+    const running = () => el.getAnimations({ subtree: true }).filter((a) => a.playState !== 'idle' && a.timeline === el.ownerDocument.timeline);
     for (let guard = 0; guard < 20 && running().length; guard++) await Promise.allSettled(running().map((a) => a.finished));
   });
 }

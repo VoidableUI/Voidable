@@ -31,3 +31,13 @@ test('expectAnimationsDone waits until a transition that ended between two frame
   expect(seen.length).toBeGreaterThan(0);
   expect(seen.at(-1)).toBe(0);
 });
+
+test('expectAnimationsDone does not wait for an animation tied to a scroll position, which has no end', async ({ page }) => {
+  await load(page, '/blank');
+  await page.evaluate(() => {
+    document.getElementById('root')!.innerHTML = `
+      <style>@keyframes helper-fade { to { opacity: 0.5 } }</style>
+      <div id="scroller" style="width: 100px; overflow-x: auto; animation: helper-fade linear both; animation-timeline: scroll(self inline)"><div style="width: 300px; height: 10px"></div></div>`;
+  });
+  await expectAnimationsDone(page.locator('#scroller'));
+});

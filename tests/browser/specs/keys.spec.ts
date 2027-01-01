@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { test, expect, load, settle, type Page } from '../helpers/test';
+import { test, expect, expectAnimationsDone, load, settle, type Page } from '../helpers/test';
 
 const require = createRequire(import.meta.url);
 const manifest = require('@voidable/ui/custom-elements.json');
@@ -179,6 +179,9 @@ test.describe('every element with key actions', () => {
         });
         await page.evaluate(({ t, s }) => { const r = document.querySelector(`#case ${t}`)!; ((s ? r.querySelector(s) : null) as HTMLElement ?? r as HTMLElement).focus?.(); }, { t: tag, s: setup[tag]?.target ?? null });
         await settle(page);
+        // At the end of an entry fade, Firefox has a flipped surface's position attribute written again (OverlayController):
+        // the same markup in another order, which would read as the component acting on the key.
+        await expectAnimationsDone(page.locator('#case'));
         const before = await page.evaluate((t) => document.querySelector(`#case ${t}`)!.outerHTML, tag);
         await send(page, tag, k.key, k);
         const after = await page.evaluate((t) => document.querySelector(`#case ${t}`)!.outerHTML, tag);
