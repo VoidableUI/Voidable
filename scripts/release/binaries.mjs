@@ -39,13 +39,14 @@ const GO_DIR = 'tools/voidable';
 
 /**
  * What an archive holds beside the executable: its name there, and its source. The executable embeds
- * the library, so the notices of the icons in it go along.
+ * the library and Lit, so the notices of the icons and emoji data in it and Lit's licence go along.
  */
 export const ARCHIVE_DOCS = {
   'LICENSE.md': 'LICENSE.md',
   'README.txt': `${GO_DIR}/release/README.txt`,
   'THIRD-PARTY-ui.txt': 'packages/ui/THIRD-PARTY.txt',
   'THIRD-PARTY-theme.txt': 'packages/theme/THIRD-PARTY.txt',
+  'LICENSE-lit.txt': 'packages/ui/node_modules/lit/LICENSE',
 };
 
 /** `linux/amd64` -> { os, arch }; throws on a target that is not released. */
@@ -238,6 +239,9 @@ export function selfCheck({ version, raw, commit }) {
       const [pkg, file] = f.split('/');
       const src = join(ROOT, 'packages', pkg, file === 'THIRD-PARTY.txt' ? file : `dist/${file}`);
       if (!readFileSync(join(dir, f)).equals(readFileSync(src))) throw new Error(`installed ${f} differs from the build in this checkout`);
+    }
+    for (const pkg of ['lit', 'lit-html', 'lit-element', '@lit/reactive-element']) {
+      if (!readFileSync(join(dir, 'lit', pkg, 'LICENSE'), 'utf8').includes('Redistributions in binary form')) throw new Error(`installed lit/${pkg}/LICENSE is not Lit's licence`);
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });

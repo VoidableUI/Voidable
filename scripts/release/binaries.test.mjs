@@ -54,10 +54,12 @@ describe('naming and flags', () => {
   });
 });
 
-test('an archive carries the notices of the icons the executable embeds', () => {
+test('an archive carries the notices of the icons and data the executable embeds, and the licence of Lit', () => {
   for (const pkg of ['ui', 'theme']) {
     assert.equal(noticeProblem(`@voidable/${pkg}`, read(ARCHIVE_DOCS[`THIRD-PARTY-${pkg}.txt`])), null);
   }
+  const lit = read(ARCHIVE_DOCS['LICENSE-lit.txt']);
+  for (const line of ['BSD 3-Clause License', 'Copyright (c) 2017 Google LLC', 'Redistributions in binary form']) assert.ok(lit.includes(line), line);
 });
 
 describe('checksums', () => {

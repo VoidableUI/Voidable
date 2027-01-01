@@ -206,4 +206,4 @@ The package carries its own reference, generated from the Custom Elements Manife
 
 ## License
 
-MIT. Some components draw icons of [Tabler Icons](https://tabler.io/icons) and [Feather](https://feathericons.com) (both MIT): `THIRD-PARTY.txt` lists them, with their licences.
+MIT. Some components draw icons of [Tabler Icons](https://tabler.io/icons) and [Feather](https://feathericons.com) (both MIT), and the emoji catalog is made from [Unicode](https://www.unicode.org) data (Unicode License v3): `THIRD-PARTY.txt` lists them, with their licences.

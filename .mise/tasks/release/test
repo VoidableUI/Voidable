@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 #MISE description="Unit-test the release scripts (bump rules, plan, version lint patterns)"
+#MISE depends=["install"]
 set -euo pipefail
 
 node --test "scripts/release/*.test.mjs"
