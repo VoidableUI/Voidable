@@ -450,7 +450,7 @@ Empty cells sort last in both directions. One column is sorted at a time: multi-
 
 ## Selection
 
-`selectable` makes the rows selectable; `selectable="single"` allows one row. You write the checkboxes, a native `<input type="checkbox">` or a `<void-checkbox>`, in the column marked `data-stack="select"` and, for many rows, a select-all checkbox in its header cell. The component finds and wires them and moves nothing.
+`selectable` makes the rows selectable; `selectable="single"` allows one row. You write the checkboxes, a native `<input type="checkbox">` or a `<void-checkbox>`, in the column marked `data-stack="select"` and, for many rows, a select-all checkbox in its header cell. The component finds and wires them and moves nothing. A native checkbox, or radio button, in a table has the theme's accent colour. For another, set `accent-color` on the input itself: one set on the page or the table does not reach it.
 
 <div class="vd-example not-content">
   <div class="vd-box">

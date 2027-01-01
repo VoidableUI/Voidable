@@ -767,6 +767,20 @@ void-table[stack="always"] {
    Sorting, filtering and selection (all opt-in by attribute).
    ============================================================ */
 
+/* A plain checkbox or radio button, such as the select box of a row, has the
+   theme's accent, like a void-checkbox. The browser draws the mark in black or
+   white, whichever can be read on it. */
+void-table :where(input[type="checkbox"], input[type="radio"]) {
+  accent-color: var(--void-color-accent);
+}
+
+/* Forced colours: the browser's own, also where it would keep the accent. */
+@media (forced-colors: active) {
+  void-table :where(input[type="checkbox"], input[type="radio"]) {
+    accent-color: auto;
+  }
+}
+
 /* Filtering hides rows with `hidden`; a stacked row is a grid, which would otherwise win over the UA rule. */
 void-table tr[hidden][hidden] {
   display: none;
