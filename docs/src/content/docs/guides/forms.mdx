@@ -136,7 +136,7 @@ The `form` attribute associates a control with a form by id, as it does for nati
 
 ## Reading values in script
 
-Use `FormData` or `form.elements`, not a component property, so the code does not care which strategy a control uses. For reacting to changes, listen to `void-change` (see [Events](/guides/events/)). A control sets its form value before it dispatches `void-change`, so a handler can call `form.requestSubmit()` and the new value is already there, which is what an auto-submitting filter form needs.
+Use `FormData` or `form.elements`, not a component property, so the code does not care which strategy a control uses. For reacting to changes, listen to `void-change` (see [Events](/guides/events/)). A control sets its form value before it dispatches `void-change`, so a handler can call `form.requestSubmit()` and the new value is already there, which is what an auto-submitting filter form needs. If the handler calls `event.preventDefault()` instead, a control with a choice goes back, and the form sends the old value again (see [API conventions](/guides/conventions/#events)).
 
 ## Things that differ from a native input
 

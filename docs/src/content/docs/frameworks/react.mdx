@@ -56,6 +56,29 @@ Event props follow the pattern `onVoid{EventName}` in camelCase:
 <Switch onVoidChange={(e) => setChecked(e.detail.checked)} />
 ```
 
+### Refusing a change
+
+Call `preventDefault()` in `onVoidChange` and leave your state alone. The control goes back to what it was:
+
+```tsx
+const [topics, setTopics] = useState<string[]>([]);
+
+<CheckboxGroup
+  label="Up to three topics"
+  value={topics}
+  onVoidChange={(e) => {
+    if (e.detail.value.length > 3) e.preventDefault();
+    else setTopics(e.detail.value);
+  }}
+>
+  …
+</CheckboxGroup>
+```
+
+Leaving the state alone is not enough by itself. React compares a prop with the one it drew last, sees no change and writes nothing, so the control would keep what the user chose. Call it before any `await`: to ask a server first, refuse the change, and set the state when the answer comes.
+
+It works on every control with a choice, not on text fields and sliders. [API conventions](/guides/conventions/#events) has the list.
+
 ### Controlled overlays
 
 Keep `open` in state and let the overlay report closes. `void-close` carries the reason (`escape`, `outside`, `select`, ...) and can be cancelled when the user caused it; see [Overlays](/components/overlays/).
