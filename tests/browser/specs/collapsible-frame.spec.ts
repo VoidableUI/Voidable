@@ -258,11 +258,11 @@ test.describe('card header rule', () => {
     page.evaluate((id) => {
       const el = document.querySelector(`#${id} void-card-header`)!;
       const cs = getComputedStyle(el);
-      return { rule: parseFloat(cs.borderBottomWidth), style: cs.borderBottomStyle, height: el.getBoundingClientRect().height, card: document.getElementById(id)!.getBoundingClientRect().height };
+      return { rule: parseFloat(cs.borderBottomWidth), style: cs.borderBottomStyle, top: parseFloat(cs.paddingTop), side: parseFloat(cs.paddingLeft) };
     }, id);
 
   for (const skin of SKINS) {
-    test(`${skin}: --void-card-header-rule draws the line, none removes it and keeps the header's height`, async ({ page }) => {
+    test(`${skin}: --void-card-header-rule draws the line, none removes it and gives the title the card's padding above it`, async ({ page }) => {
       await loadWith(page, skin);
       const ruled = await header(page, 'card');
       const plain = await header(page, 'card-plain');
@@ -270,8 +270,8 @@ test.describe('card header rule', () => {
       expect(ruled.style).toBe('solid');
       expect(plain.rule).toBe(0);
       expect(plain.style).toBe('none');
-      expect(plain.height).toBeCloseTo(ruled.height, 1);
-      expect(plain.card).toBeCloseTo(ruled.card, 1);
+      expect(ruled.top).toBe(8);
+      expect(plain.top).toBe(plain.side);
     });
   }
 
