@@ -90,7 +90,14 @@ export const reference = {
   // Measured on a 7-core VM (medians of 12, calibration x3.61): 215, 97, 53 and 32 ms. All but the appends end with the
   // two painted frames of the settle wait (33 ms), which do not shrink on a faster machine, so their references hold them.
   log100kAppendMs: 80,
-  log100kFollowMs: 28,
+  // The appends: 28 -> 34 ms. Nothing in that loop waits: it is processor time, about nine tenths of it style and layout.
+  // It does not follow the calibration from one processor type to the next, so a hosted runner that calibrates fast can
+  // have the highest ratio: 45 CI runs on 2026-12-31 read 0.305 to 0.540 times the calibration, median 0.425, which is
+  // 34 ms here. The limit is now 0.638 times the calibration; at 28 it was 0.525, and a run at 0.540 failed.
+  // The log view did not get slower, the theme did: 76 runs before the save bar pattern read a median of 0.315 (25 ms).
+  // Its `:root:has(void-save-bar:not([hidden]))` makes Chromium restyle the root element after every insertion in the page.
+  // Without that rule the loop takes 36 ms instead of 59 on one machine. When the rule goes, measure again and lower this.
+  log100kFollowMs: 34,
   log100kSearchMs: 45,
   log100kScrollMs: 40,
   /** `<void-model-viewer>` with a binary STL of 1,000,000 triangles (50 MB): from setting `model` to `void-load`,
