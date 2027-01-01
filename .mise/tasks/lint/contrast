@@ -179,6 +179,32 @@ const checkSolidButton = (check, label, ink, fill, under) => {
   }
 };
 
+// The tint of a link preview comes from a foreign site, so it can have any hue and chroma: the fill is evaluated
+// from the stylesheet's own formula around the whole circle, without chroma and with more than the formula lets
+// through, at rest, hovered and pressed (a wash of the text colour). The fill is opaque, so what lies under the
+// card does not matter, but the text on it is that of the surface the card stands on.
+const previewCss = read('patterns/link-preview.css');
+const previewFill = /--_void-link-preview-fill:\s*oklch\(from var\(--_void-link-preview-site\) (.+) h \/ 1\);/.exec(previewCss);
+const previewWashes = [...previewCss.matchAll(/--_void-link-preview-wash:\s*([\d.]+)%;/g)].map((m) => Number(m[1]) / 100);
+if (!previewFill || previewWashes.length !== 3) { console.error('patterns/link-preview.css: the tint (--_void-link-preview-fill, and three values of --_void-link-preview-wash) was not found; update lint:contrast'); process.exit(1); }
+const [previewL, previewC] = splitTop(previewFill[1], ' ');
+function checkLinkPreview(check, env, where) {
+  const raw = (v) => substitute(v.startsWith('--') ? `var(${v})` : v, env);
+  const inks = [['title', color(raw('--void-type-heading-color'))], ['site and description', color(raw('--void-color-text-secondary'))]];
+  const wash = color(raw('--void-color-text'));
+  const l = num(raw(previewL));
+  for (const chroma of ['0', '0.4']) {
+    const c = num(raw(previewC.replace(/\bc\b/, chroma)));
+    for (let hue = 0; hue < 360; hue += chroma === '0' ? 360 : 15) {
+      const fill = { rgb: oklch(l, c, hue), a: 1 };
+      for (const a of previewWashes) {
+        const under = over({ rgb: wash.rgb, a }, fill);
+        for (const [ink, v] of inks) check(`link preview ${ink} on a tint of hue ${hue}, chroma ${chroma}, wash ${a}${where}`, v, under, 4.5);
+      }
+    }
+  }
+}
+
 // ── the pairs ────────────────────────────────────────────
 const verbose = process.env.CONTRAST_VERBOSE === '1';
 const statuses = ['error', 'warning', 'caution', 'success', 'info', 'notice', 'highlight'];
@@ -317,6 +343,7 @@ function checkConfigOn(name, overrides, { quiet = false, skin = {}, inputs = {},
     // The initials of an avatar with color="auto": the same colours in every scheme, theme and skin.
     for (const token of avatarNames) check(`text-on-avatar on ${token.slice(7)}`, c('text-on-avatar'), tokenColor(token), 4.5);
 
+    checkLinkPreview(check, env, '');
     check('text on bg-active (pressed, selected segment)', c('text'), solid('bg-active'), 4.5);
     check('text-on-accent on accent fill', c('text-on-accent'), c('accent'), 4.5);
     check('text-on-accent on accent-hover fill', c('text-on-accent'), solid('accent-hover'), 4.5);
@@ -406,6 +433,7 @@ function checkSurfaces(name, overrides, { quiet = false } = {}) {
     for (const r of roles) check(`type role ${r} ${where}`, color(raw(`--void-type-${r}-color`)), base, 4.5);
     check(`border-control ${where}`, c('border-control'), base, 3);
     check(`focus ring ${where}`, color(raw('--void-focus-ring-color')), base, 3);
+    checkLinkPreview(check, env, `, ${where}`);
     checkSolidButton(check, `inverse button label ${where}`, c('page'), c('text'), base);
     check(`ghost button icon on its hover fill ${where}`, c('text'), over({ rgb: c('text').rgb, a: 0.08 }, base), 4.5);
     check(`ghost button icon on its pressed fill ${where}`, c('text'), over({ rgb: c('text').rgb, a: 0.11 }, base), 4.5);

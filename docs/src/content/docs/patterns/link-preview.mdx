@@ -1,0 +1,190 @@
+---
+title: Link preview
+description: void-link-preview is the card of a link, with the picture of the site, its name, the title and a short text. Sizes, the colour of the site, missing parts, loading, privacy, accessibility and tokens.
+---
+
+import Tokens from '../../../components/api/Tokens.astro';
+import Example from '../../../components/Example.astro';
+
+`<void-link-preview>` shows what is behind a link: the picture of the site, its name, the title of the page and a short text. The whole card is the link.
+
+It is CSS only: the theme styles the four tags and nothing registers them. Fetching the page and reading its title and picture is your application's job.
+
+export const basic = `
+<void-link-preview style="--void-link-preview-tint: #2f6f4f">
+  <img src="/media/ice.jpg" alt="" width="1600" height="1200">
+  <void-link-preview-site><img src="/media/emoji/sprout.svg" alt=""> Field Notes</void-link-preview-site>
+  <void-link-preview-title><a href="/notes/12">Reading ice from the air</a></void-link-preview-title>
+  <void-link-preview-description>What a survey flight sees in an hour, and what it misses.</void-link-preview-description>
+</void-link-preview>`;
+
+export const basicErb = `
+<void-link-preview style="--void-link-preview-tint: <%= @preview.color %>">
+  <%= image_tag @preview.picture, alt: "", width: @preview.width, height: @preview.height %>
+  <void-link-preview-site><%= image_tag @preview.icon, alt: "" %> <%= @preview.site %></void-link-preview-site>
+  <void-link-preview-title><%= link_to @preview.title, @preview.url %></void-link-preview-title>
+  <void-link-preview-description><%= @preview.text %></void-link-preview-description>
+</void-link-preview>`;
+
+export const basicJsx = `
+<void-link-preview style={{ '--void-link-preview-tint': preview.color }}>
+  <img src={preview.picture} alt="" width={preview.width} height={preview.height} />
+  <void-link-preview-site><img src={preview.icon} alt="" /> {preview.site}</void-link-preview-site>
+  <void-link-preview-title><a href={preview.url}>{preview.title}</a></void-link-preview-title>
+  <void-link-preview-description>{preview.text}</void-link-preview-description>
+</void-link-preview>`;
+
+<Example html={basic} erb={basicErb} jsx={basicJsx} />
+
+**Load the picture and the icon from your own server.** Otherwise the foreign site sees who reads the page, and when.
+
+A link that opens a new tab takes `rel="noopener noreferrer"`, so that the site gets neither a handle on your page nor its address:
+
+```html
+<void-link-preview-title>
+  <a href="https://notes.example/12" target="_blank" rel="noopener noreferrer">Reading ice from the air</a>
+</void-link-preview-title>
+```
+
+## Sizes
+
+- **`sm`**: the picture beside the text, up to 30rem wide. Use it in a dense list, and for a site that has only a small or a square picture, which would be blurred at full width.
+- **`md`**, the default: the picture on top, up to 27.5rem.
+- **`lg`**: the same with a larger title, up to 40rem.
+
+export const sizes = `
+<void-stack>
+  <void-link-preview size="sm" style="--void-link-preview-tint: #2f6f4f">
+    <img src="/media/ice.jpg" alt="" width="1600" height="1200">
+    <void-link-preview-site><img src="/media/emoji/sprout.svg" alt=""> Field Notes</void-link-preview-site>
+    <void-link-preview-title><a href="/notes/12">Reading ice from the air</a></void-link-preview-title>
+    <void-link-preview-description>What a survey flight sees in an hour, and what it misses.</void-link-preview-description>
+  </void-link-preview>
+  <void-link-preview size="md" style="--void-link-preview-tint: #3b5bdb">
+    <img src="/media/storm.jpg" alt="" width="1600" height="1067">
+    <void-link-preview-site><img src="/media/emoji/sun.svg" alt=""> Storm Desk</void-link-preview-site>
+    <void-link-preview-title><a href="/storms/7">A storm from above</a></void-link-preview-title>
+    <void-link-preview-description>Clouds over the South Pacific, photographed from orbit.</void-link-preview-description>
+  </void-link-preview>
+  <void-link-preview size="lg" style="--void-link-preview-tint: #c2410c">
+    <img src="/media/city.jpg" alt="" width="1600" height="1064">
+    <void-link-preview-site><img src="/media/emoji/ghost.svg" alt=""> Night Lights</void-link-preview-site>
+    <void-link-preview-title><a href="/lights/3">A coast at night</a></void-link-preview-title>
+    <void-link-preview-description>How to tell a harbour from a motorway at four hundred kilometres.</void-link-preview-description>
+  </void-link-preview>
+</void-stack>`;
+
+<Example html={sizes} />
+
+The card is never wider than the place it stands in, whatever the window. Set `--void-link-preview-width` for another greatest width.
+
+Write `width` and `height` on the picture. `sm` takes its shape from them: a square picture is drawn square, a wide one up to about twice as wide as high. In `md` and `lg` the box always has the shape of a share picture, 1200 to 630, and a picture of another shape is cut. Either way the room is there before the file is, and nothing moves when it arrives.
+
+export const square = `
+<void-link-preview size="sm" style="--void-link-preview-tint: #7c3aed">
+  <img src="/media/emoji/robot.svg" alt="" width="64" height="64">
+  <void-link-preview-site>Workshop</void-link-preview-site>
+  <void-link-preview-title><a href="/workshop/4">Build a small robot</a></void-link-preview-title>
+  <void-link-preview-description>Four wheels, one sensor, one afternoon.</void-link-preview-description>
+</void-link-preview>`;
+
+<Example html={square} />
+
+## The colour of the site
+
+`--void-link-preview-tint` takes the colour a site gives for itself, as it is. Only its hue and a little of its strength are used, at a fixed lightness: dark in the dark scheme, light in the light one. Text has at least 4.5:1 on it, whatever the colour.
+
+export const colours = `
+<void-stack>
+  <void-link-preview size="sm" style="--void-link-preview-tint: #ff5c00">
+    <void-link-preview-site><img src="/media/emoji/ghost.svg" alt=""> Night Lights</void-link-preview-site>
+    <void-link-preview-title><a href="/lights/3">A coast at night</a></void-link-preview-title>
+    <void-link-preview-description>How to tell a harbour from a motorway at four hundred kilometres.</void-link-preview-description>
+  </void-link-preview>
+  <void-link-preview size="sm" style="--void-link-preview-tint: #16a34a">
+    <void-link-preview-site><img src="/media/emoji/sprout.svg" alt=""> Field Notes</void-link-preview-site>
+    <void-link-preview-title><a href="/notes/12">Reading ice from the air</a></void-link-preview-title>
+    <void-link-preview-description>What a survey flight sees in an hour, and what it misses.</void-link-preview-description>
+  </void-link-preview>
+  <void-link-preview size="sm" style="--void-link-preview-tint: #ffff00">
+    <void-link-preview-site><img src="/media/emoji/sun.svg" alt=""> Storm Desk</void-link-preview-site>
+    <void-link-preview-title><a href="/storms/7">A storm from above</a></void-link-preview-title>
+    <void-link-preview-description>Clouds over the South Pacific, photographed from orbit.</void-link-preview-description>
+  </void-link-preview>
+  <void-link-preview size="sm">
+    <void-link-preview-site><img src="/media/emoji/robot.svg" alt=""> Open Weather Forum</void-link-preview-site>
+    <void-link-preview-title><a href="/forum/1">No colour</a></void-link-preview-title>
+    <void-link-preview-description>The card has the normal fill and edge.</void-link-preview-description>
+  </void-link-preview>
+</void-stack>`;
+
+<Example html={colours} />
+
+Without a colour, or with one that is transparent or not a colour at all, the card has the fill and the edge of a [card](/components/card/). A browser without relative colours (`oklch(from …)`) shows the normal card too. A colour that is partly transparent counts as solid.
+
+The value is foreign text. Set it with `element.style.setProperty('--void-link-preview-tint', color)`, or through the style object of your framework. If you write it into a `style` attribute on the server, let through only what is a colour, or it could add declarations of its own.
+
+## What may be missing
+
+Everything but the title. Leave the element out; do not write it empty.
+
+export const missing = `
+<void-stack>
+  <void-link-preview>
+    <void-link-preview-title><a href="/notes/12">Reading ice from the air</a></void-link-preview-title>
+  </void-link-preview>
+  <void-link-preview style="--void-link-preview-tint: #2f6f4f">
+    <void-link-preview-site><img src="/media/emoji/sprout.svg" alt=""> Field Notes</void-link-preview-site>
+    <void-link-preview-title><a href="/notes/12">Reading ice from the air</a></void-link-preview-title>
+    <void-link-preview-description>What a survey flight sees in an hour, and what it misses.</void-link-preview-description>
+  </void-link-preview>
+  <void-link-preview style="--void-link-preview-tint: #3b5bdb">
+    <img src="/media/storm.jpg" alt="" width="1600" height="1067">
+    <void-link-preview-title><a href="/storms/7">A storm from above</a></void-link-preview-title>
+  </void-link-preview>
+</void-stack>`;
+
+<Example html={missing} />
+
+## Long texts
+
+The name of the site stays on one line. The title is cut after two lines and the text after three, or two in `sm`. Long words and addresses break and never widen the card.
+
+export const long = `
+<void-link-preview>
+  <void-link-preview-site><img src="/media/emoji/robot.svg" alt=""> Open Weather Forum</void-link-preview-site>
+  <void-link-preview-title><a href="/forum/2">Everything that was said about the storm of last week, in one very long title that nobody cut before it was sent</a></void-link-preview-title>
+  <void-link-preview-description>The whole conversation, from the first warning to the last report, with every chart and every photograph that somebody attached on the way, and the long argument about what the numbers mean that took up most of the second day and was never quite settled.</void-link-preview-description>
+</void-link-preview>`;
+
+<Example html={long} />
+
+## Loading
+
+Until you know what is behind the link, `loading` shows three grey bars, and nothing of what may already be inside. Remove the attribute, or replace the element, when the preview is there. If there is nothing to show, remove the card.
+
+export const loading = `
+<void-link-preview loading></void-link-preview>`;
+
+<Example html={loading} />
+
+## A picture that fails
+
+The box stays, empty and quiet. Safari draws its own small sign in the middle of it, which no style can remove. To leave the picture out instead, remove it when it fails; the card closes up:
+
+```js
+img.addEventListener('error', () => img.remove());
+```
+
+## Accessibility
+
+- **One link.** The card is one tab stop, its name is the title, and the focus ring is around the whole card. A click anywhere on it follows the link. Put no second link or button in it, and never wrap it in an `<a>`; `voidable check` reports both. A control that belongs to it, such as one that removes the preview, goes beside it.
+- **The picture is decoration** in most cases: the title says what it is, so write `alt=""`. Give it a text only if you know what it shows. The icon of the site always has `alt=""`, its name is beside it.
+- **Another language.** A title in another language than your page takes `lang`, and a text whose direction you do not know takes `dir="auto"`.
+- **Forced colours** removes the tint. The card keeps an edge in the system colour.
+
+## Tokens
+
+<Tokens component="link-preview" />
+
+A skin changes the card through the [container tokens](/getting-started/theming/), as it does any other card.

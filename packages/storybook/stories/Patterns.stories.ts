@@ -16,7 +16,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'CSS-only elements for the frame and the parts of a page: void-shell, void-page, void-page-head, void-section, void-cluster, void-figures, void-description-list, void-fieldset, void-rows, void-state, void-empty and void-save-bar. Compose them; write no layout CSS.',
+          'CSS-only elements for the frame and the parts of a page: void-shell, void-page, void-page-head, void-section, void-cluster, void-figures, void-description-list, void-fieldset, void-rows, void-state, void-empty, void-link-preview and void-save-bar. Compose them; write no layout CSS.',
       },
     },
   },
@@ -440,6 +440,44 @@ export const SaveBar: Story = {
       </main>
     </void-shell>
   `,
+};
+
+// The card of a link: the three sizes, one without a picture, long texts, and loading.
+export const LinkPreview: Story = {
+  render: () =>
+    inPage(html`
+      <void-stack>
+        <void-link-preview size="sm" style="--void-link-preview-tint: #2f6f4f">
+          <img src="media/ice.jpg" alt="" width="1600" height="1200">
+          <void-link-preview-site><img src="media/emoji/sprout.svg" alt=""> Field Notes</void-link-preview-site>
+          <void-link-preview-title><a href="#notes/12">Reading ice from the air</a></void-link-preview-title>
+          <void-link-preview-description>What a survey flight sees in an hour, and what it misses.</void-link-preview-description>
+        </void-link-preview>
+        <void-link-preview style="--void-link-preview-tint: #3b5bdb">
+          <img src="media/storm.jpg" alt="" width="1600" height="1067">
+          <void-link-preview-site><img src="media/emoji/sun.svg" alt=""> Storm Desk</void-link-preview-site>
+          <void-link-preview-title><a href="#storms/7">A storm from above</a></void-link-preview-title>
+          <void-link-preview-description>Clouds over the South Pacific, photographed from orbit.</void-link-preview-description>
+        </void-link-preview>
+        <void-link-preview size="lg" style="--void-link-preview-tint: #c2410c">
+          <img src="media/city.jpg" alt="" width="1600" height="1064">
+          <void-link-preview-site><img src="media/emoji/ghost.svg" alt=""> Night Lights</void-link-preview-site>
+          <void-link-preview-title><a href="#lights/3">A coast at night</a></void-link-preview-title>
+          <void-link-preview-description>How to tell a harbour from a motorway at four hundred kilometres.</void-link-preview-description>
+        </void-link-preview>
+        <void-link-preview style="--void-link-preview-tint: #16a34a">
+          <void-link-preview-site><img src="media/emoji/sprout.svg" alt=""> Field Notes</void-link-preview-site>
+          <void-link-preview-title><a href="#notes/12">Reading ice from the air</a></void-link-preview-title>
+          <void-link-preview-description>What a survey flight sees in an hour, and what it misses.</void-link-preview-description>
+        </void-link-preview>
+        <void-link-preview>
+          <void-link-preview-site><img src="media/emoji/robot.svg" alt=""> Open Weather Forum</void-link-preview-site>
+          <void-link-preview-title><a href="#forum/2">Everything that was said about the storm of last week, in one very long title that nobody cut before it was sent</a></void-link-preview-title>
+          <void-link-preview-description>The whole conversation, from the first warning to the last report, with every chart and every photograph that somebody attached on the way, and the long argument about what the numbers mean that took up most of the second day and was never quite settled.</void-link-preview-description>
+        </void-link-preview>
+        <void-link-preview loading></void-link-preview>
+      </void-stack>
+    `),
 };
 
 // A column that stays stuck: beside the list on a wide screen, above it

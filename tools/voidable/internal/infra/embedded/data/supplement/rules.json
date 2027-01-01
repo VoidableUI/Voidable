@@ -341,6 +341,63 @@
       ]
     },
     {
+      "tag": "void-link-preview",
+      "description": "Preview of a link: an optional <img> with width and height (the site's picture), then void-link-preview-site, void-link-preview-title with the one <a href>, and void-link-preview-description. Everything but the title may be missing. The link covers the whole card. --void-link-preview-tint takes the colour of the site, whatever it is: the text stays readable. Load the pictures from your own server. CSS only.",
+      "linked": {
+        "part": "void-link-preview-title",
+        "controls": [],
+        "fix": "put the one link in the title and leave the card unwrapped: <void-link-preview><void-link-preview-title><a href=\"/notes/12\">Title of the page</a></void-link-preview-title></void-link-preview>",
+        "host": "put the <a href> in the <void-link-preview-title>, which makes the whole card the target: <void-link-preview><void-link-preview-title><a href=\"/notes/12\">Title of the page</a></void-link-preview-title></void-link-preview>"
+      },
+      "hints": {
+        "href": "write the link in the title: <void-link-preview-title><a href=\"/notes/12\">Title of the page</a></void-link-preview-title>",
+        "src": "write the picture as the first child: <img src=\"/previews/12.jpg\" alt=\"\" width=\"1200\" height=\"630\">",
+        "image": "write the picture as the first child: <img src=\"/previews/12.jpg\" alt=\"\" width=\"1200\" height=\"630\">",
+        "title": "write the title as <void-link-preview-title><a href=\"/notes/12\">Title of the page</a></void-link-preview-title>",
+        "description": "write the text as <void-link-preview-description>A short text about the page.</void-link-preview-description>",
+        "color": "set the colour of the site in style: --void-link-preview-tint: #2f6f4f",
+        "tint": "set the colour of the site in style: --void-link-preview-tint: #2f6f4f"
+      },
+      "attributes": [
+        {
+          "name": "size",
+          "type": "'sm' | 'md' | 'lg'",
+          "default": "md",
+          "description": "sm: a small picture beside the text, up to 30rem wide, also for a site that has only a small or square picture. md: the picture on top, up to 27.5rem. lg: the same, up to 40rem, with a larger title"
+        },
+        {
+          "name": "loading",
+          "type": "boolean",
+          "default": "",
+          "description": "three grey bars in place of the content, until you know what is behind the link"
+        }
+      ]
+    },
+    {
+      "tag": "void-link-preview-site",
+      "description": "Name of the site in a void-link-preview, on one line, with an optional small <img alt=\"\"> (its icon) before it.",
+      "parents": [
+        "void-link-preview"
+      ],
+      "attributes": []
+    },
+    {
+      "tag": "void-link-preview-title",
+      "description": "Title in a void-link-preview: the one <a href>, which is stretched over the card. Cut after two lines.",
+      "parents": [
+        "void-link-preview"
+      ],
+      "attributes": []
+    },
+    {
+      "tag": "void-link-preview-description",
+      "description": "Short text in a void-link-preview, cut after three lines (two with size=\"sm\").",
+      "parents": [
+        "void-link-preview"
+      ],
+      "attributes": []
+    },
+    {
       "tag": "void-rows",
       "description": "List of void-row children with a hairline between them: settings, events, anything that is one thing per line and not tabular.",
       "attributes": []

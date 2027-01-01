@@ -93,6 +93,9 @@
   --void-button-shadow: 2px 2px 0 var(--_void-slab-ink);
   --void-button-font-weight: var(--void-weight-semibold);
 
+  /* A link preview keeps the edge of a card when it has the tint of its site. */
+  --void-link-preview-border: var(--void-container-border);
+
   /* A card keeps its rules: heavy under the title, thin above the footer. */
   --void-card-header-rule: var(--_void-slab-heavy);
   --void-card-footer-rule: var(--void-rule-between);

@@ -1,0 +1,317 @@
+/* @tokens void-link-preview
+   --void-link-preview-tint    Setting: a colour of the site, in any form CSS knows. The fill and the edge take its hue and a little of its chroma, at a fixed lightness, so the text stays readable whatever it is. Unset, transparent or not a colour, the card has the normal card fill and edge.
+   --void-link-preview-width   Greatest width. Default by size: 30rem, 27.5rem or 40rem.
+   --void-link-preview-border  Edge colour, with a tint and without. Unset, it is made from the tint, or is the edge of a card. */
+
+/* ── void-link-preview: what is behind a link ──
+     <void-link-preview size="md" style="--void-link-preview-tint: teal">
+       <img src="…" alt="" width="1200" height="630">
+       <void-link-preview-site><img src="…" alt=""> Field Notes</void-link-preview-site>
+       <void-link-preview-title><a href="…">Title of the page</a></void-link-preview-title>
+       <void-link-preview-description>A short text about the page.</void-link-preview-description>
+     </void-link-preview>
+   Everything but the title may be missing. The one link is stretched over the
+   card, as in a linked void-card: the card is the hit area, the link keeps the
+   name, the focus and the keys.
+
+   The column is as wide as the card may get and gives way down to nothing, so
+   the card takes the room there is, in a shrinking parent too, and nothing in
+   it (a picture, an address) ever widens it. */
+void-link-preview {
+  --_void-link-preview-width: var(--void-link-preview-width, 27.5rem);
+  --_void-link-preview-padding: var(--void-space-4);
+  --_void-link-preview-border-width: var(--void-container-border-width);
+  --_void-link-preview-radius: var(--void-container-radius);
+  --_void-link-preview-wash: 0%;
+
+  position: relative;
+  /* The tint lies between the card's own fill and its content. */
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, var(--_void-link-preview-width));
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: var(--_void-link-preview-width);
+  padding: var(--_void-link-preview-padding);
+  border: var(--_void-link-preview-border-width) solid var(--void-link-preview-border, var(--void-container-border));
+  border-radius: var(--_void-link-preview-radius);
+  background: var(--void-container-surface);
+  box-shadow: var(--void-container-shadow);
+  font-family: var(--void-font-sans);
+  color: var(--void-color-text);
+}
+
+void-link-preview[size="sm"] {
+  --_void-link-preview-width: var(--void-link-preview-width, 30rem);
+}
+
+void-link-preview[size="lg"] {
+  --_void-link-preview-width: var(--void-link-preview-width, 40rem);
+}
+
+/* ── The tint ──
+   The colour comes from a foreign site, so it can be anything. It is painted
+   on a layer of its own, over the card's normal fill and edge: a value that
+   is no colour, or a browser without relative colours, leaves the layer
+   empty and the normal card shows. The mask does the same for transparent.
+   Any other colour with alpha is taken as opaque. The edge is a second
+   background, not a border: an invalid border colour would fall back to the
+   text colour. lint:contrast evaluates the fill around the whole circle. */
+@supports (color: oklch(from red calc(0.5 * 1) min(c, calc(0.1 * 1)) h / calc(alpha * 1000))) and (mask-image: linear-gradient(red, red)) {
+  void-link-preview:not([loading])::before {
+    --_void-link-preview-site: var(--void-link-preview-tint, transparent);
+    --_void-link-preview-fill: oklch(from var(--_void-link-preview-site) calc(0.965 - 0.77 * var(--void-scheme-dark)) min(c, calc(0.018 + 0.017 * var(--void-scheme-dark))) h / 1);
+    --_void-link-preview-edge: var(--void-link-preview-border, oklch(from var(--_void-link-preview-site) calc(0.84 - 0.48 * var(--void-scheme-dark)) min(c, calc(0.05 + 0.01 * var(--void-scheme-dark))) h / 1));
+    --_void-link-preview-over: color-mix(in srgb, var(--void-color-text) var(--_void-link-preview-wash), transparent);
+    --_void-link-preview-on: oklch(from var(--_void-link-preview-site) 0 0 0 / calc(alpha * 1000));
+
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: calc(var(--_void-link-preview-border-width) * -1);
+    border: var(--_void-link-preview-border-width) solid transparent;
+    border-radius: var(--_void-link-preview-radius);
+    background:
+      linear-gradient(var(--_void-link-preview-over), var(--_void-link-preview-over)) padding-box,
+      linear-gradient(var(--_void-link-preview-fill), var(--_void-link-preview-fill)) padding-box,
+      linear-gradient(var(--_void-link-preview-edge), var(--_void-link-preview-edge)) border-box,
+      linear-gradient(var(--_void-link-preview-fill), var(--_void-link-preview-fill)) border-box;
+    mask-image: linear-gradient(var(--_void-link-preview-on), var(--_void-link-preview-on));
+    pointer-events: none;
+  }
+}
+
+/* ── The picture ──
+   Its box is known before the file is there, so nothing moves when it
+   arrives: the ratio is fixed here, and its width is the card's (written as a
+   least width, so that the width of the file never counts). Until then, and
+   when it fails, the box is a quiet fill. Its alternative text stays for
+   screen readers and is not drawn. */
+void-link-preview > img {
+  display: block;
+  box-sizing: border-box;
+  overflow: clip;
+  object-fit: cover;
+  background: color-mix(in srgb, var(--void-color-text) 8%, transparent);
+  color: transparent;
+  font-size: 0;
+}
+
+/* What a browser draws for a picture that failed starts with its own sign:
+   this pushes it out of the box, which clips. Not in WebKit, whose sign no
+   style reaches. */
+void-link-preview img::before {
+  content: "";
+  display: block;
+  block-size: 100%;
+}
+
+void-link-preview:not([size="sm"]) > img {
+  inline-size: 0;
+  min-inline-size: calc(100% + var(--_void-link-preview-padding) * 2);
+  max-inline-size: none;
+  block-size: auto;
+  aspect-ratio: 1200 / 630;
+  margin: calc(var(--_void-link-preview-padding) * -1);
+  margin-block-end: 0;
+  border-radius: max(0px, calc(var(--_void-link-preview-radius) - var(--_void-link-preview-border-width)));
+}
+
+void-link-preview:not([size="sm"]) > img:not(:only-child) {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
+void-link-preview:not([size="sm"]) > img:only-child {
+  margin-block-end: calc(var(--_void-link-preview-padding) * -1);
+}
+
+void-link-preview:not([size="sm"]) > img + * {
+  margin-block-start: var(--_void-link-preview-padding);
+}
+
+/* sm: the picture beside the text, as wide as its width and height attributes
+   say (a square one is square), at most 40% of a narrow card. The two
+   stretching rows keep the text in the middle beside a taller picture. */
+void-link-preview[size="sm"] {
+  grid-template-columns: minmax(0, var(--_void-link-preview-width)) fit-content(40%);
+  grid-template-rows: minmax(0, 1fr) auto auto auto minmax(0, 1fr);
+}
+
+void-link-preview[size="sm"] > * {
+  grid-column: 1;
+}
+
+void-link-preview[size="sm"]:has(> img) {
+  column-gap: var(--void-space-4);
+}
+
+void-link-preview[size="sm"] > void-link-preview-site { grid-row: 2; }
+void-link-preview[size="sm"] > void-link-preview-title { grid-row: 3; }
+void-link-preview[size="sm"] > void-link-preview-description { grid-row: 4; }
+
+void-link-preview[size="sm"] > img {
+  --_void-link-preview-picture: calc(var(--void-space-unit) * 21);
+
+  grid-column: 2;
+  grid-row: 1 / -1;
+  align-self: center;
+  inline-size: auto;
+  max-inline-size: 100%;
+  block-size: var(--_void-link-preview-picture);
+  border-radius: var(--void-radius-md);
+}
+
+/* ── The text ── */
+void-link-preview-site,
+void-link-preview-title,
+void-link-preview-description {
+  min-inline-size: 0;
+  /* clip, not hidden: focus on a link that is cut would scroll the title. */
+  overflow: clip;
+  overflow-wrap: anywhere;
+}
+
+/* One line: the icon and the name. */
+void-link-preview-site {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--void-type-caption-size);
+  line-height: var(--void-type-caption-leading);
+  color: var(--void-color-text-secondary);
+}
+
+void-link-preview-site > :is(img, svg) {
+  display: inline-block;
+  inline-size: var(--void-text-base);
+  block-size: var(--void-text-base);
+  margin-inline-end: var(--void-space-1);
+  vertical-align: text-bottom;
+  overflow: clip;
+  object-fit: contain;
+  border-radius: var(--void-radius-xs);
+  color: transparent;
+  font-size: 0;
+}
+
+void-link-preview-title,
+void-link-preview-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+void-link-preview-title {
+  font-family: var(--void-type-heading-family);
+  font-size: var(--void-type-body-size);
+  line-height: var(--void-type-heading-leading);
+  font-weight: var(--void-weight-semibold);
+  letter-spacing: var(--void-type-heading-tracking);
+  color: var(--void-type-heading-color);
+}
+
+void-link-preview[size="lg"] > void-link-preview-title {
+  font-size: var(--void-text-lg);
+}
+
+void-link-preview-description {
+  -webkit-line-clamp: 3;
+  font-size: var(--void-type-caption-size);
+  line-height: var(--void-type-caption-leading);
+  color: var(--void-color-text-secondary);
+}
+
+void-link-preview[size="sm"] > void-link-preview-description {
+  -webkit-line-clamp: 2;
+}
+
+:is(void-link-preview-site, void-link-preview-title) + :is(void-link-preview-title, void-link-preview-description) {
+  margin-block-start: var(--void-space-1);
+}
+
+/* ── The link ── */
+void-link-preview-title a[href] {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+void-link-preview-title a[href]::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  /* Over the card's edge too: the ring goes around the whole card. */
+  inset: calc(var(--_void-link-preview-border-width) * -1);
+  border-radius: var(--_void-link-preview-radius);
+}
+
+void-link-preview-title a[href]:focus-visible {
+  outline: none;
+}
+
+void-link-preview-title a[href]:focus-visible::after {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: var(--void-focus-ring-offset);
+}
+
+/* The same steps as a linked card; on a tint, a wash of the text colour. */
+@media (hover: hover) {
+  void-link-preview:has(> void-link-preview-title a[href]:hover) {
+    --_void-link-preview-wash: 5%;
+    background: var(--void-color-bg-hover);
+  }
+}
+
+void-link-preview:has(> void-link-preview-title a[href]:active) {
+  --_void-link-preview-wash: 10%;
+  background: var(--void-color-bg-active);
+}
+
+/* ── Loading: three bars, until the app knows what is behind the link ──
+   One box and a mask, whose sizes are shares of the box. */
+void-link-preview[loading] {
+  grid-template-rows: auto;
+}
+
+void-link-preview[loading] > * {
+  display: none;
+}
+
+void-link-preview[loading]::after {
+  content: "";
+  grid-column: 1 / -1;
+  grid-row: 1;
+  block-size: var(--void-space-16);
+  /* As light as the box of a picture that is not there. */
+  background: color-mix(in srgb, var(--void-color-text) 8%, transparent);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='30%25' height='22%25' ry='6%25'/%3E%3Crect y='39%25' width='75%25' height='22%25' ry='6%25'/%3E%3Crect y='78%25' width='60%25' height='22%25' ry='6%25'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  animation: void-link-preview-pulse 1.8s ease-in-out infinite;
+}
+
+void-link-preview[loading]:nth-child(n of :where(:dir(rtl)))::after {
+  scale: -1 1;
+}
+
+@keyframes void-link-preview-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  void-link-preview[loading]::after { animation: none; }
+}
+
+/* Forced colours: no tint, an edge in the text colour (a skin's may be
+   transparent), and bars that show. */
+@media (forced-colors: active) {
+  void-link-preview { border-color: CanvasText; }
+  void-link-preview::before { display: none; }
+
+  void-link-preview[loading]::after {
+    forced-color-adjust: none;
+    background: GrayText;
+  }
+
+  void-link-preview-title a[href]:focus-visible::after { outline-color: Highlight; }
+}
