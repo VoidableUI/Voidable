@@ -81,6 +81,20 @@ test.describe('typing', () => {
     });
   }
 
+  test('key by key: a space is typed, and Home and End move the caret', async ({ page }) => {
+    await mount(page, at('hour-cycle="h12"'));
+    await field(page).focus();
+    await page.keyboard.type(':45 p');
+    await page.keyboard.press('Home');
+    await page.keyboard.type('8');
+    await page.keyboard.press('End');
+    await page.keyboard.type('m');
+    await expect(field(page)).toHaveValue('8:45 pm');
+    await expect(list(page)).toHaveCount(0);
+    await page.keyboard.press('Enter');
+    await expect(picker(page)).toHaveAttribute('value', '20:45');
+  });
+
   test('a minute outside the steps is taken, and the list opens beside it with nothing chosen', async ({ page }) => {
     await mount(page, at('hour-cycle="h23" step="60"'));
     await field(page).fill('14:07');

@@ -56,6 +56,15 @@ describe('VoidTimePicker', () => {
     expect(seen).toEqual(['20:47', '']);
   });
 
+  it('leaves the keys of a text field to the field', async () => {
+    for (const key of [' ', 'Home', 'End', 'PageUp', 'PageDown', 'p']) {
+      const e = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      field().dispatchEvent(e);
+      await el.updateComplete;
+      expect([key, e.defaultPrevented, el.open]).toEqual([key, false, false]);
+    }
+  });
+
   it('refuses what is not a time, and says so in the clock of the field', async () => {
     await type('soon');
     expect(el.value).toBe('');
