@@ -16,7 +16,11 @@ if (typeof document !== 'undefined') {
   document.addEventListener('pointerdown', () => { tabbingBack = false; }, true);
 }
 
-/** Single mutually exclusive option for forms and surveys; typically used inside VoidRadioGroup. */
+/**
+ * Single mutually exclusive option for forms and surveys; typically used inside VoidRadioGroup.
+ *
+ * @fires {CustomEvent<{ value: string; checked: boolean }>} void-change - The user chose this radio. `preventDefault()` puts it, and the one that was chosen, back. Inside a `void-radio-group` the group reports it instead.
+ */
 export class VoidRadio extends NativeFormControl(VoidElement) {
   /** Key bindings for this element's actions, as JSON (`{"next":["ArrowRight"]}`); `[]` switches an action off. See the keyboard guide. */
   @property({ attribute: 'keys', converter: keysConverter }) keys: KeyOverrides | null = null;
@@ -256,10 +260,17 @@ export class VoidRadio extends NativeFormControl(VoidElement) {
       if (disabled) e.stopImmediatePropagation();
       return;
     }
+    const before = this._peers().find(r => r.checked);
     this.checked = true;
     const input = this.querySelector('input[type="radio"]') as HTMLInputElement | null;
     if (input) input.checked = true;
-    this.dispatchEvent(new CustomEvent('void-change', { bubbles: true, composed: true, detail: { value: this.value, checked: true } }));
+    const detail = { value: this.value, checked: true };
+    if (this.dispatchEvent(new CustomEvent('void-change', { bubbles: true, composed: true, cancelable: true, detail })) || !this.checked) return;
+    this.checked = false;
+    if (!before) return;
+    before.checked = true;
+    // Its native radio lost the check to this one even where `checked` stayed (in a group).
+    before.formSyncNative();
   };
 }
 

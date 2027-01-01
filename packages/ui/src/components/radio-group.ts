@@ -10,6 +10,8 @@ import type { VoidRadio } from './radio.js';
  *
  * Form strategy: pass-through. `name` is forwarded to the child void-radio
  * elements, whose native radios submit; the group itself submits nothing.
+ *
+ * @fires {CustomEvent<{ value: string }>} void-change - The user chose a radio. `preventDefault()` puts the group back to what it was; the focus stays where the user moved it.
  */
 export class VoidRadioGroup extends NativeFormControl(VoidElement) {
   /** Name of the group, shown above the radios and used as its accessible name. */
@@ -168,15 +170,24 @@ export class VoidRadioGroup extends NativeFormControl(VoidElement) {
     if (!target || target.tagName.toLowerCase() !== 'void-radio') return;
     if (!e.detail?.checked) return;
     e.stopImmediatePropagation();
-    this.value = target.value;
+    // Refused on the radio itself, which puts itself back.
+    if (e.defaultPrevented) return;
+    const before = this.value;
+    const after = (this.value = target.value);
     for (const radio of this._radios()) {
       if (radio !== target) radio.checked = false;
     }
-    this.dispatchEvent(new CustomEvent('void-change', {
+    const kept = this.dispatchEvent(new CustomEvent('void-change', {
       bubbles: true,
       composed: true,
+      cancelable: true,
       detail: { value: this.value },
     }));
+    if (kept) return;
+    // The listener may have written another value: that one stays.
+    if (this.value === after) this.value = before;
+    this._syncChecked();
+    e.preventDefault();
   };
 
   render() {

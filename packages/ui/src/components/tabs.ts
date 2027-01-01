@@ -30,7 +30,7 @@ const hasScrollTimeline = (): boolean =>
  * selected tab is scrolled into view when the tabs first show and whenever the selection changes; only the row
  * scrolls, never the page.
  *
- * @fires {CustomEvent<{ value: string }>} void-change - The user selected a tab.
+ * @fires {CustomEvent<{ value: string }>} void-change - The user selected a tab. `preventDefault()` puts the selection back to what it was; the focus stays where the user moved it.
  */
 export class VoidTabs extends VoidElement {
   /** Key bindings for this element's actions, as JSON (`{"next":["ArrowRight","l"]}`); `[]` switches an action off. See the keyboard guide. */
@@ -278,11 +278,21 @@ export class VoidTabs extends VoidElement {
   private _select(trigger: HTMLElement): void {
     if (this._disabled(trigger)) return;
     const value = this._valueOf(trigger);
+    const before = this.value;
+    const revealed = this._revealedValue;
     this.value = value;
     // The user pressed this tab: reveal it even when it was selected already.
     this._revealedValue = null;
     this._wire();
-    this.dispatchEvent(new CustomEvent('void-change', { bubbles: true, composed: true, detail: { value } }));
+    if (this.dispatchEvent(new CustomEvent('void-change', { bubbles: true, composed: true, cancelable: true, detail: { value } }))) return;
+    // The listener may have written another value: that one stays.
+    if (this.value === value) {
+      this.value = before;
+      // The row stays where the user scrolled it.
+      this._rowObserver?.disconnect();
+      this._revealedValue = revealed;
+    }
+    this._wire();
   }
 
   private _triggerOf(target: EventTarget | null): HTMLElement | null {

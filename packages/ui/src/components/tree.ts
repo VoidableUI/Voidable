@@ -47,7 +47,7 @@ const CONTROL = 'a[href], button, input, select, textarea, [contenteditable=""],
  * @fires {CustomEvent<{ value: string; item: VoidTreeItem }>} void-select - The user selected an item (a click, Enter
  *   or Space). Bubbles.
  * @fires {CustomEvent<{ value: string; item: VoidTreeItem }>} void-change - The selected value changed because the
- *   user selected another item. Bubbles.
+ *   user selected another item. Bubbles. `preventDefault()` puts the selection back to what it was; the focus stays.
  */
 export class VoidTree extends VoidElement {
   /** Key bindings for this element's actions, as JSON (`{"expand":["ArrowRight","l"]}`); `[]` switches an action off. See the keyboard guide. */
@@ -179,13 +179,16 @@ export class VoidTree extends VoidElement {
   /** Selects `item` as the user did. */
   private _select(item: VoidTreeItem): void {
     if (item.disabled || !item.value) return;
-    const changed = this.value !== item.value;
+    const before = this.value;
     this.value = item.value;
     this._stop = item;
     this._sync();
     const detail: TreeSelectDetail = { value: item.value, item };
     this.dispatchEvent(new CustomEvent('void-select', { bubbles: true, composed: true, detail }));
-    if (changed) this.dispatchEvent(new CustomEvent('void-change', { bubbles: true, composed: true, detail }));
+    if (before === item.value || this.dispatchEvent(new CustomEvent('void-change', { bubbles: true, composed: true, cancelable: true, detail }))) return;
+    // The listener may have written another value: that one stays.
+    if (this.value === item.value) this.value = before;
+    this._sync();
   }
 
   private _onFocusin = (e: FocusEvent): void => {

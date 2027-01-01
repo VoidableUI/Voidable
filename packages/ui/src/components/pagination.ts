@@ -11,6 +11,8 @@ useProjection();
  *
  * It is a `navigation` landmark named "Pagination" by default. Add `landmark="none"` (or place it inside a
  * `<nav>`) when the page keeps one navigation region: it is then a named group of the same buttons.
+ *
+ * @fires {CustomEvent<{ value: number }>} void-change - The user chose a page. `preventDefault()` keeps the page unchanged, and with links also stops the navigation.
  */
 export class VoidPagination extends VoidElement {
   /**
@@ -37,8 +39,8 @@ export class VoidPagination extends VoidElement {
   /** Items on one page. With `total-items`, writes the range caption and gives the number of pages. */
   @property({ type: Number, attribute: 'page-size' }) pageSize?: number;
   /**
-   * Current page, 1-based. Choosing a page fires a cancelable `void-change` and then updates `value`;
-   * cancel the event to keep the page unchanged.
+   * Current page, 1-based. Choosing a page updates `value` and fires a cancelable `void-change`; cancel the event to
+   * keep the page unchanged. With links, `value` follows once the click is over, and cancelling also stops the navigation.
    */
   @property({ type: Number, reflect: true }) value = 1;
   /**
@@ -232,24 +234,18 @@ export class VoidPagination extends VoidElement {
     return items;
   }
 
-  /** Returns false when a cancelable void-change was cancelled. */
-  private _go(page: number, cancelable = false): boolean {
-    if (page < 1 || page > this.total || page === this.value) return true;
-    const ev = new CustomEvent('void-change', {
+  private _go(page: number): void {
+    const before = this.value;
+    if (page < 1 || page > this.total || page === before) return;
+    this.value = page;
+    const kept = this.dispatchEvent(new CustomEvent('void-change', {
       bubbles: true,
       composed: true,
-      cancelable,
+      cancelable: true,
       detail: { value: page },
-    });
-    if (cancelable) {
-      this.dispatchEvent(ev);
-      if (ev.defaultPrevented) return false;
-      this.value = page;
-      return true;
-    }
-    this.value = page;
-    this.dispatchEvent(ev);
-    return true;
+    }));
+    // The listener may have written another page: that one stays.
+    if (!kept && this.value === page) this.value = before;
   }
 
   render() {

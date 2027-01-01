@@ -9,7 +9,11 @@ import { useProjection } from '../projection.js';
 
 useProjection();
 
-/** On/off toggle for feature flags, notification preferences, and settings that take immediate effect. */
+/**
+ * On/off toggle for feature flags, notification preferences, and settings that take immediate effect.
+ *
+ * @fires {CustomEvent<{ value: string; checked: boolean }>} void-change - The user turned the switch on or off. `preventDefault()` puts it back to what it was.
+ */
 export class VoidSwitch extends InternalsFormControl(VoidElement) {
   /** Key bindings for this element's actions, as JSON (`{"activate":["Enter"]}`); `[]` switches an action off. See the keyboard guide. */
   @property({ attribute: 'keys', converter: keysConverter }) keys: KeyOverrides | null = null;
@@ -81,12 +85,15 @@ export class VoidSwitch extends InternalsFormControl(VoidElement) {
 
   private _handleClick = (): void => {
     if (this.formDisabled) return;
-    this.checked = !this.checked;
-    this.dispatchEvent(new CustomEvent('void-change', {
+    const { checked } = this;
+    this.checked = !checked;
+    const kept = this.dispatchEvent(new CustomEvent('void-change', {
       bubbles: true,
       composed: true,
+      cancelable: true,
       detail: { value: this.value, checked: this.checked },
     }));
+    if (!kept) this.checked = checked;
   };
 
   render() {

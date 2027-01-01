@@ -62,7 +62,7 @@ import { optionLabel, revealOption, syncGroups, syncOptionParts, VoidOption } fr
  * the arrow at the end of the field, which opens and closes the list with the pointer (not with `manual`, whose list
  * opens by typing).
  *
- * @fires {CustomEvent<{ value: string }>} void-change - The value was committed: an option was chosen, (with `allow-custom`) typed text, or (with `clearable`) emptied.
+ * @fires {CustomEvent<{ value: string }>} void-change - The value was committed: an option was chosen, (with `allow-custom`) typed text, or (with `clearable`) emptied. `preventDefault()` puts the value and the text back to what they were; the list stays closed.
  * @fires {CustomEvent<{ value: string }>} void-input - With `allow-custom` or `manual`: the text in the field changed (per keystroke; `detail.value` is the text, not yet the value).
  * @fires {CustomEvent<{ reason: 'trigger' | 'keyboard' | 'focus' | 'api' }>} void-open - The option list opened.
  * @fires {CustomEvent<{ reason: 'trigger' | 'escape' | 'outside' | 'blur' | 'select' | 'parent' | 'api' }>} void-close - The option list is closing.
@@ -105,7 +105,7 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
   @property({ type: Boolean, reflect: true, attribute: 'select-only' }) selectOnly = false;
   /**
    * Show a button that empties the value while there is one. It fires `void-change` with `''`; a `value` set in answer
-   * to that event is the one shown. The focus goes to the field, and the list stays closed.
+   * to that event is the one shown, and `preventDefault()` keeps the value. The focus goes to the field, and the list stays closed.
    */
   @property({ type: Boolean, reflect: true }) clearable = false;
   /**
@@ -543,6 +543,7 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
   /** The X: empties the value. The application may set another one while it hears of it. */
   private _clear = (): void => {
     if (this.formDisabled) return;
+    const before = this.value;
     this._initial = true;
     this.value = '';
     this._typed = false;
@@ -550,8 +551,18 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
     this._resetQuery();
     this._focusField();
     this.requestUpdate();
-    this.dispatchEvent(new CustomEvent('void-change', { bubbles: true, composed: true, detail: { value: '' } }));
+    this._report(before);
   };
+
+  /** Fires `void-change`; when the application refuses it, the value is `before` again, and so is the text of the field. */
+  private _report(before: string): void {
+    const { value } = this;
+    if (this.dispatchEvent(new CustomEvent('void-change', { bubbles: true, composed: true, cancelable: true, detail: { value } }))) return;
+    // The listener may have written another value: that one stays.
+    if (this.value === value) this.value = before;
+    if (!(this._manual && this._shown)) this._resetQuery();
+    this.requestUpdate();
+  }
 
   /** A press on the arrow, or anywhere on a `select-only` field: opens or closes the list. */
   private _onArrowClick = (e: MouseEvent): void => {
@@ -812,18 +823,19 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
     // The field keeps showing what will be committed until the list closes.
     if (named) this._query = optionLabel(named);
     if (named && this._manual) this._labels.set(next, this._query);
-    const changed = next !== this.value;
+    const before = this.value;
     this.value = next;
     if (close) this._close('select');
-    if (changed) this.dispatchEvent(new CustomEvent('void-change', { bubbles: true, composed: true, detail: { value: this.value } }));
+    if (next !== before) this._report(before);
   }
 
   private _selectOption(opt: VoidOption): void {
+    const before = this.value;
     this._initial = true;
     this.value = opt.value;
     if (this._manual) this._labels.set(opt.value, optionLabel(opt));
     this._close('select');
-    this.dispatchEvent(new CustomEvent('void-change', { bubbles: true, composed: true, detail: { value: this.value } }));
+    this._report(before);
   }
 }
 

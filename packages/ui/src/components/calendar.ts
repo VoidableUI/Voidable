@@ -150,7 +150,11 @@ function numberFormat(locale: string): Intl.NumberFormat {
 
 type CalendarView = 'days' | 'months' | 'years';
 
-/** Date selection for booking flows, scheduling UIs, and form fields with locale-aware formatting and min/max constraints. */
+/**
+ * Date selection for booking flows, scheduling UIs, and form fields with locale-aware formatting and min/max constraints.
+ *
+ * @fires {CustomEvent<{ value: string; date: Date }>} void-change - The user picked a day. `preventDefault()` puts the value and the month on show back to what they were.
+ */
 export class VoidCalendar extends InternalsFormControl(VoidElement) {
   /** Key bindings for this element's actions, as JSON (`{"nextWeek":["ArrowDown","j"]}`); `[]` switches an action off. See the keyboard guide. */
   @property({ attribute: 'keys', converter: keysConverter }) keys: KeyOverrides | null = null;
@@ -217,7 +221,8 @@ export class VoidCalendar extends InternalsFormControl(VoidElement) {
   updated(changed: Map<string, unknown>): void {
     this._name();
     super.updated(changed);
-    if (changed.has('value')) {
+    // Not for a value that is back to what it was (a refused pick): the user may be looking at another month.
+    if (changed.has('value') && changed.get('value') !== this.value) {
       this._syncViewToValue();
     }
   }
@@ -570,6 +575,7 @@ export class VoidCalendar extends InternalsFormControl(VoidElement) {
 
   private _selectDate(iso: string): void {
     if (this.disabled || this._isOutOfRange(iso)) return;
+    const { value, _focusDate, _viewYear, _viewMonth, _view } = this;
     this.value = iso;
     this._focusDate = iso;
     const parts = toDateParts(iso)!;
@@ -577,11 +583,14 @@ export class VoidCalendar extends InternalsFormControl(VoidElement) {
     this._viewMonth = parts[1];
     this._view = 'days';
     this.requestUpdate();
-    this.dispatchEvent(new CustomEvent('void-change', {
+    const kept = this.dispatchEvent(new CustomEvent('void-change', {
       bubbles: true,
       composed: true,
+      cancelable: true,
       detail: { value: iso, date: new Date(parts[0], parts[1], parts[2]) },
     }));
+    // The listener may have written another value: that one stays.
+    if (!kept && this.value === iso) Object.assign(this, { value, _focusDate, _viewYear, _viewMonth, _view });
   }
 
   /* ── Keyboard navigation ── */
@@ -692,6 +701,8 @@ declare global {
  * opened: `trigger` from the calendar button, `focus` from a click on the field, `keyboard` from a key.
  * @fires {CustomEvent<{ reason: 'trigger' | 'select' | 'escape' | 'outside' | 'blur' | 'parent' | 'api' }>} void-close -
  * The calendar popup is closing. Cancelable when the user caused it.
+ * @fires void-change - The user picked a day, or typed a date that was
+ * taken. `preventDefault()` puts the value and the text back to what they were; the calendar stays closed.
  */
 export class VoidDatePicker extends InternalsFormControl(VoidElement) {
   /** Key bindings for this element's actions, as JSON (`{"close":["Escape"]}`); `[]` switches an action off. See the keyboard guide. */
@@ -941,14 +952,18 @@ export class VoidDatePicker extends InternalsFormControl(VoidElement) {
 
   /** A date typed in: keeps the calendar in step through `value`, fires `void-change` once, and closes the calendar. */
   private _setTyped(iso: string): void {
-    if (iso === this.value) return;
+    const before = this.value;
+    if (iso === before) return;
     this.value = iso;
     const parts = toDateParts(iso);
-    this.dispatchEvent(new CustomEvent('void-change', {
+    const kept = this.dispatchEvent(new CustomEvent('void-change', {
       bubbles: true,
       composed: true,
+      cancelable: true,
       detail: { value: iso, date: parts ? new Date(parts[0], parts[1], parts[2]) : null },
     }));
+    // The listener may have written another value: that one stays.
+    if (!kept && this.value === iso) this.value = before;
   }
 
   protected override formValidity(): FormValidityResult | null {
@@ -972,7 +987,7 @@ export class VoidDatePicker extends InternalsFormControl(VoidElement) {
     super.willUpdate(changed);
     // Another value arrived (a script, or the server once focus left): what was typed is gone with it, as it is
     // in a native field whose value is set, and so is the refusal. The field's own commits clear the draft first.
-    if (changed.has('value')) {
+    if (changed.has('value') && changed.get('value') !== this.value) {
       this._draft = null;
       if (this._rejected) this._accept(false);
     }
@@ -980,15 +995,25 @@ export class VoidDatePicker extends InternalsFormControl(VoidElement) {
 
   private _onCalendarChange = (e: CustomEvent): void => {
     e.stopPropagation();
+    const { value, error, _draft, _rejected, _ownError } = this;
+    const next: string = e.detail.value;
     this._draft = null;
     this._accept();
-    this.value = e.detail.value;
+    this.value = next;
     this._overlay.requestClose('select');
-    this.dispatchEvent(new CustomEvent('void-change', {
+    const kept = this.dispatchEvent(new CustomEvent('void-change', {
       bubbles: true,
       composed: true,
+      cancelable: true,
       detail: e.detail,
     }));
+    if (kept) return;
+    // The calendar follows, should it stay open.
+    e.preventDefault();
+    // The listener may have written another value: that one stays. A typed date that was not taken is back with its message.
+    if (this.value !== next) return;
+    Object.assign(this, { value, _draft, _rejected, _ownError });
+    if (_rejected && !this.error) this.error = error;
   };
 
   private _onInputKeydown = (e: KeyboardEvent): void => {

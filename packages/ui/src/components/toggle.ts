@@ -5,7 +5,11 @@ import { keysConverter, type KeyOverrides } from '../keys.js';
 import { activateKeys } from '../keymaps/activation.js';
 import { isInDisabledFieldset, watchDisabledAncestors } from '../form-control.js';
 
-/** Pressable toggle button for toolbar actions and editor formatting controls with binary active/inactive state. */
+/**
+ * Pressable toggle button for toolbar actions and editor formatting controls with binary active/inactive state.
+ *
+ * @fires {CustomEvent<{ value: string; pressed: boolean }>} void-change - The user pressed or released the toggle. `preventDefault()` puts it back to what it was.
+ */
 export class VoidToggle extends VoidElement {
   /** Key bindings for this element's actions, as JSON (`{"activate":["Enter"]}`); `[]` switches an action off. See the keyboard guide. */
   @property({ attribute: 'keys', converter: keysConverter }) keys: KeyOverrides | null = null;
@@ -76,8 +80,10 @@ export class VoidToggle extends VoidElement {
 
   private _handleClick = (): void => {
     if (this.formDisabled) return;
-    this.pressed = !this.pressed;
-    this.dispatchEvent(new CustomEvent('void-change', { bubbles: true, composed: true, detail: { value: this.value, pressed: this.pressed } }));
+    const { pressed } = this;
+    this.pressed = !pressed;
+    const detail = { value: this.value, pressed: this.pressed };
+    if (!this.dispatchEvent(new CustomEvent('void-change', { bubbles: true, composed: true, cancelable: true, detail }))) this.pressed = pressed;
   };
 }
 

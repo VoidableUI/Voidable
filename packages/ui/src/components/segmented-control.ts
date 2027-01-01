@@ -71,6 +71,8 @@ if (!customElements.get('void-segmented-control-item')) {
  * selection that follows focus. Keyboard: Tab and Shift+Tab enter and leave the group; ArrowRight and
  * ArrowDown select the next item, ArrowLeft and ArrowUp the previous one (wrapping, skipping disabled
  * items; with nothing selected, the first or the last); Space selects the focused item.
+ *
+ * @fires {CustomEvent<{ value: string }>} void-change - The user selected a segment. `preventDefault()` puts the selection back to what it was; the focus stays where the user moved it.
  */
 export class VoidSegmentedControl extends InternalsFormControl(VoidElement) {
   /** Key bindings for this element's actions, as JSON (`{"next":["ArrowRight"]}`); `[]` switches an action off. See the keyboard guide. */
@@ -161,13 +163,19 @@ export class VoidSegmentedControl extends InternalsFormControl(VoidElement) {
 
   private _select(item: VoidSegmentedControlItem): void {
     if (item.disabled || item.getAttribute('aria-disabled') === 'true' || this._blocked || item.value === this.value) return;
-    this.value = item.value;
+    const before = this.value;
+    const after = (this.value = item.value);
     this._syncItems();
-    this.dispatchEvent(new CustomEvent('void-change', {
+    const kept = this.dispatchEvent(new CustomEvent('void-change', {
       bubbles: true,
       composed: true,
+      cancelable: true,
       detail: { value: this.value },
     }));
+    if (kept) return;
+    // The listener may have written another value: that one stays.
+    if (this.value === after) this.value = before;
+    this._syncItems();
   }
 
   private _handleClick = (e: Event): void => {
