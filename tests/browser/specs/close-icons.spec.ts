@@ -28,23 +28,60 @@ const MODALS: Record<string, { at: string; name: string; box: number; icon: numb
   lightbox: { at: '.void-lightbox-viewer-close', name: 'Close', box: 36, icon: 16 },
 };
 
-/** Where the x is drawn against the middle of the button, and how large, read from a picture of it. */
+type Box = { x: number; y: number; width: number; height: number };
+
+/** A picture of part of the window: the colour of each of its pixels, and how many of them make one px (two in Safari's device). */
+async function picture(page: Page, clip: Box) {
+  const { data, info } = await sharp(await page.screenshot({ clip })).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const at = (px: number, py: number) => [0, 1, 2].map((c) => data[(py * info.width + px) * info.channels + c]!);
+  return { at, width: info.width, height: info.height, scale: info.width / clip.width };
+}
+
+/** The whole pixels round a box, `by` px further out on each side (further in when negative). */
+function around(box: Box, by: number): Box {
+  const x = Math.floor(box.x - by), y = Math.floor(box.y - by);
+  return { x, y, width: Math.ceil(box.x + box.width + by) - x, height: Math.ceil(box.y + box.height + by) - y };
+}
+
+/**
+ * The box a button is painted in, found by filling it with a colour nothing else has. It is not always the box the
+ * page reports: where the page is scrolled by a fraction of a pixel, Playwright's Firefox takes a picture of a fixed
+ * lightbox a whole pixel lower, button and x together.
+ */
+async function painted(page: Page, button: Locator, box: Box): Promise<Box> {
+  const before = await button.evaluate((el: HTMLElement) => {
+    const style = el.getAttribute('style');
+    const fill = { 'forced-color-adjust': 'none', transition: 'none', background: '#f0f', 'border-color': '#f0f', color: '#f0f' };
+    for (const [name, value] of Object.entries(fill)) el.style.setProperty(name, value, 'important');
+    return style;
+  });
+  const clip = around(box, 3);
+  const { at, width, height, scale } = await picture(page, clip);
+  await button.evaluate((el, style) => (style === null ? el.removeAttribute('style') : el.setAttribute('style', style)), before);
+  const xs: number[] = [], ys: number[] = [];
+  for (let py = 0; py < height; py++) {
+    for (let px = 0; px < width; px++) {
+      const [r, g, b] = at(px, py) as [number, number, number];
+      if (Math.min(r, b) - g > 128) { xs.push(px); ys.push(py); }
+    }
+  }
+  expect(xs.length, 'the button is painted').toBeGreaterThan(0);
+  const x = Math.min(...xs), y = Math.min(...ys);
+  return { x: clip.x + x / scale, y: clip.y + y / scale, width: (Math.max(...xs) + 1 - x) / scale, height: (Math.max(...ys) + 1 - y) / scale };
+}
+
+/** Where the x is drawn against the middle of the painted button, and how large, read from a picture of it. */
 async function ink(page: Page, button: Locator, icon: number): Promise<{ dx: number; dy: number; width: number; height: number }> {
   await button.scrollIntoViewIfNeeded();
   const box = (await button.boundingBox())!;
-  // Whole pixels round the x (a quarter of its icon is empty on each side), clear of the border of the button or of the tag it is in.
-  const inset = (Math.min(box.width, box.height) - icon) / 2 + icon / 8;
-  const x = Math.floor(box.x + inset), y = Math.floor(box.y + inset);
-  const clip = { x, y, width: Math.ceil(box.x + box.width - inset) - x, height: Math.ceil(box.y + box.height - inset) - y };
-  const { data, info } = await sharp(await page.screenshot({ clip })).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-  const at = (px: number, py: number) => [0, 1, 2].map((c) => data[(py * info.width + px) * info.channels + c]!);
-  // Safari's device draws two pixels for one.
-  const scale = info.width / clip.width;
-  const ground = at(Math.floor(info.width / 2), 0);
+  // Round the x (a quarter of its icon is empty on each side), clear of the border of the button or of the tag it is in.
+  const clip = around(box, -((Math.min(box.width, box.height) - icon) / 2 + icon / 8));
+  const { at, width, height, scale } = await picture(page, clip);
+  const ground = at(Math.floor(width / 2), 0);
   let sum = 0, sx = 0, sy = 0, most = 0;
   const weight: number[] = [];
-  for (let py = 0; py < info.height; py++) {
-    for (let px = 0; px < info.width; px++) {
+  for (let py = 0; py < height; py++) {
+    for (let px = 0; px < width; px++) {
       const w = Math.max(...at(px, py).map((v, c) => Math.abs(v - ground[c]!)));
       weight.push(w);
       most = Math.max(most, w);
@@ -52,9 +89,15 @@ async function ink(page: Page, button: Locator, icon: number): Promise<{ dx: num
     }
   }
   expect(most, 'an x is drawn').toBeGreaterThan(40);
-  const drawn = weight.flatMap((w, i) => (w > most * 0.25 ? [[i % info.width, Math.floor(i / info.width)]] : []));
+  const drawn = weight.flatMap((w, i) => (w > most * 0.25 ? [[i % width, Math.floor(i / width)]] : []));
   const span = (axis: 0 | 1) => Math.max(...drawn.map((p) => p[axis]!)) - Math.min(...drawn.map((p) => p[axis]!)) + 1;
-  return { dx: clip.x + sx / sum / scale - (box.x + box.width / 2), dy: clip.y + sy / sum / scale - (box.y + box.height / 2), width: span(0) / scale, height: span(1) / scale };
+  const fill = await painted(page, button, box);
+  return {
+    dx: clip.x + sx / sum / scale - (fill.x + fill.width / 2),
+    dy: clip.y + sy / sum / scale - (fill.y + fill.height / 2),
+    width: span(0) / scale,
+    height: span(1) / scale,
+  };
 }
 
 async function expectX(page: Page, set: typeof BUTTONS, label: string): Promise<void> {
@@ -100,6 +143,21 @@ for (const skin of ['none', 'slab', 'loft']) {
     await eachModal(page, (set) => expectX(page, set, skin));
   });
 }
+
+// Only Firefox scrolls to a fraction of a pixel. How far the page goes depends on its fonts, so it is set here.
+test('the x is in the middle of its button over a page scrolled by a fraction of a pixel', async ({ page }) => {
+  for (const part of [0, 0.25, 0.5, 0.75]) {
+    await page.evaluate((more) => {
+      document.querySelector('main')!.style.paddingBlockEnd = `${600 + more}px`;
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      (document.getElementById('box') as any).open = true;
+    }, part);
+    await settle(page);
+    await expectX(page, { lightbox: MODALS.lightbox! }, `scrolled ${part} further`);
+    await page.locator(MODALS.lightbox!.at).click();
+    await expect(page.locator(MODALS.lightbox!.at)).toBeHidden();
+  }
+});
 
 test('the x is drawn in forced colours', async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
