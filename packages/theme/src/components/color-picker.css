@@ -43,7 +43,7 @@ void-color-picker {
 
 .void-color-picker-hue {
   height: var(--void-space-3);
-  border-radius: var(--void-radius-full);
+  border-radius: var(--void-slider-radius, var(--void-radius-full));
   /* token-ok: hue spectrum gradient — rainbow is intrinsic to hue selection */
   background: linear-gradient(
     to right,

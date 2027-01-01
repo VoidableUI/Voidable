@@ -56,7 +56,7 @@ void-multiselect[open] .void-multiselect-trigger {
   padding: 0.125rem var(--void-space-2);
   background: var(--void-color-bg-hover);
   border: 1px solid var(--void-color-border);
-  border-radius: var(--void-radius-full);
+  border-radius: var(--void-tag-radius, var(--void-radius-full));
   font-size: var(--void-text-xs);
   color: var(--void-color-text);
   white-space: nowrap;
@@ -71,7 +71,7 @@ void-multiselect[open] .void-multiselect-trigger {
   height: 0.875rem;
   padding: 0;
   border: none;
-  border-radius: var(--void-radius-full);
+  border-radius: var(--void-tag-radius, var(--void-radius-full));
   background: transparent;
   color: inherit;
   font-size: var(--void-text-xs);

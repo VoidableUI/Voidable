@@ -1,5 +1,5 @@
 /* @tokens void-slider
-   --void-slider-radius  Corner radius of the track and its filled part: round ends by default. The thumb stays round. */
+   --void-slider-radius  Corner radius of the track and its filled part, also of the hue track in <void-color-picker>: round ends by default. The thumb stays round. */
 
 void-slider {
   display: flex;

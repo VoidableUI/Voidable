@@ -106,8 +106,12 @@
   --void-badge-border: var(--_void-slab-ink);
   --void-tag-radius: 0px;
   --void-tag-border: var(--_void-slab-ink);
+  --void-reaction-radius: 0px;
 
-  /* Bars end square; the slider's thumb is a handle and stays round. */
+  /* The buttons on a carousel are square like every icon button. */
+  --void-carousel-trigger-radius: 0px;
+
+  /* Bars and tracks end square; the thumb on one is a handle and stays round. */
   --void-progress-radius: 0px;
   --void-slider-radius: 0px;
 

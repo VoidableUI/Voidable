@@ -1,5 +1,5 @@
 /* @tokens void-progress
-   --void-progress-radius  Corner radius of the track and its filled part: round ends by default. */
+   --void-progress-radius  Corner radius of the track and its filled part, also of the upload bar in <void-file-chip>: round ends by default. */
 
 void-progress {
   --_void-tone: var(--void-color-accent);

@@ -855,6 +855,15 @@ A change to the default look, with a mouse too; no markup changes.
 
 See [List](/components/list/#buttons-in-a-row).
 
+## Square pills and tracks in the Slab skin
+
+With the Slab skin these are square now, like everything else in it: the picked values of a multiselect, the tags of a tags input, a reaction, the previous, next and pause buttons of a carousel, the upload bar of a file chip and the hue track of a colour picker. Nothing changes without a skin or with Loft.
+
+- **New: `--void-reaction-radius` and `--void-carousel-trigger-radius`**, for any design. To have the round shapes back in Slab, set both to `var(--void-radius-full)`.
+- **Three tokens reach further.** `--void-tag-radius` also shapes the values of a multiselect, the tags of a tags input and the remove button of each, `--void-progress-radius` the upload bar of a file chip, and `--void-slider-radius` the hue track. If you set one of them for the whole page, these parts follow it.
+
+See [Build a skin](/getting-started/skins/).
+
 ## Card footers in one row line up
 
 A small fix to the look; no markup changes. In a `<void-card-grid>` the `<void-card-footer>` is at the bottom edge of its card, now also when the parts of the card are in a `<form>`. Nothing changes for a `scrollable` card and for a card outside a `<void-card-grid>`.
