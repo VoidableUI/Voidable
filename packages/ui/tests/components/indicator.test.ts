@@ -127,6 +127,18 @@ describe('VoidIndicator', () => {
       expect(el.getAttribute('aria-label')).toBe('notification');
     });
 
+    it('keeps an aria-label of your own, with and without a count', async () => {
+      const host = document.createElement('div');
+      host.innerHTML = '<void-indicator aria-label="New comments"></void-indicator>';
+      document.body.appendChild(host);
+      const el = host.firstElementChild as VoidIndicator;
+      await el.updateComplete;
+      expect(el.getAttribute('aria-label')).toBe('New comments');
+      el.count = 3;
+      await el.updateComplete;
+      expect(el.getAttribute('aria-label')).toBe('New comments');
+    });
+
     it('labels a counted indicator with the count', async () => {
       const el = await mount({ count: 5 });
       expect(el.getAttribute('aria-label')).toBe('5 notifications');

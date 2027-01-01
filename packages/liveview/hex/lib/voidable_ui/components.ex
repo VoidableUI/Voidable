@@ -2361,7 +2361,11 @@ defmodule VoidableUI.Components do
   # Indicator (static)
   # ---------------------------------------------------------------------------
 
-  @doc "Renders a `<void-indicator>` badge/notification dot."
+  @doc """
+  Renders a `<void-indicator>`: a count, or without `count` a dot that says only that something is new.
+
+  The colour of the dot is decoration. Say what is new with `aria-label`, such as `aria-label="New comments"`.
+  """
   attr :color, :string, default: nil
   attr :size, :string, default: nil
   attr :count, :integer, default: nil
