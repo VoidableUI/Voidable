@@ -249,6 +249,50 @@ void-state[color="error"][pulse]::after {
   animation: void-state-pulse-error calc(1.6s * var(--void-anim-scale)) var(--void-ease-in-out) infinite;
 }
 
+/* A state in the code or label role: its text is smaller than the line of the state, so the middle of
+   that line is below the middle of the letters. The mark stands on the baseline instead, moved so that
+   its middle is that of the letters: half an x-height up, or half a capital for a label. It takes the
+   font of the role, which is what those two units measure. */
+void-state:is([data-void-type="code"], [data-void-type="label"], :has(> :is([data-void-type="code"], [data-void-type="label"]):only-child)) {
+  --_void-state-mark: 0.5rem;
+}
+
+void-state[size="lg"]:is([data-void-type="code"], [data-void-type="label"], :has(> :is([data-void-type="code"], [data-void-type="label"]):only-child)) {
+  --_void-state-mark: 0.625rem;
+}
+
+void-state[color="error"]:is([data-void-type="code"], [data-void-type="label"], :has(> :is([data-void-type="code"], [data-void-type="label"]):only-child)) {
+  --_void-state-mark: var(--_void-state-triangle);
+}
+
+void-state:is([data-void-type="code"], :has(> [data-void-type="code"]:only-child))::before,
+void-state[color="error"][pulse]:is([data-void-type="code"], :has(> [data-void-type="code"]:only-child))::after {
+  align-self: baseline;
+  position: relative;
+  inset-block-start: calc((var(--_void-state-mark) - 1ex) / 2);
+  margin-block-start: 0;
+  font-family: var(--void-type-code-family);
+  font-size: var(--void-type-code-size);
+}
+
+void-state:is([data-void-type="label"], :has(> [data-void-type="label"]:only-child))::before,
+void-state[color="error"][pulse]:is([data-void-type="label"], :has(> [data-void-type="label"]:only-child))::after {
+  align-self: baseline;
+  position: relative;
+  inset-block-start: calc((var(--_void-state-mark) - 1cap) / 2);
+  margin-block-start: 0;
+  font-family: var(--void-type-label-family);
+  font-size: var(--void-type-label-size);
+}
+
+/* The ring of an error has to share that baseline, which a box out of the flow cannot: it is the first
+   item here, and its margin gives back the room it takes. */
+void-state[color="error"][pulse]:is([data-void-type="code"], [data-void-type="label"], :has(> :is([data-void-type="code"], [data-void-type="label"]):only-child))::after {
+  flex: none;
+  order: -1;
+  margin-inline-end: calc(0.0625rem - var(--_void-state-triangle) - var(--void-gap-tight));
+}
+
 /* Forced colours drop the fill. The text beside the dot says what the state is,
    so the dot only has to be there. */
 @media (forced-colors: active) {
