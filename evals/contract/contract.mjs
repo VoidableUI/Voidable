@@ -191,6 +191,7 @@ export const CONTRACT = {
       'role="button" with a tab stop while interactive, unless it holds a link, button or other control of its own; no role beside such a button',
       'selected (reflected) -> aria-current="true"',
       'disabled (reflected) -> aria-disabled="true" while it is a button',
+      'the button in each void-list-item-action part is in the tab order and the accessibility tree also while it is not drawn',
     ],
   },
   'void-menu': { role: null, name: 'aria-label on the host, copied to the void-menu-content part (default "Menu")', state: ['open (reflected)', 'role="menu" on the void-menu-content part', 'empty attribute on the host while a search matches nothing'] },

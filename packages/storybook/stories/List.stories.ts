@@ -1,7 +1,7 @@
 import { html } from 'lit';
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
 
-import '@voidable/ui';
+import { toast } from '@voidable/ui';
 import '@voidable/theme';
 import { argTypesFor } from '../.storybook/manifest';
 
@@ -105,6 +105,51 @@ export const WithDividersAndStates: Story = {
       <void-list-item interactive selected>Selected item</void-list-item>
       <void-list-item interactive disabled>Disabled item</void-list-item>
       <void-list-item interactive>Another item</void-list-item>
+    </void-list>
+  `,
+};
+
+/** Archives or deletes the row a button of it was pressed in, with a finger, a mouse or the keyboard, and offers to undo it. */
+function removeRow(e: Event) {
+  const button = (e.target as Element).closest<HTMLElement>('void-list-item-action button');
+  if (!button) return;
+  const row = button.closest('void-list-item')!;
+  const place = document.createComment('');
+  const next = row.nextElementSibling ?? row.previousElementSibling;
+  if (row.contains(document.activeElement)) next?.querySelector('a')?.focus();
+  row.replaceWith(place);
+  toast({
+    description: button.dataset.done!,
+    actions: [{ label: 'Undo', onClick: (_event, message) => { place.replaceWith(row); message.close(); } }],
+  });
+}
+
+/** Slide a row with a finger, point at it with a mouse, or move the focus into it. */
+export const Actions: Story = {
+  render: () => html`
+    <void-list dividers aria-label="Messages" @click=${removeRow}>
+      ${[
+        ['PP', 'Priya Patel', 'Weekend schedule. Can you cover Saturday morning?', '8:31 AM'],
+        ['AE', 'Ann Example', 'Question about my order.', '8:15 AM'],
+        ['AC', 'Alex Chen', 'Lunch on Friday.', 'Dec 28'],
+      ].map(([initials, name, subject, time]) => html`
+        <void-list-item>
+          <void-identity>
+            <void-avatar initials=${initials} aria-hidden="true"></void-avatar>
+            <void-row-text>
+              <span><a href="#message">${name}</a></span>
+              <span data-void-type="caption">${subject}</span>
+            </void-row-text>
+          </void-identity>
+          <void-list-item-meta>${time}</void-list-item-meta>
+          <void-list-item-action side="start" color="success">
+            <button type="button" data-done="Archived"><i class="ti ti-archive" aria-hidden="true"></i> Archive</button>
+          </void-list-item-action>
+          <void-list-item-action side="end" color="error">
+            <button type="button" data-done="Deleted"><i class="ti ti-trash" aria-hidden="true"></i> Delete</button>
+          </void-list-item-action>
+        </void-list-item>
+      `)}
     </void-list>
   `,
 };

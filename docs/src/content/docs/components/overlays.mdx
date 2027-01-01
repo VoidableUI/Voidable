@@ -136,7 +136,7 @@ const detach = attachSwipeDismiss(sidebar, {
 });
 ```
 
-It moves the element with its inline `translate` while dragging (`translate: false` leaves that to you, with `onProgress(progress, offsetPx)`), and takes `threshold` (fraction of the size, default `0.35`), `maxDistance` (the most px that may be, for a wide element) and `velocity` (px/ms, default `0.45`). `side: 'horizontal'` dismisses to the left and to the right. Where one such element sits in another, a drag belongs to the inner one. Call the returned function to remove it.
+It moves the element with its inline `translate` while dragging (`translate: false` leaves that to you, with `onProgress(progress, offsetPx)`), and takes `threshold` (fraction of the size, default `0.35`), `maxDistance` (the most px that may be, for a wide element) and `velocity` (px/ms, default `0.45`). `side: 'horizontal'` dismisses to the left and to the right: `onDismiss` is called with the edge (`'left'`), and `accepts: (edge) => boolean` says which edges count. Where one such element sits in another, a drag belongs to the inner one. Call the returned function to remove it.
 
 **Back closes the top overlay.** A dialog, a drawer and a lightbox are native modal `<dialog>`s, so the Back gesture of Android (and of an installed web app) closes them. Popovers, menus, navigation menu panels and pickers get the same through the browser's `CloseWatcher` where it has one (Chromium): Back closes the topmost of them, as Escape would (reason `escape`, cancelable, refused by `hide-close`). Unbinding Escape with `keys='{"close":[]}'` keeps the browser from closing the overlay on Escape as well. Tooltips and hover cards take no part.
 

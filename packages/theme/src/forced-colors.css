@@ -60,6 +60,29 @@
     border: 1px solid CanvasText;
   }
 
+  void-list-item:has(> void-list-item-action):has(:focus-visible) {
+    outline-color: Highlight;
+  }
+
+  /* Behind a row that slides: the edge where the row begins, and the selection's
+     colours from where letting go does it. */
+  void-list-item[data-void-swiping] > void-list-item-action {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  void-list-item[data-void-armed] > void-list-item-action {
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  void-list-item[data-void-armed] > void-list-item-action * {
+    background: Highlight;
+    color: HighlightText;
+  }
+
   /* A ghost button without a word shows itself by its hover fill, and forced
      colours repaint a fill to Canvas: here, and only here, it has the border
      every button has, at rest too. */

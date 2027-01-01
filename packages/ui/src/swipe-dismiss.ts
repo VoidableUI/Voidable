@@ -1,6 +1,7 @@
 /**
  * Touch swipe-to-dismiss for a surface docked to a screen edge (`<void-drawer>`, or a responsive sidebar an
- * application writes itself), and for a notice that goes to either side (`<void-toast>`, `<void-alert>`, `<void-banner>`).
+ * application writes itself), for a notice that goes to either side (`<void-toast>`, `<void-alert>`, `<void-banner>`),
+ * and for a row with an action behind each side (`<void-list-item>`).
  *
  * Touch only: a mouse drag keeps selecting text. A drag that starts toward the dismiss edge and stays mostly along
  * its axis takes the gesture; anything else (a vertical scroll in a side drawer, a pinch, a drag inside a slider or a
@@ -9,6 +10,9 @@
  * back when it lifted did not flick, however fast it went out.
  *
  * Of two nested elements that could both take a drag, the inner one does.
+ *
+ * A touch keeps reporting to the node it landed on. When that node is taken out of the element during the drag (a
+ * framework draws the content again), its events no longer pass through the element, so they are read from the node.
  *
  * No module state: every attached element keeps its gesture in its own closure.
  */
@@ -19,11 +23,16 @@
  */
 export type SwipeDismissSide = 'left' | 'right' | 'start' | 'end' | 'top' | 'bottom' | 'horizontal';
 
+/** The edge a drag heads for, on the screen. */
+export type SwipeDismissEdge = 'left' | 'right' | 'top' | 'bottom';
+
 export interface SwipeDismissOptions {
   /** Edge the surface slides toward to dismiss; a function is read again at the start of every gesture. */
   side: SwipeDismissSide | (() => SwipeDismissSide);
-  /** Called when a released swipe crossed the distance threshold or the flick velocity. */
-  onDismiss: () => void;
+  /** Called with the edge when a released swipe crossed the distance threshold or the flick velocity. */
+  onDismiss: (edge: SwipeDismissEdge) => void;
+  /** Asked once a drag has a direction: `false` leaves it alone, and the element does not move (default: every edge of `side`). */
+  accepts?: (edge: SwipeDismissEdge) => boolean;
   /** Checked when a gesture starts (default: always enabled). */
   enabled?: () => boolean;
   /**
@@ -87,6 +96,8 @@ interface Axis {
   sign: 1 | -1;
 }
 
+const edgeOf = ({ axis, sign }: Axis): SwipeDismissEdge => (axis === 'x' ? (sign > 0 ? 'right' : 'left') : sign > 0 ? 'bottom' : 'top');
+
 /** `dx` is how far the finger has gone to the right: it picks the edge when both sides dismiss. */
 function resolveAxis(side: SwipeDismissSide, element: HTMLElement, dx: number): Axis {
   if (side === 'horizontal') return { axis: 'x', sign: dx < 0 ? -1 : 1 };
@@ -132,6 +143,8 @@ export function attachSwipeDismiss(element: HTMLElement, options: SwipeDismissOp
 
   let state: 'idle' | 'pending' | 'dragging' | 'ignored' = 'idle';
   let path: EventTarget[] = [];
+  /** The node the finger landed on: every event of the touch goes to it, wherever it is by then. */
+  let landed: EventTarget | null = null;
   let startX = 0;
   let startY = 0;
   let startTime = 0;
@@ -179,10 +192,27 @@ export function attachSwipeDismiss(element: HTMLElement, options: SwipeDismissOp
     const wasDragging = state === 'dragging';
     state = 'idle';
     path = [];
+    follow(null);
     samples = [];
     offset = 0;
     restore();
     if (wasDragging) options.onProgress?.(null, 0);
+  };
+
+  /** An event of a touch whose node has left the element; one that still passes through it is heard there. */
+  const onStray = (e: Event): void => {
+    if (e.composedPath().includes(element)) return;
+    if (e.type === 'touchmove') onMove(e as TouchEvent);
+    else if (e.type === 'touchend') onEnd(e as TouchEvent);
+    else onCancel();
+  };
+
+  const follow = (node: EventTarget | null): void => {
+    for (const type of ['touchmove', 'touchend', 'touchcancel']) {
+      landed?.removeEventListener(type, onStray);
+      node?.addEventListener(type, onStray, { passive: type !== 'touchmove' });
+    }
+    landed = node;
   };
 
   const along = (t: Touch): number => (axis.axis === 'x' ? t.clientX - startX : t.clientY - startY) * axis.sign;
@@ -207,6 +237,7 @@ export function attachSwipeDismiss(element: HTMLElement, options: SwipeDismissOp
     startY = t.clientY;
     startTime = stamp(e);
     state = 'pending';
+    if (path[0] !== element) follow(path[0]);
   };
 
   const onMove = (e: TouchEvent): void => {
@@ -227,7 +258,7 @@ export function attachSwipeDismiss(element: HTMLElement, options: SwipeDismissOp
       const cross = axis.axis === 'x' ? dy : dx;
       // Toward the edge, and more along the axis than across it; a drag that could scroll something, or that an
       // element inside this one has taken, is not ours.
-      if (TAKEN in e || main * axis.sign <= Math.abs(cross) || scrollerYields((main > 0 ? 1 : -1) as 1 | -1)) {
+      if (TAKEN in e || main * axis.sign <= Math.abs(cross) || scrollerYields(main > 0 ? 1 : -1) || options.accepts?.(edgeOf(axis)) === false) {
         state = 'ignored';
         return;
       }
@@ -274,8 +305,9 @@ export function attachSwipeDismiss(element: HTMLElement, options: SwipeDismissOp
     const dt = recent.length > 1 ? last.t - first.t : 0;
     const speed = dt > 0 ? (last.d - first.d) / dt : 0;
     const dismiss = offset >= Math.min(extent * threshold, maxDistance) || (speed >= velocity && offset >= MIN_FLICK && headingOut(recent));
+    const edge = edgeOf(axis);
     reset();
-    if (dismiss) options.onDismiss();
+    if (dismiss) options.onDismiss(edge);
   };
 
   const onCancel = (): void => reset();

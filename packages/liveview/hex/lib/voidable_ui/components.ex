@@ -933,7 +933,23 @@ defmodule VoidableUI.Components do
   # ListItem (static)
   # ---------------------------------------------------------------------------
 
-  @doc "Renders a `<void-list-item>` element."
+  @doc ~S"""
+  Renders a `<void-list-item>` element.
+
+  Actions of the row go last in it, each a button in a part you write as a tag. A finger slides the row to press it,
+  and with a mouse or the keyboard the same button shows at the end of the row:
+
+      <.list_item id={"mail-#{mail.id}"}>
+        <.link navigate={~p"/mail/#{mail.id}"}>{mail.subject}</.link>
+        <void-list-item-meta>{mail.time}</void-list-item-meta>
+        <void-list-item-action side="start" color="success">
+          <button type="button" phx-click="archive" phx-value-id={mail.id}>Archive</button>
+        </void-list-item-action>
+        <void-list-item-action side="end" color="error">
+          <button type="button" phx-click="delete" phx-value-id={mail.id}>Delete</button>
+        </void-list-item-action>
+      </.list_item>
+  """
   attr :selected, :boolean, default: false
   attr :disabled, :boolean, default: false
   attr :interactive, :boolean, default: false

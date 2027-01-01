@@ -111,6 +111,6 @@ export type { KeyMap, KeyOverrides } from './keys.js';
 export { registerMessages, msg, langOf, localeOf } from './messages.js';
 export type { Message, MessageKey, MessageParameters, MessageContext, Messages } from './messages.js';
 export { attachSwipeDismiss } from './swipe-dismiss.js';
-export type { SwipeDismissOptions, SwipeDismissSide } from './swipe-dismiss.js';
+export type { SwipeDismissEdge, SwipeDismissOptions, SwipeDismissSide } from './swipe-dismiss.js';
 export { openOverlayCount, dismissTopOverlay, onOverlayStackChange } from './overlay.js';
 export type { OverlayCloseReason, OverlayOpenReason } from './overlay.js';

@@ -3,6 +3,7 @@ import { VoidElement } from '../base.js';
 import { KeyboardActivation } from '../keyboard-activation.js';
 import { keysConverter, type KeyOverrides } from '../keys.js';
 import { activateKeys } from '../keymaps/activation.js';
+import { RowSlide, ROW_ACTION } from '../row-slide.js';
 import { TouchScroll } from '../touch-scroll.js';
 
 /** What a user can operate inside a row. A `<void-button>` is found by the role it gives itself. */
@@ -49,10 +50,38 @@ export class VoidList extends VoidElement {
   /** The rows in this list, each with whether it is a button. */
   private _rows = new Map<VoidListItem, boolean>();
   private _buttons = 0;
+  /** The row a finger touched last, as far as it can slide. */
+  private _slide: RowSlide | null = null;
+
+  constructor() {
+    super();
+    // One listener for all rows: a row with actions costs nothing until a finger lands on it.
+    this.addEventListener('touchstart', this._onTouchStart, { capture: true, passive: true });
+  }
 
   connectedCallback(): void {
     super.connectedCallback();
     this._syncRole();
+  }
+
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._endSlide();
+  }
+
+  private _onTouchStart = (e: TouchEvent): void => {
+    // A second finger: the row that slides sees it too and goes back by itself.
+    if (e.touches.length > 1 || !(e.target instanceof Element)) return;
+    this._endSlide();
+    const row = e.target.closest('void-list-item');
+    if (row instanceof VoidListItem && row.closest('void-list') === this) this._slide = RowSlide.start(this, row, e.touches[0]);
+  };
+
+  /** @internal Ends a slide at once, of any row or only of `row`: it left the list. */
+  _endSlide(row?: VoidListItem): void {
+    if (row && this._slide?.row !== row) return;
+    this._slide?.end();
+    this._slide = null;
   }
 
   /** @internal Whether a row is a button, so that the list is a group. */
@@ -89,6 +118,10 @@ if (!customElements.get('void-list')) {
  * what the keyboard reaches: pressing a link or a button with a word fires `void-click` too, so make it the one that
  * does what the row does. An icon button, a toggle, a checkbox, a switch or a field in the item, and what is chosen in
  * the menu of a button, do their own work and fire no `void-click`.
+ *
+ * Actions of the row (archive, delete) go last in it, each a button in a `<void-list-item-action>` with a `side`. A finger
+ * slides the row to do them, and a mouse or the keyboard finds the same buttons at the end of the row. Sliding far
+ * enough clicks the button, so one click handler serves all of them, and neither fires `void-click`.
  */
 export class VoidListItem extends VoidElement {
   /** Key bindings for this element's actions, as JSON (`{"activate":["Enter"]}`); `[]` switches an action off. See the keyboard guide. */
@@ -145,6 +178,7 @@ export class VoidListItem extends VoidElement {
     super.disconnectedCallback();
     this._unwatch();
     this._list?._setRow(this, null);
+    this._list?._endSlide(this);
     this._list = null;
   }
 
@@ -213,6 +247,8 @@ export class VoidListItem extends VoidElement {
 
   private _handleClick = (e: MouseEvent): void => {
     if (this.disabled) return;
+    // An action of the row is not the row: a mail that is archived does not open too.
+    if (e.target instanceof Element && this.contains(e.target.closest(ROW_ACTION))) return;
     if (this._touch?.scrolled(e)) {
       // Nor does a link in the row open.
       e.preventDefault();
