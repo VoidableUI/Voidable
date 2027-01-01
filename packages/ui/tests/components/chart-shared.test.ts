@@ -9,6 +9,15 @@ function random(seed: number): () => number {
   return () => ((seed = (seed * 48271) % 2147483647) - 1) / 2147483646;
 }
 
+/**
+ * The tests with thousands of rounds compare plain numbers, collect what breaks a rule and call `expect` once: tens of
+ * thousands of `expect` calls run into the time limit on a busy machine. They write `!(a <= b)`, so that NaN is broken too.
+ * Only the first ten are printed: a rule that breaks in every round would fill the log with megabytes.
+ */
+function expectNone(broken: readonly string[]): void {
+  expect(broken.slice(0, 10), `${broken.length} broken, the first: ${broken[0]}`).toEqual([]);
+}
+
 describe('ChartScaleFitsData', () => {
   it.each([
     [[5.2, 1.5], 5, [0, 2, 4, 6]],
@@ -27,6 +36,7 @@ describe('ChartScaleFitsData', () => {
 
   it('holds the data, and the data takes at least 60% of it, whatever its size and sign', () => {
     const next = random(7);
+    const broken: string[] = [];
     for (let i = 0; i < 5000; i++) {
       const size = 10 ** (next() * 16 - 8);
       const values = Array.from({ length: 1 + Math.floor(next() * 5) }, () => (next() - (i % 3) / 2) * size);
@@ -34,12 +44,15 @@ describe('ChartScaleFitsData', () => {
       const low = Math.min(0, ...values);
       const high = Math.max(0, ...values);
       const slack = (max - min) * 1e-6;
-      expect(min).toBeLessThanOrEqual(low + slack);
-      expect(max).toBeGreaterThanOrEqual(high - slack);
-      expect((high - low) / (max - min), JSON.stringify(values)).toBeGreaterThanOrEqual(0.6 - 1e-6);
-      expect(ticks).toContain(0);
-      expect(ticks.length).toBeLessThanOrEqual(6);
+      const share = (high - low) / (max - min);
+      const input = `fitScale(${JSON.stringify(values)}, ${1 + (i % 5)})`;
+      if (!(min <= low + slack)) broken.push(`${input}: min ${min} is above the data`);
+      if (!(max >= high - slack)) broken.push(`${input}: max ${max} is below the data`);
+      if (!(share >= 0.6 - 1e-6)) broken.push(`${input}: the data takes ${share} of the scale`);
+      if (!ticks.includes(0)) broken.push(`${input}: no tick at 0 in ${JSON.stringify(ticks)}`);
+      if (!(ticks.length <= 6)) broken.push(`${input}: ${ticks.length} ticks`);
     }
+    expectNone(broken);
   });
 });
 
@@ -58,31 +71,43 @@ describe('LatestValuesDoNotOverlap', () => {
 
   it('keeps every gap and the order, inside the plot', () => {
     const next = random(11);
+    const broken: string[] = [];
     for (let i = 0; i < 2000; i++) {
       const ys = Array.from({ length: 6 }, () => next() * 100);
       const out = spreadLabels(ys, 15, 0, 100);
       const order = ys.map((_, k) => k).sort((a, b) => ys[a]! - ys[b]!).map((k) => out[k]!);
-      expect(order[0]).toBeGreaterThanOrEqual(-1e-9);
-      expect(order[5]).toBeLessThanOrEqual(100 + 1e-9);
-      order.slice(1).forEach((y, k) => expect(y - order[k]!).toBeGreaterThanOrEqual(15 - 1e-9));
+      const input = `spreadLabels(${JSON.stringify(ys)}, 15, 0, 100)`;
+      if (!(order[0]! >= -1e-9)) broken.push(`${input}: the first label is at ${order[0]}`);
+      if (!(order[5]! <= 100 + 1e-9)) broken.push(`${input}: the last label is at ${order[5]}`);
+      order.slice(1).forEach((y, k) => {
+        if (!(y - order[k]! >= 15 - 1e-9)) broken.push(`${input}: labels at ${order[k]} and ${y}`);
+      });
     }
+    expectNone(broken);
   });
 });
 
 describe('CurveStaysWithinItsPoints', () => {
   it('has control points between the two points they join', () => {
     const next = random(3);
-    // Collected and compared once: an expect() for each of the 56,000 bounds takes seconds on a busy machine.
-    const outside: string[] = [];
+    const broken: string[] = [];
     for (let i = 0; i < 2000; i++) {
       const points = Array.from({ length: 8 }, (_, k): [number, number] => [k * 20, next() < 0.3 ? 50 : next() * 200]);
       const curves = smoothLinePath(points).split(' C ').slice(1).map((c) => c.split(' ').map(Number));
-      expect(curves).toHaveLength(7);
+      const input = `smoothLinePath(${JSON.stringify(points)})`;
+      if (curves.length !== 7) {
+        broken.push(`${input}: ${curves.length} curves`);
+        continue;
+      }
       curves.forEach(([, y1, , y2], k) => {
         const [low, high] = [points[k]![1], points[k + 1]![1]].sort((a, b) => a - b) as [number, number];
-        for (const y of [y1!, y2!]) if (!(y >= low - 0.011 && y <= high + 0.011)) outside.push(`curve ${i}, part ${k}: ${y} is not in ${low} to ${high}`);
+        for (const y of [y1!, y2!]) {
+          if (!(y >= low - 0.011 && y <= high + 0.011)) {
+            broken.push(`${input}: curve ${k} has a control point at ${y}, not between ${low} and ${high}`);
+          }
+        }
       });
     }
-    expect(outside).toEqual([]);
+    expectNone(broken);
   });
 });
