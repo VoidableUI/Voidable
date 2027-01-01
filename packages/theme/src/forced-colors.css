@@ -279,16 +279,6 @@
     background: Highlight;
   }
 
-  /* Today, and the current month and year, have an underline that is a shadow:
-     draw it as a border, balanced by padding so the number does not move. In the
-     text colour, since Highlight is the selected day, which has its own fill. */
-  .void-calendar-day.today:not(.selected),
-  .void-calendar-month.current,
-  .void-calendar-year.current {
-    border-block-end: 2px solid ButtonText;
-    padding-block-start: 2px;
-  }
-
   /* A day of the next or previous month can be chosen, so it is not grey: it is
      lighter, at 4.5:1 or more, and at full strength while it has the ring. */
   .void-calendar-day.outside:not(.selected, :disabled, :focus-visible) {
