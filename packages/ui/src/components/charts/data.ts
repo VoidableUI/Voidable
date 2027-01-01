@@ -131,10 +131,18 @@ export function seriesTable(
   return { caption, head: [msg(el, 'chart.label'), ...series.map((s) => s.name)], rows };
 }
 
-/** What a screen reader says for a point: its label, and every series with its value as the data table has it. */
-export function spokenPoint(el: Element, data: { series: Array<{ name: string; values: number[] }>; labels?: string[] }, index: number): string {
+type SeriesData = { series: Array<{ name: string; values: number[] }>; labels?: string[] };
+
+/** A point as text, for the eye and the ear alike: its label, and the value of every series as the data table has it. */
+export function pointTexts(el: Element, data: SeriesData, index: number): { title: string; values: string[] } {
   const { number } = tableNumbers(el);
-  return [data.labels?.[index] || String(index + 1), ...data.series.map((s) => `${s.name} ${number(s.values[index]!)}`.trim())].join(', ');
+  return { title: data.labels?.[index] || String(index + 1), values: data.series.map((s) => number(s.values[index]!)) };
+}
+
+/** What a screen reader says for a point: the texts of the box that shows it, in one line. */
+export function spokenPoint(el: Element, data: SeriesData, index: number): string {
+  const { title, values } = pointTexts(el, data, index);
+  return [title, ...data.series.map((s, i) => `${s.name} ${values[i]}`.trim())].join(', ');
 }
 
 /** The table of named parts of a whole (donut segments, gauge segments): name, value and share. */

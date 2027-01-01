@@ -425,6 +425,14 @@ Nothing breaks. `<void-collapsible>` gains a CSS-only `<void-collapsible-actions
 
 Nothing breaks. `<void-combobox manual>` lists options only for what was typed: focus and the arrow keys open nothing, every edit fires `void-input`, and the `<void-option>`s you write in answer are listed as they are. `loading` shows and announces the wait. See [Combobox](/components/combobox/#search-only). React: `manual` and `loading`; HEEx: the same. A locale of your own can add the messages `combobox.loading` and `combobox.results`.
 
+## Reading a chart shows the exact value
+
+No markup changes. The box that appears when you point at, touch or move along the points of a `<void-bar-chart>` or `<void-line-chart>` shows the value as it is in the data, with the separators of the chart's language: `5,460`, or `5.460` in German. It used to show `5.5k`. It is the same text a screen reader gets, and while a chart animates to new data the box shows the new value at once. The labels of the axis, the values of `show-value` and the latest values of a line stay short.
+
+- **A test that reads the box** expects the exact value now.
+
+See [Bar chart](/components/bar-chart/) and [Line chart](/components/line-chart/).
+
 ## Log view
 
 Nothing breaks. [`<void-log-view>`](/components/log-view/) is new: a live log that stays responsive at 100,000 lines. Add lines with `append()`; `follow` keeps it at the end, the parts add search, a copy button and a way back to the end, and ANSI colours are drawn with the theme's inks. For a block of text that does not grow, `<void-code>` is still the element.
