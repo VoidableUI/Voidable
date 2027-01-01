@@ -5,7 +5,7 @@
    upgrade, nothing a server morph can break. Semantics come from the
    native elements you put inside (main, h1, h2, dl, a).
    The narrow-screen rules (48rem by default, movable with data-void-narrow
-   on <html>) are in narrow-src/, written once; scripts/narrow.mjs generates
+   on <html> or a shadow host) are in narrow-src/, written once; scripts/narrow.mjs generates
    narrow/ from them for every breakpoint. Edit narrow-src, never narrow. 
    ============================================================ */
 

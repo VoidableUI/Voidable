@@ -2,34 +2,34 @@
 
 
 @media (max-width: 36rem) {
-  :where(:root[data-void-narrow="sm"]) void-shell[nav="overlay"] {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-shell[nav="overlay"] {
     --_void-shell-bar-height: calc(var(--void-control-height) + var(--void-control-height-sm) + var(--void-space-6));
   }
 
   /* Stacked, the content is under the image, not under the bar. */
-  :where(:root[data-void-narrow="sm"]) void-shell[nav="overlay"] > main > void-media[stack]:first-child > void-media-content {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-shell[nav="overlay"] > main > void-media[stack]:first-child > void-media-content {
     padding-top: 0;
   }
 }
 
 @media (max-width: 48rem) {
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-shell[nav="overlay"] {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-shell[nav="overlay"] {
     --_void-shell-bar-height: calc(var(--void-control-height) + var(--void-control-height-sm) + var(--void-space-6));
   }
 
   /* Stacked, the content is under the image, not under the bar. */
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-shell[nav="overlay"] > main > void-media[stack]:first-child > void-media-content {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-shell[nav="overlay"] > main > void-media[stack]:first-child > void-media-content {
     padding-top: 0;
   }
 }
 
 @media (max-width: 64rem) {
-  :where(:root[data-void-narrow="lg"]) void-shell[nav="overlay"] {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-shell[nav="overlay"] {
     --_void-shell-bar-height: calc(var(--void-control-height) + var(--void-control-height-sm) + var(--void-space-6));
   }
 
   /* Stacked, the content is under the image, not under the bar. */
-  :where(:root[data-void-narrow="lg"]) void-shell[nav="overlay"] > main > void-media[stack]:first-child > void-media-content {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-shell[nav="overlay"] > main > void-media[stack]:first-child > void-media-content {
     padding-top: 0;
   }
 }
@@ -51,8 +51,8 @@
      edge of the screen: the inline padding of what it sits in. It is the
      one value here that depends on the bar's own padding; keep the two in
      step if that padding changes. */
-  :where(:root[data-void-narrow="sm"]) void-nav-bar,
-  :where(:root[data-void-narrow="sm"]) void-sidebar {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-nav-bar,
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-sidebar {
     --_void-nav-links-bleed: var(--void-space-4);
     --_void-nav-links-fade: var(--void-space-8);
   }
@@ -60,25 +60,25 @@
   /* A title and its buttons that are wider than the screen take a second
      row. What follows a spacer stays at the far end there too, and the
      title at the start when it fills a row by itself. */
-  :where(:root[data-void-narrow="sm"]) void-nav-bar {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-nav-bar {
     flex-wrap: wrap;
   }
 
-  :where(:root[data-void-narrow="sm"]) void-nav-bar:has(> void-spacer) {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-nav-bar:has(> void-spacer) {
     justify-content: flex-end;
   }
 
-  :where(:root[data-void-narrow="sm"]) void-nav-bar:has(> void-spacer) > :first-child {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-nav-bar:has(> void-spacer) > :first-child {
     margin-inline-end: auto;
   }
 
-  :where(:root[data-void-narrow="sm"]) void-shell > void-nav-bar,
-  :where(:root[data-void-narrow="sm"]) void-shell[nav="side"] > void-sidebar {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-shell > void-nav-bar,
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-shell[nav="side"] > void-sidebar {
     --_void-nav-links-bleed: var(--void-gutter);
   }
 
-  :where(:root[data-void-narrow="sm"]) void-nav-bar void-nav-links,
-  :where(:root[data-void-narrow="sm"]) void-shell[nav="side"] > void-sidebar void-nav-links {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-nav-bar void-nav-links,
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-shell[nav="side"] > void-sidebar void-nav-links {
     order: 1;
     flex: 0 0 calc(100% + 2 * var(--_void-nav-links-bleed));
     margin-inline: calc(var(--_void-nav-links-bleed) * -1);
@@ -93,7 +93,7 @@
     mask-image: linear-gradient(to right, transparent, black var(--_void-nav-links-fade-start), black calc(100% - var(--_void-nav-links-fade)), transparent);
   }
 
-  :where(:root[data-void-narrow="sm"]) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links:nth-child(n of :where(:dir(rtl))) {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links:nth-child(n of :where(:dir(rtl))) {
     -webkit-mask-image: linear-gradient(to left, transparent, black var(--_void-nav-links-fade-start), black calc(100% - var(--_void-nav-links-fade)), transparent);
     mask-image: linear-gradient(to left, transparent, black var(--_void-nav-links-fade-start), black calc(100% - var(--_void-nav-links-fade)), transparent);
   }
@@ -103,8 +103,8 @@
      the browser can tie an animation to the row's scroll position.
      Elsewhere links leave by the edge of the screen unfaded. */
   @supports (animation-timeline: scroll()) {
-    :where(:root[data-void-narrow="sm"]) void-nav-bar void-nav-links,
-    :where(:root[data-void-narrow="sm"]) void-shell[nav="side"] > void-sidebar void-nav-links {
+    :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-nav-bar void-nav-links,
+    :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-shell[nav="side"] > void-sidebar void-nav-links {
       animation: void-nav-links-fade linear both;
       animation-timeline: var(--_void-timeline, scroll(self inline));
     }
@@ -115,13 +115,13 @@
     }
   }
 
-  :where(:root[data-void-narrow="sm"]) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links > a {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links > a {
     scroll-snap-align: start;
   }
 
   /* Where the browser supports it, the row opens scrolled to the link of
      the current page, so that link is never the one off screen. */
-  :where(:root[data-void-narrow="sm"]) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links > a[aria-current="page"] {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links > a[aria-current="page"] {
     scroll-initial-target: nearest;
   }
 
@@ -130,11 +130,11 @@
      that scrolls from the right, off by as much as the row is wider than the
      screen. The row has a line of the bar to itself, so the edge of the bar
      is as far below the link as the row's own padding. */
-  :where(:root[data-void-narrow="sm"]) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links > a[aria-current="page"]:nth-child(n of :where(:dir(rtl))) {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links > a[aria-current="page"]:nth-child(n of :where(:dir(rtl))) {
     position: relative;
   }
 
-  :where(:root[data-void-narrow="sm"]) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links > a[aria-current="page"]:nth-child(n of :where(:dir(rtl)))::before {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links > a[aria-current="page"]:nth-child(n of :where(:dir(rtl)))::before {
     inset: auto var(--void-control-padding) min(0px, calc(var(--void-control-least) - var(--_void-nav-links-inset)));
   }
 
@@ -143,24 +143,24 @@
      them the browser keeps hold of the first of those, not the current
      one, which is left partly under the fade. */
   @supports (scroll-initial-target: nearest) {
-    :where(:root[data-void-narrow="sm"]) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links:has(> a[aria-current="page"]) {
+    :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links:has(> a[aria-current="page"]) {
       scroll-snap-type: none;
     }
   }
 
-  :where(:root[data-void-narrow="sm"]) void-nav-bar void-nav-links::-webkit-scrollbar,
-  :where(:root[data-void-narrow="sm"]) void-shell[nav="side"] > void-sidebar void-nav-links::-webkit-scrollbar {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-nav-bar void-nav-links::-webkit-scrollbar,
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-shell[nav="side"] > void-sidebar void-nav-links::-webkit-scrollbar {
     display: none;
   }
 
   /* The sidebar becomes a bar across the top; its links scroll
      sideways the same way. */
-  :where(:root[data-void-narrow="sm"]) void-shell[nav="side"] {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-shell[nav="side"] {
     flex-direction: column;
     align-items: stretch;
   }
 
-  :where(:root[data-void-narrow="sm"]) void-shell[nav="side"] > void-sidebar {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-shell[nav="side"] > void-sidebar {
     position: static;
     flex-direction: row;
     flex-wrap: wrap;
@@ -175,18 +175,18 @@
   }
 
   /* The first link's text starts at the gutter here, so the brand above it does too. */
-  :where(:root[data-void-narrow="sm"]) void-shell[nav="side"] > void-sidebar > void-brand {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-shell[nav="side"] > void-sidebar > void-brand {
     padding-inline: 0;
   }
 
   /* A bar has no inner edge to drag: a resizable sidebar keeps its width for when the screen is wide again. */
-  :where(:root[data-void-narrow="sm"]) void-shell[nav="side"] > void-sidebar > void-sidebar-separator {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-shell[nav="side"] > void-sidebar > void-sidebar-separator {
     display: none;
   }
 
   /* So the current link is drawn as in a bar, with the line under it
      (see "The links in a bar" in patterns/shell.css). */
-  :where(:root[data-void-narrow="sm"]) void-shell[nav="side"] > void-sidebar void-nav-links {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-shell[nav="side"] > void-sidebar void-nav-links {
     --_void-nav-links-line: "";
     --_void-nav-links-fill: transparent;
     --_void-nav-links-ink: var(--void-color-text);
@@ -204,26 +204,26 @@
 
   /* A row of links, not a column: the sizes of a bar, with the touch
      interface too. */
-  :where(:root[data-void-narrow="sm"]) void-shell[nav="side"] > void-sidebar void-nav-links > a {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-shell[nav="side"] > void-sidebar void-nav-links > a {
     min-height: var(--void-control-height-sm);
     gap: var(--void-gap-tight);
     font-size: var(--void-type-body-size);
   }
 
-  :where(:root[data-void-narrow="sm"]) void-shell[nav="side"] > void-sidebar void-nav-links > a > svg {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-shell[nav="side"] > void-sidebar void-nav-links > a > svg {
     min-inline-size: 0;
     min-block-size: 0;
   }
 
-  :where(:root[data-void-narrow="sm"]) void-shell[nav="side"] > void-sidebar void-nav-links > a > void-badge {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-shell[nav="side"] > void-sidebar void-nav-links > a > void-badge {
     --_void-badge-least: 0px;
   }
 
-  :where(:root[data-void-narrow="sm"]) void-shell[nav="side"] > void-sidebar void-nav-links > a > [data-void-type="caption"] {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-shell[nav="side"] > void-sidebar void-nav-links > a > [data-void-type="caption"] {
     font-size: var(--void-type-caption-size);
   }
 
-  :where(:root[data-void-narrow="sm"]) void-shell[nav="side"] > void-sidebar void-nav-links > [data-void-type="label"] {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-shell[nav="side"] > void-sidebar void-nav-links > [data-void-type="label"] {
     display: none;
   }
 }
@@ -245,8 +245,8 @@
      edge of the screen: the inline padding of what it sits in. It is the
      one value here that depends on the bar's own padding; keep the two in
      step if that padding changes. */
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-nav-bar,
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-sidebar {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-nav-bar,
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-sidebar {
     --_void-nav-links-bleed: var(--void-space-4);
     --_void-nav-links-fade: var(--void-space-8);
   }
@@ -254,25 +254,25 @@
   /* A title and its buttons that are wider than the screen take a second
      row. What follows a spacer stays at the far end there too, and the
      title at the start when it fills a row by itself. */
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-nav-bar {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-nav-bar {
     flex-wrap: wrap;
   }
 
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-nav-bar:has(> void-spacer) {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-nav-bar:has(> void-spacer) {
     justify-content: flex-end;
   }
 
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-nav-bar:has(> void-spacer) > :first-child {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-nav-bar:has(> void-spacer) > :first-child {
     margin-inline-end: auto;
   }
 
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-shell > void-nav-bar,
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-shell[nav="side"] > void-sidebar {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-shell > void-nav-bar,
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-shell[nav="side"] > void-sidebar {
     --_void-nav-links-bleed: var(--void-gutter);
   }
 
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-nav-bar void-nav-links,
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-shell[nav="side"] > void-sidebar void-nav-links {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-nav-bar void-nav-links,
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-shell[nav="side"] > void-sidebar void-nav-links {
     order: 1;
     flex: 0 0 calc(100% + 2 * var(--_void-nav-links-bleed));
     margin-inline: calc(var(--_void-nav-links-bleed) * -1);
@@ -287,7 +287,7 @@
     mask-image: linear-gradient(to right, transparent, black var(--_void-nav-links-fade-start), black calc(100% - var(--_void-nav-links-fade)), transparent);
   }
 
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links:nth-child(n of :where(:dir(rtl))) {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links:nth-child(n of :where(:dir(rtl))) {
     -webkit-mask-image: linear-gradient(to left, transparent, black var(--_void-nav-links-fade-start), black calc(100% - var(--_void-nav-links-fade)), transparent);
     mask-image: linear-gradient(to left, transparent, black var(--_void-nav-links-fade-start), black calc(100% - var(--_void-nav-links-fade)), transparent);
   }
@@ -297,8 +297,8 @@
      the browser can tie an animation to the row's scroll position.
      Elsewhere links leave by the edge of the screen unfaded. */
   @supports (animation-timeline: scroll()) {
-    :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-nav-bar void-nav-links,
-    :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-shell[nav="side"] > void-sidebar void-nav-links {
+    :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-nav-bar void-nav-links,
+    :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-shell[nav="side"] > void-sidebar void-nav-links {
       animation: void-nav-links-fade linear both;
       animation-timeline: var(--_void-timeline, scroll(self inline));
     }
@@ -309,13 +309,13 @@
     }
   }
 
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links > a {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links > a {
     scroll-snap-align: start;
   }
 
   /* Where the browser supports it, the row opens scrolled to the link of
      the current page, so that link is never the one off screen. */
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links > a[aria-current="page"] {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links > a[aria-current="page"] {
     scroll-initial-target: nearest;
   }
 
@@ -324,11 +324,11 @@
      that scrolls from the right, off by as much as the row is wider than the
      screen. The row has a line of the bar to itself, so the edge of the bar
      is as far below the link as the row's own padding. */
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links > a[aria-current="page"]:nth-child(n of :where(:dir(rtl))) {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links > a[aria-current="page"]:nth-child(n of :where(:dir(rtl))) {
     position: relative;
   }
 
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links > a[aria-current="page"]:nth-child(n of :where(:dir(rtl)))::before {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links > a[aria-current="page"]:nth-child(n of :where(:dir(rtl)))::before {
     inset: auto var(--void-control-padding) min(0px, calc(var(--void-control-least) - var(--_void-nav-links-inset)));
   }
 
@@ -337,24 +337,24 @@
      them the browser keeps hold of the first of those, not the current
      one, which is left partly under the fade. */
   @supports (scroll-initial-target: nearest) {
-    :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links:has(> a[aria-current="page"]) {
+    :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links:has(> a[aria-current="page"]) {
       scroll-snap-type: none;
     }
   }
 
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-nav-bar void-nav-links::-webkit-scrollbar,
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-shell[nav="side"] > void-sidebar void-nav-links::-webkit-scrollbar {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-nav-bar void-nav-links::-webkit-scrollbar,
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-shell[nav="side"] > void-sidebar void-nav-links::-webkit-scrollbar {
     display: none;
   }
 
   /* The sidebar becomes a bar across the top; its links scroll
      sideways the same way. */
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-shell[nav="side"] {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-shell[nav="side"] {
     flex-direction: column;
     align-items: stretch;
   }
 
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-shell[nav="side"] > void-sidebar {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-shell[nav="side"] > void-sidebar {
     position: static;
     flex-direction: row;
     flex-wrap: wrap;
@@ -369,18 +369,18 @@
   }
 
   /* The first link's text starts at the gutter here, so the brand above it does too. */
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-shell[nav="side"] > void-sidebar > void-brand {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-shell[nav="side"] > void-sidebar > void-brand {
     padding-inline: 0;
   }
 
   /* A bar has no inner edge to drag: a resizable sidebar keeps its width for when the screen is wide again. */
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-shell[nav="side"] > void-sidebar > void-sidebar-separator {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-shell[nav="side"] > void-sidebar > void-sidebar-separator {
     display: none;
   }
 
   /* So the current link is drawn as in a bar, with the line under it
      (see "The links in a bar" in patterns/shell.css). */
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-shell[nav="side"] > void-sidebar void-nav-links {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-shell[nav="side"] > void-sidebar void-nav-links {
     --_void-nav-links-line: "";
     --_void-nav-links-fill: transparent;
     --_void-nav-links-ink: var(--void-color-text);
@@ -398,26 +398,26 @@
 
   /* A row of links, not a column: the sizes of a bar, with the touch
      interface too. */
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-shell[nav="side"] > void-sidebar void-nav-links > a {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-shell[nav="side"] > void-sidebar void-nav-links > a {
     min-height: var(--void-control-height-sm);
     gap: var(--void-gap-tight);
     font-size: var(--void-type-body-size);
   }
 
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-shell[nav="side"] > void-sidebar void-nav-links > a > svg {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-shell[nav="side"] > void-sidebar void-nav-links > a > svg {
     min-inline-size: 0;
     min-block-size: 0;
   }
 
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-shell[nav="side"] > void-sidebar void-nav-links > a > void-badge {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-shell[nav="side"] > void-sidebar void-nav-links > a > void-badge {
     --_void-badge-least: 0px;
   }
 
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-shell[nav="side"] > void-sidebar void-nav-links > a > [data-void-type="caption"] {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-shell[nav="side"] > void-sidebar void-nav-links > a > [data-void-type="caption"] {
     font-size: var(--void-type-caption-size);
   }
 
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-shell[nav="side"] > void-sidebar void-nav-links > [data-void-type="label"] {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-shell[nav="side"] > void-sidebar void-nav-links > [data-void-type="label"] {
     display: none;
   }
 }
@@ -439,8 +439,8 @@
      edge of the screen: the inline padding of what it sits in. It is the
      one value here that depends on the bar's own padding; keep the two in
      step if that padding changes. */
-  :where(:root[data-void-narrow="lg"]) void-nav-bar,
-  :where(:root[data-void-narrow="lg"]) void-sidebar {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-nav-bar,
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-sidebar {
     --_void-nav-links-bleed: var(--void-space-4);
     --_void-nav-links-fade: var(--void-space-8);
   }
@@ -448,25 +448,25 @@
   /* A title and its buttons that are wider than the screen take a second
      row. What follows a spacer stays at the far end there too, and the
      title at the start when it fills a row by itself. */
-  :where(:root[data-void-narrow="lg"]) void-nav-bar {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-nav-bar {
     flex-wrap: wrap;
   }
 
-  :where(:root[data-void-narrow="lg"]) void-nav-bar:has(> void-spacer) {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-nav-bar:has(> void-spacer) {
     justify-content: flex-end;
   }
 
-  :where(:root[data-void-narrow="lg"]) void-nav-bar:has(> void-spacer) > :first-child {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-nav-bar:has(> void-spacer) > :first-child {
     margin-inline-end: auto;
   }
 
-  :where(:root[data-void-narrow="lg"]) void-shell > void-nav-bar,
-  :where(:root[data-void-narrow="lg"]) void-shell[nav="side"] > void-sidebar {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-shell > void-nav-bar,
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-shell[nav="side"] > void-sidebar {
     --_void-nav-links-bleed: var(--void-gutter);
   }
 
-  :where(:root[data-void-narrow="lg"]) void-nav-bar void-nav-links,
-  :where(:root[data-void-narrow="lg"]) void-shell[nav="side"] > void-sidebar void-nav-links {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-nav-bar void-nav-links,
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-shell[nav="side"] > void-sidebar void-nav-links {
     order: 1;
     flex: 0 0 calc(100% + 2 * var(--_void-nav-links-bleed));
     margin-inline: calc(var(--_void-nav-links-bleed) * -1);
@@ -481,7 +481,7 @@
     mask-image: linear-gradient(to right, transparent, black var(--_void-nav-links-fade-start), black calc(100% - var(--_void-nav-links-fade)), transparent);
   }
 
-  :where(:root[data-void-narrow="lg"]) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links:nth-child(n of :where(:dir(rtl))) {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links:nth-child(n of :where(:dir(rtl))) {
     -webkit-mask-image: linear-gradient(to left, transparent, black var(--_void-nav-links-fade-start), black calc(100% - var(--_void-nav-links-fade)), transparent);
     mask-image: linear-gradient(to left, transparent, black var(--_void-nav-links-fade-start), black calc(100% - var(--_void-nav-links-fade)), transparent);
   }
@@ -491,8 +491,8 @@
      the browser can tie an animation to the row's scroll position.
      Elsewhere links leave by the edge of the screen unfaded. */
   @supports (animation-timeline: scroll()) {
-    :where(:root[data-void-narrow="lg"]) void-nav-bar void-nav-links,
-    :where(:root[data-void-narrow="lg"]) void-shell[nav="side"] > void-sidebar void-nav-links {
+    :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-nav-bar void-nav-links,
+    :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-shell[nav="side"] > void-sidebar void-nav-links {
       animation: void-nav-links-fade linear both;
       animation-timeline: var(--_void-timeline, scroll(self inline));
     }
@@ -503,13 +503,13 @@
     }
   }
 
-  :where(:root[data-void-narrow="lg"]) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links > a {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links > a {
     scroll-snap-align: start;
   }
 
   /* Where the browser supports it, the row opens scrolled to the link of
      the current page, so that link is never the one off screen. */
-  :where(:root[data-void-narrow="lg"]) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links > a[aria-current="page"] {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links > a[aria-current="page"] {
     scroll-initial-target: nearest;
   }
 
@@ -518,11 +518,11 @@
      that scrolls from the right, off by as much as the row is wider than the
      screen. The row has a line of the bar to itself, so the edge of the bar
      is as far below the link as the row's own padding. */
-  :where(:root[data-void-narrow="lg"]) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links > a[aria-current="page"]:nth-child(n of :where(:dir(rtl))) {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links > a[aria-current="page"]:nth-child(n of :where(:dir(rtl))) {
     position: relative;
   }
 
-  :where(:root[data-void-narrow="lg"]) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links > a[aria-current="page"]:nth-child(n of :where(:dir(rtl)))::before {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links > a[aria-current="page"]:nth-child(n of :where(:dir(rtl)))::before {
     inset: auto var(--void-control-padding) min(0px, calc(var(--void-control-least) - var(--_void-nav-links-inset)));
   }
 
@@ -531,24 +531,24 @@
      them the browser keeps hold of the first of those, not the current
      one, which is left partly under the fade. */
   @supports (scroll-initial-target: nearest) {
-    :where(:root[data-void-narrow="lg"]) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links:has(> a[aria-current="page"]) {
+    :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) :is(void-nav-bar, void-shell[nav="side"] > void-sidebar) void-nav-links:has(> a[aria-current="page"]) {
       scroll-snap-type: none;
     }
   }
 
-  :where(:root[data-void-narrow="lg"]) void-nav-bar void-nav-links::-webkit-scrollbar,
-  :where(:root[data-void-narrow="lg"]) void-shell[nav="side"] > void-sidebar void-nav-links::-webkit-scrollbar {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-nav-bar void-nav-links::-webkit-scrollbar,
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-shell[nav="side"] > void-sidebar void-nav-links::-webkit-scrollbar {
     display: none;
   }
 
   /* The sidebar becomes a bar across the top; its links scroll
      sideways the same way. */
-  :where(:root[data-void-narrow="lg"]) void-shell[nav="side"] {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-shell[nav="side"] {
     flex-direction: column;
     align-items: stretch;
   }
 
-  :where(:root[data-void-narrow="lg"]) void-shell[nav="side"] > void-sidebar {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-shell[nav="side"] > void-sidebar {
     position: static;
     flex-direction: row;
     flex-wrap: wrap;
@@ -563,18 +563,18 @@
   }
 
   /* The first link's text starts at the gutter here, so the brand above it does too. */
-  :where(:root[data-void-narrow="lg"]) void-shell[nav="side"] > void-sidebar > void-brand {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-shell[nav="side"] > void-sidebar > void-brand {
     padding-inline: 0;
   }
 
   /* A bar has no inner edge to drag: a resizable sidebar keeps its width for when the screen is wide again. */
-  :where(:root[data-void-narrow="lg"]) void-shell[nav="side"] > void-sidebar > void-sidebar-separator {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-shell[nav="side"] > void-sidebar > void-sidebar-separator {
     display: none;
   }
 
   /* So the current link is drawn as in a bar, with the line under it
      (see "The links in a bar" in patterns/shell.css). */
-  :where(:root[data-void-narrow="lg"]) void-shell[nav="side"] > void-sidebar void-nav-links {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-shell[nav="side"] > void-sidebar void-nav-links {
     --_void-nav-links-line: "";
     --_void-nav-links-fill: transparent;
     --_void-nav-links-ink: var(--void-color-text);
@@ -592,66 +592,66 @@
 
   /* A row of links, not a column: the sizes of a bar, with the touch
      interface too. */
-  :where(:root[data-void-narrow="lg"]) void-shell[nav="side"] > void-sidebar void-nav-links > a {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-shell[nav="side"] > void-sidebar void-nav-links > a {
     min-height: var(--void-control-height-sm);
     gap: var(--void-gap-tight);
     font-size: var(--void-type-body-size);
   }
 
-  :where(:root[data-void-narrow="lg"]) void-shell[nav="side"] > void-sidebar void-nav-links > a > svg {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-shell[nav="side"] > void-sidebar void-nav-links > a > svg {
     min-inline-size: 0;
     min-block-size: 0;
   }
 
-  :where(:root[data-void-narrow="lg"]) void-shell[nav="side"] > void-sidebar void-nav-links > a > void-badge {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-shell[nav="side"] > void-sidebar void-nav-links > a > void-badge {
     --_void-badge-least: 0px;
   }
 
-  :where(:root[data-void-narrow="lg"]) void-shell[nav="side"] > void-sidebar void-nav-links > a > [data-void-type="caption"] {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-shell[nav="side"] > void-sidebar void-nav-links > a > [data-void-type="caption"] {
     font-size: var(--void-type-caption-size);
   }
 
-  :where(:root[data-void-narrow="lg"]) void-shell[nav="side"] > void-sidebar void-nav-links > [data-void-type="label"] {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-shell[nav="side"] > void-sidebar void-nav-links > [data-void-type="label"] {
     display: none;
   }
 }
 
 @media (max-width: 36rem) {
-  :where(:root[data-void-narrow="sm"]) [data-void-hide="narrow"] {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) [data-void-hide="narrow"] {
     display: none !important;
   }
 }
 
 @media (max-width: 48rem) {
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) [data-void-hide="narrow"] {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) [data-void-hide="narrow"] {
     display: none !important;
   }
 }
 
 @media (max-width: 64rem) {
-  :where(:root[data-void-narrow="lg"]) [data-void-hide="narrow"] {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) [data-void-hide="narrow"] {
     display: none !important;
   }
 }
 
 @media (min-width: 36.0625rem) {
-  :where(:root[data-void-narrow="sm"]) [data-void-hide="wide"] {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) [data-void-hide="wide"] {
     display: none !important;
   }
 }
 
 @media (min-width: 48.0625rem) {
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) [data-void-hide="wide"] {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) [data-void-hide="wide"] {
     display: none !important;
   }
 }
 
 @media (min-width: 64.0625rem) {
-  :where(:root[data-void-narrow="lg"]) [data-void-hide="wide"] {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) [data-void-hide="wide"] {
     display: none !important;
   }
 }
 
-:where(:root[data-void-narrow="off"]) [data-void-hide="wide"] {
+:where(:root[data-void-narrow="off"], :host([data-void-narrow="off"])) [data-void-hide="wide"] {
     display: none !important;
   }

@@ -408,6 +408,18 @@ The narrow layout (the sidebar and nav-bar links as a sideways row, a nav bar th
 
 A value that is not in the table counts as the default. The attribute goes on `<html>`: media queries cannot read custom properties, so the theme carries one copy of its narrow rules per size and the attribute picks the copy. Rules that only matter on a phone, such as a search field filling its row below 30rem, are not moved; a window that is never that narrow never reaches them. `void-table`'s `stack` has its own breakpoint, measured on the table.
 
+### In a shadow root
+
+An application that loads the theme into its shadow root gets the narrow layout at the same width, with nothing to set. To move the point or switch it off there, put `data-void-narrow` on the shadow host, the element the shadow root is attached to:
+
+```html
+<my-application data-void-narrow="sm"></my-application>
+```
+
+The attribute on `<html>` does not reach into a shadow root, because not every browser lets a stylesheet in a shadow root read the page around it. To use the same value in both places, set it on both elements.
+
+Load the theme in the page as well. Its tokens (colours, sizes, spacing) are declared on `:root`, which a stylesheet in a shadow root cannot match, so the application inherits them from the page.
+
 ## Reference
 
 | Element | Attribute | Values |
