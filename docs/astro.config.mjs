@@ -146,6 +146,7 @@ export default defineConfig({
             { label: 'Description list', slug: 'patterns/description-list' },
             { label: 'Fieldset', slug: 'patterns/fieldset' },
             { label: 'Identity', slug: 'patterns/identity' },
+            { label: 'Timeline', slug: 'patterns/timeline' },
             { label: 'State', slug: 'patterns/state' },
             { label: 'Empty state', slug: 'patterns/empty-state' },
             { label: 'Save bar', slug: 'patterns/save-bar' },

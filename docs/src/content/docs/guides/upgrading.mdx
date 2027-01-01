@@ -441,6 +441,10 @@ The slides of [`<void-carousel>`](/components/carousel/) are now a scroller that
 
 Nothing breaks. `<void-carousel>` says "Slide 2 of 5" to a screen reader when another slide is shown, through a visually hidden status it adds. The status is empty on load and silent while `autoplay` moves the slides. Before, `<void-carousel-content>` was the live region and nothing was announced; it has no `aria-live` any more. If you added a status of your own to say it, remove it. Arrow keys pressed in a field, an editor or a media player on a slide stay with it instead of changing the slide. A locale of your own can add the message `carousel.status`.
 
+## Timeline
+
+Nothing breaks. [`<void-timeline>`](/patterns/timeline/) is a new CSS-only pattern around a native `<ol>`: what happened and who did it, each entry with an avatar or an icon, a name, a time and a text of any length. A thin line joins one avatar to the next.
+
 ## Navigation menu
 
 **Breaking:** `<void-nav-menu>` is site navigation and no longer has the roles of an application menu. The host is a `navigation` landmark (a `group` inside a `<nav>` or another navigation landmark; a role you write is kept) instead of a `menubar`, its links are links and its buttons are buttons with `aria-expanded` and `aria-controls`, without `menuitem` and `aria-haspopup`, and a panel has no `menu` role. Tests that look for `menubar`, `menuitem` or `menu` in it look for `navigation`, `link` and `button` now. Name the menu with `aria-label` when the page has more than one navigation landmark.

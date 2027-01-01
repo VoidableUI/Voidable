@@ -1,0 +1,155 @@
+/* @tokens void-timeline
+   --void-timeline-rule  The line that joins one avatar to the next.
+   --void-timeline-gap   Space between an entry and the next. */
+
+/* ── void-timeline: what happened, in order, and who did it ──
+   Wraps a native <ol>, as void-description-list wraps a <dl>.
+
+     <void-timeline>
+       <ol>
+         <li>
+           <void-avatar initials="AO" aria-hidden="true"></void-avatar>
+           <p><strong>Ada Okafor</strong> <time datetime="2027-01-01T10:42Z">10:42</time></p>
+           <p>Moved the evening pass to Troll.</p>
+         </li>
+       </ol>
+     </void-timeline>
+
+   An entry starts with its marker: a void-avatar, or an icon (<svg> or <i>)
+   that gets the disc of an avatar. The element after it is the head, with the
+   name in <strong> and the time in <time>. Anything may follow. */
+void-timeline {
+  --_void-timeline-column: 2.5rem; /* an avatar without a size (components/avatar.css) */
+
+  display: block;
+  min-width: 0;
+  font-family: var(--void-type-body-family);
+  font-size: var(--void-type-body-size);
+  line-height: var(--void-type-body-leading);
+  font-weight: var(--void-type-body-weight);
+  color: var(--void-type-body-color);
+  overflow-wrap: anywhere;
+}
+
+/* All names start on one line: the column is as wide as the largest avatar. */
+void-timeline:has(> ol > li > void-avatar[size="sm"]):not(:has(> ol > li > void-avatar:not([size="sm"]))) {
+  --_void-timeline-column: 1.75rem;
+}
+
+void-timeline:has(> ol > li > void-avatar[size="lg"]) {
+  --_void-timeline-column: 3.5rem;
+}
+
+/* An empty string and not `none`, which takes the role of a list away in Safari. */
+void-timeline > ol {
+  list-style-type: "";
+}
+
+/* The marker and the line are positioned, so the content is ordinary flow:
+   any number of elements, and a line that is as long as they are high. */
+void-timeline > ol > li {
+  --_void-timeline-marker: var(--_void-timeline-column);
+
+  position: relative;
+  min-block-size: var(--_void-timeline-marker);
+  padding-inline-start: calc(var(--_void-timeline-column) + var(--void-space-3));
+}
+
+void-timeline > ol > li:has(> void-avatar) { --_void-timeline-marker: 2.5rem; }
+void-timeline > ol > li:has(> void-avatar[size="sm"]) { --_void-timeline-marker: 1.75rem; }
+void-timeline > ol > li:has(> void-avatar[size="lg"]) { --_void-timeline-marker: 3.5rem; }
+
+void-timeline > ol > li:not(:last-child) {
+  box-sizing: content-box; /* the gap comes on top of the least height */
+  padding-block-end: var(--void-timeline-gap, var(--void-gap-stack));
+}
+
+/* A border and not a fill: forced colours keep it. */
+void-timeline > ol > li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  inset-block: calc(var(--_void-timeline-marker) + var(--void-space-1)) var(--void-space-1);
+  inset-inline-start: 0;
+  inline-size: calc(var(--_void-timeline-column) / 2);
+  border-inline-end: var(--void-timeline-rule, var(--void-rule));
+  pointer-events: none;
+}
+
+void-timeline > ol > li > :is(void-avatar, svg, i):first-child {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: calc((var(--_void-timeline-column) - var(--_void-timeline-marker)) / 2);
+}
+
+void-timeline > ol > li > :is(svg, i):first-child {
+  display: grid;
+  place-items: center;
+  inline-size: var(--_void-timeline-marker);
+  block-size: var(--_void-timeline-marker);
+  padding: calc(var(--_void-timeline-marker) / 4);
+  border-radius: var(--void-radius-full);
+  background: var(--void-color-bg-hover);
+  color: var(--void-color-text-secondary);
+}
+
+/* ── The head ── */
+
+/* Alone beside its marker it stands in the middle of it. */
+void-timeline > ol > li > :is(void-avatar, svg, i):first-child + :last-child {
+  min-block-size: var(--_void-timeline-marker);
+  align-content: center;
+}
+
+void-timeline > ol > li > :is(void-avatar, svg, i):first-child + :is(p, div, h2, h3, h4, h5, h6) {
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
+
+void-timeline > ol > li > :is(void-avatar, svg, i):first-child + * > :is(strong, b) {
+  font-weight: var(--void-weight-medium);
+}
+
+void-timeline > ol > li > :is(void-avatar, svg, i):first-child + * > time {
+  font-family: var(--void-type-caption-family);
+  font-size: var(--void-type-caption-size);
+  font-weight: var(--void-type-caption-weight);
+  color: var(--void-type-caption-color);
+  white-space: nowrap;
+}
+
+/* ── The content ── */
+
+void-timeline > ol > li > :where(p, ul, ol, blockquote, h2, h3, h4, h5, h6) {
+  max-inline-size: var(--void-measure);
+}
+
+/* The text belongs to the name above it, as in void-identity; what follows is
+   a block of its own. */
+void-timeline > ol > li > :where(:not(void-avatar, svg, i)) + :where(*) {
+  margin-block-start: var(--void-gap-tight);
+}
+
+void-timeline > ol > li > :is(void-avatar, svg, i):first-child + * + p {
+  margin-block-start: 0;
+}
+
+void-timeline > ol > li > :where(ul, ol) {
+  padding-inline-start: 1.5em;
+}
+
+/* The browser draws rings in a list inside a list. */
+void-timeline > ol > li > :where(ul) {
+  list-style-type: disc;
+}
+
+/* As an avatar with initials. Forced colours leave an <svg> alone, so its
+   colours are stated. */
+@media (forced-colors: active) {
+  void-timeline > ol > li > :is(svg, i):first-child {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+    background: Canvas;
+    color: CanvasText;
+  }
+}

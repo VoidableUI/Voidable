@@ -1,0 +1,137 @@
+---
+title: Timeline
+description: void-timeline lays out a native ol as a history. Each entry has an avatar or an icon, a name, a time and a text of any length, and a thin line joins one avatar to the next.
+---
+
+import Tokens from '../../../components/api/Tokens.astro';
+import Example from '../../../components/Example.astro';
+
+`<void-timeline>` shows what happened and who did it: the history of a record, the comments on it, the steps of an incident. It wraps a native `<ol>`, so a screen reader announces a list and counts its entries, and the pattern only lays it out.
+
+export const history = `
+<void-timeline>
+  <ol>
+    <li>
+      <void-avatar initials="AO" aria-hidden="true"></void-avatar>
+      <p><strong>Ada Okafor</strong> <time datetime="2027-01-01T10:42Z">10:42</time></p>
+      <p>Moved the evening pass to Troll. Svalbard has strong wind until midnight, and its antenna stays parked until the wind is below 15 m/s. Please check the schedule for tomorrow before you confirm it.</p>
+    </li>
+    <li>
+      <void-avatar initials="RK" aria-hidden="true"></void-avatar>
+      <p><strong>Runa Kvist</strong> <time datetime="2027-01-01T09:15Z">09:15</time></p>
+      <p>Parked the antenna at Svalbard.</p>
+    </li>
+    <li>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+      <p><strong>Night build</strong> <time datetime="2027-01-01T02:00Z">02:00</time></p>
+      <p>Published the nightly report.</p>
+    </li>
+  </ol>
+</void-timeline>`;
+
+export const historyErb = `
+<void-timeline>
+  <ol>
+    <% @events.each do |event| %>
+      <li>
+        <void-avatar initials="<%= event.actor.initials %>" src="<%= event.actor.photo_url %>" aria-hidden="true"></void-avatar>
+        <p><strong><%= event.actor.name %></strong> <%= time_tag event.created_at, format: :short %></p>
+        <p><%= event.summary %></p>
+      </li>
+    <% end %>
+  </ol>
+</void-timeline>`;
+
+export const historyJsx = `
+import { Avatar } from '@voidable/ui-react';
+
+<void-timeline>
+  <ol>
+    {events.map((event) => (
+      <li key={event.id}>
+        <Avatar initials={event.actor.initials} src={event.actor.photo} aria-hidden="true" />
+        <p><strong>{event.actor.name}</strong> <time dateTime={event.at}>{event.time}</time></p>
+        <p>{event.summary}</p>
+      </li>
+    ))}
+  </ol>
+</void-timeline>`;
+
+<Example html={history} erb={historyErb} jsx={historyJsx} />
+
+Each `<li>` holds, in this order:
+
+1. **The marker:** a [`<void-avatar>`](/components/avatar/), or an icon as an `<svg>` or an `<i>`, which gets a disc of the same size. Hide it from assistive technology with `aria-hidden="true"`, because the name is written beside it.
+2. **The head:** a `<p>`, or a heading, with the name in `<strong>` and the time in `<time>`.
+3. **The content:** anything, or nothing.
+
+The order of the entries is yours: newest first for a history people look things up in, oldest first for a conversation people read from the start. The line has no meaning of its own, and a screen reader does not see it.
+
+## When to use rows instead
+
+| You have | Use |
+|---|---|
+| Entries with a text of any length, a picture or buttons, read one after the other | `void-timeline` |
+| Events of one line each, compared or looked through | [`void-rows`](/patterns/description-list/#rows-with-a-control), with an [identity](/patterns/identity/) in each row |
+| A control or a value at the end of every line | [`void-rows`](/patterns/description-list/#rows-with-a-control) |
+| Steps of a process, some of them still to come | [`void-stepper`](/components/stepper/) |
+
+## What an entry can hold
+
+Paragraphs, a list, a picture, a code block and buttons go straight into the `<li>`. Text keeps the reading width of the theme (`--void-measure`). For code in a line, write `<code data-void-type="code">`. Put rendered markdown in a [`<void-prose>`](/patterns/prose/).
+
+export const content = `
+<void-timeline>
+  <ol>
+    <li>
+      <void-avatar initials="IC" aria-hidden="true"></void-avatar>
+      <p><strong>Inês Carvalho</strong> <time datetime="2026-12-31T16:20Z">Yesterday, 16:20</time></p>
+      <p>The first picture after the repair. Still to do:</p>
+      <ul>
+        <li>Compare it with the picture of last week</li>
+        <li>Set <code data-void-type="code">gain_db</code> back to 42</li>
+      </ul>
+      <img src="/media/ice.jpg" alt="Mountain tops above a plain of snow" width="320">
+      <void-actions>
+        <void-button size="sm">Reply</void-button>
+        <void-button size="sm">Open the pass</void-button>
+      </void-actions>
+    </li>
+    <li>
+      <void-avatar initials="LH" aria-hidden="true"></void-avatar>
+      <p><strong>Leo Hart</strong> replaced the receiver <time datetime="2026-12-31T11:05Z">Yesterday, 11:05</time></p>
+    </li>
+  </ol>
+</void-timeline>`;
+
+<Example html={content} />
+
+An entry can be the head alone, as the second one here. It then stands in the middle of its avatar.
+
+## Smaller and larger avatars
+
+Set `size` on the avatars. All names start on one line, after the largest avatar; a smaller one stands in the middle of the line.
+
+export const small = `
+<void-timeline>
+  <ol>
+    <li>
+      <void-avatar size="sm" initials="AO" aria-hidden="true"></void-avatar>
+      <p><strong>Ada Okafor</strong> <time datetime="2027-01-01T10:42Z">10:42</time></p>
+      <p>Confirmed the schedule.</p>
+    </li>
+    <li>
+      <void-avatar size="sm" initials="RK" aria-hidden="true"></void-avatar>
+      <p><strong>Runa Kvist</strong> <time datetime="2027-01-01T09:15Z">09:15</time></p>
+      <p>Asked for a second pass.</p>
+    </li>
+  </ol>
+</void-timeline>`;
+
+<Example html={small} />
+
+## Tokens
+
+A skin, or your own CSS, restyles this pattern through its tokens. The theme never declares them, so one declaration wins on the element, an ancestor or `:root`. See [Theming](/getting-started/theming/#component-tokens).
+
+<Tokens component="timeline" />

@@ -148,6 +148,7 @@ A screen is assembled from named patterns. They are CSS-only elements (styled by
 | A named group of fields in a form | `void-fieldset` around a native `<fieldset>` with its `<legend>` first (`variant="bordered"` for a frame; `<fieldset disabled>` disables every control inside) |
 | One thing per line with a control or value at the end | `void-rows` > `void-row` > `void-row-text` + the control |
 | A person or an agent: avatar, name, caption | `void-identity` (`size` is `sm`, `md` or `lg`) around a `void-avatar aria-hidden="true"` and a `void-row-text`; in a tree, a `void-avatar` before the `void-tree-item-label` |
+| What happened and who did it, with a text of any length | `void-timeline` around a native `<ol>`; each `<li>` is a `void-avatar aria-hidden="true"` (or an icon), a `<p>` with the name in `<strong>` and a `<time>`, then the text. Events of one line: `void-rows` |
 | A whole row that is a link or a button | ONE `<a href>` or `<button>` inside `void-row-text` (never wrap the row, never a second control in it) |
 | A state (running, failed, idle) | `<void-state color="success">Running</void-state>`: always with the word |
 | Controls above a table, or a row of formatting buttons | `void-toolbar` (search, filters, `void-spacer`, ghost icon buttons; `stretch` lets the search fill the row; its buttons are one tab stop, arrow keys move between them) |
