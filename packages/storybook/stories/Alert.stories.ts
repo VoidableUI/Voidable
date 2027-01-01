@@ -39,6 +39,7 @@ export const Colors: Story = {
       <void-alert color="default"><void-alert-description>Default — general-purpose status message.</void-alert-description></void-alert>
       <void-alert color="error"><void-alert-description>Error — something went wrong and needs attention.</void-alert-description></void-alert>
       <void-alert color="warning"><void-alert-description>Warning — proceed with caution.</void-alert-description></void-alert>
+      <void-alert color="caution"><void-alert-description>Caution — check this before you go on.</void-alert-description></void-alert>
       <void-alert color="success"><void-alert-description>Success — the operation completed successfully.</void-alert-description></void-alert>
       <void-alert color="info"><void-alert-description>Info — here is some useful information.</void-alert-description></void-alert>
       <void-alert color="notice"><void-alert-description>Notice — a routine notification for your awareness.</void-alert-description></void-alert>
@@ -74,6 +75,22 @@ export const Dismissible: Story = {
         <void-alert-description>Failed to submit the form. Please try again.</void-alert-description>
         <void-alert-close><button type="button" aria-label="Dismiss">&times;</button></void-alert-close>
       </void-alert>
+    </div>
+  `,
+};
+
+export const HideIcon: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story: 'A `warning`, `caution` or `error` alert has a warning sign, drawn by the theme. `hide-icon` leaves it out: in a small box, or when the alert has an icon of its own.',
+      },
+    },
+  },
+  render: () => html`
+    <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+      <void-alert color="error"><void-alert-description>The station did not answer.</void-alert-description></void-alert>
+      <void-alert color="error" hide-icon><void-alert-description>The station did not answer.</void-alert-description></void-alert>
     </div>
   `,
 };

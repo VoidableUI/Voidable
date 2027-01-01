@@ -115,7 +115,7 @@ A gauge with a single `value` is plain attributes and needs no hook. Pass an `id
 Every boolean is off when it is absent. Something drawn by default is
 turned off with a `hide_*` attribute: `hide_close` on `dialog` and `drawer`,
 `hide_border` on `nav_bar`, `hide_input` on `color_picker`, `hide_icon` on
-`error_fallback`, and `hide_value`, `hide_tick_min` and `hide_tick_max` on
+`alert` and `error_fallback`, and `hide_value`, `hide_tick_min` and `hide_tick_max` on
 `gauge`. For example `<.error_fallback hide_icon />`.
 
 ## Native input attributes

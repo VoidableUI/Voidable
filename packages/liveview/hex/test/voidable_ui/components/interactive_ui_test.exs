@@ -132,13 +132,14 @@ defmodule VoidableUI.Components.InteractiveUITest do
 
       html =
         rendered_to_string(~H"""
-        <VoidableUI.Components.alert color="red" variant="outlined" close_on_right_click close_on_swipe close_on_two_finger_tap>
+        <VoidableUI.Components.alert color="red" variant="outlined" hide_icon close_on_right_click close_on_swipe close_on_two_finger_tap>
           Err
         </VoidableUI.Components.alert>
         """)
 
       assert html =~ ~s(color="red")
       assert html =~ ~s(variant="outlined")
+      assert html =~ " hide-icon"
       assert html =~ " close-on-right-click"
       assert html =~ " close-on-swipe"
       assert html =~ " close-on-two-finger-tap"
@@ -154,6 +155,7 @@ defmodule VoidableUI.Components.InteractiveUITest do
 
       refute html =~ "color="
       refute html =~ "variant="
+      refute html =~ "hide-icon"
       refute html =~ "close-on-right-click"
       refute html =~ "close-on-swipe"
       refute html =~ "close-on-two-finger-tap"

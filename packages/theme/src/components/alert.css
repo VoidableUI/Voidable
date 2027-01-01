@@ -36,6 +36,30 @@ void-alert[color="success"] { --_void-tone: var(--void-color-success); }
 void-alert[color="info"]    { --_void-tone: var(--void-color-info); }
 void-alert[color="notice"]  { --_void-tone: var(--void-color-notice); }
 
+/* A warning or an error is known without its colour: a warning sign at the
+   start of the box, in its colour, the middle on the first line of text. The
+   padding makes its room, so the title, the message and the actions start under
+   each other. Drawn from the attributes alone, it is there before the component
+   is defined, and it adds nothing to what a screen reader says. */
+void-alert:is([color="warning"], [color="caution"], [color="error"]):not([hide-icon]) {
+  padding-inline-start: calc(var(--void-container-padding) + 1.25rem + var(--void-space-3));
+}
+
+void-alert:is([color="warning"], [color="caution"], [color="error"]):not([hide-icon])::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--void-space-3) + (1lh - 1.25rem) / 2);
+  inset-inline-start: var(--void-container-padding);
+  width: 1.25rem;
+  height: 1.25rem;
+  background: var(--_void-tone);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.7 3.25 1.95 14.75A1.5 1.5 0 0 0 3.25 17h13.5a1.5 1.5 0 0 0 1.3-2.25L11.3 3.25a1.5 1.5 0 0 0-2.6 0ZM10 7.5v4M10 14.25h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+void-alert[variant="filled"]:is([color="warning"], [color="caution"], [color="error"]):not([hide-icon])::before {
+  background: currentColor;
+}
+
 /* Parts (CSS-only): an optional title and the message. */
 void-alert-title {
   display: block;

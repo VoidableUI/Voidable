@@ -448,6 +448,8 @@ export const Avatar = wrapWc<VoidAvatar, {
 export const Alert = wrapWc<VoidAlert, {
   color?: 'default' | 'error' | 'warning' | 'caution' | 'success' | 'info' | 'notice' | 'highlight';
   variant?: 'subtle' | 'filled';
+  /** Draws no warning sign in a `warning`, `caution` or `error` alert. */
+  hideIcon?: boolean;
   /** A right-click on the alert closes it (reason `context-menu`); needs an `<AlertClose>`. */
   closeOnRightClick?: boolean;
   /** A touch swipe to the left or right closes the alert (reason `swipe`); needs an `<AlertClose>`. */
