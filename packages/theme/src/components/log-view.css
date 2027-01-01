@@ -199,8 +199,6 @@ void-log-view-body {
   font-size: var(--void-log-view-font-size, var(--void-type-code-size));
   font-weight: var(--void-type-code-weight);
   font-variant-numeric: var(--void-type-code-numeric);
-  /* Every character as it was written, as in a code block. */
-  font-variant-ligatures: none;
   line-height: var(--void-leading-normal);
   white-space: pre;
   tab-size: 8;

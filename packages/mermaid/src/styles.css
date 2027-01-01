@@ -20,6 +20,8 @@
     background: var(--void-mermaid-surface, var(--void-container-surface));
     color: var(--void-color-text);
     font-family: var(--void-font-sans);
+    /* The page's ligature setting (data-void-ligatures). */
+    font-variant-ligatures: var(--void-ligatures);
   }
 
   void-mermaid-source-trigger,
@@ -51,6 +53,7 @@
     background: transparent;
     color: var(--void-color-text-secondary);
     font-family: var(--void-font-sans);
+    font-variant-ligatures: inherit; /* the browser's font for a button resets it */
     font-size: var(--void-text-xs);
     cursor: pointer;
   }
@@ -128,7 +131,6 @@
 
   void-mermaid > pre {
     font-family: var(--void-type-code-family);
-    font-variant-ligatures: none;
     font-size: var(--void-type-code-size);
     line-height: var(--void-leading-normal);
     color: var(--void-type-code-color);

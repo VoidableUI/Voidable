@@ -51,6 +51,7 @@ for (const { file, layer } of imports) {
 }
 const SKIP = new Set(['index.css', 'core.css', 'layers.css', 'base.css']);
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+const walkCss = (d) => walk(d).filter((f) => f.endsWith('.css'));
 const srcFiles = walk(SRC).filter((f) => f.endsWith('.css')).map((f) => path.relative(SRC, f));
 for (const f of srcFiles) {
   if (SKIP.has(f) || /^(themes|skins|narrow-src)\//.test(f)) continue; // narrow-src holds templates; narrow/ is built from them
@@ -104,6 +105,25 @@ const DIR_FORM = /:nth-child\(n of :where\(:dir\((?:rtl|ltr)\)\)\)/g;
   for (const f of files) {
     postcss.parse(L.read(f), { from: f }).walkRules((rule) => {
       if (/:dir\(/i.test(rule.selector.replace(DIR_FORM, ''))) fail(`${rel(f)}:${rule.source.start.line}: write \`:nth-child(n of :where(:dir(rtl)))\` instead of \`:dir(rtl)\` (ltr alike): a Vite build turns a bare :dir() into a list of languages`);
+    });
+  }
+}
+
+// ── 2c. Ligatures ───────────────────────────────────────────────────────────
+// One setting of the page, --void-ligatures (primitives.css). A `font` shorthand resets the property,
+// so after one (other than `font: inherit`) the rule has to read the token again.
+{
+  const packages = path.resolve(L.ROOT, '..');
+  const files = [SRC, path.join(packages, 'a2ui', 'src'), path.join(packages, 'mermaid', 'src')].flatMap((d) => walkCss(d));
+  for (const f of files) {
+    postcss.parse(L.read(f), { from: f }).walkDecls((d) => {
+      const at = `${rel(f)}:${d.source.start.line}`;
+      if (d.prop === 'font-variant-ligatures' && !['inherit', 'var(--void-ligatures)'].includes(d.value)) fail(`${at}: font-variant-ligatures is var(--void-ligatures) or inherit, so that data-void-ligatures on <html> reaches it`);
+      if (d.prop === 'font-variant') fail(`${at}: \`font-variant\` resets the ligatures: write the longhand you need`);
+      if (d.prop === 'font' && d.value !== 'inherit') {
+        const after = d.parent.nodes.slice(d.parent.index(d) + 1);
+        if (!after.some((n) => n.type === 'decl' && n.prop === 'font-variant-ligatures')) fail(`${at}: \`font\` resets the ligatures: add \`font-variant-ligatures: var(--void-ligatures)\` after it`);
+      }
     });
   }
 }

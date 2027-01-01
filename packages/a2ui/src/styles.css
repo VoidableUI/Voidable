@@ -7,6 +7,8 @@
   void-a2ui-surface {
     display: block;
     min-width: 0;
+    /* The page's ligature setting (data-void-ligatures). */
+    font-variant-ligatures: var(--void-ligatures);
   }
 
   .void-a2ui-row,
@@ -228,7 +230,6 @@
 
   void-a2ui-surface :is(.void-a2ui-markdown, .void-a2ui-text, .void-a2ui-caption) code {
     font-family: var(--void-type-code-family);
-    font-variant-ligatures: none;
     font-size: 0.925em;
   }
 

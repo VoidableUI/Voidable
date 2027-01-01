@@ -136,8 +136,6 @@ void-code pre {
   font-size: var(--void-code-font-size, var(--void-type-code-size));
   font-weight: var(--void-type-code-weight);
   font-variant-numeric: var(--void-type-code-numeric);
-  /* Every character as it is in the file: `!=` is two, not one sign. */
-  font-variant-ligatures: none;
   line-height: var(--void-leading-normal);
   color: inherit;
   white-space: pre;

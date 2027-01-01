@@ -14,10 +14,9 @@
   --sl-font-mono: var(--void-font-mono);
 }
 
-/* The code samples of the site, as <void-code> draws them: `!=` is two characters. */
-code,
-pre {
-  font-variant-ligatures: none;
+/* The site's own text follows the page's ligature setting, as the components do: off by default. */
+body {
+  font-variant-ligatures: var(--void-ligatures);
 }
 
 /* ---------------------------------------------------------------------------

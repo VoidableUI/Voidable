@@ -802,23 +802,24 @@ Nothing changes for an application on its own. **New: `--void-shell-height`**, t
 
 See [App shell](/patterns/app-shell/#inside-another-application).
 
-## No ligatures in a diff, and changed words without a line
+## Changed words in a diff without a line
 
-A small change to the default look; no markup changes. The lines of a `<void-diff>` are drawn without ligatures. With a font that joins characters, such as JetBrains Mono, `!=` and `<=` were drawn as one sign; now you see the characters that are in the file. Lines keep their width and stay aligned.
+Nothing changes unless you ask for it.
 
-- **To have the ligatures back**, set `font-variant-ligatures: normal` on `void-diff-line` and `void-diff-cell`.
 - **New: `hide-underline`** on `<void-diff>`, for code. Changed words have no underline and no strike-through, and a stronger fill. Without it they look as before.
 - **New tokens:** `--void-color-diff-ins-stronger` and `--void-color-diff-del-stronger`, the fills used with `hide-underline`. They follow the two inks, `--void-color-diff-ins` and `--void-color-diff-del`.
 
 See [Changed words](/components/diff/#changed-words).
 
-## No ligatures in code blocks, inline code and logs
+## Ligatures are off, with a switch for them
 
-A small change to the default look; no markup changes. Code outside a diff is now drawn without ligatures too, so the same code looks the same in both: `!=`, `<=` and `=>` are the separate characters that are in the file. Lines keep their width and stay aligned. This covers `<void-code>`, the inline code and code blocks of `<void-prose>`, the lines of a `<void-log-view>`, the `code` [type role](/getting-started/theming/#type-roles), and the code shown by the A2UI and Mermaid packages.
+A small change to the default look; no markup changes. Text shows the characters that were typed, also with a font that joins them: with JetBrains Mono `!=` and `<=` were drawn as one sign, and with Inter `=>` was an arrow. This holds for code blocks, inline code, diffs and logs, for the text of every component and pattern, for the [type roles](/getting-started/theming/#type-roles), for the A2UI and Mermaid packages, and, with the full theme, for the text of your page.
 
-- **To have the ligatures back**, set `font-variant-ligatures: normal` on what you want to change: `void-code pre`, `void-prose :is(code, pre)`, `void-log-view-body` or `[data-void-type="code"]`.
-
-See [Code](/components/code/), [Prose](/patterns/prose/) and [Log view](/components/log-view/).
+- **New: `data-void-ligatures="on"` on `<html>`** gives the font's ligatures back everywhere. That is the way back to the look of before, and a setting you can offer: see [Ligatures](/getting-started/theming/#ligatures).
+- **What else you may notice:** with Inter, the colon in 12:30 sits a little lower and the x in 1440x900 is a letter x. Code keeps its width and stays aligned, and so do ordinary words; a line with such signs can get a few pixels wider or narrower.
+- **Arabic, Devanagari and other scripts that join their letters** look as before.
+- **If you load `@voidable/theme/core`** without the base, your own text keeps its ligatures until you write `body { font-variant-ligatures: var(--void-ligatures); }`.
+- **Tests that compare pictures** see a difference wherever such signs are shown.
 
 ## Wrapped code keeps its indent
 

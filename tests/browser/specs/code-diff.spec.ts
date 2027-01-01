@@ -6,9 +6,8 @@
 //
 // What is asserted is what a user gets: the drawn boxes, the generated markers and numbers, keyboard
 // scrolling, the clipboard, and what the accessibility tree says about inserted and removed text.
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { test, expect, settle, type Page } from '../helpers/test';
+import { differ, loadFonts } from '../helpers/pixels';
 
 const WIDTH = 420;
 
@@ -79,14 +78,8 @@ test.describe('no ligatures: signs are drawn as the characters they are, each as
     // Not in the page: a log draws its lines itself, and the page is compared before and after the script.
     await page.locator('#sign-code').evaluate((code) => code.insertAdjacentHTML('afterend', '<void-log-view id="sign-log" aria-label="Log"><void-log-view-body>a != b</void-log-view-body></void-log-view>'));
     await expect(page.locator('#sign-log [data-void-log-text]')).toHaveText('a != b');
-    // The typeface the theme names, which joins != into one sign. As bytes: the policy of the page lets no data: font in.
-    const dir = join(import.meta.dirname, '../../../packages/theme/dist/fonts');
-    const file = readdirSync(dir).find((f) => /^jetbrains-mono-latin-wght-normal.*\.woff2$/.test(f))!;
-    await page.evaluate(async (data) => {
-      const face = new FontFace('JetBrains Mono', Uint8Array.from(atob(data), (c) => c.charCodeAt(0)));
-      document.fonts.add(await face.load());
-      await document.fonts.ready;
-    }, readFileSync(join(dir, file)).toString('base64'));
+    // The typeface the theme names, which joins != into one sign.
+    await loadFonts(page, 'JetBrains Mono');
     await settle(page);
   });
 
@@ -105,19 +98,6 @@ test.describe('no ligatures: signs are drawn as the characters they are, each as
           return range.getBoundingClientRect().width;
         });
       const shot = async () => (await code.screenshot()).toString('base64');
-      /** How many pixels differ clearly between two pictures of the same size. */
-      const differ = async (a: string, b: string) =>
-        page.evaluate(async (pictures) => {
-          const [one, two] = await Promise.all(pictures.map(async (data) => {
-            const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], { type: 'image/png' }));
-            const ctx = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: bitmap.height }).getContext('2d')!;
-            ctx.drawImage(bitmap, 0, 0);
-            return ctx.getImageData(0, 0, bitmap.width, bitmap.height).data;
-          }));
-          let n = one.length === two.length ? 0 : Infinity;
-          for (let i = 0; i < one.length; i += 4) if (Math.abs(one[i] - two[i]) > 48) n++;
-          return n;
-        }, [a, b]);
 
       const signs = '!= <= => ===';
       await write(signs);
@@ -128,12 +108,12 @@ test.describe('no ligatures: signs are drawn as the characters they are, each as
       // The same line drawn three times, so that only the characters can differ and not where a pixel row falls.
       await write('!=');
       const joined = await shot();
-      // The font does join them where it may, or this test would prove nothing.
-      await code.evaluate((el: HTMLElement) => (el.style.fontVariantLigatures = 'normal'));
-      expect(await differ(await shot(), joined), '!= with ligatures').toBeGreaterThan(5);
-      await code.evaluate((el: HTMLElement) => (el.style.fontVariantLigatures = ''));
+      // The font does join them where the page lets it, or this test would prove nothing.
+      await page.evaluate(() => document.documentElement.setAttribute('data-void-ligatures', 'on'));
+      expect(await differ(page, await shot(), joined), '!= with the setting on').toBeGreaterThan(5);
+      await page.evaluate(() => document.documentElement.removeAttribute('data-void-ligatures'));
       await write('!', '=');
-      expect(await differ(await shot(), joined), '!= in one element and in two').toBe(0);
+      expect(await differ(page, await shot(), joined), '!= in one element and in two').toBe(0);
     });
   }
 });

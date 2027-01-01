@@ -2,8 +2,9 @@
    @voidable/theme — Base
    The only styling the theme applies to the page itself rather than to
    `void-*` elements and what is inside them: the colour scheme, the page
-   background, the default text of the document and the look of `kbd`, which
-   a shortcut hint in a button, menu or tooltip needs. Every other element
+   background, the default text of the document, the ligature setting in
+   native controls, and the look of `kbd`, which a shortcut hint in a button,
+   menu or tooltip needs. Every other element
    selector in the theme is scoped to the inside of a theme element
    (reset.css), so the theme does not restyle an application's own markup.
 
@@ -24,8 +25,14 @@ body {
   font-size: var(--void-type-body-size);
   line-height: var(--void-type-body-leading);
   font-weight: var(--void-type-body-weight);
+  font-variant-ligatures: var(--void-ligatures);
   color: var(--void-type-body-color);
   background: var(--void-color-bg);
+}
+
+/* The browser gives a native control a font of its own, which resets the ligatures. Nothing else of it is styled. */
+:where(button, input, select, textarea) {
+  font-variant-ligatures: inherit;
 }
 
 /* A keyboard key: <kbd>Esc</kbd>, or a combination with one <kbd> per key

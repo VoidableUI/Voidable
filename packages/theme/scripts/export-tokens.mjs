@@ -28,7 +28,7 @@ import { fileURLToPath } from 'node:url';
 import { BUILDER_URL, fontStacks, groups, knobs, skins } from '../build/knobs.js';
 import { byComponent, readComponentTokens } from '../build/component-tokens.js';
 import { PARTS, PROPERTIES, ROLES, STATES, scopes } from '../build/skins.js';
-import { environment, readSkin, readSource, readTheme, resolve, resolverDocument, toDtcg, toFlat } from '../build/tokens.js';
+import { PAGE_SETTINGS, environment, readSkin, readSource, readTheme, resolve, resolverDocument, toDtcg, toFlat } from '../build/tokens.js';
 import * as L from './lib.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -109,7 +109,7 @@ export function build() {
   for (const cfg of configurations(loaded)) {
     const env = environment(source, cfg);
     const resolved = resolve(env);
-    if (cfg.kind === 'theme') names = [...resolved.keys()];
+    if (cfg.kind === 'theme') names = [...resolved.keys(), ...PAGE_SETTINGS];
     const stem = `${cfg.id}.${cfg.scheme}`;
     json(`dtcg/${stem}.tokens.json`, toDtcg(resolved, {
       description: `Voidable ${cfg.kind} "${cfg.id}", ${cfg.scheme} colour scheme: every token, resolved.`,

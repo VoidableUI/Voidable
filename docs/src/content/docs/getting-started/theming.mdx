@@ -623,6 +623,40 @@ The sizes above change the height of controls and little else. An application th
 
 The least heights still apply to whatever the density leaves below them.
 
+## Ligatures
+
+Fonts join some characters into one sign: JetBrains Mono draws `!=` and `<=` as one sign each, and Inter draws `=>` as an arrow. With this theme they stay the characters that were typed, in code and in all other text. Some people like the joined signs in code, so the choice is theirs, with one attribute on `<html>`:
+
+```html
+<html data-void-ligatures="on">
+```
+
+Without it, or with any other value, ligatures are off. `on` gives the font's own ligatures back everywhere: in code blocks, inline code, diffs and logs, and in the text of every component, pattern and type role. The change shows at once, without a reload, and an application in a shadow root follows the page it is in.
+
+- **Off means all of them.** In Inter a colon between numbers also sits a little lower, as in 12:30, and the x in 1440x900 is a letter x. Ordinary words keep their width; a line with such signs can get a few pixels wider or narrower. A font with an "fi" ligature draws two letters.
+- **Arabic, Devanagari and other scripts that join their letters are drawn as before.** Those forms are required by the script, and the setting does not touch them.
+- **Offer it as a setting** if your application shows code. Keep the choice and set the attribute before the first paint, as in [the switch for the touch interface](#a-switch-in-your-settings), with `data-void-ligatures`: `on`, or no attribute for off.
+
+Every place reads one token, `--void-ligatures`, which is `none` or `normal`. To have ligatures in one part of a page only, set it on a component: `<void-code style="--void-ligatures: normal">`.
+
+### Your own text
+
+The full theme sets `<body>`, so your own text follows too. `@voidable/theme/core` does not touch anything outside `void-*` elements and `data-void-type`. With it, write this for the rest of your page:
+
+```css
+body { font-variant-ligatures: var(--void-ligatures); }
+button, input, select, textarea { font-variant-ligatures: inherit; }
+```
+
+The second line is for native controls: the browser gives them a font of their own, which resets the ligatures. A `font` shorthand in your CSS does the same, so add the property after it:
+
+```css
+.terminal {
+  font: 0.875rem/1.5 var(--void-font-mono);
+  font-variant-ligatures: var(--void-ligatures);
+}
+```
+
 ## Shape
 
 `data-shape="sharp"` on any element zeroes every radius under it; `data-shape="curvy"` restores the theme's radius. It is a preset for the radius knob.
@@ -648,7 +682,7 @@ Text in an interface does a small number of jobs. Each job is a **role**: a grou
 | `display` | The headline of a hero or a media surface | 36 to 64px with the viewport, line height 1.05, tight tracking |
 | `lede` | The sentence under a display headline | 17px, line height 1.5, secondary colour |
 | `body` | Running text | 16px, line height 1.5 |
-| `code` | Ids, configuration, anything typed exactly | Mono, 15px, tabular figures, no ligatures |
+| `code` | Ids, configuration, anything typed exactly | Mono, 15px, tabular figures |
 
 Each role, live:
 
@@ -792,7 +826,7 @@ Parts of it, when you want less:
 @import '@voidable/theme/themes/dune.css';
 ```
 
-The full theme sets `html`, `body` (margin, font, colour, background) and `kbd` through `base`, in the `components.void.reset` layer. Everything else in it matches only `void-*` elements and what they contain. Use `core` instead of the full theme if the page's `html` and `body` are yours to style.
+The full theme sets `html`, `body` (margin, font, colour, background, [ligatures](#ligatures)) and `kbd` through `base`, and lets native controls inherit the ligature setting, in the `components.void.reset` layer. Everything else in it matches only `void-*` elements and what they contain. Use `core` instead of the full theme if the page's `html` and `body` are yours to style.
 
 ### Typefaces
 

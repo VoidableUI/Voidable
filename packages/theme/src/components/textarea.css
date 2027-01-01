@@ -114,6 +114,7 @@ void-textarea[autosize]:not(:defined)::before {
   display: block;
   padding: var(--void-space-2) var(--void-control-padding);
   font: var(--void-text-sm) / var(--void-leading-normal) var(--void-font-sans);
+  font-variant-ligatures: var(--void-ligatures); /* the shorthand resets it */
   white-space: pre-wrap;
   overflow-wrap: break-word;
 }

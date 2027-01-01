@@ -3,6 +3,7 @@
 // `@voidable/mermaid`: diagrams drawn by the real Mermaid, and the guarantees about untrusted source.
 import { test, expect, type Page } from '../helpers/test';
 import { addAxe } from '../helpers/axe';
+import { loadFonts } from '../helpers/pixels';
 
 const flow = '#flow';
 
@@ -43,6 +44,29 @@ test('draws diagrams with readable text, and toggles to the source', async ({ pa
   await expect(diagram).toBeHidden();
   await source.press('Space');
   await expect(diagram.locator('svg')).toBeVisible();
+});
+
+test('a label is measured with the ligatures it is drawn with, and the diagram follows the setting of the page', async ({ page }) => {
+  await open(page);
+  await loadFonts(page, 'Inter');
+  // Mermaid measures in <body>, which the application styles when it leaves the theme's base out.
+  await page.addStyleTag({ content: 'body { font-variant-ligatures: normal; }' });
+  // Inter draws the x between numbers as a multiplication sign, of another width. The box behind this label fits it.
+  await draw(page, 'flowchart LR\n  A -->|10x10x10x10x10| B');
+  const label = page.locator('#extra .edgeLabel').first();
+  /** The width of the label, and the room beside it in its box. */
+  const sizes = () =>
+    label.evaluate((el) => {
+      const text = el.querySelector('text')!.getBoundingClientRect().width;
+      return { text, room: el.querySelector('rect')!.getBoundingClientRect().width - text };
+    });
+  await expect(label.locator('text')).toHaveCSS('font-variant-ligatures', 'none');
+  const off = await sizes();
+  await page.evaluate(() => document.documentElement.setAttribute('data-void-ligatures', 'on'));
+  await expect(label.locator('text')).toHaveCSS('font-variant-ligatures', 'normal');
+  await expect.poll(async () => Math.abs((await sizes()).room - off.room)).toBeLessThan(1.5);
+  expect(Math.abs((await sizes()).text - off.text)).toBeGreaterThan(4);
+  expect(off.room).toBeLessThan(6);
 });
 
 test('follows the theme of any ancestor', async ({ page }) => {

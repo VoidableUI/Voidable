@@ -6,6 +6,12 @@
   --void-app-detail-label-width: 10rem;
 }
 
+/* The page's ligature setting (primitives.css), for all the text in them */
+.detail-grid,
+.info-grid {
+  font-variant-ligatures: var(--void-ligatures);
+}
+
 /* Compact horizontal pairs */
 .detail-grid {
   display: grid;
@@ -28,7 +34,6 @@
 }
 .detail-value-mono {
   font-family: var(--void-font-mono);
-  font-variant-ligatures: none;
   font-size: var(--void-text-sm);
   color: var(--void-color-text);
   margin: 0;

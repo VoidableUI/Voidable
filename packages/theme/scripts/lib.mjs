@@ -272,6 +272,12 @@ ${within('img, picture, video, canvas, svg')} {
   max-width: 100%;
 }
 
+/* The page's ligature setting (data-void-ligatures, primitives.css). On the
+   components alone: what they contain inherits it. */
+:where(${roots}) {
+  font-variant-ligatures: var(--void-ligatures);
+}
+
 ${within('input, button, textarea, select')} {
   font: inherit;
 }

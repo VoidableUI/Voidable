@@ -674,6 +674,12 @@ importers:
       '@fontsource-variable/source-serif-4':
         specifier: ^5.3.1
         version: 5.3.1
+      '@fontsource/noto-naskh-arabic':
+        specifier: ^6.0.1
+        version: 6.0.1
+      '@fontsource/noto-sans-devanagari':
+        specifier: ^6.0.1
+        version: 6.0.1
       '@guidepup/guidepup':
         specifier: 0.40.0
         version: 0.40.0
@@ -1222,6 +1228,12 @@ packages:
 
   '@fontsource-variable/source-serif-4@5.3.1':
     resolution: {integrity: sha512-4Rtay22SC4lMvw11r/+9kxANB6P3M0X8s1NudBC2v0J1KU2y3DcMoNcT3lBoZ/CqLirzf+StlO6UlJilyrvaUg==}
+
+  '@fontsource/noto-naskh-arabic@6.0.1':
+    resolution: {integrity: sha512-a76n7QyKXoLw90DmLxno7lLbkQhk4E+830EaKc+Ox2ITppsKNfqDvIjAbvrLnm8lDxT+usdut8QXPDlVFO5nxA==}
+
+  '@fontsource/noto-sans-devanagari@6.0.1':
+    resolution: {integrity: sha512-ZEBeK9+KEReEs7TDqyvoEgMiTz2nUEnBcvikxRJObVmYXkKZ4UKZRCpRm21+UT+ZSzUcYb7wI+mJbaTmRW0lsw==}
 
   '@formatjs/fast-memoize@3.1.8':
     resolution: {integrity: sha512-Y9YFFfeBDkAWmLWD3LVNHbHlyELsP2lYRNoY6+QhtPh1/ujCiX5QYBzAqe0cWdkCxKVezHLt0qjWz1veEUV7UA==}
@@ -7127,6 +7139,10 @@ snapshots:
   '@fontsource-variable/jetbrains-mono@5.3.0': {}
 
   '@fontsource-variable/source-serif-4@5.3.1': {}
+
+  '@fontsource/noto-naskh-arabic@6.0.1': {}
+
+  '@fontsource/noto-sans-devanagari@6.0.1': {}
 
   '@formatjs/fast-memoize@3.1.8': {}
 

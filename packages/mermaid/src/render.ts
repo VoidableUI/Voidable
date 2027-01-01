@@ -51,6 +51,8 @@ export function mermaidConfig({ themeVariables, maxChars, maxEdges }: RenderOpti
     theme: 'base' as const,
     // Flat shapes: the default look of Mermaid 12 casts shadows, and nothing in the page flow has one.
     look: 'classic' as const,
+    // Labels are measured in <body> and drawn in the element: the same ligatures in both, or a label outgrows its box.
+    themeCSS: 'text, tspan { font-variant-ligatures: var(--void-ligatures); }',
     themeVariables,
   };
 }
