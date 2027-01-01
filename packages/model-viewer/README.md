@@ -61,7 +61,7 @@ A new `src` or `model` replaces the part and keeps the camera; for a part that i
 | `data-failed` | | Written by a `live` view while the newest revision it read cannot be shown: the code of the error |
 | `data-outside` | | Written by a `live` view while some of the part is out of the picture |
 
-`viewer.reset()` looks at the whole part from the starting angle, `viewer.frame()` from the current one. `viewer.toBlob()` gives a [still picture](#stills).
+`viewer.reset()` looks at the whole part from the starting angle, `viewer.frame()` from the current one. Both fit the part to the view with an even space around it, as the first view does. `camera.target` is then the middle of the picture, which is not exactly the middle of the part. The camera keeps some distance, so that in a wide view only a long part can reach out of the picture when it is turned; `frame()` or a double-click fits it again. `viewer.toBlob()` gives a [still picture](#stills).
 
 | Event | Detail |
 |---|---|

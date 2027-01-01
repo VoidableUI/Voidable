@@ -67,6 +67,55 @@ const camera = (page: Page, id = 'cube'): Promise<Camera> =>
     const tidy = (v: number) => Math.round(v * 1e6) / 1e6 + 0;
     return { target: [t.x, t.y, t.z], distance: tidy(distance), azimuth: tidy(Math.atan2(away[1], away[0])), polar: tidy(Math.acos(away[2] / distance)) };
   }, id);
+type Reach = { left: number; right: number; down: number; up: number };
+/**
+ * How far the corners of the part's box reach from the middle of the picture, from the public camera: 1 is its edge, and
+ * a corner behind the camera is infinitely far out. `box`: of something else than the whole part.
+ */
+const reach = (page: Page, id = 'cube', box?: { min: number[]; max: number[] }): Promise<Reach> => page.evaluate(([i, bounds]) => {
+  const el = document.getElementById(i as string) as any;
+  const { position: p, target: t, up: u, fov } = el.camera;
+  const { min, max } = (bounds ?? el._shown.model) as { min: number[]; max: number[] };
+  const canvas = el.querySelector('canvas');
+  const dot = (a: number[], b: number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+  const ahead = [t.x - p.x, t.y - p.y, t.z - p.z].map((v, _, all) => v / Math.hypot(...all));
+  const up = [u.x, u.y, u.z];
+  const right = [ahead[1]! * up[2]! - ahead[2]! * up[1]!, ahead[2]! * up[0]! - ahead[0]! * up[2]!, ahead[0]! * up[1]! - ahead[1]! * up[0]!];
+  const tall = Math.tan((fov * Math.PI) / 360);
+  const wide = (tall * canvas.clientWidth) / canvas.clientHeight;
+  const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((c) => {
+    const d = [(c & 1 ? max : min)[0] - p.x, (c & 2 ? max : min)[1] - p.y, (c & 4 ? max : min)[2] - p.z];
+    const depth = dot(d, ahead);
+    return depth > 0 ? [dot(d, right) / depth / wide, dot(d, up) / depth / tall] : [Infinity, Infinity];
+  });
+  const [x, y] = [0, 1].map((axis) => corners.map((c) => c[axis]!));
+  return { left: -Math.min(...x!), right: Math.max(...x!), down: -Math.min(...y!), up: Math.max(...y!) };
+}, [id, box] as const);
+/** How many times as far away the camera is as the closest it comes to a part it frames. `box`: as in `reach`. */
+const closeness = (page: Page, id: string, box?: { min: number[]; max: number[] }): Promise<number> => page.evaluate(([i, bounds]) => {
+  const el = document.getElementById(i as string) as any;
+  const { position: p, target: t, fov } = el.camera;
+  const { min, max } = (bounds ?? el._shown.model) as { min: number[]; max: number[] };
+  const canvas = el.querySelector('canvas');
+  const half = Math.atan(Math.tan((fov * Math.PI) / 360) * Math.min(1, canvas.clientWidth / canvas.clientHeight));
+  const radius = Math.hypot(...[0, 1, 2].map((axis) => max[axis]! - min[axis]!)) / 2;
+  return Math.hypot(p.x - t.x, p.y - t.y, p.z - t.z) / ((0.6 * radius) / 0.87 / Math.sin(half));
+}, [id, box] as const);
+/**
+ * All of the part is in the picture and the space is even on both sides. It fills the direction that has less room, or
+ * the camera is exactly as close as it comes: `limited` says which of the two it has to be, where that is known.
+ */
+async function expectFramed(page: Page, id: string, named: string, limited?: boolean): Promise<void> {
+  const { left, right, down, up } = await reach(page, id);
+  expect(Math.max(left, right, down, up), `${named}: in the picture, with a space around it`).toBeLessThan(0.875);
+  const close = await closeness(page, id);
+  expect(close, `${named}: no closer than the camera comes`).toBeGreaterThan(1 - 1e-4);
+  const atLimit = close < 1 + 1e-4;
+  if (limited !== undefined) expect(atLimit, `${named}: as close as the camera comes`).toBe(limited);
+  if (!atLimit) expect(Math.max(left + right, down + up) / 2, `${named}: fills the picture`).toBeGreaterThan(0.84);
+  expect(Math.abs(left - right), `${named}: as much space left as right`).toBeLessThan(0.03);
+  expect(Math.abs(down - up), `${named}: as much space below as above`).toBeLessThan(0.03);
+}
 const draws = (page: Page): Promise<number> => page.evaluate(() => (window as any).gpu.draws);
 const frames = (page: Page, n = 3) => page.evaluate(async (count) => { for (let i = 0; i < count; i++) await new Promise((r) => requestAnimationFrame(r)); }, n);
 
@@ -518,7 +567,7 @@ test('dragging turns the part; the right button and Shift move it', async ({ pag
 
   await page.locator(view()).dblclick();
   const framed = await camera(page);
-  expect(framed.target).toEqual(start.target);
+  await expectFramed(page, 'cube', 'after a double-click', false);
   expect(framed.azimuth).toBeCloseTo(turned.azimuth);
   await page.getByRole('button', { name: 'Reset view' }).click();
   expect(await camera(page)).toEqual(start);
@@ -966,6 +1015,82 @@ test('no picture: nothing loaded, not a size, too large, a lost context', async 
   expect(await refusal(page, 'cube')).toMatch(/^InvalidStateError: .*WebGL context/);
 });
 
+// ── framing ─────────────────────────────────────────────────────────────────
+
+/** In a view as wide as 1344 × 384, the camera comes as close as it may to the flat and the long part. */
+const FRAMED = { flat: [100, 60, 2], tall: [20, 20, 120], long: [300, 20, 20] } as const;
+for (const [shape, width] of [['wide', 1344], ['square', 384], ['narrow', 240]] as const) test(`FramedPartFillsTheView, ${shape}: at first, from another angle, after reset() and in a view of another size`, async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await open(page);
+  for (const [name, size] of Object.entries(FRAMED)) {
+    const limited = shape === 'wide' ? name !== 'tall' : shape === 'narrow' && name === 'tall';
+    await page.evaluate(([id, w]) => {
+      const el = document.createElement('void-model-viewer') as any;
+      el.id = id;
+      el.live = true;
+      el.style.inlineSize = `${w}px`;
+      document.querySelector('main')!.style.maxWidth = 'none';
+      document.getElementById('extra')!.append(el);
+    }, [name, width] as const);
+    await show(page, name, [[-40, 7, 3, ...size]]);
+    await expectFramed(page, name, `${name}, at first`, limited);
+    const first = await camera(page, name);
+
+    for (const key of ['ArrowLeft', 'ArrowLeft', 'ArrowUp']) await page.locator(view(name)).press(key);
+    await page.locator(`#${name}`).evaluate((el: any) => el.frame());
+    await expectFramed(page, name, `${name}, turned`);
+    expect((await camera(page, name)).azimuth).not.toBe(first.azimuth);
+    await page.locator(`#${name}`).evaluate((el: any) => el.reset());
+    expect(await camera(page, name), name).toEqual(first);
+
+    const drawn = await page.locator(`#${name}`).evaluate((el) => { el.style.inlineSize = '500px'; return el.querySelector('canvas')!.width; });
+    await expect.poll(() => page.locator(`#${name} > canvas`).evaluate((el: HTMLCanvasElement) => el.width)).not.toBe(drawn);
+    await expectFramed(page, name, `${name}, resized`);
+    await looked(page);
+    await expect(page.locator(`#${name}`)).not.toHaveAttribute('data-outside');
+  }
+});
+
+test('FramedStill: a picture of any shape is framed as a view of that shape is', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await open(page);
+  await page.evaluate(() => { document.querySelector('main')!.style.maxWidth = 'none'; });
+  for (const [name, size] of Object.entries(FRAMED)) {
+    await show(page, 'cube', [[0, 0, 0, ...size]]);
+    await page.locator(cube).evaluate((el: any) => el.reset());
+    for (const [width, height] of [[900, 250], [300, 300], [200, 500]] as const) {
+      await page.locator(cube).evaluate((el) => { el.style.inlineSize = ''; });
+      const [left, right, top, bottom] = await page.evaluate(async ([w, h]) => {
+        const image = await createImageBitmap(await (document.getElementById('cube') as any).toBlob({ type: 'image/png', width: w, height: h, background: 'transparent' }));
+        const ctx = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d')!;
+        ctx.drawImage(image, 0, 0);
+        const { data } = ctx.getImageData(0, 0, w!, h!);
+        const at = [w!, 0, h!, 0];
+        for (let p = 3; p < data.length; p += 4) if (data[p]! > 100) {
+          const [x, y] = [((p - 3) / 4) % w!, Math.floor((p - 3) / 4 / w!)];
+          [at[0], at[1], at[2], at[3]] = [Math.min(at[0]!, x), Math.max(at[1]!, x + 1), Math.min(at[2]!, y), Math.max(at[3]!, y + 1)];
+        }
+        // The space on each side, and how much of the picture is between.
+        return [at[0]! / w!, 1 - at[1]! / w!, at[2]! / h!, 1 - at[3]! / h!];
+      }, [width, height] as const) as [number, number, number, number];
+      const named = `${name}, ${width} × ${height}`;
+      const share = Math.max(1 - left - right, 1 - top - bottom);
+      // The camera comes as close as it may to these, and the part fills less.
+      const limited = name === 'tall' ? width / height < 0.5 : width / height > 3;
+      if (!limited) expect(share, named).toBeGreaterThan(0.84);
+      expect(Math.min(left, right, top, bottom), named).toBeGreaterThan(0.05);
+      expect(Math.abs(left - right), named).toBeLessThan(0.03);
+      expect(Math.abs(top - bottom), named).toBeLessThan(0.03);
+      // The view itself in that shape shows the part as large.
+      await page.locator(cube).evaluate((el, ratio) => { el.style.inlineSize = `${el.querySelector('canvas')!.clientHeight * ratio}px`; }, width / height);
+      await expect.poll(async () => {
+        const view = await reach(page);
+        return Math.abs(Math.max(view.left + view.right, view.down + view.up) / 2 - share);
+      }, { message: `${named}: as large as in the view` }).toBeLessThan(0.015);
+    }
+  }
+});
+
 // ── the floor ───────────────────────────────────────────────────────────────
 
 /** Red lines on a green floor under a blue part, so that a still says which of them a pixel shows. */
@@ -987,7 +1112,8 @@ const floorOf = (page: Page): Promise<Floor> => page.evaluate(async () => {
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
     const p = (y * width + x) * 4;
     const alpha = data[p + 3];
-    if (Math.min(x, y, width - 1 - x, height - 1 - y) < 3) seen.border = Math.max(seen.border, alpha);
+    // A turned part may reach out of the view: only the floor must not.
+    if (!isPart(p) && Math.min(x, y, width - 1 - x, height - 1 - y) < 3) seen.border = Math.max(seen.border, alpha);
     if (alpha > 200 && data[p + 2] > 100 && data[p] < 60 && data[p + 1] < 60) seen.blue++;
     if (isPart(p)) continue;
     if (alpha > 8) seen.share += 1 / (width * height);
@@ -1174,7 +1300,10 @@ const lookFrom = (page: Page, id: string, x: number, y: number, z: number) =>
   page.evaluate(([i, ...d]) => {
     const el = document.getElementById(i as string) as any;
     el.reset();
-    const t = el.camera.target;
+    // The middle of the part, which is not exactly the middle of the picture.
+    const { min, max } = el._shown.model;
+    const [x, y, z] = [0, 1, 2].map((axis) => ((min[axis] + max[axis]) / 2) * el._placement.scale) as [number, number, number];
+    const t = { x, y, z };
     const [dx, dy, dz] = d as number[];
     el.camera = { position: { x: t.x + dx * 2000, y: t.y + dy * 2000, z: t.z + dz * 2000 }, target: t, fov: 2 };
   }, [id, x, y, z] as const);
@@ -1468,14 +1597,10 @@ test('GcodeSkirt: not in the size, but in the first view; the height is of the w
   expect(size.z).toBe(20);
   expect(layers.at(-1)).toBe(20);
   await expect(page.locator('#skirt')).toContainText('Built to 10 of 20 mm');
-  // The camera looks at the middle of all that is drawn, from far enough for the skirt.
-  const { target, distance } = await page.locator('#skirt').evaluate((el: any) => {
-    const { position: p, target: t } = el.camera;
-    return { target: t, distance: Math.hypot(p.x - t.x, p.y - t.y, p.z - t.z) };
-  });
-  expect(target.x).toBeCloseTo(42.5, 1);
-  expect(target.y).toBeCloseTo(42.5, 1);
-  expect(distance).toBeGreaterThan(Math.hypot(85, 85, 20) / 2 / Math.sin(Math.PI / 12));
+  // All that is drawn is in the picture, with the space around it, and the camera is as close as it comes to all of it.
+  const skirt = await reach(page, 'skirt', { min: [0, 0, 0], max: [85, 85, 1] });
+  expect(Math.max(...Object.values(skirt))).toBeLessThan(0.88);
+  expect(Math.abs((await closeness(page, 'skirt', { min: [0, 0, 0], max: [85, 85, 20] })) - 1)).toBeLessThan(0.02);
 });
 
 test('GcodeFromApplication: a file by its name, bytes by their content', async ({ page }) => {
@@ -1907,24 +2032,8 @@ async function addLive(page: Page, attributes: Record<string, string> = {}): Pro
 const revise = (page: Page, ...size: number[]) => page.evaluate((s) => (window as any).revise(s).then(() => {}), size);
 const liveView = '#live';
 const showAll = (page: Page) => page.locator(liveView).getByRole('button', { name: 'Show all' });
-/** Whether every corner of the box is in the picture, from the public camera and what the element says its size is. */
-const inPicture = (page: Page) => page.evaluate(() => {
-  const el = document.getElementById('live') as any;
-  const { position: p, target: t, up: u, fov } = el.camera;
-  const canvas = el.querySelector('canvas');
-  const minus = (a: any, b: any) => [a.x - b.x, a.y - b.y, a.z - b.z];
-  const dot = (a: number[], b: number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
-  const ahead = minus(t, p).map((v, _, all) => v / Math.hypot(...all));
-  const up = [u.x, u.y, u.z];
-  const right = [ahead[1]! * up[2]! - ahead[2]! * up[1]!, ahead[2]! * up[0]! - ahead[0]! * up[2]!, ahead[0]! * up[1]! - ahead[1]! * up[0]!];
-  const tall = Math.tan((fov * Math.PI) / 360);
-  const [x, y, z] = el.dataset.size.split('x').map(Number);
-  return [0, 1, 2, 3, 4, 5, 6, 7].every((i) => {
-    const d = minus({ x: i & 1 ? x : 0, y: i & 2 ? y : 0, z: i & 4 ? z : 0 }, p);
-    const depth = dot(d, ahead);
-    return depth > 0 && Math.abs(dot(d, up)) <= depth * tall && Math.abs(dot(d, right)) <= (depth * tall * canvas.clientWidth) / canvas.clientHeight;
-  });
-});
+/** Whether every corner of the box is in the picture. */
+const inPicture = async (page: Page) => Object.values(await reach(page, 'live')).every((v) => v <= 1);
 /** Longer than the view takes to look whether the part is in the picture, for what must not happen. */
 const looked = (page: Page) => page.evaluate(() => new Promise((r) => setTimeout(r, 250)));
 

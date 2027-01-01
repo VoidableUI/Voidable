@@ -6,7 +6,7 @@
 // The world is Z-up. The camera looks at `target` from `distance` away, at `azimuth` around the Z axis and
 // `polar` down from it, and is turned by `roll` around its own axis (radians).
 
-import { toFile, toView, type ParsedModel, type Placement, type UpAxis } from './mesh.js';
+import { sphereOf, toFile, toView, type ParsedModel, type Placement, type UpAxis } from './mesh.js';
 
 export type Vec3 = readonly [number, number, number];
 
@@ -38,10 +38,19 @@ export interface Point {
   z: number;
 }
 
-/** The sphere around what is framed. */
-export interface Sphere {
+/**
+ * What a model looks like from one angle, as `frame` needs it: for each slice of its depth how far it reaches to the
+ * sides, up and down, in millimetres from `center`. Small, so that a view of another shape is framed without going
+ * through the points again.
+ */
+export interface Outline {
   center: Vec3;
+  /** Of the sphere around the model. */
   radius: number;
+  /** How many times as far away as it needs the camera stays: a `live` view does not zoom in on a smaller part. */
+  away?: number;
+  /** `near` is towards the camera. */
+  slices: ReadonlyArray<{ near: number; right: number; left: number; up: number; down: number }>;
 }
 
 /** Vertical field of view. Narrow, so that a part keeps its proportions as in a CAD view. */
@@ -50,7 +59,15 @@ export const FOV = (30 * Math.PI) / 180;
 export const HOME = { azimuth: (-60 * Math.PI) / 180, polar: (62 * Math.PI) / 180 } as const;
 
 const POLE = 0.001;
-const MARGIN = 1.15;
+/** How much of the width or the height of the picture a framed part fills at most; the rest is an even space on both sides. */
+export const FILL = 0.87;
+/**
+ * The closest a framed part comes, as a share of the distance at which the sphere around it would fill as much. In a wide
+ * view a flat or long part could be framed from much closer, as a tall one in a narrow view, and would then reach out of
+ * the picture when it is turned.
+ */
+export const CLOSEST = 0.6;
+const SLICES = 64;
 const clamp = (v: number, min: number, max: number): number => Math.min(max, Math.max(min, v));
 const add = (a: Vec3, b: Vec3, k: number): Vec3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 
@@ -93,10 +110,67 @@ export function zoom(camera: CameraState, factor: number, x: number, y: number, 
   return { ...camera, distance, target: add(add(camera.target, right, x * move), up, y * move) };
 }
 
-/** Looks at the whole sphere from the angle the camera is at. */
-export function frame({ azimuth, polar, roll = 0, fov = FOV }: Angle, sphere: Sphere, aspect: number): CameraState {
+/** Goes through the points of the model once. */
+export function outline(angle: Angle, { meshes }: Pick<ParsedModel, 'meshes'>, placement: Placement): Outline {
+  const { scale: unit, up: axis } = placement;
+  const { center, radius } = sphereOf(placement);
+  const view = axes(angle);
+  // The view's axes in the file's, so that no point has to be turned.
+  const inFile = (v: Vec3): Vec3 => scale(toFile([...v], axis), unit);
+  const [[rx, ry, rz], [ux, uy, uz], [bx, by, bz]] = [inFile(view.right), inFile(view.up), inFile(view.back)];
+  const [r0, u0, b0] = [dot(center, view.right), dot(center, view.up), dot(center, view.back)];
+  const made = Array.from({ length: SLICES }, () => ({ near: -Infinity, right: -Infinity, left: Infinity, up: -Infinity, down: Infinity }));
+  const perSlice = SLICES / (2 * radius);
+  for (const { positions } of meshes) {
+    for (let i = 0; i + 2 < positions.length; i += 3) {
+      const [x, y, z] = [positions[i]!, positions[i + 1]!, positions[i + 2]!];
+      const near = x * bx + y * by + z * bz - b0;
+      const right = x * rx + y * ry + z * rz - r0;
+      const up = x * ux + y * uy + z * uz - u0;
+      const slice = made[clamp(Math.floor((near + radius) * perSlice), 0, SLICES - 1)]!;
+      if (near > slice.near) slice.near = near;
+      if (right > slice.right) slice.right = right;
+      if (right < slice.left) slice.left = right;
+      if (up > slice.up) slice.up = up;
+      if (up < slice.down) slice.down = up;
+    }
+  }
+  return { center, radius, slices: made.filter(({ near }) => near > -Infinity) };
+}
+
+/** Looks at the whole outline, which is of this angle, with an even space around it. */
+export function frame({ azimuth, polar, roll = 0, fov = FOV }: Angle, { center, radius, slices, away = 1 }: Outline, aspect: number): CameraState {
+  const tall = Math.tan(fov / 2) * FILL;
+  const sides = [
+    { slope: tall * (aspect || 1), ends: slices.map(({ near, right, left }) => ({ near, high: right, low: left })) },
+    { slope: tall, ends: slices.map(({ near, up, down }) => ({ near, high: up, low: down })) },
+  ];
+  // Two planes through the camera that touch the part on either side meet where the camera has to be. The direction
+  // that needs more room decides. A part seen along its length is not entered by the near plane either.
+  let distance = Math.max(...slices.map(({ near }) => near)) + radius * 0.05;
+  const middles = sides.map(({ slope, ends }) => {
+    const high = Math.max(...ends.map((end) => end.high + slope * end.near));
+    const low = Math.min(...ends.map((end) => end.low - slope * end.near));
+    distance = Math.max(distance, (high - low) / (2 * slope));
+    return (high + low) / 2;
+  });
   const half = Math.atan(Math.tan(fov / 2) * Math.min(1, aspect || 1));
-  return { azimuth, polar, roll, fov, target: sphere.center, distance: (sphere.radius / Math.sin(half)) * MARGIN };
+  distance = Math.max(distance, (CLOSEST * radius) / (FILL * Math.sin(half))) * away;
+  // Where there is room left, what is nearer looks larger, so the middle of the part is not the middle of its picture.
+  // Each step puts the two ends that reach furthest at the same distance from the middle.
+  const [x, y] = sides.map(({ ends }, i) => {
+    let middle = middles[i]!;
+    for (let step = 0; step < 8; step++) {
+      const share = (reach: number, near: number): number => reach / (distance - near);
+      const high = ends.reduce((a, b) => (share(b.high - middle, b.near) > share(a.high - middle, a.near) ? b : a));
+      const low = ends.reduce((a, b) => (share(b.low - middle, b.near) < share(a.low - middle, a.near) ? b : a));
+      const [h, l] = [distance - high.near, distance - low.near];
+      middle = (high.high * l + low.low * h) / (h + l);
+    }
+    return middle;
+  }) as [number, number];
+  const { right, up } = axes({ azimuth, polar, roll });
+  return { azimuth, polar, roll, fov, target: add(add(center, right, x), up, y), distance };
 }
 
 /**

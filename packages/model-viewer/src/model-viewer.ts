@@ -2,7 +2,7 @@
 import { VoidElement } from '@voidable/ui/base';
 import { builtConverter, builtHeightOf, readBuilt } from './built.js';
 import { actionFor, keysConverter, type KeyMap, type KeyOverrides } from '@voidable/ui/keys';
-import { between, frame, fromCamera, HOME, orbit, outside, pan, point, same, toCamera, widen, zoom, type CameraState, type Point, type Sphere, type VoidModelViewerCamera } from './camera.js';
+import { between, frame, fromCamera, HOME, orbit, outline, outside, pan, point, same, toCamera, widen, zoom, type CameraState, type Outline, type Point, type VoidModelViewerCamera } from './camera.js';
 import { ModelError, unitScale, type VoidModelErrorCode } from './format.js';
 import { modelViewerKeys, type ModelViewerAction } from './keymap.js';
 import { isMeshData, measure, place, sphereOf, toFile, type ParsedModel, type Placement, type UpAxis, type VoidModelMeshData } from './mesh.js';
@@ -234,7 +234,7 @@ export class VoidModelViewer extends VoidElement {
   private _scene: ModelScene | null = null;
   private _camera: CameraState | null = null;
   /** What the camera was fitted to, until the user moves it: a resize fits it again. */
-  private _fitted: Sphere | null = null;
+  private _fitted: Outline | null = null;
   private _aspect = 1;
   private _frame = 0;
   private _move: { from: CameraState; to: CameraState; start: number; ms: number; done: number } | null = null;
@@ -399,7 +399,7 @@ export class VoidModelViewer extends VoidElement {
     const now = this._camera;
     const camera = this._move?.to ?? now;
     const behind = resolveColors(canvas, background === undefined ? ['var(--void-color-bg, transparent)', getComputedStyle(this).backgroundColor] : [background]);
-    const picture = scene.picture(this._fitted ? frame(camera, sphereOf(this._placement), w / h) : widen(camera, shape, w / h), w, h, behind, now);
+    const picture = scene.picture(this._fitted ? frame(camera, this._outline(camera)!, w / h) : widen(camera, shape, w / h), w, h, behind, now);
     if (!picture) throw new RangeError(`${name}: ${w} × ${h} pixels is more than this browser can draw.`);
     const blob = await new Promise<Blob | null>((resolve) => picture.toBlob(resolve, type, quality));
     if (!blob) throw new DOMException(`${name}: the browser could not write the picture.`, 'EncodingError');
@@ -628,8 +628,9 @@ export class VoidModelViewer extends VoidElement {
     if (anew) this._move = this._fitted = null;
     this._arrange();
     if (!this._camera || anew) {
-      this._fitted = sphereOf(this._placement!);
-      this._camera = frame(this._camera ?? HOME, this._fitted, this._aspect);
+      const angle = this._camera ?? HOME;
+      this._fitted = this._outline(angle)!;
+      this._camera = frame(angle, this._fitted, this._aspect);
     }
     this._measure();
   }
@@ -672,7 +673,7 @@ export class VoidModelViewer extends VoidElement {
     this._aspect = canvas.clientWidth / canvas.clientHeight;
     this._scene.setSize(canvas.clientWidth, canvas.clientHeight, Math.min(window.devicePixelRatio || 1, 2));
     if (this._fitted && this._camera && !this._move) this._camera = frame(this._camera, this._fitted, this._aspect);
-    else if (this._fitted && this._move && this.live) this._move.to = frame(this._move.to, this._fitted, this._aspect);
+    else if (this._fitted && this._move) this._move.to = frame(this._move.to, this._fitted, this._aspect);
     this._follow();
     this._draw();
   }
@@ -712,8 +713,9 @@ export class VoidModelViewer extends VoidElement {
   /** Zooms a live view out when the part no longer fits, as long as nobody has moved the camera; never in. */
   private _follow(): void {
     if (!this.live || !this._fitted || !this._leaves()) return;
-    const { center, radius } = sphereOf(this._placement!);
-    this._fit(this._move?.to ?? this._camera!, { center, radius: Math.max(radius, this._fitted.radius) });
+    const now = this._move?.to ?? this._camera!;
+    const grown = this._outline(now)!;
+    this._fit(now, { ...grown, away: Math.max(1, now.distance / frame(now, grown, this._aspect).distance) });
   }
 
   private _setOutside(on: boolean): void {
@@ -731,9 +733,14 @@ export class VoidModelViewer extends VoidElement {
     this._invalidate();
   }
 
-  private _fit(angle: Parameters<typeof frame>[0], sphere = this._placement && sphereOf(this._placement)): void {
-    if (!this._camera || !sphere) return;
-    const to = frame(angle, sphere, this._aspect);
+  /** What the part looks like from there. */
+  private _outline(angle: Parameters<typeof outline>[0]): Outline | null {
+    return this._shown && this._placement && outline(angle, this._shown.model, this._placement);
+  }
+
+  private _fit(angle: Parameters<typeof frame>[0], seen = this._outline(angle)): void {
+    if (!this._camera || !seen) return;
+    const to = frame(angle, seen, this._aspect);
     const scale = parseFloat(getComputedStyle(this).getPropertyValue('--void-anim-scale'));
     const ms = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : MOVE_MS * (Number.isFinite(scale) ? scale : 1);
     if (ms > 0) this._move = { from: this._camera, to, start: performance.now(), ms, done: 0 };
@@ -741,7 +748,7 @@ export class VoidModelViewer extends VoidElement {
       this._move = null;
       this._camera = to;
     }
-    this._fitted = sphere;
+    this._fitted = seen;
     this._setOutside(false);
     this._invalidate();
   }
