@@ -128,6 +128,70 @@ test('the picture and the circle keep their shape', async ({ page }) => {
   expect(radius[0]).toBe(radius[1]);
 });
 
+const flat = (fill: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><path fill="${fill}" d="M0 0h40v40H0z"/></svg>`)}`;
+
+/** A part of the page as painted: a reader of the pixel at a point of it. */
+async function painted(page: Page, clip: { x: number; y: number; width: number; height: number }) {
+  const png = (await page.screenshot({ clip, scale: 'css' })).toString('base64');
+  const { data, width } = await page.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${b64}`;
+    await img.decode();
+    const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }).getContext('2d')!;
+    c.drawImage(img, 0, 0);
+    return { data: [...c.getImageData(0, 0, img.width, img.height).data], width: img.width };
+  }, png);
+  return (x: number, y: number) => data.slice((y * width + x) * 4, (y * width + x) * 4 + 3) as Pixel;
+}
+
+for (const scheme of ['dark', 'light']) {
+  for (const shape of ['round', 'square']) {
+    test(`the edge of a picture stops at the gap around the dot (${shape}, ${scheme})`, async ({ page }) => {
+      const all = (Object.keys(SIZES) as Size[]).flatMap((size) => STATES.map((status) => ({ size, status })));
+      // A picture in the colour of the page: all that can show in the gap, or beside it, is the edge. Made strong, to be told from smoothing.
+      const picture = flat(scheme === 'dark' ? '#000' : '#fff');
+      await show(page, `<div style="display: flex; flex-wrap: wrap; gap: 24px; --void-color-border: #f0f">${all.map((a) => avatar(a.status, a.size, `shape="${shape}" src="${picture}"`)).join('')}</div>`, { scheme });
+      for (const [i, { size, status }] of all.entries()) {
+        const box = (await page.locator('void-avatar').nth(i).boundingBox())!;
+        const at = await painted(page, { x: box.x, y: box.y, width: box.width + 4, height: box.height + 4 });
+        const { dot: d, out } = SIZES[size];
+        const centre = box.width + out - d / 2;
+        const which = `${size}, ${status}`;
+        // Magenta has far less green than red and blue; the page, the picture and the dots have not.
+        const edge = ([r, g, b]: Pixel) => Math.min(r, b) - g > 24;
+        let near = 0;
+        let elsewhere = 0;
+        for (let y = 0; y < box.height + 4; y++) {
+          for (let x = 0; x < box.width + 4; x++) {
+            if (!edge(at(x, y))) continue;
+            // The gap is 2px wide. Half a pixel less: the rim of the hole is smoothed.
+            if (Math.hypot(x + 0.5 - centre, y + 0.5 - centre) < d / 2 + 1.5) near++;
+            else elsewhere++;
+          }
+        }
+        expect(near, `${which}: no edge in the dot or in the gap`).toBe(0);
+        expect(elsewhere, `${which}: the edge is all around the rest`).toBeGreaterThan(box.width * 2);
+      }
+    });
+  }
+}
+
+test('the edge of a picture stays out of the gap between overlapping avatars', async ({ page }) => {
+  const picture = flat('#000');
+  for (const size of Object.keys(SIZES) as Size[]) {
+    // The gap as applications draw it: a ring in the colour of the page around each avatar.
+    await show(page, `<style>void-avatar { box-shadow: 0 0 0 2px var(--void-color-bg); } void-avatar + void-avatar { margin-inline-start: -8px; }</style>
+      <div style="display: flex; --void-color-border: #f0f">${avatar('', size, `src="${picture}"`).repeat(2)}</div>`);
+    const [first, second] = await page.locator('void-avatar').evaluateAll((all) => all.map((e) => e.getBoundingClientRect().toJSON() as DOMRect));
+    const at = await painted(page, { x: first.x, y: first.y, width: first.width * 2, height: first.height });
+    const y = Math.floor(first.height / 2);
+    const left = Math.round(second.x - first.x);
+    for (const x of [left - 2, left - 1]) expect(at(x, y), `${size}: the gap is the page`).toEqual([0, 0, 0]);
+    expect(at(left, y)[0], `${size}: then the edge of the one on top`).toBeGreaterThan(150);
+    expect(at(0, y)[0], `${size}: and the first has its own`).toBeGreaterThan(150);
+  }
+});
+
 test('the initials stay where they are without a status, and long ones are cut at the circle', async ({ page }) => {
   for (const size of Object.keys(SIZES) as Size[]) {
     await show(page, `<div style="display: flex; gap: 20px">${avatar('', size)}${avatar('away', size)}</div>`);

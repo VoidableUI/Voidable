@@ -40,10 +40,16 @@ void-avatar .void-avatar-initials {
   text-box: trim-both cap alphabetic;
 }
 
+/* A dark picture on a dark page, or a white one on a light page, keeps its shape.
+   An outline lies over the picture and takes no room; it follows the corners. On
+   the picture and not on the avatar, so that the mask of a status cuts it too. */
 void-avatar img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  border-radius: inherit;
+  outline: 1px solid var(--void-color-border);
+  outline-offset: -1px;
 }
 
 /* A thing (an application, a project) is square, with the corners of a
@@ -51,14 +57,6 @@ void-avatar img {
    pill-shaped controls it would be round again. */
 void-avatar[shape="square"] {
   border-radius: min(var(--void-control-radius), 25%);
-}
-
-/* A dark picture on a dark card, or a white one on a light card, keeps its shape.
-   An outline lies over the picture and takes no room; it follows the corners. */
-void-avatar[shape="square"] img {
-  border-radius: inherit;
-  outline: 1px solid var(--void-color-border);
-  outline-offset: -1px;
 }
 
 /* An avatar without a size of its own takes the size of the identity it is in
@@ -130,7 +128,6 @@ void-avatar:is([status="online"], [status="away"], [status="offline"])::before {
 }
 
 void-avatar:is([status="online"], [status="away"], [status="offline"]) img {
-  border-radius: inherit;
   mask: var(--_void-avatar-hole);
 }
 
