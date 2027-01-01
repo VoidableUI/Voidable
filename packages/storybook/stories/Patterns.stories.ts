@@ -16,7 +16,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'CSS-only elements for the frame and the parts of a page: void-shell, void-page, void-page-head, void-section, void-cluster, void-figures, void-description-list, void-fieldset, void-rows, void-state, void-empty and void-save-bar. Compose them; write no layout CSS.',
+          'CSS-only elements for the frame and the parts of a page: void-shell, void-page, void-page-head, void-section, void-cluster, void-figures, void-description-list, void-fieldset, void-rows, void-timeline, void-state, void-empty and void-save-bar. Compose them; write no layout CSS.',
       },
     },
   },
@@ -850,6 +850,50 @@ export const Identity: Story = {
           <void-list-item interactive><void-identity><void-avatar initials="RK" aria-hidden="true"></void-avatar><void-row-text><span>Runa Kvist</span><span data-void-type="caption">runa@meridian.example</span></void-row-text></void-identity></void-list-item>
           <void-list-item interactive selected><void-identity><void-avatar initials="AO" aria-hidden="true"></void-avatar><void-row-text><span>Ada Okafor</span><span data-void-type="caption">ada@meridian.example</span></void-row-text></void-identity></void-list-item>
         </void-list>
+      </void-section>
+    `),
+};
+
+// What happened and who did it: an avatar or an icon per entry, joined by a line.
+export const Timeline: Story = {
+  render: () =>
+    inPage(html`
+      <void-section>
+        <void-section-head><h2>History</h2></void-section-head>
+        <void-timeline>
+          <ol>
+            <li>
+              <void-avatar initials="AO" aria-hidden="true"></void-avatar>
+              <p><strong>Ada Okafor</strong> <time datetime="2027-01-01T10:42Z">10:42</time></p>
+              <p>Moved the evening pass to Troll. Svalbard has strong wind until midnight, and its antenna stays parked until the wind is below 15 m/s. Please check the schedule for tomorrow before you confirm it.</p>
+            </li>
+            <li>
+              <void-avatar initials="RK" aria-hidden="true"></void-avatar>
+              <p><strong>Runa Kvist</strong> <time datetime="2027-01-01T09:15Z">09:15</time></p>
+              <p>Parked the antenna at Svalbard.</p>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <p><strong>Night build</strong> published the nightly report <time datetime="2027-01-01T02:00Z">02:00</time></p>
+            </li>
+            <li>
+              <void-avatar initials="IC" aria-hidden="true"></void-avatar>
+              <p><strong>Inês Carvalho</strong> <time datetime="2026-12-31T16:20Z">Yesterday, 16:20</time></p>
+              <p>The first picture after the repair. Still to do:</p>
+              <ul>
+                <li>Compare it with the picture of last week</li>
+                <li>Set <code data-void-type="code">gain_db</code> back to 42</li>
+              </ul>
+              <img src="media/ice.jpg" alt="Mountain tops above a plain of snow" width="320">
+              <void-actions><void-button size="sm">Reply</void-button><void-button size="sm">Open the pass</void-button></void-actions>
+            </li>
+            <li>
+              <void-avatar initials="LH" aria-hidden="true"></void-avatar>
+              <p><strong>Leo Hart</strong> <time datetime="2026-12-31T11:05Z">Yesterday, 11:05</time></p>
+              <p>Replaced the receiver.</p>
+            </li>
+          </ol>
+        </void-timeline>
       </void-section>
     `),
 };

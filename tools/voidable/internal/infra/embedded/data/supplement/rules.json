@@ -396,6 +396,15 @@
       ]
     },
     {
+      "tag": "void-timeline",
+      "description": "What happened, in order, and who did it: wraps a native <ol>. Each <li> starts with a void-avatar (aria-hidden=\"true\", the name is next to it) or an icon (<svg> or <i>, aria-hidden=\"true\"), then a line with the name in <strong> and the time in <time>, then text, a list, a picture or buttons. A thin line joins one avatar to the next. For events of one line each, or with a control at the end, use void-rows.",
+      "hints": {
+        "items": "write the entries as <li> elements in a native <ol> inside",
+        "size": "put it on each void-avatar inside"
+      },
+      "attributes": []
+    },
+    {
       "tag": "void-empty",
       "description": "Empty state: an optional icon (<svg> or <i>), a heading (<h3>), a <p>, and optional void-actions. Centred.",
       "attributes": [
