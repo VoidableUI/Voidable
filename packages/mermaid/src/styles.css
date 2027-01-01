@@ -128,6 +128,7 @@
 
   void-mermaid > pre {
     font-family: var(--void-type-code-family);
+    font-variant-ligatures: none;
     font-size: var(--void-type-code-size);
     line-height: var(--void-leading-normal);
     color: var(--void-type-code-color);

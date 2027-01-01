@@ -7,7 +7,7 @@ import Example from '../../../components/Example.astro';
 
 `<void-log-view>` shows a log that grows while it is read: the output of a running service, a build, a worker. You add lines from a script with `append()`, and only the lines in view are in the DOM, so a log of 100,000 lines scrolls like one of a hundred. For text that does not grow, use [`<void-code>`](/components/code/).
 
-The element opens no connection and fetches nothing: how the lines arrive is up to your application.
+The element opens no connection and fetches nothing: how the lines arrive is up to your application. Lines are drawn without ligatures, so `!=` and `=>` are the separate characters that were written.
 
 ## A log that follows its end
 

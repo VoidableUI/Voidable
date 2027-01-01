@@ -76,9 +76,6 @@ console.log(answer);
       <void-diff-hunk>
         <void-diff-line kind="del">if (<del>tries != 3</del>) return;</void-diff-line>
         <void-diff-line kind="add">if (<ins>tries &lt;= limit</ins>) return;</void-diff-line>
-        <void-diff-line id="signs">!= &lt;= =&gt; ===</void-diff-line>
-        <void-diff-line id="joined">!=</void-diff-line>
-        <void-diff-line id="split"><span>!</span><span>=</span></void-diff-line>
       </void-diff-hunk>
     </void-diff>
   </div>
@@ -109,6 +106,15 @@ console.log(answer);
       </void-diff-hunk>
     </void-diff>
     <void-code id="code-rtl" line-numbers><pre><code><void-code-line>const a = 1;</void-code-line></code></pre></void-code>
+  </div>
+
+  <!-- One line of code in each place that shows code: the spec writes signs that a font joins into them. -->
+  <div class="cell">
+    <void-diff><void-diff-hunk><void-diff-line id="sign-diff">a != b</void-diff-line></void-diff-hunk></void-diff>
+    <void-code id="sign-code"><pre><code>a != b</code></pre></void-code>
+    <void-code><pre><code><void-code-line id="sign-line">a != b</void-code-line></code></pre></void-code>
+    <void-prose id="sign-prose"><p>Inline <code id="sign-inline">a != b</code> code.</p><pre><code>a != b</code></pre></void-prose>
+    <p><span id="sign-role" data-void-type="code">a != b</span></p>
   </div>
 </main>
 </body>

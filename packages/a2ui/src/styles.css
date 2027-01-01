@@ -228,6 +228,7 @@
 
   void-a2ui-surface :is(.void-a2ui-markdown, .void-a2ui-text, .void-a2ui-caption) code {
     font-family: var(--void-type-code-family);
+    font-variant-ligatures: none;
     font-size: 0.925em;
   }
 
