@@ -154,6 +154,8 @@ registerMessages('ar', {
   'pinInput.digit': ({ index, count }) => `الرقم ${index} من ${count}`,
   'sidebar.label': 'التنقل الجانبي',
   'spinner.label': 'جارٍ التحميل',
+  'checklistTask.done': 'مكتملة',
+  'checklistTask.open': 'لم تكتمل بعد',
   'statusDot.online': 'متصل',
   'statusDot.away': 'غير متواجد',
   'statusDot.offline': 'غير متصل',

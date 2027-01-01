@@ -75,6 +75,7 @@ import type {
   VoidDeck,
   VoidDeckItem,
   VoidListDetail,
+  VoidChecklistTask,
   VoidStat,
   VoidIndicator,
   VoidMenu,
@@ -1140,6 +1141,11 @@ export const ListDetail = wrapWc<VoidListDetail, {
   /** Whether an item is open: on a narrow screen its detail is then shown in place of the list. */
   open?: boolean;
 } & VoidEvents<{ Close: { reason: 'close-button' } }>>('void-list-detail', 'ListDetail');
+
+export const ChecklistTask = wrapWc<VoidChecklistTask, {
+  /** The task is finished. */
+  done?: boolean;
+}>('void-checklist-task', 'ChecklistTask');
 
 export const Stat = wrapWc<VoidStat, {
   label?: string;

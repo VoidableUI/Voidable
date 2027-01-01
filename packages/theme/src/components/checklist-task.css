@@ -1,0 +1,50 @@
+/* A task nobody can tick here: the layout and the mark of a checkbox
+   (components/checkbox.css), round, and nothing of a control. */
+void-checklist-task {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--void-space-2);
+  font-family: var(--void-font-sans);
+  font-size: var(--void-control-text);
+  color: var(--void-color-text);
+}
+
+void-checklist-task[done] {
+  color: var(--void-color-text-muted);
+}
+
+/* Open, it is fainter than the edge of a checkbox, which says "press me". */
+.void-checklist-task-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: var(--_void-checklist-mark, 1.5rem);
+  height: var(--_void-checklist-mark, 1.5rem);
+  border: 1px solid var(--void-color-border-control-quiet);
+  border-radius: var(--void-radius-full);
+  color: var(--void-color-text-on-accent);
+}
+
+/* Its baseline, as for the box of a checkbox. */
+.void-checklist-task-mark::before {
+  content: "\200b";
+}
+
+@supports (content: "a" / "b") {
+  .void-checklist-task-mark::before {
+    content: "\200b" / "";
+  }
+}
+
+.void-checklist-task-mark svg {
+  flex-shrink: 0;
+  width: calc(var(--_void-checklist-mark, 1.5rem) * 2 / 3);
+  height: calc(var(--_void-checklist-mark, 1.5rem) * 2 / 3);
+}
+
+void-checklist-task[done] > .void-checklist-task-mark {
+  border: 1.5px solid var(--void-color-accent);
+  background: var(--void-color-accent);
+}

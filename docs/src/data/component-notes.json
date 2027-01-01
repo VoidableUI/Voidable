@@ -432,6 +432,10 @@
     "group": "layout",
     "children": "Any content: one step, beat or screen of the flow. When focus was inside the item that left and the new one has no `[autofocus]`, the deck focuses the new item itself, without a focus ring: it is not a control, and the next Tab goes to its first one. An item you give `tabindex=\"0\"` keeps the ring."
   },
+  "void-checklist-task": {
+    "group": "data-display",
+    "children": "The task, as text. Write it first in a `void-row` of a [checklist](/patterns/checklist/)."
+  },
   "void-list-detail": {
     "group": "layout",
     "children": "A `void-list-detail-list` and a `void-list-detail-content`; the content starts with a `void-list-detail-back` around the Back control."

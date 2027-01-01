@@ -113,6 +113,11 @@ export const attributeHints = {
   'void-deck-item': {
     value: 'write name="..." (the deck\'s value names the item shown)',
   },
+  'void-checklist-task': {
+    checked: 'write done',
+    completed: 'write done',
+    disabled: 'nobody can tick this task anyway: leave it out; a task the user ticks is a <void-checkbox>',
+  },
   'void-list-detail': {
     active: 'write open while an item is open; the choice itself is marked in your list (aria-current, or the value of the component in it)',
     selected: 'write open while an item is open; the choice itself is marked in your list (aria-current, or the value of the component in it)',

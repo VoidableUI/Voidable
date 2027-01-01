@@ -147,6 +147,8 @@ export const messageMeta = {
   'pinInput.digit': { tags: ['void-pin-input'], purpose: 'Name of one cell: its place among the others (`index`, `count`).', override: null },
   'sidebar.label': { tags: ['void-sidebar'], purpose: 'Name of the sidebar navigation landmark.', override: name },
   'spinner.label': { tags: ['void-spinner'], purpose: 'Name of the spinner and the text a screen reader announces.', override: { attribute: 'label' } },
+  'checklistTask.done': { tags: ['void-checklist-task'], purpose: 'Word a screen reader says before a finished task (`done`) of a checklist.', override: null },
+  'checklistTask.open': { tags: ['void-checklist-task'], purpose: 'Word a screen reader says before a task that is not finished.', override: null },
   'statusDot.online': { tags: ['void-status-dot'], purpose: 'Name of a status dot whose `status` is `online`.', override: name },
   'statusDot.away': { tags: ['void-status-dot'], purpose: 'Name of a status dot whose `status` is `away`.', override: name },
   'statusDot.offline': { tags: ['void-status-dot'], purpose: 'Name of a status dot whose `status` is `offline`.', override: name },

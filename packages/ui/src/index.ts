@@ -80,6 +80,7 @@ export { VoidTree, VoidTreeItem } from './components/tree.js';
 export type { TreeSelectDetail, TreeToggleDetail, TreeToggleReason } from './components/tree.js';
 export { VoidDeck, VoidDeckItem } from './components/deck.js';
 export type { DeckDirection } from './components/deck.js';
+export { VoidChecklistTask } from './components/checklist-task.js';
 export { VoidListDetail } from './components/list-detail.js';
 export { VoidStat } from './components/stat.js';
 

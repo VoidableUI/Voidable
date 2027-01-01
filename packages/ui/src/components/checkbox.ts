@@ -1,6 +1,7 @@
 import { html, nothing } from 'lit';
 import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
+import { checkMark } from '../check-mark.js';
 import { KeyboardActivation } from '../keyboard-activation.js';
 import { keysConverter, type KeyOverrides } from '../keys.js';
 import { pressKeys } from '../keymaps/activation.js';
@@ -91,7 +92,7 @@ export class VoidCheckbox extends NativeFormControl(VoidElement) {
     return html`
       <input type="checkbox" .checked=${this.checked} .indeterminate=${this.indeterminate} ?disabled=${this.formDisabled} ?required=${this.required} name=${this.name} value=${this.value} form=${this.formAttr ?? nothing} tabindex="-1" aria-hidden="true" inert @invalid=${this._onNativeInvalid} @focus=${this._onNativeFocus} />
       <span class="void-checkbox-box">
-        ${this.checked && !this.indeterminate ? html`<svg aria-hidden="true" viewBox="0 0 12 12" fill="none"><path d="M2.5 6l2.5 2.5 4.5-5" stroke="currentColor" stroke-width="var(--void-icon-stroke-width)" stroke-linecap="round" stroke-linejoin="round"/></svg>` : ''}
+        ${this.checked && !this.indeterminate ? checkMark() : ''}
         ${this.indeterminate ? html`<svg aria-hidden="true" viewBox="0 0 12 12" fill="none"><path d="M3 6h6" stroke="currentColor" stroke-width="var(--void-icon-stroke-width)" stroke-linecap="round"/></svg>` : ''}
       </span>
     `;

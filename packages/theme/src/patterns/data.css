@@ -29,7 +29,7 @@
    --void-rows-rule       The line between rows.
    --void-rows-rule-edge  The lines above the first row and below the last.
    --void-rows-padding    Block padding of a row.
-   --void-rows-surface-hover   Fill of a row that is a link or a button while the pointer is over it.
+   --void-rows-surface-hover   Fill of a row that is a link, a button or a task to tick while the pointer is over it.
    --void-rows-surface-active  Fill of that row while it is pressed.
    --void-rows-label-width  Setting: the most width the text column asks for before a row wraps its control onto a second line; a shorter text asks only for its own width. Default 10rem. */
 
@@ -410,7 +410,7 @@ void-description-list[layout="grid"] dd {
 void-rows {
   display: flex;
   flex-direction: column;
-  border-top: var(--void-rows-rule-edge, var(--void-rule-edge));
+  border-top: var(--void-rows-rule-edge, var(--_void-rows-rule-edge, var(--void-rule-edge)));
   font-family: var(--void-font-sans);
 }
 
@@ -427,7 +427,7 @@ void-row {
 
 /* The last row closes the list. */
 void-row:last-child {
-  border-bottom: var(--void-rows-rule-edge, var(--void-rule-edge));
+  border-bottom: var(--void-rows-rule-edge, var(--_void-rows-rule-edge, var(--void-rule-edge)));
 }
 
 /* A row with a tone (a warning in a log, a failed step): its text is the
@@ -570,6 +570,125 @@ void-row-text button:disabled {
 /* The same two lines in a table cell sit closer together. */
 void-table void-row-text {
   gap: 0;
+}
+
+/* ── void-checklist: tasks, each with a round check mark ──
+     <void-checklist>
+       <void-rows>
+         <void-row>
+           <void-checkbox checked>Write the brief</void-checkbox>
+           <void-avatar size="sm" initials="AO" alt="Ada Okafor"></void-avatar>
+         </void-row>
+         <void-row>
+           <void-checklist-task done>Run the tests</void-checklist-task>
+           <void-avatar size="sm" initials="CI" alt="Build server"></void-avatar>
+         </void-row>
+       </void-rows>
+     </void-checklist>
+   The first thing in a row is the task: a void-checkbox the user ticks, or a
+   void-checklist-task that only shows its state (components/checklist-task.css).
+   What follows is at the end of the row: the person, a date, a menu. A date is a
+   child with data-void-type="caption"; in a narrow list it goes under the task.
+   Only the checkbox of a task is round; anywhere else round means "one of several". */
+void-checklist {
+  /* One size for both marks (checkbox.css and checklist-task.css read it), with the touch interface too. */
+  --_void-checklist-mark: 1.5rem;
+  --_void-checklist-gap: var(--void-space-3);
+
+  display: block;
+  /* The width of the list decides where a date goes. As a container it has no
+     width of its own, so it asks for this much where its parent fits its content. */
+  container: void-checklist / inline-size;
+  contain-intrinsic-inline-size: 16rem;
+}
+
+/* The card draws the edge. */
+void-card void-checklist {
+  --_void-rows-rule-edge: none;
+}
+
+/* The first grid row is the first line of the task, as high as a small avatar;
+   what is at the end stands in the middle of it. The other lines of a long task
+   are in the second grid row. */
+void-checklist void-row {
+  --_void-checklist-text: max(var(--_void-checklist-mark), calc(var(--void-control-text) * var(--void-leading-normal)));
+  --_void-checklist-line: max(1.75rem, var(--_void-checklist-text)); /* token-ok: the height of void-avatar size="sm" */
+
+  position: relative;
+  /* The controls above the tap area stay below whatever the page puts over the row. */
+  isolation: isolate;
+  box-sizing: border-box;
+  display: grid;
+  grid-template: minmax(var(--_void-checklist-line), auto) / minmax(0, 1fr);
+  grid-auto-flow: column;
+  align-content: center;
+  align-items: center;
+  row-gap: 0;
+  flex-shrink: 0;
+  min-block-size: var(--void-control-height-lg);
+  padding-block: var(--void-rows-padding, var(--void-gap-tight));
+}
+
+/* The task takes the room that is left and wraps in it. Its mark stands on the first line. */
+void-checklist void-row > :is(void-checkbox, void-checklist-task):first-child {
+  grid-area: 1 / 1 / span 2;
+  align-self: start;
+  padding-block: calc((var(--_void-checklist-line) - var(--_void-checklist-text)) / 2);
+  min-inline-size: 0;
+  align-items: baseline;
+  gap: var(--_void-checklist-gap);
+  line-height: var(--void-leading-normal);
+  overflow-wrap: anywhere;
+}
+
+/* What is at the end may use the row's padding, so a 44px control makes the row no higher. */
+void-checklist void-row > :not(:first-child) {
+  grid-row: 1;
+  margin-block: calc(-1 * var(--void-gap-tight));
+}
+
+/* Little room, such as a list in a card on a phone: a date goes under the task, in line with its text. */
+@container void-checklist (width < 26rem) {
+  void-checklist void-row > [data-void-type="caption"]:not(:first-child) {
+    grid-area: auto / 1;
+    margin-block: 0;
+    padding-inline-start: calc(var(--_void-checklist-mark) + var(--_void-checklist-gap));
+  }
+}
+
+void-checklist void-row > void-checkbox[checked]:first-child {
+  color: var(--void-color-text-muted);
+}
+
+/* The whole row ticks the task: the tap area of the checkbox is stretched over
+   it, as the link of a linked row is. */
+void-checklist void-row > void-checkbox:first-child {
+  --_void-checkbox-radius: var(--void-radius-full);
+  position: static;
+}
+
+void-checklist void-row > void-checkbox:first-child::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  translate: none;
+}
+
+@media (hover: hover) {
+  void-checklist void-row:has(> void-checkbox:first-child:hover) {
+    background: var(--void-rows-surface-hover, var(--void-color-bg-hover));
+  }
+}
+
+void-checklist void-row:has(> void-checkbox:first-child:active) {
+  background: var(--void-rows-surface-active, var(--void-color-bg-active));
+}
+
+/* Controls at the end of the row lie above that area and take their own clicks. */
+void-checklist void-row > :not(:first-child):is(a[href], button, input, select, textarea, summary, label, void-button, void-checkbox, void-radio, void-switch, void-toggle, void-toggle-group, void-segmented-control, void-select, void-multiselect, void-combobox, void-input, void-textarea, void-number-input, void-slider, void-dropdown-menu, void-popover, void-hamburger, void-editable, void-date-picker, void-color-picker, void-file-upload, void-pin-input, void-tags-input, void-action-input, void-compose-input, void-tabs, void-tooltip, void-hover-card),
+void-checklist void-row > :not(:first-child) :is(a[href], button, input, select, textarea, summary, label, void-button, void-checkbox, void-radio, void-switch, void-toggle, void-toggle-group, void-segmented-control, void-select, void-multiselect, void-combobox, void-input, void-textarea, void-number-input, void-slider, void-dropdown-menu, void-popover, void-hamburger, void-editable, void-date-picker, void-color-picker, void-file-upload, void-pin-input, void-tags-input, void-action-input, void-compose-input, void-tabs, void-tooltip, void-hover-card):not(:is(a[href], button, input, select, textarea, summary, label, void-button, void-checkbox, void-radio, void-switch, void-toggle, void-toggle-group, void-segmented-control, void-select, void-multiselect, void-combobox, void-input, void-textarea, void-number-input, void-slider, void-dropdown-menu, void-popover, void-hamburger, void-editable, void-date-picker, void-color-picker, void-file-upload, void-pin-input, void-tags-input, void-action-input, void-compose-input, void-tabs, void-tooltip, void-hover-card) *) {
+  position: relative;
+  z-index: 1;
 }
 
 /* ── void-identity: who or what this is, as an avatar, a name and a caption ──

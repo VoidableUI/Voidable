@@ -1,0 +1,159 @@
+---
+title: Checklist
+description: Tasks with a round check mark and the person who does each. Some the user ticks, some that only show their state because somebody else or a program finishes them. Markup and live examples.
+---
+
+import Example from '../../../components/Example.astro';
+
+`<void-checklist>` goes around a [`<void-rows>`](/patterns/description-list/) and makes it a list of tasks. First in each `<void-row>` is the task. After it comes the person who does it, as a [`<void-avatar>`](/components/avatar/).
+
+export const launch = `
+<void-card>
+  <void-card-header>
+    <void-card-title>Launch</void-card-title>
+    <span data-void-type="caption">3 of 6 done</span>
+  </void-card-header>
+  <void-card-body>
+    <void-checklist>
+      <void-rows>
+        <void-row>
+          <void-checkbox checked>Write the brief</void-checkbox>
+          <void-avatar size="sm" color="auto" initials="AO" alt="Ada Okafor"></void-avatar>
+        </void-row>
+        <void-row>
+          <void-checkbox checked>Agree on the date</void-checkbox>
+          <void-avatar size="sm" color="auto" initials="RK" alt="Runa Kvist"></void-avatar>
+        </void-row>
+        <void-row>
+          <void-checklist-task done>Run the tests</void-checklist-task>
+          <void-avatar size="sm" color="auto" initials="NB" alt="Night build"></void-avatar>
+        </void-row>
+        <void-row>
+          <void-checkbox>Ask three customers to read the announcement and send their notes before the end of the week</void-checkbox>
+          <span data-void-type="caption">12 March</span>
+          <void-avatar size="sm" color="auto" initials="IC" alt="Inês Carvalho"></void-avatar>
+        </void-row>
+        <void-row>
+          <void-checkbox>Book the room</void-checkbox>
+          <void-avatar size="sm" color="auto" initials="AO" alt="Ada Okafor"></void-avatar>
+        </void-row>
+        <void-row>
+          <void-checklist-task>Publish the release notes</void-checklist-task>
+          <void-avatar size="sm" color="auto" initials="NB" alt="Night build"></void-avatar>
+        </void-row>
+      </void-rows>
+    </void-checklist>
+  </void-card-body>
+</void-card>`;
+
+export const launchErb = `
+<void-checklist>
+  <void-rows>
+    <% @tasks.each do |task| %>
+      <void-row>
+        <% if task.tickable_by?(current_user) %>
+          <void-checkbox id="<%= dom_id(task) %>" name="done[]" value="<%= task.id %>" <%= "checked" if task.done? %>><%= task.title %></void-checkbox>
+        <% else %>
+          <void-checklist-task <%= "done" if task.done? %>><%= task.title %></void-checklist-task>
+        <% end %>
+        <void-avatar size="sm" color="auto" initials="<%= task.owner.initials %>" alt="<%= task.owner.name %>"></void-avatar>
+      </void-row>
+    <% end %>
+  </void-rows>
+</void-checklist>`;
+
+export const launchJsx = `
+import { Avatar, Checkbox, ChecklistTask } from '@voidable/ui-react';
+
+<void-checklist>
+  <void-rows>
+    {tasks.map((task) => (
+      <void-row key={task.id}>
+        {task.canTick ? (
+          <Checkbox checked={task.done} onVoidChange={(e) => setDone(task.id, e.detail.checked)}>{task.title}</Checkbox>
+        ) : (
+          <ChecklistTask done={task.done}>{task.title}</ChecklistTask>
+        )}
+        <Avatar size="sm" color="auto" initials={task.owner.initials} alt={task.owner.name} />
+      </void-row>
+    ))}
+  </void-rows>
+</void-checklist>`;
+
+export const launchHeex = `
+<void-checklist>
+  <void-rows>
+    <%= for task <- @tasks do %>
+      <void-row>
+        <.checkbox :if={task.mine} id={"task-#{task.id}"} checked={task.done} phx-click="toggle" phx-value-id={task.id}>{task.title}</.checkbox>
+        <.checklist_task :if={!task.mine} done={task.done}>{task.title}</.checklist_task>
+        <.avatar size="sm" color="auto" initials={task.owner.initials} alt={task.owner.name} />
+      </void-row>
+    <% end %>
+  </void-rows>
+</void-checklist>`;
+
+export const launchBlade = `
+<void-checklist>
+  <void-rows>
+    @foreach ($tasks as $task)
+      <void-row>
+        @if ($task->mine)
+          <void-checkbox name="done[]" value="{{ $task->id }}" @checked($task->done)>{{ $task->title }}</void-checkbox>
+        @else
+          <void-checklist-task @if ($task->done) done @endif>{{ $task->title }}</void-checklist-task>
+        @endif
+        <void-avatar size="sm" color="auto" initials="{{ $task->owner->initials }}" alt="{{ $task->owner->name }}"></void-avatar>
+      </void-row>
+    @endforeach
+  </void-rows>
+</void-checklist>`;
+
+<Example html={launch} erb={launchErb} jsx={launchJsx} heex={launchHeex} blade={launchBlade} />
+
+- **Write the count yourself**, such as "3 of 6 done" in the head of the card, and update it when a task changes.
+- **A finished task has a filled circle and quiet text.** The text keeps a contrast of 4.5:1 and has no line through it. Nothing moves when a task is ticked.
+- **Only the checkbox of a task is round.** Everywhere else a round mark means "one of several", so a checkbox outside a checklist stays square. The circle is 24px wide, with and without the touch interface.
+- **In a card there are lines only between the tasks.** The card draws the edge. To have the lines above the first task and below the last there too, set `--void-rows-rule-edge`, for example to `var(--void-rule-edge)`.
+
+## Two kinds of task
+
+| The task | Write | What it is |
+|---|---|---|
+| The user ticks it | `<void-checkbox>` | A real [checkbox](/components/checkbox/) whose name is the task. The whole row is its tap area, and it fires one `void-change`. |
+| Somebody else or a program finishes it | `<void-checklist-task>` | Text with a mark. It is no control: no tab stop, no hover, and a fainter circle while it is open. Set `done` when it is finished. |
+
+Do not use a disabled checkbox for the second kind. It says "you could tick this, but not now", and its text is too faint to read.
+
+A screen reader says "Done" or "To do" before the text of a `<void-checklist-task>`. The words are [messages](/guides/translation/), `checklistTask.done` and `checklistTask.open`.
+
+## More at the end of a row
+
+A date, a button or a menu goes after the task, beside the avatar. A button or a menu takes its own clicks and does not tick the task. When a task has more than one line, everything at the end stands on the first.
+
+**Write a date as `<span data-void-type="caption">` or `<time data-void-type="caption">`,** directly in the row. In a list narrower than 26rem it goes under the task, in line with its text, so the task keeps the width. The avatar and the menu stay at the end. The width of the list decides, not that of the window: it is the same in a narrow card on a wide screen.
+
+export const more = `
+<void-checklist>
+  <void-rows>
+    <void-row>
+      <void-checkbox>Order the printed cards</void-checkbox>
+      <span data-void-type="caption">Friday</span>
+      <void-avatar size="sm" color="auto" initials="RK" alt="Runa Kvist"></void-avatar>
+      <void-dropdown-menu>
+        <void-dropdown-menu-trigger><void-button variant="ghost" size="sm" aria-label="More for Order the printed cards"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></void-button></void-dropdown-menu-trigger>
+        <void-dropdown-menu-content>
+          <void-dropdown-menu-item value="edit">Edit</void-dropdown-menu-item>
+          <void-dropdown-menu-item value="delete">Delete</void-dropdown-menu-item>
+        </void-dropdown-menu-content>
+      </void-dropdown-menu>
+    </void-row>
+  </void-rows>
+</void-checklist>`;
+
+<Example html={more} />
+
+- **If one row has a menu, give every row one.** Otherwise the people do not stand in one column.
+- **Nothing wider than a person, a date and a menu.** A select or a row of buttons does not go to a second line: it takes the width from the text of the task.
+
+A list asks for a width of 16rem where its parent is only as wide as its content, such as a popover. Give the parent a width of its own for a wider list.

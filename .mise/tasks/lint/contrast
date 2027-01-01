@@ -320,6 +320,7 @@ function checkConfigOn(name, overrides, { quiet = false, skin = {}, inputs = {},
       check(`accent as text on ${s}`, c('accent'), bg, 4.5);
       // non-text boundaries and indicators
       check(`border-control on ${s}`, c('border-control'), bg, 3);
+      check(`border-control-quiet on ${s}`, c('border-control-quiet'), bg, 3);
       check(`border-focus on ${s}`, c('border-focus'), bg, 3);
       check(`focus-ring-color on ${s}`, color(raw('--void-focus-ring-color')), bg, 3);
       checkSolidButton(check, `inverse button label over ${s}`, c('page'), c('text'), bg);
@@ -357,6 +358,7 @@ function checkConfigOn(name, overrides, { quiet = false, skin = {}, inputs = {},
       check(`accent as text on ${short}`, c('accent'), bg, 4.5);
       for (const st of statuses) check(`${st} text on ${short}`, c(st), bg, 4.5);
       check(`border-control on ${short}`, c('border-control'), bg, 3);
+      check(`border-control-quiet on ${short}`, c('border-control-quiet'), bg, 3);
       check(`focus-ring-color on ${short}`, color(raw('--void-focus-ring-color')), bg, 3);
     }
     // An ink with no surface of its own sits on the page.
@@ -469,6 +471,7 @@ function checkSurfaces(name, overrides, { quiet = false } = {}) {
     for (const t of ['text', 'text-secondary', 'text-muted', 'text-tertiary']) check(`${t} ${where}`, c(t), base, 4.5);
     for (const r of roles) check(`type role ${r} ${where}`, color(raw(`--void-type-${r}-color`)), base, 4.5);
     check(`border-control ${where}`, c('border-control'), base, 3);
+    check(`border-control-quiet ${where}`, c('border-control-quiet'), base, 3);
     check(`focus ring ${where}`, color(raw('--void-focus-ring-color')), base, 3);
     checkSolidButton(check, `inverse button label ${where}`, c('page'), c('text'), base);
     check(`ghost button icon on its hover fill ${where}`, c('text'), over({ rgb: c('text').rgb, a: 0.08 }, base), 4.5);

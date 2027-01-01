@@ -377,6 +377,15 @@
       "attributes": []
     },
     {
+      "tag": "void-checklist",
+      "description": "Tasks with a round check mark, and the person who does each: wraps a void-rows. First in each void-row is the task, a void-checkbox the user ticks (its text is the task, the whole row is its tap area) or a void-checklist-task that only shows its state; after it a date (a data-void-type=\"caption\" span, which goes under the task in a narrow list), a void-avatar with the person's name in alt, a menu.",
+      "hints": {
+        "progress": "write it as text beside the title: <span data-void-type=\"caption\">3 of 6 done</span>",
+        "readonly": "write the task as <void-checklist-task done>Run the tests</void-checklist-task> instead of a void-checkbox"
+      },
+      "attributes": []
+    },
+    {
       "tag": "void-identity",
       "description": "A person, an agent or a thing as an avatar with a name and a caption beside it: a void-avatar (aria-hidden=\"true\", the name is next to it), then a void-row-text. In a void-row, a void-list-item, a void-option or a table cell. In a void-tree, write the void-avatar straight into the void-tree-item, before its label, instead.",
       "hints": {
