@@ -32,8 +32,22 @@ export const names = `
 
 Some labels are left out in two cases:
 
-- **Dates, times, and numbers that go up evenly**, such as `Mon`, `09:00`, `Week 3` or `10`, `20`, `30`: a reader fills the gaps. One label of another kind, such as `Total`, makes all of them names. The names of days and months are known in English and in the language of the page or the chart; in another one they count as names, so set `lang`.
+- **Dates, times, and numbers that go up evenly**, such as `Mon`, `09:00`, `Week 3` or `10`, `20`, `30`: a reader fills the gaps. Where they do not all fit, they are [slanted](#many-days). One label of another kind, such as `Total`, makes all of them names. The names of days and months are known in English and in the language of the page or the chart; in another one they count as names, so set `lang`.
 - **More bars than there is room for a few letters each**, about ten names on a phone. Use `orientation="horizontal"` there.
+
+### Many days
+
+Dates, times and numbers that do not fit beside each other are slanted. Every second, third, ... bar has a label, with a point right under the bar it belongs to. Dates are counted from the last one, which always has its label; times of day and numbers from the first. While a bar is read, its point and its label stand out.
+
+export const month = `
+<void-bar-chart
+  aria-label="Messages per day"
+  data='{"labels":["Dec 3","Dec 4","Dec 5","Dec 6","Dec 7","Dec 8","Dec 9","Dec 10","Dec 11","Dec 12","Dec 13","Dec 14","Dec 15","Dec 16","Dec 17","Dec 18","Dec 19","Dec 20","Dec 21","Dec 22","Dec 23","Dec 24","Dec 25","Dec 26","Dec 27","Dec 28","Dec 29","Dec 30","Dec 31","Jan 1"],"series":[{"name":"Messages","values":[310,420,380,290,510,640,720,810,950,2030,1990,640,2200,1690,2420,3260,3290,2840,4000,4720,4510,4560,690,2010,5430,6520,3270,8746,5000,1080]}]}'
+></void-bar-chart>`;
+
+<Example html={month} />
+
+The labels take their room from the bars, so the chart keeps its `height`. Where less than half of it would be left for the bars, the labels stay flat: give a chart with large text or long dates more `height`. Line charts do the same.
 
 ## On their side
 

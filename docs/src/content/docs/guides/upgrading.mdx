@@ -101,6 +101,14 @@ A line chart names its series above the drawing when there is more than one, pri
 - **The legend is part of `height`.** On one line it takes 28px from the drawing. If the page already names the series beside the chart, leave the legend out with `hide-legend`. `hide-latest` leaves out the dot and the latest value.
 - **The drawing is a tab stop.** With two or more points it is a `slider` whose arrow keys move along the points, so a test that counts tab stops, or looks for a hidden `<svg>`, finds one more control.
 
+### Dates that do not fit are slanted
+
+Under upright bars and lines, dates, times and numbers that do not all fit beside each other are now slanted, each with a point under the bar or the place on the line it belongs to. Before, every second, third, ... one was drawn flat. Labels that fit, names, and bars on their side look as before, and there is nothing to change in your markup. What you may notice:
+
+- **The plot is a little lower.** The chart keeps its `height` and the labels take their room from it. If less than half would be left for the plot, they stay flat: give such a chart more `height`.
+- **Dates are counted from the last one,** so the last day always has its label and the first may have none. Times of day and numbers are still counted from the first.
+- **In a test,** the labels are turned with a `transform`, so the boxes that `getBoundingClientRect()` gives for two of them can overlap where the labels do not touch.
+
 ## Stacked tables on a phone
 
 A `<void-table stack>` in a container narrower than 30rem draws each row as one column: the title, then a line for each value with its label at the start and the value at the end. Wider stacked tables keep their tiles. What an application can delete now:

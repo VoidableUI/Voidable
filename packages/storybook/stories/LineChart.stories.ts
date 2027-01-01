@@ -33,6 +33,27 @@ export const Default: Story = {
   `,
 };
 
+const DAYS = Array.from({ length: 30 }, (_, i) =>
+  new Date(Date.UTC(2026, 11, 3 + i)).toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' }));
+const PER_DAY = [310, 420, 380, 290, 510, 640, 720, 810, 950, 2030, 1990, 640, 2200, 1690, 2420, 3260, 3290, 2840, 4000, 4720, 4510, 4560, 690, 2010, 5430, 6520, 3270, 8746, 5000, 1080];
+
+export const ThirtyDays: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story: 'Dates that do not fit beside each other are slanted, with a point under the place on the line each belongs to. The last day always has its label.',
+      },
+    },
+  },
+  render: () => html`
+    <void-line-chart
+      style="max-width: 760px;"
+      aria-label="Messages per day"
+      .data=${{ labels: DAYS, series: [{ name: 'Messages', values: PER_DAY }] }}
+    ></void-line-chart>
+  `,
+};
+
 export const WithValues: Story = {
   render: () => html`
     <void-line-chart

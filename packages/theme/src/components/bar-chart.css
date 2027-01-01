@@ -92,6 +92,21 @@ void-bar-chart .void-bar-chart-x-axis text {
   letter-spacing: var(--void-tracking-wide);
 }
 
+/* The point under the bar a slanted label belongs to */
+void-bar-chart .void-bar-chart-x-point {
+  fill: var(--void-chart-tick-label);
+}
+
+/* The label of what is being read, and its point */
+void-bar-chart .void-bar-chart-x-axis text[data-active] {
+  font-weight: var(--void-weight-bold);
+  fill: var(--void-color-text);
+}
+
+void-bar-chart .void-bar-chart-x-point[data-active] {
+  fill: var(--series-color, var(--void-color-accent));
+}
+
 /* Bars — default 'filled' variant. The component rounds their far end by the
    radius of the drawing, so sharp corners in the theme give square bars. */
 void-bar-chart .void-bar-chart-bar {

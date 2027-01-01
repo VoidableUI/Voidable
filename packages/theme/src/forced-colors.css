@@ -323,6 +323,15 @@
     border-inline-start-width: 0.25rem;
   }
 
+  /* A fill keeps its own colour here: that of slanted chart labels and the points above them. */
+  :is(.void-bar-chart-x-axis, .void-line-chart-x-axis)[data-slanted] :is(text, circle) {
+    fill: CanvasText;
+  }
+
+  :is(.void-bar-chart-x-axis, .void-line-chart-x-axis)[data-slanted] circle[data-active] {
+    fill: Highlight;
+  }
+
   .void-indicator-dot,
   void-indicator[ping] .void-indicator-dot::before {
     background: Highlight;

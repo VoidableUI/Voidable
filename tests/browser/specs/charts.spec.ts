@@ -101,7 +101,7 @@ const axis = (page: Page, id: string) =>
       [...svg.querySelectorAll<SVGTextElement>(`[class$="-${axis}-axis"] text`)].map((t) => {
         const r = t.getBoundingClientRect();
         const m = t.getScreenCTM()!;
-        return { text: t.textContent!, left: r.left - box.left, right: r.right - box.left, top: r.top - box.top, bottom: r.bottom - box.top, sx: m.a, sy: m.d, font: parseFloat(getComputedStyle(t).fontSize) };
+        return { text: t.textContent!, left: r.left - box.left, right: r.right - box.left, top: r.top - box.top, bottom: r.bottom - box.top, sx: Math.hypot(m.a, m.b), sy: Math.hypot(m.c, m.d), slanted: m.b !== 0, font: parseFloat(getComputedStyle(t).fontSize) };
       });
     const probe = document.createElement('span');
     probe.style.fontSize = 'var(--void-text-2xs)';
@@ -123,7 +123,12 @@ function expectReadable(a: Awaited<ReturnType<typeof axis>>): void {
     expect(t.top, `${t.text}: top edge`).toBeGreaterThanOrEqual(-0.5);
     expect(t.bottom, `${t.text}: bottom edge`).toBeLessThanOrEqual(a.height + 0.5);
   }
-  a.x.slice(1).forEach((t, i) => expect(t.left, `${a.x[i]!.text} and ${t.text}`).toBeGreaterThan(a.x[i]!.right));
+  // The boxes of slanted labels overlap where the labels do not (chart-slanted-labels.spec.ts): the ends of two are apart.
+  a.x.slice(1).forEach((t, i) => {
+    const before = a.x[i]!;
+    if (t.slanted) expect(t.right - before.right, `${before.text} and ${t.text}`).toBeGreaterThanOrEqual(23.5);
+    else expect(t.left, `${before.text} and ${t.text}`).toBeGreaterThan(before.right);
+  });
 }
 
 for (const tag of ['void-bar-chart', 'void-line-chart']) {

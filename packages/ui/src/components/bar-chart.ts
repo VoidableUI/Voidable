@@ -7,6 +7,7 @@ import { LinearScale, BandScale, fitScale } from './charts/scale.js';
 import { barPath } from './charts/shape.js';
 import { ChartBox, END_GAP, placeLabels, plotArea, shorten, tickCount, valueRoom, VALUE_GAP, type LabelWidths, type Plot, type ValueRoom } from './charts/axis.js';
 import { fitNames, isSequence } from './charts/names.js';
+import { SlantedLabels, slantedAxis, slantedTicks, type Slant } from './charts/slant.js';
 import { LEGEND_HEIGHT, legend, seriesColor } from './charts/legend.js';
 import { PointReader, ReadingBox, type Reading } from './charts/reading.js';
 import { keysConverter, type KeyOverrides } from '../keys.js';
@@ -76,7 +77,8 @@ export class VoidBarChart extends VoidElement {
    * Height of the chart in pixels. Defaults to 220. The width fills the container, and the chart is drawn at
    * that width: its text has the same size in a narrow and a wide one. Where the labels along the
    * horizontal axis do not fit beside each other, names are broken over two lines or shortened with an ellipsis, and
-   * of dates, times and numbers only every second, third, ... one is drawn. The legend is part of the
+   * dates, times and numbers are slanted: every second, third, ... bar has one, with a point under it. They take
+   * their room from the bars; a chart too low for them keeps them flat. The legend is part of the
    * height. With `orientation="horizontal"` the chart is higher than this where its rows need more room.
    */
   @property({ type: Number, reflect: true }) height = 220;
@@ -130,6 +132,7 @@ export class VoidBarChart extends VoidElement {
   private _plot: Plot | null = null;
   /** The lines of the names as last fitted, where they go, and what they were fitted for. */
   private _names: { key: unknown[]; at: number[]; lines: string[][] | null } | null = null;
+  private _slanted = new SlantedLabels();
   /** The theme's corner radius, in pixels. */
   private _radius = 0;
   private _data: BarChartData = { series: [] };
@@ -355,11 +358,12 @@ export class VoidBarChart extends VoidElement {
     const yLabels = formatTicks(yTicks);
     const widths = this._box.labels(xLabels, yLabels, this.showValue ? this._texts() : []);
     const room = this.showValue ? valueRoom(negative, widths?.endHeight) : undefined;
-    const { plot, shownLabels, leading } = this._labelled(xLabels, widths, count, width, height, room);
+    const { plot, shownLabels, leading, slant } = this._labelled(xLabels, widths, count, width, height, room);
     this._plot = plot;
     const { top, left, innerWidth, innerHeight } = plot;
     const yScale = new LinearScale([min, max], [top + innerHeight, top]);
     const zero = yScale.scale(0);
+    const drawnTicks = slantedTicks(slant, yTicks, yScale);
     const xScale = bandsOf(plot, count);
     const centre = (bi: number) => xScale.scale(bi) + xScale.bandwidth / 2;
     const labelY = top + innerHeight + (room?.below ?? 0) + 18;
@@ -374,10 +378,10 @@ export class VoidBarChart extends VoidElement {
 
     return { height: svgHeight, drawing: svg`
       <g class="void-bar-chart-grid">
-        ${yTicks.map(tick => svg`<line x1=${left} x2=${left + innerWidth} y1=${yScale.scale(tick)} y2=${yScale.scale(tick)}></line>`)}
+        ${drawnTicks.map(({ tick }) => svg`<line x1=${left} x2=${left + innerWidth} y1=${yScale.scale(tick)} y2=${yScale.scale(tick)}></line>`)}
       </g>
       <g class="void-bar-chart-y-axis">
-        ${yTicks.map((tick, i) => svg`<text x=${left - 8} y=${yScale.scale(tick)} dy="0.32em" text-anchor="end">${yLabels[i]}</text>`)}
+        ${drawnTicks.map(({ tick, index }) => svg`<text x=${left - 8} y=${yScale.scale(tick)} dy="0.32em" text-anchor="end">${yLabels[index]}</text>`)}
       </g>
       ${series.map((s, si) => svg`<g class="void-bar-chart-series" style=${styleProps({ '--series-color': seriesColor(s, si) })}>
         ${s.values.map((v, bi) => this._bar(si, bi, zero, yScale.scale(this._shown(si, bi)), yScale.scale(v < 0 || max === 0 ? min : max), side(si, bi), thick))}
@@ -390,27 +394,31 @@ export class VoidBarChart extends VoidElement {
           return svg`<text x=${side(si, bi) + thick / 2} y=${y} text-anchor="middle">${this._text(si, bi)}</text>`;
         })}
       </g>`) : nothing}
-      <g class="void-bar-chart-x-axis">
+      ${slant ? slantedAxis('void-bar-chart', xLabels, slant, centre, active, (bi) => series[0]!.colors?.[bi] ?? seriesColor(series[0]!, 0)) : svg`<g class="void-bar-chart-x-axis">
         ${shownLabels.map(({ x, lines: [first, second] }) => svg`<text x=${x} y=${labelY} text-anchor="middle">${second === undefined ? first
           // The space has a place of its own: the text is still one of words, and each line is in the middle.
           : svg`<tspan>${first}</tspan><tspan x=${x}> </tspan><tspan x=${x} y=${labelY + leading}>${second}</tspan>`}</text>`)}
-      </g>
+      </g>`}
       ${this._reading.render(active === null ? null : { ...this._readingAt(active), x: centre(active), half: group / 2, top, bottom: top + innerHeight, width })}
     ` };
   }
 
   /**
    * The plot, and the lines of the labels under it. Where they do not all fit in one line, every name keeps its place
-   * and the plot gives up the height of a second line; of a sequence, and of more names than there is room for, some
-   * are left out.
+   * and the plot gives up the height of a second line; of more names than there is room for some are left out, and
+   * those of a sequence are slanted.
    */
-  private _labelled(labels: string[], widths: LabelWidths | null, count: number, width: number, height: number, room?: ValueRoom) {
+  private _labelled(labels: string[], widths: LabelWidths | null, count: number, width: number, height: number, room?: ValueRoom): {
+    plot: Plot; leading: number; shownLabels: Array<{ x: number; lines: string[] }>; slant?: Slant;
+  } {
     const centres = (plot: Plot) => {
       const bands = bandsOf(plot, count);
       return labels.map((_, i) => bands.scale(i) + bands.bandwidth / 2);
     };
     const plot = plotArea(width, height, widths && { x: widths.x, y: widths.y }, count, room);
     const placed = placeLabels(labels, centres(plot), widths?.x ?? null, width);
+    const slant = widths && this._slanted.fit(labels, { x: widths.x, y: widths.y, xHeight: widths.xHeight }, widths, { width, height, count, bands: true, room, locale: chartLocale(this) });
+    if (slant) return { plot: slant.plot, leading: 0, shownLabels: [], slant };
     const plain = { plot, leading: 0, shownLabels: placed.map(({ index, x }) => ({ x, lines: [labels[index]!] })) };
     if (!widths || placed.length === labels.filter((label) => label !== '').length) return plain;
 
