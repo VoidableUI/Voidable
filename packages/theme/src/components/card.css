@@ -93,26 +93,81 @@ void-card[variant="bordered"] {
   box-shadow: none;
 }
 
+/* Whether a part has a line, as a number to calculate with: 1 with one, 0
+   without. A token holds a whole border, which calc() cannot read, so its type
+   decides. The first property takes none, 0 and a length, which are borders
+   without a line; a whole border is none of these, and gives the initial 1.
+   The second takes only the number; none and a length give the initial 0.
+   <number> is before <length>: the minifier reads the 1 as 1px otherwise. */
+@property --_void-card-edge {
+  syntax: "none | <number> | <length>";
+  inherits: false;
+  initial-value: 1;
+}
+
+@property --_void-card-ruled {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+/* The same as a value for align-content: center with a line. none, 0 and a
+   length are no value of it, which leaves the lines at the start. */
+@property --_void-card-header-align {
+  syntax: "center | none | <number> | <length>";
+  inherits: false;
+  initial-value: center;
+}
+
+/* 1 where these properties are registered. Only the page can register them, not
+   a stylesheet in a shadow root, and the page may have an older theme. What is
+   calculated with this has no value there, and the part keeps the padding it
+   has with a line. */
+@property --_void-card-typed {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+
 /* Parts (CSS-only): header (title, description, anything at its far end),
    body, footer. The card renders nothing itself. */
 void-card-header {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  /* The header is as tall as a large control (44px by default), rule
-     included, and its lines sit in the middle of it. A header with only a
+  --_void-card-header-edge: var(--void-card-header-rule, var(--_void-card-header-line));
+  --_void-card-edge: var(--_void-card-header-edge);
+  --_void-card-ruled: var(--_void-card-edge);
+  --_void-card-header-align: var(--_void-card-header-edge);
+  /* With a line, the header is as tall as a large control (44px by default),
+     line included, and its text sits in the middle of it. A header with only a
      title, one with a badge and one with a small button are then the same
-     height, where each used to be as tall as its tallest child plus padding. */
-  align-content: center;
-  min-height: var(--void-control-height-lg);
+     height.
+     Without a line, its text is as far from the top as from the side, so the
+     titles of cards side by side start at the same height. Below a title the
+     header keeps the space it has with a line: half of what the large control
+     is taller than the title. */
+  align-content: var(--_void-card-header-align);
+  --_void-card-header-height: calc(var(--_void-card-typed) * (var(--_void-card-ruled) * var(--void-control-height-lg) + (1 - var(--_void-card-ruled)) * (var(--_void-card-padding) + (var(--void-control-height-lg) + var(--void-type-body-size) * var(--void-type-heading-leading)) / 2)));
+  min-height: var(--_void-card-header-height, var(--void-control-height-lg));
   column-gap: var(--void-space-3);
   row-gap: var(--void-space-1);
   border-radius: var(--_void-card-inner-radius) var(--_void-card-inner-radius) 0 0;
   padding: var(--void-space-2) var(--_void-card-padding);
+  --_void-card-header-top: calc(var(--_void-card-typed) * (var(--_void-card-ruled) * var(--void-space-2) + (1 - var(--_void-card-ruled)) * var(--_void-card-padding)));
+  padding-block-start: var(--_void-card-header-top, var(--void-space-2));
   border-bottom: var(--void-card-header-rule, var(--_void-card-header-line));
   /* A line set with the token is always drawn: a border is no valid value of
      border-image, which is then none. */
   border-image: var(--void-card-header-rule, var(--_void-card-line-image));
+}
+
+/* Nothing follows the header: there is nothing to draw a line to, and its text
+   is as far from the bottom as from the side. */
+:is(void-card, void-card > form:last-child) > void-card-header:last-child {
+  --_void-card-header-edge: none;
+  border-bottom: none;
+  padding-block-end: var(--_void-card-padding);
 }
 
 void-card-title {
@@ -195,6 +250,11 @@ void-card-footer {
   padding: var(--void-space-3) var(--_void-card-padding);
   border-top: var(--void-card-footer-rule, var(--_void-card-footer-line));
   border-image: var(--void-card-footer-rule, var(--_void-card-line-image));
+  --_void-card-edge: var(--void-card-footer-rule, var(--_void-card-footer-line));
+  --_void-card-ruled: var(--_void-card-edge);
+  /* Without a line above it, as far from the bottom as from the side. */
+  --_void-card-footer-bottom: calc(var(--_void-card-typed) * (var(--_void-card-ruled) * var(--void-space-3) + (1 - var(--_void-card-ruled)) * var(--_void-card-padding)));
+  padding-block-end: var(--_void-card-footer-bottom, var(--void-space-3));
 }
 
 /* The first part takes the top corners, the last the bottom ones. */

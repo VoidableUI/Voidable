@@ -816,6 +816,16 @@ A small fix to the look; no markup changes. In a `<void-card-grid>` the `<void-c
 
 See [Card grid](/patterns/card-grid/#the-card-grid).
 
+## The same space around the text of a card
+
+A small change to the default look; no markup changes. The text of a `<void-card-header>` has the card's own padding above it, and a `<void-card-footer>` has that padding below it, where it had 12px. The space at the top and the bottom is now the same as at the sides, and it follows `--void-card-padding` and the `padding` attribute. The titles of cards side by side start at the same height, with and without a `<void-card-description>`.
+
+- **Cards get a little taller**, a card with only a title too. The space between the title and the text below it stays as it was.
+- **With a line nothing changes**: `--void-card-header-rule`, `--void-card-footer-rule`, the Slab skin, and a `scrollable` card.
+- **A header with nothing after it** has the padding below its text too, and no line, also when `--void-card-header-rule` is set.
+
+See [Card](/components/card/).
+
 ## An application inside another one
 
 Nothing changes for an application on its own. **New: `--void-shell-height`**, the height `<void-shell>` and its sidebar fill. A host that shows applications below its own bar sets it once, on the element that holds them, and they fit the room that is left: `container-type: size; --void-shell-height: 100cqh`. If you corrected the height of the shell or the sidebar in your own CSS, remove that. The bar of a `nav="overlay"` shell now gets its background when the element it scrolls in has scrolled, not only when the window has.
