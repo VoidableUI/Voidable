@@ -465,14 +465,15 @@ void-row > :is(void-row-text, void-identity) {
    min-width counts as nothing and max-width caps each line; in the layout,
    min-width wins and the line is as wide as the column. Text that is not in
    an element cannot be capped, so a column with nothing else in it keeps the
-   whole label width. */
+   whole label width. Only elements that hold a line of text: a skeleton, an
+   icon or a badge keeps the width it has. */
 void-row > void-row-text:has(> *),
 void-row > void-identity:has(> void-row-text > *) {
   flex-basis: auto;
 }
 
-void-row > void-row-text > *,
-void-row > void-identity > void-row-text > * {
+void-row > void-row-text > :is(span, a, button, p, div, label, strong, b, em, small, time, code, data, h1, h2, h3, h4, h5, h6),
+void-row > void-identity > void-row-text > :is(span, a, button, p, div, label, strong, b, em, small, time, code, data, h1, h2, h3, h4, h5, h6) {
   box-sizing: border-box;
   min-width: 100%;
   max-width: calc(var(--void-rows-label-width, 10rem) - var(--_void-row-avatar, 0rem));

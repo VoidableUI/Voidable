@@ -98,3 +98,13 @@ for (const width of [390, 320]) {
     }
   }
 }
+
+test('RowTextKeepsOwnWidths: a skeleton, an icon and a badge in the text are not stretched', async ({ page }) => {
+  await open(page, 390, 'ltr', 1);
+  const share = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#own-width :is(void-skeleton, svg, void-badge)')].map((el) => [el.localName, el.getBoundingClientRect().width, el.parentElement!.getBoundingClientRect().width] as const));
+  expect(share.map(([name]) => name)).toEqual(['void-skeleton', 'void-skeleton', 'svg', 'void-badge']);
+  expect(share[0]![1]).toBeCloseTo(share[0]![2] * 0.6, 0);
+  expect(share[1]![1]).toBeCloseTo(share[1]![2] * 0.4, 0);
+  expect(share[2]![1]).toBe(16);
+  expect(share[3]![1]).toBeLessThan(share[3]![2] / 2);
+});
