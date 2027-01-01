@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: MIT
 //
 // A default button (outline or ghost, no `color`) hovers and presses with a
-// neutral tint, never the accent: owner decision, #sharkfin#3384 and
-// #sharkfin#3389. A button with a status `color` keeps its tone. Evaluated from
-// the source CSS with a chromatic accent; what a browser paints is checked by
-// tests/browser/specs/ghost-button.spec.ts.
+// neutral tint, never in the accent colour. A button with a status `color` keeps
+// its tone. Evaluated from the source CSS with a chromatic accent; what a browser
+// paints is checked by tests/browser/specs/ghost-button.spec.ts.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
