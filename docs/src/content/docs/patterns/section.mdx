@@ -161,7 +161,7 @@ The heading is the first child of the section: a `<void-section-head>`, or a bar
 
 ## Side by side
 
-`<void-split>` puts two things in columns that become one column below 48rem. `<void-stack>` stacks things with a named gap; for a row of badges or tags that wraps, use a [`<void-cluster>`](/patterns/cluster/).
+`<void-split>` puts two things in columns that become one column below 48rem. Fields in a split that has become one column stand as far apart as the other fields of the form; anything else keeps the group gap. For that, put the split directly in the section, the stack or the fieldset: inside an element of your own its stacked gap is always `--void-gap-inside`. `<void-stack>` stacks things with a named gap; for a row of badges or tags that wraps, use a [`<void-cluster>`](/patterns/cluster/).
 
 export const split = `
 <void-split ratio="2:1">

@@ -61,6 +61,23 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* Fields that stood side by side follow each other now, so they stand as far
+     apart as the fields above and below the split: the gap of the parent where
+     that is a pattern that sets one, else the one between blocks in a card, a
+     dialog or a drawer. */
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-split:has(> void-field) {
+    row-gap: var(--void-gap-inside);
+  }
+
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) :is(void-page, void-page > form, void-section, void-stack, void-fieldset > fieldset) > void-split:has(> void-field) {
+    row-gap: inherit;
+  }
+
+  /* Two such splits directly on a page are one run of fields, not two sections. */
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) :is(void-page, void-page > form) > void-split:has(> void-field) + void-split:has(> void-field) {
+    margin-top: 0;
+  }
+
   :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-split > [sticky]:not([sticky="always"]) {
     position: static;
   }
@@ -147,6 +164,23 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* Fields that stood side by side follow each other now, so they stand as far
+     apart as the fields above and below the split: the gap of the parent where
+     that is a pattern that sets one, else the one between blocks in a card, a
+     dialog or a drawer. */
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-split:has(> void-field) {
+    row-gap: var(--void-gap-inside);
+  }
+
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) :is(void-page, void-page > form, void-section, void-stack, void-fieldset > fieldset) > void-split:has(> void-field) {
+    row-gap: inherit;
+  }
+
+  /* Two such splits directly on a page are one run of fields, not two sections. */
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) :is(void-page, void-page > form) > void-split:has(> void-field) + void-split:has(> void-field) {
+    margin-top: 0;
+  }
+
   :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-split > [sticky]:not([sticky="always"]) {
     position: static;
   }
@@ -231,6 +265,23 @@
   :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-split,
   :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-split[ratio] {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Fields that stood side by side follow each other now, so they stand as far
+     apart as the fields above and below the split: the gap of the parent where
+     that is a pattern that sets one, else the one between blocks in a card, a
+     dialog or a drawer. */
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-split:has(> void-field) {
+    row-gap: var(--void-gap-inside);
+  }
+
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) :is(void-page, void-page > form, void-section, void-stack, void-fieldset > fieldset) > void-split:has(> void-field) {
+    row-gap: inherit;
+  }
+
+  /* Two such splits directly on a page are one run of fields, not two sections. */
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) :is(void-page, void-page > form) > void-split:has(> void-field) + void-split:has(> void-field) {
+    margin-top: 0;
   }
 
   :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-split > [sticky]:not([sticky="always"]) {
