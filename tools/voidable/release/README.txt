@@ -26,7 +26,8 @@ Source and issues: https://github.com/VoidableUI/Voidable
 Licence: MIT (LICENSE.md). The library files include icons of Tabler Icons and
 Feather, both MIT, and emoji data of Unicode, Unicode License v3
 (THIRD-PARTY-ui.txt and THIRD-PARTY-theme.txt). They come with Lit,
-BSD-3-Clause (LICENSE-lit.txt).
+BSD-3-Clause (LICENSE-lit.txt). The licences of the Go modules compiled into
+the binary are in THIRD-PARTY-go.txt.
 
 Check a download: compare its SHA-256 with checksums.txt on the release page,
 and verify its provenance with
