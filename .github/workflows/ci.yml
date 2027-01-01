@@ -361,7 +361,7 @@ jobs:
         env:
           MISE_NOT_FOUND_AUTO_INSTALL: "false"
 
-      # mise.toml pins "1.20.5-otp-28"; setup-beam takes the Elixir version
+      # mise.toml pins "1.20.5-otp-29"; setup-beam takes the Elixir version
       # and the OTP version separately.
       - name: Read the Erlang and Elixir versions from mise.toml
         id: versions

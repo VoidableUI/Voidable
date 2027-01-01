@@ -257,7 +257,7 @@ jobs:
           install_args: node
 
       # Prebuilt Erlang and Elixir from setup-beam: mise would compile Erlang
-      # from source. The versions are the ones mise.toml pins ("1.20.5-otp-28"
+      # from source. The versions are the ones mise.toml pins ("1.20.5-otp-29"
       # is split into the Elixir and OTP versions setup-beam takes).
       - name: Read the Erlang and Elixir versions from mise.toml
         id: versions

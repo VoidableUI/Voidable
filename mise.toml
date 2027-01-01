@@ -1,6 +1,6 @@
 [tools]
-elixir = "1.20.5-otp-28"
-erlang = "28.5"
+elixir = "1.20.5-otp-29"
+erlang = "29.2.1"
 node = "26.15.1"
 npm = "12.2.3"
 "npm:pnpm" = "12"
