@@ -293,6 +293,23 @@
 :root[data-hit-target="off"] { --void-hit-target: 0px; }
 :root[data-hit-target="off"] { --_void-touch-drawn: initial; }
 
+/* ── Ligatures ──────────────────────────────────────────────────
+   Fonts join characters: JetBrains Mono draws `!=` as one sign, Inter draws
+   `=>` as an arrow. Off for the whole page, so that text shows the characters
+   that were typed, until the person chooses with data-void-ligatures="on" on
+   :root. Every place that draws text reads --void-ligatures, and because it
+   inherits, an application in a shadow root follows its page.
+
+   `none` leaves scripts that join their letters alone: what Arabic and the
+   Indic scripts need is required by the font, and no value turns it off.
+
+   A `font` shorthand resets font-variant-ligatures: after one (other than
+   `font: inherit`), set it again from the token.
+   ─────────────────────────────────────────────────────────────── */
+
+:root { --void-ligatures: none; }
+:root[data-void-ligatures="on"] { --void-ligatures: normal; }
+
 /* ── Scrollbars that lie over the content ───────────────────────
    --void-scrollbar-room is the space a box that scrolls sideways leaves
    under its last line where the system draws overlay scrollbars, which take

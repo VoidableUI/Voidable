@@ -99,6 +99,17 @@ const preview: Preview = {
         title: 'Touch interface',
       },
     },
+    // Ligatures: a person's setting, data-void-ligatures on <html>. Off without it.
+    ligatures: {
+      toolbar: {
+        icon: 'edit',
+        items: [
+          { value: 'off', title: 'Ligatures: off (default)' },
+          { value: 'on', title: 'Ligatures: on' },
+        ],
+        title: 'Ligatures',
+      },
+    },
     // Touch targets: on a coarse pointer (a phone, or a desktop browser emulating one) controls are drawn
     // 44px high and every hit area grows to 44px; "Off" is data-hit-target="off", the same as --void-hit-target: 0px,
     // and wins over the touch interface.
@@ -121,6 +132,7 @@ const preview: Preview = {
     voidTheme: 'void',
     voidSkin: 'none',
     touch: 'device',
+    ligatures: 'off',
     hitTarget: 'device',
   },
   decorators: [
@@ -138,6 +150,8 @@ const preview: Preview = {
       const touch = context.globals['touch'] ?? 'device';
       if (touch === 'device') root.removeAttribute('data-void-touch');
       else root.setAttribute('data-void-touch', touch);
+      if (context.globals['ligatures'] === 'on') root.setAttribute('data-void-ligatures', 'on');
+      else root.removeAttribute('data-void-ligatures');
       if (context.globals['hitTarget'] === 'off') root.setAttribute('data-hit-target', 'off');
       else root.removeAttribute('data-hit-target');
       const narrow = context.globals['narrow'] ?? 'md';

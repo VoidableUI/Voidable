@@ -120,6 +120,10 @@ const INTERNAL = /^--void-(alpha-|scheme-dark$|page-scheme-dark$|scheme-explicit
 // input of the page it is shown on, not a token of the theme.
 const SYSTEM = /^--void-((color-)?scheme-system|hit-target)$/;
 
+// What the person chose for the page (an attribute on <html>) and an application reads in its own CSS. In the list of
+// names; not in the token files, because no theme sets it.
+export const PAGE_SETTINGS = ['--void-ligatures'];
+
 /** Resolve every property of an environment. Returns Map(name → evaluated value). */
 export function resolve(env) {
   const out = new Map();

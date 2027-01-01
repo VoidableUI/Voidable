@@ -21,7 +21,7 @@ const MIRROR_CSS_PROPS = [
   'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width',
   'border-top-style', 'border-right-style', 'border-bottom-style', 'border-left-style',
   'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
-  'font-style', 'font-variant', 'font-weight', 'font-stretch', 'font-size', 'line-height', 'font-family',
+  'font-style', 'font-variant', 'font-variant-ligatures', 'font-weight', 'font-stretch', 'font-size', 'line-height', 'font-family',
   'text-align', 'text-transform', 'text-indent', 'text-decoration', 'letter-spacing', 'word-spacing', 'tab-size',
 ] as const;
 

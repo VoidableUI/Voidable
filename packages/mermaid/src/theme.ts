@@ -70,15 +70,16 @@ export function readTheme(parent: HTMLElement): Record<string, string | boolean>
 
 /**
  * Calls `onChange` when the theme around `el` may have changed: `data-theme`, a theme, skin or surface,
- * a class or inline style on the element or any ancestor, or the system colour scheme. Returns the stop.
+ * the page's ligature setting, a class or inline style on the element or any ancestor, or the system colour scheme. Returns the stop.
  */
 export function watchTheme(el: Element, onChange: () => void): () => void {
   const observer = new MutationObserver(onChange);
   const options = {
     attributes: true,
-    attributeFilter: ['data-theme', 'data-void-theme', 'data-void-skin', 'data-void-surface', 'data-shape', 'class', 'style', 'lang'],
+    attributeFilter: ['data-theme', 'data-void-theme', 'data-void-skin', 'data-void-surface', 'data-shape', 'data-void-ligatures', 'class', 'style', 'lang'],
   };
-  for (let node: Element | null = el; node; node = node.parentElement) observer.observe(node, options);
+  // Out of a shadow root too: the theme and the settings of the page are on <html>.
+  for (let node: Element | null = el; node; node = node.parentElement ?? (node.getRootNode() as Partial<ShadowRoot>).host ?? null) observer.observe(node, options);
   const media = window.matchMedia?.('(prefers-color-scheme: dark)');
   media?.addEventListener?.('change', onChange);
   return () => {

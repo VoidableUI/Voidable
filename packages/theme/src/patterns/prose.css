@@ -291,8 +291,7 @@ void-prose[preserve] {
   color: var(--void-color-text-secondary);
 }
 
-/* Inline code (never touches <pre> > <code>). No ligatures, here and in a
-   block: every character as it is in the file, `!=` is two, not one sign. */
+/* Inline code (never touches <pre> > <code>). */
 :where(
   void-prose,
   void-prose > :where(h1, h2, h3, h4, h5, h6, p, blockquote, summary, figcaption),
@@ -321,7 +320,6 @@ void-prose[preserve] {
   font-size: 0.875em;
   font-weight: var(--void-type-code-weight);
   font-variant-numeric: var(--void-type-code-numeric);
-  font-variant-ligatures: none;
 }
 
 /* Code blocks: match void-code's surface/border/radius, wrapped by default so CSS
@@ -343,7 +341,6 @@ void-prose[preserve] {
   font-size: var(--void-type-code-size);
   font-weight: var(--void-type-code-weight);
   font-variant-numeric: var(--void-type-code-numeric);
-  font-variant-ligatures: none;
   line-height: var(--void-leading-normal);
   white-space: pre-wrap;
   overflow-wrap: anywhere;

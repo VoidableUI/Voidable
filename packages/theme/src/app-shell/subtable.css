@@ -1,5 +1,11 @@
 /* Sub-table inside a dialog body — for rendering related records. */
 
+/* The page's ligature setting (primitives.css) */
+.subtable-section,
+.subtable {
+  font-variant-ligatures: var(--void-ligatures);
+}
+
 .subtable-section {
   margin-bottom: var(--void-space-5);
 }
@@ -52,7 +58,6 @@
 
 .subtable-key-mono {
   font-family: var(--void-font-mono);
-  font-variant-ligatures: none;
   font-size: var(--void-text-xs);
   color: var(--void-color-text);
 }

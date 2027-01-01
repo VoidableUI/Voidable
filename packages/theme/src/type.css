@@ -12,6 +12,11 @@
    The quiet roles (label, unit, caption) stay quiet there.
    ============================================================ */
 
+/* Every role follows the page's ligature setting (data-void-ligatures, primitives.css), outside a component too. */
+:where([data-void-type]) {
+  font-variant-ligatures: var(--void-ligatures);
+}
+
 :where([data-void-type="label"]) {
   font-family: var(--void-type-label-family);
   font-size: var(--void-type-label-size);
@@ -104,6 +109,5 @@
   font-size: var(--void-type-code-size);
   font-weight: var(--void-type-code-weight);
   font-variant-numeric: var(--void-type-code-numeric);
-  font-variant-ligatures: none;
   color: var(--_void-tone-ink, var(--void-type-code-color));
 }

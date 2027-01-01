@@ -61,7 +61,7 @@ describe('a diagram cannot loosen the configuration', () => {
       expect(c.flowchart?.htmlLabels).not.toBe(true);
       expect(c.theme).toBe('base');
       expect(c.look).toBe('classic');
-      expect(c.themeCSS).toBeUndefined();
+      expect(c.themeCSS).toBe(mermaidConfig(options).themeCSS);
       expect(c.themeVariables?.primaryColor).toBe('#111111');
       expect(c.maxEdges).toBe(200);
       expect(c.maxTextSize).toBe(10_000);

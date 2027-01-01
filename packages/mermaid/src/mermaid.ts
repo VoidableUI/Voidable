@@ -218,7 +218,8 @@ export class VoidMermaid extends VoidElement {
     }
     const themeVariables = readTheme(this);
     this._observer?.takeRecords();
-    const key = JSON.stringify([source, themeVariables, this.maxChars, this.maxEdges]);
+    // The ligatures are not a variable of Mermaid's, but the size of a label depends on them.
+    const key = JSON.stringify([source, themeVariables, getComputedStyle(this).getPropertyValue('--void-ligatures'), this.maxChars, this.maxEdges]);
     if (key === this._key) return;
     this._key = key;
     const generation = ++this._generation;

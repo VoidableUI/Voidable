@@ -282,6 +282,8 @@ A component token is absolute: `--void-button-height` applies at every `size`. T
 
 **Touch interface.** On a phone every control is drawn at least 44px high by itself. On a laptop or desktop the person switches that on: in an application with a settings page, add a switch that sets `data-void-touch="on"` or `"off"` on `<html>`, keeps it in `localStorage`, and is applied by an inline script in the `<head>` before the stylesheets. Without the attribute the device decides. Rows of a `<void-list>` and links in a column are 48px high with it: put the name of a row in a `<span>` or a link, so that a long one is cut off, and icon buttons directly in the `<void-list-item>`. Do not write `@media (pointer: coarse)` sizes for `void-*` controls, and do not set `data-hit-target="off"` or `--void-hit-target` on `:root` beside the switch: they win over it.
 
+**Ligatures.** Off in all text and code: `!=` and `=>` are drawn as the characters typed. `data-void-ligatures="on"` on `<html>` gives the font's ligatures back everywhere; in an application that shows code, offer it as a setting, kept and applied like the touch interface. Do not write `font-variant-ligatures` on `void-*` elements. Your own text outside them follows with the full theme; with `@voidable/theme/core` write `body { font-variant-ligatures: var(--void-ligatures); }`, and repeat that property after any `font` shorthand.
+
 A semantic or role token set on a subtree must also be set on nested scopes: write `:root, [data-theme], [data-void-theme] { … }`.
 
 **To build a skin** (a structurally different look), write one rule of token assignments, as in the example under "Theming" above, and apply it with `data-void-skin`.

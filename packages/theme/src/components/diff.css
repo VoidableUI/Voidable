@@ -308,8 +308,6 @@ void-diff-cell {
   min-block-size: 1lh;
   padding-inline: var(--_void-diff-gutter) var(--_void-diff-padding);
   white-space: pre;
-  /* Every character as it is in the file: `!=` is two, not one sign. */
-  font-variant-ligatures: none;
 }
 
 void-diff-cell {
