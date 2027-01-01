@@ -3,7 +3,7 @@
 // The buttons of a drawer, which follow the rules of a dialog's (dialog-actions.spec.ts): full width and below each
 // other in a window as narrow as a phone, on every side, a row in a wide one, and orientation="vertical" at any width.
 import { test, expect, load, settle, type Page } from '../helpers/test';
-import { openModal, measure, expectStack, expectSmallFirst, tabOrder } from '../helpers/actions-bar';
+import { openModal, measure, expectStack, expectSmallFirst, tabOrder, testScrollingBar } from '../helpers/actions-bar';
 
 const LONG = ['Keep the station and go back to the schedule without saving it', 'Bodenstationskonfigurationsverwaltungsdialog'];
 const THREE = ['Cancel', 'Save draft', 'Save'];
@@ -76,8 +76,7 @@ for (const width of [390, 320]) {
         expectStack(m, order);
         expect(m.height).toBeLessThanOrEqual(844 * 0.4 + 1);
         expect(await tabOrder(page, id, order.length)).toEqual(order);
-        // Firefox stops a little short of the end when Tab scrolls to a button of several lines.
-        await expect(page.locator(`#${id} void-drawer-actions void-button`).last()).toBeInViewport({ ratio: 0.8 });
+        await expect(page.locator(`#${id} void-drawer-actions void-button`).last()).toBeInViewport({ ratio: 0.99 });
       });
     }
   });
@@ -137,6 +136,11 @@ for (const height of [844, 400]) {
     }
   });
 }
+
+test.describe('a stack that scrolls in a drawer', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+  testScrollingBar('/drawer-actions', 'long');
+});
 
 test.describe('WideDrawerKeepsItsRow', () => {
   test.use({ viewport: { width: 1440, height: 900 } });

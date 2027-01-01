@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
 // The bar of buttons of a dialog or a drawer: opening one by id, and measuring its buttons.
-import { expect, settle, expectAnimationsDone, type Page } from './test';
+import { test, expect, load, settle, expectAnimationsDone, type Page } from './test';
 
 const BAR = ':is(void-dialog-actions, void-drawer-actions)';
 
@@ -87,4 +87,104 @@ export function expectSmallFirst(m: Awaited<ReturnType<typeof measure>>, small: 
     expect(b.top).toBeGreaterThan(by(rest[i]).bottom);
   }
   expect(m.overflowX).toBe(false);
+}
+
+/**
+ * Sizes the two buttons of a stack so that each fits the bar but not both: with one in sight, a strip (about a quarter)
+ * of the other shows, whatever the fonts. Firefox does not scroll to a control that shows at all when Tab reaches it.
+ */
+export async function leaveStrip(page: Page, id: string) {
+  await page.locator(`#${id} > ${BAR}`).evaluate((bar) => {
+    const [first, last] = [...bar.querySelectorAll<HTMLElement>('void-button')];
+    first.style.blockSize = last.style.blockSize = '100vh';
+    const before = first.getBoundingClientRect().top - bar.getBoundingClientRect().top + bar.scrollTop;
+    const gap = last.getBoundingClientRect().top - first.getBoundingClientRect().bottom;
+    first.style.blockSize = last.style.blockSize = `${(bar.clientHeight - before - gap) / 1.25}px`;
+    bar.scrollTop = 0;
+  });
+}
+
+/** How much of each button shows in the bar, from 0 to 1, and how far the bar is scrolled. */
+export const shown = (page: Page, id: string) =>
+  page.locator(`#${id} > ${BAR}`).evaluate((bar) => {
+    const box = bar.getBoundingClientRect();
+    const parts = [...bar.querySelectorAll('void-button')].map((b) => {
+      const r = b.getBoundingClientRect();
+      return Math.max(0, Math.min(r.bottom, box.bottom) - Math.max(r.top, box.top)) / r.height;
+    });
+    return { parts, scrolled: bar.scrollTop };
+  });
+
+/** Registers the tests of a bar that scrolls: the key that reaches a button brings all of it into sight, a press does not move it. */
+export function testScrollingBar(path: string, id: string) {
+  const open = async (page: Page) => {
+    await load(page, path);
+    await openModal(page, id);
+    await leaveStrip(page, id);
+    const { parts } = await shown(page, id);
+    expect(parts[0], 'the first button shows').toBeGreaterThan(0.99);
+    expect(parts[1], 'a strip of the last one shows').toBeGreaterThan(0.1);
+    expect(parts[1], 'a strip of the last one shows').toBeLessThan(0.5);
+    return page.locator(`#${id} > ${BAR} > void-button`);
+  };
+
+  test('Tab and Shift+Tab bring a button into sight of which a strip shows', async ({ page }) => {
+    const buttons = await open(page);
+    await buttons.first().focus();
+    await page.keyboard.press('Tab');
+    await expect(buttons.last()).toBeFocused();
+    await expect(buttons.last()).toBeInViewport({ ratio: 0.99 });
+    const { parts } = await shown(page, id);
+    expect(parts[0], 'a strip of the first one shows').toBeGreaterThan(0.1);
+    expect(parts[0], 'a strip of the first one shows').toBeLessThan(0.5);
+    await page.keyboard.press('Shift+Tab');
+    await expect(buttons.first()).toBeFocused();
+    await expect(buttons.first()).toBeInViewport({ ratio: 0.99 });
+  });
+
+  test('a press on a strip of a button does not scroll the bar', async ({ page }) => {
+    const buttons = await open(page);
+    // A key first: the press after it counts, not the key.
+    await page.keyboard.press('Shift');
+    const box = (await buttons.last().boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + 10);
+    await page.mouse.down();
+    await settle(page);
+    expect((await shown(page, id)).scrolled).toBe(0);
+    await page.mouse.up();
+    await settle(page);
+    expect((await shown(page, id)).scrolled).toBe(0);
+  });
+
+  test('opened with a key and the focus on the last button, all of it is in sight and nothing else has scrolled', async ({ page }) => {
+    await open(page);
+    await page.evaluate((id) => {
+      const modal = document.getElementById(id) as HTMLElement & { open: boolean };
+      modal.open = false;
+      modal.querySelector('void-button:last-of-type')!.setAttribute('autofocus', '');
+      const opener = document.createElement('button');
+      opener.textContent = 'Open';
+      opener.addEventListener('click', () => (modal.open = true));
+      // Reached with Tab: Firefox takes a focus that code moved for one from a press.
+      const before = document.createElement('span');
+      before.tabIndex = -1;
+      document.body.prepend(before, opener);
+    }, id);
+    await settle(page);
+    await page.evaluate(() => (document.body.firstElementChild as HTMLElement).focus());
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Open', exact: true })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await settle(page);
+    await expectAnimationsDone(page.locator(`#${id}`));
+    const last = page.locator(`#${id} > ${BAR} > void-button`).last();
+    await expect(last).toBeFocused();
+    await expect(last).toBeInViewport({ ratio: 0.99 });
+    expect(
+      await page.locator(`#${id}`).evaluate((modal) => {
+        const surface = modal.shadowRoot!.querySelector('dialog')!;
+        return [scrollX, scrollY, surface.scrollLeft, surface.scrollTop];
+      }),
+    ).toEqual([0, 0, 0, 0]);
+  });
 }

@@ -4,7 +4,7 @@
 // order written, and a button that shows only an icon or a symbol stays small beside the next one; in a wide one they
 // are a row, in a small dialog too; orientation="vertical" stacks them at any width. Tab follows the order everywhere.
 import { test, expect, load, settle } from '../helpers/test';
-import { openModal, measure, expectStack, expectSmallFirst, tabOrder } from '../helpers/actions-bar';
+import { openModal, measure, expectStack, expectSmallFirst, tabOrder, testScrollingBar } from '../helpers/actions-bar';
 import { coarse } from '../helpers/pointers';
 
 for (const width of [390, 320]) {
@@ -67,6 +67,11 @@ test.describe('many buttons on a phone', () => {
     await last.focus();
     await expect(last).toBeInViewport({ ratio: 1 });
   });
+});
+
+test.describe('a stack that scrolls in a dialog', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+  testScrollingBar('/dialog-actions', 'long');
 });
 
 test.describe('WideDialogKeepsItsRow', () => {

@@ -72,11 +72,13 @@ export class VoidModal extends VoidElement {
   override connectedCallback(): void {
     const close = this._chrome().querySelector('button')!;
     close.addEventListener('click', this._close);
+    this.addEventListener('focusin', this._showFocused);
     super.connectedCallback();
   }
 
   override disconnectedCallback(): void {
     this._chrome().querySelector('button')!.removeEventListener('click', this._close);
+    this.removeEventListener('focusin', this._showFocused);
     this._overflow.watch(null);
     super.disconnectedCallback();
   }
@@ -157,6 +159,18 @@ export class VoidModal extends VoidElement {
     // For the lines of the theme. Closed, it stays as it was: the exit transition still shows the dialog.
     this._parts.set(this, 'data-overflowing', body ? this._overflow.overflowing : !this.open && this.hasAttribute('data-overflowing'));
   }
+
+  /**
+   * A stack of buttons scrolls when it is higher than the theme lets it be. Firefox does not scroll to a control that
+   * Tab reaches while any part of it shows, so the focus could be on a button of which only a strip is in sight.
+   * A press leaves the bar where it is, or the button would move from under the finger.
+   */
+  private _showFocused = (e: FocusEvent): void => {
+    if (this._overlay.pressed) return;
+    const control = e.target as Element;
+    const bar = control.closest(`${this.localName}-actions`);
+    if (bar && bar.scrollHeight > bar.clientHeight) control.scrollIntoView?.({ block: 'nearest' });
+  };
 
   private _close = (): void => {
     this._overlay.requestClose('close-button');
