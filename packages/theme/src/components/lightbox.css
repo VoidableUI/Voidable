@@ -4,8 +4,8 @@
    the way <void-image> shows a picture. */
 /* @tokens void-lightbox
    --void-lightbox-radius  Corner radius of the content of a <void-lightbox> in the lightbox.
-   --void-lightbox-surface  Fill of the content of a <void-lightbox> in the lightbox: solid, so the dimmed page does not show through a document.
-   --void-lightbox-scrim   Setting: how dark the page behind the lightbox is, from 0 (what the text over it needs) to 1 (nearly black), 0.7 by default. */
+   --void-lightbox-surface  Fill of the content of a <void-lightbox> in the lightbox: solid, so what is behind the lightbox does not show through a document.
+   --void-lightbox-scrim   Setting: lets the page show through the background of the lightbox, from 0 (as light as the text over it allows) to 1 (nearly black). Not set by default: the background is solid black. */
 
 /* The element only groups its parts: the trigger's control stands where the
    element is written. */
@@ -46,8 +46,8 @@ void-player-header > void-avatar {
    is, centred with its caption as a picture is, and scrolls inside itself
    when it is taller than the room. An iframe, an embed, an object or a
    canvas written alone in it has no height of its own: it takes the whole
-   room. The content is solid: a document is read on it, not over the dimmed
-   page. */
+   room. The content is solid: a document is read on it, not over what is
+   behind it. */
 .void-lightbox-viewer-stage:has(> .void-lightbox-viewer-content > void-lightbox-content > :only-child:is(iframe, embed, object, canvas)) {
   flex: 1 1 auto;
 }
@@ -70,6 +70,12 @@ void-player-header > void-avatar {
   border-radius: var(--void-lightbox-radius, var(--void-container-radius));
   background: var(--void-lightbox-surface, var(--void-color-page));
   box-shadow: var(--void-float-shadow);
+  outline: var(--_void-lightbox-line);
+}
+
+/* A box that fills the content and has an edge of its own needs no second one. */
+.void-lightbox-viewer-content > void-lightbox-content:where(:has(> :only-child:is(void-alert, void-card, void-code, void-diff, void-image, void-log-view, void-model-viewer, void-panel, void-stat))):first-child {
+  outline: none;
 }
 
 .void-lightbox-viewer-content > void-lightbox-content:first-child:has(> :only-child:is(iframe, embed, object, canvas)) {
@@ -91,6 +97,7 @@ void-player-header > void-avatar {
   container-type: size;
   background: transparent;
   box-shadow: none;
+  outline: none; /* the video has the line, or its player a frame */
 }
 
 void-lightbox-content > video:only-child {
@@ -101,6 +108,8 @@ void-lightbox-content > video:only-child {
   max-block-size: 100cqb;
   min-block-size: 0;
   object-fit: contain;
+  outline: var(--_void-lightbox-line);
+  outline-offset: calc(var(--void-container-border-width) * -1); /* inside: the content cuts off what is beside the video */
 }
 
 void-lightbox-content > void-player:only-child {
@@ -141,16 +150,24 @@ void-lightbox-content > :only-child:is(iframe, embed, object, canvas) {
   object-fit: contain;
   border-radius: var(--void-player-radius, var(--void-container-radius));
   box-shadow: var(--void-float-shadow);
+  outline: var(--_void-lightbox-line);
 }
 
 /* ── Lightbox ──
-   An on-media surface (data-void-surface="media"): the page shows through its
-   scrim, and what is written on it is light in both colour schemes. */
+   An on-media surface (data-void-surface="media"): what is written on it is
+   light in both colour schemes. Its scrim is solid black, unless the
+   application lets the page show through. */
 .void-lightbox-viewer {
-  /* The formula of tokens.css with the strength of the lightbox. The alpha is
-     set and not --void-scrim-strength, which a picture in a dialog opened
-     from here would inherit. */
-  --void-scrim-alpha: calc(0.64 + 0.30 * clamp(0, var(--void-lightbox-scrim, 0.7), 1));
+  /* The formula of tokens.css with the strength of the lightbox. The second
+     clamp() is 1 only for the fallback, 1000, which stands for "not set" and
+     makes the scrim solid. The alpha is set and not --void-scrim-strength,
+     which a picture in a dialog opened from here would inherit. */
+  --void-scrim-alpha: calc(0.64 + 0.30 * clamp(0, var(--void-lightbox-scrim, 1000), 1) + 0.06 * clamp(0, var(--void-lightbox-scrim, 1000) - 999, 1));
+
+  /* The line around what is shown: a dark picture ends somewhere on black. It
+     is the edge of a card in the colours of this surface, also around content
+     that has the colours of the page, and an outline, which takes no room. */
+  --_void-lightbox-line: var(--void-container-border-width) solid var(--void-container-border);
 
   position: fixed;
   inset: 0;
@@ -327,6 +344,30 @@ void-lightbox-content > :only-child:is(iframe, embed, object, canvas) {
   user-select: none;
 }
 
+/* The line around an enlarged picture. It is not the picture's own, which
+   would be scaled with it and cut off at the edges of the window. */
+.void-lightbox-viewer[data-void-enlarged] .void-lightbox-viewer-stage:has(> img)::after {
+  content: "";
+  box-sizing: border-box;
+  inline-size: calc(var(--_void-zoom-width) * var(--_void-zoom));
+  block-size: calc(var(--_void-zoom-height) * var(--_void-zoom));
+  border: var(--_void-lightbox-line);
+  translate: var(--_void-zoom-translate);
+  pointer-events: none;
+}
+
+/* Both in the one cell, each centred in it. */
+.void-lightbox-viewer[data-void-enlarged] .void-lightbox-viewer-stage:has(> img)::after,
+.void-lightbox-viewer[data-void-enlarged] .void-lightbox-viewer-stage > img {
+  grid-area: 1 / 1;
+}
+
+.void-lightbox-viewer[data-void-enlarged][data-void-zoom-animate] .void-lightbox-viewer-stage:has(> img)::after {
+  transition: inline-size var(--void-duration-normal) var(--void-ease-out),
+              block-size var(--void-duration-normal) var(--void-ease-out),
+              translate var(--void-duration-normal) var(--void-ease-out);
+}
+
 .void-lightbox-viewer[data-void-dragging] .void-lightbox-viewer-stage {
   cursor: grabbing;
 }
@@ -364,7 +405,7 @@ void-lightbox-content > :only-child:is(iframe, embed, object, canvas) {
 }
 
 /* Every button has the dark fill of a control over media and a control
-   border, so it reads over any page behind the scrim. */
+   border, so it reads over an enlarged picture and over any page. */
 .void-lightbox-viewer-previous,
 .void-lightbox-viewer-next {
   grid-row: 2;

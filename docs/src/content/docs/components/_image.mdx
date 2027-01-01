@@ -9,7 +9,7 @@ import Example from '../../../components/Example.astro';
 
 ## An image that opens
 
-With `lightbox`, pressing the image shows it large over the page, which stays visible behind it, dimmed.
+With `lightbox`, pressing the image shows it large over the page, on solid black.
 
 export const solo = `
 <void-image lightbox>
@@ -105,12 +105,12 @@ import { Avatar, Image, ImageCaption, ImageHeader } from '@voidable/ui-react';
 
 While an image of a gallery is shown, its parts are inside the lightbox of the image the gallery was opened from. Listeners on the parts themselves are unaffected. A handler on an element around one image only (a Stimulus controller, a delegated listener) does not see their events then: put it around all images of the gallery.
 
-## The layer over the page
+## The background
 
-The lightbox is an [on-media surface](/patterns/ui-over-imagery/): light text on a dark, translucent layer, in both colour schemes and under every theme. Components in the header and the caption take its colours. `--void-lightbox-scrim` sets how dark the layer is, from `0` (as light as the text allows) to `1` (nearly black); the default is `0.7`. Text keeps a contrast of 4.5:1 over any page on the whole range. The layer is solid for people who ask their system for less transparency, and in forced colours. The picture has the radius of `--void-image-radius` and a soft shadow; the Download, close and gallery buttons carry a dark fill and a border of their own, so they read over any page.
+The lightbox is an [on-media surface](/patterns/ui-over-imagery/): light text on solid black, in both colour schemes and under every theme. A thin line, the edge of a card, shows where the picture ends, so a dark screenshot does not run into the background. Components in the header and the caption take its colours. To let the page show through, set `--void-lightbox-scrim`, from `0` (as light as the text allows) to `1` (nearly black). Text keeps a contrast of 4.5:1 over any page on the whole range, and the background stays solid for people who ask their system for less transparency, and in forced colours. The picture has the radius of `--void-image-radius` and a soft shadow; the Download, close and gallery buttons carry a dark fill and a border of their own, so they read over any page.
 
 ```css
-:root { --void-lightbox-scrim: 0.9; }
+:root { --void-lightbox-scrim: 0.7; }
 ```
 
 ## The download link

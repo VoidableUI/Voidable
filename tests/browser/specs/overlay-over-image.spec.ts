@@ -204,7 +204,7 @@ const colours = (page: Page, selectors: string[]) =>
     return [s, cs.color, cs.backgroundColor, cs.borderTopColor, cs.getPropertyValue('--void-color-caution'), cs.getPropertyValue('--void-scheme-dark').trim()];
   }), selectors);
 
-test('LightboxChromeKeepsItsColours: light on the dark scrim in both schemes, as are the closed controls on an image', async ({ page }) => {
+test('LightboxChromeKeepsItsColours: light on solid black in both schemes, as are the closed controls on an image', async ({ page }) => {
   await open(page, ['popover', 'select']);
   await openLightbox(page);
   const chrome = ['.void-lightbox-viewer', '.void-lightbox-viewer-close', '.void-lightbox-viewer-zoom-in', '#header', '#caption', '[data-where="image"] void-popover-trigger', '[data-where="image"] select', '[data-where="media"] select', '[data-where="media"] void-select'];
@@ -218,8 +218,8 @@ test('LightboxChromeKeepsItsColours: light on the dark scrim in both schemes, as
     expect(ink, selector).toMatch(/^oklch\(0\.97/);
     if (!selector!.endsWith(' select')) expect(scheme, selector).toMatch(/^(1|calc.*)$/);
   }
-  // The scrim of the lightbox: 0.64 + 0.30 x 0.7.
-  expect(light[0]![2]).toMatch(/\/ 0\.85\)$/);
+  // The background of the lightbox is solid.
+  expect(light[0]![2]).toMatch(/^oklch\(0 0 0\)$/);
   await expect(page.locator('#image > .void-lightbox-viewer')).toHaveCSS('color-scheme', 'dark');
 });
 

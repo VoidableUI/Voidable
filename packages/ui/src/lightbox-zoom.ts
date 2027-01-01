@@ -1,8 +1,9 @@
 /**
  * Zoom for the picture of a lightbox: pinch, double tap, drag, Ctrl + wheel, and the steps its buttons and keys take.
  *
- * It only says where the picture is. While it is enlarged the viewer has `data-void-enlarged`, and the picture four
- * private custom properties (its fitted size, `--_void-zoom` and `--_void-zoom-translate`) that the theme draws with.
+ * It only says where the picture is. While it is enlarged the viewer has `data-void-enlarged`, and the picture and its
+ * stage four private custom properties (the fitted size, `--_void-zoom` and `--_void-zoom-translate`) that the theme
+ * draws the picture and the line around it with.
  * `data-void-zoom-animate` is there while a change should be animated; how long that takes is the theme's.
  */
 
@@ -163,7 +164,7 @@ export class LightboxZoom {
   }
 
   private _clear(img: HTMLElement | null): void {
-    for (const name of PROPERTIES) img?.style.removeProperty(name);
+    for (const el of [img, this._stageElement]) for (const name of PROPERTIES) el?.style.removeProperty(name);
   }
 
   /** The size of the file: what the browser read, or what the author wrote (a `srcset` hides the largest one). */
@@ -232,7 +233,7 @@ export class LightboxZoom {
     this._view = view;
     if (animate) dialog.setAttribute(ANIMATE, '');
     const values = [String(view.scale), `${view.x}px ${view.y}px`, `${this._fitted.width}px`, `${this._fitted.height}px`];
-    PROPERTIES.forEach((name, i) => img.style.setProperty(name, values[i]));
+    for (const el of [img, this._stageElement]) PROPERTIES.forEach((name, i) => el?.style.setProperty(name, values[i]));
   }
 
   /** How far the middle of the picture may be from the middle of the stage. */

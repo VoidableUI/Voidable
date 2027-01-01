@@ -782,6 +782,14 @@ See [Card](/components/card/#a-card-that-scrolls), [Dialog](/components/dialog/#
 
 Nothing breaks. `<void-button variant="inverse">` is new: solid in the text colour, for a button that closes or dismisses something. See [Button](/components/button/#inverse).
 
+## A solid background in the lightbox
+
+A change to the default look; no markup changes. The lightbox of an image, a video or a `<void-lightbox>` has a solid black background, where the page showed through a little. A thin line shows where the picture, the video or the content ends; it takes no room.
+
+- **To let the page show through as before**, set `--void-lightbox-scrim: 0.7` on `:root`. A value you already set works as it did.
+
+See [Image](/components/image/#the-background).
+
 ## Square bars in the Slab skin
 
 With the Slab skin the ends of a progress bar and of a slider's track are square, like everything else in it. The slider's thumb stays round. Nothing changes without a skin or with Loft. **New: `--void-progress-radius` and `--void-slider-radius`**, for any design; to have the round ends back in Slab, set both to `var(--void-radius-full)`.
