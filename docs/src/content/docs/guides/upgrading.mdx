@@ -870,3 +870,11 @@ Rows look different on narrow screens; no markup changes. The text of a `<void-r
 - **Put each line of the text in an element**, such as a `<span>`. Bare text in `<void-row-text>` always asks for the whole width, as before.
 
 See [Narrow rows](/patterns/description-list/#narrow-rows).
+
+## The second line of a list row uses the whole row
+
+Lists look different on wide screens; no markup changes. A `<void-row-text>` in a `<void-list-item>` no longer stops at `--void-measure` (34rem): its lines run up to the controls at the end of the row, also in a `<void-identity>` and beside a checkbox with an avatar. A `<void-row>` in `<void-rows>` keeps the reading width.
+
+- **To have the reading width back**, set `max-inline-size: var(--void-measure)` on `void-list-item void-row-text`.
+
+See [List](/components/list/).

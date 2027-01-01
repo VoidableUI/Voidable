@@ -1,0 +1,36 @@
+<!-- Rows whose second line is about 90 letters: row-text-width.spec.ts. -->
+<main style="padding: 1rem">
+  <h1>Messages</h1>
+  <void-list id="list" dividers aria-label="Messages">
+    <void-list-item id="direct">
+      <void-row-text><span>Sam Rivera</span><span data-void-type="caption">Roadmap notes. Here are my notes from Monday. The first two items are ready to start today, I think.</span></void-row-text>
+      <void-spacer></void-spacer>
+      <void-button size="sm" data-end>Open</void-button>
+    </void-list-item>
+    <void-list-item id="identity">
+      <void-identity>
+        <void-avatar initials="PP" aria-hidden="true"></void-avatar>
+        <void-row-text><span>Priya Patel</span><span data-void-type="caption">Weekend schedule. Can you cover Saturday morning? I can take the whole Sunday shift in return.</span></void-row-text>
+      </void-identity>
+      <void-spacer></void-spacer>
+      <void-button size="sm" data-end>Open</void-button>
+    </void-list-item>
+    <void-list-item id="checkbox">
+      <void-checkbox value="ann" aria-label="Select Ann Example"><void-avatar initials="AE" alt="Ann Example"></void-avatar></void-checkbox>
+      <void-row-text><span>Ann Example</span><span data-void-type="caption">Question about my order. I ordered two notebooks last week, but the invoice I got lists three of them.</span></void-row-text>
+      <void-spacer></void-spacer>
+      <void-button size="sm" data-end>Open</void-button>
+    </void-list-item>
+    <void-list-item id="time">
+      <void-row-text><span>Alex Chen</span><span data-void-type="caption">Lunch on Friday. The place on the corner has a table for six at noon, if we book it before tonight.</span></void-row-text>
+      <void-spacer></void-spacer>
+      <span data-void-type="caption" data-end>12 minutes ago</span>
+    </void-list-item>
+  </void-list>
+  <void-rows>
+    <void-row id="row">
+      <void-row-text><span>Maintenance alerts</span><span data-void-type="caption">Email the on-call engineer before a planned restart, and once more when everything runs again.</span></void-row-text>
+      <void-switch aria-label="Maintenance alerts" data-end></void-switch>
+    </void-row>
+  </void-rows>
+</main>

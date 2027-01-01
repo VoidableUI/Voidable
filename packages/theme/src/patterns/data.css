@@ -612,10 +612,23 @@ void-identity > void-row-text > * {
   white-space: nowrap;
 }
 
-/* In a list row with actions each line is cut off where the buttons begin, so
-   it needs no reading width. */
-void-list-item:has(> void-list-item-action) > void-identity > void-row-text {
+/* In a list row the lines are for scanning, not a text to read: they use the
+   free width of the row, up to the controls at its end. */
+void-list-item void-row-text {
   max-width: none;
+}
+
+/* The text asks for the reading width and grows from there, up to the length of
+   its longest line. Asking for the whole line at once would make the row too
+   full, and a time or a value at its end would be squeezed and wrap. In a
+   window no wider than that there is nothing to grow into. (The end of a row
+   with actions never shrinks.) */
+@media (min-width: 34.01rem) {
+  void-list-item:not(:has(> void-list-item-action)) > :is(void-row-text, void-identity) {
+    flex: 9999 1 auto;
+    inline-size: min(100%, var(--void-measure));
+    max-inline-size: max-content;
+  }
 }
 
 /* In a table cell the text wraps as the cell's does: a line that is cut off
