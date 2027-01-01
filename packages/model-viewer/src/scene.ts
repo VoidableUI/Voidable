@@ -176,21 +176,24 @@ const ghostSurface = (below: Plane[], uniforms: Uniforms): ShaderMaterial =>
 const FLOOR = 2.8;
 /**
  * The floor under the part: its fill and its lines in one square, whose shader lets both run out before its edge and
- * before the edge of the view. Lines are as wide on the screen near and far; where they come too close to each
- * other to be told apart they turn into an even tone, which does not flicker.
+ * before the edge of the view. Lines are as wide on the screen near and far. Where they come close to each other they
+ * fade out but for every fifth, and where those come close too, into an even tone, which does not flicker. From below
+ * there are only lines: a fill would hide the underside of the part.
  */
 const floorSurface = (): ShaderMaterial =>
   new ShaderMaterial({
     uniforms: {
       line: { value: new Vector4() },
       fill: { value: new Vector4() },
-      /** The cells along the square, and where in a cell its middle is. */
+      /** The cells along the square, and where in five cells its middle is. */
       cells: { value: 1 },
       offset: { value: new Vector2() },
       /** The plate right under the part, as a share of the square: from below, the floor covers no more than that. */
       plate: { value: new Vector2(1, 1) },
       /** Width of a line, in pixels of the canvas. */
       wide: { value: 1 },
+      /** The pixels of the canvas in one of the page: how close lines are is measured in those. */
+      ratio: { value: 1 },
     },
     vertexShader: `
       uniform float cells;
@@ -212,6 +215,7 @@ const floorSurface = (): ShaderMaterial =>
       uniform vec4 fill;
       uniform vec2 plate;
       uniform float wide;
+      uniform float ratio;
       varying vec2 vAt;
       varying vec2 vCell;
       varying vec3 vEye;
@@ -221,8 +225,12 @@ const floorSurface = (): ShaderMaterial =>
         vec2 pixel = max(vec2(length(vec2(dFdx(vCell.x), dFdy(vCell.x))), length(vec2(dFdx(vCell.y), dFdy(vCell.y)))), 1e-6);
         float width = gl_FrontFacing ? wide : 1.0;
         vec2 away = (0.5 - abs(fract(vCell) - 0.5)) / pixel;
-        vec2 lines = clamp(width * 0.5 + 0.5 - away, 0.0, 1.0);
-        lines = mix(lines, min(width * pixel, 0.35), smoothstep(0.2, 0.5, pixel));
+        vec2 awayFifth = (2.5 - abs(mod(vCell, 5.0) - 2.5)) / pixel;
+        // All there when 8 pixels of the page apart, gone at 5.
+        vec2 close = smoothstep(0.125, 0.2, pixel * ratio);
+        vec2 closeFifth = smoothstep(0.125, 0.2, pixel * ratio / 5.0);
+        vec2 fifth = mix(clamp(width * 0.5 + 0.5 - awayFifth, 0.0, 1.0), min(width * pixel / 5.0, 0.35), closeFifth);
+        vec2 lines = max(clamp(width * 0.5 + 0.5 - away, 0.0, 1.0) * (1.0 - close), fifth);
         float lined = line.a * (1.0 - (1.0 - lines.x) * (1.0 - lines.y));
 
         float fade = 1.0 - smoothstep(0.3, 1.0, length(gl_FrontFacing ? vAt : vAt / plate));
@@ -232,7 +240,8 @@ const floorSurface = (): ShaderMaterial =>
         vec2 square = vClip.xy * vClip.xy / (vClip.z * vClip.z);
         fade *= 1.0 - smoothstep(0.5, 0.97, sqrt(length(square)));
         // The colours are those of the page, and are blended as the page does.
-        gl_FragColor = (vec4(line.rgb, 1.0) * lined + vec4(fill.rgb, 1.0) * fill.a * (1.0 - lined)) * fade;
+        float filled = gl_FrontFacing ? fill.a * (1.0 - lined) : 0.0;
+        gl_FragColor = (vec4(line.rgb, 1.0) * lined + vec4(fill.rgb, 1.0) * filled) * fade;
       }`,
     side: DoubleSide,
     forceSinglePass: true,
@@ -539,8 +548,8 @@ export class ModelScene {
     this._floor.scale.set(size, size, 1);
     const { cells, offset, plate } = this._floor.material.uniforms;
     cells!.value = size / step;
-    // The lines are at whole cells of the file's own grid. Without the whole ones, which cost the shader its precision.
-    offset!.value.set((x / step) % 1, (y / step) % 1);
+    // The lines are at whole cells of the file's own grid. Without the whole fives, which cost the shader its precision.
+    offset!.value.set((x / step) % 5, (y / step) % 5);
     plate!.value.set((x1 - x0) / size, (y1 - y0) / size);
   }
 
@@ -831,7 +840,8 @@ export class ModelScene {
   setSize(width: number, height: number, ratio: number): void {
     this._renderer.setPixelRatio(ratio);
     this._renderer.setSize(width, height, false);
-    this._floor.material.uniforms['wide']!.value = Math.max(1, ratio);
+    const uniforms = this._floor.material.uniforms;
+    uniforms['wide']!.value = uniforms['ratio']!.value = Math.max(1, ratio);
     this._camera.aspect = width / height;
   }
 
@@ -873,6 +883,8 @@ export class ModelScene {
       this.setSize(width, height, 1);
       // Lines as wide as in the view, for a picture of its size.
       this._floor.material.uniforms['wide']!.value = Math.max(1, Math.min(ratio, height / size.y));
+      // The same lines fade as in the view.
+      this._floor.material.uniforms['ratio']!.value = Math.max(1, height / size.y);
       if (!ctx || this._gl.drawingBufferWidth !== width || this._gl.drawingBufferHeight !== height) return null;
       this.render(state);
       for (const color of behind) {

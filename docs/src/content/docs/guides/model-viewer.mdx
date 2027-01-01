@@ -256,7 +256,7 @@ viewer.addEventListener('void-error', (e) => {
 | `wireframe` | off | Draws only the edges of the triangles |
 | `hide-grid` | off | Leaves out the build plate |
 | `hide-dimensions` | off | Leaves out the dimensions |
-| `grid-cell` | `10` | Size of the plate's cells in millimetres |
+| `grid-cell` | `10` | Size of the plate's cells in millimetres. Where its lines come close together, only [every fifth](#theme) stays |
 | `live` | off | For a model that is replaced while it is designed ([a design while it is made](#a-design-while-it-is-made)) |
 | `loading` | `eager` | `lazy` loads nothing until the view is near the viewport ([many models on one page](#many-models-on-one-page)) |
 | `crossorigin` | | `use-credentials` sends cookies to another origin |
@@ -422,7 +422,7 @@ The keys work while the view has the focus. Rebind or turn off an action with th
 
 ## Theme
 
-The plate fades out around the part and towards the edges of the view, in any theme. The part, its edges and the plate take their colours from the theme where the element is, and follow it when it changes. Colours in the file win over the theme's.
+The plate fades out around the part and towards the edges of the view, in any theme. Lines closer together than about 8 pixels fade out and every fifth stays, counted from the zero point of the file; where those come that close too, they turn into an even tone. From below, the plate shows only its lines. The part, its edges and the plate take their colours from the theme where the element is, and follow it when it changes. Colours in the file win over the theme's.
 
 | Token | What it styles |
 |---|---|
