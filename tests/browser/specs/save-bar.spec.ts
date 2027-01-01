@@ -118,8 +118,9 @@ for (const [name, viewport] of [['1440', DESKTOP], ['390', PHONE]] as const) {
 }
 
 for (const [name, viewport] of [['1440', DESKTOP], ['390', PHONE]] as const) {
-  for (const size of ['100%', '150%']) {
-    test(`${name}px, text at ${size}: a text field, a textarea and a select stop above the bar with Tab, Shift+Tab and focus(), in a form around the page and the bar`, async ({ page }) => {
+  // Whether the two buttons fit on one line of a phone depends on the font, so the taller bar is asked for.
+  for (const [size, stacked] of [['100%', false], ['150%', false], ...(name === '390' ? [['100%', true], ['150%', true]] as const : [])] as const) {
+    test(`${name}px, text at ${size}${stacked ? ', a button on each line' : ''}: a text field, a textarea and a select stop above the bar with Tab, Shift+Tab and focus(), in a form around the page and the bar`, async ({ page }) => {
       await open(page, viewport);
       await page.evaluate((size) => {
         document.documentElement.style.fontSize = size;
@@ -135,7 +136,12 @@ for (const [name, viewport] of [['1440', DESKTOP], ['390', PHONE]] as const) {
         document.getElementById('main')!.append(form);
         form.append(...['page', 'status', 'bar'].map((id) => document.getElementById(id)!));
       }, size);
+      if (stacked) await page.addStyleTag({ content: '#bar void-button { min-width: 60% }' });
       await settle(page);
+      if (stacked) {
+        const between = await page.evaluate(() => document.getElementById('save')!.getBoundingClientRect().top - document.getElementById('discard')!.getBoundingClientRect().bottom);
+        expect(between, 'the buttons are on two lines').toBeGreaterThanOrEqual(0);
+      }
       const fields = page.locator('#page :is(input, textarea, select)');
       await expect(fields).toHaveCount(16);
       const clear = () => page.evaluate(() => document.getElementById('bar')!.getBoundingClientRect().top - document.activeElement!.getBoundingClientRect().bottom);

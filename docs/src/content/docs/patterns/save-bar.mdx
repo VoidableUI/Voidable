@@ -133,6 +133,8 @@ new ResizeObserver(() => {
 }).observe(bar);
 ```
 
+Safari brings only the line with the caret of a `<textarea>` into view, not the whole box, also on a page without a bar. On a phone the theme's room also fits the other lines of a box of three lines, the default. In a taller box, or with a room you set yourself, the lines below the caret can be under the bar. To keep them clear, add their height to the room.
+
 If the page scrolls inside an element of its own and not in the window, set `scroll-padding-block-end` on that element instead of the attribute. A `scroll-padding-block-end` that you set on `:root` yourself wins over the theme's.
 
 For an application in a shadow root the attribute goes on the `<html>` of the page too, not on the shadow host, and the page itself must have the theme loaded: the window is what scrolls.

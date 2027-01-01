@@ -133,7 +133,10 @@ void-save-bar-status {
    and not from the control tokens, which are in rem: on the root element
    WebKit takes a rem for the browser's default size, so where the page sets
    a larger one the room would be too small. Registered as a length, so that
-   the bar's controls inherit the size it has there and not the em. */
+   the bar's controls inherit the size it has there and not the em.
+   WebKit brings only the caret's line of a textarea into view, with or
+   without a bar, so the room also holds the lines below it: on a phone, those
+   of a box of three lines over a bar of three rows. */
 @property --_void-save-bar-room {
   syntax: "<length>";
   inherits: true;
@@ -147,7 +150,7 @@ void-save-bar-status {
 
 @media (max-width: 30rem) {
   :root[data-void-save-bar] {
-    --_void-save-bar-room: var(--void-save-bar-room, calc(11.5em * max(1, var(--void-density))));
+    --_void-save-bar-room: var(--void-save-bar-room, calc(13em * max(1, var(--void-density))));
   }
 }
 
