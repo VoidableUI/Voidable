@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 //
 // What lies in a filled banner or alert is drawn in the text colour of the notice: buttons, their edges, links, fields
-// and the close control, in all eight colours, every theme and skin and both schemes. The colours are the computed ones,
+// and the close control, in all eight colours, every theme and skin and both schemes. A filled or inverse button is black
+// with white text on a dark page and white with black text on a light one. The colours are the computed ones,
 // laid over each other as the browser does. An overlay opened from inside is in overlay-over-image.spec.ts.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -85,7 +86,13 @@ const measure = (page: Page, only = '[data-is]') =>
         };
         say('label', ratio(label, inside), 4.5);
         if (['outline', 'coloured', 'field'].includes(kind)) say('edge', ratio(edge, fill), 3);
-        if (kind === 'filled') say('fill on the notice', ratio(box, fill), 3);
+        // A solid button is black with white text on a dark page, white with black text on a light one.
+        if (kind === 'filled') {
+          say('edge', ratio(over(read(own.borderTopColor), fill, opacity), fill), 3);
+          const dark = document.documentElement.dataset.theme !== 'light';
+          const [wantFill, wantInk] = dark ? ['0,0,0,1', '255,255,255,1'] : ['255,255,255,1', '0,0,0,1'];
+          if (read(own.backgroundColor).join() !== wantFill || read(text.color).join() !== wantInk) short.push(`${host.localName} ${host.getAttribute('color')}, ${el.textContent!.trim()}: ${own.backgroundColor} with ${text.color}`);
+        }
         // The very colour of the notice, and not another that happens to be legible.
         if (kind !== 'filled' && read(text.color).join() !== ink.join()) short.push(`${host.localName} ${host.getAttribute('color')}, ${kind}: label ${text.color}, the notice has ${cs.color}`);
         if (kind === 'outline' && read(own.borderTopColor).join() !== ink.join()) short.push(`${host.localName} ${host.getAttribute('color')}, ${kind}: edge ${own.borderTopColor}, the notice has ${cs.color}`);
@@ -192,10 +199,18 @@ test('FilledNoticeKeepsOverrides: only colours are set, so what an application s
   const got = await page.locator('void-banner').evaluate((e) => {
     const b = getComputedStyle(e.querySelector('void-button')!);
     const f = getComputedStyle(e.querySelector('[variant="filled"]')!);
-    return { fill: getComputedStyle(e).backgroundColor, label: b.color, edge: b.borderTopColor, height: b.minHeight, filled: f.backgroundColor, filledLabel: f.color };
+    // As drawn: a browser may compute black as `oklch(0 0 0)`.
+    const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d')!;
+    const drawn = (colour: string) => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = colour;
+      ctx.fillRect(0, 0, 1, 1);
+      return [...ctx.getImageData(0, 0, 1, 1).data];
+    };
+    return { fill: getComputedStyle(e).backgroundColor, label: b.color, edge: b.borderTopColor, height: b.minHeight, filled: drawn(f.backgroundColor), filledLabel: drawn(f.color) };
   });
   const [fill, ink] = ['rgb(90, 0, 60)', 'rgb(255, 240, 200)'];
-  expect(got).toEqual({ fill, label: ink, edge: ink, height: '50px', filled: ink, filledLabel: fill });
+  expect(got).toEqual({ fill, label: ink, edge: ink, height: '50px', filled: [0, 0, 0, 255], filledLabel: [255, 255, 255, 255] });
 });
 
 test('FilledNoticeInForcedColours: every button keeps an edge and a system colour', async ({ page, browserName }) => {

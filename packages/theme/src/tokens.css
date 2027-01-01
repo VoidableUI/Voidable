@@ -153,8 +153,13 @@
    What lies in a filled banner or alert sits on a strong colour and not on the
    page. So its content takes the notice as its page: the text colour of the
    notice for text, edges, icons and the focus ring, and the fill for what
-   things sit on. A filled or inverse button is then the other way round, the
-   fill of the notice written on its text colour. Components need no rule for it.
+   things sit on. Components need no rule for it.
+
+   A filled or inverse button is solid and has no colour of the notice: black
+   with a white label on a dark page, white with a black label on a light one.
+   Its edge is the text colour of the notice, which shows on a yellow one in
+   light mode, where the white button alone would not. button.css reads these
+   three private values where they are set; the block below clears them.
 
    The rule is on the children, because the notice itself is drawn with the
    colours it has on the page. There is one ink: no secondary text and no status
@@ -178,6 +183,10 @@
 }
 
 :where(:is(void-banner, void-alert)[variant="filled"] > *) {
+  --_void-button-solid: oklch(calc(1 - var(--void-scheme-dark)) 0 0);
+  --_void-button-solid-ink: oklch(var(--void-scheme-dark) 0 0);
+  --_void-button-solid-edge: var(--_void-notice-ink);
+
   --void-fg: var(--_void-notice-fg);
   --void-tone-tint: 6%; /* the fills of a coloured button are tints of the ink itself; more takes the label below 4.5:1 */
 
@@ -301,6 +310,11 @@
     void-lightbox-content:not(:has(> :only-child:is(video, void-player)))
   ):not([data-void-surface])
 ) {
+  /* Only in a filled notice (the rule above). */
+  --_void-button-solid: initial;
+  --_void-button-solid-ink: initial;
+  --_void-button-solid-edge: initial;
+
   /* ── Colour scheme in force ──
      The first of: explicit (data-theme), preferred (a theme or skin),
      system. --void-page-scheme-dark is the scheme of the page itself: a
