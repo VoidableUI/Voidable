@@ -229,6 +229,24 @@ defmodule VoidableUI.Components do
   end
 
   # ---------------------------------------------------------------------------
+  # ChecklistTask (static)
+  # ---------------------------------------------------------------------------
+
+  @doc """
+  Renders a `<void-checklist-task>`: a task of a `<void-checklist>` that nobody
+  can tick here. A task the user ticks is a `<.checkbox>` in the same place.
+  """
+  attr :done, :boolean, default: false
+  attr :rest, :global
+  slot :inner_block, required: true
+
+  def checklist_task(assigns) do
+    ~H"""
+    <void-checklist-task done={@done} {@rest}>{render_slot(@inner_block)}</void-checklist-task>
+    """
+  end
+
+  # ---------------------------------------------------------------------------
   # Switch (interactive — void-change)
   # ---------------------------------------------------------------------------
 

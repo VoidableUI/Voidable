@@ -201,6 +201,10 @@ export interface MessageParameters {
   'pinInput.digit': { index: number; count: number };
   'sidebar.label': undefined;
   'spinner.label': undefined;
+  /** Read before a finished task of a checklist that the user cannot tick. */
+  'checklistTask.done': undefined;
+  /** Read before such a task while it is open. */
+  'checklistTask.open': undefined;
   'statusDot.online': undefined;
   'statusDot.away': undefined;
   'statusDot.offline': undefined;
@@ -414,6 +418,8 @@ const english: { [K in MessageKey]: Message<K> } = {
   'pinInput.digit': ({ index, count }) => `Digit ${index} of ${count}`,
   'sidebar.label': 'Sidebar navigation',
   'spinner.label': 'Loading',
+  'checklistTask.done': 'Done',
+  'checklistTask.open': 'To do',
   'statusDot.online': 'Online',
   'statusDot.away': 'Away',
   'statusDot.offline': 'Offline',

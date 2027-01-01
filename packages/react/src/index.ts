@@ -55,6 +55,7 @@ export {
   Deck,
   DeckItem,
   ListDetail,
+  ChecklistTask,
   Select,
   Sidebar,
   Skeleton,

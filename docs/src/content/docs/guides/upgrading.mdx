@@ -417,6 +417,12 @@ Nothing breaks. `void-table` gains `data-sort` on header cells, `sort`, `sort-di
 
 Nothing breaks. [`<void-list-detail>`](/components/list-detail/) is new: a list beside the detail of the item chosen in it, which on a narrow screen becomes one column showing the list or, with `open`, the detail with a Back button. It moves focus and restores the list's scroll position between the two. Its parts are `<void-list-detail-list>`, `<void-list-detail-content>` and, in the content, `<void-list-detail-back>`. React: `ListDetail` and its parts; HEEx: `<.list_detail>`.
 
+## Checklist
+
+Nothing breaks. [`<void-checklist>`](/patterns/checklist/) is new: put it around a `<void-rows>` whose rows start with a `<void-checkbox>`, and the checkboxes are round, the whole row ticks the task, and the text of a finished task is quiet. `<void-checklist-task>` is the same row for a task nobody can tick here. React: `ChecklistTask`; HEEx: `<.checklist_task>`.
+
+- **New token:** `--void-color-border-control-quiet`, the faintest line that keeps 3:1. It marks the state of something that is not a control.
+
 ## Collapsible actions
 
 Nothing breaks. `<void-collapsible>` gains a CSS-only `<void-collapsible-actions>` part for buttons, a menu or a switch at the end of the trigger's row: write it after `<void-collapsible-trigger>` and before `<void-collapsible-content>`. The trigger is a button, so a control inside it was never valid; move it to the actions and delete the `stopPropagation()` that kept it from toggling. Only the trigger opens and closes the panel. The actions stay on the trigger's row at every width while its text wraps, and `void-button`s in them are small unless one says `size="lg"`. React: `CollapsibleActions`; HEEx, Rails and Blade write it as markup.

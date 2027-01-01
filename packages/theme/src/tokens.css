@@ -353,7 +353,8 @@
   --void-alpha-muted:     calc(0.60 - 0.08 * var(--void-scheme-dark) + 0.25 * var(--void-contrast-level));
   --void-alpha-secondary: calc(0.74 - 0.08 * var(--void-scheme-dark) + 0.20 * var(--void-contrast-level));
   --void-alpha-disabled:  calc(0.38 + 0.12 * var(--void-contrast-level));
-  --void-alpha-control:   calc(0.47 - 0.08 * var(--void-scheme-dark) + 0.25 * var(--void-contrast-level));
+  --void-alpha-control-least: calc(0.47 - 0.08 * var(--void-scheme-dark));
+  --void-alpha-control:   calc(var(--void-alpha-control-least) + 0.25 * var(--void-contrast-level));
   --void-alpha-focus:     calc(0.80 + 0.20 * var(--void-contrast-level));
   --void-alpha-divider:   calc(0.05 + 0.18 * var(--void-chrome-level) + 0.06 * var(--void-contrast-level));
 
@@ -417,6 +418,8 @@
   --void-color-border:         oklch(var(--void-fg) / var(--void-alpha-divider));
   --void-color-border-strong:  oklch(var(--void-fg) / calc(var(--void-alpha-divider) + 0.10));
   --void-color-border-control: oklch(var(--void-fg) / var(--void-alpha-control));
+  /* The faintest line that still shows a state (3:1, whatever --void-contrast is): for what is no control. */
+  --void-color-border-control-quiet: oklch(var(--void-fg) / var(--void-alpha-control-least));
   --void-color-border-focus:   oklch(var(--void-fg) / var(--void-alpha-focus));
 
   /* ── Scrim and glass ──

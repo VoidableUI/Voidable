@@ -52,6 +52,7 @@ import {
   TreeGroup,
   Deck,
   DeckItem,
+  ChecklistTask,
   ListDetail,
   ListDetailBack,
   ListDetailContent,
@@ -684,6 +685,15 @@ describe('ListDetail', () => {
     await act(async () => { c.querySelector('button')!.click(); });
     expect(reason).toBe('close-button');
     expect(el.hasAttribute('open')).toBe(false);
+  });
+});
+
+describe('ChecklistTask', () => {
+  it('follows done and keeps its text', async () => {
+    const c = await render(<ChecklistTask done>Run the tests</ChecklistTask>);
+    const el = c.querySelector('void-checklist-task')!;
+    expect(el.hasAttribute('done')).toBe(true);
+    expect(el.textContent).toContain('Run the tests');
   });
 });
 

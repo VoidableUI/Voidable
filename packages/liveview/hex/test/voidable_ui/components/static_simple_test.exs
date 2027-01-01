@@ -217,6 +217,26 @@ defmodule VoidableUI.Components.StaticSimpleTest do
     end
   end
 
+  describe "checklist_task" do
+    test "renders the task and done only when it is finished" do
+      assigns = %{}
+
+      html =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.checklist_task done>Run the tests</VoidableUI.Components.checklist_task>
+        """)
+
+      assert html =~ "<void-checklist-task done>Run the tests</void-checklist-task>"
+
+      open =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.checklist_task>Run the tests</VoidableUI.Components.checklist_task>
+        """)
+
+      refute open =~ "done"
+    end
+  end
+
   # ==========================================================================
   # 5. StatusDot
   # ==========================================================================

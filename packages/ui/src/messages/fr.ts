@@ -129,6 +129,8 @@ registerMessages('fr', {
   'pinInput.digit': ({ index, count }) => `Chiffre ${index} sur ${count}`,
   'sidebar.label': 'Navigation latérale',
   'spinner.label': 'Chargement',
+  'checklistTask.done': 'Terminé',
+  'checklistTask.open': 'À faire',
   'statusDot.online': 'En ligne',
   'statusDot.away': 'Absent',
   'statusDot.offline': 'Hors ligne',

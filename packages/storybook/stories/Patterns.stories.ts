@@ -824,6 +824,50 @@ export const EmptyState: Story = {
     `),
 };
 
+// Tasks with a round check mark: some the user ticks, some that only show their state.
+export const Checklist: Story = {
+  render: () =>
+    inPage(html`
+      <void-card>
+        <void-card-header>
+          <void-card-title>Launch</void-card-title>
+          <span data-void-type="caption">3 of 6 done</span>
+        </void-card-header>
+        <void-card-body>
+          <void-checklist>
+            <void-rows>
+              <void-row>
+                <void-checkbox checked>Write the brief</void-checkbox>
+                <void-avatar size="sm" color="auto" initials="AO" alt="Ada Okafor"></void-avatar>
+              </void-row>
+              <void-row>
+                <void-checkbox checked>Agree on the date</void-checkbox>
+                <void-avatar size="sm" color="auto" initials="RK" alt="Runa Kvist"></void-avatar>
+              </void-row>
+              <void-row>
+                <void-checklist-task done>Run the tests</void-checklist-task>
+                <void-avatar size="sm" color="auto" initials="NB" alt="Night build"></void-avatar>
+              </void-row>
+              <void-row>
+                <void-checkbox>Ask three customers to read the announcement and send their notes before the end of the week</void-checkbox>
+                <span data-void-type="caption">12 March</span>
+                <void-avatar size="sm" color="auto" initials="IC" alt="Inês Carvalho"></void-avatar>
+              </void-row>
+              <void-row>
+                <void-checkbox>Book the room</void-checkbox>
+                <void-avatar size="sm" color="auto" initials="AO" alt="Ada Okafor"></void-avatar>
+              </void-row>
+              <void-row>
+                <void-checklist-task>Publish the release notes</void-checklist-task>
+                <void-avatar size="sm" color="auto" initials="NB" alt="Night build"></void-avatar>
+              </void-row>
+            </void-rows>
+          </void-checklist>
+        </void-card-body>
+      </void-card>
+    `),
+};
+
 // Who or what a line is about: an avatar, a name and a caption, in three sizes.
 export const Identity: Story = {
   render: () =>

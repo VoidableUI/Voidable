@@ -115,6 +115,17 @@
     color: HighlightText;
   }
 
+  /* No control, so not in the colour of one. */
+  .void-checklist-task-mark {
+    border-color: CanvasText;
+  }
+
+  void-checklist-task[done] > .void-checklist-task-mark {
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
+
   .void-radio-dot,
   void-switch[checked] .void-switch-thumb {
     background: HighlightText;

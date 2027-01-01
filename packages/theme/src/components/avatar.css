@@ -75,7 +75,8 @@ void-avatar[shape="square"] img {
   void-option:is([active], :hover),
   void-dropdown-menu-item:is(:hover, :focus-visible),
   void-table tbody tr:is([aria-selected="true"], :hover),
-  void-row:has(> :is(void-row-text, void-identity) :is(a[href], button)):hover
+  void-row:has(> :is(void-row-text, void-identity) :is(a[href], button)):hover,
+  void-checklist void-row:has(> void-checkbox:first-child:hover)
 ) void-avatar,
 void-tree-item:is([selected], :hover:not(:has(> void-tree-group:hover))) > :not(void-tree-group) void-avatar {
   --_void-avatar-fill: var(--_void-avatar-surface, color-mix(in srgb, currentColor 14%, transparent));
