@@ -1,3 +1,5 @@
+import { chartLocale, tableNumbers } from './data.js';
+
 /** Most decimals `toFixed` accepts. */
 const MAX_DECIMALS = 100;
 
@@ -47,4 +49,24 @@ export function formatTicks(ticks: readonly number[]): string[] {
   // The ticks are sums of the step, so they carry a floating-point error: near enough is exact.
   while (decimals < MAX_DECIMALS && Math.abs(Number(step.toFixed(decimals)) - step) > step * 1e-6) decimals++;
   return ticks.map((tick) => trimZeros(fixed(tick, decimals)));
+}
+
+/**
+ * Writes values in full with their `unit`, the way the language of `el` does: "1,640 GB", "64%". A currency sign goes
+ * where that language has it ("$1,640", "1.640 $"), and an amount with cents has two decimals.
+ */
+export function unitNumber(el: Element, unit: string): (v: number) => string {
+  const { number } = tableNumbers(el);
+  const text = unit.trim();
+  if (text === '') return number;
+  const usable = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+  if (/^\p{L}{0,3}\p{Sc}$/u.test(text)) {
+    const make = (digits: number) =>
+      new Intl.NumberFormat(chartLocale(el), { style: 'currency', currency: 'USD', minimumFractionDigits: digits, maximumFractionDigits: digits });
+    return (v) => usable(v)
+      ? make(Number(v.toFixed(2)) % 1 === 0 ? 0 : 2).formatToParts(v).map((p) => (p.type === 'currency' ? text : p.value)).join('')
+      : number(v);
+  }
+  const space = /^[%‰°′″]/.test(text) ? '' : '\u00a0';
+  return (v) => (usable(v) ? `${number(v)}${space}${text}` : number(v));
 }

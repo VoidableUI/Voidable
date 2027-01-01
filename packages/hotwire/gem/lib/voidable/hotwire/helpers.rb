@@ -18,7 +18,7 @@ module Voidable
         { data: { action: Array(events).map { |e| "#{e}->#{action}" }.join(" ") } }
       end
 
-      # The four charts, drawn from server data with no script: the data is written as the JSON `data`
+      # The four charts and the meter, drawn from server data with no script: the data is written as the JSON `data`
       # attribute (a gauge's `zones` too), so the first HTML response already contains it. Pass Ruby hashes
       # and arrays (or a JSON string); the other attributes are the elements' own, with underscores for
       # dashes (`show_value: true`, `aria_label: "Revenue"`). A `true` is a boolean attribute; `false` and
@@ -29,6 +29,7 @@ module Voidable
       #   <%= void_line_chart(@visits, interpolation: "step", aria_label: "Visitors") %>
       #   <%= void_donut_chart({ segments: [{ name: "Search", value: 40 }] }, show_total: true, aria_label: "Sources") %>
       #   <%= void_gauge(value: 72, unit: "%", zones: [{ from: 0, to: 60, color: "green" }], aria_label: "Disk") %>
+      #   <%= void_meter({ segments: [{ name: "Spent", value: 1640 }] }, max: 3000, unit: "$", aria_label: "Budget") %>
       #
       # Written as `tag.void_bar_chart data: hash`, Rails would turn the hash into `data-*` attributes;
       # these helpers write the one `data` attribute the element reads.
@@ -40,6 +41,9 @@ module Voidable
 
       # A single reading is plain attributes (`value:`, `min:`, `max:`); segments go in `data`, colour bands in `zones:`.
       def void_gauge(data = nil, **attributes) = void_chart("void-gauge", data, attributes)
+
+      # A bar in several parts with a legend, for how a whole (`max:`) is used up.
+      def void_meter(data = nil, **attributes) = void_chart("void-meter", data, attributes)
 
       # The data table (`void-table`) and its parts, for a table the server drives. `value:` (the selected
       # row values, an array) and `keys:` (key actions, a hash) are written as the one JSON attribute the

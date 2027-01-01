@@ -42,4 +42,14 @@ class ChartHelpersTest < Minitest::Test
     assert_equal zones.to_json, options["zones"]
     refute options.key?("data")
   end
+
+  def test_a_meter_takes_its_parts_as_json_and_the_rest_as_attributes
+    data = { segments: [{ name: "Spent", value: 1640 }] }
+    name, _content, options = void_meter(data, max: 3000, unit: "$", hide_legend: true, aria_label: "Budget")
+    assert_equal "void-meter", name
+    assert_equal data.to_json, options["data"]
+    assert_equal 3000, options["max"]
+    assert_equal "$", options["unit"]
+    assert_equal "", options["hide-legend"]
+  end
 end

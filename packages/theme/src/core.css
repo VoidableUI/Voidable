@@ -18,6 +18,7 @@
 @import './components/alert.css' layer(components.void.components);
 @import './components/tag.css' layer(components.void.components);
 @import './components/progress.css' layer(components.void.components);
+@import './components/meter.css' layer(components.void.components);
 @import './components/panel.css' layer(components.void.components);
 @import './components/input.css' layer(components.void.components);
 @import './components/textarea.css' layer(components.void.components);

@@ -191,6 +191,12 @@ export const DATA_ATTRIBUTES = {
     draws: '.void-donut-chart-segment', count: 2,
     set: { segments: [{ name: 'A', value: 5 }] },
   },
+  'void-meter': {
+    attributes: ['data'],
+    html: '<void-meter aria-label="Budget" max="10" data=\'{"segments":[{"name":"Spent","value":3},{"name":"Planned","value":2}]}\'></void-meter>',
+    draws: '.void-meter-part', count: 2,
+    set: { segments: [{ name: 'Spent', value: 5 }] },
+  },
   'void-gauge': {
     attributes: ['data', 'zones'],
     html: '<void-gauge aria-label="Memory" data=\'{"segments":[{"name":"Used","value":30},{"name":"Cache","value":20}]}\' zones=\'[{"from":0,"to":100,"color":"green"}]\'></void-gauge>',

@@ -100,6 +100,7 @@ import type {
   VoidBarChart,
   VoidLineChart,
   VoidDonutChart,
+  VoidMeter,
   VoidGauge,
   VoidCode,
   VoidDiff,
@@ -109,6 +110,7 @@ import type {
   BarChartData,
   LineChartData,
   DonutChartData,
+  MeterData,
   GaugeData,
   GaugeZone,
   EmojiCategory,
@@ -118,7 +120,7 @@ import type {
   StickerEntry,
 } from '@voidable/ui';
 
-export type { BarChartData, LineChartData, DonutChartData, GaugeData, GaugeZone, CustomEmojiEntry, EmojiCategory, EmojiEntry, EmojiSkinTone, StickerEntry };
+export type { BarChartData, LineChartData, DonutChartData, GaugeData, GaugeZone, MeterData, CustomEmojiEntry, EmojiCategory, EmojiEntry, EmojiSkinTone, StickerEntry };
 
 // ---------------------------------------------------------------------------
 // Types
@@ -340,6 +342,7 @@ const JSON_PROPS: Record<string, readonly string[]> = {
   'void-line-chart': ['data'],
   'void-donut-chart': ['data'],
   'void-gauge': ['data', 'zones'],
+  'void-meter': ['data'],
   'void-emoji-picker': ['quick', 'emojis'],
 };
 
@@ -349,7 +352,7 @@ export const KEYED_TAGS = [
   'void-checkbox', 'void-collapsible', 'void-combobox', 'void-compose-input', 'void-date-picker', 'void-dialog',
   'void-diff', 'void-donut-chart',
   'void-drawer', 'void-dropdown-menu', 'void-dropdown-menu-item', 'void-editable', 'void-emoji-picker', 'void-file-chip', 'void-file-upload', 'void-hamburger',
-  'void-hover-card', 'void-image', 'void-lightbox', 'void-line-chart', 'void-list', 'void-list-item', 'void-log-view', 'void-menu', 'void-menu-item', 'void-multiselect', 'void-nav-menu', 'void-number-input',
+  'void-hover-card', 'void-image', 'void-lightbox', 'void-line-chart', 'void-list', 'void-list-item', 'void-log-view', 'void-menu', 'void-menu-item', 'void-meter', 'void-multiselect', 'void-nav-menu', 'void-number-input',
   'void-pin-input', 'void-player', 'void-popover', 'void-radio', 'void-reaction', 'void-segmented-control', 'void-segmented-control-item', 'void-sidebar', 'void-splitter', 'void-sticker-picker', 'void-switch',
   'void-table', 'void-tabs', 'void-tags-input', 'void-toggle', 'void-toggle-group', 'void-toolbar', 'void-tooltip', 'void-tree',
 ] as const;
@@ -1437,6 +1440,17 @@ export const DonutChart = wrapWc<VoidDonutChart, {
   showTable?: boolean;
   showTotal?: boolean;
 }>('void-donut-chart', 'DonutChart');
+
+/** A bar in several parts with a legend, for how a whole is used up. Name it with `aria-label`. */
+export const Meter = wrapWc<VoidMeter, {
+  data?: MeterData;
+  /** The whole; what the parts leave of it is empty. Without it the parts fill the bar. */
+  max?: number;
+  /** Shown with every value, such as `GB`; a currency sign goes where the language has it. */
+  unit?: string;
+  size?: 'sm' | 'md' | 'lg';
+  hideLegend?: boolean;
+}>('void-meter', 'Meter');
 
 export const Gauge = wrapWc<VoidGauge, {
   data?: GaugeData;

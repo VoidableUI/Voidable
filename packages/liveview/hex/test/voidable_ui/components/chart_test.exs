@@ -109,6 +109,26 @@ defmodule VoidableUI.Components.ChartTest do
     end
   end
 
+  describe "meter" do
+    test "the parts are one JSON attribute, the rest plain attributes" do
+      assigns = %{data: %{segments: [%{name: "Spent", value: 1640}]}}
+
+      html =
+        rendered_to_string(~H"""
+        <V.meter id="budget" data={@data} max={3000} unit="$" size="lg" hide_legend aria_label="Budget" />
+        """)
+
+      assert html =~ "<void-meter"
+      assert html =~ ~s(max="3000")
+      assert html =~ ~s(unit="$")
+      assert html =~ ~s(size="lg")
+      assert html =~ "hide-legend"
+      assert html =~ ~s(aria-label="Budget")
+      assert html =~ "&quot;segments&quot;"
+      refute html =~ "phx-hook"
+    end
+  end
+
   describe "gauge" do
     test "a single reading is plain attributes" do
       assigns = %{}

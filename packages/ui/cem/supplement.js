@@ -1486,6 +1486,7 @@ export const accessibleName = {
   'void-compose-input': control(),
   // A progress bar says how far, not of what: it is named by aria-label (or a void-field label around it).
   'void-progress': { ...control(), hint: 'say what is progressing: aria-label="Uploading photo"' },
+  'void-meter': { ...control(), hint: 'say what the parts are parts of: aria-label="November budget"' },
   // The name of a region and of a table says what it holds; a carousel and a hamburger have no text of their own.
   'void-carousel': { attributes: ARIA, hint: 'say what it shows: aria-label="Product photos"' },
   'void-panel': { attributes: ARIA, parts: ['void-panel-title'], hint: 'write its title as <void-panel-header><void-panel-title>, or give it an aria-label' },

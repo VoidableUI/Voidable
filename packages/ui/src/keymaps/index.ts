@@ -7,6 +7,7 @@ import type { KeyMap } from '../keys.js';
 import { activateKeys, pressKeys } from './activation.js';
 import { carouselKeys } from './carousel.js';
 import { chartKeys } from './chart.js';
+import { meterKeys } from './meter.js';
 import { choiceKeys, radioKeys, toggleGroupKeys } from './choice.js';
 import { diffKeys } from './diff.js';
 import { composeInputKeys, editableKeys, numberInputKeys, pinInputKeys, tagsInputKeys } from './fields.js';
@@ -54,6 +55,7 @@ export const keyMaps: Record<string, KeyMap> = {
   'void-line-chart': chartKeys,
   'void-bar-chart': chartKeys,
   'void-donut-chart': chartKeys,
+  'void-meter': meterKeys,
   'void-list': listKeys,
   'void-list-item': activateKeys,
   'void-log-view': logViewKeys,

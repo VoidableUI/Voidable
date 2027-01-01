@@ -131,6 +131,8 @@ registerMessages('ar', {
       many: `${c.number(count)} إشعارًا`,
       other: `${c.number(count)} إشعار`,
     }),
+  'meter.left': ({ left, max }) => `المتبقي ${left} من ${max}`,
+  'meter.over': ({ over, max }) => `${over} فوق ${max}`,
   'menu.label': 'القائمة',
   'menu.empty': 'لا توجد نتائج',
   'multiselect.placeholder': 'اختر...',

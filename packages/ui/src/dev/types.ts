@@ -114,7 +114,7 @@ export type WarningKind =
   | 'missing-name'
   /** Something keeps changing an attribute a component manages, on itself or on a part (a page script, a second component wired to the same element); the component stopped putting it back. */
   | 'attribute-fight'
-  /** A chart's `data` or `zones` attribute is not valid JSON of the expected shape; the chart draws nothing. */
+  /** A chart's `data` or `zones` attribute is not valid JSON of the expected shape, so the chart draws nothing; or a value in a meter's `data`, or its `max`, cannot be drawn. */
   | 'invalid-data'
   /** A `keys` attribute that is not a JSON object, or names an action the element does not have (#90). */
   | 'keys'
