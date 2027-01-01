@@ -170,9 +170,6 @@ importers:
       '@tabler/icons':
         specifier: 3.65.0
         version: 3.65.0
-      '@types/js-yaml':
-        specifier: ^4.0.9
-        version: 4.0.9
       '@vitest/coverage-v8':
         specifier: 5.1.2
         version: 5.1.2(vitest@5.1.2)
@@ -189,8 +186,8 @@ importers:
         specifier: ^21.0.4
         version: 21.0.4
       js-yaml:
-        specifier: ^4.1.1
-        version: 4.4.0
+        specifier: ^5.7.0
+        version: 5.7.0
       lit:
         specifier: ^3.3.0
         version: 3.3.3
