@@ -7,6 +7,7 @@ import {
   Button,
   Calendar,
   Gauge,
+  Meter,
   Input,
   NavBar,
   NumberInput,
@@ -100,7 +101,7 @@ describe('registration', () => {
 
   it('defines the chart elements too', async () => {
     await render(<BarChart />);
-    for (const tag of ['void-bar-chart', 'void-line-chart', 'void-donut-chart', 'void-gauge']) {
+    for (const tag of ['void-bar-chart', 'void-line-chart', 'void-donut-chart', 'void-gauge', 'void-meter']) {
       expect(customElements.get(tag), tag).toBeDefined();
     }
   });
@@ -256,6 +257,18 @@ describe('props', () => {
     const el = c.querySelector('void-button')!;
     expect(el.getAttribute('variant')).toBe('filled');
     expect(el.getAttribute('color')).toBe('error');
+  });
+});
+
+describe('Meter', () => {
+  it('takes its parts as an object, which server markup has as JSON', async () => {
+    const data = { segments: [{ name: 'Spent', value: 1640 }] };
+    const markup = renderToString(<Meter data={data} max={3000} unit="$" hideLegend aria-label="Budget" />);
+    expect(markup).toContain('&quot;segments&quot;');
+    const c = await render(<Meter data={data} max={3000} unit="$" hideLegend aria-label="Budget" />);
+    const el = c.querySelector('void-meter')!;
+    expect(el.data).toEqual(data);
+    expect([el.max, el.unit, el.hideLegend]).toEqual([3000, '$', true]);
   });
 });
 

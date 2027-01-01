@@ -106,6 +106,7 @@
 
   /* Bars end square; the slider's thumb is a handle and stays round. */
   --void-progress-radius: 0px;
+  --void-meter-radius: 0px;
   --void-slider-radius: 0px;
 
   --void-dialog-shadow: 8px 8px 0 var(--_void-slab-ink);

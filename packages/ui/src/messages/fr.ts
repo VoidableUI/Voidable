@@ -114,6 +114,8 @@ registerMessages('fr', {
   'hamburger.close': 'Fermer le menu',
   'indicator.label': 'notification',
   'indicator.count': ({ count }, c) => `${c.number(count)} ${c.plural(count, { one: 'notification', other: 'notifications' })}`,
+  'meter.left': ({ left, max }) => `reste ${left} sur ${max}`,
+  'meter.over': ({ over, max }) => `${over} de plus que ${max}`,
   'menu.label': 'Menu',
   'menu.empty': 'Aucun résultat',
   'multiselect.placeholder': 'Sélectionner…',

@@ -217,6 +217,7 @@ export const CONTRACT = {
   'void-panel': { role: 'region', name: 'its void-panel-title part (aria-labelledby), or aria-label; voidable check reports a panel with neither', state: [] },
   'void-pin-input': { role: 'group', name: 'fixed "PIN input"', state: ['value (reflected; not while mask is set)'] },
   'void-popover': { role: null, name: 'the control in its void-popover-trigger part (aria-labelledby on the role="dialog" void-popover-content part)', state: ['open (reflected)', 'aria-haspopup="dialog", aria-expanded and aria-controls on the trigger control'] },
+  'void-meter': { role: 'meter', name: 'aria-label / aria-labelledby on the host, or a void-field label; voidable check reports a bare meter', state: ['aria-valuenow (the sum of the parts, at most max)', 'aria-valuemin', 'aria-valuemax', 'aria-valuetext (every part with its value, then what is left of max or how far over it)', 'a tab stop with two or more parts', 'max and hide-legend (reflected)', 'data: a JSON attribute or the property; the property is not reflected'] },
   'void-progress': { role: 'progressbar', name: 'aria-label / aria-labelledby on the host, or a void-field label; voidable check reports a bare progress', state: ['aria-valuenow', 'aria-valuemin', 'aria-valuemax', 'value (reflected)'] },
   'void-radio': {
     role: 'radio',

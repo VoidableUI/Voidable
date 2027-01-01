@@ -178,6 +178,10 @@ export interface MessageParameters {
   'indicator.label': undefined;
   /** The name of an indicator with a count. */
   'indicator.count': { count: number };
+  /** The end of what a screen reader hears of a meter with a `max`: what is left of it. The amounts are formatted. */
+  'meter.left': { left: string; max: string };
+  /** The same where the parts are more than `max`. */
+  'meter.over': { over: string; max: string };
   'menu.label': undefined;
   'menu.empty': undefined;
   'multiselect.placeholder': undefined;
@@ -399,6 +403,8 @@ const english: { [K in MessageKey]: Message<K> } = {
   'hamburger.close': 'Close menu',
   'indicator.label': 'notification',
   'indicator.count': ({ count }, c) => `${c.number(count)} ${c.plural(count, { one: 'notification', other: 'notifications' })}`,
+  'meter.left': ({ left, max }) => `${left} of ${max} left`,
+  'meter.over': ({ over, max }) => `${over} more than ${max}`,
   'menu.label': 'Menu',
   'menu.empty': 'No results found',
   'multiselect.placeholder': 'Select...',

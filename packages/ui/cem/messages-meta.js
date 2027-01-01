@@ -132,6 +132,8 @@ export const messageMeta = {
   'hamburger.close': { tags: ['void-hamburger'], purpose: 'Name of the button while the menu it opens is open.', override: name },
   'indicator.label': { tags: ['void-indicator'], purpose: 'Name of an indicator with no count.', override: name },
   'indicator.count': { tags: ['void-indicator'], purpose: 'Name of an indicator with a count. Has plural forms.', override: name },
+  'meter.left': { tags: ['void-meter'], purpose: 'End of what a screen reader hears of a meter with a `max`: what is left (`left`, `max`, both formatted).', override: null },
+  'meter.over': { tags: ['void-meter'], purpose: 'The same where the parts add up to more than `max` (`over`, `max`, both formatted).', override: null },
   'menu.label': { tags: ['void-menu'], purpose: 'Name of the menu list.', override: { attribute: 'aria-label' } },
   'menu.empty': { tags: ['void-menu'], purpose: 'Text drawn while a search matches no item and the author wrote no empty part.', override: { part: 'void-menu-empty' } },
   'multiselect.placeholder': { tags: ['void-multiselect'], purpose: 'Text of the trigger while nothing is chosen, which is also its name when no label names it.', override: placeholder },

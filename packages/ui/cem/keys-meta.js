@@ -469,6 +469,16 @@ export const keysMeta = {
     ],
     essential: ['decrement', 'increment', 'first', 'last'],
   },
+  'void-meter': {
+    intro: 'A bar with two or more parts is one tab stop: a `meter`, which a screen reader reads as a whole, with every part and its value. The keys are for the eyes: focus from the keyboard marks the last part in the legend (with `hide-legend` its name and value are shown under it), and each key moves to another one. The bar follows the direction of the text, and so do the arrow keys.',
+    actions: {
+      next: 'Marks the next part.',
+      previous: 'Marks the previous part.',
+      first: 'Marks the first part.',
+      last: 'Marks the last part.',
+      close: 'Marks none. While none is marked the key is left to the page.',
+    },
+  },
   'void-log-view': {
     intro: 'Pattern: a scrolling region with `role="log"`, which is in the tab order so that the browser\'s own keys scroll it. The actions act in the log\'s search field.',
     actions: {

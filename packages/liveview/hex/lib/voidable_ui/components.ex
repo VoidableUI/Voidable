@@ -3152,6 +3152,39 @@ defmodule VoidableUI.Components do
     """
   end
 
+  @doc """
+  Renders a `<void-meter>`, a bar in several parts with a legend, for how a whole such as a budget or storage is used up.
+
+  Pass `data` as `%{segments: [%{name: "Spent", value: 1640}, %{name: "Planned", value: 640}]}`; it is encoded as a JSON
+  attribute. `max` is the whole, and what the parts leave of it is empty; without it the parts fill the bar. `unit` is
+  shown with every value (`"GB"`), a currency sign where the language of the page has it. `size` is `"sm"`, `"md"` or
+  `"lg"`, and `hide_legend` leaves out the names and values below the bar. Set `aria_label`: a screen reader says it
+  with every part and its value.
+
+      <.meter data={@budget} max={3000} unit="$" aria_label="November budget" />
+  """
+  attr :data, :any, default: nil, doc: @chart_data_doc
+  attr :max, :any, default: nil
+  attr :unit, :string, default: nil
+  attr :size, :string, default: nil
+  attr :hide_legend, :boolean, default: false
+  attr :aria_label, :string, default: nil
+  attr :rest, :global
+
+  def meter(assigns) do
+    ~H"""
+    <void-meter
+      data={chart_json(@data)}
+      max={@max}
+      unit={@unit}
+      size={@size}
+      hide-legend={@hide_legend}
+      aria-label={@aria_label}
+      {@rest}
+    />
+    """
+  end
+
   # ---------------------------------------------------------------------------
   # Code (interactive with a copy part — void-copy) and Diff (static)
   # ---------------------------------------------------------------------------

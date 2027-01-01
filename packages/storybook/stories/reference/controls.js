@@ -56,6 +56,7 @@ export const SAMPLES = {
   'void-option': `<void-multiselect aria-label="Cities" open><void-multiselect-content>${OPTIONS}</void-multiselect-content></void-multiselect>`,
   'void-pin-input': '<void-pin-input aria-label="Code" length="4" value="12"></void-pin-input>',
   'void-player': '<void-player lightbox label="Release walkthrough"><video controls preload="none" width="1920" height="1080"></video></void-player>',
+  'void-meter': '<void-meter aria-label="Budget" max="3000" unit="$" data=\'{"segments":[{"name":"Spent","value":1640},{"name":"Planned","value":640}]}\'></void-meter>',
   'void-progress': '<void-progress aria-label="Upload" value="40"></void-progress>',
   'void-radio': '<void-radio name="r" value="a">Radio</void-radio>',
   'void-radio-group': '<void-radio-group label="Plan" name="g"><void-radio value="a">Free</void-radio><void-radio value="b">Team</void-radio></void-radio-group>',

@@ -114,7 +114,7 @@ test('a skin\'s fills are written out for what lies over the page, and its other
   assert.deepEqual(on('--void-color-bg: white; --void-float-surface: var(--_void-x-a); --_void-x-a: var(--void-color-bg);'), { '--void-color-bg': 'var(--void-float-surface)', '--void-float-surface': 'white' });
   assert.deepEqual(on('--void-color-bg-elevated: var(--void-color-bg);'), { '--void-color-bg-elevated': 'var(--void-color-page)' });
   // Everything filled with the float role is in the list of tokens.css, unless nothing in it is selected or hovered.
-  const plain = new Set(['void-tooltip-content', '.void-file-chip-whole-name', '.void-sidebar-name', 'void-log-view-latest', 'void-model-viewer-actions > button[data-when=\'outside\']', 'void-model-viewer-actions > button[data-when=\'outside\']:hover']);
+  const plain = new Set(['void-tooltip-content', '.void-file-chip-whole-name', '.void-sidebar-name', '.void-meter-label', 'void-log-view-latest', 'void-model-viewer-actions > button[data-when=\'outside\']', 'void-model-viewer-actions > button[data-when=\'outside\']:hover']);
   for (const file of readdirSync(join(SRC, 'components'))) {
     const text = readFileSync(join(SRC, 'components', file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     for (const [, selector] of text.matchAll(/([^{}]+)\{[^{}]*background:[^;{}]*var\(--void-float-surface\)[^{}]*\}/g)) {

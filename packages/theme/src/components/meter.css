@@ -1,0 +1,160 @@
+/* @tokens void-meter
+   --void-meter-radius  Corner radius of the two ends of the bar: round by default. The parts between them are square. */
+
+void-meter {
+  display: block;
+  position: relative;
+  box-sizing: border-box;
+  inline-size: 100%;
+  font-family: var(--void-font-sans);
+  outline: none;
+}
+
+/* The bar clips: only its own two ends are round, wherever a part ends. */
+.void-meter-bar {
+  display: flex;
+  gap: 2px;
+  block-size: 0.5rem;
+  overflow: hidden;
+  background: var(--void-color-bg-hover);
+  border-radius: var(--void-meter-radius, var(--void-radius-full));
+}
+
+void-meter[size="sm"] .void-meter-bar { block-size: 0.25rem; }
+void-meter[size="lg"] .void-meter-bar { block-size: 0.75rem; }
+
+void-meter:focus-visible .void-meter-bar {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: var(--void-focus-ring-offset);
+}
+
+.void-meter-part,
+.void-meter-rest {
+  flex: var(--_void-meter-share, 0) 1 0;
+  min-inline-size: 0;
+  transition: flex-grow var(--void-duration-normal) var(--void-ease-in-out), opacity var(--void-duration-fast) var(--void-ease-out);
+}
+
+.void-meter-part {
+  min-inline-size: 2px;
+  background: var(--segment-color, var(--void-color-accent));
+}
+
+/* While a part is read, the others step back. */
+.void-meter-part[data-dim] {
+  opacity: 0.35;
+}
+
+.void-meter-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--void-space-1) var(--void-space-4);
+  margin-block-start: var(--void-space-2);
+  font-size: var(--void-text-xs);
+  line-height: var(--void-leading-normal);
+  color: var(--void-color-text-secondary);
+}
+
+.void-meter-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--void-space-2);
+  min-inline-size: 0;
+}
+
+.void-meter-item i {
+  flex: none;
+  align-self: center;
+  inline-size: var(--void-space-2);
+  block-size: var(--void-space-2);
+  border-radius: min(var(--void-radius-sm), 1px);
+  background: var(--segment-color, var(--void-color-accent));
+}
+
+.void-meter-item span {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.void-meter-item b,
+.void-meter-label b {
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--void-color-text);
+}
+
+.void-meter-item[data-active] span {
+  color: var(--void-color-text);
+}
+
+/* Under the part being read, where no legend names it. Moved back by the same
+   part of its own width, it never leaves the bar at either end. */
+.void-meter-label {
+  --_void-dir: 1;
+
+  position: absolute;
+  z-index: 1;
+  inset-block-start: calc(100% + var(--void-space-1));
+  inset-inline-start: var(--_void-meter-at, 0%);
+  transform: translateX(calc(var(--_void-dir) * -1 * var(--_void-meter-at, 0%)));
+  display: flex;
+  gap: var(--void-space-2);
+  box-sizing: border-box;
+  inline-size: max-content;
+  max-inline-size: 100%;
+  padding: var(--void-space-1) var(--void-space-2);
+  border: 1px solid var(--void-float-border);
+  border-radius: var(--void-radius-sm);
+  background: var(--void-float-surface);
+  box-shadow: var(--void-float-shadow);
+  font-size: var(--void-text-xs);
+  color: var(--void-color-text-secondary);
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.void-meter-label:nth-child(n of :where(:dir(rtl))) { --_void-dir: -1; }
+
+/* Forced colours take the colours of the parts away: each then has a pattern of
+   its own in system colours, and its square in the legend has the same one. */
+@media (forced-colors: active) {
+  .void-meter-bar {
+    border: 1px solid CanvasText;
+    box-sizing: content-box;
+  }
+
+  .void-meter-part,
+  .void-meter-item i {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  .void-meter-part[data-dim] {
+    opacity: 1;
+  }
+
+  .void-meter-item[data-active] :is(span, b) {
+    text-decoration: underline;
+  }
+
+  :is(.void-meter-part, .void-meter-item i)[data-pattern="1"] {
+    background: Highlight;
+  }
+
+  :is(.void-meter-part, .void-meter-item i)[data-pattern="2"] {
+    background: repeating-linear-gradient(90deg, CanvasText 0 1px, Canvas 1px 3px);
+  }
+
+  :is(.void-meter-part, .void-meter-item i)[data-pattern="3"] {
+    background: repeating-linear-gradient(135deg, CanvasText 0 2px, Canvas 2px 4px);
+  }
+
+  :is(.void-meter-part, .void-meter-item i)[data-pattern="4"] {
+    background: GrayText;
+  }
+
+  :is(.void-meter-part, .void-meter-item i)[data-pattern="5"] {
+    background: repeating-linear-gradient(90deg, CanvasText 0 3px, Canvas 3px 5px);
+  }
+}

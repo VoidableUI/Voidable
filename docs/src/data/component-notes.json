@@ -504,6 +504,10 @@
     },
     "children": "Explicit parts: `void-error-fallback-title`, `void-error-fallback-description` (optional) and `void-error-fallback-actions` (optional buttons). Write none and the component writes its built-in default from `heading`, `message`, `retryable` and `retry-label`; write any part and the default goes away, and those attributes no longer apply."
   },
+  "void-meter": {
+    "group": "feedback",
+    "children": "None. Give the parts as the `data` attribute (JSON) or the property, and the whole as `max`. The title, and a text such as \"$720 left after this\", are the page's own: write them above the bar. It is one `meter` for a screen reader, which says every part with its value and what is left of `max`, or how far over it the parts are. Write an `aria-valuetext` of your own to replace that. With two or more parts it is a tab stop: the arrow keys mark them one by one."
+  },
   "void-progress": {
     "group": "feedback",
     "children": "None. The bar is the `value` and `max` attributes. `target` draws a target or pace mark on the same `0..max` scale (a goal, an SLA, the share of a period that has elapsed); it is decorative (`aria-hidden`) and is left out when unset, not a finite number, or while `indeterminate`. The `color` is the caller's: set it to say whether being past the target is good or bad. Say what the mark means in `aria-valuetext`, for example `aria-valuetext=\"62% used, 45% elapsed\"`."

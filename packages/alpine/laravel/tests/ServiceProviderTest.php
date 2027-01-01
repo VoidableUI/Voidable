@@ -150,6 +150,17 @@ class ServiceProviderTest extends TestCase
         $this->assertStringNotContainsString(' data=', Blade::render('<x-voidable::donut-chart aria-label="Empty" />'));
     }
 
+    public function test_a_meter_component_writes_its_parts_as_one_json_attribute(): void
+    {
+        $data = ['segments' => [['name' => 'Spent', 'value' => 1640]]];
+        $html = Blade::render('<x-voidable::meter :data="$data" max="3000" unit="$" aria-label="Budget" />', ['data' => $data]);
+
+        $this->assertStringContainsString('<void-meter', $html);
+        $this->assertStringContainsString('max="3000"', $html);
+        $this->assertStringContainsString('unit="$"', $html);
+        $this->assertSame($data, $this->attributeJson($html, 'data'));
+    }
+
     public function test_a_gauge_component_writes_data_and_zones(): void
     {
         $zones = [['from' => 0, 'to' => 60, 'color' => 'green']];

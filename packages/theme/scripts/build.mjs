@@ -34,7 +34,7 @@ const generatedOnly = process.argv.includes('--generated-only');
 // Focused elements whose ring is drawn by another box: a part, the host or a
 // pseudo-element. forced-colors.css puts those rings in Highlight.
 const RING_ELSEWHERE = [
-  'void-checkbox', 'void-radio', 'void-switch', 'void-tree-item',
+  'void-checkbox', 'void-radio', 'void-switch', 'void-tree-item', 'void-meter',
   'void-button > :is(a, button)', 'a.void-file-chip-name',
   ':is(void-card-title, void-row-text) :is(a[href], button)',
   // The link or button that opens a list row with actions: the row draws it.

@@ -14,6 +14,7 @@
   void-checkbox:focus-visible .void-checkbox-box,
   void-radio:focus-visible .void-radio-circle,
   void-switch:focus-visible .void-switch-track,
+  void-meter:focus-visible .void-meter-bar,
   void-tree-item:focus-visible::after,
   void-button:has(> :is(a, button):focus-visible),
   void-file-chip:has(> .void-file-chip-text > a.void-file-chip-name:focus-visible),

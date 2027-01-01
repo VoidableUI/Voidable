@@ -1,0 +1,76 @@
+---
+title: Meter
+description: A bar in several parts with a legend, for a budget or storage. Live examples.
+---
+
+import Example from '../../../components/Example.astro';
+
+For a whole that several things use up. What is left of `max` stays empty. For one value use [progress](/components/progress/), and for shares of a total that has no limit a [donut chart](/components/donut-chart/).
+
+## With a title and what is left
+
+The title and the text at the end are yours, written above the bar. The bar has the same name as the title for a screen reader, which says every part with its value and what is left.
+
+export const budget = `
+<void-stack gap="tight">
+  <void-cluster justify="between">
+    <span data-void-type="title" id="budget-title">November budget</span>
+    <span data-void-type="caption">$720 left after this</span>
+  </void-cluster>
+  <void-meter
+    aria-labelledby="budget-title"
+    max="3000"
+    unit="$"
+    data='{"segments":[{"name":"Spent","value":1640},{"name":"This desk","value":640}]}'
+  ></void-meter>
+</void-stack>`;
+
+<Example html={budget} />
+
+## Many parts
+
+The colours are those of the charts, in the order of the data; a part can have its own `color`. `unit` is shown with every value. A part of 0 is only in the legend, and a very small one is still drawn.
+
+export const storage = `
+<void-meter
+  aria-label="Storage"
+  size="lg"
+  max="1000"
+  unit="GB"
+  data='{"segments":[{"name":"Photos","value":310},{"name":"Videos","value":240},{"name":"Backups","value":120},{"name":"Mail","value":60},{"name":"Documents","value":1},{"name":"Trash","value":0}]}'
+></void-meter>`;
+
+<Example html={storage} />
+
+## More than the whole
+
+The bar is full and every part keeps its share of it. A screen reader says by how much it is over; say it on the page too.
+
+export const over = `
+<void-stack gap="tight">
+  <void-cluster justify="between">
+    <span data-void-type="title" id="over-title">December budget</span>
+    <span data-void-type="caption">$240 over</span>
+  </void-cluster>
+  <void-meter
+    aria-labelledby="over-title"
+    max="3000"
+    unit="$"
+    data='{"segments":[{"name":"Spent","value":2600},{"name":"This desk","value":640}]}'
+  ></void-meter>
+</void-stack>`;
+
+<Example html={over} />
+
+## Only the bar
+
+`hide-legend` is for a page that has the names and values elsewhere. Pointing at a part, or the arrow keys, then show them under it. Without `max` the parts fill the bar.
+
+export const bare = `
+<void-meter
+  hide-legend
+  aria-label="Tickets by team"
+  data='{"segments":[{"name":"Support","value":48},{"name":"Sales","value":21},{"name":"Platform","value":9}]}'
+></void-meter>`;
+
+<Example html={bare} />

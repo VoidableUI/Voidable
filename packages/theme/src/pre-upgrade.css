@@ -368,6 +368,17 @@ void-progress:not(:defined)::before {
 void-progress[size="sm"]:not(:defined)::before { height: 0.25rem; /* token-ok: as progress.css */ }
 void-progress[size="lg"]:not(:defined)::before { height: 0.75rem; /* token-ok: as progress.css */ }
 
+void-meter:not(:defined)::before {
+  content: '';
+  display: block;
+  height: 0.5rem; /* token-ok: bar height, as meter.css */
+  background: var(--void-color-bg-hover);
+  border-radius: var(--void-meter-radius, var(--void-radius-full));
+}
+
+void-meter[size="sm"]:not(:defined)::before { height: 0.25rem; /* token-ok: as meter.css */ }
+void-meter[size="lg"]:not(:defined)::before { height: 0.75rem; /* token-ok: as meter.css */ }
+
 /* Without a shape a skeleton is a line of text; the component writes shape="text" when it upgrades. */
 void-skeleton:not(:defined):not([shape]) {
   height: 1em;

@@ -103,6 +103,8 @@ export { VoidLineChart } from './components/line-chart.js';
 export type { LineChartData, LineChartSeries } from './components/line-chart.js';
 export { VoidDonutChart } from './components/donut-chart.js';
 export type { DonutChartData, DonutChartSegment } from './components/donut-chart.js';
+export { VoidMeter } from './components/meter.js';
+export type { MeterData, MeterSegment } from './components/meter.js';
 export { VoidGauge } from './components/gauge.js';
 export type { GaugeData, GaugeSegment, GaugeZone } from './components/gauge.js';
 
