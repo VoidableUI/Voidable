@@ -796,6 +796,14 @@ With the Slab skin the ends of a progress bar and of a slider's track are square
 
 See [Progress](/components/progress/) and [Slider](/components/slider/).
 
+## Card footers in one row line up
+
+A small fix to the look; no markup changes. In a `<void-card-grid>` the `<void-card-footer>` is at the bottom edge of its card, now also when the parts of the card are in a `<form>`. Nothing changes for a `scrollable` card and for a card outside a `<void-card-grid>`.
+
+**Tags in the body do not move.** To line them up across a row, put the text in the body and the tags in the footer, as in the [catalog page](/patterns/card-grid/#a-catalog-page).
+
+See [Card grid](/patterns/card-grid/#the-card-grid).
+
 ## An application inside another one
 
 Nothing changes for an application on its own. **New: `--void-shell-height`**, the height `<void-shell>` and its sidebar fill. A host that shows applications below its own bar sets it once, on the element that holds them, and they fit the room that is left: `container-type: size; --void-shell-height: 100cqh`. If you corrected the height of the shell or the sidebar in your own CSS, remove that. The bar of a `nav="overlay"` shell now gets its background when the element it scrolls in has scrolled, not only when the window has.

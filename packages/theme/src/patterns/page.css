@@ -532,8 +532,9 @@ void-cluster > :is(void-badge, void-tag) {
      </void-card-grid>
    Columns are at least --void-card-grid-min wide (16rem by default) and share
    the row, so the count follows the width of the container, not the screen.
-   The cards of a row are as tall as the tallest, and each card's body grows,
-   so footers line up along the bottom. */
+   The cards of a row are as tall as the tallest, and the footer of each is at
+   its bottom edge, so footers line up, also with the parts in a form. A
+   scrollable card keeps its own layout. */
 void-card-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(var(--void-card-grid-min, 16rem), 100%), 1fr));
@@ -547,6 +548,21 @@ void-card-grid > * {
 
 void-card-grid > void-card > void-card-body {
   flex: 1 1 auto;
+}
+
+void-card-grid > void-card:not([scrollable]) > form:has(> :is(void-card-body, void-card-footer)):not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+}
+
+void-card-grid > void-card:not([scrollable]) > form > void-card-body {
+  flex: 1 1 auto;
+}
+
+void-card-grid > void-card:not([scrollable]) > void-card-footer,
+void-card-grid > void-card:not([scrollable]) > form > void-card-footer {
+  margin-block-start: auto;
 }
 
 /* Stays in view while the column beside it scrolls. The offset is the
