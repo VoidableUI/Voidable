@@ -214,7 +214,7 @@ A split view takes twice the width. Without `wrap`, each column is as wide as it
 
 ## File header and sticky scrolling
 
-`<void-diff-actions>` sits at the end of the title row: a status [badge](/components/badge/), the `+N −M` counts, a copy-path or "viewed" button. Its controls are yours and keep their own clicks and keys.
+`<void-diff-actions>` sits at the end of the title row: a [badge](/components/badge/) with the kind of change, the `+N −M` counts, a copy-path or "viewed" button. Its controls are yours and keep their own clicks and keys.
 
 Wrap the hunks in `<void-diff-body>` and the body becomes the sideways scroller instead of the diff. The diff itself then only clips to its corners, so the title and the actions stick to the top of the page, or of any scrolling pane (a [splitter](/components/splitter/) pane), while its lines scroll by. Without a body the diff scrolls sideways itself and the title only stays in view sideways.
 

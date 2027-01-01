@@ -123,10 +123,10 @@
         <void-section>
           <span data-void-type="caption">Badge with an icon or a dot</span>
           <void-actions>
-            <void-badge size="sm" variant="outline" color="success"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8.5 3.5 3.5L13 4.5"/></svg> Passed</void-badge>
-            <void-badge variant="outline" color="success"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8.5 3.5 3.5L13 4.5"/></svg> Passed</void-badge>
-            <void-badge variant="outline"><void-status-dot status="online"></void-status-dot> Online</void-badge>
-            <void-badge size="lg" color="success">Passed <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8.5 3.5 3.5L13 4.5"/></svg></void-badge>
+            <void-badge size="sm" variant="outline" color="success"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h8v6H4zM5.5 7.5V5a2.5 2.5 0 0 1 5 0v2.5"/></svg> Private</void-badge>
+            <void-badge variant="outline" color="success"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h8v6H4zM5.5 7.5V5a2.5 2.5 0 0 1 5 0v2.5"/></svg> Private</void-badge>
+            <void-badge variant="outline"><void-status-dot status="online"></void-status-dot> 12 online</void-badge>
+            <void-badge size="lg" color="success">Private <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h8v6H4zM5.5 7.5V5a2.5 2.5 0 0 1 5 0v2.5"/></svg></void-badge>
           </void-actions>
         </void-section>
         <void-section>
@@ -185,7 +185,7 @@
               <thead><tr><th>Station</th><th>Bands</th></tr></thead>
               <tbody>
                 <tr><td>Svalbard 1</td><td><void-cluster><void-tag size="sm">S band</void-tag><void-tag size="sm">X band</void-tag><void-tag size="sm">Ka band</void-tag><void-tag size="sm">Uplink</void-tag><void-tag size="sm">Downlink</void-tag><void-tag size="sm">Ranging</void-tag></void-cluster></td></tr>
-                <tr><td>Troll</td><td><void-cluster><void-badge size="sm" variant="outline" color="warning">Degraded</void-badge><void-tag size="sm">S band</void-tag></void-cluster></td></tr>
+                <tr><td>Troll</td><td><void-cluster><void-badge size="sm" variant="outline" color="warning">Beta</void-badge><void-tag size="sm">S band</void-tag></void-cluster></td></tr>
               </tbody>
             </table>
           </void-table>
@@ -545,7 +545,7 @@
               <void-tree-item value="ines">
                 <void-tree-item-label>Inês Carvalho</void-tree-item-label>
                 <void-tree-item-description>Researcher, on leave until the end of the month</void-tree-item-description>
-                <void-tree-item-meta><void-badge color="warning">away</void-badge></void-tree-item-meta>
+                <void-tree-item-meta><void-state color="warning">Away</void-state></void-tree-item-meta>
               </void-tree-item>
             </void-tree-group>
           </void-tree-item>
@@ -596,7 +596,7 @@
             </tbody>
           </table>
         </void-table>
-        <void-table bordered scrollable aria-label="Team members">
+        <void-table bordered scrollable aria-label="Passes by station">
           <table>
             <thead><tr><th>Station</th><th>Band</th><th data-align="end">Passes</th></tr></thead>
             <tbody>

@@ -123,12 +123,12 @@ const orderRows = orders.map(
       <td style="font-family: var(--void-font-mono); font-size: var(--void-text-sm); text-align: right; color: var(--void-color-text);">$${o.total.toFixed(2)}</td>
       <td>
         ${o.status === 'Delivered'
-          ? html`<void-badge color="success" variant="outline">${o.status}</void-badge>`
+          ? html`<void-state color="success">${o.status}</void-state>`
           : o.status === 'Shipped'
-            ? html`<void-badge color="info" variant="outline">${o.status}</void-badge>`
+            ? html`<void-state color="info">${o.status}</void-state>`
             : o.status === 'Processing'
-              ? html`<void-badge color="warning" variant="outline">${o.status}</void-badge>`
-              : html`<void-badge variant="outline">${o.status}</void-badge>`}
+              ? html`<void-state color="warning">${o.status}</void-state>`
+              : html`<void-state>${o.status}</void-state>`}
       </td>
       <td style="font-family: var(--void-font-sans); font-size: var(--void-text-sm); color: var(--void-color-text-secondary);">${o.date}</td>
     </tr>

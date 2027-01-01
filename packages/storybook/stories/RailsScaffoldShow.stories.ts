@@ -103,7 +103,7 @@ const showCard = html`
         <p style="${sectionLabelStyles}">Status &amp; Dates</p>
         <dl style="${dlStyles}">
           <dt style="${dtStyles}">Active</dt>
-          <dd style="${ddStyles}"><void-badge color="success" variant="outline">Active</void-badge></dd>
+          <dd style="${ddStyles}"><void-state color="success">Active</void-state></dd>
 
           <dt style="${dtStyles}">Release date</dt>
           <dd style="${ddStyles}">2024-03-15</dd>

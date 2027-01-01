@@ -82,7 +82,7 @@ export default component$(() => {
 
       <div class="component-section">
         <h2>Badge</h2>
-        <void-badge>Status OK</void-badge>
+        <void-badge>Beta</void-badge>
       </div>
 
       <div class="event-log">

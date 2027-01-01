@@ -121,7 +121,7 @@ Mark a card that cannot be used right now with `aria-disabled="true"`, as with a
 
 ## A row that is a link or a button
 
-`<void-row>` takes the same form, so a list of destinations needs no chevron link button at the end of each line. Write the one `<a href>` or `<button>` in the `<void-row-text>`; the stretched control, the states, the focus ring (drawn inside the row), the keys and the rules for wrapping apply unchanged. A row takes no other control. What sits at the far end (a badge, a chevron icon) is decoration, not a control.
+`<void-row>` takes the same form, so a list of destinations needs no chevron link button at the end of each line. Write the one `<a href>` or `<button>` in the `<void-row-text>`; the stretched control, the states, the focus ring (drawn inside the row), the keys and the rules for wrapping apply unchanged. A row takes no other control. What sits at the far end (a state, a chevron icon) is decoration, not a control.
 
 export const rows = `
 <void-rows>
@@ -130,7 +130,7 @@ export const rows = `
       <a href="/stations/kiruna">Kiruna 3</a>
       <span data-void-type="caption">Online since March</span>
     </void-row-text>
-    <void-badge color="success" variant="outline">Online</void-badge>
+    <void-state color="success">Online</void-state>
   </void-row>
   <void-row>
     <void-row-text>

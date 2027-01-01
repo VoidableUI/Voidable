@@ -417,7 +417,7 @@ import DashboardLayout from '../../../components/showcase/DashboardLayout.astro'
   // Dialog elements
   const dialog = document.getElementById('user-dialog') as any;
 
-  function getStatusBadge(status: string): string {
+  function stateMarkup(status: string): string {
     const colorMap: Record<string, string> = {
       active: 'success',
       expired: 'error',
@@ -428,7 +428,7 @@ import DashboardLayout from '../../../components/showcase/DashboardLayout.astro'
       expired: 'Expired',
       pending: 'Pending',
     };
-    return `<void-badge color="${colorMap[status] || 'default'}" size="sm">${labelMap[status] || status}</void-badge>`;
+    return `<void-state color="${colorMap[status] || 'default'}">${labelMap[status] || status}</void-state>`;
   }
 
   async function openUserDialog(email: string) {
@@ -442,9 +442,9 @@ import DashboardLayout from '../../../components/showcase/DashboardLayout.astro'
     const body = dialog.querySelector('void-dialog-body');
     if (!body) return;
 
-    const mfaBadge = user.auth.mfaEnabled
-      ? '<void-badge color="success" size="sm">Enabled</void-badge>'
-      : '<void-badge color="error" size="sm">Disabled</void-badge>';
+    const mfaState = user.auth.mfaEnabled
+      ? '<void-state color="success">Enabled</void-state>'
+      : '<void-state color="error">Disabled</void-state>';
 
     const apiKeysRows = user.apiKeys
       .map(
@@ -464,7 +464,7 @@ import DashboardLayout from '../../../components/showcase/DashboardLayout.astro'
       <tr>
         <td>${d.device}</td>
         <td><void-cluster>${d.scopes.map((s) => `<void-tag size="sm">${s}</void-tag>`).join('')}</void-cluster></td>
-        <td>${getStatusBadge(d.status)}</td>
+        <td>${stateMarkup(d.status)}</td>
         <td>${d.lastUsed}</td>
       </tr>`
       )
@@ -483,7 +483,7 @@ import DashboardLayout from '../../../components/showcase/DashboardLayout.astro'
                 <div><dt>Last login</dt><dd>${user.auth.lastLogin}</dd></div>
                 <div><dt>Last IP</dt><dd><span data-void-type="code">${user.auth.lastIP}</span></dd></div>
                 <div><dt>Login count</dt><dd>${user.auth.loginCount}</dd></div>
-                <div><dt>MFA status</dt><dd>${mfaBadge}</dd></div>
+                <div><dt>MFA status</dt><dd>${mfaState}</dd></div>
                 <div><dt>Account created</dt><dd>${user.auth.accountCreated}</dd></div>
                 <div><dt>Active sessions</dt><dd>${user.auth.activeSessions}</dd></div>
               </dl>

@@ -5,6 +5,7 @@ import iconRefresh from '@tabler/icons/outline/refresh.svg?raw';
 import iconDownload from '@tabler/icons/outline/download.svg?raw';
 import { nodes, series, stateColor, totals } from '../../../data/showcase-network';
 
+const sentence = (word: string) => word[0].toUpperCase() + word.slice(1);
 const fmt = (v: number | null, unit: string) => (v === null ? '—' : `${v.toLocaleString('en')} ${unit}`);
 // What the drawer shows for each node, read by the script below.
 const detail = Object.fromEntries(
@@ -111,9 +112,7 @@ const minutes = ['-55', '-50', '-45', '-40', '-35', '-30', '-25', '-20', '-15', 
               <tr data-value={node.id} data-region={node.region} data-kind={node.kind}>
                 <td><void-checkbox aria-label={`Select ${node.name}`}></void-checkbox></td>
                 <td><void-row-text><span>{node.name}</span><span data-void-type="caption">{node.kind === 'Satellite' ? node.where : `${node.id} · ${node.where}`}</span></void-row-text></td>
-                <td>{node.state === 'online'
-                  ? <void-state color="success">online</void-state>
-                  : <void-badge color={stateColor[node.state]} variant="outline">{node.state}</void-badge>}</td>
+                <td><void-state color={stateColor[node.state]}>{sentence(node.state)}</void-state></td>
                 <td>{node.region}</td>
                 <td><void-cluster>{node.bands.map((b) => <void-tag size="sm">{b}</void-tag>)}</void-cluster></td>
                 <td data-sort-value={node.latency ?? ''}>{fmt(node.latency, 'ms')}</td>

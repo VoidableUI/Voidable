@@ -376,7 +376,7 @@
   },
   "void-badge": {
     "group": "data-display",
-    "children": "Short text, a count or a status word."
+    "children": "Short text: a count or a category, such as \"Beta\". For a state, use `void-state`."
   },
   "void-carousel": {
     "group": "data-display",

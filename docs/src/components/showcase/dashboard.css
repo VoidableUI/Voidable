@@ -805,7 +805,7 @@ void-sidebar {
 /* A row of gauges, each over its caption. */
 .gauge-row {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--void-gap-stack);
 }
 
@@ -819,7 +819,8 @@ void-sidebar {
 }
 
 .gauge-cell void-gauge {
-  max-width: 100%;
+  inline-size: 100%;
+  max-inline-size: 14rem; /* token-ok: width of one gauge */
 }
 
 /* A value over its bar, at the end of a row. */
@@ -856,8 +857,8 @@ void-table[stack] > :is(void-table-selection, void-table-empty) {
   gap: var(--void-gap-stack);
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 640px) {
   .gauge-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
 }
