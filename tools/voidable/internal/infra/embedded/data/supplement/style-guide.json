@@ -1,5 +1,6 @@
 {
   "url": "https://voidable.dev/guides/style-guide/",
+  "advice": "These rules are advice, not limits: no component enforces them, so break one when the result looks better, feels better or works better for the people who use it.",
   "groups": [
     {
       "id": "what-comes-first",
@@ -9,7 +10,8 @@
         { "id": "main-navigation", "rule": "The main navigation is a top bar or a sidebar, never tabs.", "more": "Tabs switch between views inside one page, or between two lists in a sidebar.", "link": { "label": "App shell, a top bar or a sidebar", "href": "/patterns/app-shell/#a-top-bar-or-a-sidebar" } },
         { "id": "space-for-the-subject", "rule": "Give the subject the space.", "more": "On a page about a picture, a model or a message, that is the largest thing; progress and settings stand beside it.", "link": { "label": "Section, with columns of unequal width", "href": "/patterns/section/" } },
         { "id": "say-it-once", "rule": "Say each thing once.", "more": "No second link to a page the reader is on, no heading that repeats the title above it.", "link": { "label": "Page head", "href": "/patterns/page-head/" } },
-        { "id": "detail-in-place", "rule": "If a page looks empty, show more of the detail in place.", "more": "For example in a row that opens, rather than hiding it behind tabs.", "link": { "label": "Collapsible", "href": "/components/collapsible/" } }
+        { "id": "detail-in-place", "rule": "If a page looks empty, show more of the detail in place.", "more": "For example in a row that opens, rather than hiding it behind tabs.", "link": { "label": "Collapsible", "href": "/components/collapsible/" } },
+        { "id": "end-of-page", "rule": "Give what stands at the end of a page a place of its own.", "more": "A heading and a frame, like the other groups on the page. Dates are small and quiet, and a button stays beside what it acts on.", "link": { "label": "Section", "href": "/patterns/section/" } }
       ]
     },
     {

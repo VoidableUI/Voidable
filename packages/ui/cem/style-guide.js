@@ -8,9 +8,9 @@ import { readFileSync } from 'node:fs';
 
 const FILE = new URL('../../../tools/voidable/internal/infra/embedded/data/supplement/style-guide.json', import.meta.url);
 
-/** `{ url, groups: [{ id, title, rules: [{ id, rule, more, link }] }] }` */
+/** `{ url, advice, groups: [{ id, title, rules: [{ id, rule, more, link }] }] }` */
 export const loadStyleGuide = (file = FILE) => JSON.parse(readFileSync(file, 'utf8'));
 
-/** The rules as one Markdown list per group. */
+/** That the rules are advice, then the rules as one Markdown list per group. */
 export const styleGuideMarkdown = (guide) =>
-  guide.groups.map((g) => [`**${g.title}**`, '', ...g.rules.map((r) => `- ${[r.rule, r.more].filter(Boolean).join(' ')}`)].join('\n')).join('\n\n');
+  [guide.advice, ...guide.groups.map((g) => [`**${g.title}**`, '', ...g.rules.map((r) => `- ${[r.rule, r.more].filter(Boolean).join(' ')}`)].join('\n'))].join('\n\n');

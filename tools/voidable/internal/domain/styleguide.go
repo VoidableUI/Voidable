@@ -5,7 +5,9 @@ package domain
 // supplement/style-guide.json, which the docs and llms.txt read as well.
 type StyleGuide struct {
 	// URL is the page of the guide; a rule's anchor on it is its ID.
-	URL    string       `json:"url"`
+	URL string `json:"url"`
+	// Advice says, in one sentence for agents, that the rules are no limits.
+	Advice string       `json:"advice"`
 	Groups []StyleGroup `json:"groups"`
 }
 

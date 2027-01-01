@@ -32,7 +32,8 @@ func styleGuide(t *testing.T, svc *services) *domain.StyleGuide {
 
 // Each rule of style-guide.json is in the skill, in the llms.txt of the package
 // and on the page of the docs, which draws every rule of the groups it names
-// with the rule's two examples. (`mise run build` writes dist/llms.txt.)
+// with the rule's two examples. All three say that the rules are advice.
+// (`mise run build` writes dist/llms.txt.)
 func TestStyleGuideRulesReachTheSkill(t *testing.T) {
 	svc := &services{}
 	sk, err := svc.skill(context.Background())
@@ -45,6 +46,15 @@ func TestStyleGuideRulesReachTheSkill(t *testing.T) {
 		"llms.txt": readRepo(t, "packages", "ui", "dist", "llms.txt"),
 	}
 	page := readRepo(t, "docs", "src", "content", "docs", "guides", "style-guide.mdx")
+	advice := styleGuide(t, svc).Advice
+	for name, text := range texts {
+		if advice == "" || !strings.Contains(text, "\n"+advice+"\n") {
+			t.Errorf("%s does not say that the rules are advice: %q", name, advice)
+		}
+	}
+	if !strings.Contains(page, "These rules are advice, not limits.") {
+		t.Error("the page does not say that the rules are advice")
+	}
 	seen := map[string]bool{}
 	for _, g := range styleGuide(t, svc).Groups {
 		if want := "## " + g.Title + "\n\n<StyleRules group=\"" + g.ID + "\" />"; !strings.Contains(page, want) {
