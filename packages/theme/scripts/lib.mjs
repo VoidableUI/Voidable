@@ -128,9 +128,9 @@ export function tagsOfCss(cssText, file = '') {
   return tags;
 }
 
-/** Component stylesheets: src/components/*.css, by name. `overlay`, `modal` and `picker-grid` are shared, not components. */
+/** Component stylesheets: src/components/*.css, by name. `overlay`, `modal`, `picker-grid` and `error-message` are shared, not components. */
 export const componentNames = () => listCss('components').map((f) => path.basename(f, '.css'));
-export const SHARED = new Set(['overlay', 'modal', 'picker-grid']);
+export const SHARED = new Set(['overlay', 'modal', 'picker-grid', 'error-message']);
 
 /**
  * tag -> module name, from the `customElements.get('void-x')` guard every
@@ -192,6 +192,8 @@ export function dependenciesOf(name, ownerOfTag) {
   const deps = new Set();
   if (/from\s+'\.\.\/overlay\.js'/.test(code)) deps.add('overlay');
   if (/from\s+'\.\.\/picker-grid\.js'/.test(code)) deps.add('picker-grid');
+  // typed-field.js draws the message of the date and the time picker.
+  if (/from\s+'\.\.\/(error-message|typed-field)\.js'/.test(code)) deps.add('error-message');
   if (/\bextends VoidModal\b/.test(code)) deps.add('modal');
   // The lightbox of an image is the one of <void-lightbox>: its viewer, an overlay, is styled there.
   if (/from\s+'\.\.\/lightbox\.js'/.test(code)) {
@@ -446,7 +448,7 @@ export function splitByComponent(cssText, file, ownerOfTag, ownerOfClass) {
 // ── Component tokens and skins ──────────────────────────────────────────────
 
 /** Owners that hold inputs of a surface or shared mechanics, not component tokens. */
-export const NOT_TOKEN_OWNERS = new Set(['media', 'media-content', 'glass', 'overlay', 'modal', 'picker-grid']);
+export const NOT_TOKEN_OWNERS = new Set(['media', 'media-content', 'glass', 'overlay', 'modal', 'picker-grid', 'error-message']);
 
 /** Custom properties the components set from TypeScript: state, not tokens. */
 export function runtimeProperties() {

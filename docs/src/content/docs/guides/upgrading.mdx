@@ -1035,3 +1035,9 @@ A change to how forms behave; no markup changes. A control in a `<void-field>` t
 - **A `<void-radio-group>` is no longer red after `form.reset()`.** In some forms it stayed so.
 
 See [The browser's message](/guides/forms/#the-browsers-message).
+
+## Error messages have a warning sign
+
+A change to the default look; no markup changes. Every message of an `error`, on `<void-field>` and on the controls that take one themselves, starts with the warning sign of an alert, so that it is not told by its colour alone. The text starts a little further in, so a long message can wrap earlier. A file chip looks as before.
+
+A page that loads the theme's stylesheets one by one, from source, needs `components/error-message.css` beside those of the field and the controls.

@@ -1,0 +1,60 @@
+/* The error message under a field or a control, shared by all that show one. A
+   warning sign at its start, the one of the alert, says "wrong" without the
+   colour: its middle is on the first line, and a message that wraps stays beside
+   it. It is drawn, so a screen reader reads only the words. */
+:is(
+  .void-field-error,
+  .void-input-error,
+  .void-textarea-error,
+  .void-select-error,
+  .void-combobox-error,
+  .void-multiselect-error,
+  .void-date-picker-error,
+  .void-time-picker-error,
+  .void-file-upload-error
+) {
+  display: block;
+  position: relative;
+  box-sizing: border-box;
+  padding-inline-start: calc(0.875rem + var(--void-gap-tight));
+  overflow-wrap: anywhere;
+}
+
+:is(
+  .void-field-error,
+  .void-input-error,
+  .void-textarea-error,
+  .void-select-error,
+  .void-combobox-error,
+  .void-multiselect-error,
+  .void-date-picker-error,
+  .void-time-picker-error,
+  .void-file-upload-error
+)::before {
+  content: "";
+  position: absolute;
+  inset-block-start: calc((1lh - 0.875rem) / 2);
+  inset-inline-start: 0;
+  width: 0.875rem;
+  height: 0.875rem;
+  background: currentColor;
+  mask: var(--_void-warning-sign) center / contain no-repeat;
+}
+
+/* Forced colours repaint a background to Canvas. */
+@media (forced-colors: active) {
+  :is(
+    .void-field-error,
+    .void-input-error,
+    .void-textarea-error,
+    .void-select-error,
+    .void-combobox-error,
+    .void-multiselect-error,
+    .void-date-picker-error,
+    .void-time-picker-error,
+    .void-file-upload-error
+  )::before {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+}

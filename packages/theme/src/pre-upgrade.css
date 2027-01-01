@@ -256,6 +256,8 @@ void-field:not(:defined)[label]::before {
 
 void-field:not(:defined)[error]:not([error=""])::after {
   content: attr(error);
+  /* The room of the sign (error-message.css). */
+  padding-inline-start: calc(0.875rem + var(--void-gap-tight));
   font-size: var(--void-text-xs);
   color: var(--void-color-error);
 }
