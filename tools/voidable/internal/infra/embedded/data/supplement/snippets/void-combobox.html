@@ -9,6 +9,31 @@
   </void-combobox>
 </void-field>
 
+<!-- Free text with a button at the start, an X that clears, and options with an icon and a second text -->
+<void-field label="Status">
+  <void-combobox name="status" allow-custom clearable placeholder="What is happening?">
+    <void-combobox-start>
+      <void-button type="button" variant="ghost" aria-label="Choose an emoji">🙂</void-button>
+    </void-combobox-start>
+    <void-combobox-content>
+      <void-option value="In a meeting"><void-option-start>📅</void-option-start>In a meeting<void-option-description>1 hour</void-option-description></void-option>
+      <void-option value="On holiday"><void-option-start>🌴</void-option-start>On holiday<void-option-description>Until you clear it</void-option-description></void-option>
+    </void-combobox-content>
+  </void-combobox>
+</void-field>
+
+<!-- Choosing without typing: a short list with more than plain text (for plain options use void-select) -->
+<void-field label="Clear after">
+  <void-combobox name="clear-after" select-only clearable value="1d">
+    <void-combobox-content>
+      <void-option value="30m">30 minutes<void-option-description>Until 10:30</void-option-description></void-option>
+      <void-option value="1d">24 hours<void-option-description>Until tomorrow</void-option-description></void-option>
+      <void-combobox-separator></void-combobox-separator>
+      <void-option value="date">Pick a date…</void-option>
+    </void-combobox-content>
+  </void-combobox>
+</void-field>
+
 <!-- Search-only, for a long or remote list: answer void-input with new options, loading until they are there -->
 <void-field label="Assignee">
   <void-combobox name="assignee" manual value="ada" placeholder="Search people">

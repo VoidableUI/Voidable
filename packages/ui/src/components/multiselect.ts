@@ -12,7 +12,7 @@ import { PartsController } from '../parts.js';
 import { ProjectionController } from '../projection.js';
 import { valueList } from '../value-list.js';
 import { TouchScroll } from '../touch-scroll.js';
-import { optionLabel, revealOption, syncGroups, VoidOption } from './option.js';
+import { optionLabel, revealOption, syncGroups, syncOptionParts, VoidOption } from './option.js';
 
 export type { VoidOption };
 
@@ -111,7 +111,7 @@ export class VoidMultiselect extends InternalsFormControl(VoidElement) {
   protected readonly _projection = new ProjectionController(this, { placement: 'start' });
 
   protected readonly _parts = new PartsController(this, {
-    tags: ['void-multiselect-content', 'void-option', 'void-option-group'],
+    tags: ['void-multiselect-content', 'void-option', 'void-option-group', 'void-option-start'],
     onChange: () => {
       this._wire();
       // Options added, removed or toggled change the chips.
@@ -251,6 +251,7 @@ export class VoidMultiselect extends InternalsFormControl(VoidElement) {
       this._parts.set(opt, 'active', opt === this._active);
     }
     syncGroups(this._parts, content);
+    syncOptionParts(this._parts, content);
     if (!content) return;
     this._parts.set(content, 'popover', 'manual');
     this._parts.set(content, 'role', 'listbox');

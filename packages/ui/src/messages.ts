@@ -71,6 +71,10 @@ export interface MessageParameters {
   'composeInput.placeholder': undefined;
   'combobox.placeholder': undefined;
   'combobox.empty': undefined;
+  /** Name of the button that empties a `clearable` combobox. */
+  'combobox.clear': undefined;
+  /** Hint of an empty `select-only` combobox. */
+  'combobox.selectPlaceholder': undefined;
   /** A `manual` combobox waiting for the options of the typed text: drawn in the list and announced. */
   'combobox.loading': undefined;
   /** Announced when the options of a `manual` combobox arrive: how many. */
@@ -325,6 +329,8 @@ const english: { [K in MessageKey]: Message<K> } = {
   'composeInput.placeholder': 'Type a message...',
   'combobox.placeholder': 'Search...',
   'combobox.empty': 'No options found',
+  'combobox.clear': 'Clear',
+  'combobox.selectPlaceholder': 'Select...',
   'combobox.loading': 'Searching...',
   'combobox.results': ({ count }, c) => c.plural(count, { one: '1 option available', other: `${c.number(count)} options available` }),
   'code.copy': 'Copy code',

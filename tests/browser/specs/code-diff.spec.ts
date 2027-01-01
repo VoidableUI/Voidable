@@ -57,6 +57,87 @@ const boxes = (page: Page) =>
 const content = (page: Page, selector: string, pseudo: '::before' | '::after') =>
   page.evaluate(([sel, which]) => getComputedStyle(document.querySelector(sel!)!, which).content, [selector, pseudo]);
 
+/**
+ * The places that show code, each with an element of the page that holds one line of it. The diff has shown its
+ * characters one by one from the start of this rule; the others follow it, so that the same code looks the same.
+ */
+const CODE = {
+  'a line of a diff': '#sign-diff',
+  'a code block': '#sign-code > pre > code',
+  'a line of a code block': '#sign-line',
+  'inline code in prose': '#sign-inline',
+  'a code block in prose': '#sign-prose > pre > code',
+  'text in the code role': '#sign-role',
+  'a line of a log': '#sign-log [data-void-log-text]',
+};
+
+test.describe('no ligatures: signs are drawn as the characters they are, each as wide as a character', () => {
+  test.beforeEach(async ({ page, allowPageErrors }) => {
+    // To take a picture in WebKit, Playwright adds a style element, which the policy of the page refuses.
+    allowPageErrors.value = true;
+    await ready(page);
+    // Not in the page: a log draws its lines itself, and the page is compared before and after the script.
+    await page.locator('#sign-code').evaluate((code) => code.insertAdjacentHTML('afterend', '<void-log-view id="sign-log" aria-label="Log"><void-log-view-body>a != b</void-log-view-body></void-log-view>'));
+    await expect(page.locator('#sign-log [data-void-log-text]')).toHaveText('a != b');
+    // The typeface the theme names, which joins != into one sign. As bytes: the policy of the page lets no data: font in.
+    const dir = join(import.meta.dirname, '../../../packages/theme/dist/fonts');
+    const file = readdirSync(dir).find((f) => /^jetbrains-mono-latin-wght-normal.*\.woff2$/.test(f))!;
+    await page.evaluate(async (data) => {
+      const face = new FontFace('JetBrains Mono', Uint8Array.from(atob(data), (c) => c.charCodeAt(0)));
+      document.fonts.add(await face.load());
+      await document.fonts.ready;
+    }, readFileSync(join(dir, file)).toString('base64'));
+    await settle(page);
+  });
+
+  for (const [name, selector] of Object.entries(CODE)) {
+    test(name, async ({ page }) => {
+      const code = page.locator(selector);
+      /** Writes the parts into the line, each in an element of its own when there are several. */
+      const write = (...parts: string[]) =>
+        code.evaluate((el, texts) => {
+          el.replaceChildren(...(texts.length === 1 ? texts : texts.map((t) => Object.assign(document.createElement('span'), { textContent: t }))));
+        }, parts);
+      const width = () =>
+        code.evaluate((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return range.getBoundingClientRect().width;
+        });
+      const shot = async () => (await code.screenshot()).toString('base64');
+      /** How many pixels differ clearly between two pictures of the same size. */
+      const differ = async (a: string, b: string) =>
+        page.evaluate(async (pictures) => {
+          const [one, two] = await Promise.all(pictures.map(async (data) => {
+            const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], { type: 'image/png' }));
+            const ctx = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: bitmap.height }).getContext('2d')!;
+            ctx.drawImage(bitmap, 0, 0);
+            return ctx.getImageData(0, 0, bitmap.width, bitmap.height).data;
+          }));
+          let n = one.length === two.length ? 0 : Infinity;
+          for (let i = 0; i < one.length; i += 4) if (Math.abs(one[i] - two[i]) > 48) n++;
+          return n;
+        }, [a, b]);
+
+      const signs = '!= <= => ===';
+      await write(signs);
+      const drawn = await width();
+      await write('m'.repeat(signs.length));
+      expect(drawn, 'the signs are as wide as as many letters').toBeCloseTo(await width(), 0);
+
+      // The same line drawn three times, so that only the characters can differ and not where a pixel row falls.
+      await write('!=');
+      const joined = await shot();
+      // The font does join them where it may, or this test would prove nothing.
+      await code.evaluate((el: HTMLElement) => (el.style.fontVariantLigatures = 'normal'));
+      expect(await differ(await shot(), joined), '!= with ligatures').toBeGreaterThan(5);
+      await code.evaluate((el: HTMLElement) => (el.style.fontVariantLigatures = ''));
+      await write('!', '=');
+      expect(await differ(await shot(), joined), '!= in one element and in two').toBe(0);
+    });
+  }
+});
+
 test.describe('strict Content-Security-Policy', () => {
   test('the components upgrade, label and style themselves without a violation', async ({ page }) => {
     await ready(page);
@@ -441,56 +522,6 @@ test.describe('diff', () => {
       expect([m.ins.line, m.del.line]).toEqual(['underline', 'line-through']);
     });
   }
-
-  test('no ligatures: signs are drawn as the characters they are, each as wide as a character', async ({ page, allowPageErrors }) => {
-    // To take a picture in WebKit, Playwright adds a style element, which the policy of the page refuses.
-    allowPageErrors.value = true;
-    // The typeface the theme names, which joins != into one sign. As bytes: the policy of the page lets no data: font in.
-    const dir = join(import.meta.dirname, '../../../packages/theme/dist/fonts');
-    const file = readdirSync(dir).find((f) => /^jetbrains-mono-latin-wght-normal.*\.woff2$/.test(f))!;
-    await page.evaluate(async (data) => {
-      const face = new FontFace('JetBrains Mono', Uint8Array.from(atob(data), (c) => c.charCodeAt(0)));
-      document.fonts.add(await face.load());
-      await document.fonts.ready;
-    }, readFileSync(join(dir, file)).toString('base64'));
-    await settle(page);
-
-    const width = (sel: string) =>
-      page.evaluate((s) => {
-        const range = document.createRange();
-        range.selectNodeContents(document.querySelector(s)!);
-        return range.getBoundingClientRect().width;
-      }, sel);
-    const ch = (await width('#split')) / 2;
-    expect(await width('#signs')).toBeCloseTo(ch * '!= <= => ==='.length, 0);
-
-    const shot = async (sel: string) => (await page.locator(sel).screenshot()).toString('base64');
-    /** How many pixels differ clearly between two pictures of the same size. */
-    const differ = async (a: string, b: string) =>
-      page.evaluate(async (pictures) => {
-        const [one, two] = await Promise.all(pictures.map(async (data) => {
-          const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], { type: 'image/png' }));
-          const ctx = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: bitmap.height }).getContext('2d')!;
-          ctx.drawImage(bitmap, 0, 0);
-          return ctx.getImageData(0, 0, bitmap.width, bitmap.height).data;
-        }));
-        let n = one.length === two.length ? 0 : Infinity;
-        for (let i = 0; i < one.length; i += 4) if (Math.abs(one[i] - two[i]) > 48) n++;
-        return n;
-      }, [a, b]);
-
-    // The same line drawn three times, so that only the characters can differ and not where a pixel row falls.
-    const joined = await shot('#joined');
-    // The font does join them where it may, or this test would prove nothing.
-    await page.evaluate(() => (document.querySelector<HTMLElement>('#joined')!.style.fontVariantLigatures = 'normal'));
-    expect(await differ(await shot('#joined'), joined), '!= with ligatures').toBeGreaterThan(5);
-    await page.evaluate(() => {
-      const line = document.querySelector<HTMLElement>('#joined')!;
-      line.style.fontVariantLigatures = '';
-      line.replaceChildren(...Array.from(document.querySelector('#split')!.childNodes, (n) => n.cloneNode(true)));
-    });
-    expect(await differ(await shot('#joined'), joined), '!= in one element and in two').toBe(0);
-  });
 
   test('keyboard: the diff is a tab stop only while it overflows, the arrow keys scroll it and the title stays in view', async ({ page }) => {
     const diff = page.locator('#diff');

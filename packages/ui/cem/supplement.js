@@ -141,6 +141,14 @@ export const attributeHints = {
     'search-only': 'write manual, answer void-input (detail.value is the typed text) with new <void-option>s, and set loading until they are there',
     'server-side': 'write manual, answer void-input (detail.value is the typed text) with new <void-option>s, and set loading until they are there',
     filter: 'write manual, answer void-input (detail.value is the typed text) with new <void-option>s, and set loading until they are there',
+    clear: 'write clearable (a button that empties the value)',
+    'allow-clear': 'write clearable (a button that empties the value)',
+    'show-clear': 'write clearable (a button that empties the value)',
+    readonly: 'to choose without typing write select-only; to show a value that cannot be changed write disabled',
+    searchable: 'typing filters the list by default; write select-only for a list without typing',
+    'no-search': 'write select-only (choosing without typing)',
+    arrow: 'write show-arrow (clearable, select-only and a <void-combobox-start> draw it by themselves)',
+    icon: 'put it in the field\'s start part: <void-combobox-start><void-button variant="ghost" aria-label="...">...</void-button></void-combobox-start>',
     busy: 'write loading (with manual), while the options for the typed text are on their way',
   },
   'void-emoji-picker': {
@@ -343,14 +351,17 @@ const anchoredParts = (tag, verb, control, content, legacy, opens = false) => ({
 
 const pickerParts = (tag, what, options) => ({
   children: 'parts',
+  ...(options.before ? { ordered: true } : {}),
   skeleton: `<${tag} name="${options.name}" placeholder="${options.placeholder}"><${tag}-content>${options.items}</${tag}-content></${tag}>`,
   legacy: { children: `put the <void-option>s in <${tag}-content>: <${tag}><${tag}-content><void-option value="a">A</void-option></${tag}-content></${tag}>` },
   parts: [
+    ...(options.before ?? []),
     {
       tag: `${tag}-content`,
       required: true,
       max: 1,
       children: 'any',
+      ...(options.within ? { parts: options.within } : {}),
       description: `The option list (role="listbox"${what}) shown in the top layer under the ${tag === 'void-combobox' ? 'field' : 'trigger'}; holds the \`<void-option>\`s, grouped under headings with \`<void-option-group>\` where that helps; they stay where they are.`,
       legacy: {
         natives: {
@@ -991,6 +1002,13 @@ export const parts = {
       { tag: 'void-tree-group', max: 1, children: 'any', description: 'The nested `<void-tree-item>`s of a branch (role="group"); shown while the item is `open`.' },
     ],
   },
+  'void-option': {
+    skeleton: '<void-option value="1d"><void-option-start>☀️</void-option-start>24 hours<void-option-description>Until tomorrow</void-option-description></void-option>',
+    parts: [
+      { tag: 'void-option-start', max: 1, description: 'An icon or an emoji before the label. Decoration: hidden from assistive technology, and not part of the label.' },
+      { tag: 'void-option-description', max: 1, description: 'A quiet second text at the end of the option. Read with the label, but not part of it: not shown in the field and not filtered.' },
+    ],
+  },
   'void-option-group': {
     children: 'any',
     skeleton:
@@ -1079,6 +1097,14 @@ export const parts = {
     name: 'country',
     placeholder: 'Search countries',
     items: '<void-option value="de">Germany</void-option><void-option value="fr">France</void-option>',
+    before: [
+      {
+        tag: 'void-combobox-start',
+        max: 1,
+        description: 'One control of yours at the start of the field, before its text: a button that opens an emoji picker, say. As high as the field and set off by a hairline; it never opens the list. Write it before the content part.',
+      },
+    ],
+    within: [{ tag: 'void-combobox-separator', description: 'Hairline between two options, before a last one that is different ("Pick a date..."). Empty; hidden while the typed text leaves no option on one side of it.' }],
   }),
   'void-multiselect': pickerParts('void-multiselect', ', aria-multiselectable', {
     name: 'skills',

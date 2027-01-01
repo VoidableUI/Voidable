@@ -712,6 +712,8 @@ type Host = ReactiveControllerHost & HTMLElement;
 export class OverlayController implements ReactiveController {
   readonly host: Host;
   readonly kind: OverlayKind;
+  /** Animations around the anchor whose end is already waited for. */
+  private readonly _awaited = new WeakSet<Animation>();
   private readonly _o: OverlayOptions;
   private readonly _modal: boolean;
   /** Open as far as the controller is concerned: in the stack, shown, listeners attached. */
@@ -1448,6 +1450,7 @@ export class OverlayController implements ReactiveController {
       // Select-like panels are at least as wide as their field.
       const width = `${Math.round(anchor.getBoundingClientRect().width)}px`;
       this._css(surface, '--void-overlay-anchor-width', width);
+      this._measureAfterMotion(anchor);
     }
     const doc = this.host.ownerDocument;
     if (this._o.anchorRect) {
@@ -1473,6 +1476,21 @@ export class OverlayController implements ReactiveController {
       this._attr(surface, 'data-void-position', 'fixed');
       this._placeFixed();
       this._registry.position(this);
+    }
+  }
+
+  /**
+   * An anchor in a dialog that is still scaling in measures too narrow, and no ResizeObserver tells when it is done:
+   * a transform changes no layout. So it is measured again as each animation around it ends.
+   */
+  private _measureAfterMotion(anchor: Element): void {
+    for (let el: Element | null = anchor; el; el = el.parentElement) {
+      for (const animation of el.getAnimations?.() ?? []) {
+        if (this._awaited.has(animation)) continue;
+        this._awaited.add(animation);
+        const measure = () => { if (this._active) this._position(); };
+        animation.finished.then(measure, measure);
+      }
     }
   }
 

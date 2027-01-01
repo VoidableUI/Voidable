@@ -696,7 +696,7 @@ defmodule VoidableUI.Components do
   # Option (static — child of multiselect/combobox)
   # ---------------------------------------------------------------------------
 
-  @doc "Renders a `<void-option>` inside `<void-combobox-content>` or `<void-multiselect-content>`."
+  @doc "Renders a `<void-option>` inside `<void-combobox-content>` or `<void-multiselect-content>`. Beside its label it may hold a `<void-option-start>` (an icon or an emoji) first and a `<void-option-description>` (a quiet second text) last."
   attr :value, :string, required: true
   attr :selected, :boolean, default: false
   attr :disabled, :boolean, default: false
@@ -1416,7 +1416,7 @@ defmodule VoidableUI.Components do
   # Combobox (interactive — void-change)
   # ---------------------------------------------------------------------------
 
-  @doc "Renders a `<void-combobox>` searchable dropdown: a `<void-combobox-content>` child holds the `<.option>`s. With `allow_custom`, typed text that matches no option is the value. With `manual`, nothing is listed until the user types: answer `void-input` with the options, and set `loading` until they are there."
+  @doc "Renders a `<void-combobox>` searchable dropdown: a `<void-combobox-content>` child holds the `<.option>`s. With `allow_custom`, typed text that matches no option is the value. With `manual`, nothing is listed until the user types: answer `void-input` with the options, and set `loading` until they are there. With `select_only`, the user chooses without typing. A `<void-combobox-start>` before the content part holds one control at the start of the field."
   attr :id, :string, default: nil
   attr :value, :string, default: nil
   attr :placeholder, :string, default: nil
@@ -1424,6 +1424,9 @@ defmodule VoidableUI.Components do
   attr :allow_custom, :boolean, default: false, doc: "Accept typed text that matches no option as the value, in the case it was typed (`void-input` per keystroke, `void-change` on commit)."
   attr :manual, :boolean, default: false, doc: "The application supplies the options for the typed text (`void-input` per keystroke), listed unfiltered; nothing is listed before the user types."
   attr :loading, :boolean, default: false, doc: "With `manual`: the options for the typed text are on their way."
+  attr :select_only, :boolean, default: false, doc: "Choose from the list without typing: a phone opens no keyboard, and a letter jumps to an option. Not with `allow_custom` or `manual`."
+  attr :clearable, :boolean, default: false, doc: "Show a button that empties the value (`void-change` with `\"\"`) while there is one."
+  attr :show_arrow, :boolean, default: false, doc: "Draw the arrow that opens and closes the list, on a combobox without a start part, `clearable` or `select_only` (those have it)."
   attr :size, :string, default: nil
   attr :error, :string, default: nil
   attr :name, :string, default: nil
@@ -1441,6 +1444,9 @@ defmodule VoidableUI.Components do
       allow-custom={@allow_custom}
       manual={@manual}
       loading={@loading}
+      select-only={@select_only}
+      clearable={@clearable}
+      show-arrow={@show_arrow}
       size={@size}
       error={@error}
       name={@name}

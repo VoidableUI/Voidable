@@ -47,6 +47,8 @@ registerMessages('ar', {
   'composeInput.placeholder': 'اكتب رسالة...',
   'combobox.placeholder': 'بحث...',
   'combobox.empty': 'لم يتم العثور على خيارات',
+  'combobox.clear': 'مسح',
+  'combobox.selectPlaceholder': 'اختر...',
   'combobox.loading': 'جارٍ البحث...',
   'combobox.results': ({ count }, c) =>
     c.plural(count, {

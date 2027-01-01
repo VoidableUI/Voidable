@@ -86,6 +86,11 @@ export interface ProjectionOptions {
    */
   placement?: 'start' | 'end';
   /**
+   * With `placement: 'start'` and no regions: the tag of a consumer child the chrome goes behind, for a part that
+   * comes first in reading and Tab order (`void-combobox-start`). Only the chrome moves, never the part.
+   */
+  behind?: string;
+  /**
    * Called when the set or order of consumer nodes in any region changes after the
    * first render (children added, removed or reordered by the consumer), and after
    * the controller re-projected following recovery or `unproject()` (see the class
@@ -535,6 +540,7 @@ export class ProjectionController implements ReactiveController {
   private readonly _host: ProjectionHost;
   private readonly _regions: ProjectionRegion[];
   private readonly _placement: 'start' | 'end';
+  private readonly _behind: string | undefined;
   private readonly _onChange?: () => void;
   private _start: Comment | null = null;
   private _end: Comment | null = null;
@@ -570,6 +576,7 @@ export class ProjectionController implements ReactiveController {
     this._host = host as ProjectionHost;
     this._regions = options.regions ?? [];
     this._placement = options.placement ?? (this._regions.length ? 'start' : 'end');
+    this._behind = options.behind;
     this._onChange = options.onChange;
     // VoidElement gives every rendering component without a controller of its
     // own a region-less one on first connect; a component's own (with regions)
@@ -1111,6 +1118,23 @@ export class ProjectionController implements ReactiveController {
     return this._chromeTop.every(el => el.parentNode === host && el.hasAttribute(CHROME_ATTR));
   }
 
+  /** The consumer child the chrome goes behind (see {@link ProjectionOptions.behind}). */
+  private _lead(): Element | null {
+    if (!this._behind) return null;
+    for (let el = this._host.firstElementChild; el; el = el.nextElementSibling) if (el.localName === this._behind) return el;
+    return null;
+  }
+
+  /** Moves the chrome behind that child when it came (or was put) after the chrome. */
+  private _follow(start: Node, end: Node): void {
+    const lead = this._lead();
+    if (!lead || !(end.compareDocumentPosition(lead) & Node.DOCUMENT_POSITION_FOLLOWING)) return;
+    const range: Node[] = [];
+    for (let n: Node | null = start; n; n = n === end ? null : n.nextSibling) range.push(n);
+    const ref = lead.nextSibling;
+    for (const n of range) moveNode(this._host, n, ref);
+  }
+
   /**
    * Inserts fresh markers and points Lit at them. Any stale markers and chrome
    * (left by a morph, by `innerHTML`, or copied by `cloneNode`) are removed first,
@@ -1126,7 +1150,8 @@ export class ProjectionController implements ReactiveController {
     const doc = host.ownerDocument;
     const start = doc.createComment(START_DATA);
     const end = doc.createComment(END_DATA);
-    Node.prototype.insertBefore.call(host, end, this._placement === 'end' ? null : host.firstChild);
+    const lead = this._lead();
+    Node.prototype.insertBefore.call(host, end, this._placement === 'end' ? null : lead ? lead.nextSibling : host.firstChild);
     Node.prototype.insertBefore.call(host, start, end);
     this._start = start;
     this._end = end;
@@ -1511,6 +1536,7 @@ export class ProjectionController implements ReactiveController {
       this._reconcile(notify);
       return;
     }
+    this._follow(start, end);
     if (!routing && this._placement === 'end' && end.nextSibling) {
       // Without regions the chrome comes after the consumer content, whenever
       // that content arrived (the parser after an early upgrade, a framework

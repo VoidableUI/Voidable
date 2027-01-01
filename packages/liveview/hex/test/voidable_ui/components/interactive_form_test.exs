@@ -752,6 +752,30 @@ defmodule VoidableUI.Components.InteractiveFormTest do
       assert html =~ ~s(data-void-events="void-input,void-change")
     end
 
+    test "select_only, clearable and show_arrow are written only when set" do
+      assigns = %{}
+
+      html =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.combobox select_only clearable show_arrow>
+          <void-combobox-content></void-combobox-content>
+        </VoidableUI.Components.combobox>
+        """)
+
+      assert html =~ ~r/<void-combobox[^>]* select-only/
+      assert html =~ ~r/<void-combobox[^>]* clearable/
+      assert html =~ ~r/<void-combobox[^>]* show-arrow/
+
+      plain =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.combobox>
+          <void-combobox-content></void-combobox-content>
+        </VoidableUI.Components.combobox>
+        """)
+
+      refute plain =~ ~r/select-only|clearable|show-arrow/
+    end
+
     test "has phx-hook and data-void-events with events" do
       assigns = %{}
 

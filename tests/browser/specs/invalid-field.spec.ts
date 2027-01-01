@@ -7,7 +7,8 @@ import { readFileSync } from 'node:fs';
 import { test, expect, load, settle, type Page } from '../helpers/test';
 
 const OPTION = '<void-option value="a">Alpha</void-option>';
-/** Each control: its markup, the part that draws its box, the part that takes focus, and how a user fills it in. */
+const LIST = `<void-combobox-content>${OPTION}</void-combobox-content>`;
+/** Each control by its selector: its markup, the part that draws its box, the part that takes focus, and how a user fills it in. */
 const CONTROLS: Record<string, { html: string; box: string; focus: string; fill: (page: Page) => Promise<void> }> = {
   'void-input': { html: '<void-input required></void-input>', box: 'input', focus: 'input', fill: (page) => page.locator('input').fill('a') },
   'void-textarea': { html: '<void-textarea required></void-textarea>', box: 'textarea', focus: 'textarea', fill: (page) => page.locator('textarea').fill('a') },
@@ -18,9 +19,18 @@ const CONTROLS: Record<string, { html: string; box: string; focus: string; fill:
   'void-number-input': { html: '<void-number-input required></void-number-input>', box: ':scope', focus: 'input', fill: (page) => page.locator('input').fill('4') },
   'void-action-input': { html: '<void-action-input required></void-action-input>', box: ':scope', focus: 'input', fill: (page) => page.locator('input').fill('a') },
   'void-compose-input': { html: '<void-compose-input required></void-compose-input>', box: ':scope', focus: 'textarea', fill: (page) => page.locator('textarea').fill('a') },
-  'void-combobox': {
-    html: `<void-combobox required><void-combobox-content>${OPTION}</void-combobox-content></void-combobox>`, box: 'input', focus: 'input',
+  'void-combobox:not([clearable], [select-only])': {
+    html: `<void-combobox required>${LIST}</void-combobox>`, box: '.void-combobox-input', focus: '.void-combobox-input',
     fill: async (page) => { await page.locator('input').fill('Al'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); },
+  },
+  // Here the box is drawn by a frame behind the field.
+  'void-combobox[clearable]': {
+    html: `<void-combobox clearable required>${LIST}</void-combobox>`, box: '.void-combobox-frame', focus: '.void-combobox-input',
+    fill: async (page) => { await page.locator('input').fill('Al'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); },
+  },
+  'void-combobox[select-only]': {
+    html: `<void-combobox select-only required>${LIST}</void-combobox>`, box: '.void-combobox-frame', focus: '.void-combobox-input',
+    fill: async (page) => { for (const key of ['Enter', 'Enter']) await page.keyboard.press(key); },
   },
   'void-multiselect': {
     html: `<void-multiselect required><void-multiselect-content>${OPTION}</void-multiselect-content></void-multiselect>`, box: '.void-multiselect-trigger', focus: '.void-multiselect-trigger',
@@ -117,7 +127,7 @@ for (const [tag, control] of Object.entries(CONTROLS)) {
 }
 
 test('a picker whose own error is cleared goes back to what the browser says', async ({ page }) => {
-  for (const tag of ['void-combobox', 'void-multiselect', 'void-date-picker']) {
+  for (const tag of Object.keys(CONTROLS).filter((t) => /combobox|multiselect|date-picker/.test(t))) {
     const { html, focus } = CONTROLS[tag]!;
     await mount(page, `<form>${html.replace(' required', ' name="f" aria-label="F" required error="Taken"')}</form>`);
     const control = page.locator(`${tag} ${focus}`);

@@ -198,6 +198,8 @@ func TestCheckFixtures(t *testing.T) {
 			`parts.html:65:13: [invalid-parent] <void-field-helper> is not valid inside <void-stack>; it belongs in <void-field>`,
 			`parts.html:66:26: [legacy-markup] helper="Lower case" on <void-field> was removed in 0.80; write the text after the control as <void-field-helper>text</void-field-helper>`,
 			`parts.html:67:1: [missing-part] autoplay on <void-carousel> needs a <void-carousel-pause>, and there is none; people who use a keyboard, a touch screen or a screen reader cannot stop the slides; add <void-carousel-pause><button type="button"></button></void-carousel-pause> before the content`,
+			`parts.html:70:55: warning: [attribute-conflict] allow-custom has no effect on <void-combobox select-only>`,
+			`parts.html:70:28: [part-misuse] the parts of <void-combobox> are out of order; write them as <void-combobox-start>, <void-combobox-content>, in that order`,
 		}, nil},
 		{"skin.css", []string{
 			`skin.css:3:3: [unknown-token] unknown token --void-mine-heavy; a working value of the skin is named --_void-mine-*`,
@@ -374,7 +376,7 @@ func TestRefAndGen(t *testing.T) {
 		{[]string{"ref", "void-button", "--format", "json"}, []string{`"tag": "void-button"`, `"values": [`}},
 		{[]string{"ref", "void-tabs"}, []string{"keys (rebind or switch off", "next: Right Arrow (Left Arrow in right-to-left text)"}},
 		{[]string{"ref", "void-dialog", "--format", "markdown"}, []string{"| Action | Default keys | What it does |", "| `close` (essential) | Escape |"}},
-		{[]string{"ref", "--size"}, []string{"text     index", "261 elements"}},
+		{[]string{"ref", "--size"}, []string{"text     index", "265 elements"}},
 		{[]string{"gen", "snippet", "void-dialog", "--lang", "jsx"}, []string{`<void-dialog size="sm" onvoid-close=`, `<void-dialog-title>Delete project</void-dialog-title>`, `<void-button color="error" variant="filled">Delete</void-button>`}},
 		{[]string{"gen", "snippet", "void-dropdown-menu", "--lang", "erb"}, []string{`data-action="void-select->my-controller#handle"`}},
 		{[]string{"gen", "heex"}, []string{"defmodule VoidableUI.Components do", "def status_dot(assigns) do"}},
