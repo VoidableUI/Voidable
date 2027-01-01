@@ -141,6 +141,7 @@ export default defineConfig({
             { label: 'Cluster', slug: 'patterns/cluster' },
             { label: 'Cards and rows as links', slug: 'patterns/card-grid' },
             { label: 'Board', slug: 'patterns/board' },
+            { label: 'Link preview', slug: 'patterns/link-preview' },
             { label: 'Labels', slug: 'patterns/labels' },
             { label: 'Figure', slug: 'patterns/figure' },
             { label: 'Description list', slug: 'patterns/description-list' },

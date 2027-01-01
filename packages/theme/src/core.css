@@ -98,6 +98,7 @@
 @import './patterns/form.css' layer(components.void.patterns);
 @import './patterns/prose.css' layer(components.void.patterns);
 @import './patterns/board.css' layer(components.void.patterns);
+@import './patterns/link-preview.css' layer(components.void.patterns);
 @import './patterns/save-bar.css' layer(components.void.patterns);
 @import './narrow/shell.css' layer(components.void.patterns);
 @import './narrow/sidebar.css' layer(components.void.patterns);

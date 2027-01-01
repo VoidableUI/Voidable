@@ -110,6 +110,9 @@
      theme, at 3:1: every button with a word has an edge you can see. */
   --void-button-shadow: var(--void-shadow-sm);
 
+  /* A link preview keeps the edge of a card when it has the tint of its site. */
+  --void-link-preview-border: var(--void-container-border);
+
   /* An alert follows the containers around it. */
   --void-alert-border: transparent;
   --void-alert-radius: var(--void-radius-lg);
