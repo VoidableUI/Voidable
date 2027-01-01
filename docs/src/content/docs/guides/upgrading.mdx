@@ -841,6 +841,18 @@ A small change to the default look; no markup changes. Text shows the characters
 - **If you load `@voidable/theme/core`** without the base, your own text keeps its ligatures until you write `body { font-variant-ligatures: var(--void-ligatures); }`.
 - **Tests that compare pictures** see a difference wherever such signs are shown.
 
+## Action buttons in a narrow list row
+
+A small change to the look; no markup changes. In a `<void-list-item>` too narrow for its text and its buttons, a button in `<void-list-item-action>` that has an icon shows the icon alone. The word stays its name for a screen reader. Wide rows, rows that slide and buttons without an icon look as before.
+
+What else changes is for a `<void-list>` that has rows with such buttons:
+
+- **A column with a share of the room keeps it** (`flex: 1`, a grid track of `1fr`). A long row no longer makes that column wider.
+- **A parent that takes its width from the list** (`width: fit-content`, a float, a grid track of `auto`, a flex item without a size) is now about 28rem wide, or as wide as there is room, whatever the text of the rows. It was as wide as the longest row. Give the parent the width you want, for example `width: 20rem` or `flex: 1`. With `min-content` the list has no width at all, so a width is needed there.
+- **The list is a grid of one column,** no longer a flex column. Rows, gaps and dividers are the same. If you put something else in the list, such as a "Load more" button, centre it with `justify-self: center` instead of `align-self`; `margin-block-start: auto` no longer pushes it to the bottom of a higher list.
+
+See [List](/components/list/#writing-it).
+
 ## Wrapped code keeps its indent
 
 A small change to the default look of `<void-diff wrap>` and `<void-code wrap>`; no markup changes. The rows after the first now start under the indent of their line, up to a third of the width, and a line no longer starts with an empty row: a first word that is too long for its row breaks inside. In a code block this needs one `<void-code-line>` per line. The component writes the indent it counted in the `style` of each indented line; the text and what is copied stay as they are.
