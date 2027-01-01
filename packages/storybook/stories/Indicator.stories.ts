@@ -11,7 +11,7 @@ const meta: Meta = {
   parameters: {
     docs: {
       description: {
-        component: 'Badge overlay for notification counts on icons, unread message dots on avatars, and online presence signals. Supports ping animation for real-time attention cues.',
+        component: 'A count, or a small dot that says only that something is new, on the corner of a button, an icon or an avatar. The colour of a dot is decoration: if the kind of news matters, write a word or use a `<void-badge>` with a text. Whether somebody is online is the `status` of an avatar, or `<void-status-dot>`. Say what is new with `aria-label`, such as `aria-label="New comments"`; without one a dot is only "notification" to a screen reader.',
       },
     },
   },
@@ -22,7 +22,7 @@ export default meta;
 type Story = StoryObj;
 
 export const Default: Story = {
-  render: () => html`<void-indicator></void-indicator>`,
+  render: () => html`<void-indicator aria-label="New comments"></void-indicator>`,
 };
 
 export const WithCount: Story = {
@@ -32,12 +32,12 @@ export const WithCount: Story = {
 export const Colors: Story = {
   render: () => html`
     <div style="display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap;">
-      <void-indicator color="default"></void-indicator>
-      <void-indicator color="error"></void-indicator>
-      <void-indicator color="warning"></void-indicator>
-      <void-indicator color="success"></void-indicator>
-      <void-indicator color="info"></void-indicator>
-      <void-indicator color="notice"></void-indicator>
+      <void-indicator color="default" aria-label="New comments"></void-indicator>
+      <void-indicator color="error" aria-label="New comments"></void-indicator>
+      <void-indicator color="warning" aria-label="New comments"></void-indicator>
+      <void-indicator color="success" aria-label="New comments"></void-indicator>
+      <void-indicator color="info" aria-label="New comments"></void-indicator>
+      <void-indicator color="notice" aria-label="New comments"></void-indicator>
     </div>
   `,
 };
@@ -45,8 +45,8 @@ export const Colors: Story = {
 export const Ping: Story = {
   render: () => html`
     <div style="display: flex; align-items: center; gap: 1.5rem;">
-      <void-indicator color="success" ping></void-indicator>
-      <void-indicator color="error" ping></void-indicator>
+      <void-indicator color="success" ping aria-label="New comments"></void-indicator>
+      <void-indicator color="error" ping aria-label="New comments"></void-indicator>
       <void-indicator color="info" ping count="3"></void-indicator>
     </div>
   `,
@@ -55,9 +55,9 @@ export const Ping: Story = {
 export const Sizes: Story = {
   render: () => html`
     <div style="display: flex; align-items: center; gap: 1.5rem;">
-      <void-indicator size="sm" color="error"></void-indicator>
-      <void-indicator size="md" color="error"></void-indicator>
-      <void-indicator size="lg" color="error"></void-indicator>
+      <void-indicator size="sm" color="error" aria-label="New comments"></void-indicator>
+      <void-indicator size="md" color="error" aria-label="New comments"></void-indicator>
+      <void-indicator size="lg" color="error" aria-label="New comments"></void-indicator>
     </div>
   `,
 };
@@ -68,7 +68,7 @@ export const OnButton: Story = {
       <void-indicator color="error" count="3">
         <void-button variant="outline">Notifications</void-button>
       </void-indicator>
-      <void-indicator color="success" ping>
+      <void-indicator color="success" ping aria-label="New messages">
         <void-button variant="outline">Messages</void-button>
       </void-indicator>
       <void-indicator color="warning" count="12">
@@ -81,16 +81,16 @@ export const OnButton: Story = {
 export const Positions: Story = {
   render: () => html`
     <div style="display: flex; align-items: center; gap: 3rem; flex-wrap: wrap; padding: 1rem;">
-      <void-indicator color="error" placement="top-right">
+      <void-indicator color="error" placement="top-right" aria-label="New comments">
         <void-button variant="outline">Top Right</void-button>
       </void-indicator>
-      <void-indicator color="error" placement="top-left">
+      <void-indicator color="error" placement="top-left" aria-label="New comments">
         <void-button variant="outline">Top Left</void-button>
       </void-indicator>
-      <void-indicator color="error" placement="bottom-right">
+      <void-indicator color="error" placement="bottom-right" aria-label="New comments">
         <void-button variant="outline">Bottom Right</void-button>
       </void-indicator>
-      <void-indicator color="error" placement="bottom-left">
+      <void-indicator color="error" placement="bottom-left" aria-label="New comments">
         <void-button variant="outline">Bottom Left</void-button>
       </void-indicator>
     </div>

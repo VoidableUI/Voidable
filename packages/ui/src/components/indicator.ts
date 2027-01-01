@@ -6,9 +6,17 @@ import { useProjection } from '../projection.js';
 
 useProjection();
 
-/** Badge overlay for notification counts on icons and online presence signals on avatars. */
+/**
+ * Mark on the corner of a button, an icon or an avatar: a count, or a small dot that says only that something is new.
+ * If the kind of news matters, write a word or use a `<void-badge>` with a text. Whether somebody is online is
+ * `<void-avatar status>` or `<void-status-dot>`. Say what is new with an `aria-label` on the indicator, such as
+ * `aria-label="New comments"`: without one a dot is only "notification" to a screen reader.
+ */
 export class VoidIndicator extends VoidElement {
-  /** Status colour of the dot: `default`, `error`, `warning`, `caution`, `success`, `info`, `notice` or `highlight`. */
+  /**
+   * Colour of the dot: `default`, `error`, `warning`, `caution`, `success`, `info`, `notice` or `highlight`.
+   * It is decoration: nothing else tells the colours apart, and in forced colours they all look the same.
+   */
   @property({ type: String, reflect: true }) color: 'default' | 'error' | 'warning' | 'caution' | 'success' | 'info' | 'notice' | 'highlight' = 'default';
   /**
    * Which corner of the wrapped content the dot sits on: `top-right` (default), `top-left`,
@@ -16,8 +24,9 @@ export class VoidIndicator extends VoidElement {
    */
   @property({ type: String, reflect: true }) placement: 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left' = 'top-right';
   /**
-   * Number shown in the dot, such as unread notifications. Without it the dot is a plain presence
-   * marker. The accessible name becomes `N notifications`.
+   * Number shown in the dot, such as unread notifications. Without it the dot says only that
+   * something is new. The accessible name becomes `N notifications`; an `aria-label` of your own replaces
+   * all of it, so write the number in it too.
    */
   @property({ type: Number, reflect: true }) count: number | null = null;
   /**

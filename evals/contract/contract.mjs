@@ -175,7 +175,7 @@ export const CONTRACT = {
     gaps: ['aria-controls is not set; void-open reason is trigger for a click and keyboard for Enter and Space, void-close is always trigger'],
   },
   'void-hover-card': { role: 'inner', name: 'the control in its void-hover-card-trigger part', state: ['open (reflected)'], gaps: ['the card is a visual preview: the trigger gets no aria-expanded, and the void-hover-card-content part has no role'] },
-  'void-indicator': { role: 'status', name: 'fixed "notification"', state: ['count (reflected)'], gaps: ['the name does not include the count'] },
+  'void-indicator': { role: 'status', name: '"notification", with a count "N notifications"; an aria-label from the author replaces all of it', state: ['count (reflected)'] },
   'void-input': {
     role: 'inner',
     name: 'void-field label or aria-label / aria-labelledby on the host (moved onto it), on the inner input',

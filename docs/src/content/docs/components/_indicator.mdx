@@ -1,0 +1,28 @@
+---
+title: Indicator
+description: A count, or a small dot that says only that something is new, on the corner of a button, an icon or an avatar. Live examples.
+---
+
+import Example from '../../../components/Example.astro';
+
+## A dot says only that something is new
+
+The colour of a dot is decoration. Nothing else tells the eight colours apart, and in forced colours they all look the same. If the kind of news matters, write a word, or use a [`<void-badge>`](/components/badge/) with a text.
+
+Say what is new with an `aria-label` on the indicator. It replaces the built-in name, which for a dot is only "notification".
+
+export const dots = `
+<void-cluster>
+  <void-indicator aria-label="New comments">
+    <void-button variant="outline">Comments</void-button>
+  </void-indicator>
+  <void-button variant="outline">Builds <void-badge color="error">2 failed</void-badge></void-button>
+</void-cluster>`;
+
+<Example html={dots} />
+
+With a count the built-in name is "3 notifications". An `aria-label` of your own replaces the number too, so write it in the label and change both together: `count="3" aria-label="3 new comments"`.
+
+## Online, away or offline
+
+Don't use an indicator for whether somebody is online. An avatar has [`status`](/components/avatar/#online-away-or-offline) for that, and [`<void-status-dot>`](/components/status-dot/) stands anywhere else. Both say the state to a screen reader.
