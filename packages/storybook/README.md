@@ -21,7 +21,7 @@ Storybook loads `@voidable/ui/dev` (see `.storybook/preview.ts`), so a story tha
 mise run storybook_build
 ```
 
-The task is defined in `.mise/tasks/storybook_build`. The static site is written to `storybook-static/` at the repository root.
+The task is defined in `.mise/tasks/storybook_build`. The static site is written to `storybook-static/` at the repository root, with the licences of the software in it (`licenses.txt`). The build fails when a package has no licence text; `mise run licenses:update` collects it.
 
 ## Documentation
 
