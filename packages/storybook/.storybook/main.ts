@@ -18,6 +18,9 @@ const config: StorybookConfig & { title: string } = {
   // The photographs used by the media stories live once, in the docs site.
   staticDirs: [{ from: '../../../docs/public/media', to: '/media' }],
   framework: '@storybook/web-components-vite',
+  // Storybook's own documentation of the elements is not used: every story takes its argTypes from our manifest
+  // (manifest.ts). Reading the sources again takes the build more than five minutes.
+  features: { docgenServer: false },
   async viteFinal(config) {
     config.plugins = [...(config.plugins ?? []), voidManifestPlugin()];
     config.resolve = config.resolve ?? {};
