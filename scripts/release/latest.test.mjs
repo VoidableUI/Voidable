@@ -38,7 +38,8 @@ function run(script, env, { released = '' } = {}) {
   const dir = tmp();
   writeFileSync(join(dir, 'gh'), `#!/usr/bin/env bash
 printf '%s\\n' "$*" >> '${join(dir, 'log')}'
-if [ "$2" = view ]; then [ "$3" = '${released}' ]; fi
+if [ "$4" = --json ]; then echo '{"isDraft":false,"assets":[]}'
+elif [ "$2" = view ] && [ "$3" != '${released}' ]; then echo 'release not found' >&2; exit 1; fi
 `, { mode: 0o755 });
   const { status, stdout, stderr } = spawnSync(join(here, script), [], {
     encoding: 'utf8',
