@@ -65,9 +65,11 @@ An alert, a banner and a toast can be dismissed, and the control that does it is
 ```html
 <void-banner color="info">
   <void-banner-description>Maintenance on Saturday.</void-banner-description>
-  <void-banner-close><button type="button" aria-label="Dismiss">&times;</button></void-banner-close>
+  <void-banner-close><button type="button" aria-label="Dismiss"></button></void-banner-close>
 </void-banner>
 ```
+
+Leave the button empty and name it with `aria-label`: the theme draws the x, the same one as in a dialog, a tag and a file list, so it does not change with your font. Don't write `×` or `x` in it. What you do write in the button, such as a word or an icon of your own, stays as it is. The theme draws the x in a `<button>` only: a `<void-button>` in the part needs an icon from you. "Empty" includes white space: write the two tags with nothing between them.
 
 Pressing the control fires `void-close` with `reason` `close-button` (it does not bubble; `preventDefault()` keeps the element on the page) and removes the element. Without a `-close` part there is no control, so the element cannot be dismissed (a toast still closes itself after its `duration`). All three can also close on a right-click: set `close-on-right-click`, which needs the `-close` part and closes with `reason` `context-menu`. The browser's menu still opens on text the user selected in the element and on its links, buttons and fields.
 

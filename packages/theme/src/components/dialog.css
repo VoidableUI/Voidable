@@ -288,7 +288,6 @@ void-dialog::part(close) {
   border-radius: var(--void-radius-sm);
   background: transparent;
   color: var(--void-color-text-secondary);
-  font-size: var(--void-text-lg);
   cursor: pointer;
   opacity: 0.6;
   transition: opacity var(--void-duration-fast) var(--void-ease-in-out);

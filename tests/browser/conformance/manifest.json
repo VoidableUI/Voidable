@@ -10027,7 +10027,7 @@
           "id": "typography/b7d91780"
         }
       ],
-      "note": "A lone × in a close button counts as an icon, not as text."
+      "note": "The x of a close button is drawn by the theme, not text."
     },
     {
       "id": "typography/a7d5ba6a",

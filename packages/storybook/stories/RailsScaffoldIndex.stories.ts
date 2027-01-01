@@ -195,7 +195,7 @@ export const WithNotice: Story = {
     <div class="scaffold-index" style="max-width: 72rem; margin: 0 auto; padding: 2rem;">
       <void-alert color="success" style="margin-bottom: var(--void-space-4);">
         <void-alert-description>Product was successfully created.</void-alert-description>
-        <void-alert-close><button type="button" aria-label="Dismiss">&times;</button></void-alert-close>
+        <void-alert-close><button type="button" aria-label="Dismiss"></button></void-alert-close>
       </void-alert>
       ${pageHeader}
       ${sectionHeader}

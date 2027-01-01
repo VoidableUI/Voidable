@@ -59,7 +59,7 @@ export class VoidModal extends VoidElement {
       const close = doc.createElement('button');
       close.type = 'button';
       close.setAttribute('part', 'close');
-      close.textContent = '×';
+      close.textContent = '×'; // for an application without the theme, which draws its own x instead
       dialog.append(close, doc.createElement('slot'));
       return dialog;
     });

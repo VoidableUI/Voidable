@@ -768,6 +768,14 @@ A change to the default look with the [touch interface](/getting-started/theming
 
 See [List](/components/list/#touch-interface).
 
+## A drawn x in close and remove buttons
+
+A small change to the default look; nothing breaks. The x that closes a dialog, a drawer or a toast made by `toast()`, and the one that removes a tag, a chosen option or a file, was the character `×`, whose size, weight and height in the line follow the font. The theme draws it now, in the middle of its button and the same with every font. Names and tap areas stay. The character is still in the buttons the components render, hidden, so a page without the theme shows it.
+
+- **Close buttons you wrote** in `<void-alert-close>`, `<void-banner-close>` and `<void-toast-close>` keep their content. Take the `×` out to get the drawn x: `<button type="button" aria-label="Dismiss"></button>`, with nothing between the tags and with the `aria-label`.
+- A page that loads the theme's stylesheets one by one, from source, needs `cross.css` after the components; the built per-component files hold what they need.
+- **With a Content Security Policy**, allow `img-src data:`, as for the theme's other icons. Without it these buttons show no x. See [Content Security Policy](/guides/content-security-policy/).
+
 ## A date in words
 
 Nothing changes unless you ask for it. **New: `format="long"`** on `<void-date-picker>` writes the date in words, in the language of the page: "Wed, March 11", with the year when it is not the current one. The value stays `YYYY-MM-DD`.

@@ -59,7 +59,7 @@ render() {
 ```ts
 render() {
   if (!this.removable) return nothing;
-  return html`<button class="void-x-remove" @click="${this._remove}">&times;</button>`;
+  return html`<button type="button" class="void-x-remove" aria-label="Remove" @click="${this._remove}"></button>`;
 }
 ```
 

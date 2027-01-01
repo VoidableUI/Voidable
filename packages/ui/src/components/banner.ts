@@ -14,7 +14,7 @@ import { TouchDismiss } from '../touch-dismiss.js';
  *
  * Its text is written as parts: an optional `<void-banner-title>`, the `<void-banner-description>`, an optional
  * `<void-banner-actions>` (buttons or links) and an optional `<void-banner-close>`. The parts are never moved. The
- * close part wraps the one control the author writes (a `<void-button aria-label="Dismiss">`); pressing it fires
+ * close part wraps the one control the author writes (a `<button type="button" aria-label="Dismiss">`, left empty: the theme draws the x); pressing it fires
  * `void-close` and removes the banner (focus inside it moves on to the next focusable element). Without a close part the banner cannot be dismissed.
  *
  * @fires {CustomEvent<{ reason: 'close-button' | 'context-menu' | 'swipe' | 'two-finger-tap' }>} void-close - The close

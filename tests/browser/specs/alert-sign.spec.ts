@@ -22,7 +22,7 @@ const VARIANTS = ['subtle', 'filled'];
 const TITLE = '<void-alert-title>The pass was not saved</void-alert-title>';
 const TEXT = '<void-alert-description>The station did not answer.</void-alert-description>';
 const ACTIONS = '<void-alert-actions><void-button>Try again</void-button></void-alert-actions>';
-const CLOSE = '<void-alert-close><button type="button" aria-label="Dismiss">&times;</button></void-alert-close>';
+const CLOSE = '<void-alert-close><button type="button" aria-label="Dismiss"></button></void-alert-close>';
 
 const alert = (attrs: string, parts = TEXT) => `<void-alert ${attrs}>${parts}</void-alert>`;
 

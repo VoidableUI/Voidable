@@ -174,7 +174,7 @@ export const Positions: Story = {
       }
       const toast = document.createElement('void-toast') as any;
       toast.color = 'info';
-      toast.innerHTML = '<void-toast-description></void-toast-description><void-toast-close><button type="button" aria-label="Dismiss">&times;</button></void-toast-close>';
+      toast.innerHTML = '<void-toast-description></void-toast-description><void-toast-close><button type="button" aria-label="Dismiss"></button></void-toast-close>';
       toast.querySelector('void-toast-description').textContent = `Position: ${position}`;
       container.appendChild(toast);
     };
@@ -205,7 +205,7 @@ export const InlinePlacement: Story = {
         <void-toast color="caution">
           <void-toast-title>Heads up</void-toast-title>
           <void-toast-description>Your trial ends in 3 days.</void-toast-description>
-          <void-toast-close><button type="button" aria-label="Dismiss">&times;</button></void-toast-close>
+          <void-toast-close><button type="button" aria-label="Dismiss"></button></void-toast-close>
         </void-toast>
       </void-toast-container>
       <p>Page content continues below the toast.</p>

@@ -168,7 +168,7 @@ defmodule VoidableUI.Components.InteractiveUITest do
         rendered_to_string(~H"""
         <VoidableUI.Components.alert events>
           <void-alert-description>Msg</void-alert-description>
-          <void-alert-close><button type="button" aria-label="Dismiss">&times;</button></void-alert-close>
+          <void-alert-close><button type="button" aria-label="Dismiss"></button></void-alert-close>
         </VoidableUI.Components.alert>
         """)
 

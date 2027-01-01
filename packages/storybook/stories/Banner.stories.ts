@@ -63,18 +63,18 @@ export const Dismissable: Story = {
   render: () => html`
     <div style="display: flex; flex-direction: column; gap: 0.75rem;">
       <void-banner color="info">
-        <void-banner-description>This banner can be dismissed. Click the × button to close it.</void-banner-description>
-        <void-banner-close><button type="button" aria-label="Dismiss">&times;</button></void-banner-close>
+        <void-banner-description>This banner can be dismissed. Press the close button to close it.</void-banner-description>
+        <void-banner-close><button type="button" aria-label="Dismiss"></button></void-banner-close>
       </void-banner>
       <void-banner color="success">
         <void-banner-description>Your changes have been saved successfully.</void-banner-description>
-        <void-banner-close><button type="button" aria-label="Dismiss">&times;</button></void-banner-close>
+        <void-banner-close><button type="button" aria-label="Dismiss"></button></void-banner-close>
       </void-banner>
       <void-banner color="error">
         <void-banner-title>Could not submit</void-banner-title>
         <void-banner-description>Failed to submit the form. Please try again.</void-banner-description>
         <void-banner-actions><void-button size="sm">Retry</void-button></void-banner-actions>
-        <void-banner-close><button type="button" aria-label="Dismiss">&times;</button></void-banner-close>
+        <void-banner-close><button type="button" aria-label="Dismiss"></button></void-banner-close>
       </void-banner>
     </div>
   `,
@@ -84,7 +84,7 @@ export const CloseOnRightClick: Story = {
   render: () => html`
     <void-banner color="info" close-on-right-click>
       <void-banner-description>Right-click anywhere on this banner to close it.</void-banner-description>
-      <void-banner-close><button type="button" aria-label="Dismiss">&times;</button></void-banner-close>
+      <void-banner-close><button type="button" aria-label="Dismiss"></button></void-banner-close>
     </void-banner>
   `,
 };
@@ -93,7 +93,7 @@ export const CloseWithTouch: Story = {
   render: () => html`
     <void-banner color="info" close-on-swipe close-on-two-finger-tap>
       <void-banner-description>On a touch screen, swipe this banner sideways or tap it with two fingers to close it.</void-banner-description>
-      <void-banner-close><button type="button" aria-label="Dismiss">&times;</button></void-banner-close>
+      <void-banner-close><button type="button" aria-label="Dismiss"></button></void-banner-close>
     </void-banner>
   `,
 };
@@ -105,12 +105,12 @@ export const Narrow: Story = {
         <void-banner-title>Scheduled maintenance</void-banner-title>
         <void-banner-description>The service is read-only on Sunday from 02:00 to 04:00.</void-banner-description>
         <void-banner-actions><void-button size="sm">Remind me</void-button><void-button size="sm" variant="filled">See the schedule</void-button></void-banner-actions>
-        <void-banner-close><button type="button" aria-label="Dismiss">&times;</button></void-banner-close>
+        <void-banner-close><button type="button" aria-label="Dismiss"></button></void-banner-close>
       </void-banner>
       <void-banner color="info">
         <void-banner-description>A new version is ready. Reload the page to use it.</void-banner-description>
         <void-banner-actions><void-button size="sm">Reload</void-button></void-banner-actions>
-        <void-banner-close><button type="button" aria-label="Dismiss">&times;</button></void-banner-close>
+        <void-banner-close><button type="button" aria-label="Dismiss"></button></void-banner-close>
       </void-banner>
     </div>
   `,

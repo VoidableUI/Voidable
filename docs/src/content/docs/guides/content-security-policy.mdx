@@ -12,7 +12,7 @@ Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'
 - **Styles.** The components set their state (a progress fill, a slider position, chart colours) through the CSSOM, which a policy allows, never through `style="…"` attributes or `<style>` elements. The toast's live regions take their rule from a constructable stylesheet. Your own `style` attributes are still yours to allow or remove.
 - **Scripts.** Nothing uses `eval`, `new Function` or a worker. The optional autoloader imports its component modules from the folder it was loaded from, so they fall under `script-src 'self'`.
 - **Opt-in packages.** The [model viewer](/guides/model-viewer/) reads large files in a worker from its own files, which `script-src 'self'` allows. Its STEP reader is WebAssembly: an application that shows STEP files adds `'wasm-unsafe-eval'` to `script-src`, which allows WebAssembly and not `eval`.
-- **Images.** The theme draws some icons (the chevrons of the select, accordion, collapsible and multiselect) as CSS masks from `data:` SVG, so it needs `img-src data:`. Without it those icons do not appear.
+- **Images.** The theme draws some icons (the chevrons of the select, accordion, collapsible and multiselect, and the x of close and remove buttons) as CSS masks from `data:` SVG, so it needs `img-src data:`. Without it those icons do not appear.
 - **Fonts and network.** The theme loads no font and nothing from another origin. The optional `@voidable/theme/fonts.css` loads its font files from beside itself, which `font-src 'self'` allows.
 
 ## Trusted Types
