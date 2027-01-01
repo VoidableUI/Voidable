@@ -89,6 +89,9 @@
   --void-list-item-surface-checked: var(--void-color-bg-hover);
   --void-list-item-ink-checked: var(--void-color-text);
 
+  /* A toggle in the selected list item, which is inverted. */
+  --void-list-icon-border-selected: color-mix(in srgb, var(--void-item-ink-selected) 66%, transparent);
+
   --void-button-border: var(--_void-slab-ink);
   --void-button-shadow: 2px 2px 0 var(--_void-slab-ink);
   --void-button-font-weight: var(--void-weight-semibold);

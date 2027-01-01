@@ -497,6 +497,8 @@ The rows of a list grow a little more, with their text and icons:
 
 The pixel sizes are for the default font size. The text and the icon follow the `--void-font-size` knob. A list item that does nothing when tapped keeps the height and text of the controls around it.
 
+Make a sidebar 312px wide with the touch interface on, so that a row with an icon, a count and buttons has room for its name. A name keeps at least 64px; a row that is still too full is wider than its list. See [List](/components/list/#touch-interface).
+
 The sizes never follow what was used last, so no control changes size under a finger. They do change at once when the attribute does: no reload is needed, the focus and open dialogs and menus stay, and the page stays scrolled. What is above the part in view grows, so that part can move; the example below keeps the switch in its place.
 
 ### A switch in your settings

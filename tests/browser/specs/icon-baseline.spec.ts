@@ -13,6 +13,8 @@ const SIZES = ['sm', 'md', 'lg'] as const;
 const DIRS = ['ltr', 'rtl'] as const;
 /** The drawing without the empty line that carries the baseline: what the control looked like before it had one. */
 const WITHOUT_LINE = '<style>void-tag::before, void-badge::before { content: none !important; }</style>';
+/** A badge of only a number or words is centred by its capitals, one with an icon by its line: they differ by this much at most. */
+const TRIMMED = 0.6;
 /** The badge as it was laid out before: a grid. */
 const AS_GRID = '<style>void-badge { display: inline-grid !important; place-content: center !important; } void-badge::before { content: none !important; }</style>';
 
@@ -44,19 +46,28 @@ function measure(page: Page) {
       icon: image ? rect(image.getBoundingClientRect()) : null,
       low: 0,
     };
-    // The foot of an empty inline-block is on the baseline of the text it follows.
-    const baseline = (node: Node) => {
+    // The foot of an empty inline-block is on the baseline of the text it follows. A badge of only words is laid out
+    // otherwise while it holds the mark, so both are marked at once and what that moved is taken off again.
+    const mark = (node: Node) => {
       const run = document.createElement('span');
       const mark = document.createElement('span');
       mark.style.cssText = 'display:inline-block;width:0;height:0';
       node.parentNode!.replaceChild(run, node);
       run.append(node, mark);
-      const y = mark.getBoundingClientRect().bottom;
-      run.replaceWith(node);
-      return y;
+      return { y: () => mark.getBoundingClientRect().bottom, remove: () => run.replaceWith(node) };
+    };
+    const top = (node: Node) => {
+      const r = document.createRange();
+      r.selectNodeContents(node);
+      return r.getBoundingClientRect().top;
     };
     const beside = document.querySelector('[data-line]')?.firstChild;
-    if (text && beside) result.low = baseline(text) - baseline(beside);
+    if (text && beside) {
+      const drawn = top(text) - top(beside);
+      const marks = [mark(text), mark(beside)] as const;
+      result.low = marks[0].y() - marks[1].y() + drawn - (top(text) - top(beside));
+      for (const m of marks) m.remove();
+    }
     return result;
   });
 }
@@ -82,14 +93,14 @@ for (const dir of DIRS) {
           expect(Math.abs(image!.middle - box.middle), `${name}: the icon is centred`).toBeLessThanOrEqual(0.5);
         }
       }
-      // A number alone: drawn as it was when the badge was a grid, the number in the middle.
+      // A number alone: as large as it was when the badge was a grid, the number in the middle.
       await show(page, AS_GRID + badge('3'));
       const was = await measure(page);
       await show(page, badge('3'));
       const { box, word } = await measure(page);
       expect(Math.abs(box.width - was.box.width), `${size}: ${box.width}px wide, was ${was.box.width}px`).toBeLessThanOrEqual(0.1);
       expect(Math.abs(box.height - was.box.height), `${size}: ${box.height}px tall, was ${was.box.height}px`).toBeLessThanOrEqual(0.1);
-      expect(Math.abs(word!.top - box.top - (was.word!.top - was.box.top)), `${size}: the number is as high as it was`).toBeLessThanOrEqual(0.1);
+      expect(Math.abs(word!.top - box.top - (was.word!.top - was.box.top)), `${size}: the number is as high as it was, but for its centring`).toBeLessThanOrEqual(TRIMMED);
       expect(Math.abs((word!.left + word!.right - box.left - box.right) / 2), `${size}: the number is in the middle`).toBeLessThanOrEqual(0.5);
     }
   });
@@ -134,7 +145,7 @@ for (const [control, markup] of Object.entries(CONTROLS)) {
           const now = await inside(line(markup(size, html), dir));
           const was = await inside(WITHOUT_LINE + line(markup(size, html), dir));
           expect(Math.abs(now.off), `${name}: the icon is ${now.off}px off the middle`).toBeLessThanOrEqual(0.5);
-          expect(Math.abs(now.wordTop - plain.wordTop), `${name}: the word is as high as without an icon`).toBeLessThanOrEqual(0.5);
+          expect(Math.abs(now.wordTop - plain.wordTop), `${name}: the word is as high as without an icon`).toBeLessThanOrEqual(control === 'badge' ? TRIMMED : 0.5);
           for (const key of ['width', 'height', 'wordTop', 'wordLeft'] as const) {
             expect(Math.abs(now[key] - was[key]), `${name}: ${key} is ${now[key]}, was ${was[key]}`).toBeLessThanOrEqual(0.1);
           }

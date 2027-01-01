@@ -351,15 +351,20 @@ void-sidebar void-nav-links > a > svg {
   min-block-size: var(--void-touch-row-icon);
 }
 
-/* A name in a <span> is cut off before the count, as in a list. */
+/* An icon and a count are never squeezed. */
+void-nav-links > a > :is(svg, void-badge) {
+  flex-shrink: 0;
+}
+
+/* A name in a <span> is cut off before the count, with a mouse too because a
+   link never wraps, and keeps 4rem, or all of a shorter name: see the name of a
+   row in components/list.css. */
 void-nav-links[orientation="vertical"] > a > :nth-child(1 of span:not([data-void-type], [aria-hidden="true"])),
 void-sidebar void-nav-links > a > :nth-child(1 of span:not([data-void-type], [aria-hidden="true"])) {
-  --_void-row-overflow: var(--_void-touch-drawn) hidden;
-  --_void-row-ellipsis: var(--_void-touch-drawn) ellipsis;
-  --_void-row-shrink: var(--_void-touch-drawn) 9999;
-  flex-shrink: var(--_void-row-shrink, 1);
-  overflow: var(--_void-row-overflow, visible);
-  text-overflow: var(--_void-row-ellipsis, clip);
+  flex: 0 9999 max-content;
+  inline-size: min(4rem, 100%);
+  overflow: clip;
+  text-overflow: ellipsis;
 }
 
 void-nav-links[orientation="vertical"] > a > void-badge,

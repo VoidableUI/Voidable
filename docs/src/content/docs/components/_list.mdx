@@ -50,6 +50,10 @@ export const buttons = `
 
 <Example html={buttons} />
 
+A `<void-toggle>` that is not pressed is gray, and takes the full text colour under the pointer, with keyboard focus and in the selected row. Its edge turns light only while the pointer is on the toggle itself.
+
+In a full row the name gives way first. The icon before it and the badge are never squeezed.
+
 ## Actions of a row
 
 Slide a row to the right to archive it, to the left to delete it. With a mouse, point at a row: the same two buttons are at its end. With the keyboard they are there as soon as the focus is in the row.
@@ -374,6 +378,7 @@ With the [touch interface](/getting-started/theming/#touch-interface), on a phon
 - **Which rows:** an item that is `interactive`, holds a link or has [actions](#actions-of-a-row), and the items of a list in which you mark one `selected`. An item that does nothing when tapped keeps its size.
 - **`dividers`:** the rows are 48px high and have no gap, because a line in a gap would belong to neither row.
 - **A long name** in a `<span>` or a link is cut off with "…" before the count and the buttons. The name is the first link of the item or else its first `<span>`, not counting one with `aria-hidden="true"` or a `data-void-type`. Bare text wraps.
-- **Leave room for the name.** A chevron, a star and a menu take 144px. On a phone that leaves about 120px for the name beside an icon and a count of three digits; in a sidebar of 240px it leaves nothing. Keep one button there, a menu, and put the rest in it.
+- **A name never disappears.** It keeps 64px, or all of a shorter name. A row that needs more room than its list has is then wider than the list, and that is yours to solve: make the list wider or take a button out.
+- **Make a sidebar 312px wide** with the touch interface on. A chevron, a star and a menu take 144px. On a phone that leaves about 120px for the name beside an icon and a count of three digits. A sidebar of 240px has no room for all of them: keep one button there, a menu, and put the rest in it.
 
 The sizes are the `--void-touch-row-*` tokens; see [Control size](/getting-started/tokens/#control-size).
