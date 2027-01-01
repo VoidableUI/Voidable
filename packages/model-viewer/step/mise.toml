@@ -1,4 +1,4 @@
 # Scoped to this directory: only `mise run model-viewer:step` needs them.
 [tools]
-rust = { version = "1.99.1", targets = "wasm32-unknown-unknown", profile = "minimal" }
-"aqua:WebAssembly/binaryen" = "133"
+rust = { version = "1.101.0", targets = "wasm32-unknown-unknown", profile = "minimal" }
+"aqua:WebAssembly/binaryen" = "134.a"
