@@ -3,7 +3,8 @@
    --void-list-item-surface-selected  Fill of the selected item.
    --void-list-item-ink-selected      Text colour of the selected item. Set it with the surface: lint:contrast checks the pair.
    --void-list-item-surface-checked   Fill of an item whose checkbox (the one that holds its avatar) is checked. By default that of the selected item.
-   --void-list-item-ink-checked       Text colour of such an item. Set it with the surface. */
+   --void-list-item-ink-checked       Text colour of such an item. Set it with the surface.
+   --void-list-icon-border-selected   Edge of a toggle in the selected item, for an item that is inverted. By default the toggle keeps its own. */
 
 void-list {
   display: flex;
@@ -31,6 +32,12 @@ void-list-item {
   --_void-row-count: 0px;
   --_void-row-icon: 0px;
   --_void-row-drawn: initial;
+  /* Whether the name is cut off: with the touch interface, and in a row with actions. */
+  --_void-row-cut: var(--_void-row-drawn);
+
+  /* The colour of a toggle in the row that is not pressed, and under the pointer or with focus. */
+  --_void-row-quiet: var(--void-color-text-secondary);
+  --_void-row-strong: var(--void-color-text);
 }
 
 /* ── Rows that can be tapped, with the touch interface ──
@@ -53,27 +60,42 @@ void-list {
   min-inline-size: var(--_void-list-least, auto);
 }
 
+/* The names of rows with actions are on one line with a mouse too. */
+void-list:has(> void-list-item > void-list-item-action) {
+  --_void-list-least: 0;
+}
+
 /* Not between lines: one that floats in a gap belongs to neither row. */
 void-list:not([dividers]):has(> void-list-item:is([interactive], [selected]), > void-list-item > :is(a[href], void-list-item-action), void-checkbox > void-avatar) {
   gap: var(--void-touch-row-gap);
 }
 
-/* An icon beside the name. */
+/* An icon beside the name: never squeezed. */
 void-list-item > svg {
+  flex-shrink: 0;
   min-inline-size: var(--_void-row-icon);
   min-block-size: var(--_void-row-icon);
 }
 
 /* The name: the first link or, without one, the first span that is neither a
-   text role nor decoration. It is cut off before the count and the buttons,
-   and gives up all its room before an icon or a count gives up any. */
+   text role nor decoration. It is cut off before the count and the buttons, and
+   gives up its room down to 4rem or to all of a shorter name. That least width
+   is the automatic minimum of a flex item, the smaller of its width and its
+   content; so the overflow is clip, because hidden has no such minimum, and the
+   basis is the content. The percentage keeps the width out of the size of a
+   list that is as wide as its names. */
 void-list-item > a[href],
 void-list-item:not(:has(> a[href])) > :nth-child(1 of span:not([data-void-type], [aria-hidden="true"])) {
-  --_void-row-overflow: var(--_void-row-drawn) hidden;
-  --_void-row-ellipsis: var(--_void-row-drawn) ellipsis;
-  --_void-row-nowrap: var(--_void-row-drawn) nowrap;
-  --_void-row-shrink: var(--_void-row-drawn) 9999;
+  --_void-row-overflow: var(--_void-row-cut) clip;
+  --_void-row-ellipsis: var(--_void-row-cut) ellipsis;
+  --_void-row-nowrap: var(--_void-row-cut) nowrap;
+  --_void-row-shrink: var(--_void-row-cut) 9999;
+  --_void-row-basis: var(--_void-row-cut) max-content;
+  --_void-row-least: var(--_void-row-cut) min(4rem, 100%);
   flex-shrink: var(--_void-row-shrink, 1);
+  flex-basis: var(--_void-row-basis, auto);
+  inline-size: var(--_void-row-least, auto);
+  min-inline-size: auto;
   overflow: var(--_void-row-overflow, visible);
   text-overflow: var(--_void-row-ellipsis, clip);
   white-space: var(--_void-row-nowrap, inherit);
@@ -91,6 +113,7 @@ void-list-item:not([interactive]) > a[href] {
 
 /* The count: a badge, or text with a role. */
 void-list-item > void-badge {
+  flex-shrink: 0;
   --_void-badge-least: var(--_void-row-count);
 }
 
@@ -142,6 +165,27 @@ void-list-item > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-
 void-list-item > :is(void-button:is([icon-only], [symbol-only], [aria-label]:not(:defined)), void-toggle):focus-visible,
 void-list-item > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > :is(void-button:is([icon-only], [symbol-only], [aria-label]:not(:defined)), void-toggle):focus-visible {
   outline-offset: calc(var(--void-focus-ring-offset) - min(var(--void-focus-ring-offset) + var(--void-focus-ring-width), var(--_void-row-height)));
+}
+
+/* A toggle that is not pressed is gray, as outside a list, and takes the full
+   colour of the text under the pointer, with focus and in the selected row
+   (below), also in the part at the end of the row. */
+:is(void-list-item, void-list-item-meta) > void-toggle:not([pressed]),
+:is(void-list-item, void-list-item-meta) > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-toggle:not([pressed]) {
+  color: var(--_void-row-quiet);
+}
+
+:is(void-list-item, void-list-item-meta) > void-toggle:is(:focus-visible, :active),
+:is(void-list-item, void-list-item-meta) > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-toggle:is(:focus-visible, :active) {
+  --_void-row-quiet: var(--_void-row-strong);
+}
+
+/* Not on a touch screen, where it would stay on the toggle after the tap. */
+@media (hover: hover) {
+  :is(void-list-item, void-list-item-meta) > void-toggle:hover,
+  :is(void-list-item, void-list-item-meta) > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-toggle:hover {
+    --_void-row-quiet: var(--_void-row-strong);
+  }
 }
 
 void-list-item[interactive] {
@@ -198,6 +242,50 @@ void-list[dividers] void-list-item:not([selected]):not([selected]):has(void-chec
   color: var(--void-list-item-ink-checked, var(--void-list-item-ink-selected, var(--void-item-ink-selected)));
 }
 
+/* The selected row may invert the page (Slab): what its icon buttons draw is the
+   row's ink and a tint of it. */
+void-list-item[selected] {
+  --_void-row-strong: var(--void-list-item-ink-selected, var(--void-item-ink-selected));
+  --_void-row-quiet: var(--_void-row-strong);
+}
+
+:is(void-list-item[selected], void-list-item[selected] void-list-item-meta) > :is(void-button[variant="ghost"]:where([icon-only], [symbol-only], [aria-label]:not(:defined):has(> :is(svg, i):only-child)):not([color]:not([color="default"]), [aria-disabled="true"]), void-toggle:not([pressed])),
+:is(void-list-item[selected], void-list-item[selected] void-list-item-meta) > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > :is(void-button[variant="ghost"]:where([icon-only], [symbol-only], [aria-label]:not(:defined):has(> :is(svg, i):only-child)):not([color]:not([color="default"]), [aria-disabled="true"]), void-toggle:not([pressed])) {
+  --_void-tone-text: var(--_void-row-strong);
+  --_void-tone-hover: color-mix(in srgb, var(--_void-row-strong) 8%, transparent);
+  --_void-tone-active: color-mix(in srgb, var(--_void-row-strong) 11%, transparent);
+}
+
+/* A toggle keeps its own edge, which a skin that inverts the row replaces. */
+:is(void-list-item[selected], void-list-item[selected] void-list-item-meta) > void-toggle:not([pressed]),
+:is(void-list-item[selected], void-list-item[selected] void-list-item-meta) > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-toggle:not([pressed]) {
+  border-color: var(--void-list-icon-border-selected, var(--void-control-border));
+}
+
+:is(void-list-item[selected], void-list-item[selected] void-list-item-meta) > void-toggle[pressed],
+:is(void-list-item[selected], void-list-item[selected] void-list-item-meta) > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-toggle[pressed] {
+  border-color: var(--void-list-icon-border-selected, var(--_void-tone-border));
+}
+
+:is(void-list-item[selected], void-list-item[selected] void-list-item-meta) > void-toggle[pressed][variant="filled"],
+:is(void-list-item[selected], void-list-item[selected] void-list-item-meta) > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-toggle[pressed][variant="filled"] {
+  border-color: var(--void-list-icon-border-selected, var(--_void-tone));
+}
+
+/* Its edge is light only under the pointer, pressed or not, in every row. The
+   :is() lists give this rule the weight to win over the ones above. */
+@media (hover: hover) {
+  :is(void-list-item, void-list-item-meta, void-list-item[selected] void-list-item-meta) > void-toggle:is(:hover, [pressed][variant="filled"]:hover),
+  :is(void-list-item, void-list-item-meta, void-list-item[selected] void-list-item-meta) > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-toggle:is(:hover, [pressed][variant="filled"]:hover) {
+    border-color: color-mix(in srgb, var(--_void-row-strong) 66%, var(--void-control-border));
+  }
+}
+
+:is(void-list-item[selected], void-list-item[selected] void-list-item-meta) > void-toggle[pressed]:not([variant="filled"]),
+:is(void-list-item[selected], void-list-item[selected] void-list-item-meta) > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-toggle[pressed]:not([variant="filled"]) {
+  color: var(--_void-row-strong);
+}
+
 void-list-item[disabled] {
   opacity: 0.5;
   pointer-events: none;
@@ -229,12 +317,14 @@ void-list-item[disabled] {
    The text of such a row is cut off with an ellipsis: buttons that come and go
    beside it must not change its height. */
 void-list-item:has(> void-list-item-action) {
+  --_void-row-cut: ;
   position: relative;
   /* Sideways drags are the row's, the browser keeps scrolling and pinch zoom. */
   touch-action: pan-y pinch-zoom;
 }
 
-void-list-item:has(> void-list-item-action) > * {
+/* Not an icon, which has a least size. */
+void-list-item:has(> void-list-item-action) > :where(:not(svg)) {
   min-inline-size: 0;
 }
 

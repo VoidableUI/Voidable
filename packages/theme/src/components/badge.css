@@ -51,6 +51,21 @@ void-badge::before {
   margin-inline-end: calc(var(--void-space-1) * -1);
 }
 
+/* A badge of only a number or words: centred by its capitals and figures, as the
+   initials of an avatar are. A flex box cannot trim its text, so this one is a
+   block. A browser without text-box centres the line box, as in a badge with an icon.
+   A squeezed block would spill its text over one edge, so a flex row never squeezes it. */
+void-badge:not(:has(> *)) {
+  display: inline-block;
+  flex-shrink: 0;
+  align-content: center;
+  text-box: trim-both cap alphabetic;
+}
+
+void-badge:not(:has(> *))::before {
+  content: none;
+}
+
 /* Colors */
 void-badge[color="error"]     { --_void-tone: var(--void-color-error); }
 void-badge[color="warning"]   { --_void-tone: var(--void-color-warning); }

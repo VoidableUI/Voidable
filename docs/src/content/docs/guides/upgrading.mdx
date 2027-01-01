@@ -841,6 +841,20 @@ With the Slab skin the ends of a progress bar and of a slider's track are square
 
 See [Progress](/components/progress/) and [Slider](/components/slider/).
 
+## Full rows, toggles in a row and centred badges
+
+A change to the default look, with a mouse too; no markup changes.
+
+- **A badge with only a number or words is never squeezed** in a row, and neither is the icon or the badge of a list row or of a link in `<void-nav-links>`. The name gives way first. Remove a `flex-shrink: 0` you added for this.
+- **A long name in a link of a sidebar or a column is cut off with "…"** when it is in a `<span>`. Before, without the touch interface, it pushed the count out of the link.
+- **A name never disappears.** With the touch interface it keeps 64px, or all of a shorter name. A row that is still too full is wider than its list: make the sidebar 312px wide, or take a button out.
+- **A toggle in a list row that is not pressed** takes the full text colour under the pointer, with keyboard focus and in the selected row.
+- **The edge of a toggle in a list row turns light** while the pointer is on the toggle, pressed or not.
+- **Slab:** the icon buttons of the selected row are visible; they had the colour of its fill. A toggle there has an edge in the text colour of the row (`--void-list-icon-border-selected`).
+- **The number or the words in a badge are centred** by the height of the figures and capitals. They move by 1px or less, and the badge keeps its size. A badge with an icon, and Firefox, draw it as before.
+
+See [List](/components/list/#buttons-in-a-row).
+
 ## Card footers in one row line up
 
 A small fix to the look; no markup changes. In a `<void-card-grid>` the `<void-card-footer>` is at the bottom edge of its card, now also when the parts of the card are in a `<form>`. Nothing changes for a `scrollable` card and for a card outside a `<void-card-grid>`.
