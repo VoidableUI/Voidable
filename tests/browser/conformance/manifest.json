@@ -6798,8 +6798,13 @@
       "id": "card/3bdf7c5f",
       "guide": "ui-components/card",
       "text": "When a content card has a primary destination and secondary actions, its heading contains the primary `<a>` link, and secondary actions remain separate native controls outside the link. Any secondary footer link that shares the heading link's `href` provides a distinct descriptive accessible name, and at most one link in the card is a stretched link.",
-      "status": "n/a",
-      "reason": "Deliberate departure: a card is static, or it is one link or one button, whose control in the title covers the whole card; it never holds a second control."
+      "status": "covered",
+      "tests": [
+        {
+          "spec": "specs/linked-card-controls.spec.ts",
+          "title": "a linked card with other controls › a click, a tap and Enter on a control do not follow the link, and one beside it does"
+        }
+      ]
     },
     {
       "id": "card/ec0331e8",

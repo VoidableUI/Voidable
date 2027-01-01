@@ -116,6 +116,26 @@ export const toolbarJsx = `
 
 <Example html={toolbar} erb={toolbarErb} jsx={toolbarJsx} />
 
+### A search field that fills the row
+
+The search field is at most 20rem wide. With `stretch` it takes the rest of the row, for a page where searching is the main thing to do, such as a catalog. What stands beside it keeps its width. Leave out the `<void-spacer>`: there is nothing left to push. On a phone nothing changes: the field has a row to itself.
+
+export const stretch = `
+<void-toolbar stretch label="Find a station">
+  <void-input type="search" placeholder="Search stations" aria-label="Search stations"></void-input>
+  <void-select aria-label="Station region">
+    <select>
+      <option>All regions</option>
+      <option>Arctic</option>
+      <option>Southern</option>
+    </select>
+  </void-select>
+</void-toolbar>`;
+
+<Example html={stretch} />
+
+### Order and names
+
 Left to right, from what narrows the list to what acts on it: search, filters, a `<void-spacer>` (everything after it sits at the far end), a count in a `<span>` (small, quiet, tabular figures), then buttons for actions on the list: the default button with a word, `ghost` for an icon alone. The page's primary action belongs in the [page head](/patterns/page-head/). Every control needs a name: the placeholder is not a label.
 
 Put the toolbar and the table in one section. The toolbar has no line of its own: the table's header line closes it.

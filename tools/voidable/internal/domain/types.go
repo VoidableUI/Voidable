@@ -215,12 +215,14 @@ type NativeControl struct {
 // LinkedControl says a component can be one link or one button as a whole
 // (#116, `<void-card>`): the author writes the control inside Part, never
 // wraps the component in a link or button, and a linked component holds no
-// second control. Controls are the void-* tags that count as a control
+// second control, except in the parts named by Beside (and not in a part inside
+// them, such as the title), which the theme lays above the link. Controls are the void-* tags that count as a control
 // besides the native ones; Fix is the correct markup. Host, when set, is what
 // to write instead of making the component itself the control with a role or
 // tabindex="0".
 type LinkedControl struct {
 	Part     string   `json:"part"`
+	Beside   []string `json:"beside,omitempty"`
 	Controls []string `json:"controls"`
 	Fix      string   `json:"fix"`
 	Host     string   `json:"host,omitempty"`

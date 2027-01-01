@@ -13,7 +13,7 @@ const table: DevTable = {
     m: 'card',
     a: {},
     e: [],
-    k: { p: 'void-card-title', c: ['void-button', 'void-checkbox'], s: 'put the one link or button in the title' },
+    k: { p: 'void-card-title', b: ['void-card-header', 'void-card-footer'], c: ['void-button', 'void-checkbox', 'void-dropdown-menu'], s: 'put the one link or button in the title' },
   },
 };
 
@@ -124,11 +124,12 @@ describe('checkLinked', () => {
     expect(checkLinked(table, document.querySelector('void-card')!)!.message).toContain('is inside <button>');
   });
 
-  it('reports a second control in a linked card, in the footer, the body or the header', () => {
+  it('reports a second control the link of a linked card covers: in the title, the description or the body', () => {
     for (const html of [
-      card('<void-card-title><a href="/x">T</a></void-card-title>', '<void-card-footer><void-button>Edit</void-button></void-card-footer>'),
+      card('<void-card-title><a href="/x">T</a> <a href="/y">U</a></void-card-title>'),
       card('<void-card-title><button type="button">T</button></void-card-title><void-card-description><a href="/y">y</a></void-card-description>'),
-      card('<void-card-title><a href="/x">T</a></void-card-title>', '<void-card-footer><input type="text"></void-card-footer>'),
+      card('<void-card-title><a href="/x">T</a></void-card-title>').replace('Body', '<input type="text">'),
+      card('<void-card-title><a href="/x">T</a></void-card-title>', '<void-button>Edit</void-button>'),
     ]) {
       document.body.innerHTML = html;
       const w = checkLinked(table, document.querySelector('void-card')!)!;
@@ -136,6 +137,15 @@ describe('checkLinked', () => {
       expect(w.message).toContain('also holds');
       expect(w.message).toContain('put the one link or button in the title');
     }
+  });
+
+  it('accepts controls beside the title and in the footer of a linked card', () => {
+    const menu = '<void-dropdown-menu><void-dropdown-menu-trigger><void-button>...</void-button></void-dropdown-menu-trigger></void-dropdown-menu>';
+    document.body.innerHTML = card(
+      `<void-card-title><a href="/x">T</a></void-card-title>${menu}<void-card-description>d</void-card-description>`,
+      '<void-card-footer><void-button>Edit</void-button><a href="/y">y</a></void-card-footer>',
+    );
+    expect(checkLinked(table, document.querySelector('void-card')!)).toBeUndefined();
   });
 
   it('accepts a static card with any controls, a linked card with one control, and a void-button around one link', () => {

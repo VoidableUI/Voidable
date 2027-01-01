@@ -44,6 +44,13 @@ void-avatar img {
   object-fit: cover;
 }
 
+/* A thing (an application, a project) is square, with the corners of a
+   control; a person is round. A quarter of the box at most: under a theme with
+   pill-shaped controls it would be round again. */
+void-avatar[shape="square"] {
+  border-radius: min(var(--void-control-radius), 25%);
+}
+
 /* An avatar without a size of its own takes the size of the identity it is in
    (patterns/data.css); its own size wins. */
 :is(void-avatar[size="sm"], void-identity[size="sm"] void-avatar:not([size])) { width: 1.75rem; height: 1.75rem; font-size: var(--void-text-xs); }

@@ -23,7 +23,10 @@ function colorOf(text: string): string | null {
   return String(((hash >>> 0) % COLORS) + 1);
 }
 
-/** User identity display for comment threads, user lists, and profile cards; falls back to initials when no image is provided. */
+/**
+ * Identity of a person or a thing for comment threads, lists, and cards: an image, or initials when there is none.
+ * A person is round, the default; an application, a project or another thing is `shape="square"`.
+ */
 export class VoidAvatar extends VoidElement {
   /** URL of the image. When it is empty, or the image fails to load, the avatar shows `initials` instead. */
   @property({ type: String, reflect: true }) src: string = '';
@@ -39,6 +42,8 @@ export class VoidAvatar extends VoidElement {
    * and is `md` anywhere else.
    */
   @property({ type: String, reflect: true }) size?: 'sm' | 'md' | 'lg';
+  /** `circular` (default) for a person or an agent, `square` for a thing (an application, a project), with the corners of a control. */
+  @property({ type: String, reflect: true }) shape: 'circular' | 'square' = 'circular';
   /**
    * `auto` puts the initials on one of eight fixed colours, picked from `alt`, or from `initials` without one: the
    * same name has the same colour in every application. It has no meaning: red is not an error. Without it the

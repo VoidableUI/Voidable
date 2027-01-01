@@ -264,7 +264,7 @@ defmodule VoidableUI.Components do
   # ---------------------------------------------------------------------------
 
   @doc """
-  Renders a `<void-avatar>` user avatar.
+  Renders a `<void-avatar>`: round for a person, `shape="square"` for a thing.
 
   `color="auto"` puts the initials on a fixed colour picked from `alt`, or from `initials` without one.
   `color_key` picks it from another text, such as the id of the user.
@@ -273,13 +273,14 @@ defmodule VoidableUI.Components do
   attr :alt, :string, default: nil
   attr :initials, :string, default: nil
   attr :size, :string, default: nil
+  attr :shape, :string, default: nil
   attr :color, :string, default: nil
   attr :color_key, :any, default: nil
   attr :rest, :global
 
   def avatar(assigns) do
     ~H"""
-    <void-avatar src={@src} alt={@alt} initials={@initials} size={@size} color={@color} color-key={@color_key} {@rest} />
+    <void-avatar src={@src} alt={@alt} initials={@initials} size={@size} shape={@shape} color={@color} color-key={@color_key} {@rest} />
     """
   end
 
@@ -2034,11 +2035,13 @@ defmodule VoidableUI.Components do
   @doc """
   Renders a `<void-toolbar>`: a row of controls that is one tab stop (arrow keys,
   Home and End move between its buttons, toggles and links; fields keep their own
-  tab stop). Use `<.divider orientation="vertical" />` between groups.
+  tab stop). Use `<.divider orientation="vertical" />` between groups. With `stretch`
+  the search field fills the rest of the row.
   """
   attr :id, :string, default: nil
   attr :orientation, :string, default: nil
   attr :label, :string, default: nil
+  attr :stretch, :boolean, default: false
   attr :rest, :global
   slot :inner_block, required: true
 
@@ -2048,6 +2051,7 @@ defmodule VoidableUI.Components do
       id={@id || auto_id("void-toolbar", @rest)}
       orientation={@orientation}
       label={@label}
+      stretch={@stretch}
       {@rest}
     >
       {render_slot(@inner_block)}

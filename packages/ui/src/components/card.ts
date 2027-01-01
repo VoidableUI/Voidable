@@ -12,13 +12,14 @@ import { tabbables } from '../tabbable.js';
  * CSS-only and never moved, so the markup looks the same before and after the script loads and survives any morph
  * or re-render.
  *
- * A card is static, or it is one link, or it is one button; never a card holding a second control. To make the
+ * A card is static, or it is one link, or it is one button. To make the
  * whole card a destination, write one real `<a href>` or `<button>` inside `<void-card-title>`: the theme stretches
  * it over the card, so a click anywhere on the card follows the link or presses the button, Tab stops once on the
  * card, and the control's text is the card's accessible name. Do not wrap the card in `<a>` or `<button>` (block
  * content inside one is invalid HTML and announces badly). The card points the control's `aria-describedby` at the
  * `<void-card-description>`, so the description is announced after the name. Text inside a linked card cannot be
- * selected.
+ * selected. Other controls, such as a menu, go in the header beside the title or in the footer: the theme lays them
+ * above the link, so each takes its own clicks and keys. In the title, the description or the body the link covers them.
  *
  * With `scrollable` the body scrolls between the header and the footer, which stay in view. While it has more than
  * fits, the card has the attribute `data-overflowing` (the theme draws a line under the header and above the footer
@@ -96,7 +97,13 @@ export class VoidCard extends VoidElement {
     // A static card that is available needs no id on its description.
     const describedby = description && (control || disabled) ? this._parts.id(description, 'void-card-description') : null;
     if (control) {
-      if (disabled) this._parts.provide(control, 'aria-disabled', 'true');
+      if (disabled) {
+        this._parts.provide(control, 'aria-disabled', 'true');
+        // What is disabled holds for everything in it, but the controls beside the title and in the footer still work.
+        for (const el of this.querySelectorAll('void-card-header > :not(void-avatar, void-card-title, void-card-description), void-card-footer')) {
+          if (el.closest('void-card') === this) this._parts.provide(el, 'aria-disabled', 'false');
+        }
+      }
       if (describedby) this._parts.token(control, 'aria-describedby', describedby);
     } else if (disabled && describedby) {
       // A static card: the reason is reachable from the card itself.

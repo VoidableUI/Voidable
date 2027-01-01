@@ -8,6 +8,7 @@ import '@voidable/theme';
 import nav from './reference/nav.html?raw';
 import overview from './reference/overview.html?raw';
 import table from './reference/table.html?raw';
+import catalog from './reference/catalog.html?raw';
 import form from './reference/form.html?raw';
 import settings from './reference/settings.html?raw';
 import live from './reference/live.html?raw';
@@ -74,6 +75,11 @@ export const ApplicationScreen: Story = {
 // A data table with a toolbar: search, filters, ghost icon buttons, selection, row actions and pagination.
 export const DataTable: Story = {
   render: () => screen('table', table),
+};
+
+// A catalog: linked cards with an icon, tags and a menu each, under a search field that fills the row.
+export const Catalog: Story = {
+  render: () => screen('catalog', catalog),
 };
 
 // A form in three groups, with a validation error and Cancel (ghost) beside Save.

@@ -128,7 +128,7 @@ for (const mod of manifest.modules) {
       }
     }
     if (decl.voidNative) entry.v = decl.voidNative;
-    if (decl.voidLinked) entry.k = { p: decl.voidLinked.part, c: decl.voidLinked.controls, s: decl.voidLinked.fix };
+    if (decl.voidLinked) entry.k = { p: decl.voidLinked.part, ...(decl.voidLinked.beside ? { b: decl.voidLinked.beside } : {}), c: decl.voidLinked.controls, s: decl.voidLinked.fix };
     tags[decl.tagName] = entry;
     if (decl.voidParts) {
       entry.q = partsEntry(decl.voidParts, decl.voidParts.skeleton);

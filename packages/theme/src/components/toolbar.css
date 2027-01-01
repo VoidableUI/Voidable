@@ -12,7 +12,8 @@
        <void-button variant="ghost" aria-label="Refresh">…</void-button>
      </void-toolbar>
    One row that wraps. A search field takes the room it needs and no
-   more; void-spacer pushes what follows to the far end. A vertical toolbar
+   more; with `stretch` it takes the rest of the row, and the pickers and
+   buttons after it keep their width. void-spacer pushes what follows to the far end. A vertical toolbar
    is a column. The gap is the layout's tightest step, aliased once so the
    touch targets below can cap themselves at it. */
 void-toolbar {
@@ -39,6 +40,12 @@ void-toolbar > :is(void-input, void-action-input) {
 void-toolbar > :is(void-select, void-combobox, void-multiselect) {
   flex: 0 1 11rem;
   width: auto;
+}
+
+/* The search field takes what the rest of the row leaves (a spacer has
+   nothing to push: patterns/shell.css). */
+void-toolbar[stretch]:not([orientation="vertical"]) > :is(void-input, void-action-input) {
+  max-width: none;
 }
 
 /* On a phone the fields take the row: a search field that stops 40px short

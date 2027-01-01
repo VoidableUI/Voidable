@@ -57,6 +57,21 @@ In this order, all but the `<h1>` optional:
 
 Below 48rem, two or more actions drop under the text and wrap; a single action stays beside the title. Where the page is under 16rem wide, as on a phone with its text at 200%, that one drops too, and so does what stands beside the heading of a section.
 
+## One action under the text on a phone
+
+A single button beside a long description leaves the text a narrow column on a phone. With `stack` the actions go under the text below 30rem, across the full width. On a wider screen the head is as it was.
+
+export const stack = `
+<void-page-head stack>
+  <h1>Applications</h1>
+  <p>Tools the ground network runs, from planning a pass to checking what came down.</p>
+  <void-actions><void-button variant="filled">Add application</void-button></void-actions>
+</void-page-head>`;
+
+<Example html={stack} />
+
+Two or more actions go under the text on a phone with or without it. With `stack` they also share the full width: each button grows, and one that does not fit on the line starts the next. A button without a word, such as the three dots of a menu, keeps its own width at the end.
+
 ## The eyebrow and the title
 
 The label above the title is an eyebrow, and it does not move the title. When the head is the first thing in `<void-page>`, the label hangs in the page's top padding, a tight gap above the `<h1>`, so the title is at the same height on a page with an eyebrow and on one without, and titles do not jump as you move between pages. Anywhere else (a head that follows an alert, or one outside `void-page`) the label takes its own line.
@@ -98,6 +113,7 @@ export const flushJsx = `
 | Element | Attribute | Values |
 |---|---|---|
 | `void-page-head` | `flush` | No hairline, no space under the head |
+| `void-page-head` | `stack` | On a phone, the actions under the text across the full width |
 | `void-actions` | `justify` | `start` (default), `end`, `center` |
 
 ### More than four actions
