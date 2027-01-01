@@ -71,6 +71,6 @@
     "@fontsource-variable/jetbrains-mono": "5.3.1",
     "lightningcss": "^1.32.0",
     "postcss": "^8.5.12",
-    "postcss-selector-parser": "^6.1.2"
+    "postcss-selector-parser": "^7.2.1"
   }
 }
