@@ -88,7 +88,7 @@ import { Diff, DiffTitle, DiffHunk, DiffHeader, DiffLine } from '@voidable/ui-re
 
 A long line scrolls sideways inside the diff, and every line's fill runs the whole scrolled width. While there is something to scroll to, the diff is in the tab order, so the arrow keys scroll it; while everything fits it is not a tab stop. The title stays in view while the lines scroll.
 
-`wrap` breaks long lines instead. The rows after the first keep the indent of their line, up to a third of the width, so the code still reads as a block on a phone. The first word always stays beside its indent: when it is too long for the rest of the row, it breaks inside. Copied text is not affected.
+`wrap` breaks long lines instead. The rows after the first keep the indent of their line, up to a third of the width, so the code still reads as a block on a phone. The first word always stays beside its indent: when it is too long for the rest of the row, it breaks after a sign such as `.`, `(`, `,` or `/`, and inside a name only when there is none. Copied text is not affected.
 
 Without `line-numbers` the gutter is the marker alone:
 

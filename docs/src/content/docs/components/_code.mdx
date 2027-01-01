@@ -99,7 +99,7 @@ The number column is `4ch` wide, room for 9999; set `--void-code-number-width` f
 
 ## Long lines: scroll or wrap
 
-By default a long line scrolls sideways inside the block. While there is something to scroll to, the `<pre>` is in the tab order, so the arrow keys scroll it; while the code fits it is not a tab stop, so a page of short snippets does not become a page of tab stops. `wrap` breaks long lines instead: the continuation sits under its own text, beside the number. With one `<void-code-line>` per line it also keeps the indent of its line, up to a third of the width.
+By default a long line scrolls sideways inside the block. While there is something to scroll to, the `<pre>` is in the tab order, so the arrow keys scroll it; while the code fits it is not a tab stop, so a page of short snippets does not become a page of tab stops. `wrap` breaks long lines instead: the continuation sits under its own text, beside the number. With one `<void-code-line>` per line it also keeps the indent of its line, up to a third of the width. An indented line that starts with a word too long for its row breaks after a sign such as `.`, `(`, `,` or `/`.
 
 export const wrapped = `
 <void-code wrap line-numbers>
