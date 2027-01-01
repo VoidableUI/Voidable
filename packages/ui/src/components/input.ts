@@ -9,6 +9,7 @@ import { NativeFormControl } from '../form-control.js';
 import { isImeKey } from '../keys.js';
 import { msg } from '../messages.js';
 import { SecretValue, dropReflectedValue } from '../secret-value.js';
+import { personSubmits } from '../person-submit.js';
 import { useProjection } from '../projection.js';
 
 useProjection();
@@ -254,7 +255,7 @@ export class VoidInput extends NativeFormControl(VoidElement) {
       (HTMLElement & { formDisabled?: boolean }) | undefined;
     if (!voidSubmit || voidSubmit.formDisabled) return;
     e.preventDefault();
-    form.requestSubmit();
+    personSubmits(form, () => form.requestSubmit());
   }
 
   private _onInput(e: Event): void {

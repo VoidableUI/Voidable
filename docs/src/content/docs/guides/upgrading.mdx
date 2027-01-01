@@ -1023,3 +1023,15 @@ Lists look different on wide screens; no markup changes. A `<void-row-text>` in 
 - **To have the reading width back**, set `max-inline-size: var(--void-measure)` on `void-list-item void-row-text`.
 
 See [List](/components/list/).
+
+## A wrong field says what is wrong
+
+A change to how forms behave; no markup changes. A control in a `<void-field>` that the browser finds invalid now has the browser's own message below it, such as "Please fill out this field." Before, it only turned red. The message comes at the same moments as the red edge, after an edit or a blocked submit and never on a fresh form, and goes as soon as the value is right. **The fields below it move down** to make room.
+
+- **Nothing to do if you set `error`.** Yours is shown instead of the browser's, on the field or on the control.
+- **New: `hide-validation-message`** on `<void-field>` leaves the message out, if you show one in another way. The red edge stays.
+- **The helper text stays** below the browser's message. An `error` still takes its place, as before.
+- **The browser's bubble does not come** where the message at the first wrong field says the same, when a person submits. The field gets the focus and scrolls into view as before. The bubble still comes at a field without the message, and when your code calls `reportValidity()` or `requestSubmit()`.
+- **A `<void-radio-group>` is no longer red after `form.reset()`.** In some forms it stayed so.
+
+See [The browser's message](/guides/forms/#the-browsers-message).

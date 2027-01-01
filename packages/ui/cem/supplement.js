@@ -1136,7 +1136,7 @@ export const parts = {
         max: 1,
         children: 'any',
         description:
-          'Optional helper text after the control: text, inline code, a link, a live preview. Describes the control via aria-describedby; hidden while the field has an `error`.',
+          'Optional helper text after the control: text, inline code, a link, a live preview. Describes the control via aria-describedby; hidden while the field has an `error`, and stays below a message of the browser.',
       },
     ],
   },
