@@ -250,7 +250,7 @@ export const CONTRACT = {
   },
   'void-stat': { role: null, name: 'with a label it is role="group" named by it (aria-labelledby on the void-stat-label text); with none it has no role and no name; an aria-label the author writes wins', state: ['trend (reflected)'] },
   'void-status-dot': { role: 'status', name: 'status attribute ("Online", "Away", "Offline")', state: ['status (reflected)'] },
-  'void-stepper': { role: 'list', name: 'fixed "Progress" unless aria-label is set', state: ['each step is role="listitem"; it is not a navigation landmark', 'value (reflected)', 'aria-current="step" and data-state="completed|active|upcoming" on each step'] },
+  'void-stepper': { role: 'list', name: 'fixed "Progress" unless aria-label is set', state: ['each step is role="listitem"; it is not a navigation landmark', 'value (reflected)', 'aria-current="step" on the current step, data-state="completed|active|upcoming" on each step, and the hidden text "Completed" in a finished one'] },
   'void-switch': {
     role: 'switch',
     name: 'text content',

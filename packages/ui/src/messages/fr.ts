@@ -133,6 +133,8 @@ registerMessages('fr', {
   'statusDot.away': 'Absent',
   'statusDot.offline': 'Hors ligne',
   'stepper.label': 'Progression',
+  'stepper.completed': 'Terminé',
+  'stepper.position': ({ index, count }) => `${index} sur ${count}`,
   'table.selectAll': 'Sélectionner toutes les lignes',
   'table.selectAllShown': ({ count }, c) => c.plural(count, { one: 'Sélectionner la ligne affichée', other: `Sélectionner les ${c.number(count)} lignes affichées` }),
   'table.rowsShown': ({ shown, total }, c) => `${c.number(shown)} ${c.plural(shown, { one: 'ligne', other: 'lignes' })} sur ${c.number(total)}`,

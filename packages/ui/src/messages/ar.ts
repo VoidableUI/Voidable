@@ -158,6 +158,8 @@ registerMessages('ar', {
   'statusDot.away': 'غير متواجد',
   'statusDot.offline': 'غير متصل',
   'stepper.label': 'التقدّم',
+  'stepper.completed': 'مكتمل',
+  'stepper.position': ({ index, count }, c) => `${c.number(index)} من ${c.number(count)}`,
   'table.selectAll': 'تحديد كل الصفوف',
   'table.selectAllShown': ({ count }, c) =>
     c.plural(count, {

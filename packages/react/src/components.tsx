@@ -694,7 +694,10 @@ export const ToastContainer = wrapWc<VoidToastContainer, {
 
 export const Stepper = wrapWc<VoidStepper, {
   value?: number;
-  steps?: string;
+  /** Names separated by commas, or an array (names that hold a comma). */
+  steps?: string | string[];
+  /** `bar`: a flat bar per step with its name below, instead of numbered circles. */
+  variant?: 'default' | 'bar';
 }>('void-stepper', 'Stepper');
 
 export const Drawer = wrapWc<VoidDrawer, {
