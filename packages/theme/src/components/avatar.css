@@ -162,8 +162,6 @@ void-avatar:is([status="online"], [status="away"], [status="offline"])::after {
 :is(
   void-list-item[selected],
   void-tree-item[selected] > :not(void-tree-group),
-  void-multiselect-content void-option[active],
-  void-compose-input-suggestions > void-option[active],
   void-sidebar void-nav-links > a[aria-current="page"]
 ) void-avatar[status],
 void-tree-item[selected] > void-avatar[status] {

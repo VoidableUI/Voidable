@@ -219,6 +219,42 @@ base('the suggestions of a compose input', async ({ page }) => {
   expectFits(await measure(page, c, 0), c, false);
 });
 
+// Focus stays in the field of the last three, which draw the ring of a focused menu item on the highlighted option.
+for (const [look, dir] of [['aurora', 'ltr'], ['aurora', 'rtl'], ['slab', 'ltr']] as const) {
+  base(`the row highlighted from the keyboard looks the same in every list, ${look}, ${dir}`, async ({ page }) => {
+    const seen: Record<string, unknown> = {};
+    const read = async (name: string, rows: Locator, at: Locator) => {
+      await expect(at).toHaveCount(1);
+      const look = (row: Locator) => row.evaluate((el) => {
+        const probe = el.parentElement!.appendChild(document.createElement('div'));
+        probe.style.cssText = 'background: var(--void-color-bg-hover); color: var(--void-color-text); outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color)';
+        const [cs, want] = [getComputedStyle(el), getComputedStyle(probe)];
+        const ring = (s: CSSStyleDeclaration) => `${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor}`;
+        const out = { fill: cs.backgroundColor === want.backgroundColor, ink: cs.color === want.color, ring: cs.outlineStyle === 'none' ? false : ring(cs) === ring(want) && cs.outlineOffset === `-${want.outlineWidth}`, shadow: cs.boxShadow };
+        probe.remove();
+        return out;
+      });
+      const keys = await look(at);
+      await rows.nth(1).hover();
+      seen[name] = { keys, pointer: await look(rows.nth(1)) };
+    };
+    for (const [name, c] of Object.entries(CASES)) {
+      await start(page, look, c.html(3), dir);
+      const { rows } = await open(page, c);
+      await c.first(page);
+      await read(name, rows, c.row === 'void-option' ? page.locator('#it void-option[active]') : page.locator(`#it ${c.row}:focus-visible`));
+    }
+    await start(page, look, `<void-compose-input id="it" aria-label="Message"><void-compose-input-suggestions>${options(3)}</void-compose-input-suggestions></void-compose-input>`, dir);
+    await page.locator('#it textarea').fill('@r');
+    await page.evaluate(() => { (document.getElementById('it') as any).open = true; });
+    await settle(page);
+    await read('compose input', page.locator('#it void-option'), page.locator('#it void-option[active]'));
+    const same = { fill: true, ink: true, shadow: 'none' };
+    const want = { keys: { ...same, ring: true }, pointer: { ...same, ring: false } };
+    expect(seen).toEqual(Object.fromEntries([...Object.keys(CASES), 'compose input'].map((name) => [name, want])));
+  });
+}
+
 base('the list of a select, where the browser lets CSS draw it', async ({ page }) => {
   for (const [look, { square }] of Object.entries(LOOKS)) {
     await start(page, look as keyof typeof LOOKS, '<void-select id="it" aria-label="Rows"><select><option>One</option><option>Two</option></select></void-select>');

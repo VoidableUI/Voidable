@@ -729,8 +729,8 @@ test('open suggestions popover uses dark-theme overlay tokens and fixed popover 
       floatSurface: root.getPropertyValue('--void-float-surface').trim(),
       activeBg: activeCs.backgroundColor,
       activeColor: activeCs.color,
-      expectedActiveBg: probe('backgroundColor', 'var(--void-item-surface-selected, var(--void-color-bg-hover))'),
-      expectedActiveColor: probe('color', 'var(--void-item-ink-selected, var(--void-color-text))'),
+      expectedActiveBg: probe('backgroundColor', 'var(--void-color-bg-hover)'),
+      expectedActiveColor: probe('color', 'var(--void-color-text)'),
       accentBg: probe('backgroundColor', 'var(--void-color-accent)'),
     };
   });

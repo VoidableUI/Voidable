@@ -219,8 +219,9 @@ test('the compose-input focus indicator changes by 3:1', async ({ page }) => {
 // A selected or highlighted item (WCAG 1.4.11): what marks it keeps 3:1 against
 // the surface it sits on (the page for a list, a table or nav links, the
 // floating surface for an option), and it is more than the hover fill. Every
-// theme, every skin, dark and light. Menus and the select's picker mark the
-// highlighted item with the focus ring, which the focus-ring tests cover.
+// theme, every skin, dark and light. An option is marked by the focus ring, drawn
+// inside it, so the ring keeps 3:1 against the option's fill as well. Menus and the
+// select's picker have the same ring, which the focus-ring tests cover.
 const THEMES = ['void', 'dune', 'console', 'orbit', 'capsule', 'aurora', 'iris', 'paper'];
 const SELECTED_MARKUP = `
   <void-list aria-label="People">
@@ -310,6 +311,13 @@ async function measureSelected(page: Page, cases: Case[]) {
         const cs = getComputedStyle(el);
         const bar = cs.boxShadow.match(/(?:rgba?|color|oklab|oklch)\([^)]*\)/)?.[0];
         const barWidth = Math.max(...(cs.boxShadow.replace(/(?:rgba?|color|oklab|oklch)\([^)]*\)/g, '').match(/-?[\d.]+px/g) ?? ['0px']).map((v) => Math.abs(parseFloat(v))));
+        // The ring of an option lies on its fill, beside the surface: the lower of the two ratios counts.
+        const ring = cs.outlineStyle === 'solid' && parseFloat(cs.outlineWidth) >= 2 ? Math.min(...[outside, fill].map((on) => ratio(over(rgba(cs.outlineColor), on), on))) : 0;
+        if (sel.includes('void-option')) {
+          out[`${name}: ring on its surface and its fill`] = ring;
+          out[`${name}: text on its fill`] = ratio(over(rgba(cs.color), fill), fill);
+          continue;
+        }
         // The indicator: the bar where there is one, else the fill itself (a solid accent fill, or a skin's).
         const barRatio = bar && barWidth >= 2 ? ratio(over(rgba(bar), outside), outside) : 0;
         out[`${name}: indicator on its surface`] = Math.max(barRatio, ratio(fill, outside));
