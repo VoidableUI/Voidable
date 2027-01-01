@@ -93,6 +93,10 @@
   --void-font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --void-font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', 'Fira Code', monospace;
 
+  /* Weight of a name that is a link in a table row. A typeface that
+     has only regular and bold draws 500 as regular: set 700 with it. */
+  --void-name-weight: 500;
+
   /* ── Motion ─────────────────────────────────────────────── */
 
   /* Multiplies every duration. 1 is default, 0 switches animation

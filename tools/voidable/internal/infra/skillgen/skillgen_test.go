@@ -132,7 +132,7 @@ func TestSkillTeachesRetheming(t *testing.T) {
 	md := string(f.Content)
 	for _, knob := range []string{
 		"accent-hue", "accent-chroma", "neutral-hue", "neutral-chroma", "page-tint", "contrast", "chrome",
-		"radius", "density", "rhythm", "font-size", "font-sans", "font-mono", "anim-scale",
+		"radius", "density", "rhythm", "font-size", "font-sans", "font-mono", "name-weight", "anim-scale",
 	} {
 		if !strings.Contains(md, "`--void-"+knob+"`") {
 			t.Errorf("SKILL.md does not document the knob --void-%s", knob)

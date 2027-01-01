@@ -46,6 +46,7 @@ test('a link round-trips every knob', () => {
     '--void-font-size': '0.9375rem',
     '--void-font-sans': "'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', P052, serif",
     '--void-font-mono': "ui-monospace, 'SF Mono', 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, 'DejaVu Sans Mono', monospace",
+    '--void-name-weight': '700',
     '--void-anim-scale': '0.5',
   };
   const url = builderUrl(values, defaults, { skin: 'loft', name: 'acme', view: { screen: 'table', scheme: 'light' } });

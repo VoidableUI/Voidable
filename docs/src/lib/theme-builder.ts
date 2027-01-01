@@ -257,6 +257,7 @@ export function start(): void {
     '--void-density': (v) => `${Math.round(36 * num(v))}px controls`,
     '--void-rhythm': (v) => `${Math.round(72 * num(v))}px sections`,
     '--void-font-size': (v) => `${Math.round(num(v) * 16 * 10) / 10}px`,
+    '--void-name-weight': (v) => v,
     '--void-anim-scale': (v) => (num(v) === 0 ? 'off' : `×${num(v)}`),
   };
 
