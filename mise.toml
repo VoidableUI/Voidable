@@ -1,8 +1,8 @@
 [tools]
 elixir = "1.20.5-otp-28"
 erlang = "28.5"
-node = "24.24.0"
-npm = "11.21.3"
+node = "26.15.1"
+npm = "12.2.3"
 "npm:pnpm" = "10"
 php = "8.6.1"
 ruby = "4.1.0"

@@ -49,7 +49,7 @@
     "lit": "^3.3.0"
   },
   "devDependencies": {
-    "@types/node": "^25.6.0",
+    "@types/node": "^26.6.12",
     "@types/three": "^0.188.0",
     "@vitest/coverage-v8": "5.1.2",
     "@voidable/ui": "workspace:*",

@@ -11,7 +11,7 @@
     "@alpinejs/morph": "^3.17.5",
     "@hotwired/turbo": "^8.0.23",
     "@playwright/test": "^1.65.1",
-    "@types/node": "^25.6.0",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@voidable/a2ui": "workspace:*",
