@@ -23,6 +23,7 @@ import {
   IncrementWrapStencilOp,
   InstancedBufferAttribute,
   KeepStencilOp,
+  MathUtils,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
@@ -49,6 +50,7 @@ import { ModelError } from './format.js';
 import { layersOf } from './layers.js';
 import { MERGE_FROM, type Batch } from './merge.js';
 import { plateOf, sphereOf, type ParsedMesh, type ParsedModel, type Placement, type Triple } from './mesh.js';
+import { FloorShadow } from './shadow.js';
 import type { ModelColors, Rgba } from './theme.js';
 
 const paint = (color: Color, [r, g, b]: Rgba): Color => color.setRGB(r, g, b, SRGBColorSpace);
@@ -175,12 +177,17 @@ const ghostSurface = (below: Plane[], uniforms: Uniforms): ShaderMaterial =>
 /** How far the floor reaches, in radii of the part. All of it stays between the near and the far plane of `render`. */
 const FLOOR = 2.8;
 /**
- * The floor under the part: its fill and its lines in one square, whose shader lets both run out before its edge and
- * before the edge of the view. Lines are as wide on the screen near and far. Where they come close to each other they
- * fade out but for every fifth, and where those come close too, into an even tone, which does not flicker. From below
- * there are only lines: a fill would hide the underside of the part.
+ * How far apart the lines of the floor are, in pixels of the page where the part is: every one of them shows from the
+ * second number on, and only every fifth up to the first.
  */
-const floorSurface = (): ShaderMaterial =>
+const LINES = [20, 26] as const;
+/**
+ * The floor under the part: its fill, its lines and the shadow in one square, whose shader lets all run out before its
+ * edge and before the edge of the view. Lines are as wide on the screen near and far. Which of them show is the same
+ * all over the floor; where those come too close to be told apart, they are an even tone, which does not flicker. From
+ * below there are only lines: a fill would hide the underside of the part.
+ */
+const floorSurface = (shade: { value: unknown }): ShaderMaterial =>
   new ShaderMaterial({
     uniforms: {
       line: { value: new Vector4() },
@@ -192,8 +199,14 @@ const floorSurface = (): ShaderMaterial =>
       plate: { value: new Vector2(1, 1) },
       /** Width of a line, in pixels of the canvas. */
       wide: { value: 1 },
-      /** The pixels of the canvas in one of the page: how close lines are is measured in those. */
-      ratio: { value: 1 },
+      /** How much there is of the lines between every fifth. */
+      fine: { value: 1 },
+      dark: { value: new Vector4() },
+      /** 0 leaves the shadow out. */
+      shady: { value: 1 },
+      shade,
+      /** The square in sides of the picture of the shadow. */
+      shaded: { value: new Vector2(1, 1) },
     },
     vertexShader: `
       uniform float cells;
@@ -215,7 +228,11 @@ const floorSurface = (): ShaderMaterial =>
       uniform vec4 fill;
       uniform vec2 plate;
       uniform float wide;
-      uniform float ratio;
+      uniform float fine;
+      uniform vec4 dark;
+      uniform float shady;
+      uniform sampler2D shade;
+      uniform vec2 shaded;
       varying vec2 vAt;
       varying vec2 vCell;
       varying vec3 vEye;
@@ -226,11 +243,9 @@ const floorSurface = (): ShaderMaterial =>
         float width = gl_FrontFacing ? wide : 1.0;
         vec2 away = (0.5 - abs(fract(vCell) - 0.5)) / pixel;
         vec2 awayFifth = (2.5 - abs(mod(vCell, 5.0) - 2.5)) / pixel;
-        // All there when 8 pixels of the page apart, gone at 5.
-        vec2 close = smoothstep(0.125, 0.2, pixel * ratio);
-        vec2 closeFifth = smoothstep(0.125, 0.2, pixel * ratio / 5.0);
-        vec2 fifth = mix(clamp(width * 0.5 + 0.5 - awayFifth, 0.0, 1.0), min(width * pixel / 5.0, 0.35), closeFifth);
-        vec2 lines = max(clamp(width * 0.5 + 0.5 - away, 0.0, 1.0) * (1.0 - close), fifth);
+        vec2 fifth = mix(clamp(width * 0.5 + 0.5 - awayFifth, 0.0, 1.0), min(width * pixel / 5.0, 0.35), smoothstep(1.0, 2.5, pixel));
+        vec2 all = mix(clamp(width * 0.5 + 0.5 - away, 0.0, 1.0), min(width * pixel, 0.35), smoothstep(0.2, 0.5, pixel));
+        vec2 lines = max(all * fine, fifth);
         float lined = line.a * (1.0 - (1.0 - lines.x) * (1.0 - lines.y));
 
         float fade = 1.0 - smoothstep(0.3, 1.0, length(gl_FrontFacing ? vAt : vAt / plate));
@@ -241,7 +256,11 @@ const floorSurface = (): ShaderMaterial =>
         fade *= 1.0 - smoothstep(0.5, 0.97, sqrt(length(square)));
         // The colours are those of the page, and are blended as the page does.
         float filled = gl_FrontFacing ? fill.a * (1.0 - lined) : 0.0;
-        gl_FragColor = (vec4(line.rgb, 1.0) * lined + vec4(fill.rgb, 1.0) * filled) * fade;
+        vec4 lit = vec4(line.rgb, 1.0) * lined + vec4(fill.rgb, 1.0) * filled;
+        // The shadow lies on both. Where its picture ends there is nothing left of it.
+        vec2 soft = texture2D(shade, vAt * shaded * 0.5 + 0.5).rg;
+        float shadow = gl_FrontFacing ? dark.a * shady * (1.0 - (1.0 - 0.6 * soft.r) * (1.0 - soft.g) * (1.0 - soft.g)) : 0.0;
+        gl_FragColor = (lit * (1.0 - shadow) + vec4(dark.rgb, 1.0) * shadow) * fade;
       }`,
     side: DoubleSide,
     forceSinglePass: true,
@@ -373,7 +392,9 @@ export class ModelScene {
   private readonly _solids = new Map<string, Material>();
   /** Finds the triangle under a point: both sides, so that a click finds what a line is drawn for. */
   private readonly _probe = new Mesh<BufferGeometry, Material>(new BufferGeometry(), new MeshBasicMaterial({ side: DoubleSide }));
-  private readonly _floor = new Mesh(new PlaneGeometry(1, 1), floorSurface());
+  private readonly _square = new PlaneGeometry(1, 1);
+  private readonly _shadow = new FloorShadow(PART_HEAD, this._parts, this._square);
+  private readonly _floor = new Mesh(this._square, floorSurface(this._shadow.shade));
   /** Keep what is below and above the built height; both in the view, where z is up. */
   private readonly _below = new Plane(new Vector3(0, 0, -1));
   private readonly _above = new Plane(new Vector3(0, 0, 1));
@@ -393,7 +414,7 @@ export class ModelScene {
    * which of two that overlap is nearer: they are drawn over each other without it, and this follows.
    */
   private readonly _lid = new Mesh(
-    this._floor.geometry,
+    this._square,
     new MeshBasicMaterial({ transparent: true, colorWrite: false, stencilWrite: true, stencilRef: CLOSED, stencilFuncMask: CLOSED, stencilWriteMask: 0, stencilFunc: EqualStencilFunc }),
   );
   /** Where the caps in `_layers` were made for. */
@@ -411,6 +432,8 @@ export class ModelScene {
   private _averages = new Map<ParsedMesh, Color>();
   private _selection: ReadonlySet<string> = new Set();
   private _placement: Placement | null = null;
+  /** The cells of the floor, in millimetres. */
+  private _cell = 1;
   private _wireframe = false;
 
   private constructor(
@@ -433,10 +456,14 @@ export class ModelScene {
       // Now, while deleting does nothing: once the context is back, it refuses what was made before, with an error.
       // three.js makes it all again when it next draws.
       this._freeBuffers();
-      this._floor.geometry.dispose();
+      this._square.dispose();
+      this._shadow.free();
       this._onLost();
     };
-    const restored = () => this._onRestored();
+    const restored = () => {
+      this._shadow.renew();
+      this._onRestored();
+    };
     canvas.addEventListener('webglcontextlost', lost);
     // After three.js's own listener, which sets the context up again.
     canvas.addEventListener('webglcontextrestored', restored);
@@ -463,6 +490,7 @@ export class ModelScene {
     this._clear();
     if (!model) return;
     this._model = model;
+    this._shadow.renew();
     const count = model.meshes.length;
     const rows = Math.ceil(count / ROW);
     const across = Math.min(count, ROW) * TEXELS;
@@ -552,11 +580,14 @@ export class ModelScene {
     // A hair below the part, whose flat bottom would otherwise flicker with it.
     this._floor.position.set(x, y, min[2] - radius * 0.002);
     this._floor.scale.set(size, size, 1);
-    const { cells, offset, plate } = this._floor.material.uniforms;
+    this._shadow.place(placement);
+    const { cells, offset, plate, shaded } = this._floor.material.uniforms;
+    this._cell = step;
     cells!.value = size / step;
     // The lines are at whole cells of the file's own grid. Without the whole fives, which cost the shader its precision.
     offset!.value.set((x / step) % 5, (y / step) % 5);
     plate!.value.set((x1 - x0) / size, (y1 - y0) / size);
+    shaded!.value.set(size, size).divide(this._shadow.size);
   }
 
   /**
@@ -584,13 +615,16 @@ export class ModelScene {
     paint(this._faint.plain.value, colors.ghost);
     paint(this._faint.chosen.value, colors.selected);
     this._ghost.uniforms['opacity']!.value = this._ghostWires.opacity = colors.ghost[3];
-    const { line, fill } = this._floor.material.uniforms;
+    const { line, fill, dark } = this._floor.material.uniforms;
     line!.value.set(...colors.grid);
     fill!.value.set(...colors.plate);
+    dark!.value.set(...colors.shadow);
   }
 
   setWireframe(on: boolean): void {
     this._wireframe = on;
+    // One looks through the part: a shadow would look like a solid bottom.
+    this._floor.material.uniforms['shady']!.value = on ? 0 : 1;
     this._stale = true;
   }
 
@@ -846,13 +880,29 @@ export class ModelScene {
   setSize(width: number, height: number, ratio: number): void {
     this._renderer.setPixelRatio(ratio);
     this._renderer.setSize(width, height, false);
-    const uniforms = this._floor.material.uniforms;
-    uniforms['wide']!.value = uniforms['ratio']!.value = Math.max(1, ratio);
+    this._floor.material.uniforms['wide']!.value = Math.max(1, ratio);
     this._camera.aspect = width / height;
   }
 
-  render(state: CameraState): void {
+  /** Sets which lines the floor shows, by the size of a cell at the middle of the part in a view this tall. */
+  private _rule(state: CameraState, height: number): void {
+    if (!this._placement) return;
+    const { center, radius } = sphereOf(this._placement);
+    const { back } = axes(state);
+    const depth = eye(state).reduce((sum, v, i) => sum + (v - center[i]!) * back[i]!, 0);
+    const pixels = (this._cell * height) / (2 * Math.max(depth, radius / 1000) * Math.tan(state.fov / 2));
+    this._floor.material.uniforms['fine']!.value = MathUtils.smoothstep(pixels, ...LINES);
+  }
+
+  render(state: CameraState, lines: readonly [CameraState, number] = [state, this._renderer.getSize(new Vector2()).y]): void {
     if (this._stale) this._dress();
+    if (this._floor.visible && this._model) {
+      this._rule(...lines);
+      if (!this._wireframe) {
+        this._shadow.cut(this._cut === null || !this._placement ? null : this._cut - this._placement.min[2]);
+        this._shadow.make(this._renderer, this._camera, this._drawn.map(({ geometry }) => geometry), this._group.matrix);
+      }
+    }
     const camera = this._camera;
     const { back, right, up } = axes(state);
     const [b, r, u] = [new Vector3(...back), new Vector3(...right), new Vector3(...up)];
@@ -875,9 +925,9 @@ export class ModelScene {
   /**
    * A copy of the view at another size, over these colours, or null when the browser cannot draw one that large.
    * Drawn, read and put back (as seen from `now`) in one task: the page never shows it, and the drawing buffer
-   * need not be kept.
+   * need not be kept. The floor has the lines of the view at `seen`, or its own where there is no view.
    */
-  picture(state: CameraState, width: number, height: number, behind: readonly string[], now: CameraState): HTMLCanvasElement | null {
+  picture(state: CameraState, width: number, height: number, behind: readonly string[], now: CameraState, seen: CameraState | null): HTMLCanvasElement | null {
     const size = this._renderer.getSize(new Vector2());
     const ratio = this._renderer.getPixelRatio();
     const { aspect } = this._camera;
@@ -889,10 +939,8 @@ export class ModelScene {
       this.setSize(width, height, 1);
       // Lines as wide as in the view, for a picture of its size.
       this._floor.material.uniforms['wide']!.value = Math.max(1, Math.min(ratio, height / size.y));
-      // The same lines fade as in the view.
-      this._floor.material.uniforms['ratio']!.value = Math.max(1, height / size.y);
       if (!ctx || this._gl.drawingBufferWidth !== width || this._gl.drawingBufferHeight !== height) return null;
-      this.render(state);
+      this.render(state, seen ? [seen, size.y] : undefined);
       for (const color of behind) {
         ctx.fillStyle = color;
         ctx.fillRect(0, 0, width, height);
@@ -952,6 +1000,7 @@ export class ModelScene {
     this._given = null;
     this.setModel(null);
     this.setPlacement(null, 0);
+    this._shadow.free();
     // The drawing buffer too, and the picture in it.
     this.setSize(1, 1, 1);
     const spare: Spare = {
@@ -970,7 +1019,8 @@ export class ModelScene {
     this._clear();
     const caps = this._layers.flatMap(({ counters, caps }) => [...counters, ...caps.map((cap) => cap.material)]);
     for (const material of [this._wires, this._ghost, this._ghostWires, this._fronts, this._lid.material, this._probe.material, ...this._solids.values(), ...caps]) material.dispose();
-    this._floor.geometry.dispose();
+    this._square.dispose();
+    this._shadow.dispose();
     this._floor.material.dispose();
     this._renderer.dispose();
     if (!this.lost) this._gl.getExtension('WEBGL_lose_context')?.loseContext();

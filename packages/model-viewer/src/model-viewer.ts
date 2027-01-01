@@ -399,7 +399,7 @@ export class VoidModelViewer extends VoidElement {
     const now = this._camera;
     const camera = this._move?.to ?? now;
     const behind = resolveColors(canvas, background === undefined ? ['var(--void-color-bg, transparent)', getComputedStyle(this).backgroundColor] : [background]);
-    const picture = scene.picture(this._fitted ? frame(camera, this._outline(camera)!, w / h) : widen(camera, shape, w / h), w, h, behind, now);
+    const picture = scene.picture(this._fitted ? frame(camera, this._outline(camera)!, w / h) : widen(camera, shape, w / h), w, h, behind, now, laidOut ? camera : null);
     if (!picture) throw new RangeError(`${name}: ${w} × ${h} pixels is more than this browser can draw.`);
     const blob = await new Promise<Blob | null>((resolve) => picture.toBlob(resolve, type, quality));
     if (!blob) throw new DOMException(`${name}: the browser could not write the picture.`, 'EncodingError');
