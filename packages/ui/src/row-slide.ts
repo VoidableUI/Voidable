@@ -31,10 +31,12 @@ const isDisabled = (control: HTMLElement): boolean =>
  * `data-void-swiping`, and `data-void-by-touch` from a touch until a mouse is used. The theme draws it.
  */
 export class RowSlide {
-  /** The slide for a finger that has just landed on `row`; `null` when the row has no action or the touch is not for it. */
+  /** The slide for a finger that has just landed on `row`; `null` when the row has no action, rows are being selected or the touch is not for it. */
   static start(list: HTMLElement, row: HTMLElement, touch: Touch): RowSlide | null {
     if (!row.querySelector(ROW_ACTION)) return null;
     RowSlide._touched(list);
+    // While rows are being selected a row stays where it is: a press on it selects, wherever it lands.
+    if (list.hasAttribute('selecting')) return null;
     const width = row.ownerDocument.documentElement.clientWidth;
     if (touch.clientX < SCREEN_EDGE || touch.clientX > width - SCREEN_EDGE) return null;
     return new RowSlide(list, row);

@@ -1,6 +1,6 @@
 ---
 title: List
-description: Rows of names, links or choices, with icons, counts and buttons in them, actions that a finger slides the row to reach, and their sizes with the touch interface. Live examples.
+description: Rows of names, links or choices, with icons, counts and buttons in them, actions that a finger slides the row to reach, selecting several rows by their avatars, and their sizes with the touch interface. Live examples.
 ---
 
 import Example from '../../../components/Example.astro';
@@ -215,6 +215,157 @@ The row does not remove itself. Remove it in the handler, or leave it: then it s
 A finger slides the row, also on the touch screen of a laptop; a mouse drag selects text. Up to the threshold the action is tinted, and from where letting go does it, it is in full colour. A quick flick is enough too. Scrolling the page, scrolling a box in the row sideways and the system's own back gesture at the side of the screen go on working. With reduced motion the row follows the finger and is back at once.
 
 Nobody has to slide ([WCAG 2.5.7](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html)): the buttons are in the tab order and in the accessibility tree all the time, also on a phone, where a screen reader reaches them. Where the touch interface is on they do not appear on pointing, only with the keyboard.
+
+## Selecting several rows
+
+Put the row's avatar inside a checkbox, and the row can be selected. Press a checkbox below: the bar takes the place of the search, and from then on a press anywhere on a row selects it instead of opening it.
+
+export const selecting = `
+<style>
+  /* On a narrow screen the actions are their icons. */
+  @media (max-width: 40rem) { #mail-selected .word { display: none; } }
+</style>
+<void-section>
+  <void-toolbar id="mail-search" label="Search mail">
+    <void-input type="search" aria-label="Search this mailbox" placeholder="Search this mailbox"></void-input>
+  </void-toolbar>
+  <void-toolbar id="mail-selected" label="Selected mail" data-replaces="mail-search" hidden>
+    <void-button variant="ghost" aria-label="Clear selection" data-clear-selection><i class="ti ti-x"></i></void-button>
+    <void-tooltip>
+      <void-tooltip-trigger><void-checkbox aria-label="Select all" data-select-all></void-checkbox></void-tooltip-trigger>
+      <void-tooltip-content>Select all</void-tooltip-content>
+    </void-tooltip>
+    <strong><span data-count>0</span> selected</strong>
+    <void-spacer></void-spacer>
+    <void-button variant="ghost" aria-label="Archive"><i class="ti ti-archive"></i> <span class="word">Archive</span></void-button>
+    <void-button variant="ghost" aria-label="Delete"><i class="ti ti-trash"></i> <span class="word">Delete</span></void-button>
+  </void-toolbar>
+  <void-list dividers aria-label="Mail" selection-bar="mail-selected">
+    <void-list-item interactive>
+      <void-checkbox value="sam" aria-label="Select Sam Rivera">
+        <void-avatar initials="SR" alt="Sam Rivera"></void-avatar>
+      </void-checkbox>
+      <void-row-text>
+        <a href="#sam">Sam Rivera</a>
+        <span data-void-type="caption">Q1 roadmap notes. Here are my notes from Monday.</span>
+      </void-row-text>
+    </void-list-item>
+    <void-list-item interactive>
+      <void-checkbox value="priya" aria-label="Select Priya Patel">
+        <void-avatar initials="PP" alt="Priya Patel"></void-avatar>
+      </void-checkbox>
+      <void-row-text>
+        <a href="#priya">Priya Patel</a>
+        <span data-void-type="caption">Weekend schedule. Can you cover Saturday morning?</span>
+      </void-row-text>
+    </void-list-item>
+    <void-list-item interactive>
+      <void-checkbox value="ann" aria-label="Select Ann Example">
+        <void-avatar initials="AE" alt="Ann Example"></void-avatar>
+      </void-checkbox>
+      <void-row-text>
+        <a href="#ann">Ann Example</a>
+        <span data-void-type="caption">Question about my order. I ordered two notebooks last week.</span>
+      </void-row-text>
+    </void-list-item>
+    <void-list-item interactive>
+      <void-checkbox value="alex" aria-label="Select Alex Chen">
+        <void-avatar initials="AC" alt="Alex Chen"></void-avatar>
+      </void-checkbox>
+      <void-row-text>
+        <a href="#alex">Alex Chen</a>
+        <span data-void-type="caption">Lunch on Friday. The place on the corner has a table for six.</span>
+      </void-row-text>
+    </void-list-item>
+  </void-list>
+</void-section>`;
+
+export const selectingJsx = `
+const [selected, setSelected] = useState([]);
+
+<Toolbar id="mail-search" label="Search mail">
+  <Input type="search" aria-label="Search this mailbox" />
+</Toolbar>
+<Toolbar id="mail-selected" label="Selected mail" data-replaces="mail-search" hidden>
+  <Button variant="ghost" aria-label="Clear selection" data-clear-selection=""><i className="ti ti-x" /></Button>
+  <Tooltip>
+    <TooltipTrigger><Checkbox aria-label="Select all" data-select-all="" /></TooltipTrigger>
+    <TooltipContent>Select all</TooltipContent>
+  </Tooltip>
+  <strong><span data-count="" /> selected</strong>
+  <void-spacer />
+  <Button variant="ghost" aria-label="Archive" onVoidClick={() => archive(selected)}><i className="ti ti-archive" /></Button>
+</Toolbar>
+<List dividers aria-label="Mail" selectionBar="mail-selected"
+      onVoidChange={(event) => setSelected(event.detail.value)}>
+  {mails.map((mail) => (
+    <ListItem key={mail.id} interactive>
+      <Checkbox value={mail.id} checked={selected.includes(mail.id)} aria-label={\`Select \${mail.from}\`}>
+        <Avatar initials={mail.initials} alt={mail.from} />
+      </Checkbox>
+      <void-row-text>
+        <a href={\`/mail/\${mail.id}\`}>{mail.from}</a>
+        <span data-void-type="caption">{mail.subject}</span>
+      </void-row-text>
+    </ListItem>
+  ))}
+</List>`;
+
+<Example html={selecting} jsx={selectingJsx} />
+
+There are two looks for this one markup, and the [touch interface](/getting-started/theming/#touch-interface) decides:
+
+- **With touch** (a phone or a tablet, or `data-void-touch="on"`), the avatar is what people tap. While the list is selecting, every avatar turns into a circle of the same size, empty or with a check, and nothing in the row moves. A phone has this look with `data-void-touch="off"` too.
+- **Without touch**, a square checkbox stands before the avatar all the time, and the avatar stays an avatar.
+
+It is the same checkbox element in both, so its state, its name and its place in the tab order survive a change of the setting.
+
+### What you write
+
+- **In a row:** a `<void-checkbox>` that holds the `<void-avatar>`, with a `value` that identifies the row and an `aria-label` that says what it selects ("Select Sam Rivera"). A checkbox without an avatar in it is a checkbox of your own, and the list leaves it alone.
+- **What opens the row** is a link or a button in it. The checkbox makes the row a plain list item, so without one the keyboard could not open it. `void-click` of an `interactive` row fires for a press anywhere but on the checkbox or an icon button, and not while selecting.
+- **The current item is something else.** `selected` on a row marks the item that is open and writes `aria-current`. A selected row says so with its checkbox only, and has the fill of a selected item without the leading bar.
+
+### Who holds the selection
+
+Your application does. Write `checked` on the checkboxes of the rows that are selected. When the user changes something, the list fires one `void-change`, however many rows it is about: `detail.value` is the values of the checked rows in their order, `detail.selecting` whether selecting goes on, and `detail.all` whether all of `total-rows` are meant (below). The checkboxes' own `void-change` does not leave the list. Changes your application makes fire nothing.
+
+`selecting` is on while at least one row is checked, and goes when the last one is unchecked or removed. For a "Select" button, set `selecting` yourself: the circles and the bar show with no row checked. Take it away to end it and uncheck every row.
+
+### Presses and keys
+
+- A click or tap on the checkbox starts selecting. While selecting, a press anywhere on a row checks or unchecks it, also on a link or a button in the row. The row does not slide meanwhile, and its [actions](#actions-of-a-row) do not appear on pointing.
+- **Shift** with a click, or with Space on a checkbox, gives every row between this one and the one before the same state.
+- **Escape**, in the list or in the bar, ends selecting. Focus that was in the bar goes to the row toggled last, or to the one that followed it if that row is gone.
+- From the keyboard, Enter on a row's link still opens it while selecting: Space on the checkbox is there to select.
+- A touch that scrolls the list selects nothing.
+
+### The selection bar
+
+`selection-bar` is the `id` of the bar with the actions, a [`<void-toolbar>`](/components/toolbar/) written with `hidden`. The list shows it while selecting. In it the list looks for:
+
+| In the bar | What the list does with it |
+|---|---|
+| `data-replaces="id"` on the bar itself | Hides that element, the search for example, while the bar is shown. Give both the same height, and the rows do not move. |
+| `<void-checkbox data-select-all>` | "Select all": empty, mixed when some rows are checked, checked when all are. Pressed when empty or mixed it checks every row, pressed when checked it clears the selection. Rows that are disabled or `hidden` are left out. |
+| an element with `data-count` | Writes the number of selected rows, in the digits of the page's language. In a `<strong>` directly in the toolbar, "3 selected" is drawn as the title of the bar; in a `<span>` it is as quiet as other text there. |
+| a button with `data-clear-selection` | Ends selecting. |
+
+Write the bar as it is at rest, with `hidden`, and let the list show it. A server that draws the page again (LiveView, Livewire, Turbo) sends it like that too: while selecting, the list keeps the bar shown and filled in, and does the same for a bar that comes later or takes the place of the old one. Which rows are `checked` is the server's to change. After an action such as "Archive", remove the rows or uncheck them, and the bar goes by itself.
+
+A checkbox alone does not say what it is for, so the example shows its name in a [tooltip](/components/tooltip/) on pointing and on keyboard focus. The text is the same as the `aria-label`, so a screen reader reads it once.
+
+On a narrow screen there is room for the X, the checkbox, the count and about three icons. Hide the words of the actions there, as the example does, and keep an `aria-label` on each. More actions go in a menu.
+
+### More rows than the list holds
+
+"Select all" covers the rows that are in the list. If you load more later, a row that arrives is not selected, and the checkbox becomes mixed.
+
+If the list shows 50 of 1,204, and "Select all" should mean all of them, say so with `total-rows="1204"`. Then pressing it also sets `all-selected`:
+
+- The count says 1,204, and `void-change` has `detail.all: true`. Run the action for every row on the server, not for `detail.value`, which holds only the rows in the list.
+- A row that is added while `all-selected` is on arrives checked.
+- Unchecking one row takes `all-selected` away: from then on the rows checked in the list are the selection.
 
 ## Touch interface
 

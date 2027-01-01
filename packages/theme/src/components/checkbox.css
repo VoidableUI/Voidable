@@ -143,3 +143,46 @@ void-checkbox:is([disabled], [aria-disabled="true"]) {
     min-block-size: var(--void-hit-target);
   }
 }
+
+/* ── A checkbox that holds an avatar ──
+     <void-checkbox value="42" aria-label="Select Sam Rivera">
+       <void-avatar initials="SR"></void-avatar>
+     </void-checkbox>
+   Without the touch interface the box stands before the avatar, as before any
+   label. With it the box lies over the avatar, exactly as large: nothing is
+   drawn at rest, and while the list around it is selecting (or this one is
+   checked) the avatar fades out under a check circle. The same elements in both,
+   so nothing moves and no state is lost when the setting changes. (The class is
+   doubled to win over the size steps, and over the hover edge, which a tap leaves
+   behind.) */
+void-checkbox:has(> void-avatar) {
+  gap: var(--void-space-3);
+  flex-shrink: 0;
+}
+
+@media (any-pointer: coarse) and (pointer: coarse) {
+  void-checkbox:has(> void-avatar) > .void-checkbox-box.void-checkbox-box {
+    position: absolute;
+    inset: 0;
+    inline-size: auto;
+    block-size: auto;
+    border-color: transparent;
+    border-radius: var(--void-radius-full);
+  }
+  void-checkbox:has(> void-avatar) > .void-checkbox-box.void-checkbox-box svg {
+    inline-size: 50%;
+    block-size: 50%;
+  }
+  void-checkbox > void-avatar {
+    transition: opacity var(--void-duration-fast) var(--void-ease-in-out);
+  }
+  :is(void-list[selecting] void-checkbox, void-checkbox[checked]) > void-avatar {
+    opacity: 0;
+  }
+  void-list[selecting] void-checkbox:not([checked]):has(> void-avatar) > .void-checkbox-box.void-checkbox-box {
+    border-color: var(--void-control-border);
+  }
+  void-checkbox[checked]:has(> void-avatar) > .void-checkbox-box.void-checkbox-box {
+    border-color: var(--_void-tone);
+  }
+}

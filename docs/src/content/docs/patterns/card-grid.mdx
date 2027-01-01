@@ -58,7 +58,7 @@ How it works: the theme stretches the link's (or button's) `::after` over the wh
 
 - **The accessible name is the link or button text.** Screen readers announce "Ground network, link". The card points the control's `aria-describedby` at `<void-card-description>` (and gives the description an id when it has none), so the description is read after the name. An `aria-describedby` you wrote is kept.
 - **Hover, focus and press come from tokens.** The card fills with `--void-card-surface-hover` while the pointer is over it and `--void-card-surface-active` while pressed; the focus ring is drawn around the whole card, not the title text. A disabled button gives the card the `not-allowed` cursor and no hover.
-- **Put the control in the title.** `<void-card-title><a href>…</a></void-card-title>`, or inside a heading there (`<void-card-title><h3><a href>…</a></h3></void-card-title>`) when the page needs the card to appear in its outline. A link or a button anywhere else in the card does not make it a destination card.
+- **Put the control in the title.** `<void-card-title><a href>…</a></void-card-title>`, or inside a heading there (`<void-card-title><h3><a href>…</a></h3></void-card-title>`) when the page needs the card to appear in its outline. The heading looks as the title does without one, at any level. A link or a button anywhere else in the card does not make it a destination card.
 
 ### Other controls in a linked card
 

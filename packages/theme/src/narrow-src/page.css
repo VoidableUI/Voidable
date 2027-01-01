@@ -58,6 +58,23 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* Fields that stood side by side follow each other now, so they stand as far
+     apart as the fields above and below the split: the gap of the parent where
+     that is a pattern that sets one, else the one between blocks in a card, a
+     dialog or a drawer. */
+  void-split:has(> void-field) {
+    row-gap: var(--void-gap-inside);
+  }
+
+  :is(void-page, void-page > form, void-section, void-stack, void-fieldset > fieldset) > void-split:has(> void-field) {
+    row-gap: inherit;
+  }
+
+  /* Two such splits directly on a page are one run of fields, not two sections. */
+  :is(void-page, void-page > form) > void-split:has(> void-field) + void-split:has(> void-field) {
+    margin-top: 0;
+  }
+
   void-split > [sticky]:not([sticky="always"]) {
     position: static;
   }

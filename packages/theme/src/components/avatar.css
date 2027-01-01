@@ -51,6 +51,14 @@ void-avatar[shape="square"] {
   border-radius: min(var(--void-control-radius), 25%);
 }
 
+/* A dark picture on a dark card, or a white one on a light card, keeps its shape.
+   An outline lies over the picture and takes no room; it follows the corners. */
+void-avatar[shape="square"] img {
+  border-radius: inherit;
+  outline: 1px solid var(--void-color-border);
+  outline-offset: -1px;
+}
+
 /* An avatar without a size of its own takes the size of the identity it is in
    (patterns/data.css); its own size wins. */
 :is(void-avatar[size="sm"], void-identity[size="sm"] void-avatar:not([size])) { width: 1.75rem; height: 1.75rem; font-size: var(--void-text-xs); }
@@ -61,7 +69,7 @@ void-avatar[shape="square"] {
    tint of the row's ink instead, which stands out from any fill, also from one
    that inverts the page (Slab). A tree item's nested items are rows of their own. */
 :is(
-  void-list-item:is([selected], [interactive]:hover),
+  void-list-item:is([selected], [interactive]:hover, :has(void-checkbox[checked] > void-avatar)),
   void-option:is([active], :hover),
   void-dropdown-menu-item:is(:hover, :focus-visible),
   void-table tbody tr:is([aria-selected="true"], :hover),

@@ -40,6 +40,13 @@ void-panel-title {
   color: var(--void-type-label-color);
 }
 
+/* A heading in the title looks as the title does without one. */
+void-panel-title > :is(h1, h2, h3, h4, h5, h6) {
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
 void-panel-description {
   display: block;
   margin-top: var(--void-space-1);

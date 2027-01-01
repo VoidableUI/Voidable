@@ -68,6 +68,13 @@ void-alert-title {
   font-weight: var(--void-weight-medium);
 }
 
+/* A heading in the title looks as the title does without one. */
+void-alert-title > :is(h1, h2, h3, h4, h5, h6) {
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
 void-alert-description {
   display: block;
 }

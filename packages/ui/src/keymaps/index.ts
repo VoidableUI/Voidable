@@ -12,6 +12,7 @@ import { diffKeys } from './diff.js';
 import { composeInputKeys, editableKeys, numberInputKeys, pinInputKeys, tagsInputKeys } from './fields.js';
 import { imageKeys } from './image.js';
 import { lightboxKeys } from './lightbox.js';
+import { listKeys } from './list.js';
 import { logViewKeys } from './log-view.js';
 import { dropdownMenuKeys, menuKeys } from './menu.js';
 import { navMenuKeys } from './nav-menu.js';
@@ -53,6 +54,7 @@ export const keyMaps: Record<string, KeyMap> = {
   'void-line-chart': chartKeys,
   'void-bar-chart': chartKeys,
   'void-donut-chart': chartKeys,
+  'void-list': listKeys,
   'void-list-item': activateKeys,
   'void-log-view': logViewKeys,
   'void-menu': menuKeys,

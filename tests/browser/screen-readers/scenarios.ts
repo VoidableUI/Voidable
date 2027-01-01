@@ -401,6 +401,23 @@ export const scenarios: Scenario[] = [
     ],
   },
   {
+    id: 'list-select',
+    title: 'The avatar of a selectable row is a named checkbox, and Select all is mixed once one row is selected',
+    page: '/sr-list',
+    steps: [
+      { reach: { role: 'checkbox', name: 'Select Sam Rivera', checked: false }, by: 'control' },
+      { act: true },
+      {
+        check: async (page) => {
+          await expect(page.getByRole('checkbox', { name: 'Select Sam Rivera' })).toHaveAttribute('aria-checked', 'true');
+          await expect(page.getByRole('checkbox', { name: 'Select all' })).toHaveAttribute('aria-checked', 'mixed');
+        },
+        note: 'the row is selected, and Select all is there and mixed',
+      },
+      { reach: { role: 'checkbox', name: 'Select Ann Example', checked: false }, by: 'control' },
+    ],
+  },
+  {
     id: 'sidebar-resize',
     title: 'The separator of a resizable sidebar announces its width, and the new width when it changes',
     page: '/sr-sidebar',
