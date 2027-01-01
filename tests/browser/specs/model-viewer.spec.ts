@@ -1177,7 +1177,7 @@ test('FloorFromBelow: only lines, no wider than the plate under the part, and hi
   expect(Math.abs((await floorOf(page)).blue - above.blue)).toBeLessThan(above.blue * 0.02);
 });
 
-test('FloorKeepsItsCells: the lines are grid-cell apart, on whole cells of the file; of close ones every fifth stays', async ({ page }) => {
+test('FloorKeepsItsCells: the lines are grid-cell apart, on whole cells of the file; where they are close, only every fifth, all over the floor', async ({ page }) => {
   await open(page);
   await page.locator(cube).evaluate((el, style) => el.setAttribute('style', style), FLOOR_COLORS);
   /** Where lines cross a row beside a part of 40 × 40 mm at `x0`, `y0`, in millimetres of the file, seen from above. */
@@ -1199,14 +1199,15 @@ test('FloorKeepsItsCells: the lines are grid-cell apart, on whole cells of the f
     const { data } = ctx.getImageData(0, row, size, 1);
     const red = (x: number) => (data[x * 4 + 3]! > 30 ? data[x * 4]! - data[x * 4 + 1]! : -255);
     const found: number[] = [];
-    for (let x = 1; x < size - 1; x++) if (red(x) > 0 && red(x) >= red(x - 1) && red(x) > red(x + 1)) found.push(((x + 0.5) / size - 0.5) * wide + midX);
+    // A line between two pixels is half of it in each.
+    for (let x = 1; x < size - 1; x++) if (red(x) > -100 && red(x) >= red(x - 1) && red(x) > red(x + 1)) found.push(((x + 0.5) / size - 0.5) * wide + midX);
     return found;
   }, [x0, y0, cell, beside]);
   // Parts that are not on a whole cell, on both sides of zero: the lines stay where the file has them.
   for (const [x0, y0] of [[3, 4], [-62, -57]] as const) {
     await show(page, 'cube', [[x0, y0, 0, 40, 40, 0.1]]);
-    // Each row is beside the part, in the middle between two lines the other way. Cells of 1 mm are too close to show.
-    for (const [cell, apart, beside] of [[10, 10, 45], [20, 20, 45], [1, 5, 43.5]] as const) {
+    // Each row is beside the part, in the middle between two lines the other way. A millimetre is 3 pixels wide: up to 20 pixels only every fifth shows, from 26 on all do.
+    for (const [cell, apart, beside] of [[10, 10, 45], [20, 20, 45], [9, 9, 45], [6, 30, 45], [3, 15, 45], [1, 5, 43.5]] as const) {
       const y = (Math.floor((y0 + beside) / apart) + 0.5) * apart;
       const found = await lines(x0, y0, cell, y);
       const named = `cells of ${cell} mm, part at ${x0}`;
@@ -1215,6 +1216,216 @@ test('FloorKeepsItsCells: the lines are grid-cell apart, on whole cells of the f
       for (const [i, x] of found.slice(1).entries()) expect(Math.round((x - found[i]!) / apart), named).toBe(1);
     }
   }
+});
+
+for (const width of [1440, 390]) test(`FloorHasOneKindOfCells at ${width}px: the long part has only the wide ones, the others all`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 800 });
+  await open(page);
+  await page.locator(cube).evaluate((el, style) => { el.closest('main')!.style.maxWidth = 'none'; el.setAttribute('style', style); }, FLOOR_COLORS);
+  /** How many pixels differ between the floor with cells of 10 mm and one with cells of 50 mm. */
+  const finer = () => page.locator(cube).evaluate(async (el: any) => {
+    el.reset();
+    const look = async (cell: number) => {
+      Object.assign(el, { hideGrid: false, gridCell: cell });
+      const image = await createImageBitmap(await el.toBlob({ type: 'image/png', background: 'white' }));
+      const ctx = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d')!;
+      ctx.drawImage(image, 0, 0);
+      return ctx.getImageData(0, 0, image.width, image.height).data;
+    };
+    const [all, wide] = [await look(10), await look(50)];
+    let differ = 0;
+    for (let p = 0; p < all.length; p += 4) if (Math.abs(all[p]! - wide[p]!) > 40) differ++;
+    return differ;
+  });
+  await show(page, 'cube', [[0, 0, 0, 300, 20, 20]]);
+  expect(await finer(), 'long').toBe(0);
+  // At 390px a cell is 24 pixels for the plate: its narrow lines are there, a little fainter than the others.
+  for (const size of [[40, 40, 9], [100, 60, 2], [20, 20, 120]] as const) {
+    await show(page, 'cube', [[0, 0, 0, ...size]]);
+    expect(await finer(), size.join(' × ')).toBeGreaterThan(1000);
+  }
+  // A plate with two pins, 60 × 30 × 20 mm.
+  const loads = (await events(page, 'cube')).length;
+  await page.locator(cube).evaluate((el: any) => { el.model = null; el.setAttribute('src', '/models/fixture.step'); });
+  await expect.poll(async () => (await events(page, 'cube')).length, { timeout: 20_000 }).toBe(loads + 1);
+  expect(await finer(), 'with two pins').toBeGreaterThan(1000);
+});
+
+// ── the shadow ──────────────────────────────────────────────────────────────
+
+/**
+ * The floor at these points of the file, seen from straight above (or below) the first one: its brightness, 0 to 255
+ * and without what it is blended with, and its alpha. In the view itself, or in a still of the same size.
+ */
+const floorAt = (page: Page, points: ReadonlyArray<readonly [number, number]>, { from = 1, view = false } = {}): Promise<Array<{ light: number; alpha: number }>> =>
+  page.evaluate(async ([list, side, live]) => {
+    const el = document.getElementById('cube') as any;
+    el.style.setProperty('--void-model-viewer-grid-border', 'transparent');
+    const [x, y] = list[0]!;
+    el.camera = { target: { x, y, z: 0 }, position: { x, y, z: 3000 * side }, up: { x: 0, y: 1, z: 0 }, fov: 4 };
+    const canvas = el.querySelector('canvas') as HTMLCanvasElement;
+    const { width, height } = canvas;
+    const ctx = Object.assign(document.createElement('canvas'), { width, height }).getContext('2d')!;
+    await el.updateComplete;
+    // The drawing buffer is only there until the frame ends.
+    if (live) await new Promise<void>((done) => requestAnimationFrame(() => { ctx.drawImage(canvas, 0, 0); done(); }));
+    else ctx.drawImage(await createImageBitmap(await el.toBlob({ type: 'image/png', background: 'transparent' })), 0, 0);
+    const perMm = height / (2 * 3000 * Math.tan((2 * Math.PI) / 180));
+    return list.map(([px, py]) => {
+      const [r, g, b, alpha] = ctx.getImageData(Math.round(width / 2 + (px - x) * perMm * side), Math.round(height / 2 - (py - y) * perMm), 1, 1).data;
+      return { light: (r! + g! + b!) / 3, alpha: alpha! };
+    });
+  }, [points, from, view] as const);
+const withFloor = (page: Page, on = true) => page.locator(cube).evaluate((el: any, shown) => { el.hideGrid = !shown; return el.updateComplete; }, on);
+
+for (const theme of ['dark', 'light']) test(`ShadowUnderThePart in ${theme}: darker beside the foot than far away, in the view and in a still, and none with hide-grid`, async ({ page }) => {
+  await open(page, `?theme=${theme}`);
+  // Of each part: its box, a point beside its foot and one far from it.
+  for (const [box, foot, far] of [
+    [[0, 0, 0, 100, 60, 2], [50, -2], [50, -45]],
+    [[0, 0, 0, 20, 20, 60], [10, -2], [10, -45]],
+    [[0, 0, 0, 120, 10, 10], [60, -2], [60, -50]],
+  ] as const) {
+    const named = box.slice(3).join(' × ');
+    await show(page, 'cube', [[...box]]);
+    await withFloor(page);
+    for (const view of [false, true]) {
+      const [near, away] = await floorAt(page, [foot, far], { view });
+      expect(away!.alpha, `${named}: a floor`).toBeGreaterThan(60);
+      expect(near!.light, `${named}${view ? ' in the view' : ''}: a shadow`).toBeLessThan(away!.light * 0.92);
+    }
+    await withFloor(page, false);
+    expect((await floorAt(page, [foot]))[0]!.alpha, named).toBe(0);
+  }
+  // From below there is no fill and no shadow.
+  await withFloor(page);
+  expect((await floorAt(page, [[60, -2]], { from: -1 }))[0]!.alpha).toBe(0);
+});
+
+test('ShadowOfAPoint: darker near where the part touches the floor', async ({ page }) => {
+  await open(page);
+  await page.locator(cube).evaluate((el, style) => el.setAttribute('style', style), FLOOR_COLORS);
+  await page.locator(cube).evaluate(async (el: any) => {
+    // A pyramid on its tip.
+    const [a, b, c, d] = [[-20, -20, 12], [20, -20, 12], [20, 20, 12], [-20, 20, 12]];
+    const loaded = new Promise((done) => el.addEventListener('void-load', done, { once: true }));
+    el.model = { meshes: [{ positions: new Float32Array([a, b, b, c, c, d, d, a].flatMap((p, i) => (i % 2 ? [...p!] : [0, 0, 0, ...p!]))) }] };
+    await loaded;
+  });
+  const [beside, away] = await floorAt(page, [[0, -22], [0, -50]]);
+  expect(beside!.light).toBeLessThan(away!.light * 0.95);
+});
+
+test('ShadowFollowsThePart: another model, the cut, see-through parts and a selection', async ({ page }) => {
+  await open(page);
+  await page.locator(cube).evaluate((el, style) => { el.setAttribute('style', style); el.setAttribute('live', ''); }, FLOOR_COLORS);
+  const light = async (x: number, y = -2): Promise<number> => (await floorAt(page, [[x, y]]))[0]!.light;
+  const set = (values: Record<string, unknown>) => page.locator(cube).evaluate((el: any, all) => { Object.assign(el, all); return el.updateComplete; }, values);
+  // One part on the floor, and one beside it that starts at 10 mm. The bounds stay the same throughout.
+  await show(page, 'cube', [[0, 0, 0, 20, 20, 30], [60, 0, 10, 20, 20, 20, undefined, 'high']]);
+  await withFloor(page);
+  const [low, high, clear] = [await light(10), await light(70), await light(40)];
+  expect(low).toBeLessThan(high - 3);
+  expect(high).toBeLessThan(clear - 3);
+  await set({ selection: ['high'] });
+  expect(await light(70), 'a selected part').toBe(high);
+  await set({ selection: [], builtHeight: 8 });
+  expect(await light(70), 'the ghost').toBeGreaterThan(high + 3);
+  expect(await light(10), 'what is built').toBe(low);
+  await set({ builtHeight: 0 });
+  expect(await light(10), 'nothing is built').toBeGreaterThan(clear - 2);
+  await set({ builtHeight: null });
+  expect(await light(70)).toBe(high);
+  // The same boxes the other way round.
+  await show(page, 'cube', [[60, 0, 0, 20, 20, 30], [0, 0, 10, 20, 20, 20]]);
+  await withFloor(page);
+  expect(Math.abs((await light(70)) - low)).toBeLessThan(3);
+  expect(Math.abs((await light(10)) - high)).toBeLessThan(3);
+  // See-through as much as it is: between none and all.
+  await page.locator(cube).evaluate(async (el: any) => {
+    const loaded = new Promise((done) => el.addEventListener('void-load', done, { once: true }));
+    el.model = { meshes: el.model.meshes.map((mesh: object, i: number) => (i ? mesh : { ...mesh, opacity: 0.4 })) };
+    await loaded;
+  });
+  const faint = await light(70);
+  expect(faint).toBeGreaterThan(low + 3);
+  expect(faint).toBeLessThan(clear - 3);
+});
+
+test('ShadowNotInWireframe: none in the view and in a still, and back at once without being made again', async ({ page }) => {
+  await open(page);
+  await show(page, 'cube', [[0, 0, 0, 40, 40, 20]]);
+  await withFloor(page);
+  const wire = (on: boolean) => page.locator(cube).evaluate((el: any, to) => { el.wireframe = to; return el.updateComplete; }, on);
+  // Beside the part's foot, and where no shadow reaches.
+  const spots = [[20, -2], [20, -30]] as const;
+  for (const view of [false, true]) {
+    const before = await floorAt(page, spots, { view });
+    expect(before[0]!.light, 'a shadow').toBeLessThan(before[1]!.light * 0.92);
+    await wire(true);
+    const [near, away] = await floorAt(page, spots, { view });
+    expect(away!.alpha, 'a floor').toBeGreaterThan(60);
+    expect(Math.abs(near!.light - away!.light), 'no shadow').toBeLessThan(3);
+    await wire(false);
+    expect(await floorAt(page, spots, { view }), 'the shadow is back').toEqual(before);
+  }
+  // Each change draws the part and the floor, and nothing for the shadow.
+  for (const on of [true, false]) {
+    await frames(page);
+    const before = await draws(page);
+    await wire(on);
+    await frames(page);
+    expect((await draws(page)) - before).toBe(2);
+  }
+  // A model that comes while there are only lines has its own shadow afterwards.
+  await wire(true);
+  await show(page, 'cube', [[60, 0, 0, 40, 40, 20]]);
+  await withFloor(page);
+  await wire(false);
+  const [near, away] = await floorAt(page, [[80, -2], [80, -30]]);
+  expect(near!.light).toBeLessThan(away!.light * 0.92);
+});
+
+test('ShadowSurvivesLostContext', async ({ page }) => {
+  await open(page);
+  await show(page, 'cube', [[0, 0, 0, 40, 40, 20]]);
+  await withFloor(page);
+  const spots = [[20, -2], [20, -30]] as const;
+  const before = await floorAt(page, spots);
+  expect(before[0]!.light).toBeLessThan(before[1]!.light * 0.92);
+  await page.evaluate(() => ((window as any).lose = document.querySelector<HTMLCanvasElement>('#cube > canvas')!.getContext('webgl2')!.getExtension('WEBGL_lose_context')!).loseContext());
+  await expect(page.locator(`${cube}[state="error"]`)).toHaveCount(1);
+  await page.evaluate(() => (window as any).lose.restoreContext());
+  await expect(page.locator(`${cube}[state="rendered"]`)).toHaveCount(1);
+  expect(await floorAt(page, spots)).toEqual(before);
+});
+
+test('ShadowIsMadeOnce: turning draws the part and the floor; fifty models leave nothing behind', async ({ page }) => {
+  await page.addInitScript(() => {
+    const alive = ((window as any).alive = { Texture: 0, Framebuffer: 0, Renderbuffer: 0 }) as Record<string, number>;
+    const gl = WebGL2RenderingContext.prototype as any;
+    for (const kind of Object.keys(alive)) for (const [does, by] of [['create', 1], ['delete', -1]] as const) {
+      const call = gl[does + kind];
+      gl[does + kind] = function (...args: unknown[]) { alive[kind]! += by; return call.apply(this, args); };
+    }
+  });
+  await open(page);
+  const boxes = (i: number): Parameters<typeof show>[2] => [[0, 0, 0, 20 + i, 20, 20]];
+  await show(page, 'cube', boxes(0));
+  await withFloor(page);
+  await frames(page);
+  const before = await draws(page);
+  await page.locator(view()).evaluate((el) => el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })));
+  await frames(page);
+  expect((await draws(page)) - before).toBe(2);
+  const alive = () => page.evaluate(() => ({ ...(window as any).alive }));
+  const first = await alive();
+  for (let i = 1; i <= 50; i++) {
+    await show(page, 'cube', boxes(i));
+    await withFloor(page);
+    await frames(page, 1);
+  }
+  expect(await alive()).toEqual(first);
 });
 
 test('FloorSurvivesLostContext', async ({ page, browserName }) => {
@@ -1238,25 +1449,40 @@ test('RemovalAfterLostContextIsQuiet', async ({ page, pageErrors }) => {
   const messages: string[] = [];
   page.on('console', (m) => { if (['warning', 'error'].includes(m.type())) messages.push(m.text()); });
   await open(page);
+  await show(page, 'cube', [[0, 0, 0, 40, 40, 20]]);
+  await withFloor(page);
+  const shadow = async () => {
+    const [near, away] = await floorAt(page, [[20, -2], [20, -30]], { view: true });
+    expect(away!.alpha, 'a floor').toBeGreaterThan(60);
+    expect(near!.light, 'a shadow').toBeLessThan(away!.light * 0.92);
+  };
+  await shadow();
   // The cut and the wireframe have buffers of their own.
   await page.locator(cube).evaluate((el) => { el.setAttribute('built-height', '50%'); el.setAttribute('wireframe', ''); });
   await frames(page);
   await page.evaluate(() => {
     const held = ((window as any).held = new Set<object>());
     const gl = WebGL2RenderingContext.prototype as any;
-    for (const kind of ['Buffer', 'VertexArray', 'Program']) {
+    for (const kind of ['Buffer', 'VertexArray', 'Program', 'Texture', 'Framebuffer', 'Renderbuffer']) {
       const [create, remove] = [gl[`create${kind}`], gl[`delete${kind}`]];
       gl[`create${kind}`] = function () { const made = create.call(this); if (made) held.add(made); return made; };
       gl[`delete${kind}`] = function (object: object) { held.delete(object); remove.call(this, object); };
     }
     const canvas = document.querySelector<HTMLCanvasElement>('#cube > canvas')!;
     Object.assign(window, { canvas, lose: canvas.getContext('webgl2')!.getExtension('WEBGL_lose_context')! });
+    // three.js's own empty textures and framebuffers, made before anything is drawn. They only go with the context.
+    canvas.addEventListener('webglcontextrestored', () => held.clear(), { once: true });
     (window as any).lose.loseContext();
   });
   await expect(page.locator(`${cube}[state="error"]`)).toHaveCount(1);
   await page.evaluate(() => (window as any).lose.restoreContext());
   await expect(page.locator(`${cube}[state="rendered"]`)).toHaveCount(1);
   await frames(page);
+  // A wireframe has no shadow to make: the floor is drawn without the textures that were let go of.
+  expect(await page.evaluate(() => (window as any).canvas.getContext('webgl2').getError()), 'a floor without its shadow').toBe(0);
+  // The shadow is made again when the wireframe goes.
+  await page.locator(cube).evaluate((el) => el.removeAttribute('wireframe'));
+  await shadow();
   expect(await page.evaluate(() => (window as any).held.size), 'drawn again, with new buffers').toBeGreaterThan(0);
 
   messages.length = 0;
@@ -1270,7 +1496,7 @@ test('RemovalAfterLostContextIsQuiet', async ({ page, pageErrors }) => {
   expect(glError).toBe(0);
   // The context waits a moment for another view, then it goes too.
   await expect.poll(() => page.evaluate(() => (window as any).canvas.getContext('webgl2').isContextLost()), { timeout: 10_000 }).toBe(true);
-  expect(await page.evaluate(() => (window as any).held.size), 'buffers and programs left').toBe(0);
+  expect(await page.evaluate(() => (window as any).held.size), 'buffers, programs and textures left').toBe(0);
   // Firefox writes that the context went, which it did on purpose.
   expect(messages.filter((text) => !text.includes('WebGL context was lost.'))).toEqual([]);
   expect(pageErrors).toEqual([]);
