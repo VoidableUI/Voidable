@@ -80,7 +80,7 @@ func (l *Library) snippet(ctx context.Context, tag string, lang Lang, wiring boo
 	for _, n := range nodes {
 		r.node(&b, n, 0, n.Tag == e.Tag)
 	}
-	if tail := r.eventTail(); wiring && tail != "" {
+	if tail := r.eventTail() + r.pageTail(); wiring && tail != "" {
 		b.WriteString(tail)
 	}
 	return &Snippet{Tag: e.Tag, Lang: lang, Source: src, Code: strings.TrimRight(b.String(), "\n") + "\n"}, nil
@@ -295,6 +295,25 @@ func (r snippetRenderer) eventTail() string {
 		return fmt.Sprintf("<%%# Stimulus: my-controller#handle receives event.detail %s. Helper: void_attrs(\"%s\", \"my-controller#handle\") %%>\n", ev.Detail, ev.Name)
 	}
 	return ""
+}
+
+// pageTail says what the application writes on <html> for the element to work.
+func (r snippetRenderer) pageTail() string {
+	if r.root.Tag != "void-save-bar" && r.root.Tag != "void-save-bar-status" {
+		return ""
+	}
+	const text = "While the bar is shown, <html> has " + saveBarAttribute + ", or a field with focus can be under the bar: document.documentElement.toggleAttribute('" + saveBarAttribute + "', shown). Remove it when the bar leaves the page."
+	switch r.lang {
+	case LangJSX:
+		return "{/* " + text + " */}\n"
+	case LangHEEx:
+		return "<%!-- " + text + " --%>\n"
+	case LangBlade:
+		return "{{-- " + text + " --}}\n"
+	case LangERB:
+		return "<%# " + text + " %>\n"
+	}
+	return "<!-- " + text + " -->\n"
 }
 
 func elixirDetail(ev *Event) string {

@@ -76,6 +76,34 @@ export function selectorsOf(cssText, file = '') {
   return out;
 }
 
+/** Whether a selector has `:has()` on `:root`, `html` or `body`, itself or inside `:is()`, `:where()` or `:not()`. */
+export function asksRootForDescendants(sel) {
+  const isRoot = (n) => (n.type === 'pseudo' && n.value === ':root') || (n.type === 'tag' && /^(html|body)$/i.test(n.value));
+  /** The simple selectors joined to `n` without a combinator, those in an `:is()` or `:where()` among them included. */
+  const compound = (n) => {
+    const all = n.parent.nodes;
+    const at = all.indexOf(n);
+    let from = at;
+    let to = at;
+    while (from > 0 && all[from - 1].type !== 'combinator') from--;
+    while (to < all.length - 1 && all[to + 1].type !== 'combinator') to++;
+    return all.slice(from, to + 1);
+  };
+  const names = (n) => isRoot(n) || (n.type === 'pseudo' && /^:(is|where)$/.test(n.value) && n.nodes.some((s) => names(s.last)));
+  let found = false;
+  sel.walkPseudos((has) => {
+    if (has.value !== ':has') return;
+    // Outwards: `:root:where(:has(...))` asks the root element too.
+    for (let n = has; n?.type === 'pseudo'; n = n.parent.parent) {
+      if (n !== has && !/^:(is|where|not)$/.test(n.value)) break;
+      // Not `n` itself: in `:where(:root, void-x:has(...))` the root element is another alternative.
+      if (compound(n).some((other) => other !== n && names(other))) found = true;
+      if (compound(n).at(-1) !== n.parent.last) break;
+    }
+  });
+  return found;
+}
+
 /** The `void-*` element names a selector mentions (type selectors only). */
 export function tagsOfSelector(sel) {
   const tags = new Set();

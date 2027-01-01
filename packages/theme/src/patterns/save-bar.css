@@ -23,7 +23,8 @@
 
    Sticky, not fixed: while the page scrolls the bar is at the bottom of the
    window, and at the end of the page it has a place of its own. The
-   application shows it by removing `hidden`. */
+   application shows it by removing `hidden`, and writes data-void-save-bar
+   on <html> while it is shown. */
 void-save-bar {
   --_void-save-bar-measure: 100%;
 
@@ -121,7 +122,12 @@ void-save-bar-status {
 }
 
 /* The browser scrolls a control that gets focus into view, but does not know
-   that the bar covers the bottom of it: the window keeps that much free. CSS
+   that the bar covers the bottom of it: while the application has
+   data-void-save-bar on <html>, the window keeps that much free. An attribute
+   and not :has(), which on the root element makes Chromium restyle it after
+   every insertion in the page. And scroll-padding of the window, not
+   scroll-margin of the controls: Chromium ignores that on a textarea and
+   WebKit on every text field. CSS
    cannot read the height of the bar, so this is room enough for one that
    wraps; an application with longer labels sets --void-save-bar-room. In em
    and not from the control tokens, which are in rem: on the root element
@@ -134,13 +140,13 @@ void-save-bar-status {
   initial-value: 0px;
 }
 
-:root:has(void-save-bar:not([hidden])) {
+:root[data-void-save-bar] {
   --_void-save-bar-room: var(--void-save-bar-room, calc(8.5em * max(1, var(--void-density))));
   scroll-padding-block-end: var(--_void-save-bar-room);
 }
 
 @media (max-width: 30rem) {
-  :root:has(void-save-bar:not([hidden])) {
+  :root[data-void-save-bar] {
     --_void-save-bar-room: var(--void-save-bar-room, calc(11.5em * max(1, var(--void-density))));
   }
 }

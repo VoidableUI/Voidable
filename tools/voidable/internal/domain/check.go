@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -51,6 +52,9 @@ const (
 	// RuleAttributeConflict (a warning): an attribute that another one on the
 	// same element makes without effect (`color` on an inverse button).
 	RuleAttributeConflict Rule = "attribute-conflict"
+	// RuleMissingAttribute (a warning): something an element needs on another one
+	// is not there: data-void-save-bar on <html> while a save bar is shown.
+	RuleMissingAttribute Rule = "missing-attribute"
 	// RuleUnknownToken: CSS sets a --void-* property that does not exist.
 	RuleUnknownToken Rule = "unknown-token"
 	// RuleSkinKnob: a [data-void-skin] rule sets a knob.
@@ -116,6 +120,7 @@ func (c *Checker) Check(ctx context.Context, file string, src []byte, lang Lang)
 	out = append(out, c.CheckLinked(file, tags)...)
 	out = append(out, c.CheckHostControl(file, tags)...)
 	out = append(out, c.CheckShared(file, tags)...)
+	out = append(out, CheckSaveBar(file, src, tags)...)
 	if c.styles != nil {
 		sheets, err := c.styles.ScanStyles(ctx, src, lang)
 		if err != nil {
@@ -708,6 +713,41 @@ func (c *Checker) CheckHostControl(file string, tags []Tag) []Finding {
 				Message: fmt.Sprintf("%s=%q does not make <%s> a control: it gets no pointer, hover, focus ring or keys; instead %s", name, value, t.Name, el.Linked.Host)})
 			break
 		}
+	}
+	return out
+}
+
+// saveBarAttribute is what the application writes on <html> while a save bar is shown.
+const saveBarAttribute = "data-void-save-bar"
+
+// CheckSaveBar warns about a save bar that is shown on a page whose <html> has
+// no data-void-save-bar: the window keeps no room for the bar, and a control
+// reached with Tab can stop under it. Only a source that holds the whole page
+// is judged, and only a bar that is shown as written: no `hidden`, directive
+// or spread on it, and no `hidden` on a void-* element around it. A source that
+// names the attribute anywhere (in its script, for one) writes it itself. It is
+// a warning, because a script of another file may write it, and because the
+// page may scroll in an element of its own, where the attribute does nothing.
+func CheckSaveBar(file string, src []byte, tags []Tag) []Finding {
+	if bytes.Contains(src, []byte(saveBarAttribute)) || bytes.Contains(src, []byte("voidSaveBar")) {
+		return nil
+	}
+	hides := func(attrs []AttrToken) bool {
+		return slices.ContainsFunc(attrs, func(a AttrToken) bool {
+			return a.Name == "hidden" || a.Syntax == SyntaxDirective || a.Syntax == SyntaxSpread
+		})
+	}
+	spread := func(a AttrToken) bool { return a.Syntax == SyntaxSpread }
+	var out []Finding
+	for _, t := range tags {
+		if t.Name != "void-save-bar" || t.Mention || t.Page == nil || slices.ContainsFunc(t.Page.Attrs, spread) || hides(t.Attrs) {
+			continue
+		}
+		if slices.ContainsFunc(t.Ancestors, func(a Ancestor) bool { return hides(a.Attrs) }) {
+			continue
+		}
+		out = append(out, Finding{File: file, Line: t.Line, Col: t.Col, Rule: RuleMissingAttribute, Tag: t.Name, Attr: saveBarAttribute, Severity: SeverityWarning,
+			Message: "<void-save-bar> is shown and <html> has no data-void-save-bar, so the window keeps no room for the bar and a control reached with Tab can stop under it; write <html data-void-save-bar> while the bar is shown, and remove it when the bar is hidden or leaves the page"})
 	}
 	return out
 }

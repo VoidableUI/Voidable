@@ -93,11 +93,13 @@ export const reference = {
   // The appends: 28 -> 34 ms. Nothing in that loop waits: it is processor time, about nine tenths of it style and layout.
   // It does not follow the calibration from one processor type to the next, so a hosted runner that calibrates fast can
   // have the highest ratio: 45 CI runs on 2026-12-31 read 0.305 to 0.540 times the calibration, median 0.425, which is
-  // 34 ms here. The limit is now 0.638 times the calibration; at 28 it was 0.525, and a run at 0.540 failed.
+  // 34 ms here. The limit was then 0.638 times the calibration; at 28 it was 0.525, and a run at 0.540 failed.
   // The log view did not get slower, the theme did: 76 runs before the save bar pattern read a median of 0.315 (25 ms).
-  // Its `:root:has(void-save-bar:not([hidden]))` makes Chromium restyle the root element after every insertion in the page.
-  // Without that rule the loop takes 36 ms instead of 59 on one machine. When the rule goes, measure again and lower this.
-  log100kFollowMs: 34,
+  // Its `:root:has(void-save-bar:not([hidden]))` made Chromium restyle the root element after every insertion in the page.
+  // 34 -> 25 ms: that rule is now an attribute on <html>. Old and new theme in turn on one 7-core VM, 24 rounds each:
+  // 0.364 -> 0.225 times the calibration. The reference is the one of the CI runs before the rule, not this VM's (18 ms);
+  // the limit is 0.469 times the calibration, and the highest CI run, 0.540 with the rule, would be about 0.33 to 0.40.
+  log100kFollowMs: 25,
   log100kSearchMs: 45,
   log100kScrollMs: 40,
   /** `<void-model-viewer>` with a binary STL of 1,000,000 triangles (50 MB): from setting `model` to `void-load`,

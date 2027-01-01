@@ -3,7 +3,8 @@
 // Keeps four things from rotting:
 //   1. the layer order, and that every source file is composed into the right layer;
 //   2. the scoping rule: no selector reaches an element outside `void-*` markup
-//      except the documented base, and the generated reset is current;
+//      except the documented base, `:has()` is never on the root element, and the
+//      generated reset is current;
 //   3. the `!important` declarations, each of which inverts inside a layer;
 //   5. the attribute scales: every component's `color` takes the same set, and the
 //      theme styles every value on it.
@@ -125,6 +126,16 @@ const DIR_FORM = /:nth-child\(n of :where\(:dir\((?:rtl|ltr)\)\)\)/g;
         if (!after.some((n) => n.type === 'decl' && n.prop === 'font-variant-ligatures')) fail(`${at}: \`font\` resets the ligatures: add \`font-variant-ligatures: var(--void-ligatures)\` after it`);
       }
     });
+  }
+}
+
+// ── 2d. :has() on the root element ──────────────────────────────────────────
+// With `:root:has(...)` in a stylesheet Chromium restyles the root element, which holds every token, after each
+// insertion anywhere in the document, whether anything matches or not: 0.29 ms instead of 0.007 ms for one insertion,
+// and more on a longer page. A child combinator in the argument does not help. `html` and `body` are the same case.
+for (const f of srcFiles) {
+  for (const { selector, text, line } of L.selectorsOf(L.read(path.join(SRC, f)), f)) {
+    if (L.asksRootForDescendants(selector)) fail(`src/${f}:${line} \`${text}\` puts :has() on the root element or the body: Chromium then restyles it after every insertion anywhere in the page, in every application. Put :has() on the nearest void-* element, or let the application write an attribute on the root element`);
   }
 }
 

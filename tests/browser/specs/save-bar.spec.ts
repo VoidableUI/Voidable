@@ -117,6 +117,98 @@ for (const [name, viewport] of [['1440', DESKTOP], ['390', PHONE]] as const) {
   });
 }
 
+for (const [name, viewport] of [['1440', DESKTOP], ['390', PHONE]] as const) {
+  for (const size of ['100%', '150%']) {
+    test(`${name}px, text at ${size}: a text field, a textarea and a select stop above the bar with Tab, Shift+Tab and focus(), in a form around the page and the bar`, async ({ page }) => {
+      await open(page, viewport);
+      await page.evaluate((size) => {
+        document.documentElement.style.fontSize = size;
+        document.getElementById('rows')!.outerHTML = Array.from({ length: 16 }, (_, i) => {
+          const control = [
+            `<void-input name="f${i}" value="Value ${i + 1}"></void-input>`,
+            `<void-textarea name="f${i}" rows="3" value="Value ${i + 1}"></void-textarea>`,
+            `<void-select><select name="f${i}"><option>One</option><option>Two</option></select></void-select>`,
+          ][i % 3];
+          return `<void-field label="Field ${i + 1}" helper="Shown to everyone on the station.">${control}</void-field>`;
+        }).join('');
+        const form = document.createElement('form');
+        document.getElementById('main')!.append(form);
+        form.append(...['page', 'status', 'bar'].map((id) => document.getElementById(id)!));
+      }, size);
+      await settle(page);
+      const fields = page.locator('#page :is(input, textarea, select)');
+      await expect(fields).toHaveCount(16);
+      const clear = () => page.evaluate(() => document.getElementById('bar')!.getBoundingClientRect().top - document.activeElement!.getBoundingClientRect().bottom);
+      await fields.first().focus();
+      for (let i = 1; i < 16; i++) {
+        await page.keyboard.press('Tab');
+        await expect(fields.nth(i)).toBeFocused();
+        await expect.poll(clear, `field ${i + 1}`).toBeGreaterThan(4);
+      }
+      // One of each kind, from the top of the page.
+      for (const to of [10, 11, 12]) {
+        for (const way of ['Shift+Tab', 'focus()']) {
+          await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+          await fields.nth(to + 1).evaluate((el: HTMLElement) => el.focus({ preventScroll: true }));
+          await scrollTo(page, 0);
+          if (way === 'Shift+Tab') await page.keyboard.press(way);
+          else await fields.nth(to).evaluate((el: HTMLElement) => el.focus());
+          await expect(fields.nth(to)).toBeFocused();
+          await expect.poll(clear, `field ${to + 1} with ${way}`).toBeGreaterThan(4);
+        }
+      }
+    });
+  }
+}
+
+test('the room follows data-void-save-bar on <html>, and a scroll-padding of the application wins', async ({ page }) => {
+  await open(page, DESKTOP);
+  const room = () => page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingBottom);
+  expect(await room()).toBe('136px');
+  await page.evaluate(() => document.documentElement.style.setProperty('--void-save-bar-room', '200px'));
+  expect(await room()).toBe('200px');
+  await page.addStyleTag({ content: ':root { scroll-padding-block-end: 50px }' });
+  expect(await room()).toBe('50px');
+  await page.evaluate(() => { document.head.lastElementChild!.remove(); document.documentElement.removeAttribute('data-void-save-bar'); });
+  expect(await room(), 'without the attribute, though the bar is shown').toBe('auto');
+});
+
+for (const [name, viewport] of [['1440', DESKTOP], ['390', PHONE]] as const) {
+  test(`${name}px: in a shadow root, with the attribute on the <html> of the page, fields stop above the bar and the bar's buttons do not scroll the page`, async ({ page }) => {
+    await open(page, viewport);
+    await page.evaluate(() => {
+      const shell = document.getElementById('shell')!;
+      document.getElementById('rows')!.innerHTML = Array.from({ length: 16 }, (_, i) =>
+        `<void-field label="Field ${i + 1}">${i % 2 ? `<void-textarea name="f${i}" rows="3"></void-textarea>` : `<void-input name="f${i}"></void-input>`}</void-field>`).join('');
+      // The theme styles only its own tree, so an application in a shadow root brings it along.
+      const css = [...document.styleSheets].map((s) => [...s.cssRules].map((r) => r.cssText).join('\n')).join('\n');
+      const host = document.createElement('div');
+      host.id = 'host';
+      shell.replaceWith(host);
+      const root = host.attachShadow({ mode: 'open' });
+      root.innerHTML = `<style>${css}</style>`;
+      root.append(shell);
+    });
+    await settle(page);
+    const fields = page.locator('#page :is(input, textarea)');
+    await expect(fields).toHaveCount(16);
+    const clear = () => page.evaluate(() => {
+      const root = document.getElementById('host')!.shadowRoot!;
+      return root.getElementById('bar')!.getBoundingClientRect().top - root.activeElement!.getBoundingClientRect().bottom;
+    });
+    await fields.first().focus();
+    for (let i = 1; i < 16; i++) {
+      await page.keyboard.press('Tab');
+      await expect(fields.nth(i)).toBeFocused();
+      await expect.poll(clear, `field ${i + 1}`).toBeGreaterThan(4);
+    }
+    await scrollTo(page, 300);
+    await page.locator('#save').evaluate((el: HTMLElement) => ((el.querySelector('button, a') as HTMLElement | null) ?? el).focus());
+    await settle(page);
+    expect(await page.evaluate(() => Math.round(window.scrollY))).toBe(300);
+  });
+}
+
 test('beside a sidebar the bar is as wide as the page area, not the window', async ({ page }) => {
   await open(page, DESKTOP, { query: '?side' });
   await scrollTo(page, 300);

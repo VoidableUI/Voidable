@@ -98,6 +98,20 @@ func TestStyledElements(t *testing.T) {
 		}
 	})
 
+	t.Run("the save bar's snippet says what goes on <html>, in every language", func(t *testing.T) {
+		for lang, open := range map[string]string{"html": "<!-- ", "jsx": "{/* ", "erb": "<%# ", "heex": "<%!-- ", "blade": "{{-- "} {
+			for _, tag := range []string{"void-save-bar", "void-save-bar-status"} {
+				out, err := run(t, "gen", "snippet", tag, "--lang", lang)
+				if err != nil {
+					t.Fatalf("snippet %s: %v\n%s", lang, err, out)
+				}
+				if !strings.Contains(out, open+"While the bar is shown, <html> has data-void-save-bar") {
+					t.Errorf("%s snippet of %s:\n%s", lang, tag, out)
+				}
+			}
+		}
+	})
+
 	t.Run("generators skip them", func(t *testing.T) {
 		for _, target := range []string{"heex", "blade"} {
 			dir := t.TempDir()

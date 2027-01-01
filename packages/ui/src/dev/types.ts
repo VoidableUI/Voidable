@@ -125,7 +125,9 @@ export type WarningKind =
   /** A card wrapped in a link or a button, a linked card holding a second control, or one element that is the trigger of two components. */
   | 'nested-control'
   /** A row made a control itself (`role="button"`, `role="link"`, `tabindex="0"`) in place of a real one in its text. */
-  | 'host-control';
+  | 'host-control'
+  /** Something the element needs on another one is not there: `data-void-save-bar` on `<html>` while a `<void-save-bar>` is shown. */
+  | 'missing-attribute';
 
 /** One reported problem. */
 export interface DevWarning {

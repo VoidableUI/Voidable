@@ -26,6 +26,9 @@ export const bar = `
   </void-save-bar>
 </main>`;
 
+export const barLive = // The bar of the example is shown, so this page has the attribute too.
+  `${bar}<script>document.documentElement.setAttribute('data-void-save-bar', '')</script>`;
+
 export const barErb = `
 <main>
   <%= form_with model: @settings do |form| %>
@@ -60,7 +63,9 @@ export const barJsx = `
   </void-save-bar>
 </main>`;
 
-<Example html={bar} erb={barErb} jsx={barJsx} />
+<Example html={bar} erb={barErb} jsx={barJsx} live={barLive} />
+
+While the bar is shown, your application also writes `data-void-save-bar` on `<html>`, so that no field is hidden under the bar: see [Showing and hiding it](#showing-and-hiding-it).
 
 ## Where it goes
 
@@ -78,7 +83,7 @@ On a phone the text has its own line and the buttons share the one below it.
 
 ## Showing and hiding it
 
-Set `hidden` on the bar while nothing is unsaved; it then takes no space. `<void-save-bar-status>` stays: see the next part.
+Set `hidden` on the bar while nothing is unsaved; it then takes no space. Write `data-void-save-bar` on `<html>` while the bar is shown, and remove it when the bar is hidden. `<void-save-bar-status>` stays: see [Screen readers](#screen-readers).
 
 ```js
 const bar = document.querySelector('void-save-bar');
@@ -87,10 +92,24 @@ const status = document.querySelector('void-save-bar-status');
 function showChanges(count) {
   const text = count === 1 ? '1 unsaved change' : `${count} unsaved changes`;
   bar.hidden = count === 0;
+  document.documentElement.toggleAttribute('data-void-save-bar', count > 0);
   bar.querySelector('p').textContent = text;
   status.textContent = count === 0 ? '' : text;
 }
 ```
+
+If the server renders the page with the bar shown, render the attribute too: `<html data-void-save-bar>`.
+
+**Remove the attribute when the page with the bar goes away.** `<html>` stays when an application changes its view without loading a new page, and when Turbo or LiveView replaces the content. An attribute left behind keeps room for a bar that is not there. In React, the cleanup of an effect does it:
+
+```jsx
+useEffect(() => {
+  document.documentElement.toggleAttribute('data-void-save-bar', changes > 0);
+  return () => document.documentElement.removeAttribute('data-void-save-bar');
+}, [changes]);
+```
+
+The same place in a Stimulus controller is `disconnect()`, and in a LiveView hook `destroyed()`. With two bars on a page, remove the attribute when the last one is hidden.
 
 Hiding the bar removes the button that was just pressed, and keyboard focus with it. After saving or discarding, move focus to something that stays, such as the page's `<h1>` with `tabindex="-1"`.
 
@@ -103,7 +122,7 @@ A `role="status"` element is read out when its text changes while the element is
 
 ## Keyboard focus
 
-A browser scrolls a control that gets focus into view, but does not know that the bar covers the bottom of the window. While a bar is shown, the theme therefore sets `scroll-padding-block-end` on the root element, and a control reached with Tab stops above the bar.
+A browser scrolls a control that gets focus into view, but does not know that the bar covers the bottom of the window. With `data-void-save-bar` on `<html>` the theme therefore sets `scroll-padding-block-end` there, and a control reached with Tab stops above the bar. Without the attribute a control can stop under the bar, where nobody sees it. The [development warnings](/getting-started/development-warnings/) report a bar that is shown without it, and so does `voidable check` in a file that holds the whole page.
 
 CSS cannot read the height of the bar. The theme keeps room for two rows of controls, and for three on a phone, which holds with short labels and text at 200%. If your labels wrap to more rows than that, set the room from the bar's real height:
 
@@ -114,7 +133,9 @@ new ResizeObserver(() => {
 }).observe(bar);
 ```
 
-If the page scrolls inside an element of its own and not in the window, set `scroll-padding-block-end` on that element.
+If the page scrolls inside an element of its own and not in the window, set `scroll-padding-block-end` on that element instead of the attribute. A `scroll-padding-block-end` that you set on `:root` yourself wins over the theme's.
+
+For an application in a shadow root the attribute goes on the `<html>` of the page too, not on the shadow host, and the page itself must have the theme loaded: the window is what scrolls.
 
 ## Tokens
 
