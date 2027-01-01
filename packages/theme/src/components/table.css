@@ -25,7 +25,7 @@
 void-table {
   --_void-table-padding-block: var(--void-table-padding-block, var(--void-cell-padding-block));
   --_void-table-padding-inline: var(--void-table-padding-inline, var(--void-cell-padding-inline));
-  --_void-table-edge: var(--void-table-edge, 0);
+  --_void-table-edge: var(--void-table-edge, var(--_void-table-edge-boxed, 0));
   --_void-table-edge-start: var(--_void-table-edge);
   --_void-table-surface: var(--void-table-surface, var(--_void-under, var(--void-color-bg)));
   --_void-table-stack-at: var(--void-table-stack-at, 40rem);
@@ -34,6 +34,16 @@ void-table {
   --_void-table-fade: var(--void-table-fade, var(--void-space-8));
   --_void-table-sticky-top: var(--void-table-sticky-top, 0);
   --void-table-max-height: none;
+  /* What a box whose edge the table reaches writes (components/card.css): its
+     corners, and the switch for drawing them (empty is on). */
+  --_void-top-radius: 0px;
+  --_void-bottom-radius: 0px;
+  --_void-table-corners: initial;
+  --_void-table-edge-boxed: initial;
+  --_void-table-rule-last: initial;
+  --_void-table-row-top: 0px;
+  --_void-table-row-bottom: 0px;
+  --_void-table-fill: transparent;
   /* Room in front of a stacked row's title: the checkbox, and the button that unfolds the row. */
   --_void-table-select: 0px;
   --_void-table-toggle: 0px;
@@ -100,7 +110,7 @@ void-table :is(td, th) > void-progress {
 /* The last row closes the table: its line is the edge rule, which a skin
    can switch off where the table sits in a box that has an edge of its own. */
 void-table:not([bordered]) table > :is(tbody, tfoot):last-child > tr:last-child {
-  --_void-table-row-rule: var(--void-table-rule-edge, var(--void-rule-edge));
+  --_void-table-row-rule: var(--_void-table-rule-last, var(--void-table-rule-edge, var(--void-rule-edge)));
 }
 
 /* A plain table sits on the page: its first and last columns align with the
@@ -168,7 +178,8 @@ void-table td[data-stack="actions"] > * + * {
 /* Every other row that is shown: a row a filter hides does not count, so the stripes stay even. `:where` keeps the specificity of a plain `:nth-child`. */
 
 void-table[striped] tbody tr:nth-child(even of :where(:not([hidden]))) {
-  background: var(--void-color-bg-secondary);
+  --_void-table-fill: var(--void-color-bg-secondary);
+  background: var(--_void-table-row-fill, var(--_void-table-fill));
 }
 
 void-table[hoverable] tbody tr {
@@ -176,7 +187,65 @@ void-table[hoverable] tbody tr {
 }
 
 void-table[hoverable] tbody tr:hover {
-  background: var(--void-color-bg-secondary);
+  --_void-table-fill: var(--void-color-bg-secondary);
+  background: var(--_void-table-row-fill, var(--_void-table-fill));
+}
+
+/* ── The corners of a box without padding ──
+   The first and the last row take them. A browser does not round a row, only
+   its cells, so in these two rows the cells paint the row's fill, which the
+   row leaves out. Nothing is clipped. A row that is
+   hidden does not count, but `:nth-last-child(1 of …)` makes a browser check
+   every row again when one is added or hidden. So it comes second in its
+   compound, after the boxes where it can matter: elsewhere it is not asked. */
+:where(void-table > table:first-child > :nth-child(1 of :not(colgroup, [hidden])) > tr:is(:first-child, :is(:is(void-card > *, void-card[padding="none"] *, void-panel *) > table > * > *):nth-child(1 of :not([hidden])))) {
+  --_void-table-row-top: var(--_void-top-radius);
+  --_void-table-row-fill: var(--_void-table-corners) transparent;
+}
+
+:where(void-table > table:nth-last-child(1 of :not([data-void-announcer])) > :nth-last-child(1 of :not([hidden])) > tr:is(:last-child, :is(:is(void-card > *, void-card[padding="none"] *, void-panel *) > table > * > *):nth-last-child(1 of :not([hidden])))) {
+  --_void-table-row-bottom: var(--_void-bottom-radius);
+  --_void-table-row-fill: var(--_void-table-corners) transparent;
+}
+
+:where(void-table > table:first-child > :nth-child(1 of :not(colgroup, [hidden])) > tr:is(:first-child, :is(:is(void-card > *, void-card[padding="none"] *, void-panel *) > table > * > *):nth-child(1 of :not([hidden]))), void-table > table:nth-last-child(1 of :not([data-void-announcer])) > :nth-last-child(1 of :not([hidden])) > tr:is(:last-child, :is(:is(void-card > *, void-card[padding="none"] *, void-panel *) > table > * > *):nth-last-child(1 of :not([hidden])))) > :is(th, td) {
+  --_void-table-cell-fill: var(--_void-table-corners) var(--_void-table-fill);
+  background-color: var(--_void-table-cell-fill, transparent);
+}
+
+:where(void-table[hoverable] > table > tbody) > tr > :is(th, td) {
+  transition: background-color var(--void-duration-fast) var(--void-ease-in-out);
+}
+
+/* No fill follows this one, but the outline of a selected row in forced colours does. */
+:where(void-table > table > *) > tr {
+  border-radius: var(--_void-table-row-top) var(--_void-table-row-top) var(--_void-table-row-bottom) var(--_void-table-row-bottom);
+}
+
+/* A table inside a cell paints its own rows. */
+void-table :is(th, td) {
+  --_void-table-row-fill: initial;
+}
+
+:where(void-table > table > * > tr) > :first-child,
+:where(void-table > table > * > tr) > :first-child > :is(void-row-text, void-identity) :is(a[href], button)::after {
+  border-start-start-radius: var(--_void-table-row-top);
+  border-end-start-radius: var(--_void-table-row-bottom);
+}
+
+:where(void-table > table > * > tr) > :last-child,
+:where(void-table > table > * > tr) > :last-child > :is(void-row-text, void-identity) :is(a[href], button)::after {
+  border-start-end-radius: var(--_void-table-row-top);
+  border-end-end-radius: var(--_void-table-row-bottom);
+}
+
+/* Here the host clips what scrolls. Its last row is above a scrollbar. */
+void-table[scrollable] {
+  border-radius: var(--_void-top-radius) var(--_void-top-radius) var(--_void-bottom-radius) var(--_void-bottom-radius);
+}
+
+void-table[scrollable]:is([data-overflow-start], [data-overflow-end]) > table > * > tr {
+  --_void-table-row-bottom: 0px;
 }
 
 void-table[compact] {
@@ -378,7 +447,8 @@ void-table :is(td, th):not(thead > tr > *) > a[href]:is(:hover, :focus-visible) 
 /* Its row has the fill of a hoverable row. No specificity from the link, so a
    selected row keeps its own fill. */
 void-table tbody tr:where(:has(> :is(td, th) > a[href]:is(:hover, :focus-visible))) {
-  background: var(--void-color-bg-secondary);
+  --_void-table-fill: var(--void-color-bg-secondary);
+  background: var(--_void-table-row-fill, var(--_void-table-fill));
 }
 
 void-table[sticky-column] tbody tr:where(:has(> :is(td, th) > a[href]:is(:hover, :focus-visible))) > :first-child {
@@ -544,6 +614,16 @@ void-table[stack="always"] {
     padding-block: var(--void-space-4);
     padding-inline: var(--_void-table-edge-start) var(--_void-table-edge);
     border-bottom: var(--_void-table-row-rule);
+  }
+
+  /* A block has corners of its own, and paints its fill. Without controls the
+     header row takes no room, and the first block is at the top. */
+  void-table[stack] > table > :is(tbody, tfoot) > tr {
+    --_void-table-row-fill: initial;
+  }
+
+  void-table[stack]:not(:has(> table > thead th[data-controls])) > table:first-child > thead + tbody > tr:is(:first-child, :is(:is(void-card > *, void-card[padding="none"] *, void-panel *) > table > * > *):nth-child(1 of :not([hidden]))) {
+    --_void-table-row-top: var(--_void-top-radius);
   }
 
   /* A long table does not lay out the blocks that are out of view, so it stacks
@@ -901,7 +981,8 @@ void-table th[aria-sort="descending"] {
    doubled so the fill beats the stripe and the hover fill: the ink is only
    readable on its own surface. */
 void-table tbody tr[aria-selected="true"][aria-selected="true"] {
-  background: var(--void-table-item-surface-selected, var(--void-item-surface-selected));
+  --_void-table-fill: var(--void-table-item-surface-selected, var(--void-item-surface-selected));
+  background: var(--_void-table-row-fill, var(--_void-table-fill));
 }
 void-table tbody tr[aria-selected="true"] > :is(th, td) {
   color: var(--void-table-item-ink-selected, var(--void-item-ink-selected));

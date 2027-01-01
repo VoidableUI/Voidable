@@ -241,6 +241,8 @@ Nothing in `<void-table>` clips by default, so a table that is wider than its co
 
 A card pads its content, which doubles the padding of a table's first and last columns and stops its dividers short of the card's edge. `inset` bleeds the table out of the container's padding (`--void-card-padding`, else `--void-container-padding`) and pads its first and last columns back in by the same amount, so dividers, stripes and hover fills run to the edge and the text stays on the content edge.
 
+In a card with `padding="none"` the table is at the edge already, with its text one cell padding clear of it; `inset` lines the text up with the card's title. There the card draws the lines around the table, and the first and last row follow its round corners. A `<void-panel>` with `--void-panel-padding: 0` does the same for the last line and the corners; the text there keeps the table's own edge (`--void-table-edge`).
+
 <div class="vd-example not-content">
   <void-card>
     <void-card-header>
