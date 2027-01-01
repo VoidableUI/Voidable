@@ -84,6 +84,10 @@
   --void-table-item-surface-selected: var(--void-color-bg-hover);
   --void-table-item-ink-selected: var(--void-color-text);
 
+  /* The same for a list row whose checkbox is checked. */
+  --void-list-item-surface-checked: var(--void-color-bg-hover);
+  --void-list-item-ink-checked: var(--void-color-text);
+
   --void-button-border: var(--_void-slab-ink);
   --void-button-shadow: 2px 2px 0 var(--_void-slab-ink);
   --void-button-font-weight: var(--void-weight-semibold);

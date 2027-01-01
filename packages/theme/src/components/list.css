@@ -1,7 +1,9 @@
 /* @tokens void-list
    --void-list-rule                   The line between the items of a list with dividers.
    --void-list-item-surface-selected  Fill of the selected item.
-   --void-list-item-ink-selected      Text colour of the selected item. Set it with the surface: lint:contrast checks the pair. */
+   --void-list-item-ink-selected      Text colour of the selected item. Set it with the surface: lint:contrast checks the pair.
+   --void-list-item-surface-checked   Fill of an item whose checkbox (the one that holds its avatar) is checked. By default that of the selected item.
+   --void-list-item-ink-checked       Text colour of such an item. Set it with the surface. */
 
 void-list {
   display: flex;
@@ -32,11 +34,11 @@ void-list-item {
 }
 
 /* ── Rows that can be tapped, with the touch interface ──
-   A row that is interactive, is a link, has actions behind it, or is in a list
+   A row that is interactive, is a link, has actions behind it, can be selected by its avatar, or is in a list
    with a chosen row that the application selects itself. Every length below is 0px and every
    --_void-row-drawn invalid without the touch interface (tokens.css and
    primitives.css), which leaves each property at what it was. */
-void-list-item:is([interactive], :has(> :is(a[href], void-list-item-action))),
+void-list-item:is([interactive], :has(> :is(a[href], void-list-item-action), void-checkbox > void-avatar)),
 void-list:has(> void-list-item[selected]:not([interactive])) > void-list-item {
   --_void-row-height: var(--void-touch-row-height);
   --_void-row-text: var(--void-touch-row-text);
@@ -52,7 +54,7 @@ void-list {
 }
 
 /* Not between lines: one that floats in a gap belongs to neither row. */
-void-list:not([dividers]):has(> void-list-item:is([interactive], [selected]), > void-list-item > :is(a[href], void-list-item-action)) {
+void-list:not([dividers]):has(> void-list-item:is([interactive], [selected]), > void-list-item > :is(a[href], void-list-item-action), void-checkbox > void-avatar) {
   gap: var(--void-touch-row-gap);
 }
 
@@ -175,6 +177,25 @@ void-list[dividers] void-list-item[selected] {
 
 void-list-item[selected]:nth-child(n of :where(:dir(rtl))) {
   box-shadow: inset calc(-1 * var(--void-item-border-width-selected)) 0 0 var(--void-item-border-selected);
+}
+
+/* ── Selecting several ──
+   A row that is selected by its checkbox (a void-checkbox that holds the
+   avatar, components/checkbox.css) has the fill of a selected item. The check
+   says it, so there is no leading bar: that stays the mark of the current item,
+   which can be one of them. (Doubled, to win over the hover fill.) */
+void-list-item:has(void-checkbox > void-avatar) {
+  min-height: max(var(--void-control-height), var(--void-hit-target), var(--_void-row-height));
+}
+
+void-list[selecting] void-list-item:not([disabled]):has(void-checkbox > void-avatar) {
+  cursor: pointer;
+}
+
+void-list void-list-item:not([selected]):not([selected]):has(void-checkbox[checked] > void-avatar),
+void-list[dividers] void-list-item:not([selected]):not([selected]):has(void-checkbox[checked] > void-avatar) {
+  background: var(--void-list-item-surface-checked, var(--void-list-item-surface-selected, var(--void-item-surface-selected)));
+  color: var(--void-list-item-ink-checked, var(--void-list-item-ink-selected, var(--void-item-ink-selected)));
 }
 
 void-list-item[disabled] {
@@ -308,10 +329,10 @@ void-list-item-action button:disabled:not(void-button *) {
 }
 
 /* On the row a mouse points at, where there is a mouse, and never where the
-   touch interface is on. A media query cannot be one of two conditions, so
+   touch interface is on or while rows are being selected: a press selects then. A media query cannot be one of two conditions, so
    what follows is written once for the pointer and once for the keyboard. */
 @media (any-hover: hover) {
-  :where(:root:not([data-void-touch="on"])) void-list:not([data-void-by-touch]) void-list-item:not([data-void-swiping]):hover > void-list-item-action {
+  :where(:root:not([data-void-touch="on"])) void-list:not([data-void-by-touch], [selecting]) void-list-item:not([data-void-swiping]):hover > void-list-item-action {
     position: relative;
     display: flex;
     flex: none;
@@ -323,7 +344,7 @@ void-list-item-action button:disabled:not(void-button *) {
     clip-path: none;
   }
 
-  :where(:root:not([data-void-touch="on"])) void-list:not([data-void-by-touch]) void-list-item:not([data-void-swiping]):has(> void-list-item-action):hover void-list-item-meta:not(:focus-within) {
+  :where(:root:not([data-void-touch="on"])) void-list:not([data-void-by-touch], [selecting]) void-list-item:not([data-void-swiping]):has(> void-list-item-action):hover void-list-item-meta:not(:focus-within) {
     inline-size: 0;
     overflow: clip;
     opacity: 0;

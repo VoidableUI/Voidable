@@ -1,0 +1,15 @@
+---
+title: Checkbox
+---
+
+## Around an avatar
+
+A checkbox can hold a [`<void-avatar>`](/components/avatar/) instead of a text label. Give it an `aria-label`, because the picture says who it is and not what the checkbox does.
+
+```html
+<void-checkbox value="42" aria-label="Select Sam Rivera">
+  <void-avatar initials="SR" alt="Sam Rivera"></void-avatar>
+</void-checkbox>
+```
+
+Without the touch interface the box stands before the avatar. With it the box is a circle that lies over the avatar: nothing of it shows until it is checked, or until the `<void-list>` around it is `selecting`. In a list this is all a row needs to be selectable: see [Selecting several rows](/components/list/#selecting-several-rows).

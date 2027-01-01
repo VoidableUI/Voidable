@@ -349,7 +349,7 @@ export const KEYED_TAGS = [
   'void-checkbox', 'void-collapsible', 'void-combobox', 'void-compose-input', 'void-date-picker', 'void-dialog',
   'void-diff', 'void-donut-chart',
   'void-drawer', 'void-dropdown-menu', 'void-dropdown-menu-item', 'void-editable', 'void-emoji-picker', 'void-file-chip', 'void-file-upload', 'void-hamburger',
-  'void-hover-card', 'void-image', 'void-lightbox', 'void-line-chart', 'void-list-item', 'void-log-view', 'void-menu', 'void-menu-item', 'void-multiselect', 'void-nav-menu', 'void-number-input',
+  'void-hover-card', 'void-image', 'void-lightbox', 'void-line-chart', 'void-list', 'void-list-item', 'void-log-view', 'void-menu', 'void-menu-item', 'void-multiselect', 'void-nav-menu', 'void-number-input',
   'void-pin-input', 'void-player', 'void-popover', 'void-radio', 'void-reaction', 'void-segmented-control', 'void-segmented-control-item', 'void-sidebar', 'void-splitter', 'void-sticker-picker', 'void-switch',
   'void-table', 'void-tabs', 'void-tags-input', 'void-toggle', 'void-toggle-group', 'void-toolbar', 'void-tooltip', 'void-tree',
 ] as const;
@@ -658,7 +658,15 @@ export const Breadcrumbs = wrapWc<VoidBreadcrumbs, {
 
 export const List = wrapWc<VoidList, {
   dividers?: boolean;
-}>('void-list', 'List');
+  /** The user is selecting rows. The list sets it itself while a row's checkbox (one that holds an `<Avatar>`) is checked. */
+  selecting?: boolean;
+  /** The `id` of the hidden `<Toolbar>` that is shown while selecting. */
+  selectionBar?: string;
+  /** Rows in all, when the list holds only some of them: "Select all" then means all of them. */
+  totalRows?: number;
+  /** Every one of `totalRows` is selected. */
+  allSelected?: boolean;
+} & VoidEvents<{ Change: { value: string[]; all: boolean; selecting: boolean } }>>('void-list', 'List');
 
 export const ListItem = wrapWc<VoidListItem, {
   selected?: boolean;

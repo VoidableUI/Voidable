@@ -153,3 +153,78 @@ export const Actions: Story = {
     </void-list>
   `,
 };
+
+/**
+ * A press on a checkbox starts selecting, and the bar takes the place of the search. With the touch interface (a phone,
+ * or the Touch switch of the toolbar) the avatars turn into check circles.
+ */
+export const SelectSeveral: Story = {
+  render: () => html`
+    <style>
+      /* On a narrow screen the actions are their icons. */
+      @media (max-width: 40rem) { #mail-selected .word { display: none; } }
+    </style>
+    <void-section>
+      <void-toolbar id="mail-search" label="Search mail">
+        <void-input type="search" aria-label="Search this mailbox" placeholder="Search this mailbox"></void-input>
+      </void-toolbar>
+      <void-toolbar id="mail-selected" label="Selected mail" data-replaces="mail-search" hidden>
+        <void-button variant="ghost" aria-label="Clear selection" data-clear-selection><i class="ti ti-x"></i></void-button>
+        <void-tooltip>
+          <void-tooltip-trigger><void-checkbox aria-label="Select all" data-select-all></void-checkbox></void-tooltip-trigger>
+          <void-tooltip-content>Select all</void-tooltip-content>
+        </void-tooltip>
+        <strong><span data-count>0</span> selected</strong>
+        <void-spacer></void-spacer>
+        <void-button variant="ghost" aria-label="Archive"><i class="ti ti-archive"></i> <span class="word">Archive</span></void-button>
+        <void-button variant="ghost" aria-label="Delete"><i class="ti ti-trash"></i> <span class="word">Delete</span></void-button>
+      </void-toolbar>
+      <void-list dividers aria-label="Mail" selection-bar="mail-selected">
+        <void-list-item interactive>
+          <void-checkbox value="sam" aria-label="Select Sam Rivera">
+            <void-avatar initials="SR" alt="Sam Rivera"></void-avatar>
+          </void-checkbox>
+          <void-row-text>
+            <a href="#sam">Sam Rivera</a>
+            <span data-void-type="caption">Q1 roadmap notes. Here are my notes from Monday.</span>
+          </void-row-text>
+        </void-list-item>
+        <void-list-item interactive>
+          <void-checkbox value="priya" aria-label="Select Priya Patel">
+            <void-avatar initials="PP" alt="Priya Patel"></void-avatar>
+          </void-checkbox>
+          <void-row-text>
+            <a href="#priya">Priya Patel</a>
+            <span data-void-type="caption">Weekend schedule. Can you cover Saturday morning?</span>
+          </void-row-text>
+        </void-list-item>
+        <void-list-item interactive>
+          <void-checkbox value="ann" aria-label="Select Ann Example">
+            <void-avatar initials="AE" alt="Ann Example"></void-avatar>
+          </void-checkbox>
+          <void-row-text>
+            <a href="#ann">Ann Example</a>
+            <span data-void-type="caption">Question about my order. I ordered two notebooks last week.</span>
+          </void-row-text>
+        </void-list-item>
+        <void-list-item interactive>
+          <void-checkbox value="alex" aria-label="Select Alex Chen">
+            <void-avatar initials="AC" alt="Alex Chen"></void-avatar>
+          </void-checkbox>
+          <void-row-text>
+            <a href="#alex">Alex Chen</a>
+            <span data-void-type="caption">Lunch on Friday. The place on the corner has a table for six.</span>
+          </void-row-text>
+        </void-list-item>
+      </void-list>
+    </void-section>
+  `,
+};
+
+/** The same list with two rows selected by the application. */
+export const Selecting: Story = {
+  ...SelectSeveral,
+  play: async ({ canvasElement }) => {
+    for (const value of ['priya', 'alex']) (canvasElement.querySelector(`void-checkbox[value="${value}"]`) as HTMLElement & { checked: boolean }).checked = true;
+  },
+};

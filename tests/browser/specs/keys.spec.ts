@@ -70,6 +70,12 @@ const setup: Record<string, { target?: string; action?: string; prepare?: string
     // Room above it: a flip makes Firefox write the position attribute again (OverlayController), a change of its own.
     markup: `<div style="width: 180px; padding-top: 12rem"><void-file-chip name="${'a-long-name-'.repeat(8)}.pdf" href="#f"></void-file-chip></div>`,
   },
+  // Its keys act on rows that can be selected: a list with one selected row, and Escape ends the selection.
+  'void-list': {
+    target: 'input',
+    action: 'cancel',
+    markup: '<void-list aria-label="Mail"><void-list-item interactive><void-checkbox value="1" aria-label="Select Sam Rivera" checked><void-avatar initials="SR"></void-avatar></void-checkbox><a href="#m">Sam Rivera</a></void-list-item></void-list>',
+  },
   'void-menu-item': { target: 'void-menu-item' },
   'void-sidebar': { target: 'void-sidebar-separator', action: 'increment' },
   'void-log-view': { target: 'input', action: 'next' },
