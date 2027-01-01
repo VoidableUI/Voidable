@@ -217,6 +217,8 @@ export class VoidElement extends LitElement {
    * onto the inner control (`default`: the control's own `aria-label` that was there before).
    */
   #hostLabel: HostLabel | null = null;
+  /** The server's markup reached this element through a morph: in a copy of a rendered element, no name means none. */
+  #sawServer = false;
 
   #labelState(): HostLabel {
     if (!this.#hostLabel) {
@@ -288,7 +290,8 @@ export class VoidElement extends LitElement {
   #applyHostLabel(): void {
     const state = this.#hostLabel;
     const selector = (this.constructor as typeof VoidElement).labelTarget;
-    if (!state || !selector) return;
+    // During a morph the control is parked, with its name; the update that puts it back comes here again.
+    if (!state || !selector || this[PROJECTION_KEY]?.parked) return;
     const targets = Array.from(this.querySelectorAll(selector));
     for (const [el, written] of state.written) {
       if (targets.includes(el)) continue;
@@ -337,6 +340,13 @@ export class VoidElement extends LitElement {
       // The document parser connects an element before its children: then
       // this does not match, the first morph runs in full and records it.
       this.#serverHTML = this.outerHTML;
+      // From here on the name written on the host moves inside (see attributeChangedCallback).
+      if ((this.constructor as typeof VoidElement).labelTarget) {
+        for (const name of ['aria-label', 'aria-labelledby'] as const) {
+          const value = this.getAttribute(name);
+          if (value !== null) this.#takeHostLabel(name, value);
+        }
+      }
       // A component that renders and declared no controller of its own (with
       // regions, in a field initializer) gets the region-less default, created
       // here rather than in the constructor so components with their own never
@@ -517,7 +527,9 @@ export class VoidElement extends LitElement {
 
   override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
     if ((name === 'aria-label' || name === 'aria-labelledby') && (this.constructor as typeof VoidElement).labelTarget) {
-      if (value !== null) this.#takeHostLabel(name, value);
+      // An element that was never in a page may be the server's version of another one, which a morph is about to
+      // read or clone: the name stays where the server wrote it, and moves when the element connects.
+      if (value !== null && this.#server !== undefined) this.#takeHostLabel(name, value);
       return;
     }
     super.attributeChangedCallback(name, old, value);
@@ -694,11 +706,16 @@ export class VoidElement extends LitElement {
       // its consumer content out of the copied chrome and drop the chrome.
       // Explicit parts have no chrome: a copy shows itself by the ids its parts' controller generated.
       const copy = !!projectionApi.current?.strip(incoming) || (this[MORPH_PARTICIPANTS] ?? []).some(p => p.isCopy?.(incoming));
-      // The server stopped naming the host: the moved name goes as well.
-      const label = this.#hostLabel;
-      if (label) {
+      // The name the server sends, or none: then the moved one goes as well. A server element that has connected
+      // has moved its own already; a copy of a rendered element says nothing about it until the server patched it.
+      const theirs = incoming instanceof VoidElement ? incoming : null;
+      const silent = copy && !(theirs && theirs.#sawServer);
+      if (!silent) this.#sawServer = true;
+      if ((this.constructor as typeof VoidElement).labelTarget) {
+        const moved = theirs && theirs.#hostLabel;
         for (const name of ['aria-label', 'aria-labelledby'] as const) {
-          if (label[name] !== null && !incoming.hasAttribute(name)) label[name] = null;
+          const sent = incoming.getAttribute(name) ?? moved?.[name] ?? null;
+          if (sent !== null || (this.#hostLabel && !silent)) this.#labelState()[name] = sent || null;
         }
         this.#applyHostLabel();
       }
