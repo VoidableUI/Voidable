@@ -7,9 +7,9 @@
 # and Erlang and Ruby have prebuilt binaries for it.
 FROM docker.io/library/ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
 
-ARG MISE_VERSION=2026.12.6
+ARG MISE_VERSION=2026.12.23
 # From the release's SHASUMS256.txt (mise-v${MISE_VERSION}-linux-x64).
-ARG MISE_SHA256=78c52668fc94bc7e4b82a902f9a192f80296edd7a04990c4ff4da47d174ccdef
+ARG MISE_SHA256=de056bf64d652e1c35b1454f1ac17f4eea1ca03338aa05ec25aaba031509291b
 # `tools/build-image/tag --playwright`
 ARG PLAYWRIGHT_VERSION
 

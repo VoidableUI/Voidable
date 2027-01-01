@@ -67,7 +67,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
         with:
           install_args: "node npm:pnpm"
         env:
@@ -143,7 +143,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
         with:
           install_args: "node npm:pnpm"
         env:
@@ -229,7 +229,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
         with:
           install_args: "node npm:pnpm"
         env:
@@ -299,7 +299,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
         with:
           install_args: "node npm:pnpm"
         env:
@@ -309,7 +309,7 @@ jobs:
         id: versions
         run: echo "ruby=$(mise config get tools.ruby)" >> "$GITHUB_OUTPUT"
 
-      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
           ruby-version: ${{ steps.versions.outputs.ruby }}
 
@@ -355,13 +355,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
         with:
           install_args: "node npm:pnpm"
         env:
           MISE_NOT_FOUND_AUTO_INSTALL: "false"
 
-      # mise.toml pins "1.19.5-otp-28"; setup-beam takes the Elixir version
+      # mise.toml pins "1.20.5-otp-28"; setup-beam takes the Elixir version
       # and the OTP version separately.
       - name: Read the Erlang and Elixir versions from mise.toml
         id: versions
@@ -439,14 +439,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
         with:
           install_args: "node npm:pnpm"
         env:
           MISE_NOT_FOUND_AUTO_INSTALL: "false"
 
       # setup-php installs the newest patch of a minor version, so the patch
-      # in mise.toml (8.5.5) becomes "8.5".
+      # in mise.toml (8.6.1) becomes "8.6".
       - name: Read the PHP version from mise.toml
         id: versions
         run: echo "php=$(mise config get tools.php | cut -d. -f1,2)" >> "$GITHUB_OUTPUT"

@@ -67,8 +67,8 @@
     "prepack": "node -e \"require('fs').existsSync('dist/void.css')||(console.error('@voidable/theme: dist/ is missing; run the build before packing'),process.exit(1))\""
   },
   "devDependencies": {
-    "@fontsource-variable/inter": "5.3.0",
-    "@fontsource-variable/jetbrains-mono": "5.3.0",
+    "@fontsource-variable/inter": "5.3.2",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
     "lightningcss": "^1.32.0",
     "postcss": "^8.5.12",
     "postcss-selector-parser": "^6.1.2"

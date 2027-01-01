@@ -8,7 +8,7 @@
     "og": "node scripts/generate-og.mjs"
   },
   "devDependencies": {
-    "sharp": "^0.34.5"
+    "sharp": "^0.35.6"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.38.0",

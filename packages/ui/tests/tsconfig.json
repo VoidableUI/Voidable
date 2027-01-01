@@ -1,0 +1,9 @@
+{
+  // Vite reads the decorator settings of a file from the nearest tsconfig that includes it, and the package's own includes src only.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "noEmit": true
+  },
+  "include": ["."]
+}
