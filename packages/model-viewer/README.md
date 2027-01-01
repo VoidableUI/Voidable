@@ -300,7 +300,7 @@ The keys work while the view has the focus. Rebind or turn off an action with `k
 
 ## Theme
 
-The part, its edges and the plate take their colours from the theme where the element is, and follow it when it changes: `--void-model-viewer-body-surface`, `--void-model-viewer-body-surface-selected`, `--void-model-viewer-body-border`, `--void-model-viewer-grid-border`, `--void-model-viewer-plate-surface` and `--void-model-viewer-ghost-surface` (what `built-height` leaves unbuilt). Colours in the file win over the theme's. The frame takes `--void-model-viewer-surface`, `--void-model-viewer-border`, `--void-model-viewer-radius` and `--void-model-viewer-height`.
+The plate fades out around the part and towards the edges of the view, in any theme. The part, its edges and the plate take their colours from the theme where the element is, and follow it when it changes: `--void-model-viewer-body-surface`, `--void-model-viewer-body-surface-selected`, `--void-model-viewer-body-border`, `--void-model-viewer-grid-border`, `--void-model-viewer-plate-surface` and `--void-model-viewer-ghost-surface` (what `built-height` leaves unbuilt). Colours in the file win over the theme's. The frame takes `--void-model-viewer-surface`, `--void-model-viewer-border`, `--void-model-viewer-radius` and `--void-model-viewer-height`.
 
 ## Embedding
 
