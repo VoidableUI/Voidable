@@ -20,7 +20,7 @@ useProjection();
  * With `lightbox` a press on the image shows it over the page. Images with the same `lightbox-group` open as one
  * gallery, together with any `<void-lightbox>` of that group (a document, a PDF view): the arrow keys and two buttons
  * move between them. Escape, the close button and a press beside the picture
- * close it, and focus returns to the image it was opened from. The page stays visible behind it, dimmed.
+ * close it, and focus returns to the image it was opened from. The background is solid black.
  *
  * The picture in the lightbox can be enlarged with its buttons, a pinch, a double tap or double click, Ctrl + wheel and
  * the keys `+`, `-` and `0`. While it is enlarged, dragging, a single press and the arrow keys move it.

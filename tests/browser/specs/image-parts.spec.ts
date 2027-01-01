@@ -328,13 +328,12 @@ test.describe('the layer over the page', () => {
     });
 
   for (const scheme of ['dark', 'light'] as const) {
-    test(`is dark, translucent and light-on-dark over a ${scheme} page, which is inert`, async ({ page }) => {
+    test(`is solid black and light-on-dark over a ${scheme} page, which is inert`, async ({ page }) => {
       await page.evaluate((s) => (document.documentElement.dataset.theme = s), scheme);
       await open(page, 'one');
       const r = await layer(page);
       expect(r.background.slice(0, 3)).toEqual([0, 0, 0]);
-      expect(r.background[3]).toBeGreaterThan(255 * 0.7);
-      expect(r.background[3]).toBeLessThan(255 * 0.95);
+      expect(r.background[3]).toBe(255);
       expect(Math.min(...r.color.slice(0, 3))).toBeGreaterThan(220);
       expect([r.scheme, r.field]).toEqual(['dark', 'dark']);
       expect(await scrollLocked(page)).toBe(true);
