@@ -755,7 +755,7 @@ To scale:
 
 ## Narrow layout
 
-The layout patterns switch to their narrow form below 48rem. `data-void-narrow` on `<html>` moves that point to 36rem (`sm`) or 64rem (`lg`), or removes it (`off`), for an application with its own minimum width. It is an attribute, not a token, because a media query cannot read a custom property. See [Where the narrow layout starts](/patterns/app-shell/#where-the-narrow-layout-starts).
+The layout patterns switch to their narrow form below 48rem. `data-void-narrow` on `<html>` moves that point to 36rem (`sm`) or 64rem (`lg`), or removes it (`off`), for an application with its own minimum width. It is an attribute, not a token, because a media query cannot read a custom property. An application in a shadow root sets it on the shadow host. See [Where the narrow layout starts](/patterns/app-shell/#where-the-narrow-layout-starts).
 
 ## Overriding a single token
 

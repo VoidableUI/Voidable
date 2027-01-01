@@ -5,7 +5,9 @@
 // query at the default width (`max-width: 48rem` for the narrow layout, `min-width: 48.0625rem`
 // for the wide one). This writes src/narrow/<group>.css: the same rules once per value of
 // `data-void-narrow` on <html> (sm 36rem, md 48rem, lg 64rem, off), each selector behind a
-// :where() so specificity is what it was. The md set also applies where the attribute is absent
+// :where() so specificity is what it was. In a shadow root, where :root matches nothing, the
+// shadow host carries the attribute instead: :host() is in the same :where(), and matches nothing
+// in a stylesheet of the page. The md set also applies where the attribute is absent
 // or not one of the others, so the default is the layout the theme always had. `off` keeps the
 // wide layout at every width: narrow rules do not apply, wide rules always do.
 import fs from 'node:fs';
@@ -32,8 +34,10 @@ function outsideShell(atrule) {
 
 const ATTR = 'data-void-narrow';
 const SIZES = { sm: 36, md: 48, lg: 64 };
-const gate = (size) =>
-  size === 'md' ? `:root:not([${ATTR}="sm"], [${ATTR}="lg"], [${ATTR}="off"])` : `:root[${ATTR}="${size}"]`;
+const gate = (size) => {
+  const on = size === 'md' ? `:not([${ATTR}="sm"], [${ATTR}="lg"], [${ATTR}="off"])` : `[${ATTR}="${size}"]`;
+  return `:root${on}, :host(${on})`;
+};
 
 const isKeyframes = (rule) => rule.parent?.type === 'atrule' && /keyframes$/i.test(rule.parent.name);
 

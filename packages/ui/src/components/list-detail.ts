@@ -20,7 +20,7 @@ const CURRENT = '[aria-current]:not([aria-current="false"]), [aria-selected="tru
  * The application owns the choice: when the user picks an item, render its detail and set `open`; the element fires no
  * event for that. Pressing Back fires `void-close` and removes `open`. While both columns fit, `open` changes nothing on screen,
  * so the application sets it at every width and never measures the window. The one-column layout starts at the theme's
- * narrow breakpoint (48rem, movable with `data-void-narrow` on `<html>`).
+ * narrow breakpoint (48rem, movable with `data-void-narrow` on `<html>` or the shadow host).
  *
  * When one column replaces the other, focus that was in the hidden one moves along: to the `[autofocus]` element of the
  * detail or else its Back control, and on the way back to the item the user came from, with the list scrolled to where

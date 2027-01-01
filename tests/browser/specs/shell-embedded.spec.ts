@@ -2,6 +2,7 @@
 //
 // void-shell inside another application: below a host's own bar, in an element that scrolls by itself, the shell and
 // its sidebar fill the room the host gives them in --void-shell-height. Without the token they fill the window.
+// In a shadow root the application also gets the phone layout, which data-void-narrow on the shadow host moves.
 import { test, expect, load, settle, type Page } from '../helpers/test';
 
 const SIZES = [{ width: 1440, height: 900 }, { width: 390, height: 844 }];
@@ -180,4 +181,92 @@ test('EmbeddedOverlayBarSettlesWhenTheContentScrolls', async ({ page }) => {
     const { boxes } = await measure(page);
     expect(boxes.nav.top).toBeCloseTo(boxes.bar?.bottom ?? 0, 0);
   }
+});
+
+const NARROW = 'data-void-narrow';
+const PATTERNS = `<void-shell data-t="shell" nav="side">
+  <void-sidebar data-t="side"><void-brand>Meridian</void-brand><void-nav-links data-t="links"><a href="#1" aria-current="page">Overview</a><a href="#2">Stations</a></void-nav-links></void-sidebar>
+  <main data-t="main"><void-page data-t="page">
+    <void-page-head><h1 data-t="title">Stations</h1><p>All of them.</p><void-actions data-t="actions"><void-button><button>Add</button></void-button><void-button><button>Export</button></void-button></void-actions></void-page-head>
+    <void-split><p data-t="first">First</p><p data-t="second">Second</p></void-split>
+    <void-table stack data-t="table"><table><thead><tr><th>Name</th><th>State</th></tr></thead><tbody><tr><td data-t="cell">North</td><td data-t="cell-2">Open</td></tr></tbody></table></void-table>
+    <p data-t="only-wide" data-void-hide="narrow">Wide</p><p data-t="only-narrow" data-void-hide="wide">Narrow</p>
+  </void-page></main></void-shell>`;
+
+/** PATTERNS in the page or in a shadow root that brings the theme along, with data-void-narrow on <html> and on the element around PATTERNS. */
+async function patterns(page: Page, place: 'page' | 'shadow', { html = null, host = null }: { html?: string | null; host?: string | null } = {}): Promise<void> {
+  await load(page, '/blank');
+  await page.evaluate(([markup, place, attr, html, host]) => {
+    if (html) document.documentElement.setAttribute(attr, html);
+    const css = [...document.styleSheets].map((s) => [...s.cssRules].map((r) => r.cssText).join('\n')).join('\n');
+    document.body.innerHTML = '<div id="app"></div>';
+    const app = document.getElementById('app')!;
+    if (host) app.setAttribute(attr, host);
+    if (place === 'page') app.innerHTML = markup;
+    else app.attachShadow({ mode: 'open' }).innerHTML = `<style>${css}</style>${markup}`;
+  }, [PATTERNS, place, NARROW, html, host] as const);
+  await settle(page);
+  // The table measures itself after its first update.
+  await page.evaluate(async () => {
+    const app = document.getElementById('app')!;
+    await (app.shadowRoot ?? app).querySelector<HTMLElement & { updateComplete: Promise<unknown> }>('void-table')!.updateComplete;
+  });
+}
+
+const boxesOf = (page: Page) =>
+  page.evaluate(() => {
+    const app = document.getElementById('app')!;
+    return Object.fromEntries([...(app.shadowRoot ?? app).querySelectorAll<HTMLElement>('[data-t]')].map((el) => {
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return [el.dataset.t!, { x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) }];
+    }));
+  });
+
+/** Which layout each pattern has: true for the phone layout. */
+const narrowParts = async (page: Page) => {
+  const b = await boxesOf(page);
+  return {
+    shell: b.main.y >= b.side.y + b.side.height,
+    page: b.actions.y >= b.title.y + b.title.height,
+    split: b.second.y >= b.first.y + b.first.height,
+    hide: b['only-wide'].height === 0 && b['only-narrow'].height > 0,
+  };
+};
+const every = (narrow: boolean) => ({ shell: narrow, page: narrow, split: narrow, hide: narrow });
+
+for (const size of SIZES) {
+  const narrow = size.width <= 768;
+  test(`ShadowRootGetsThePhoneLayout: ${size.width}px`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await patterns(page, 'page');
+    const inPage = await boxesOf(page);
+    await patterns(page, 'shadow');
+    expect(await narrowParts(page)).toEqual(every(narrow));
+    const b = await boxesOf(page);
+    expect(b['cell-2'].y > b.cell.y, 'the table is stacked').toBe(narrow);
+    // Everything stands where it does in an application that is the page.
+    expect(b).toEqual(inPage);
+  });
+}
+
+test('ShadowRootGetsThePhoneLayout: data-void-narrow on the shadow host', async ({ page }) => {
+  for (const [host, width, narrow] of [
+    [null, 768, true], [null, 769, false], ['md', 768, true], ['bogus', 768, true],
+    ['sm', 576, true], ['sm', 577, false], ['lg', 1024, true], ['lg', 1025, false], ['off', 390, false],
+  ] as const) {
+    await page.setViewportSize({ width, height: 844 });
+    await patterns(page, 'shadow', { host });
+    const { shell, split, hide } = await narrowParts(page);
+    expect({ shell, split, hide }, `${host} at ${width}px`).toEqual({ shell: narrow, split: narrow, hide: narrow });
+  }
+});
+
+test('ShadowRootGetsThePhoneLayout: the page and the shadow root each follow their own attribute', async ({ page }) => {
+  await page.setViewportSize(SIZES[1]);
+  await patterns(page, 'shadow', { html: 'off' });
+  expect((await narrowParts(page)).shell).toBe(true);
+  await patterns(page, 'page', { host: 'off' });
+  expect((await narrowParts(page)).shell).toBe(true);
+  await patterns(page, 'page', { html: 'off' });
+  expect((await narrowParts(page)).shell).toBe(false);
 });

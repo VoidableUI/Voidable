@@ -177,22 +177,22 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
      outside a shell has no such layout and is a rail at every width
      (scripts/narrow.mjs writes that copy). [collapsed] is written twice, to
      come before the rules of the shell for the same elements. */
-  :where(:root[data-void-narrow="sm"]) void-sidebar[collapsed][collapsed] {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-sidebar[collapsed][collapsed] {
     --_void-rail: 1;
     --_void-rail-item: min(var(--void-sidebar-item-size), 100%);
     padding-inline: 0;
     overflow-x: hidden;
   }
 
-  :where(:root[data-void-narrow="sm"]) void-shell[nav="side"] > void-sidebar[collapsed][collapsed] > :is(void-input, void-select, void-combobox) {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-shell[nav="side"] > void-sidebar[collapsed][collapsed] > :is(void-input, void-select, void-combobox) {
     margin-inline: var(--void-space-2);
   }
 
-  :where(:root[data-void-narrow="sm"]) void-sidebar[collapsed][collapsed] void-nav-links {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-sidebar[collapsed][collapsed] void-nav-links {
     align-items: center;
   }
 
-  :where(:root[data-void-narrow="sm"]) void-sidebar[collapsed][collapsed] > :is(void-dropdown-menu, void-popover, void-tooltip) {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-sidebar[collapsed][collapsed] > :is(void-dropdown-menu, void-popover, void-tooltip) {
     display: flex;
     justify-content: center;
     align-self: stretch;
@@ -200,9 +200,9 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
     padding-inline: 0;
   }
 
-  :where(:root[data-void-narrow="sm"]) void-sidebar[collapsed][collapsed] void-nav-links > a,
-  :where(:root[data-void-narrow="sm"]) void-sidebar[collapsed][collapsed] > :is(void-brand, void-button),
-  :where(:root[data-void-narrow="sm"]) void-sidebar[collapsed][collapsed] > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-sidebar[collapsed][collapsed] void-nav-links > a,
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-sidebar[collapsed][collapsed] > :is(void-brand, void-button),
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-sidebar[collapsed][collapsed] > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button {
     position: relative;
     flex: none;
     align-self: center;
@@ -218,17 +218,17 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
   /* A square with nothing but an icon in it: the fill of a list row says
      what the pointer is on. Not on a touch screen, where it would stay. */
   @media (hover: hover) {
-    :where(:root[data-void-narrow="sm"]) void-sidebar[collapsed][collapsed] void-nav-links > a:not([aria-current="page"]):hover {
+    :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-sidebar[collapsed][collapsed] void-nav-links > a:not([aria-current="page"]):hover {
       background: var(--void-color-bg-hover);
     }
   }
 
   /* The first column is as wide as the square. What follows the icon, bare
      text too, comes after it in columns of its own, past the edge. */
-  :where(:root[data-void-narrow="sm"]) void-sidebar[collapsed][collapsed] void-nav-links > a,
-  :where(:root[data-void-narrow="sm"]) void-sidebar[collapsed][collapsed] > :is(void-brand, void-button),
-  :where(:root[data-void-narrow="sm"]) void-sidebar[collapsed][collapsed] > void-brand > a,
-  :where(:root[data-void-narrow="sm"]) void-sidebar[collapsed][collapsed] > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-sidebar[collapsed][collapsed] void-nav-links > a,
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-sidebar[collapsed][collapsed] > :is(void-brand, void-button),
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-sidebar[collapsed][collapsed] > void-brand > a,
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-sidebar[collapsed][collapsed] > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button {
     display: grid;
     grid-template: 100% / 100%;
     grid-auto-flow: column;
@@ -239,23 +239,23 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
     place-content: start;
   }
 
-  :where(:root[data-void-narrow="sm"]) void-sidebar[collapsed][collapsed] > :is(void-brand, void-button) > a {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-sidebar[collapsed][collapsed] > :is(void-brand, void-button) > a {
     place-self: stretch;
     padding: 0;
   }
 
-  :where(:root[data-void-narrow="sm"]) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-brand, void-sidebar > void-brand > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button) > :is(svg, i, img, void-avatar) {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-brand, void-sidebar > void-brand > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button) > :is(svg, i, img, void-avatar) {
     order: -1;
     max-inline-size: 100%;
     max-block-size: 100%;
   }
 
-  :where(:root[data-void-narrow="sm"]) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button) > :is(svg, img) {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button) > :is(svg, img) {
     inline-size: var(--void-space-5);
     block-size: var(--void-space-5);
   }
 
-  :where(:root[data-void-narrow="sm"]) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button) > i {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button) > i {
     font-size: var(--void-space-5);
     line-height: 1;
   }
@@ -263,7 +263,7 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
   /* Without an icon the item shows the first letter of its name. The space
      after every other letter is as wide as the square, so the second one
      starts a new line, which is clipped, and the first is centred. */
-  :where(:root[data-void-narrow="sm"]) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-brand:not(:has(> a)), void-sidebar > void-brand > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button):not(:has(svg, i, img, void-avatar)) {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-brand:not(:has(> a)), void-sidebar > void-brand > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button):not(:has(svg, i, img, void-avatar)) {
     display: block;
     letter-spacing: var(--void-sidebar-item-size);
     line-height: calc(var(--void-sidebar-item-size) - 2 * var(--void-control-border-width));
@@ -272,13 +272,13 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
     word-break: break-all;
   }
 
-  :where(:root[data-void-narrow="sm"]) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-brand, void-sidebar > void-brand > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button):not(:has(svg, i, img, void-avatar))::first-letter {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-brand, void-sidebar > void-brand > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button):not(:has(svg, i, img, void-avatar))::first-letter {
     letter-spacing: 0;
   }
 
   /* The count at the end of a link is a dot at the corner of the icon. Its
      number stays in the name of the link. */
-  :where(:root[data-void-narrow="sm"]) void-sidebar[collapsed][collapsed] void-nav-links > a > :is(void-spacer ~ :not(svg, i, kbd, :empty), void-badge) {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-sidebar[collapsed][collapsed] void-nav-links > a > :is(void-spacer ~ :not(svg, i, kbd, :empty), void-badge) {
     position: absolute;
     inset-block-start: calc(50% - var(--void-space-3) - var(--void-space-1));
     inset-inline-start: calc(50% + var(--void-space-2));
@@ -299,7 +299,7 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
 
   /* The label of a group is a line above its links, and nothing above the
      first group. */
-  :where(:root[data-void-narrow="sm"]) void-sidebar[collapsed][collapsed] void-nav-links > [data-void-type="label"] {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-sidebar[collapsed][collapsed] void-nav-links > [data-void-type="label"] {
     box-sizing: border-box;
     inline-size: var(--void-space-5);
     block-size: var(--void-space-2);
@@ -312,13 +312,13 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
     white-space: nowrap;
   }
 
-  :where(:root[data-void-narrow="sm"]) void-sidebar[collapsed][collapsed] void-nav-links > [data-void-type="label"]:first-child {
+  :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-sidebar[collapsed][collapsed] void-nav-links > [data-void-type="label"]:first-child {
     position: absolute;
     clip-path: inset(50%);
   }
 
   @media (forced-colors: active) {
-    :where(:root[data-void-narrow="sm"]) void-sidebar[collapsed][collapsed] void-nav-links > a > :is(void-spacer ~ :not(svg, i, kbd, :empty), void-badge) {
+    :where(:root[data-void-narrow="sm"], :host([data-void-narrow="sm"])) void-sidebar[collapsed][collapsed] void-nav-links > a > :is(void-spacer ~ :not(svg, i, kbd, :empty), void-badge) {
       background: LinkText;
       forced-color-adjust: none;
     }
@@ -339,22 +339,22 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
      outside a shell has no such layout and is a rail at every width
      (scripts/narrow.mjs writes that copy). [collapsed] is written twice, to
      come before the rules of the shell for the same elements. */
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-sidebar[collapsed][collapsed] {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-sidebar[collapsed][collapsed] {
     --_void-rail: 1;
     --_void-rail-item: min(var(--void-sidebar-item-size), 100%);
     padding-inline: 0;
     overflow-x: hidden;
   }
 
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-shell[nav="side"] > void-sidebar[collapsed][collapsed] > :is(void-input, void-select, void-combobox) {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-shell[nav="side"] > void-sidebar[collapsed][collapsed] > :is(void-input, void-select, void-combobox) {
     margin-inline: var(--void-space-2);
   }
 
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-sidebar[collapsed][collapsed] void-nav-links {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-sidebar[collapsed][collapsed] void-nav-links {
     align-items: center;
   }
 
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-sidebar[collapsed][collapsed] > :is(void-dropdown-menu, void-popover, void-tooltip) {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-sidebar[collapsed][collapsed] > :is(void-dropdown-menu, void-popover, void-tooltip) {
     display: flex;
     justify-content: center;
     align-self: stretch;
@@ -362,9 +362,9 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
     padding-inline: 0;
   }
 
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-sidebar[collapsed][collapsed] void-nav-links > a,
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-sidebar[collapsed][collapsed] > :is(void-brand, void-button),
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-sidebar[collapsed][collapsed] > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-sidebar[collapsed][collapsed] void-nav-links > a,
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-sidebar[collapsed][collapsed] > :is(void-brand, void-button),
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-sidebar[collapsed][collapsed] > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button {
     position: relative;
     flex: none;
     align-self: center;
@@ -380,17 +380,17 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
   /* A square with nothing but an icon in it: the fill of a list row says
      what the pointer is on. Not on a touch screen, where it would stay. */
   @media (hover: hover) {
-    :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-sidebar[collapsed][collapsed] void-nav-links > a:not([aria-current="page"]):hover {
+    :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-sidebar[collapsed][collapsed] void-nav-links > a:not([aria-current="page"]):hover {
       background: var(--void-color-bg-hover);
     }
   }
 
   /* The first column is as wide as the square. What follows the icon, bare
      text too, comes after it in columns of its own, past the edge. */
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-sidebar[collapsed][collapsed] void-nav-links > a,
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-sidebar[collapsed][collapsed] > :is(void-brand, void-button),
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-sidebar[collapsed][collapsed] > void-brand > a,
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-sidebar[collapsed][collapsed] > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-sidebar[collapsed][collapsed] void-nav-links > a,
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-sidebar[collapsed][collapsed] > :is(void-brand, void-button),
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-sidebar[collapsed][collapsed] > void-brand > a,
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-sidebar[collapsed][collapsed] > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button {
     display: grid;
     grid-template: 100% / 100%;
     grid-auto-flow: column;
@@ -401,23 +401,23 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
     place-content: start;
   }
 
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-sidebar[collapsed][collapsed] > :is(void-brand, void-button) > a {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-sidebar[collapsed][collapsed] > :is(void-brand, void-button) > a {
     place-self: stretch;
     padding: 0;
   }
 
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-brand, void-sidebar > void-brand > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button) > :is(svg, i, img, void-avatar) {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-brand, void-sidebar > void-brand > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button) > :is(svg, i, img, void-avatar) {
     order: -1;
     max-inline-size: 100%;
     max-block-size: 100%;
   }
 
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button) > :is(svg, img) {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button) > :is(svg, img) {
     inline-size: var(--void-space-5);
     block-size: var(--void-space-5);
   }
 
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button) > i {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button) > i {
     font-size: var(--void-space-5);
     line-height: 1;
   }
@@ -425,7 +425,7 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
   /* Without an icon the item shows the first letter of its name. The space
      after every other letter is as wide as the square, so the second one
      starts a new line, which is clipped, and the first is centred. */
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-brand:not(:has(> a)), void-sidebar > void-brand > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button):not(:has(svg, i, img, void-avatar)) {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-brand:not(:has(> a)), void-sidebar > void-brand > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button):not(:has(svg, i, img, void-avatar)) {
     display: block;
     letter-spacing: var(--void-sidebar-item-size);
     line-height: calc(var(--void-sidebar-item-size) - 2 * var(--void-control-border-width));
@@ -434,13 +434,13 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
     word-break: break-all;
   }
 
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-brand, void-sidebar > void-brand > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button):not(:has(svg, i, img, void-avatar))::first-letter {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-brand, void-sidebar > void-brand > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button):not(:has(svg, i, img, void-avatar))::first-letter {
     letter-spacing: 0;
   }
 
   /* The count at the end of a link is a dot at the corner of the icon. Its
      number stays in the name of the link. */
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-sidebar[collapsed][collapsed] void-nav-links > a > :is(void-spacer ~ :not(svg, i, kbd, :empty), void-badge) {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-sidebar[collapsed][collapsed] void-nav-links > a > :is(void-spacer ~ :not(svg, i, kbd, :empty), void-badge) {
     position: absolute;
     inset-block-start: calc(50% - var(--void-space-3) - var(--void-space-1));
     inset-inline-start: calc(50% + var(--void-space-2));
@@ -461,7 +461,7 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
 
   /* The label of a group is a line above its links, and nothing above the
      first group. */
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-sidebar[collapsed][collapsed] void-nav-links > [data-void-type="label"] {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-sidebar[collapsed][collapsed] void-nav-links > [data-void-type="label"] {
     box-sizing: border-box;
     inline-size: var(--void-space-5);
     block-size: var(--void-space-2);
@@ -474,13 +474,13 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
     white-space: nowrap;
   }
 
-  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-sidebar[collapsed][collapsed] void-nav-links > [data-void-type="label"]:first-child {
+  :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-sidebar[collapsed][collapsed] void-nav-links > [data-void-type="label"]:first-child {
     position: absolute;
     clip-path: inset(50%);
   }
 
   @media (forced-colors: active) {
-    :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"])) void-sidebar[collapsed][collapsed] void-nav-links > a > :is(void-spacer ~ :not(svg, i, kbd, :empty), void-badge) {
+    :where(:root:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]), :host(:not([data-void-narrow="sm"], [data-void-narrow="lg"], [data-void-narrow="off"]))) void-sidebar[collapsed][collapsed] void-nav-links > a > :is(void-spacer ~ :not(svg, i, kbd, :empty), void-badge) {
       background: LinkText;
       forced-color-adjust: none;
     }
@@ -501,22 +501,22 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
      outside a shell has no such layout and is a rail at every width
      (scripts/narrow.mjs writes that copy). [collapsed] is written twice, to
      come before the rules of the shell for the same elements. */
-  :where(:root[data-void-narrow="lg"]) void-sidebar[collapsed][collapsed] {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-sidebar[collapsed][collapsed] {
     --_void-rail: 1;
     --_void-rail-item: min(var(--void-sidebar-item-size), 100%);
     padding-inline: 0;
     overflow-x: hidden;
   }
 
-  :where(:root[data-void-narrow="lg"]) void-shell[nav="side"] > void-sidebar[collapsed][collapsed] > :is(void-input, void-select, void-combobox) {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-shell[nav="side"] > void-sidebar[collapsed][collapsed] > :is(void-input, void-select, void-combobox) {
     margin-inline: var(--void-space-2);
   }
 
-  :where(:root[data-void-narrow="lg"]) void-sidebar[collapsed][collapsed] void-nav-links {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-sidebar[collapsed][collapsed] void-nav-links {
     align-items: center;
   }
 
-  :where(:root[data-void-narrow="lg"]) void-sidebar[collapsed][collapsed] > :is(void-dropdown-menu, void-popover, void-tooltip) {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-sidebar[collapsed][collapsed] > :is(void-dropdown-menu, void-popover, void-tooltip) {
     display: flex;
     justify-content: center;
     align-self: stretch;
@@ -524,9 +524,9 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
     padding-inline: 0;
   }
 
-  :where(:root[data-void-narrow="lg"]) void-sidebar[collapsed][collapsed] void-nav-links > a,
-  :where(:root[data-void-narrow="lg"]) void-sidebar[collapsed][collapsed] > :is(void-brand, void-button),
-  :where(:root[data-void-narrow="lg"]) void-sidebar[collapsed][collapsed] > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-sidebar[collapsed][collapsed] void-nav-links > a,
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-sidebar[collapsed][collapsed] > :is(void-brand, void-button),
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-sidebar[collapsed][collapsed] > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button {
     position: relative;
     flex: none;
     align-self: center;
@@ -542,17 +542,17 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
   /* A square with nothing but an icon in it: the fill of a list row says
      what the pointer is on. Not on a touch screen, where it would stay. */
   @media (hover: hover) {
-    :where(:root[data-void-narrow="lg"]) void-sidebar[collapsed][collapsed] void-nav-links > a:not([aria-current="page"]):hover {
+    :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-sidebar[collapsed][collapsed] void-nav-links > a:not([aria-current="page"]):hover {
       background: var(--void-color-bg-hover);
     }
   }
 
   /* The first column is as wide as the square. What follows the icon, bare
      text too, comes after it in columns of its own, past the edge. */
-  :where(:root[data-void-narrow="lg"]) void-sidebar[collapsed][collapsed] void-nav-links > a,
-  :where(:root[data-void-narrow="lg"]) void-sidebar[collapsed][collapsed] > :is(void-brand, void-button),
-  :where(:root[data-void-narrow="lg"]) void-sidebar[collapsed][collapsed] > void-brand > a,
-  :where(:root[data-void-narrow="lg"]) void-sidebar[collapsed][collapsed] > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-sidebar[collapsed][collapsed] void-nav-links > a,
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-sidebar[collapsed][collapsed] > :is(void-brand, void-button),
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-sidebar[collapsed][collapsed] > void-brand > a,
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-sidebar[collapsed][collapsed] > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button {
     display: grid;
     grid-template: 100% / 100%;
     grid-auto-flow: column;
@@ -563,23 +563,23 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
     place-content: start;
   }
 
-  :where(:root[data-void-narrow="lg"]) void-sidebar[collapsed][collapsed] > :is(void-brand, void-button) > a {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-sidebar[collapsed][collapsed] > :is(void-brand, void-button) > a {
     place-self: stretch;
     padding: 0;
   }
 
-  :where(:root[data-void-narrow="lg"]) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-brand, void-sidebar > void-brand > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button) > :is(svg, i, img, void-avatar) {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-brand, void-sidebar > void-brand > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button) > :is(svg, i, img, void-avatar) {
     order: -1;
     max-inline-size: 100%;
     max-block-size: 100%;
   }
 
-  :where(:root[data-void-narrow="lg"]) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button) > :is(svg, img) {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button) > :is(svg, img) {
     inline-size: var(--void-space-5);
     block-size: var(--void-space-5);
   }
 
-  :where(:root[data-void-narrow="lg"]) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button) > i {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button) > i {
     font-size: var(--void-space-5);
     line-height: 1;
   }
@@ -587,7 +587,7 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
   /* Without an icon the item shows the first letter of its name. The space
      after every other letter is as wide as the square, so the second one
      starts a new line, which is clipped, and the first is centred. */
-  :where(:root[data-void-narrow="lg"]) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-brand:not(:has(> a)), void-sidebar > void-brand > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button):not(:has(svg, i, img, void-avatar)) {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-brand:not(:has(> a)), void-sidebar > void-brand > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button):not(:has(svg, i, img, void-avatar)) {
     display: block;
     letter-spacing: var(--void-sidebar-item-size);
     line-height: calc(var(--void-sidebar-item-size) - 2 * var(--void-control-border-width));
@@ -596,13 +596,13 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
     word-break: break-all;
   }
 
-  :where(:root[data-void-narrow="lg"]) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-brand, void-sidebar > void-brand > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button):not(:has(svg, i, img, void-avatar))::first-letter {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-brand, void-sidebar > void-brand > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button):not(:has(svg, i, img, void-avatar))::first-letter {
     letter-spacing: 0;
   }
 
   /* The count at the end of a link is a dot at the corner of the icon. Its
      number stays in the name of the link. */
-  :where(:root[data-void-narrow="lg"]) void-sidebar[collapsed][collapsed] void-nav-links > a > :is(void-spacer ~ :not(svg, i, kbd, :empty), void-badge) {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-sidebar[collapsed][collapsed] void-nav-links > a > :is(void-spacer ~ :not(svg, i, kbd, :empty), void-badge) {
     position: absolute;
     inset-block-start: calc(50% - var(--void-space-3) - var(--void-space-1));
     inset-inline-start: calc(50% + var(--void-space-2));
@@ -623,7 +623,7 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
 
   /* The label of a group is a line above its links, and nothing above the
      first group. */
-  :where(:root[data-void-narrow="lg"]) void-sidebar[collapsed][collapsed] void-nav-links > [data-void-type="label"] {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-sidebar[collapsed][collapsed] void-nav-links > [data-void-type="label"] {
     box-sizing: border-box;
     inline-size: var(--void-space-5);
     block-size: var(--void-space-2);
@@ -636,13 +636,13 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
     white-space: nowrap;
   }
 
-  :where(:root[data-void-narrow="lg"]) void-sidebar[collapsed][collapsed] void-nav-links > [data-void-type="label"]:first-child {
+  :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-sidebar[collapsed][collapsed] void-nav-links > [data-void-type="label"]:first-child {
     position: absolute;
     clip-path: inset(50%);
   }
 
   @media (forced-colors: active) {
-    :where(:root[data-void-narrow="lg"]) void-sidebar[collapsed][collapsed] void-nav-links > a > :is(void-spacer ~ :not(svg, i, kbd, :empty), void-badge) {
+    :where(:root[data-void-narrow="lg"], :host([data-void-narrow="lg"])) void-sidebar[collapsed][collapsed] void-nav-links > a > :is(void-spacer ~ :not(svg, i, kbd, :empty), void-badge) {
       background: LinkText;
       forced-color-adjust: none;
     }
@@ -663,22 +663,22 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
      (scripts/narrow.mjs writes that copy). [collapsed] is written twice, to
      come before the rules of the shell for the same elements. */
 
-:where(:root[data-void-narrow="off"]) void-sidebar[collapsed][collapsed] {
+:where(:root[data-void-narrow="off"], :host([data-void-narrow="off"])) void-sidebar[collapsed][collapsed] {
     --_void-rail: 1;
     --_void-rail-item: min(var(--void-sidebar-item-size), 100%);
     padding-inline: 0;
     overflow-x: hidden;
   }
 
-:where(:root[data-void-narrow="off"]) void-shell[nav="side"] > void-sidebar[collapsed][collapsed] > :is(void-input, void-select, void-combobox) {
+:where(:root[data-void-narrow="off"], :host([data-void-narrow="off"])) void-shell[nav="side"] > void-sidebar[collapsed][collapsed] > :is(void-input, void-select, void-combobox) {
     margin-inline: var(--void-space-2);
   }
 
-:where(:root[data-void-narrow="off"]) void-sidebar[collapsed][collapsed] void-nav-links {
+:where(:root[data-void-narrow="off"], :host([data-void-narrow="off"])) void-sidebar[collapsed][collapsed] void-nav-links {
     align-items: center;
   }
 
-:where(:root[data-void-narrow="off"]) void-sidebar[collapsed][collapsed] > :is(void-dropdown-menu, void-popover, void-tooltip) {
+:where(:root[data-void-narrow="off"], :host([data-void-narrow="off"])) void-sidebar[collapsed][collapsed] > :is(void-dropdown-menu, void-popover, void-tooltip) {
     display: flex;
     justify-content: center;
     align-self: stretch;
@@ -686,9 +686,9 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
     padding-inline: 0;
   }
 
-:where(:root[data-void-narrow="off"]) void-sidebar[collapsed][collapsed] void-nav-links > a,
-  :where(:root[data-void-narrow="off"]) void-sidebar[collapsed][collapsed] > :is(void-brand, void-button),
-  :where(:root[data-void-narrow="off"]) void-sidebar[collapsed][collapsed] > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button {
+:where(:root[data-void-narrow="off"], :host([data-void-narrow="off"])) void-sidebar[collapsed][collapsed] void-nav-links > a,
+  :where(:root[data-void-narrow="off"], :host([data-void-narrow="off"])) void-sidebar[collapsed][collapsed] > :is(void-brand, void-button),
+  :where(:root[data-void-narrow="off"], :host([data-void-narrow="off"])) void-sidebar[collapsed][collapsed] > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button {
     position: relative;
     flex: none;
     align-self: center;
@@ -705,7 +705,7 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
      what the pointer is on. Not on a touch screen, where it would stay. */
 
 @media (hover: hover) {
-    :where(:root[data-void-narrow="off"]) void-sidebar[collapsed][collapsed] void-nav-links > a:not([aria-current="page"]):hover {
+    :where(:root[data-void-narrow="off"], :host([data-void-narrow="off"])) void-sidebar[collapsed][collapsed] void-nav-links > a:not([aria-current="page"]):hover {
       background: var(--void-color-bg-hover);
     }
   }
@@ -713,10 +713,10 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
 /* The first column is as wide as the square. What follows the icon, bare
      text too, comes after it in columns of its own, past the edge. */
 
-:where(:root[data-void-narrow="off"]) void-sidebar[collapsed][collapsed] void-nav-links > a,
-  :where(:root[data-void-narrow="off"]) void-sidebar[collapsed][collapsed] > :is(void-brand, void-button),
-  :where(:root[data-void-narrow="off"]) void-sidebar[collapsed][collapsed] > void-brand > a,
-  :where(:root[data-void-narrow="off"]) void-sidebar[collapsed][collapsed] > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button {
+:where(:root[data-void-narrow="off"], :host([data-void-narrow="off"])) void-sidebar[collapsed][collapsed] void-nav-links > a,
+  :where(:root[data-void-narrow="off"], :host([data-void-narrow="off"])) void-sidebar[collapsed][collapsed] > :is(void-brand, void-button),
+  :where(:root[data-void-narrow="off"], :host([data-void-narrow="off"])) void-sidebar[collapsed][collapsed] > void-brand > a,
+  :where(:root[data-void-narrow="off"], :host([data-void-narrow="off"])) void-sidebar[collapsed][collapsed] > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button {
     display: grid;
     grid-template: 100% / 100%;
     grid-auto-flow: column;
@@ -727,23 +727,23 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
     place-content: start;
   }
 
-:where(:root[data-void-narrow="off"]) void-sidebar[collapsed][collapsed] > :is(void-brand, void-button) > a {
+:where(:root[data-void-narrow="off"], :host([data-void-narrow="off"])) void-sidebar[collapsed][collapsed] > :is(void-brand, void-button) > a {
     place-self: stretch;
     padding: 0;
   }
 
-:where(:root[data-void-narrow="off"]) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-brand, void-sidebar > void-brand > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button) > :is(svg, i, img, void-avatar) {
+:where(:root[data-void-narrow="off"], :host([data-void-narrow="off"])) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-brand, void-sidebar > void-brand > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button) > :is(svg, i, img, void-avatar) {
     order: -1;
     max-inline-size: 100%;
     max-block-size: 100%;
   }
 
-:where(:root[data-void-narrow="off"]) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button) > :is(svg, img) {
+:where(:root[data-void-narrow="off"], :host([data-void-narrow="off"])) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button) > :is(svg, img) {
     inline-size: var(--void-space-5);
     block-size: var(--void-space-5);
   }
 
-:where(:root[data-void-narrow="off"]) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button) > i {
+:where(:root[data-void-narrow="off"], :host([data-void-narrow="off"])) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button) > i {
     font-size: var(--void-space-5);
     line-height: 1;
   }
@@ -752,7 +752,7 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
      after every other letter is as wide as the square, so the second one
      starts a new line, which is clipped, and the first is centred. */
 
-:where(:root[data-void-narrow="off"]) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-brand:not(:has(> a)), void-sidebar > void-brand > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button):not(:has(svg, i, img, void-avatar)) {
+:where(:root[data-void-narrow="off"], :host([data-void-narrow="off"])) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-brand:not(:has(> a)), void-sidebar > void-brand > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button):not(:has(svg, i, img, void-avatar)) {
     display: block;
     letter-spacing: var(--void-sidebar-item-size);
     line-height: calc(var(--void-sidebar-item-size) - 2 * var(--void-control-border-width));
@@ -761,14 +761,14 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
     word-break: break-all;
   }
 
-:where(:root[data-void-narrow="off"]) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-brand, void-sidebar > void-brand > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button):not(:has(svg, i, img, void-avatar))::first-letter {
+:where(:root[data-void-narrow="off"], :host([data-void-narrow="off"])) void-sidebar[collapsed][collapsed] :is(void-nav-links > a, void-sidebar > void-brand, void-sidebar > void-brand > a, void-sidebar > void-button, void-sidebar > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button):not(:has(svg, i, img, void-avatar))::first-letter {
     letter-spacing: 0;
   }
 
 /* The count at the end of a link is a dot at the corner of the icon. Its
      number stays in the name of the link. */
 
-:where(:root[data-void-narrow="off"]) void-sidebar[collapsed][collapsed] void-nav-links > a > :is(void-spacer ~ :not(svg, i, kbd, :empty), void-badge) {
+:where(:root[data-void-narrow="off"], :host([data-void-narrow="off"])) void-sidebar[collapsed][collapsed] void-nav-links > a > :is(void-spacer ~ :not(svg, i, kbd, :empty), void-badge) {
     position: absolute;
     inset-block-start: calc(50% - var(--void-space-3) - var(--void-space-1));
     inset-inline-start: calc(50% + var(--void-space-2));
@@ -790,7 +790,7 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
 /* The label of a group is a line above its links, and nothing above the
      first group. */
 
-:where(:root[data-void-narrow="off"]) void-sidebar[collapsed][collapsed] void-nav-links > [data-void-type="label"] {
+:where(:root[data-void-narrow="off"], :host([data-void-narrow="off"])) void-sidebar[collapsed][collapsed] void-nav-links > [data-void-type="label"] {
     box-sizing: border-box;
     inline-size: var(--void-space-5);
     block-size: var(--void-space-2);
@@ -803,13 +803,13 @@ void-sidebar[collapsed][collapsed]:not(:where(void-shell[nav="side"] > *)) void-
     white-space: nowrap;
   }
 
-:where(:root[data-void-narrow="off"]) void-sidebar[collapsed][collapsed] void-nav-links > [data-void-type="label"]:first-child {
+:where(:root[data-void-narrow="off"], :host([data-void-narrow="off"])) void-sidebar[collapsed][collapsed] void-nav-links > [data-void-type="label"]:first-child {
     position: absolute;
     clip-path: inset(50%);
   }
 
 @media (forced-colors: active) {
-    :where(:root[data-void-narrow="off"]) void-sidebar[collapsed][collapsed] void-nav-links > a > :is(void-spacer ~ :not(svg, i, kbd, :empty), void-badge) {
+    :where(:root[data-void-narrow="off"], :host([data-void-narrow="off"])) void-sidebar[collapsed][collapsed] void-nav-links > a > :is(void-spacer ~ :not(svg, i, kbd, :empty), void-badge) {
       background: LinkText;
       forced-color-adjust: none;
     }
