@@ -395,7 +395,7 @@ export class VoidBarChart extends VoidElement {
         })}
       </g>`) : nothing}
       ${slant ? slantedAxis('void-bar-chart', xLabels, slant, centre, active, (bi) => series[0]!.colors?.[bi] ?? seriesColor(series[0]!, 0)) : svg`<g class="void-bar-chart-x-axis">
-        ${shownLabels.map(({ x, lines: [first, second] }) => svg`<text x=${x} y=${labelY} text-anchor="middle">${second === undefined ? first
+        ${shownLabels.map(({ x, lines: [first, second] }) => svg`<text x=${x} y=${labelY} text-anchor="middle" data-lines=${second === undefined ? nothing : 2}>${second === undefined ? first
           // The space has a place of its own: the text is still one of words, and each line is in the middle.
           : svg`<tspan>${first}</tspan><tspan x=${x}> </tspan><tspan x=${x} y=${labelY + leading}>${second}</tspan>`}</text>`)}
       </g>`}

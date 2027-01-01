@@ -325,16 +325,102 @@ test('bars on their side keep their labels as they are', async ({ page }) => {
   expect(d.texts).toEqual(days(30));
 });
 
-for (const [lang, dir] of [['he', 'rtl'], ['ar', 'rtl']] as const) {
-  test(`the time axis runs the same way in a right-to-left page: ${lang}`, async ({ page }) => {
+/**
+ * For each text, how far the middle of its number is to the right of the middle of its longest word, along its line.
+ * By the rectangles of a range: WebKit gives the characters of an SVG text places in the order they are written in.
+ */
+const numberRightOfWord = (page: Page, selector: string) =>
+  page.evaluate((selector) => [...document.querySelectorAll<SVGTextElement>(selector)].map((text) => {
+    const turn = text.getAttribute('transform');
+    text.removeAttribute('transform');
+    const node = [...text.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim())!;
+    const middle = (pattern: RegExp) => {
+      const found = [...node.textContent!.matchAll(pattern)].sort((a, b) => b[0].length - a[0].length)[0]!;
+      const range = document.createRange();
+      range.setStart(node, found.index);
+      range.setEnd(node, found.index + found[0].length);
+      const box = range.getBoundingClientRect();
+      return box.x + box.width / 2;
+    };
+    const right = middle(/\p{Nd}+/gu) - middle(/\p{L}+/gu);
+    if (turn) text.setAttribute('transform', turn);
+    return { text: text.textContent!, right };
+  }), selector);
+
+const RTL = { he: 'he', ar: 'ar', 'ar with Arabic digits': 'ar-EG' };
+for (const [name, lang] of Object.entries(RTL)) {
+  test(`the time axis runs the same way in a right-to-left page, and the day is on the right of the month: ${name}`, async ({ page }) => {
     const labels = days(30, { day: 'numeric', month: 'short' }, lang);
     for (const tag of TAGS) {
-      await add(page, tag, tag, labels, { width: 760, lang, dir });
-      const d = await drawn(page, tag);
-      expect(d.slanted).toBe(true);
-      expect(d.texts.at(-1)).toBe(labels.at(-1));
-      expect(d.points.at(-1)!.x).toBeGreaterThan(d.points[0]!.x);
-      expectApart(d, tag);
+      for (const [id, shown, slanted] of [[`${tag}-slanted`, labels, true], [`${tag}-flat`, labels.slice(-4), false]] as const) {
+        await add(page, tag, id, shown, { width: 760, lang, dir: 'rtl' });
+        const d = await drawn(page, id);
+        expect(d.slanted).toBe(slanted);
+        expect(d.texts.at(-1)).toBe(labels.at(-1));
+        expectApart(d, id);
+        const order = await numberRightOfWord(page, `#${id} [class$="-x-axis"] text`);
+        expect(order).toHaveLength(d.texts.length);
+        for (const { text, right } of order) expect(right, `${id}: ${text}`).toBeGreaterThan(8);
+        const at = centres(d);
+        d.boxes.forEach(([topLeft, topRight, bottomRight], i) => {
+          const bar = at[shown.indexOf(d.texts[i]!)]!;
+          if (!slanted) return expect((topLeft![0] + topRight![0]) / 2, `${id}: ${d.texts[i]}`).toBeCloseTo(bar, 0);
+          const point = d.points[i]!;
+          expect(Math.abs(point.x - bar), d.texts[i]).toBeLessThanOrEqual(0.5);
+          const end = Math.hypot((topRight![0] + bottomRight![0]) / 2 - point.x, (topRight![1] + bottomRight![1]) / 2 - point.y);
+          expect(end, `${id}: ${d.texts[i]} ends at its point`).toBeGreaterThan(7);
+          expect(end, `${id}: ${d.texts[i]} ends at its point`).toBeLessThan(9.5);
+        });
+        if (slanted) expect(d.points.at(-1)!.x).toBeGreaterThan(d.points[0]!.x);
+
+        // The box with the values that are read: its title is the same date.
+        await page.locator(`#${id} svg`).focus();
+        await page.keyboard.press('End');
+        const [title] = await numberRightOfWord(page, `#${id} [class$="-tooltip-label"]`);
+        expect(title!.text).toBe(labels.at(-1));
+        expect(title!.right, `${id}: box`).toBeGreaterThan(8);
+      }
     }
   });
 }
+
+test('a label in English keeps its order in a right-to-left page, and so do numbers', async ({ page }) => {
+  for (const tag of TAGS) {
+    await add(page, tag, `${tag}-en`, days(4, { day: 'numeric', month: 'short' }, 'en-GB'), { width: 760, lang: 'he', dir: 'rtl' });
+    const order = await numberRightOfWord(page, `#${tag}-en [class$="-x-axis"] text`);
+    expect(order.map(({ text }) => text)).toContain('31 Dec');
+    for (const { text, right } of order) expect(right, text).toBeLessThan(-8);
+  }
+});
+
+test('names beside rows, in two lines under bars, and of series: a number before a Hebrew word is on its right', async ({ page }) => {
+  const names = ['12 מכירות צפוניות', '34 הזמנות דרומיות', '56 משלוחים מזרחיים', '78 החזרות מערביות'];
+  const show = async (id: string, width: number, attrs: Record<string, string>) => {
+    await add(page, 'void-bar-chart', id, names, { width, lang: 'he', dir: 'rtl', attrs, values: [[4, 3, 2, 1], [1, 2, 3, 4]] });
+    await page.evaluate((id) => {
+      const el = document.getElementById(id) as HTMLElement & { data: { series: Array<{ name: string }> } };
+      el.data = { ...el.data, series: el.data.series.map((s, i) => ({ ...s, name: `${i + 1}0 סניפים` })) };
+    }, id);
+    await page.locator(`#${id} svg`).focus();
+    await settle(page);
+  };
+  await show('rows', 760, { orientation: 'horizontal' });
+  for (const part of ['x-axis text', 'tooltip-label', 'tooltip-name']) {
+    const order = await numberRightOfWord(page, `#rows .void-bar-chart-${part}`);
+    expect(order.length, part).toBeGreaterThan(0);
+    for (const { text, right } of order) expect(right, `${part}: ${text}`).toBeGreaterThan(8);
+  }
+  await show('lines', 390, {});
+  await expect(page.locator('#lines text[data-lines]')).toHaveCount(4);
+  const order = await numberRightOfWord(page, '#lines .void-bar-chart-x-axis tspan:first-child');
+  for (const { text, right } of order) expect(right, text).toBeGreaterThan(8);
+  // Both lines in the middle under the bars, one below the other.
+  const lines = await page.evaluate(() => [...document.querySelectorAll('#lines text[data-lines]')].map((text) => {
+    const [first, , second] = [...text.children].map((line) => line.getBoundingClientRect());
+    return { across: first!.x + first!.width / 2 - second!.x - second!.width / 2, down: second!.y - first!.y };
+  }));
+  for (const { across, down } of lines) {
+    expect(Math.abs(across)).toBeLessThan(1.5);
+    expect(down).toBeGreaterThan(8);
+  }
+});

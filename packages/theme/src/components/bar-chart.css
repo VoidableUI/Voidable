@@ -97,6 +97,22 @@ void-bar-chart .void-bar-chart-x-point {
   fill: var(--void-chart-tick-label);
 }
 
+/* Words run in the direction of their own text, as in a sentence: in a Hebrew or
+   Arabic date the day is on the right of the month. The place of a label is the
+   drawing's, which still runs from the left. */
+void-bar-chart .void-bar-chart-x-axis text,
+void-bar-chart .void-bar-chart-x-axis tspan,
+void-bar-chart .void-bar-chart-tooltip-label,
+void-bar-chart .void-bar-chart-tooltip-name {
+  unicode-bidi: plaintext;
+}
+
+/* Each line of a name in two lines by itself: the browsers place the lines of a
+   text that runs to the left differently. */
+void-bar-chart .void-bar-chart-x-axis text[data-lines] {
+  unicode-bidi: normal;
+}
+
 /* The label of what is being read, and its point */
 void-bar-chart .void-bar-chart-x-axis text[data-active] {
   font-weight: var(--void-weight-bold);

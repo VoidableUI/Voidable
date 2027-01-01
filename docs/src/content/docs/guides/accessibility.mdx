@@ -51,6 +51,8 @@ Set `dir="rtl"` on `<html>` (or on any container) and the theme lays the compone
 - Flow: tabs, breadcrumbs, pagination, radio and checkbox groups, and the order of a row of buttons.
 - Direction of motion and fades: the switch thumb, the carousel slide, the indeterminate progress bar, the slider fill, the scroll fades of tabs, tables and navigation, and the accordion chevron.
 
+The bar chart and the line chart still run from left to right, so the last day is on the right. Each label is written in the direction of its own text: in a Hebrew or Arabic date the day is on the right of the month.
+
 Arrow keys follow the direction too (the test is `:dir(rtl)` on the component, so `dir` counts and `lang` does not). In right-to-left, Left Arrow moves to the next item and Right Arrow to the previous in tabs, toggle group, segmented control, radio group, carousel, nav menu, the calendar and date picker day grid and the PIN input. Up Arrow, Down Arrow, Home, End, Page Up and Page Down do not swap. The slider is a native input, so the browser applies its own direction rule to it. The colour picker's saturation area is a physical two-dimensional surface and its keys do not swap.
 
 The direction is the one the browser computes: inherited from the closest ancestor with `dir`, found from the text for `dir="auto"`, and changed back by a `dir="ltr"` part inside a right-to-left page. `lang` plays no part in it.

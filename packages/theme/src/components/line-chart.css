@@ -90,6 +90,15 @@ void-line-chart .void-line-chart-x-point {
   fill: var(--void-chart-tick-label);
 }
 
+/* Words run in the direction of their own text, as in a sentence: in a Hebrew or
+   Arabic date the day is on the right of the month. The place of a label is the
+   drawing's, which still runs from the left. */
+void-line-chart .void-line-chart-x-axis text,
+void-line-chart .void-line-chart-tooltip-label,
+void-line-chart .void-line-chart-tooltip-name {
+  unicode-bidi: plaintext;
+}
+
 /* The label of what is being read, and its point */
 void-line-chart .void-line-chart-x-axis text[data-active] {
   font-weight: var(--void-weight-bold);
