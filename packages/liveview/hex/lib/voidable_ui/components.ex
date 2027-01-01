@@ -122,7 +122,7 @@ defmodule VoidableUI.Components do
   # Badge (static)
   # ---------------------------------------------------------------------------
 
-  @doc "Renders a `<void-badge>` status badge."
+  @doc "Renders a `<void-badge>`: a count or a category. For a state, write `<void-state>`."
   attr :color, :string, default: nil
 
   attr :size, :string, default: nil

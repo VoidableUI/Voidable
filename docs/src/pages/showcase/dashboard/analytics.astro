@@ -22,22 +22,13 @@ const latencyByRegion = {
     { name: 'P99', values: [118, 79, 87] },
   ],
 };
-const zones = (warn: number, bad: number, max: number, lowIsGood = true) =>
-  JSON.stringify(
-    lowIsGood
-      ? [
-          { from: 0, to: warn, color: 'var(--void-color-success)' },
-          { from: warn, to: bad, color: 'var(--void-color-warning)' },
-          { from: bad, to: max, color: 'var(--void-color-error)' },
-        ]
-      : [
-          { from: 0, to: bad, color: 'var(--void-color-error)' },
-          { from: bad, to: warn, color: 'var(--void-color-warning)' },
-          { from: warn, to: max, color: 'var(--void-color-success)' },
-        ],
-  );
+const zones = (warn: number, bad: number, max: number) =>
+  JSON.stringify([
+    { from: 0, to: warn, color: 'var(--void-color-success)' },
+    { from: warn, to: bad, color: 'var(--void-color-warning)' },
+    { from: bad, to: max, color: 'var(--void-color-error)' },
+  ]);
 const gauges = [
-  { label: 'Link availability', caption: '63 of 65 links carrying traffic', value: 97, unit: '%', max: 100, zones: zones(95, 85, 100, false) },
   { label: 'Antenna utilisation', caption: '312 of 440 antenna-hours booked', value: 71, unit: '%', max: 100, zones: zones(80, 92, 100) },
   { label: 'P99 latency', caption: 'Alert threshold at 100 ms', value: 96, unit: 'ms', max: 150, zones: zones(80, 100, 150) },
   { label: 'Buffer fill', caption: 'On-board storage, fleet mean', value: 46, unit: '%', max: 100, zones: zones(70, 85, 100) },
@@ -154,6 +145,7 @@ const regions = [
           <void-section>
             <void-section-head>
               <h2>Link Health</h2>
+              <p>63 of 65 links are carrying traffic.</p>
               <span data-void-type="label">Against alert thresholds</span>
             </void-section-head>
             <div class="gauge-row">

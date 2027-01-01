@@ -117,7 +117,7 @@ export const GlassPanel: Story = {
             <void-stack>
               <void-section-head>
                 <h2>Link</h2>
-                <void-badge variant="outline" color="success">Locked</void-badge>
+                <void-state color="success">Locked</void-state>
               </void-section-head>
               <void-description-list>
                 <dl>

@@ -45,7 +45,7 @@
         <h2>Upcoming passes</h2>
         <span data-void-type="caption">Next 6 hours · 5 of 37</span>
       </void-section-head>
-      <void-table stack="48rem" aria-label="Team members">
+      <void-table stack="48rem" aria-label="Upcoming passes">
         <table>
           <thead>
             <tr>
@@ -61,7 +61,7 @@
           </thead>
           <tbody>
             <tr>
-              <td><void-state color="success">tracking</void-state></td>
+              <td><void-state color="success">Tracking</void-state></td>
               <td><void-row-text><span data-void-type="code">MRD-0412</span><span data-void-type="caption">Polar, 548 km</span></void-row-text></td>
               <td>Svalbard 1</td>
               <td>X</td>
@@ -71,7 +71,7 @@
               <td><void-button size="sm">View</void-button></td>
             </tr>
             <tr>
-              <td><void-state color="caution">queued</void-state></td>
+              <td><void-state color="caution">Queued</void-state></td>
               <td><void-row-text><span data-void-type="code">MRD-0398</span><span data-void-type="caption">Polar, 552 km</span></void-row-text></td>
               <td>Tromsø 2</td>
               <td>S</td>
@@ -81,7 +81,7 @@
               <td><void-button size="sm">Move</void-button></td>
             </tr>
             <tr>
-              <td><void-state color="caution">queued</void-state></td>
+              <td><void-state color="caution">Queued</void-state></td>
               <td><void-row-text><span data-void-type="code">MRD-0420</span><span data-void-type="caption">Inclined, 610 km</span></void-row-text></td>
               <td>Punta Arenas</td>
               <td>X</td>
@@ -91,7 +91,7 @@
               <td><void-button size="sm">Move</void-button></td>
             </tr>
             <tr>
-              <td><void-state>held</void-state></td>
+              <td><void-state>Held</void-state></td>
               <td><void-row-text><span data-void-type="code">MRD-0377</span><span data-void-type="caption">Polar, 541 km</span></void-row-text></td>
               <td>Awarua</td>
               <td>Ka</td>
@@ -101,7 +101,7 @@
               <td><void-button size="sm">Release</void-button></td>
             </tr>
             <tr>
-              <td><void-state color="caution">queued</void-state></td>
+              <td><void-state color="caution">Queued</void-state></td>
               <td><void-row-text><span data-void-type="code">MRD-0431</span><span data-void-type="caption">Inclined, 606 km</span></void-row-text></td>
               <td>Hartebeesthoek</td>
               <td>X</td>
@@ -144,15 +144,15 @@
         <void-rows>
           <void-row>
             <void-row-text><span>Backup link engaged</span><span data-void-type="caption">Tromsø 2 · 12 min ago</span></void-row-text>
-            <void-badge color="warning" variant="outline">Degraded</void-badge>
+            <void-state color="warning">Degraded</void-state>
           </void-row>
           <void-row>
             <void-row-text><span>Firmware 4.18.2 rolled out</span><span data-void-type="caption">Arctic region · 2 h ago</span></void-row-text>
-            <void-badge color="success" variant="outline">Done</void-badge>
+            <void-state color="success">Done</void-state>
           </void-row>
           <void-row>
             <void-row-text><span>Antenna recalibration</span><span data-void-type="caption">Awarua · starts 03:00 UTC</span></void-row-text>
-            <void-badge variant="outline">Planned</void-badge>
+            <void-state>Planned</void-state>
           </void-row>
         </void-rows>
       </void-section>

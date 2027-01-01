@@ -91,7 +91,7 @@ export const TwoLines: Story = {
           <void-tree-item value="ines">
             <void-tree-item-label>Inês Carvalho</void-tree-item-label>
             <void-tree-item-description>Researcher, on leave until the end of the month</void-tree-item-description>
-            <void-tree-item-meta><void-badge color="warning">away</void-badge></void-tree-item-meta>
+            <void-tree-item-meta><void-state color="warning">Away</void-state></void-tree-item-meta>
           </void-tree-item>
         </void-tree-group>
       </void-tree-item>

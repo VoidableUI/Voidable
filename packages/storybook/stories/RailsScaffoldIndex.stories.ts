@@ -87,8 +87,8 @@ const productRows = products.map(
       </td>
       <td>
         ${p.active
-          ? html`<void-badge color="success" variant="outline">Active</void-badge>`
-          : html`<void-badge variant="outline">Inactive</void-badge>`}
+          ? html`<void-state color="success">Active</void-state>`
+          : html`<void-state>Inactive</void-state>`}
       </td>
       <td style="font-family: var(--void-font-sans); font-size: var(--void-text-sm); color: var(--void-color-text-secondary);">
         ${p.category}

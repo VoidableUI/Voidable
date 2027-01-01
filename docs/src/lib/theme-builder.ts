@@ -300,9 +300,9 @@ export function start(): void {
       li.toggleAttribute('data-fail', fail);
       li.title = `${li.querySelector('.tb-pair-name')!.textContent}: ${li.querySelector('[data-ratio="dark"]')!.textContent}:1 in dark, ${li.querySelector('[data-ratio="light"]')!.textContent}:1 in light; needs ${min}:1`;
     }
-    const badge = $('tb-contrast-badge');
-    badge.textContent = failures ? `${failures} of ${count} below AA` : `All ${count} pass AA`;
-    badge.setAttribute('color', failures ? 'error' : 'success');
+    const result = $('tb-contrast-state');
+    result.textContent = failures ? `${failures} of ${count} below AA` : `All ${count} pass AA`;
+    result.setAttribute('color', failures ? 'error' : 'success');
     root.dataset.tbContrast = failures ? 'fail' : 'pass';
   }
 

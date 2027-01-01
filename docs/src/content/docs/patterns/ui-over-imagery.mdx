@@ -146,7 +146,7 @@ export const glass = `
       <void-stack>
         <void-section-head>
           <h2>Link</h2>
-          <void-badge variant="outline" color="success">Locked</void-badge>
+          <void-state color="success">Locked</void-state>
         </void-section-head>
         <void-description-list>
           <dl>
@@ -171,9 +171,9 @@ export const glassErb = `
       <void-stack>
         <void-section-head>
           <h2>Link</h2>
-          <void-badge variant="outline" color="<%= @link.locked? ? "success" : "warning" %>">
+          <void-state color="<%= @link.locked? ? "success" : "warning" %>">
             <%= @link.state.humanize %>
-          </void-badge>
+          </void-state>
         </void-section-head>
         <void-description-list>
           <dl>
@@ -198,7 +198,7 @@ export const glassJsx = `
       <void-stack>
         <void-section-head>
           <h2>Link</h2>
-          <Badge variant="outline" color={link.locked ? 'success' : 'warning'}>{link.state}</Badge>
+          <void-state color={link.locked ? 'success' : 'warning'}>{link.state}</void-state>
         </void-section-head>
         <void-description-list>
           <dl>

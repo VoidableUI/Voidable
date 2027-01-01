@@ -383,7 +383,7 @@ export const BoardFixedHeight: Story = {
 };
 
 // Rows that are one link or one button: the control sits in the row text and
-// is stretched over the whole row. The badge is decoration.
+// is stretched over the whole row. The state is decoration.
 export const LinkRows: Story = {
   render: () =>
     inPage(html`
@@ -393,7 +393,7 @@ export const LinkRows: Story = {
             <a href="#kiruna">Kiruna 3</a>
             <span data-void-type="caption">Online since March</span>
           </void-row-text>
-          <void-badge color="success" variant="outline">Online</void-badge>
+          <void-state color="success">Online</void-state>
         </void-row>
         <void-row>
           <void-row-text><button type="button">Add a station</button></void-row-text>
@@ -752,7 +752,7 @@ export const Cluster: Story = {
       <void-section>
         <void-section-head>
           <h2>Svalbard 1</h2>
-          <void-cluster><void-badge variant="outline" color="success">Online</void-badge><void-badge variant="outline">Polar</void-badge></void-cluster>
+          <void-cluster><void-state color="success">Online</void-state><void-badge variant="outline">Polar</void-badge></void-cluster>
         </void-section-head>
         <void-cluster gap="inside">
           <void-state color="success">Tracking</void-state>

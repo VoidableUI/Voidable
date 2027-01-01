@@ -11,7 +11,7 @@ const meta: Meta = {
   parameters: {
     docs: {
       description: {
-        component: 'Status labels for issue trackers, tag systems, and categorization UIs where a small colored chip conveys state at a glance.',
+        component: 'A small chip for a count or a category, such as "Beta". For a state, use `void-state`: a dot and a word.',
       },
     },
   },
@@ -58,9 +58,9 @@ export const Sizes: Story = {
 export const WithIcon: Story = {
   render: () => html`
     <div style="display: flex; align-items: baseline; gap: 0.75rem;">
-      <void-badge variant="outline" color="success"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8.5 3.5 3.5L13 4.5"/></svg> Passed</void-badge>
-      <void-badge variant="outline"><void-status-dot status="online"></void-status-dot> Online</void-badge>
-      <void-badge color="success">Passed <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8.5 3.5 3.5L13 4.5"/></svg></void-badge>
+      <void-badge variant="outline" color="success"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h8v6H4zM5.5 7.5V5a2.5 2.5 0 0 1 5 0v2.5"/></svg> Private</void-badge>
+      <void-badge variant="outline"><void-status-dot status="online"></void-status-dot> 12 online</void-badge>
+      <void-badge color="success">Private <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h8v6H4zM5.5 7.5V5a2.5 2.5 0 0 1 5 0v2.5"/></svg></void-badge>
     </div>
   `,
 };

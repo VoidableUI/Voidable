@@ -1,23 +1,23 @@
 ---
 title: Badge
-description: A small status chip for a count or a status word, alone or with an icon. Live examples.
+description: A small chip for a count or a category such as "Beta", alone or with an icon. Live examples.
 ---
 
 import Example from '../../../components/Example.astro';
 
-A badge holds a count or a status word.
+A badge holds a count or a category, such as "3" or "Beta". Show a state, such as "Online" or "Failed", as a dot and a word with [`<void-state>`](/patterns/state/).
 
 ## With an icon
 
-Write an icon, or a [`<void-status-dot>`](/components/status-dot/), before or after the word. It stands on the line of the word, and the badge is as tall as one without an icon. The word stays on the baseline of the text beside the badge. Give the icon `aria-hidden="true"`: the word says the status.
+Write an icon, or a [`<void-status-dot>`](/components/status-dot/), before or after the word. It stands on the line of the word, and the badge is as tall as one without an icon. The word stays on the baseline of the text beside the badge. Give the icon `aria-hidden="true"`: the word says what it means.
 
 export const icons = `
 <void-cluster>
-  <void-badge color="success" variant="outline">
-    <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8.5 3.5 3.5L13 4.5"/></svg>
-    Passed
+  <void-badge variant="outline">
+    <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h8v6H4zM5.5 7.5V5a2.5 2.5 0 0 1 5 0v2.5"/></svg>
+    Private
   </void-badge>
-  <void-badge variant="outline"><void-status-dot status="online"></void-status-dot> Online</void-badge>
+  <void-badge variant="outline"><void-status-dot status="online"></void-status-dot> 12 online</void-badge>
   <void-badge color="info">
     Next
     <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
