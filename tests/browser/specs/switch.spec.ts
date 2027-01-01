@@ -199,7 +199,7 @@ for (const scheme of ['dark', 'light']) {
     for (const [attribute, name, file] of LOOKS) {
       // The test pages carry the core theme only; an attribute without its stylesheet changes nothing.
       await page.addStyleTag({ path: fileURLToPath(new URL(file, THEME_DIST)) });
-      problems.push(...await page.evaluate(([attribute, name]) => {
+      problems.push(...await page.evaluate(([attribute, name, scheme]) => {
         const root = document.documentElement;
         root.removeAttribute('data-void-theme');
         root.removeAttribute('data-void-skin');
@@ -218,6 +218,9 @@ for (const scheme of ['dark', 'light']) {
             const fill = bgOf(track) as number[];
             return {
               fill,
+              // How far the knob is from the start of its track.
+              place: el.querySelector('.void-switch-thumb')!.getBoundingClientRect().left - track.getBoundingClientRect().left,
+              size: [track.getBoundingClientRect().width, track.getBoundingClientRect().height].join(' by '),
               border: over(rgba(getComputedStyle(track).borderTopColor), fill) as number[],
               thumb: over(rgba(getComputedStyle(el.querySelector('.void-switch-thumb')!).backgroundColor), fill) as number[],
             };
@@ -226,14 +229,25 @@ for (const scheme of ['dark', 'light']) {
           const fail = (what: string) => out.push(`${name}, ${row.dataset.case}: ${what}`);
           if (off.fill.slice(0, 3).some((v, i) => Math.abs(v - neutral[i]) > 2)) fail(`unchecked track ${off.fill} is not the neutral ${neutral}`);
           const min = (what: string, value: number) => { if (value < 3) fail(`${what} ${value.toFixed(2)}`); };
-          min('checked against unchecked track', ratio(on.fill, off.fill));
+          if (off.size !== on.size) fail(`checked track is ${on.size}, unchecked ${off.size}`);
+          if (on.place - off.place < 10) fail(`the knob moves ${on.place - off.place}px`);
+          // Yellow does not show on a light page or against a track that is off. There the edge of the track has the
+          // contrast with the page, and the knob says on or off: its place, and black where it was grey.
+          const yellow = scheme === 'light' && row.dataset.case!.endsWith(' caution');
+          if (yellow) {
+            if (on.thumb.slice(0, 3).some((v) => v > 2)) fail(`checked thumb ${on.thumb} is not black`);
+            if (off.thumb.slice(0, 3).every((v) => v <= 2)) fail('unchecked thumb is black too');
+            min('checked edge against the page', ratio(on.border, page));
+          } else {
+            min('checked against unchecked track', ratio(on.fill, off.fill));
+            min('checked track against the page', ratio(on.fill, page));
+          }
           min('unchecked border against the page', ratio(off.border, page));
           min('unchecked thumb against its track', ratio(off.thumb, off.fill));
-          min('checked track against the page', ratio(on.fill, page));
           min('checked thumb against its track', ratio(on.thumb, on.fill));
         }
         return out;
-      }, [attribute, name] as const));
+      }, [attribute, name, scheme] as const));
       if (name !== 'void') expect(await tokens(), `${name} is applied`).not.toBe(plain);
     }
     expect(problems).toEqual([]);
