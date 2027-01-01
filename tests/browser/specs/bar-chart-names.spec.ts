@@ -90,7 +90,7 @@ for (const width of [390, 320]) {
           const d = await drawn(page, id);
           expect(d.texts, id).toHaveLength(labels.length);
           d.texts.forEach((text, i) => {
-            // The name, or for each line the start of its words.
+            // The name, or for each line the start of its words; the second may be a later word.
             const pattern = text.split('…').map((part) => part.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*');
             expect(labels[i], `${id}: ${text}`).toMatch(new RegExp(`^${pattern}$`));
             expect(text.replace('…', '').trim().length, `${id}: ${text}`).toBeGreaterThanOrEqual(3);
@@ -106,6 +106,28 @@ for (const width of [390, 320]) {
       expect((await drawn(page, 'stations-single')).texts).toContain('Punta Arenas');
     });
   }
+}
+
+for (const dir of ['ltr', 'rtl']) {
+  test(`no two bars with different names have the same label at 390px, ${dir}`, async ({ page }) => {
+    const arabic = ['الإنتاجية المحطات شرقية', 'الإنتاجية المحطات غربية', 'كيرونا', 'ترول', 'سفالبارد', 'بيشكيك'];
+    const racks = ['Production server east one', 'Production server west one', 'Staging', 'Build machines', 'Customer support desk', 'Lab'];
+    for (const [id, labels] of Object.entries({ phrases: SETS.phrases!, racks, arabic })) {
+      await add(page, id, labels, { width: 390, dir, lang: id === 'arabic' ? 'ar' : 'en' });
+      const d = await drawn(page, id);
+      expect(d.texts, id).toHaveLength(labels.length);
+      expect(new Set(d.texts).size, `${id}: ${d.texts.join(' | ')}`).toBe(labels.length);
+      expectApart(d, id);
+      await expect(page.locator(`#${id} .void-bar-chart-table tbody th`)).toHaveText(labels);
+      if (id !== 'arabic') {
+        expect(d.texts[0], id).toMatch(/^Pro\p{L}*… east$/u);
+        expect(d.texts[1], id).toMatch(/^Pro\p{L}*… west$/u);
+      }
+      await page.locator(`#${id} svg`).focus();
+      await page.keyboard.press('Home');
+      await expect(page.locator(`#${id} .void-bar-chart-tooltip-label`)).toHaveText(labels[0]!);
+    }
+  });
 }
 
 test('DatesStillThinOut', async ({ page }) => {
