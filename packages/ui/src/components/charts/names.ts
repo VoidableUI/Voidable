@@ -175,29 +175,75 @@ export function fitNames(
     rooms[k] = Math.min(needs[k]!, inside[k]!, beside(before[k]!, rooms[k - 1]), beside(after[k]!, rooms[k + 1]));
   });
 
-  const out: string[][] = names.map(() => []);
-  const long: Array<{ line: string[]; at: number; cuts: string[]; room: number }> = [];
-  shown.forEach((i, k) => {
-    const room = rooms[k]!;
-    // Where no break is enough, the first line takes the words it has room for.
-    const pair = !best[k] || needs[k]! <= room ? best[k] : [...breaks[k]!].reverse().find(([first]) => sizes.get(first)! <= room) ?? breaks[k]![0];
-    const line = pair ? [...pair] : [names[i]!.trim()];
-    out[i] = line;
-    line.forEach((text, at) => {
-      const size = pair ? sizes.get(text)! : widths[i]!;
-      if (size <= room) return;
+  // The texts as they are drawn in their rooms: whole, or as much as fits with an ellipsis. Null for one with no room for a few letters.
+  const shorten = (texts: ReadonlyArray<{ text: string; size: number; room: number }>): Array<string | null> => {
+    const cuts = texts.map(({ text, size, room }) => {
+      if (size <= room) return [];
       const all = characters(text);
       // Letters differ in width, and joined ones change where they are cut: up to twice as many as the average says.
       const most = Math.min(all.length - 1, Math.ceil((2 * all.length * room) / size));
-      long.push({ line, at, room, cuts: Array.from({ length: Math.max(0, most - FEWEST + 1) }, (_, n) => cut(all, n + FEWEST)) });
+      return Array.from({ length: Math.max(0, most - FEWEST + 1) }, (_, n) => cut(all, n + FEWEST));
     });
+    const cutSizes = measure(cuts.flat());
+    let from = 0;
+    return texts.map(({ text, size, room }, n) => {
+      const last = cutSizes.slice(from, (from += cuts[n]!.length)).map((cutSize) => cutSize <= room).lastIndexOf(true);
+      return size <= room ? text : (cuts[n]![last] ?? null);
+    });
+  };
+
+  const whole = shown.flatMap((i, k) => {
+    const room = rooms[k]!;
+    // Where no break is enough, the first line takes the words it has room for.
+    const pair = !best[k] || needs[k]! <= room ? best[k] : [...breaks[k]!].reverse().find(([first]) => sizes.get(first)! <= room) ?? breaks[k]![0];
+    return pair ? pair.map((text) => ({ i, text, size: sizes.get(text)!, room })) : [{ i, text: names[i]!.trim(), size: widths[i]!, room }];
   });
-  const cutSizes = measure(long.flatMap(({ cuts }) => cuts));
-  let from = 0;
-  for (const { line, at, cuts, room } of long) {
-    const last = cutSizes.slice(from, (from += cuts.length)).map((size) => size <= room).lastIndexOf(true);
-    if (last < 0) return null;
-    line[at] = cuts[last]!;
+  const texts = shorten(whole);
+  if (texts.includes(null)) return null;
+  const out: string[][] = names.map(() => []);
+  const two: Broken[] = [];
+  whole.forEach(({ i, text, room }, n) => {
+    if (out[i]!.push(texts[n]!) === 2) two.push({ i, words: text.split(/[ \t\n]+/), room });
+  });
+  return tellApart(out, two, (words) => {
+    const wordSizes = measure(words.map(({ text }) => text));
+    return shorten(words.map((word, n) => ({ ...word, size: wordSizes[n]! })));
+  });
+}
+
+/** A name in two lines: its place, the words of the second line, and its room. */
+interface Broken { i: number; words: string[]; room: number }
+
+/**
+ * `lines`, where names that differ but look the same once shortened show another word in the second line: the last, or
+ * where they all end in the same one, the first in which they differ. Names that differ in the first line alone stay.
+ */
+function tellApart(lines: string[][], two: readonly Broken[], shorten: (words: Array<{ text: string; room: number }>) => Array<string | null>): string[][] {
+  const alike = (all: string[][]) => {
+    const groups = new Map<string, Broken[]>();
+    for (const name of two) {
+      const look = all[name.i]!.join('\n');
+      groups.set(look, [...(groups.get(look) ?? []), name]);
+    }
+    return groups;
+  };
+  let groups = alike(lines);
+  let best = lines;
+  let most = groups.size;
+  let now = lines;
+  // The new word can be that of another name again: a second and a third round tell most of those apart.
+  for (let round = 0; round < 3 && groups.size < two.length; round++) {
+    const changes = [...groups.values()].flatMap((group) => {
+      const differ = (at: number) => new Set(group.map(({ words }) => words.at(at))).size > 1;
+      const at = differ(-1) ? -1 : group[0]!.words.findIndex((_, n) => differ(n));
+      return differ(at) ? group.map(({ i, words, room }) => ({ i, room, text: words.at(at) ?? words.at(-1)! })) : [];
+    });
+    if (changes.length === 0) break;
+    const texts = shorten(changes);
+    now = [...now];
+    changes.forEach(({ i }, n) => (now[i] = [now[i]![0]!, texts[n] ?? now[i]![1]!]));
+    groups = alike(now);
+    if (groups.size >= most) [best, most] = [now, groups.size];
   }
-  return out;
+  return best;
 }

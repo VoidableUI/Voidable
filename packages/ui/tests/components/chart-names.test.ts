@@ -51,6 +51,32 @@ describe('fitNames', () => {
     expect(fit(['Hartebeesthoek', 'A'], 140)![0]![0]!.length).toBeGreaterThan(7);
     expect(fit(['Hartebeesthoek North', 'Hartebeesthoek South'], 140)).toEqual([['Hartebe…', 'North'], ['Hartebe…', 'South']]);
   });
+  it('shows the last word of names that would look the same, and leaves the others as they are', () => {
+    expect(fit(['Production server east', 'Production server west', 'Customer support desk'], 210)).toEqual([['Product…', 'east'], ['Product…', 'west'], ['Customer', 'support…']]);
+    expect(fit(['Production server east', 'Production server east'], 140)).toEqual([['Product…', 'server…'], ['Product…', 'server…']]);
+  });
+  it('shows the first word that differs where the last is the same too', () => {
+    expect(fit(['Production east rack one', 'Production easterly rack one'], 140)).toEqual([['Product…', 'east ra…'], ['Product…', 'easterl…']]);
+    expect(fit(['Production server east one', 'Production server west one'], 140)).toEqual([['Product…', 'east'], ['Product…', 'west']]);
+    expect(fit(['Production server east one', 'Production server west one', 'Production server east two'], 210)).toEqual([['Product…', 'east'], ['Product…', 'west'], ['Product…', 'two']]);
+  });
+  it('tells a name apart from one that showed the same word already', () => {
+    expect(fit(['Production server east', 'Production server west', 'Production east'], 210)).toEqual([['Product…', 'server'], ['Product…', 'west'], ['Product…', 'east']]);
+  });
+  it('shortens the word that differs where it is too long, and leaves alike what no word of the second line tells apart', () => {
+    expect(fit(['Production server northeast', 'Production server southwest'], 140)).toEqual([['Product…', 'northea…'], ['Product…', 'southwe…']]);
+    expect(fit(['Productivity east', 'Productionline east'], 140)).toEqual([['Product…', 'east'], ['Product…', 'east']]);
+    expect(fit(['Production server east', 'Production server west'], 140, 1)).toEqual([['Product…'], ['Product…']]);
+  });
+  it('shows the word that differs of names that run to the left', () => {
+    expect(fit(['هارتبيستهوك المحطة الأرضية شرقية', 'هارتبيستهوك المحطة الأرضية غربية'], 140)!.map(([, second]) => second)).toEqual(['شرقية', 'غربية']);
+  });
+  it('measures nothing more where no two names look the same', () => {
+    let calls = 0;
+    const names = ['Production server east', 'Customer support desk'];
+    fitNames(names, [35, 105], measure(names), 140, 2, (texts) => (calls++, measure(texts)));
+    expect(calls).toBe(2);
+  });
   it('stays in one line where there is no room for a second', () => {
     expect(fit(['Punta Arenas', 'Punta Arenas'], 140, 1)).toEqual([['Punta A…'], ['Punta A…']]);
   });
