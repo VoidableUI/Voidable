@@ -94,13 +94,13 @@ void-tags-input[variant="filled"] .void-tags-input-tag {
 void-tags-input[variant="filled"] .void-tags-input-tag[data-color] {
   background: var(--_void-tag-tone);
   border-color: var(--_void-tag-tone);
-  color: var(--void-white);
+  color: var(--void-color-text-on-accent);
 }
 
-/* Black on the caution fill in light mode; in dark mode the white of the others. */
+/* Caution has a fill of its own, the same yellow in both schemes, with black text. */
 void-tags-input[variant="filled"] .void-tags-input-tag[data-color="caution"] {
   background: var(--void-color-caution-fill);
-  color: color-mix(in srgb, var(--void-white) calc(100% * var(--void-scheme-dark)), var(--void-color-text-on-caution));
+  color: var(--void-color-text-on-caution);
 }
 
 .void-tags-input-tag-remove {
