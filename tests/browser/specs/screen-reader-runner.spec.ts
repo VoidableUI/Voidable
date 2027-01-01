@@ -73,6 +73,18 @@ test('fails when an announcement the action should cause never comes', async () 
   await expect(runScenario(reader, page, checkbox)).rejects.toThrow(/nothing spoken matched checkbox "Accept the terms"/);
 });
 
+test('switches to focus mode and back where the steps say so', async () => {
+  const calls: string[] = [];
+  const reader: Reader = {
+    ...fake(['Clear after, combo box, collapsed']),
+    press: async (key) => void calls.push(key),
+    focusMode: async () => void calls.push('focus mode'),
+    leaveFocusMode: async () => void calls.push('browse mode'),
+  };
+  await runScenario(reader, page, { ...checkbox, steps: [{ mode: 'focus' }, { press: 'ArrowDown' }, { mode: 'browse' }] });
+  expect(calls).toEqual(['focus mode', 'ArrowDown', 'browse mode']);
+});
+
 /** VoiceOver as Guidepup gives it (`commands`: what it logged for each command) beside what the recorder hears. */
 function voiceOver(commands: string[], recorded: string[]): Reader {
   const log: string[] = [];

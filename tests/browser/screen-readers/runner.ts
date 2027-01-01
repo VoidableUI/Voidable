@@ -254,8 +254,9 @@ export async function runScenario(reader: Reader, page: Page, scenario: Scenario
         }
         moved = true;
       } else if ('mode' in step) {
-        await reader.focusMode?.();
-        note(`focus mode requested: ${await state()}`);
+        const before = await snapshot();
+        await (step.mode === 'focus' ? reader.focusMode?.() : reader.leaveFocusMode?.());
+        await sent(`${step.mode} mode requested`, before);
       } else if ('pause' in step) {
         await new Promise((resolve) => setTimeout(resolve, step.pause));
       } else if ('once' in step) {

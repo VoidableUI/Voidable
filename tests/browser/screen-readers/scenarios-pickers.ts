@@ -58,12 +58,17 @@ export const pickerScenarios: Scenario[] = [
     readerIssues: { VoiceOver: { key: 'untracked:voiceover-select-only-value', detail: 'After Enter chose 24 hours VoiceOver said only "You are currently on a selectable (null), inside of a list box." and never the value.' } },
     steps: [
       { reach: { role: 'combobox', name: 'Clear after', expanded: false, value: '', spoken: { VoiceOver: [/combo ?box/], NVDA: [/collapsed/] } }, by: 'control' },
+      // NVDA got here by quick navigation, in browse mode, where ArrowDown moves its own cursor and never reaches the
+      // field. Focus mode passes keys on; `act` would open the list, and ArrowDown is to open it here.
+      { mode: 'focus' },
       { press: 'ArrowDown' },
       { hear: { role: 'option', name: '30 minutes Until 10:30', selected: false, position: { n: 1, of: 3, within: '#after' }, spoken: [/30 minutes/] } },
       { press: 'ArrowDown' },
       { hear: { role: 'option', name: '24 hours Until tomorrow', selected: false, position: { n: 2, of: 3, within: '#after' }, spoken: [/24 hours/] } },
       { press: 'Enter' },
       { hear: { role: 'combobox', name: 'Clear after', expanded: false, value: '24 hours', spoken: [/24 hours/] } },
+      // Quick navigation needs browse mode: in focus mode its key is typed into the field.
+      { mode: 'browse' },
       { reach: { role: 'button', name: 'Clear' }, by: 'control' },
     ],
   },

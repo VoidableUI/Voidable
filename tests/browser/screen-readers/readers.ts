@@ -51,6 +51,12 @@ export interface Reader {
    * A no-op for VoiceOver.
    */
   focusMode?(): Promise<void>;
+  /**
+   * Undoes `focusMode`, with the cursor left on the focused control, so that quick navigation goes on from there.
+   * Not `browseMode`: NVDA passes Escape on to the page after a switch by hand, and Ctrl+Home loses the place.
+   * A no-op for VoiceOver.
+   */
+  leaveFocusMode?(): Promise<void>;
 }
 
 export function voiceOverReader(vo: VoiceOverPlaywright, recorder: SpeechRecorder = recordSpeech((line) => console.log(`[sr VoiceOver] ${line}`))): Reader {
@@ -166,6 +172,13 @@ export function nvdaReader(nvda: NVDAPlaywright): Reader {
       for (let i = 0; i < 2; i++) {
         await nvda.perform(nvda.keyboardCommands.toggleBetweenBrowseAndFocusMode);
         if (!/browse mode/i.test(await nvda.lastSpokenPhrase())) return;
+      }
+    },
+    async leaveFocusMode() {
+      // The same toggle: if it says focus mode, the reader was in browse mode already; toggle back.
+      for (let i = 0; i < 2; i++) {
+        await nvda.perform(nvda.keyboardCommands.toggleBetweenBrowseAndFocusMode);
+        if (!/focus mode/i.test(await nvda.lastSpokenPhrase())) return;
       }
     },
     async browseMode() {

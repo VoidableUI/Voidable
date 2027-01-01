@@ -114,8 +114,11 @@ export type Step =
   | { sweep: number; by?: PerReader<Nav> }
   /** Wait this many milliseconds (an animation, a late announcement), then carry on. */
   | { pause: number }
-  /** Screen readers only: put the reader in focus mode (NVDA) so the keys of the next steps reach the page. */
-  | { mode: 'focus' };
+  /**
+   * Screen readers only: put the reader in focus mode (NVDA) so the keys of the next steps reach the page, or back in
+   * browse mode, where its quick navigation works again from the focused element.
+   */
+  | { mode: 'focus' | 'browse' };
 
 export interface Scenario {
   /** Stable id: names the test and the row in the results file. */
