@@ -100,7 +100,7 @@ export const Collapsed: Story = {
   parameters: {
     docs: {
       description: {
-        story: 'With `collapsed` the sidebar is a rail of icons. The name of an item appears beside it on hover and on keyboard focus, and Escape hides it; the name stays in the document, so assistive technology reads the same in both states. A count is a dot, the label of a group a line, and a link without an icon shows its first letter. The button calls `toggle()`.',
+        story: 'With `collapsed` the sidebar is a rail of icons. The name of an item appears beside it on hover and on keyboard focus, and Escape hides it; the name stays in the document, so assistive technology reads the same in both states. A count is a dot (none while it is 0), the label of a group a line, and a link without an icon shows its first letter. The button calls `toggle()`.',
       },
     },
   },

@@ -39,6 +39,14 @@ const RAIL_ITEM = [
   'void-sidebar > :is(void-dropdown-menu, void-popover) > :is(void-dropdown-menu-trigger, void-popover-trigger) > void-button',
 ].join(',');
 
+/** The count at the end of a link, which the theme draws as a dot in the rail (narrow-src/sidebar.css). */
+const COUNT = 'void-nav-links > a > void-badge, void-nav-links > a > void-spacer ~ :not(svg, i, kbd)';
+
+/** On a count that is `0` while the sidebar is collapsed: the theme draws no dot. */
+const ZERO = 'data-void-zero';
+
+const isZero = (count: Element): boolean => count.textContent?.trim() === '0';
+
 /** Keys that neither press nor open the focused item, so its name stays. */
 const PASSIVE_KEYS = new Set(['Escape', 'Tab', 'Shift', 'Control', 'Alt', 'Meta']);
 
@@ -49,9 +57,9 @@ const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.m
  *
  * With `collapsed` it is a rail of icons: the links of a `<void-nav-links>`, the `<void-brand>`, and a button or a menu
  * trigger that is a child of the sidebar show their icon (the first letter of their name without one), a count at the
- * end of a link is a dot, and the label of a group is a line. The names stay in the document, so assistive technology
- * reads what it reads in the expanded sidebar; on hover and on keyboard focus the name appears beside the icon, and
- * Escape hides it. In the narrow layout of `<void-shell>` the sidebar is a bar with its names, collapsed or not.
+ * end of a link is a dot (none while it is `0`), and the label of a group is a line. The names stay in the document,
+ * so assistive technology reads what it reads in the expanded sidebar; on hover and on keyboard focus the name appears
+ * beside the icon, and Escape hides it. In the narrow layout of `<void-shell>` the sidebar is a bar with its names, collapsed or not.
  *
  * With `resizable` and a `<void-sidebar-separator>` child, the user drags the separator (or focuses it and uses
  * the arrow keys) to change the width between `min-width` and `max-width`. The new width is not written to
@@ -131,6 +139,9 @@ export class VoidSidebar extends VoidElement {
   /** Re-measures the visible box the separator covers when the sidebar's size or padding changes. */
   #viewObserver: ResizeObserver | null = null;
 
+  /** Follows the numbers of the counts while the sidebar is collapsed: CSS cannot read them. */
+  #countObserver: MutationObserver | null = null;
+
   /**
    * Collapses or expands the sidebar on behalf of the user (call it from the
    * control that toggles it, such as a `void-hamburger`) and dispatches
@@ -166,6 +177,7 @@ export class VoidSidebar extends VoidElement {
     this.addEventListener('pointerout', this._onPointerOut);
     for (const type of ['pointerdown', 'keydown', 'click']) this.addEventListener(type, this._onPress, true);
     this._observeView();
+    this._observeCounts();
   }
 
   disconnectedCallback(): void {
@@ -185,6 +197,8 @@ export class VoidSidebar extends VoidElement {
     this._hideName();
     this.#viewObserver?.disconnect();
     this.#viewObserver = null;
+    this.#countObserver?.disconnect();
+    this.#countObserver = null;
     this._endDrag(false);
   }
 
@@ -208,6 +222,7 @@ export class VoidSidebar extends VoidElement {
       if (this.isConnected) {
         this._parts.sync();
         this._observeView();
+        this._observeCounts();
       }
     }
   }
@@ -232,6 +247,9 @@ export class VoidSidebar extends VoidElement {
 
   private _wire(): void {
     if (!this.isConnected) return;
+    // Written on every count, so that a mark a morph paired with the wrong one goes. Expanded, none is: the sync
+    // takes the marks off.
+    if (this.collapsed) for (const count of this._parts.all(COUNT)) this._parts.set(count, ZERO, isZero(count));
     const sep = this._separator();
     this._measureView();
     if (!sep || !this.resizable) return; // nothing written: the sync takes off what an earlier pass wrote
@@ -244,6 +262,20 @@ export class VoidSidebar extends VoidElement {
     this._parts.set(sep, 'tabindex', active ? '0' : null);
     this._parts.set(sep, 'aria-disabled', active ? null : 'true');
     this._writeValues(sep);
+  }
+
+  /** Watches the text of the counts while the sidebar is collapsed. */
+  private _observeCounts(): void {
+    if (!this.collapsed) {
+      this.#countObserver?.disconnect();
+      this.#countObserver = null;
+    } else if (!this.#countObserver) {
+      this.#countObserver = new MutationObserver(() => {
+        // Most changes are none of a count (the name of an item comes and goes in here): only a wrong mark is work.
+        if (this._parts.all(COUNT).some(count => isZero(count) !== count.hasAttribute(ZERO))) this._parts.sync();
+      });
+      this.#countObserver.observe(this, { childList: true, characterData: true, subtree: true });
+    }
   }
 
   /** Watches the sidebar's box while it is resizable. */
