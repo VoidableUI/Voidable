@@ -769,4 +769,84 @@ describe('VoidCombobox', () => {
       plain.remove();
     });
   });
+
+  describe('the parts beside the text, clearable and select-only', () => {
+    const DEV_KEY = Symbol.for('voidable.dev');
+    const mount = async (html: string): Promise<VoidCombobox> => {
+      const box = document.createElement('div');
+      box.innerHTML = html;
+      document.body.append(box);
+      const el = box.querySelector('void-combobox') as VoidCombobox;
+      await el.updateComplete;
+      return el;
+    };
+    const OPTIONS = '<void-combobox-content><void-option value="a"><void-option-start>1</void-option-start> Alpha <void-option-description>first</void-option-description></void-option><void-combobox-separator></void-combobox-separator><void-option value="b">Beta</void-option></void-combobox-content>';
+
+    afterEach(() => document.body.replaceChildren());
+
+    it('puts the field behind the start part, which stays the same node in its place', async () => {
+      const el = await mount(`<void-combobox aria-label="A"><void-combobox-start><button id="s">x</button></void-combobox-start>${OPTIONS}</void-combobox>`);
+      const names = [...el.children].map((c) => c.localName);
+      expect(names[0]).toBe('void-combobox-start');
+      expect(names.indexOf('input')).toBeLessThan(names.indexOf('void-combobox-content'));
+      expect(el.querySelector('.void-combobox-arrow')).not.toBeNull();
+    });
+
+    it('renders only the input when nothing of this is used', async () => {
+      const el = await mount(`<void-combobox aria-label="A">${OPTIONS}</void-combobox>`);
+      expect([...el.children].map((c) => c.localName)).toEqual(['input', 'void-combobox-content']);
+    });
+
+    it('shows and filters the label of an option without its icon and description', async () => {
+      const el = await mount(`<void-combobox aria-label="A" value="a">${OPTIONS}</void-combobox>`);
+      expect((el.querySelector('input') as HTMLInputElement).value).toBe('Alpha');
+      expect(el.querySelector('void-option-start')!.getAttribute('aria-hidden')).toBe('true');
+      expect(el.querySelector('void-combobox-separator')!.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('the X fires one void-change, and a value set in its listener stays', async () => {
+      const el = await mount(`<void-combobox aria-label="A" clearable value="a">${OPTIONS}</void-combobox>`);
+      const seen: string[] = [];
+      el.addEventListener('void-change', (e) => {
+        seen.push((e as CustomEvent<{ value: string }>).detail.value);
+        el.value = 'b';
+      });
+      (el.querySelector('.void-combobox-clear') as HTMLElement).click();
+      await el.updateComplete;
+      expect(seen).toEqual(['']);
+      expect(el.value).toBe('b');
+      expect((el.querySelector('input') as HTMLInputElement).value).toBe('Beta');
+      expect(el.open).toBe(false);
+    });
+
+    it('has no X for an empty value, also when a framework sets null or undefined', async () => {
+      for (const empty of ['', null, undefined]) {
+        const el = await mount(`<void-combobox aria-label="A" clearable value="a">${OPTIONS}</void-combobox>`);
+        expect(el.querySelector('.void-combobox-clear')).not.toBeNull();
+        (el as { value: unknown }).value = empty;
+        await el.updateComplete;
+        expect((el.querySelector('input') as HTMLInputElement).value).toBe('');
+        expect(el.querySelector('.void-combobox-clear'), String(empty)).toBeNull();
+      }
+    });
+
+    it('select-only renders no input and ignores allow-custom and manual, with a warning for each', async () => {
+      const dev = globalThis as Record<symbol, unknown>;
+      const report = vi.fn();
+      dev[DEV_KEY] = { report };
+      try {
+        const el = await mount(`<void-combobox aria-label="A" select-only allow-custom manual value="a">${OPTIONS}</void-combobox>`);
+        expect(el.querySelector('input')).toBeNull();
+        const field = el.querySelector('[role=combobox]') as HTMLElement;
+        expect(field.textContent!.trim()).toBe('Alpha');
+        field.click();
+        await el.updateComplete;
+        expect(el.open).toBe(true);
+        expect(field.getAttribute('aria-expanded')).toBe('true');
+        expect(report.mock.calls.map((c) => [c[0].kind, c[0].subject])).toEqual([['attribute-conflict', 'allow-custom'], ['attribute-conflict', 'manual']]);
+      } finally {
+        delete dev[DEV_KEY];
+      }
+    });
+  });
 });

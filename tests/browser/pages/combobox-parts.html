@@ -1,0 +1,52 @@
+<main style="max-width: 24rem; padding: 1rem; display: grid; gap: 1rem">
+  <form id="f" action="/echo" method="get" style="display: grid; gap: 1rem">
+    <void-field label="Status">
+      <void-combobox id="status" name="status" allow-custom clearable placeholder="What is happening?">
+        <void-combobox-start>
+          <void-button id="emoji" type="button" variant="ghost" aria-label="Choose an emoji">🙂</void-button>
+        </void-combobox-start>
+        <void-combobox-content>
+          <void-option value="In a meeting"><void-option-start>📅</void-option-start>In a meeting<void-option-description>1 hour</void-option-description></void-option>
+          <void-option value="Commuting"><void-option-start>🚌</void-option-start>Commuting<void-option-description>30 minutes</void-option-description></void-option>
+          <void-option value="On holiday"><void-option-start>🌴</void-option-start>On holiday<void-option-description>Until you clear it</void-option-description></void-option>
+        </void-combobox-content>
+      </void-combobox>
+    </void-field>
+    <void-field label="Clear after">
+      <void-combobox id="after" name="after" select-only clearable>
+        <void-combobox-content>
+          <void-option value="30m"><void-option-start>⏱️</void-option-start>30 minutes<void-option-description>Until 10:30</void-option-description></void-option>
+          <void-option value="1h"><void-option-start>🕐</void-option-start>1 hour<void-option-description>Until 11:00</void-option-description></void-option>
+          <void-option value="1d"><void-option-start>☀️</void-option-start>24 hours<void-option-description>Until tomorrow</void-option-description></void-option>
+          <void-option value="1w" disabled><void-option-start>🗓️</void-option-start>One week</void-option>
+          <void-combobox-separator></void-combobox-separator>
+          <void-option value="date"><void-option-start>📆</void-option-start>Pick a date…</void-option>
+        </void-combobox-content>
+      </void-combobox>
+    </void-field>
+    <void-field label="Country">
+      <void-combobox id="country" name="country" clearable value="de" placeholder="Search countries">
+        <void-combobox-content>
+          <void-option value="de">Germany</void-option>
+          <void-option value="fr">France</void-option>
+          <void-combobox-separator></void-combobox-separator>
+          <void-option value="other">Another country…</void-option>
+        </void-combobox-content>
+      </void-combobox>
+    </void-field>
+    <void-field label="Plain">
+      <void-combobox id="plain" name="plain" placeholder="Search">
+        <void-combobox-content><void-option value="a">Alpha</void-option></void-combobox-content>
+      </void-combobox>
+    </void-field>
+    <void-button id="next" type="button">Next</void-button>
+  </form>
+</main>
+<script>
+  window.changes = [];
+  window.emoji = 0;
+  document.getElementById('emoji').addEventListener('click', () => window.emoji++);
+  for (const id of ['status', 'after', 'country']) {
+    document.getElementById(id).addEventListener('void-change', (e) => window.changes.push([id, e.detail.value]));
+  }
+</script>

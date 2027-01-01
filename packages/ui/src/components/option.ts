@@ -8,6 +8,10 @@ import { PartsController } from '../parts.js';
  * gives it an id and writes `aria-selected` (chosen), `active` (highlighted) and, in a combobox,
  * `hidden` while the typed text filters it out. Options of a combobox or a multiselect may sit in
  * `<void-option-group>`s.
+ *
+ * Beside its label an option may hold two parts: `<void-option-start>`, an icon or an emoji before the label
+ * (decoration, hidden from assistive technology), and `<void-option-description>`, a quiet second text at the end,
+ * read with the label. Neither is part of the label: only the label is shown once chosen, filtered and jumped to.
  */
 export class VoidOption extends VoidElement {
   /**
@@ -24,8 +28,8 @@ export class VoidOption extends VoidElement {
   @property({ type: Boolean, reflect: true }) disabled = false;
   /**
    * Text shown for the option once chosen (in the combobox field, on a multiselect chip) and used for
-   * filtering and type-ahead, when its content is more than plain text (an icon, a second line). Defaults to
-   * the option's text content.
+   * filtering and type-ahead, when its content is more than plain text. Defaults to the option's text content
+   * without its `void-option-start` and `void-option-description`.
    */
   @property({ type: String }) label = '';
 
@@ -95,9 +99,28 @@ export function revealOption(opt: Element | null): void {
   opt?.scrollIntoView?.({ block: 'nearest' });
 }
 
+/** Parts of an option that are not its label. */
+const BESIDE_LABEL = 'void-option-start, void-option-description';
+
+/** The text of an option without the parts beside its label. */
+function labelText(node: Node): string {
+  if (!(node as Element).firstElementChild) return node.textContent ?? '';
+  let text = '';
+  for (const n of node.childNodes) {
+    if (n.nodeType === 3) text += (n as Text).data;
+    else if (n.nodeType === 1 && !(n as Element).matches(BESIDE_LABEL)) text += labelText(n);
+  }
+  return text;
+}
+
 /** What an option is called once chosen: its `label`, else its text, else its value. */
 export function optionLabel(opt: Element): string {
-  return opt.getAttribute('label') || opt.textContent?.trim() || opt.getAttribute('value') || '';
+  return opt.getAttribute('label') || labelText(opt).trim() || opt.getAttribute('value') || '';
+}
+
+/** The icon at the start of an option is decoration: the option is named by its label and its description. */
+export function syncOptionParts(parts: PartsController, content: Element | null): void {
+  for (const start of parts.within(content, 'void-option-start')) parts.set(start, 'aria-hidden', 'true');
 }
 
 declare global {

@@ -34,6 +34,18 @@ With \`allow-custom\` the options are suggestions: text that matches none of the
 
 With \`manual\` nothing is listed until the user types. Every edit fires \`void-input\` with the text; replace the options with the matches, and set \`loading\` until they are there. For options that come from a server or a list too long to write out.
 
+**More in the field**
+
+\`void-combobox-start\` holds one control at the start of the field; it never opens the list. \`clearable\` shows an X while there is a value. Both draw the arrow at the end, and so does \`show-arrow\`.
+
+**Richer options**
+
+\`void-option-start\` (an icon or an emoji) and \`void-option-description\` (a quiet second text) stand beside the label of an option. Only the label is shown in the field and filtered. \`void-combobox-separator\` draws a line between two options.
+
+**Choosing without typing**
+
+With \`select-only\` nothing is typed: a phone opens no keyboard, the whole field opens the list, and a letter jumps to an option. For a list of plain options use \`void-select\`.
+
 **Groups**
 
 \`<void-option-group>\` with a \`<void-option-group-label>\` puts options under a heading. Keys move through the options as if there were no groups; filtering matches options only and hides a group with none left.`,
@@ -95,6 +107,45 @@ export const CustomValue: Story = {
       </void-combobox>
       <void-field-helper>Pick a model or type any model ID</void-field-helper>
     </void-field>
+  `,
+};
+
+
+export const StartAndClear: Story = {
+  name: 'A button at the start, and an X to clear',
+  render: () => html`
+    <div style="max-width: 400px;">
+      <void-field label="Status">
+        <void-combobox name="status" allow-custom clearable value="Commuting" placeholder="What is happening?">
+          <void-combobox-start>
+            <void-button type="button" variant="ghost" aria-label="Choose an emoji">🙂</void-button>
+          </void-combobox-start>
+          <void-combobox-content>
+            <void-option value="In a meeting"><void-option-start>📅</void-option-start>In a meeting<void-option-description>1 hour</void-option-description></void-option>
+            <void-option value="Commuting"><void-option-start>🚌</void-option-start>Commuting<void-option-description>30 minutes</void-option-description></void-option>
+            <void-option value="On holiday"><void-option-start>🌴</void-option-start>On holiday<void-option-description>Until you clear it</void-option-description></void-option>
+          </void-combobox-content>
+        </void-combobox>
+      </void-field>
+    </div>
+  `,
+};
+
+export const SelectOnly: Story = {
+  name: 'Choosing without typing (select-only)',
+  render: () => html`
+    <div style="max-width: 400px;">
+      <void-field label="Clear after">
+        <void-combobox name="clear-after" select-only clearable value="1d">
+          <void-combobox-content>
+            <void-option value="30m"><void-option-start>⏱️</void-option-start>30 minutes<void-option-description>Until 10:30</void-option-description></void-option>
+            <void-option value="1d"><void-option-start>☀️</void-option-start>24 hours<void-option-description>Until tomorrow</void-option-description></void-option>
+            <void-combobox-separator></void-combobox-separator>
+            <void-option value="date"><void-option-start>📆</void-option-start>Pick a date…</void-option>
+          </void-combobox-content>
+        </void-combobox>
+      </void-field>
+    </div>
   `,
 };
 

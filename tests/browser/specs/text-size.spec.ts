@@ -150,7 +150,9 @@ test('ControlHeightsStay: the text never makes a control of one line taller than
         const found: string[] = [];
         for (const el of document.querySelectorAll<HTMLElement>('void-button, void-input input, void-number-input, void-toggle, void-segmented-control, void-tabs-trigger')) {
           if (!el.checkVisibility() || el.closest('[orientation="vertical"]')) continue;
-          const size = el.closest('[size]')?.getAttribute('size') ?? 'md';
+          // A control at the start of a combobox is as high as that field, whatever its own size.
+          const sized = el.closest('void-combobox-start')?.closest('void-combobox') ?? el;
+          const size = sized.closest('[size]')?.getAttribute('size') ?? 'md';
           const probe = el.parentElement!.appendChild(document.createElement('i'));
           probe.style.cssText = `position: absolute; display: block; padding: 0; border: 0; height: var(--void-control-height${steps[size]})`;
           const step = parseFloat(getComputedStyle(probe).height);

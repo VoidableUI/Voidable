@@ -304,6 +304,9 @@ void-combobox:not(:defined) {
   min-height: var(--void-control-height);
 }
 
+/* The author's control stands at the start of that box from the first paint. */
+void-combobox:not(:defined) > void-combobox-start { inline-size: fit-content; margin: 0; }
+
 :is(void-multiselect, void-combobox)[size="sm"]:not(:defined) { min-height: var(--void-control-height-sm); }
 :is(void-multiselect, void-combobox)[size="lg"]:not(:defined) { min-height: var(--void-control-height-lg); }
 

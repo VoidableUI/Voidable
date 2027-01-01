@@ -212,6 +212,10 @@ func (c *Checker) CheckTag(file string, t Tag) []Finding {
 		nf.File = file
 		out = append(out, nf)
 	}
+	for _, nf := range checkSelectOnly(t) {
+		nf.File = file
+		out = append(out, nf)
+	}
 	if nf, ok := checkSelectAll(t); ok {
 		nf.File = file
 		out = append(out, nf)
@@ -452,6 +456,39 @@ func checkSelectAll(t Tag) (Finding, bool) {
 		}, true
 	}
 	return Finding{}, false
+}
+
+// checkSelectOnly warns about the attributes of a select-only combobox that are
+// about typed text. An attribute with an expression for its value may be off, and
+// is not judged.
+func checkSelectOnly(t Tag) []Finding {
+	if t.Name != "void-combobox" {
+		return nil
+	}
+	var only bool
+	var typed []AttrToken
+	for _, a := range t.Attrs {
+		if a.Syntax != SyntaxAttr || a.Dynamic || a.Value == "false" {
+			continue
+		}
+		switch a.Name {
+		case "select-only":
+			only = true
+		case "allow-custom", "manual":
+			typed = append(typed, a)
+		}
+	}
+	if !only {
+		return nil
+	}
+	var out []Finding
+	for _, a := range typed {
+		out = append(out, Finding{
+			Line: a.Line, Col: a.Col, Rule: RuleAttributeConflict, Tag: t.Name, Attr: a.Name, Severity: SeverityWarning,
+			Message: fmt.Sprintf("%s has no effect on <void-combobox select-only>, where nothing can be typed; remove %s, or remove select-only", a.Name, a.Name),
+		})
+	}
+	return out
 }
 
 // checkInverseColor warns about a `color` on an inverse button, which is always

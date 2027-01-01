@@ -37,10 +37,10 @@
   "void-combobox": {
     "group": "forms",
     "events": {
-      "void-change": "Fires when the user chooses an option, or (with `allow-custom`) commits typed text on Enter or when focus leaves. `detail.value` is the new value: the option's when the text is exactly its label or value, or its label in another case (`germany` for Germany, `de`); otherwise the text as typed, so `gpt-5` stays `gpt-5` beside an option `GPT-5`.",
+      "void-change": "Fires when the user chooses an option, or (with `allow-custom`) commits typed text on Enter or when focus leaves, or (with `clearable`) empties the field with the X, when `detail.value` is `''`. Otherwise `detail.value` is the new value: the option's when the text is exactly its label or value, or its label in another case (`germany` for Germany, `de`); otherwise the text as typed, so `gpt-5` stays `gpt-5` beside an option `GPT-5`.",
       "void-input": "With `allow-custom` or `manual` only: fires per keystroke. `detail.value` is the text in the field, not yet the value. With `manual`, answer it with the options for that text (`''` when the field was emptied)."
     },
-    "children": "One `void-combobox-content` holding the `void-option`s, one per choice, under headings with `void-option-group` where that helps. The component renders the input before it. With `manual` the content part holds the options for the typed text, and may start empty or with the one chosen option."
+    "children": "One `void-combobox-content` holding the `void-option`s, one per choice, under headings with `void-option-group` where that helps. Before it, optionally, one `void-combobox-start` with one control for the start of the field. Between two options, a `void-combobox-separator` draws a line. The component renders the input before the content part. With `manual` the content part holds the options for the typed text, and may start empty or with the one chosen option."
   },
   "void-compose-input": {
     "group": "forms",
@@ -162,7 +162,7 @@
   },
   "void-option": {
     "group": "forms",
-    "children": "Text, or rich content (an icon, a second line) with `label` giving the plain text shown once it is chosen. Only inside `void-combobox-content` or `void-multiselect-content` (or a `void-option-group` in one)."
+    "children": "The label as text, with an optional `void-option-start` (an icon or an emoji) before it and `void-option-description` (a quiet second text) after it. For other rich content write the plain text shown once it is chosen in `label`. Only inside `void-combobox-content` or `void-multiselect-content` (or a `void-option-group` in one)."
   },
   "void-option-group": {
     "group": "forms",

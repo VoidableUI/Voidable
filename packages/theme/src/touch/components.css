@@ -197,6 +197,16 @@
 
 /* components/combobox.css */
 :where(:root[data-void-touch="on"]:not([data-hit-target="off"])) void-combobox-content void-option { min-block-size: var(--void-hit-target); }
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) void-combobox-start :is(void-button[icon-only][aria-label], void-button, button):not(:where(void-popover-content, void-dropdown-menu-content, void-tooltip-content, void-button) *) {
+  position: relative;
+  min-inline-size: var(--void-hit-target);
+}
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) .void-combobox-clear { inline-size: var(--void-hit-target); }
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) void-combobox-start button:not(:where(void-popover-content, void-dropdown-menu-content, void-tooltip-content, void-button) *)::after, :where(:root[data-void-touch="on"]:not([data-hit-target="off"])) .void-combobox-clear::after {
+  content: ""; position: absolute; inset: 50% auto auto 50%; translate: -50% -50%;
+  min-inline-size: 100%;
+  min-block-size: var(--void-hit-target);
+}
 
 /* components/slider.css */
 :where(:root[data-void-touch="on"]:not([data-hit-target="off"])) void-slider input[type="range"] {

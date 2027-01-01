@@ -68,6 +68,8 @@ export async function expectFact(page: Page, fact: Fact): Promise<Locator> {
         () =>
           loc.evaluate((el) => {
             if (el instanceof HTMLSelectElement) return el.selectedOptions[0]?.textContent?.trim() ?? '';
+            // A select-only combobox: its value is its text, without the hint a reader does not hear.
+            if (el instanceof HTMLDivElement && el.role === 'combobox') return [...el.children].filter((c) => c.ariaHidden !== 'true').map((c) => c.textContent).join('').trim();
             return el.getAttribute('aria-valuenow') ?? (el as HTMLInputElement).value ?? '';
           }),
         { message: `value of ${what}` },

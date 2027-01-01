@@ -23,7 +23,7 @@ The component finds its parts where they are and wires them up. It sets the role
 ## The rules
 
 - **One way per component.** Each component has a single way of writing it. The implicit forms that came before (`heading="..."`, `slot="trigger"`, the tab-panel element, `text="..."` on a tooltip) are gone, and the [development warnings](/getting-started/development-warnings/) and `voidable check` report them with the correct markup.
-- **Parts are regions, not styling.** Only a real region of the component becomes a part. Its name ends in one of `-trigger`, `-content`, `-title`, `-description`, `-body`, `-actions`, `-header`, `-footer`, `-item`, `-list`, `-suggestions`, `-caption` or `-separator`, following Radix and shadcn/ui where they have a name for it.
+- **Parts are regions, not styling.** Only a real region of the component becomes a part. Its name ends in one of `-trigger`, `-content`, `-title`, `-description`, `-body`, `-actions`, `-header`, `-footer`, `-item`, `-list`, `-suggestions`, `-caption`, `-start` or `-separator`, following Radix and shadcn/ui where they have a name for it.
 - **At most two levels.** A part can have parts of its own (`<void-tabs-list>` holds `<void-tabs-trigger>`, `<void-card-header>` holds `<void-card-title>`), and it stops there.
 - **Plain tags, plain attributes.** You write no wrapper `<div>`s and no utility classes. A part that only needs styling is CSS-only: `@voidable/theme` styles it and no JavaScript defines it, so it costs nothing. Where a part does have behaviour, such as `<void-dropdown-menu-item>` or `<void-accordion-item>`, it is a registered element like any other.
 - **A trigger wraps one control.** `<void-popover-trigger>`, `<void-dropdown-menu-trigger>`, `<void-hover-card-trigger>` and `<void-tooltip-trigger>` hold exactly one element, the `<void-button>`, `<button>` or link that gets the ARIA. The trigger part itself does not appear in the layout (`display: contents`). That element opens one thing: a part that is itself a control (`<void-collapsible-trigger>`, `<void-accordion-trigger>`, `<void-tabs-trigger>`, `<void-diff-title>`) cannot also be the control of a popover, a dropdown menu or a nav menu, because it can say which is open for one only and a press would act on both. Give the other component a button of its own, beside the trigger (in `<void-collapsible-actions>` or `<void-diff-actions>`) or in the content; `voidable check` and the development warnings report it as `nested-control`.
@@ -122,9 +122,11 @@ The three pickers were converted together, because they share the option element
 
 The option list is a part you write, `<void-combobox-content>` or `<void-multiselect-content>`, holding `<void-option>` elements. The component renders the input (combobox) or the trigger with its chips (multiselect) before it, as chrome. The content becomes the `role="listbox"` popup in the top layer, each option gets `role="option"` and an id, `aria-activedescendant` on the input points at the highlighted option (which also gets `active`), and `aria-selected="true"` marks the chosen ones. Filtering sets `hidden` on options that do not match and `empty` on the content when none does. No option is moved or copied.
 
+A combobox takes two more parts. `<void-combobox-start>`, written before the content part, holds one control at the start of the field, such as a button that opens an emoji picker. `<void-combobox-separator>` in the content part draws a line between two options. See [the combobox page](/components/combobox/).
+
 ### One option element
 
-`<void-option>` takes `value`, `selected`, `disabled` and `label`. Its children are what the list shows, and may be rich (an avatar, a secondary line); `label` is the plain text shown in the input or chip once chosen, and defaults to the text content.
+`<void-option>` takes `value`, `selected`, `disabled` and `label`. Its children are what the list shows: the label, with an optional `<void-option-start>` (an icon or an emoji) before it and `<void-option-description>` (a quiet second text) after it. The label is what the input or chip shows once chosen, and what typing filters. For richer content (an avatar with two lines), write the plain text in `label`.
 
 ### Groups of options
 
@@ -193,7 +195,8 @@ The machine-readable form of this table is the `voidParts` entry of each compone
 | `<void-banner>` | `-title`, `-description` (required), `-actions`, `-close` (one control) | Without `-close` it cannot be dismissed. |
 | `<void-toast>` | `-title`, `-description` (required), `-actions`, `-close` (one control) | `toast()` writes the same parts. |
 | `<void-error-fallback>` | `-title`, `-description`, `-actions` | Write none and the component writes its default from `heading`, `message` and `retryable`; any part replaces it. |
-| `<void-combobox>` | `-content` (required) holding `<void-option>`s, and `<void-option-group>`s of them | The input is rendered by the component, before the content. |
+| `<void-combobox>` | `-start` (one control), `-content` (required) holding `<void-option>`s, `<void-option-group>`s of them and `<void-combobox-separator>`s | The input is rendered by the component, between the start part and the content. |
+| `<void-option>` | `-start`, `-description` | Both beside the label, which is the option's own text. |
 | `<void-compose-input>` | `-description`, `-actions` (required, holding submit & secondary controls) | The `<textarea>` is rendered by the component before the parts, so `<void-field>` labels and describes it. |
 | `<void-multiselect>` | `-content` (required) holding `<void-option>`s, and `<void-option-group>`s of them | The trigger and its chips are rendered by the component. |
 | `<void-select>` | A native `<select>` (required), with native `<option>`s | No parts: the native control is enhanced in place. |
@@ -240,7 +243,7 @@ What every component does today, and what it becomes. **Parts** components are c
 | tag | Projects the label before a rendered remove button | Unchanged | Projects, and stays that way: not converted, and no shadow root |
 | scroll-area | Projects content into a rendered viewport | Unchanged | Projects, and stays that way: not converted, and no shadow root |
 | select | Native `<select>` written inside | Enhances the native `<select>` in place | Parts (no parts) |
-| combobox, multiselect, option, option-group | `-content` part holding `void-option` | `void-combobox-content` / `void-multiselect-content` holding `void-option` and `void-option-group` (with `-label`) | Parts |
+| combobox, multiselect, option, option-group | `-content` part holding `void-option` | `void-combobox-content` / `void-multiselect-content` holding `void-option` (with `-start`, `-description`) and `void-option-group` (with `-label`); `void-combobox-start`, `void-combobox-separator` | Parts |
 | sticker-picker | Grid rendered from `stickers`, with one optional part | `-empty` | Parts |
 | compose-input | Parts around rendered `<textarea>` | `-description`, `-actions` | Parts |
 | image | Parts beside a native `<img>` | The `<img>`, framed in place, then `-header`, `-caption` for the lightbox | Parts |
