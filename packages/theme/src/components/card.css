@@ -124,6 +124,14 @@ void-card-title {
   color: var(--void-type-heading-color);
 }
 
+/* The author's own heading in the title, for the page's outline: it looks as
+   the title does without one. */
+void-card-title > :is(h1, h2, h3, h4, h5, h6) {
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
 /* An icon before the title (void-avatar): it starts the row, and a long title
    wraps beside it instead of below it. */
 void-card-header:has(> void-avatar:first-child) {

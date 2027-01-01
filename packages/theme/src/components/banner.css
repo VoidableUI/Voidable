@@ -53,6 +53,13 @@ void-banner-title {
   font-weight: var(--void-weight-medium);
 }
 
+/* A heading in the title looks as the title does without one. */
+void-banner-title > :is(h1, h2, h3, h4, h5, h6) {
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
 void-banner-description {
   flex: 1 1 min(100%, max(8rem, (var(--_void-banner-stack-at) - 100%) * 999));
   min-width: 0;
