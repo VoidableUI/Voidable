@@ -332,6 +332,22 @@ func TestCheckSelectAllHint(t *testing.T) {
 	}
 }
 
+// Bare text in a row that has a control is a hint: reported, and the exit status stays 0.
+func TestCheckBareTextHint(t *testing.T) {
+	out, err := run(t, "check", filepath.Join("testdata", "bad", "bare-row-text.html"))
+	if err != nil {
+		t.Fatalf("a hint must not fail the check: %v\n%s", err, out)
+	}
+	for _, at := range []string{"2:13", "4:5", "8:80"} {
+		if want := "bare-row-text.html:" + at + ": warning: [bare-text] <void-row-text> has text that is in no element"; !strings.Contains(out, want) {
+			t.Errorf("missing %q in:\n%s", want, out)
+		}
+	}
+	if n := strings.Count(out, "\n"); n != 3 {
+		t.Errorf("%d lines, want 3:\n%s", n, out)
+	}
+}
+
 // A `keys` attribute that is wrong or removes an essential key is a warning: reported, and the exit status stays 0.
 func TestCheckKeysWarnings(t *testing.T) {
 	dir := t.TempDir()

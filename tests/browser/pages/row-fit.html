@@ -19,7 +19,7 @@
     <void-row id="long-switch"><void-row-text><span>Alerts</span><span data-void-type="caption" class="caption">Off.</span></void-row-text><void-switch aria-label="Alerts"></void-switch></void-row>
     <void-row id="long-link"><void-row-text><a href="#there">Kiruna</a><span data-void-type="caption" class="caption">Off.</span></void-row-text><void-badge>Up</void-badge></void-row>
     <void-row id="long-identity"><void-identity><void-avatar initials="AO" aria-hidden="true"></void-avatar><void-row-text><span>Ada</span><span data-void-type="caption" class="caption">Off.</span></void-row-text></void-identity><void-switch aria-label="Ada"></void-switch></void-row>
-    <void-row id="bare"><void-row-text>A setting whose text is not in an element of its own and is longer than its row</void-row-text><void-switch aria-label="Bare"></void-switch></void-row>
+    <void-row id="bare"><void-row-text></void-row-text><void-switch aria-label="Bare"></void-switch></void-row>
   </void-rows>
   <void-rows id="own-width">
     <void-row><void-row-text><void-skeleton style="width: 60%"></void-skeleton><void-skeleton style="width: 40%"></void-skeleton></void-row-text><void-switch aria-label="Loading"></void-switch></void-row>
@@ -27,3 +27,7 @@
     <void-row><void-row-text><span>Svalbard</span><void-badge style="align-self: start">Up</void-badge></void-row-text><void-switch aria-label="Svalbard"></void-switch></void-row>
   </void-rows>
 </main>
+<script>
+  // Bare text on purpose, written from script because `voidable check` advises against it in markup.
+  document.querySelector('#bare > void-row-text').textContent = 'A setting whose text is not in an element of its own and is longer than its row';
+</script>

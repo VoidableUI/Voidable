@@ -94,6 +94,10 @@ A `<void-table stack>` lays out its rows for a phone by itself: one line for eac
 
 `voidable check` also hints (a warning; it does not fail the run) when a `<void-table selectable>` that selects many rows has no checkbox in a header cell, because without one there is no select-all. Write `<th data-stack="select"><input type="checkbox" aria-label="Select all rows"></th>`. `selectable="single"` needs none, and a table whose content or `selectable` is an expression is not judged.
 
+### Bare text in a row (`bare-text`)
+
+`voidable check` also hints (a warning; it does not fail the run) when a `<void-row>` with a control has text directly in its `<void-row-text>`. The theme cannot measure text that is in no element, so on a narrow screen the control can move to a second line though there is room beside the label. Put each line in an element: `<void-row-text><span>Offset</span></void-row-text>`. The text of a list item or a table cell is not judged, nor is text beside a template tag that may write the element itself.
+
 ### Attributes without effect (`attribute-conflict`)
 
 `voidable check` warns (it does not fail the run) about a `color` on `<void-button variant="inverse">`: that button is always the text colour. Remove `color`, or use `variant="filled"`.

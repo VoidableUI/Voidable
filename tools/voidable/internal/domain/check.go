@@ -55,6 +55,10 @@ const (
 	// RuleMissingAttribute (a warning): something an element needs on another one
 	// is not there: data-void-save-bar on <html> while a save bar is shown.
 	RuleMissingAttribute Rule = "missing-attribute"
+	// RuleBareText is a hint, a warning that does not fail the check: text
+	// directly in the <void-row-text> of a row with a control, which the theme
+	// cannot measure, so the control drops below it sooner than it has to.
+	RuleBareText Rule = "bare-text"
 	// RuleUnknownToken: CSS sets a --void-* property that does not exist.
 	RuleUnknownToken Rule = "unknown-token"
 	// RuleSkinKnob: a [data-void-skin] rule sets a knob.
@@ -121,6 +125,7 @@ func (c *Checker) Check(ctx context.Context, file string, src []byte, lang Lang)
 	out = append(out, c.CheckHostControl(file, tags)...)
 	out = append(out, c.CheckShared(file, tags)...)
 	out = append(out, CheckSaveBar(file, src, tags)...)
+	out = append(out, c.CheckBareText(file, tags)...)
 	if c.styles != nil {
 		sheets, err := c.styles.ScanStyles(ctx, src, lang)
 		if err != nil {
@@ -748,6 +753,42 @@ func CheckSaveBar(file string, src []byte, tags []Tag) []Finding {
 		}
 		out = append(out, Finding{File: file, Line: t.Line, Col: t.Col, Rule: RuleMissingAttribute, Tag: t.Name, Attr: saveBarAttribute, Severity: SeverityWarning,
 			Message: "<void-save-bar> is shown and <html> has no data-void-save-bar, so the window keeps no room for the bar and a control reached with Tab can stop under it; write <html data-void-save-bar> while the bar is shown, and remove it when the bar is hidden or leaves the page"})
+	}
+	return out
+}
+
+// CheckBareText hints at text directly in the <void-row-text> of a <void-row>
+// (or of the <void-identity> in one) that has a control beside the text: CSS
+// can measure an element, not bare text. Only a row is judged, so the text of a
+// list item or a table cell is not, nor is a row inside one.
+func (c *Checker) CheckBareText(file string, tags []Tag) []Finding {
+	el, ok := c.lib.cat.Element("void-row")
+	if !ok || el.Linked == nil {
+		return nil
+	}
+	var out []Finding
+	for _, t := range tags {
+		if t.Name != "void-row-text" || t.Mention || !t.Closed || !t.Content.BareText || t.ParentIndex < 0 {
+			continue
+		}
+		text := t // the child of the row that holds the text
+		if tags[t.ParentIndex].Name == "void-identity" {
+			text = tags[t.ParentIndex]
+		}
+		if text.ParentIndex < 0 {
+			continue
+		}
+		row := tags[text.ParentIndex]
+		if row.Name != el.Tag || !row.Closed || controlsIn(row, el.Linked) <= controlsIn(text, el.Linked) {
+			continue
+		}
+		if slices.ContainsFunc(t.Ancestors, func(a Ancestor) bool { return a.Name == "void-table" || a.Name == "void-list-item" }) {
+			continue
+		}
+		out = append(out, Finding{
+			File: file, Line: t.Line, Col: t.Col, Rule: RuleBareText, Tag: t.Name, Severity: SeverityWarning,
+			Message: "<void-row-text> has text that is in no element, so the row cannot tell how wide the text is and may put its control on a second line though there is room beside it; put each line in an element, such as <void-row-text><span>Label</span></void-row-text>",
+		})
 	}
 	return out
 }

@@ -203,6 +203,10 @@ type Content struct {
 	// <input type="checkbox">) is written inside a <th>: the select-all of a
 	// selectable table.
 	HeaderCheckbox bool `json:"headerCheckbox,omitempty"`
+	// BareText is true when static text is a direct child of the tag, in no
+	// element of its own. It stays false when a template tag or directive that may
+	// write an element around the text (`<%= link_to ... do %>`) is beside it.
+	BareText bool `json:"bareText,omitempty"`
 }
 
 // Ancestor is an enclosing element and its attributes.

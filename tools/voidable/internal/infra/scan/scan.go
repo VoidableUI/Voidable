@@ -557,6 +557,10 @@ func (s *state) analyzeContent(src []byte, from, to int, lang domain.Lang) domai
 	header := 0
 	// wrapped is how many <void-button> are open at this point.
 	wrapped := 0
+	// depth is how many elements are open at this point: text at 0 is bare.
+	depth := 0
+	// around is true when something at depth 0 may write an element around the text.
+	around := false
 	for i := from; i < to; i++ {
 		if end := skipComment(b, i); end > i {
 			i = end - 1
@@ -565,6 +569,7 @@ func (s *state) analyzeContent(src []byte, from, to int, lang domain.Lang) domai
 		switch ch := b[i]; {
 		case ch == '<' && i+1 < to && (b[i+1] == '%' || b[i+1] == '?'):
 			c.Dynamic = true
+			around = around || depth == 0
 			i = skipERB(b, i) - 1
 		case ch == '<' && i+1 < to && (b[i+1] == '/' || b[i+1] == '!'):
 			if b[i+1] == '/' && header > 0 && readTagName(b, i+2) == "th" {
@@ -573,9 +578,15 @@ func (s *state) analyzeContent(src []byte, from, to int, lang domain.Lang) domai
 			if b[i+1] == '/' && wrapped > 0 && readTagName(b, i+2) == "void-button" {
 				wrapped--
 			}
+			if b[i+1] == '/' && depth > 0 {
+				depth--
+			}
 			for i < to && b[i] != '>' {
 				i++
 			}
+		case ch == '<' && i+1 < to && b[i+1] == '>': // a JSX fragment
+			depth++
+			i++
 		case ch == '<' && i+1 < to && (isLower(b[i+1]) || (b[i+1] >= 'A' && b[i+1] <= 'Z') || b[i+1] == '.' || b[i+1] == ':'):
 			name := readTagName(b, i+1)
 			if componentNameIn(b, i+1, lang) != "" || name == "slot" {
@@ -587,6 +598,9 @@ func (s *state) analyzeContent(src []byte, from, to int, lang domain.Lang) domai
 				c.Native = append(c.Native, name)
 			}
 			t, next := s.parseTag(b, i, name, lang)
+			if !t.SelfClosing && !slices.Contains(emptyElements, name) {
+				depth++
+			}
 			// A native link or button inside a <void-button> is that button, not a second control.
 			if strings.HasPrefix(name, "void-") || (wrapped == 0 && isControl(name, t.Attrs)) {
 				if c.Counts == nil {
@@ -620,13 +634,19 @@ func (s *state) analyzeContent(src []byte, from, to int, lang domain.Lang) domai
 			i = skipBalanced(b, i+1, '{', '}') - 1
 		case ch == '@' && isBladeDirective(b, i):
 			c.Dynamic = true
+			around = around || depth == 0
 			i = skipBladeDirective(b, i) - 1
 		case !isSpace(ch):
 			c.Text = true
+			c.BareText = c.BareText || depth == 0
 		}
 	}
+	c.BareText = c.BareText && !around
 	return c
 }
+
+// emptyElements are the HTML elements that have no content and no end tag.
+var emptyElements = []string{"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 
 // isControl reports whether a native element is a control however it is
 // written: a link with an href, a button, a select, a textarea, a summary, an
