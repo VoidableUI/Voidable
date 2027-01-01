@@ -182,6 +182,17 @@ void-compose-input-toolbar void-toggle:not([size="lg"]) {
   --_void-toggle-font-size: var(--void-toggle-font-size, var(--void-control-text-sm));
 }
 
+/* ── Invalid ──
+   The edge of a text field with an error, for what the browser's own validation
+   finds once the user has edited the field or a submit was blocked. */
+void-compose-input:has(> .void-compose-input-textarea[aria-invalid="true"]) {
+  border-color: var(--void-color-error);
+}
+
+void-compose-input:has(> .void-compose-input-textarea[aria-invalid="true"]):focus-within {
+  box-shadow: 0 0 0 1px var(--void-color-error);
+}
+
 void-compose-input:is([disabled], [aria-disabled="true"]) {
   background: var(--void-field-surface-disabled);
   opacity: 0.5;

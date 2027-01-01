@@ -92,7 +92,8 @@ export class VoidMultiselect extends InternalsFormControl(VoidElement) {
   /**
    * Mark the control invalid: it gets the error styling, `aria-invalid` and the message under it, which
    * describes the control and is announced when it appears or changes. Inside a `void-field`, set `error` on
-   * the `void-field` instead.
+   * the `void-field` instead. `aria-invalid` also follows the browser's own validation (`required`) once
+   * the user has changed the choice or a submit is blocked.
    */
   @property({ type: String, reflect: true }) error = '';
   private readonly _errorId = errorId('void-multiselect');
@@ -138,6 +139,11 @@ export class VoidMultiselect extends InternalsFormControl(VoidElement) {
 
   private _trigger(): HTMLElement | null {
     return this.querySelector<HTMLElement>(':scope > .void-multiselect-trigger');
+  }
+
+  /** The host has no role: the trigger inside carries `aria-invalid`, for `error` and for the browser's validation. */
+  protected override formInvalidTarget(): Element | null {
+    return this._trigger();
   }
 
   private get _options(): VoidOption[] {
@@ -287,7 +293,6 @@ export class VoidMultiselect extends InternalsFormControl(VoidElement) {
         aria-description=${count ? this._chosenText(selectedOpts) : nothing}
         aria-disabled=${this.formDisabled ? 'true' : nothing}
         aria-required=${this.required ? 'true' : nothing}
-        aria-invalid=${this.error ? 'true' : nothing}
         @keydown=${this._onTriggerKeydown}
       >
         ${count > 0

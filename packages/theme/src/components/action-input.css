@@ -165,6 +165,17 @@ void-action-input:where([color="error"], [color="warning"], [color="caution"], [
   box-shadow: 0 0 0 1px var(--_void-tone);
 }
 
+/* ── Invalid ──
+   The edge of a text field with an error, for what the browser's own validation
+   finds once the user has edited the field or a submit was blocked. */
+void-action-input:has(> .void-action-input-field[aria-invalid="true"]) {
+  border-color: var(--void-color-error);
+}
+
+void-action-input:has(> .void-action-input-field[aria-invalid="true"]):focus-within {
+  box-shadow: 0 0 0 1px var(--void-color-error);
+}
+
 /* Disabled state */
 void-action-input:is([disabled], [aria-disabled="true"]) {
   background: var(--void-field-surface-disabled);

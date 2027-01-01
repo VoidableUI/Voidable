@@ -129,7 +129,8 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
   /**
    * Mark the field invalid: it gets the error styling, `aria-invalid` and the message under it, which
    * describes the field and is announced when it appears or changes. Inside a `void-field`, set `error` on
-   * the `void-field` instead.
+   * the `void-field` instead. `aria-invalid` also follows the browser's own validation (`required`) once
+   * the user has changed the choice or a submit is blocked.
    */
   @property({ type: String, reflect: true }) error = '';
   private readonly _errorId = errorId('void-combobox');
@@ -218,6 +219,11 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
   /** The field holds more than its text, so its box is drawn by an element around the pieces. */
   private get _framed(): boolean {
     return this.clearable || this.selectOnly || this.showArrow || !!this._parts.one('void-combobox-start');
+  }
+
+  /** The host has no role: the field inside carries `aria-invalid`, for `error` and for the browser's validation. */
+  protected override formInvalidTarget(): Element | null {
+    return this._input();
   }
 
   /** The options of this combobox, in document order (inside its content part). */
@@ -444,7 +450,6 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
         aria-expanded=${String(listed)}
         aria-controls=${this._controls(listed)}
         aria-required=${this.required ? 'true' : nothing}
-        aria-invalid=${this.error ? 'true' : 'false'}
         @focus=${this._onInputFocus}
         @mousedown=${this._onInputPress}
         @click=${this._onInputClick}
@@ -469,7 +474,6 @@ export class VoidCombobox extends InternalsFormControl(VoidElement) {
         aria-controls=${this._controls(open)}
         aria-disabled=${this.formDisabled ? 'true' : nothing}
         aria-required=${this.required ? 'true' : nothing}
-        aria-invalid=${this.error ? 'true' : 'false'}
         @click=${this._onArrowClick}
         @keydown=${this._onSelectKeydown}
         @blur=${this._onInputBlur}

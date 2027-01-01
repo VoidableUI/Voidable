@@ -60,6 +60,36 @@ export const ChoicesWithError: Story = {
   `,
 };
 
+/**
+ * What the browser's own validation draws: press Send with the fields empty, and each gets the red edge until it is
+ * filled in. No `error` is set, so there is no message besides the browser's.
+ */
+export const InvalidAfterSend: Story = {
+  render: () => html`
+    <form style="display: grid; gap: 24px;" @submit=${(e: Event) => e.preventDefault()}>
+      <void-field label="Email" required>
+        <void-input name="email" type="email" required></void-input>
+      </void-field>
+      <void-field label="Seats" required>
+        <void-number-input name="seats" min="1" required></void-number-input>
+      </void-field>
+      <void-field label="Plan" required>
+        <void-combobox name="plan" required>
+          <void-combobox-content>
+            <void-option value="basic">Basic</void-option>
+            <void-option value="pro">Pro</void-option>
+          </void-combobox-content>
+        </void-combobox>
+      </void-field>
+      <void-field label="Start date" required>
+        <void-date-picker name="start" required></void-date-picker>
+      </void-field>
+      <void-checkbox name="terms" required>I accept the terms</void-checkbox>
+      <void-actions><void-button type="submit" variant="filled">Send</void-button></void-actions>
+    </form>
+  `,
+};
+
 export const Required: Story = {
   render: () => html`
     <void-field label="Full Name" required>

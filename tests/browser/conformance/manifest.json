@@ -2388,14 +2388,13 @@
       "id": "forms/0f44cfbe",
       "guide": "forms/forms",
       "text": "The implementation MUST use CSS pseudo-classes like `:user-invalid` for non-intrusive styling.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/accessibility-and-forms.spec.ts",
           "id": "forms/0f44cfbe"
         }
-      ],
-      "reason": "A field the browser finds invalid gets aria-invalid when the user leaves it, but nothing is drawn: only an error the application sets has a style."
+      ]
     },
     {
       "id": "forms/e4b4a57c",
@@ -2435,14 +2434,13 @@
       "id": "forms/48d81006",
       "guide": "forms/forms",
       "text": "The implementation MUST run checks and show errors on `blur` or `focusout`.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/accessibility-and-forms.spec.ts",
           "id": "forms/0f44cfbe"
         }
-      ],
-      "reason": "The check runs when the user leaves the field and sets aria-invalid, but nothing is drawn: only an error the application sets has a style."
+      ]
     },
     {
       "id": "forms/00da7a1a",
@@ -2848,14 +2846,13 @@
       "id": "required-field-feedback/f68716e4",
       "guide": "forms/required-field-feedback",
       "text": "Interacting with a required field (such as typing and deleting a character) and clicking out (blur) MUST trigger the error state (red border).",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/form-controls-and-security.spec.ts",
           "id": "required-field-feedback/f68716e4"
         }
-      ],
-      "reason": "The theme draws the error border only for the error attribute, not for a control the browser finds invalid, so a sighted user does not see the state that aria-invalid exposes."
+      ]
     },
     {
       "id": "required-field-feedback/da55c1c6",
@@ -2874,14 +2871,13 @@
       "id": "required-field-feedback/33972538",
       "guide": "forms/required-field-feedback",
       "text": "Clicking \"Submit\" with empty fields MUST trigger the error state on all of them.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/form-controls-and-security.spec.ts",
           "id": "required-field-feedback/33972538"
         }
-      ],
-      "reason": "The theme draws the error border only for the error attribute, not for a control the browser finds invalid, so a sighted user does not see the state that aria-invalid exposes."
+      ]
     },
     {
       "id": "required-field-feedback/ff5202b6",
@@ -2981,40 +2977,37 @@
       "id": "select-menu-interaction/4c6aaab6",
       "guide": "forms/select-menu-interaction",
       "text": "Selecting a valid option MUST remove the error state.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/form-controls-and-security.spec.ts",
           "id": "select-menu-interaction/e211d2da"
         }
-      ],
-      "reason": "The theme draws the error border only for the error attribute, not for a control the browser finds invalid, so a sighted user does not see the state that aria-invalid exposes."
+      ]
     },
     {
       "id": "select-menu-interaction/e211d2da",
       "guide": "forms/select-menu-interaction",
       "text": "Selecting the \"placeholder\" option (if enabled) or submitting while empty MUST trigger the error state.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/form-controls-and-security.spec.ts",
           "id": "select-menu-interaction/e211d2da"
         }
-      ],
-      "reason": "The theme draws the error border only for the error attribute, not for a control the browser finds invalid, so a sighted user does not see the state that aria-invalid exposes."
+      ]
     },
     {
       "id": "select-menu-interaction/73212526",
       "guide": "forms/select-menu-interaction",
       "text": "CSS MUST use the `:user-invalid` pseudo-class for validation styling.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/form-controls-and-security.spec.ts",
           "id": "select-menu-interaction/e211d2da"
         }
-      ],
-      "reason": "The theme has no style for :user-invalid, nor for the aria-invalid the components derive from the same moments."
+      ]
     },
     {
       "id": "select-menu-interaction/458da7f7",
@@ -3309,14 +3302,13 @@
       "id": "validate-input-after-interaction/e12f80f2",
       "guide": "forms/validate-input-after-interaction",
       "text": "Focusing a required empty input field without editing (or while actively typing before blur) MUST NOT trigger the error state prematurely; entering an invalid value (or clearing a typed value) and clicking away (blur) MUST trigger the `:user-invalid` state (e.g. red border, visible error message) without writing custom JS event listeners.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/form-controls-and-security.spec.ts",
           "id": "required-field-feedback/f68716e4"
         }
-      ],
-      "reason": "The theme draws the error border only for the error attribute, not for a control the browser finds invalid, so a sighted user does not see the state that aria-invalid exposes."
+      ]
     },
     {
       "id": "validate-input-after-interaction/d3f839b3",
@@ -3335,14 +3327,13 @@
       "id": "validate-input-after-interaction/92b8435e",
       "guide": "forms/validate-input-after-interaction",
       "text": "Submitting the form with an invalid or empty required field MUST trigger the error state.",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/form-controls-and-security.spec.ts",
           "id": "required-field-feedback/33972538"
         }
-      ],
-      "reason": "The theme draws the error border only for the error attribute, not for a control the browser finds invalid, so a sighted user does not see the state that aria-invalid exposes."
+      ]
     },
     {
       "id": "validate-input-after-interaction/178ce86a",

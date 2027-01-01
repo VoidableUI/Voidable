@@ -205,11 +205,15 @@ void-select select :is(option, optgroup) {
   }
 }
 
-void-select[error]:not([error=""]) select {
+/* Invalid: an `error`, or `aria-invalid`, which the browser's own validation sets
+   once the user has edited the field or a submit was blocked. */
+void-select[error]:not([error=""]) select,
+void-select select[aria-invalid="true"] {
   border-color: var(--_void-select-error);
 }
 
-void-select[error]:not([error=""]) select:focus {
+void-select[error]:not([error=""]) select:focus,
+void-select select[aria-invalid="true"]:focus {
   box-shadow: 0 0 0 1px var(--_void-select-error);
 }
 

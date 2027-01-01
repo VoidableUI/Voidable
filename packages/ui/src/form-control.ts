@@ -222,6 +222,7 @@ const listenForReset = Symbol('listenForReset');
 const interacted = Symbol('interacted');
 const hostInvalid = Symbol('hostInvalid');
 const invalidMark = Symbol('invalidMark');
+const ownError = Symbol('ownError');
 
 function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
   class Core extends Base {
@@ -240,7 +241,7 @@ function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
     /** Like :user-invalid — only expose aria-invalid after interaction or a failed submit. */
     [interacted] = false;
     /** `aria-invalid` on the host, or on what formInvalidTarget() names. */
-    [invalidMark] = new InvalidMark(() => this[interacted] && this[hostInvalid]());
+    [invalidMark] = new InvalidMark(() => (this[ownError]() ? 'error' : this[interacted] && this[hostInvalid]()));
     #ancestorObserver: MutationObserver | null = null;
     /** The validation anchor of the current invalid state, which focus on the host is passed on to. */
     #validationAnchor: HTMLElement | undefined = undefined;
@@ -367,6 +368,11 @@ function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
       return this.hasAttribute('role') ? this : null;
     }
 
+    /** The component shows an `error` of its own. */
+    [ownError](): boolean {
+      return Boolean((this as { error?: string }).error);
+    }
+
     /** Whether the host is invalid now. */
     [hostInvalid](): boolean {
       return !this.formDisabled && this.formValidity() !== null;
@@ -429,7 +435,7 @@ function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
 
       // A native control inside has the verdict in (a), which exposes it itself. Not behind the key below: the
       // target can be another element than last time (chrome rebuilt after a morph).
-      if (submission !== undefined) this[invalidMark].sync(this.formInvalidTarget(), this[interacted]);
+      if (submission !== undefined) this[invalidMark].sync(this.formInvalidTarget(), this[interacted] || this[ownError]());
 
       const key = JSON.stringify([
         this.name, entries, state, disabled, required, this[interacted],

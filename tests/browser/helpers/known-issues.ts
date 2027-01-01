@@ -35,8 +35,6 @@ export const KNOWN_ISSUES = {
     '<void-status-dot> draws online, away and offline as the same circle in three colours. The state has a name for a screen reader, but somebody who cannot tell the colours apart does not get it (WCAG 1.4.1). Found by conformance/specs/atoms-and-visual-design.spec.ts.',
   'untracked:targets-under-24px':
     'With a mouse, some targets are smaller than 24 by 24 pixels and too close to their neighbours: the dots of a carousel, breadcrumb links, and the compact field of the colour picker (the target-size entries of axe-baseline.json). With a touch screen the hit area is 44px, except along a row of dots. Found by conformance/specs/accessibility-and-forms.spec.ts.',
-  'untracked:native-invalid-not-drawn':
-    'When the browser finds a field invalid (required, type, pattern) and the user leaves it, aria-invalid becomes true but the theme draws nothing: a screen reader user is told and a sighted user is not. Only the error attribute has a style. Found by conformance/specs/accessibility-and-forms.spec.ts.',
 } as const;
 
 export type KnownIssue = keyof typeof KNOWN_ISSUES;
