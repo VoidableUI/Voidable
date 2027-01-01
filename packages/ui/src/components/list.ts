@@ -74,9 +74,9 @@ const isChecked = (box: VoidCheckbox): boolean => box.checked ?? box.hasAttribut
  * (`aria-label="Select Sam Rivera"`), and the row can be selected. With the touch interface the avatar turns into a check
  * circle while the list is `selecting`; without it a square checkbox stands before the avatar. The first row checked starts
  * selecting: from then on a press anywhere on a row checks it and does not open it, Shift adds a range, and Escape ends it.
- * Your application owns the selection: write `checked` on the checkboxes, and read `void-change`.
+ * Your application owns the selection: write `checked` on the checkboxes, and read `void-change`, or refuse it.
  *
- * @fires {CustomEvent<{ value: string[], all: boolean, selecting: boolean }>} void-change - The user changed which rows are selected.
+ * @fires {CustomEvent<{ value: string[], all: boolean, selecting: boolean }>} void-change - The user changed which rows are selected. `preventDefault()` puts the selection, `selecting` and the bar back to what they were.
  */
 export class VoidList extends VoidElement {
   /** Key bindings for this element's actions, as JSON (`{"cancel":[]}`); `[]` switches an action off. See the keyboard guide. */
@@ -292,38 +292,67 @@ export class VoidList extends VoidElement {
     return count;
   }
 
-  /** The user did something: bring everything in line and fire `void-change` once. */
-  private _commit(): void {
-    this._syncSelection();
-    this.dispatchEvent(new CustomEvent('void-change', {
-      bubbles: true,
-      composed: true,
-      detail: { value: this._boxes().filter(isChecked).map((box) => box.value), all: this.allSelected, selecting: this.selecting },
-    }));
+  /** What the selection is besides the checkboxes, and the control of the bar that has the focus. */
+  private _state() {
+    const active = this.ownerDocument.activeElement;
+    const { selecting, allSelected, _count, _anchor, _back } = this;
+    return { selecting, allSelected, _count, _anchor, _back, focused: this._bar?.contains(active) ? (active as HTMLElement) : null };
   }
 
-  /** Checks or unchecks a row, with `range` also those between it and the last one. */
-  private _toggle(box: VoidCheckbox, on: boolean, range: boolean): void {
+  /**
+   * The user made `flipped` be `on`: bring everything in line and fire `void-change` once. When the application refuses
+   * it, all goes back to `before`, and the result is false.
+   */
+  private _commit(before: ReturnType<VoidList['_state']>, flipped: VoidCheckbox[], on: boolean): boolean {
+    this._syncSelection();
+    const { selecting, allSelected } = this;
+    const kept = this.dispatchEvent(new CustomEvent('void-change', {
+      bubbles: true,
+      composed: true,
+      cancelable: true,
+      detail: { value: this._boxes().filter(isChecked).map((box) => box.value), all: this.allSelected, selecting: this.selecting },
+    }));
+    if (kept) return true;
+    // Only what the user changed: the listener may have written the rest.
+    for (const box of flipped) box.checked = !on;
+    if (selecting !== before.selecting) this.selecting = before.selecting;
+    if (allSelected !== before.allSelected) this.allSelected = before.allSelected;
+    this._count = before._count;
+    this._anchor = before._anchor;
+    this._back = before._back;
+    this._syncSelection();
+    // The bar was away for a moment, and its focus with it.
+    if (before.focused) this._focus(before.focused);
+    return false;
+  }
+
+  /** Checks or unchecks a row, with `range` also those between it and the last one. False when the application refused it. */
+  private _toggle(box: VoidCheckbox, on: boolean, range: boolean): boolean {
+    const before = this._state();
     const boxes = this._boxes().filter((b) => b === box || b === this._anchor || this._usable(b));
     const from = range && this._anchor ? boxes.indexOf(this._anchor) : -1;
     const to = boxes.indexOf(box);
     const targets = from < 0 ? [box] : boxes.slice(Math.min(from, to), Math.max(from, to) + 1);
-    for (const b of targets) if (b === box || this._usable(b)) b.checked = on;
+    // A checkbox that was pressed itself has flipped already.
+    const flipped = targets.filter((b) => b === box || (this._usable(b) && isChecked(b) !== on));
+    for (const b of flipped) b.checked = on;
     if (!on) this.allSelected = false;
     this._anchor = this._back = box;
-    this._commit();
+    return this._commit(before, flipped, on);
   }
 
-  private _selectAll(on: boolean): void {
+  private _selectAll(on: boolean): boolean {
+    const before = this._state();
     const boxes = this._boxes();
-    for (const box of boxes) if (!on || this._usable(box)) box.checked = on;
+    const flipped = boxes.filter((box) => isChecked(box) !== on && (!on || this._usable(box)));
+    for (const box of flipped) box.checked = on;
     this.allSelected = on && this.totalRows !== null && this.totalRows > boxes.length;
     if (!on) this.selecting = false;
-    this._commit();
+    return this._commit(before, flipped, on);
   }
 
   /** Focus without a scroll, and without a ring after a press. After a key the browser decides. */
-  private _focus(box: VoidCheckbox): void {
+  private _focus(box: HTMLElement): void {
     const options: FocusOptions & { focusVisible?: boolean } = { preventScroll: true };
     if (!this._byKey) options.focusVisible = false;
     if (this.ownerDocument.activeElement !== box) box.focus(options);
@@ -425,7 +454,7 @@ export class VoidList extends VoidElement {
     if (!box.matches('void-checkbox[data-select-all]')) return;
     // Reported once, as a change of the list.
     e.stopPropagation();
-    this._selectAll(box.checked);
+    if (!e.defaultPrevented && !this._selectAll(box.checked)) e.preventDefault();
   };
 
   // ── Presses and keys ──────────────────────────────────────────────────────
@@ -481,7 +510,8 @@ export class VoidList extends VoidElement {
     e.stopImmediatePropagation();
     const range = this._shift;
     this._shift = false;
-    this._toggle(box, box.checked, range);
+    // Refused on the checkbox itself, which puts itself back; or refused as the list's change, and the checkbox follows.
+    if (!e.defaultPrevented && !this._toggle(box, box.checked, range)) e.preventDefault();
   };
 
   /** Before the checkbox, whose own Space also answers with Shift held. */

@@ -7,7 +7,11 @@ import { pressKeys } from '../keymaps/activation.js';
 import { NativeFormControl } from '../form-control.js';
 import { ProjectionController } from '../projection.js';
 
-/** Binary or indeterminate selection for form fields, data table row selection, and toggle-able settings. */
+/**
+ * Binary or indeterminate selection for form fields, data table row selection, and toggle-able settings.
+ *
+ * @fires {CustomEvent<{ value: string; checked: boolean }>} void-change - The user checked or unchecked the box. `preventDefault()` puts it back to what it was.
+ */
 export class VoidCheckbox extends NativeFormControl(VoidElement) {
   /** Key bindings for this element's actions, as JSON (`{"activate":["Space"]}`); `[]` switches an action off. See the keyboard guide. */
   @property({ attribute: 'keys', converter: keysConverter }) keys: KeyOverrides | null = null;
@@ -158,11 +162,15 @@ export class VoidCheckbox extends NativeFormControl(VoidElement) {
       e.stopImmediatePropagation();
       return;
     }
+    const { checked, indeterminate } = this;
     this.indeterminate = false;
-    this.checked = !this.checked;
+    this.checked = !checked;
     const input = this.querySelector('input[type="checkbox"]') as HTMLInputElement | null;
     if (input) input.checked = this.checked;
-    this.dispatchEvent(new CustomEvent('void-change', { bubbles: true, composed: true, detail: { value: this.value, checked: this.checked } }));
+    const detail = { value: this.value, checked: this.checked };
+    if (this.dispatchEvent(new CustomEvent('void-change', { bubbles: true, composed: true, cancelable: true, detail }))) return;
+    this.checked = checked;
+    this.indeterminate = indeterminate;
   };
 }
 
