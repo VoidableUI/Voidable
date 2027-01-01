@@ -966,6 +966,147 @@ test('no picture: nothing loaded, not a size, too large, a lost context', async 
   expect(await refusal(page, 'cube')).toMatch(/^InvalidStateError: .*WebGL context/);
 });
 
+// ── the floor ───────────────────────────────────────────────────────────────
+
+/** Red lines on a green floor under a blue part, so that a still says which of them a pixel shows. */
+const FLOOR_COLORS = '--void-model-viewer-grid-border: rgb(255 0 0); --void-model-viewer-plate-surface: rgb(0 255 0); --void-model-viewer-body-surface: rgb(0 0 255)';
+type Floor = { width: number; height: number; share: number; border: number; step: number; blue: number; lines: number; fill: number };
+/**
+ * A still as large as the view, on nothing. `share`: of the picture, how much shows the floor. `border`: the strongest
+ * alpha in its outer three pixels. `step`: the largest change of alpha from a pixel to the next, both without the part.
+ * `lines` and `fill`: how many pixels show more of the one than of the other.
+ */
+const floorOf = (page: Page): Promise<Floor> => page.evaluate(async () => {
+  const image = await createImageBitmap(await (document.getElementById('cube') as any).toBlob({ type: 'image/png', background: 'transparent' }));
+  const { width, height } = image;
+  const ctx = Object.assign(document.createElement('canvas'), { width, height }).getContext('2d')!;
+  ctx.drawImage(image, 0, 0);
+  const { data } = ctx.getImageData(0, 0, width, height);
+  const seen = { width, height, share: 0, border: 0, step: 0, blue: 0, lines: 0, fill: 0 };
+  const isPart = (p: number) => data[p + 2] > 40 && data[p + 3] > 8;
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const p = (y * width + x) * 4;
+    const alpha = data[p + 3];
+    if (Math.min(x, y, width - 1 - x, height - 1 - y) < 3) seen.border = Math.max(seen.border, alpha);
+    if (alpha > 200 && data[p + 2] > 100 && data[p] < 60 && data[p + 1] < 60) seen.blue++;
+    if (isPart(p)) continue;
+    if (alpha > 8) seen.share += 1 / (width * height);
+    if (alpha > 60 && data[p] > data[p + 1]) seen.lines++;
+    if (alpha > 8 && data[p + 1] > data[p]) seen.fill++;
+    for (const next of [x + 1 < width ? p + 4 : p, y + 1 < height ? p + width * 4 : p]) if (!isPart(next)) seen.step = Math.max(seen.step, Math.abs(alpha - data[next + 3]));
+  }
+  return seen;
+});
+
+for (const width of [1440, 390]) test(`FloorRunsOutSoftly at ${width}px: flat, tall and long, at the first camera position and turned`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 800 });
+  await open(page);
+  await page.locator(cube).evaluate((el, style) => { el.closest('main')!.style.maxWidth = 'none'; el.setAttribute('style', style); }, FLOOR_COLORS);
+  for (const size of [[100, 60, 2], [20, 20, 120], [300, 20, 20]] as const) {
+    await show(page, 'cube', [[0, 0, 0, ...size]]);
+    await page.locator(cube).evaluate((el: any) => { el.hideGrid = false; el.reset(); });
+    await frames(page);
+    const { azimuth } = await camera(page);
+    for (const turn of [0, 1, 2]) {
+      if (turn) await page.locator(view()).evaluate((el) => { for (let i = 0; i < 4; i++) el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })); });
+      await frames(page);
+      expect(Math.abs((await camera(page)).azimuth - azimuth) > 0.1).toBe(turn > 0);
+      const floor = await floorOf(page);
+      const named = `${size.join(' × ')}, turned ${turn} times`;
+      expect(floor.share, `${named}: a floor`).toBeGreaterThan(0.1);
+      expect(floor.lines, `${named}: with lines`).toBeGreaterThan(100);
+      expect(floor.border, `${named}: nothing at the edge of the view`).toBeLessThanOrEqual(1);
+      // The fill is opaque here, and so are the lines: a step is where the floor ends.
+      expect(floor.step, `${named}: no step where it ends`).toBeLessThan(24);
+    }
+  }
+});
+
+test('FloorFromBelow: only lines, no wider than the plate under the part, and hide-grid removes all of it', async ({ page }) => {
+  await open(page);
+  await page.locator(cube).evaluate((el, style) => el.setAttribute('style', style), FLOOR_COLORS);
+  await show(page, 'cube', [[0, 0, 0, 60, 30, 20]]);
+  const look = (z: number) => page.locator(cube).evaluate((el: any, up) => {
+    el.reset();
+    const { target: t } = el.camera;
+    el.camera = { target: t, position: { x: t.x + 60, y: t.y - 90, z: t.z + up } };
+  }, z);
+  const grid = (on: boolean) => page.locator(cube).evaluate((el: any, shown) => { el.hideGrid = !shown; return el.updateComplete; }, on);
+  await look(-80);
+  const bare = await floorOf(page);
+  expect(bare.share).toBe(0);
+  expect(bare.lines).toBe(0);
+  await grid(true);
+  const below = await floorOf(page);
+  expect(below.lines).toBeGreaterThan(100);
+  expect(below.fill).toBe(0);
+  // Only lines are in front of the part.
+  expect(below.blue).toBeGreaterThan(bare.blue * 0.6);
+  await look(80);
+  const above = await floorOf(page);
+  expect(above.share).toBeGreaterThan(below.share * 2);
+  expect(above.fill).toBeGreaterThan(1000);
+  await grid(false);
+  // The part in front of the floor is all there.
+  expect(Math.abs((await floorOf(page)).blue - above.blue)).toBeLessThan(above.blue * 0.02);
+});
+
+test('FloorKeepsItsCells: the lines are grid-cell apart, on whole cells of the file; of close ones every fifth stays', async ({ page }) => {
+  await open(page);
+  await page.locator(cube).evaluate((el, style) => el.setAttribute('style', style), FLOOR_COLORS);
+  /** Where lines cross a row beside a part of 40 × 40 mm at `x0`, `y0`, in millimetres of the file, seen from above. */
+  const lines = (x0: number, y0: number, cell: number, beside: number) => page.evaluate(async ([left, front, c, y]) => {
+    const el = document.getElementById('cube') as any;
+    Object.assign(el, { hideGrid: false, gridCell: c });
+    el.reset();
+    const [midX, midY] = [left! + 20, front! + 20];
+    el.camera = { target: { x: midX, y: midY, z: 0 }, position: { x: midX, y: midY, z: 3000 }, up: { x: 0, y: 1, z: 0 }, fov: 2.4 };
+    await el.updateComplete;
+    const size = 1000;
+    const image = await createImageBitmap(await el.toBlob({ type: 'image/png', width: size, height: size, background: 'transparent' }));
+    const ctx = Object.assign(document.createElement('canvas'), { width: size, height: size }).getContext('2d')!;
+    ctx.drawImage(image, 0, 0);
+    // A square picture shows all of the width of the view.
+    const { clientWidth, clientHeight } = el.querySelector('canvas');
+    const wide = (2 * 3000 * Math.tan((1.2 * Math.PI) / 180) * clientWidth) / clientHeight;
+    const row = Math.round(size / 2 - ((y! - midY) / wide) * size);
+    const { data } = ctx.getImageData(0, row, size, 1);
+    const red = (x: number) => (data[x * 4 + 3]! > 30 ? data[x * 4]! - data[x * 4 + 1]! : -255);
+    const found: number[] = [];
+    for (let x = 1; x < size - 1; x++) if (red(x) > 0 && red(x) >= red(x - 1) && red(x) > red(x + 1)) found.push(((x + 0.5) / size - 0.5) * wide + midX);
+    return found;
+  }, [x0, y0, cell, beside]);
+  // Parts that are not on a whole cell, on both sides of zero: the lines stay where the file has them.
+  for (const [x0, y0] of [[3, 4], [-62, -57]] as const) {
+    await show(page, 'cube', [[x0, y0, 0, 40, 40, 0.1]]);
+    // Each row is beside the part, in the middle between two lines the other way. Cells of 1 mm are too close to show.
+    for (const [cell, apart, beside] of [[10, 10, 45], [20, 20, 45], [1, 5, 43.5]] as const) {
+      const y = (Math.floor((y0 + beside) / apart) + 0.5) * apart;
+      const found = await lines(x0, y0, cell, y);
+      const named = `cells of ${cell} mm, part at ${x0}`;
+      expect(found.length, named).toBeGreaterThan(2);
+      for (const x of found) expect(Math.abs(x / apart - Math.round(x / apart)) * apart, `${named}: a line at ${x}`).toBeLessThan(0.4);
+      for (const [i, x] of found.slice(1).entries()) expect(Math.round((x - found[i]!) / apart), named).toBe(1);
+    }
+  }
+});
+
+test('FloorSurvivesLostContext', async ({ page, browserName }) => {
+  await open(page);
+  await page.locator(cube).evaluate((el, style) => el.setAttribute('style', style), FLOOR_COLORS);
+  await frames(page);
+  const before = await floorOf(page);
+  expect(before.share).toBeGreaterThan(0.1);
+  await page.evaluate(() => {
+    const ext = ((window as any).lose = document.querySelector<HTMLCanvasElement>('#cube > canvas')!.getContext('webgl2')!.getExtension('WEBGL_lose_context')!);
+    ext.loseContext();
+  });
+  await expect(page.locator(`${cube}[state="error"]`)).toHaveCount(1);
+  await page.evaluate(() => (window as any).lose.restoreContext());
+  await expect(page.locator(`${cube}[state="rendered"]`)).toHaveCount(1);
+  if (browserName !== 'webkit') expect(await floorOf(page)).toEqual(before);
+});
+
 // ── built-height ────────────────────────────────────────────────────────────
 
 /** Replaces the part by boxes `[x, y, z, wide, deep, high, colour, name]`, seen from the front, far away, without the plate. */
