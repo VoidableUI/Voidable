@@ -823,7 +823,7 @@ A change to the default look; no markup changes. Cards, dialogs and drawers no l
 - **Slab** keeps the lines in a card. Its dialogs and drawers follow the new default.
 - **`data-overflowing`** is new: a dialog, drawer or scrollable card has it while its body has more than fits.
 
-Bars with controls keep their line: code blocks, diffs and log views. So do tables, tabs, page heads, divided sections and board columns.
+Bars with controls keep their line: code blocks, diffs and log views. So do tables, tabs, divided sections and board columns.
 
 See [Card](/components/card/#a-card-that-scrolls), [Dialog](/components/dialog/#long-content) and [Drawer](/components/drawer/#long-content).
 
@@ -923,6 +923,18 @@ Rows look different on narrow screens; no markup changes. The text of a `<void-r
 - **Put each line of the text in an element**, such as a `<span>`. Bare text in `<void-row-text>` always asks for the whole width, as before.
 
 See [Narrow rows](/patterns/description-list/#narrow-rows).
+
+## No line under the page title
+
+A change to the default look; no markup changes. `<void-page-head>` no longer has a line under it, and the space above that line is gone too: one gap is left between the head and the content, so what follows a page head is 17px higher.
+
+- **To have the line back**, with its space, set `--void-page-head-rule: var(--void-rule-head)` on `:root`. A rule you already set works as it did.
+- **A skin of your own** that draws its lines with `--void-rule-head` no longer draws this one. Add `--void-page-head-rule: var(--void-rule-head)` to it.
+- **A page head outside `<void-page>`** no longer has space of its own below it. If its parent has no `gap`, give it a margin, or set `--void-page-head-padding`.
+- **`flush`** is only needed where the line is on. Without a line it changes nothing.
+- **Slab** keeps its heavy line. Loft never showed one and looks as before.
+
+See [Page head](/patterns/page-head/#a-line-under-the-head).
 
 ## The second line of a list row uses the whole row
 

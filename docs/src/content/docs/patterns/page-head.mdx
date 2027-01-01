@@ -6,7 +6,7 @@ description: void-page-head places a label or breadcrumbs, the h1, a description
 import Tokens from '../../../components/api/Tokens.astro';
 import Example from '../../../components/Example.astro';
 
-`<void-page-head>` is the first thing in a page: where you are, what this is, and what you can do here. The text sits on the left, the actions on the right on the last line of the text, and a hairline closes it.
+`<void-page-head>` is the first thing in a page: where you are, what this is, and what you can do here. The text sits on the left, the actions on the right on the last line of the text. No line closes it: the gap of the page sets it apart from the content.
 
 export const head = `
 <void-page-head>
@@ -78,9 +78,21 @@ The label above the title is an eyebrow, and it does not move the title. When th
 
 `<void-breadcrumbs>` always takes its own line: it is navigation, with links to hit. A page with breadcrumbs sets its title lower by their height and one tight gap, the same on every such page.
 
-## Without the hairline
+## A line under the head
 
-`flush` removes the line and the space under it, for a page whose first block draws its own top line (a row of figures, a table) directly under the title.
+`--void-page-head-rule` draws a line under the head, with space above it. It is a whole border. Set it on one head, or on `:root` for every page:
+
+export const ruled = `
+<void-page-head style="--void-page-head-rule: var(--void-rule-head)">
+  <h1>API tokens</h1>
+  <p>Keys for scripts and other services.</p>
+</void-page-head>`;
+
+<Example html={ruled} />
+
+`--void-page-head-padding` changes the space above the line. The Slab [skin](/getting-started/theming/#skins) has a heavy line under every page head.
+
+Where the line is on, `flush` removes it and its space from one head, for a page whose first block draws its own top line (a row of figures, a table) directly under the title. Without a line, `flush` changes nothing.
 
 export const flush = `
 <void-page-head flush>
@@ -112,7 +124,7 @@ export const flushJsx = `
 
 | Element | Attribute | Values |
 |---|---|---|
-| `void-page-head` | `flush` | No hairline, no space under the head |
+| `void-page-head` | `flush` | No line and no space under the head, where a skin or `--void-page-head-rule` draws one |
 | `void-page-head` | `stack` | On a phone, the actions under the text across the full width |
 | `void-actions` | `justify` | `start` (default), `end`, `center` |
 

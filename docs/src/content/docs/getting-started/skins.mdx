@@ -113,7 +113,7 @@ A role is what a *kind* of component is drawn with. This is where a skin does mo
   --void-item-icon-ink-selected: var(--void-item-ink-selected);
 ```
 
-Those lines restyle the card, panel, stat and glass panel; every menu, popover, select list, toast and dialog; every input, select, checkbox, radio, switch and toggle; the rule under the page head, a divided section, a card header and a table header; the lines around and between rows, description lists, figures and table rows; and the current link of a sidebar (in a bar it has a line and no fill) and the selected item of a list.
+Those lines restyle the card, panel, stat and glass panel; every menu, popover, select list, toast and dialog; every input, select, checkbox, radio, switch and toggle; the rule under a divided section and a table header; the lines around and between rows, description lists, figures and table rows; and the current link of a sidebar (in a bar it has a line and no fill) and the selected item of a list.
 
 A rule token is a whole border, so `none` switches a line off and a different width makes it heavy. There are three positions because designs treat them differently: Loft removes the `edge` rules and keeps the ones `between`; Slab makes `edge` and `head` heavy and keeps `between` thin.
 
@@ -132,6 +132,8 @@ What is left are the places where one component should differ from its role. Sla
   --void-button-border: var(--_void-slab-ink);
   --void-button-shadow: 2px 2px 0 var(--_void-slab-ink);
   --void-button-font-weight: var(--void-weight-semibold);
+
+  --void-page-head-rule: var(--_void-slab-heavy);  /* a page head has no line by default */
 
   --void-badge-radius: 0px;     /* badges and tags are pills whatever the radius; not here */
   --void-tag-radius: 0px;

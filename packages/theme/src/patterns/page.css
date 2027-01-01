@@ -1,6 +1,6 @@
 /* @tokens void-page-head
-   --void-page-head-rule     The line under the page head.
-   --void-page-head-padding  Space between the head's text and that line. */
+   --void-page-head-rule     Line under the page head. A whole border. Unset, there is none.
+   --void-page-head-padding  Space under the head's text. Unset, 0 without a line and --void-gap-inside with one. */
 
 /* @tokens void-page
    --void-page-actions-surface       Fill of the actions that close a page or its form (void-actions directly in void-page, or in the form that wraps its sections). Unset, they sit on the page.
@@ -204,14 +204,26 @@ void-page > form {
      </void-page-head>
    The text stacks on the left; the actions sit at the bottom right,
    on the title's line, and drop under the text when there is no room.
-   With `stack` they always do on a phone, across the full width. */
+   With `stack` they always do on a phone, across the full width.
+   No line closes it: the page's gap alone parts it from the content. */
 void-page-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: var(--void-gap-inside);
   align-items: end;
-  padding-bottom: var(--void-page-head-padding, var(--void-gap-inside));
-  border-bottom: var(--void-page-head-rule, var(--void-rule-head));
+  padding-bottom: var(--void-page-head-padding, 0);
+  border-bottom: var(--void-page-head-rule, 0);
+}
+
+/* The space above the line, there only with the line. `display` is valid
+   while --void-page-head-rule is unset; a set rule makes it invalid, which
+   computes to the initial value, and the box is drawn. In the same way its
+   height is nothing when --void-page-head-padding gives the space. */
+void-page-head::after {
+  content: "";
+  display: none var(--void-page-head-rule,);
+  grid-column: 1 / -1;
+  block-size: var(--void-gap-inside) var(--void-page-head-padding,);
 }
 
 void-page-head > * {
@@ -266,10 +278,14 @@ void-page > void-page-head:first-child > [data-void-type="label"]:first-child + 
   margin-top: 0;
 }
 
-/* No rule under the head: for a page whose first block draws its own. */
+/* No rule under this head, where a skin or the application draws one. */
 void-page-head[flush] {
   padding-bottom: 0;
   border-bottom: 0;
+}
+
+void-page-head[flush]::after {
+  display: none;
 }
 
 /* ── void-actions: a row of buttons ── */
