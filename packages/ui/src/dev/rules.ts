@@ -583,7 +583,7 @@ export function checkParts(table: DevTable, el: Element): DevWarning[] {
   }
   for (const part of q.n) {
     const count = counts.get(part.t) ?? 0;
-    if (part.r && count === 0) {
+    if (part.r && count === 0 && !(part.r !== 1 && counts.has(part.r))) {
       out.push(
         warning(
           'missing-part',

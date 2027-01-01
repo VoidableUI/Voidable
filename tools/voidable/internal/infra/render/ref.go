@@ -348,7 +348,9 @@ func partsRule(ps *domain.Parts) string {
 
 func partFlags(x domain.Part) string {
 	var flags []string
-	if x.Required {
+	if x.RequiredUnless != "" {
+		flags = append(flags, "required without "+x.RequiredUnless)
+	} else if x.Required {
 		flags = append(flags, "required")
 	}
 	if x.Max == 1 {

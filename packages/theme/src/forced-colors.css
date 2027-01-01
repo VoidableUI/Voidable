@@ -56,6 +56,14 @@
     border-color: CanvasText;
   }
 
+  /* A picked card: its fill is gone, so its edge has the colour of a selection
+     and is thicker than that of the cards beside it. */
+  void-card:has(> void-card-header > void-card-title :is(a[href][aria-current]:not([aria-current="false"], [aria-current=""]), button[aria-pressed="true"])) {
+    --_void-card-border-width-selected: max(3px, var(--void-card-border-width-selected, 0px));
+    border-color: Highlight;
+    outline-color: Highlight;
+  }
+
   /* The circle of an avatar with initials is its fill, which is gone here. With a
      status the gap is cut out of the circle, and the shape says the state. */
   void-avatar:has(> .void-avatar-initials):not([status="online"], [status="away"], [status="offline"]),

@@ -127,7 +127,7 @@ for (const mod of manifest.modules) {
             tagName: part.tag,
             className: undefined,
             module: mod.path,
-            description: `${part.description} A CSS-only part of <${owner}>${part.required ? ' (required)' : ''}.`,
+            description: `${part.description} A CSS-only part of <${owner}>${part.required ? (part.requiredUnless ? ` (required without <${part.requiredUnless}>)` : ' (required)') : ''}.`,
             attributes,
             extraAttributes: attributes,
             properties: [],

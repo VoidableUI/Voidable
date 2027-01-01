@@ -565,12 +565,13 @@ void-row-text :is(a[href], button) {
 /* Outside a void-row and a void-table cell nothing else is sure to be
    positioned, so the row text holds its own stretched control: the link can
    never escape to the nearest positioned ancestor and cover the page above
-   it. In a table cell, the cell is the containing block (components/table.css). */
-:where(:is(void-row-text, void-identity):not(void-row > *, void-table :is(td, th) > *, void-identity > *)) {
+   it. In a table cell, the cell is the containing block (components/table.css);
+   in the title of a card, the card is (components/card.css). */
+:where(:is(void-row-text, void-identity):not(void-row > *, void-table :is(td, th) > *, void-identity > *, void-card-title *)) {
   position: relative;
 }
 
-void-row-text :is(a[href], button)::after {
+void-row-text :is(a[href], button):not(:where(void-card-title *))::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -580,7 +581,7 @@ void-row-text :is(a[href], button):focus-visible {
   outline: none;
 }
 
-void-row-text :is(a[href], button):focus-visible::after {
+void-row-text :is(a[href], button):not(:where(void-card-title *)):focus-visible::after {
   outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
   outline-offset: calc(var(--void-focus-ring-offset) * -1);
 }

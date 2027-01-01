@@ -246,10 +246,22 @@ describe('@voidable/ui/dev', () => {
       '<void-tabs value="a"><void-tabs-list><void-tabs-trigger value="a">A</void-tabs-trigger></void-tabs-list><void-tabs-content value="a">a</void-tabs-content></void-tabs>' +
       '<void-dropdown-menu><void-dropdown-menu-trigger><void-button>M</void-button></void-dropdown-menu-trigger><void-dropdown-menu-content><void-dropdown-menu-item>a</void-dropdown-menu-item><void-dropdown-menu-separator></void-dropdown-menu-separator></void-dropdown-menu-content></void-dropdown-menu>' +
       '<void-card><void-card-header><void-card-title>T</void-card-title></void-card-header><void-card-body>b</void-card-body></void-card>' +
+      '<void-card><void-card-header><void-card-title><a href="#a">A name to pick</a></void-card-title></void-card-header></void-card>' +
       '<void-accordion><void-accordion-item><void-accordion-trigger>Q</void-accordion-trigger><void-accordion-content>A</void-accordion-content></void-accordion-item></void-accordion>' +
       '<void-breadcrumbs><void-breadcrumbs-list><void-breadcrumbs-item><a href="/">Home</a></void-breadcrumbs-item><void-breadcrumbs-item aria-current="page">Page</void-breadcrumbs-item></void-breadcrumbs-list></void-breadcrumbs>';
     await settled();
     expect(seen.filter((w) => w.kind !== 'undefined-element')).toEqual([]);
+  });
+
+  it('needs the body of a card only when it has no header, and still reports loose content', () => {
+    const kinds = (inner: string) => {
+      document.body.innerHTML = `<void-card>${inner}</void-card>`;
+      return checkParts(table, document.body.firstElementChild!).map((w) => w.kind);
+    };
+    const header = '<void-card-header><void-card-title>T</void-card-title></void-card-header>';
+    expect(kinds(header)).toEqual([]);
+    expect(kinds('<void-card-footer>f</void-card-footer>')).toEqual(['missing-part']);
+    expect(kinds(`${header}<p>loose</p>`)).toEqual(['unknown-child']);
   });
 
   it('does not take the live region a component adds for a stray child', () => {

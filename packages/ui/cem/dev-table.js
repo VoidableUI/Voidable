@@ -21,7 +21,7 @@
 //        k 'parts' (only parts as children) or 'any'; o ordered; t transparent
 //        wrapper tags; b other elements allowed beside the parts; s the one-line correct markup; l advice for loose
 //        children (the implicit form it replaced); n the parts, each
-//        { t tag, r required, x max, c wraps one control, o that control opens the component,
+//        { t tag, r required (1, or the part with which it may be left out), x max, c wraps one control, o that control opens the component,
 //        u it is such a control itself (what to write instead of making it another component's), a attributes that need it }
 //   c  1 for a CSS-only part (styled by the theme, never registered)
 //   l  what was renamed or removed in 0.8 (#23), the manifest's voidRenamed:
@@ -69,7 +69,7 @@ const renamedEvents = {};
 
 /** The compact parts entry of a component or part. */
 function partsEntry(spec, skeleton) {
-  const q = { k: spec.children ?? 'any', s: skeleton, n: spec.parts.map((p) => ({ t: p.tag, ...(p.required ? { r: 1 } : {}), ...(p.max ? { x: p.max } : {}), ...(p.control ? { c: 1 } : {}), ...(p.opens ? { o: 1 } : {}), ...(p.sole ? { u: p.sole } : {}), ...(p.neededBy ? { a: p.neededBy } : {}), ...(p.neededWhy ? { w: p.neededWhy } : {}) })) };
+  const q = { k: spec.children ?? 'any', s: skeleton, n: spec.parts.map((p) => ({ t: p.tag, ...(p.required ? { r: p.requiredUnless ?? 1 } : {}), ...(p.max ? { x: p.max } : {}), ...(p.control ? { c: 1 } : {}), ...(p.opens ? { o: 1 } : {}), ...(p.sole ? { u: p.sole } : {}), ...(p.neededBy ? { a: p.neededBy } : {}), ...(p.neededWhy ? { w: p.neededWhy } : {}) })) };
   if (spec.ordered) q.o = 1;
   if (spec.transparent?.length) q.t = spec.transparent;
   if (spec.also?.length) q.b = spec.also;

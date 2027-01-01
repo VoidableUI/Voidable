@@ -42,3 +42,78 @@ export const ruled = `
 <Example html={ruled} />
 
 The value `none` removes the line of a card that scrolls too.
+
+## A picked card
+
+A row of cards can stand above a page that shows one of them: a person, a project, a plan. The card that is chosen looks picked when **its own control says so**. There is no attribute for it on the card.
+
+- **Each choice has an address:** write links, and put `aria-current="true"` on the one the page shows (`aria-current="page"` when the link is to the page itself).
+- **The choice only changes what is on the page:** write buttons, each with `aria-pressed`, and set it to `"true"` on the chosen one and `"false"` on the others.
+
+export const picked = `
+<void-card-grid style="--void-card-grid-max: 16rem">
+  <void-card>
+    <void-card-header>
+      <void-card-title>
+        <void-identity>
+          <void-avatar initials="PN" color="auto" aria-hidden="true"></void-avatar>
+          <void-row-text>
+            <a href="#priya" aria-current="true">Priya Nair</a>
+            <span data-void-type="caption">Starts Monday</span>
+          </void-row-text>
+        </void-identity>
+      </void-card-title>
+    </void-card-header>
+  </void-card>
+  <void-card>
+    <void-card-header>
+      <void-card-title>
+        <void-identity>
+          <void-avatar initials="LM" color="auto" aria-hidden="true"></void-avatar>
+          <void-row-text>
+            <a href="#leo">Leo Martin</a>
+            <span data-void-type="caption">Second week</span>
+          </void-row-text>
+        </void-identity>
+      </void-card-title>
+    </void-card-header>
+  </void-card>
+  <void-card>
+    <void-card-header>
+      <void-card-title>
+        <void-identity>
+          <void-avatar initials="AO" color="auto" aria-hidden="true"></void-avatar>
+          <void-row-text>
+            <a href="#ada">Ada Okafor</a>
+            <span data-void-type="caption">Third week</span>
+          </void-row-text>
+        </void-identity>
+      </void-card-title>
+    </void-card-header>
+  </void-card>
+</void-card-grid>`;
+
+<Example html={picked} />
+
+export const pickedButtons = `
+<void-card-grid style="--void-card-grid-max: 16rem">
+  <void-card>
+    <void-card-header>
+      <void-card-title><button type="button" aria-pressed="true">Ground network</button></void-card-title>
+      <void-card-description>41 stations, 2 in maintenance.</void-card-description>
+    </void-card-header>
+  </void-card>
+  <void-card>
+    <void-card-header>
+      <void-card-title><button type="button" aria-pressed="false">Relay satellites</button></void-card-title>
+      <void-card-description>Six in orbit.</void-card-description>
+    </void-card-header>
+  </void-card>
+</void-card-grid>`;
+
+<Example html={pickedButtons} />
+
+- **The look** is the fill of a selected item and the edge of a control, which keeps 3:1 against the page. Nothing moves when another card is picked. Change it with `--void-card-surface-selected`, `--void-card-ink-selected`, `--void-card-border-selected` and `--void-card-border-width-selected`.
+- **Your application moves the state.** The card does not change `aria-current` or `aria-pressed` when it is clicked.
+- **The width:** `--void-card-grid-max` keeps the cards from sharing the whole row. They wrap when the row is full, and on a phone, where only one fits, each takes the whole width.
+- **A person or a thing** is a [`<void-identity>`](/patterns/identity/) in the title, with the link or button as its name.

@@ -206,6 +206,10 @@ function checkLinkPreview(check, env, where) {
   }
 }
 
+// The default edge of a picked card, as components/card.css has it.
+const pickedEdge = /--void-card-border-selected,\s*(color-mix\(.*\))\)/.exec(read('components/card.css'))?.[1];
+if (!pickedEdge) { console.error('components/card.css: the default of --void-card-border-selected was not found; update lint:contrast'); process.exit(1); }
+
 // ── the pairs ────────────────────────────────────────────
 const verbose = process.env.CONTRAST_VERBOSE === '1';
 const statuses = ['error', 'warning', 'caution', 'success', 'info', 'notice', 'highlight'];
@@ -401,6 +405,13 @@ function checkConfigOn(name, overrides, { quiet = false, skin = {}, inputs = {},
     for (const [where, base] of [['bg', page], ['container-surface', flat(tokenColor('--void-container-surface'))], ['float-surface', flat(tokenColor('--void-float-surface'))], ['bg-hover', solid('bg-hover')]]) {
       check(`item-border-selected (selected indicator) on ${where}`, tokenColor('--void-item-border-selected'), base, 3);
     }
+    // A picked card: its edge lies over its own fill, and is what tells it from a hovered one.
+    {
+      const fill = flat(tokenColor('--void-card-surface-selected' in skin ? '--void-card-surface-selected' : '--void-item-surface-selected'));
+      const edge = over('--void-card-border-selected' in skin ? tokenColor('--void-card-border-selected') : color(substitute(pickedEdge, env)), fill);
+      check('edge of a picked card on bg', edge, page, 3);
+      check('edge of a picked card on its own fill', edge, fill, 3);
+    }
     check('item-icon-ink-selected (icon of the current link) on item-surface-selected', tokenColor('--void-item-icon-ink-selected'), flat(tokenColor('--void-item-surface-selected')), 3);
 
     // The initials of an avatar with color="auto": the same colours in every scheme, theme and skin.
@@ -496,6 +507,9 @@ function checkSurfaces(name, overrides, { quiet = false } = {}) {
     for (const t of ['text', 'text-secondary', 'text-muted', 'text-tertiary']) check(`${t} ${where}`, c(t), base, 4.5);
     for (const r of roles) check(`type role ${r} ${where}`, color(raw(`--void-type-${r}-color`)), base, 4.5);
     check(`border-control ${where}`, c('border-control'), base, 3);
+    const picked = over(color(raw('--void-item-surface-selected')), base);
+    check(`edge of a picked card ${where}`, over(color(substitute(pickedEdge, env)), picked), base, 3);
+    for (const t of ['text', 'text-secondary']) check(`${t} on a picked card ${where}`, c(t), picked, 4.5);
     check(`focus ring ${where}`, color(raw('--void-focus-ring-color')), base, 3);
     checkLinkPreview(check, env, `, ${where}`);
     checkSolidButton(check, `inverse button label ${where}`, c('page'), c('text'), base);
