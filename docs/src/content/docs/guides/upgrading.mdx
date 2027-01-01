@@ -566,6 +566,15 @@ Nothing breaks, and no carousel looks different until you add the button. Put a 
 
 See [Carousel](/components/carousel/#autoplay).
 
+## Status dots differ by shape
+
+A change to the default look; no markup changes. `<void-status-dot>` shows its status by shape as well as by colour: online is a filled dot, away is a moon and offline is an empty ring, the same as on an [avatar](/components/avatar/#online-away-or-offline). The ring is also darker on a light page and lighter on a dark one than the grey dot was. The dot is 10px wide, 2px more than before, so that the moon can be made out; text beside it moves by as much. Forced colours have the same three shapes.
+
+- **If you set `background` on a status dot**, it colours the shape, and the rest of the box stays see-through.
+- **If you set a `border`, `box-shadow` or `outline` on a status dot**, only what lies inside the shape is painted. Put it on an element around the dot.
+
+See [Status dot](/components/status-dot/#three-shapes).
+
 ## An error state is a triangle
 
 A change to the default look; no markup changes. `<void-state color="error">` has a small filled triangle in place of the dot, so that a failure is recognisable without its colour. It is 2px larger than the dot and centred on its place: the word and the height of the row stay where they were, at both sizes. Every other colour keeps its dot. CSS of your own that sets the size or the `background` of `void-state::before` still applies; a `border-radius` or a `box-shadow` there no longer shows on an error, and an error with `pulse` also uses `::after`. See [State](/patterns/state/#colours).

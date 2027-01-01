@@ -6,7 +6,7 @@
 // theme. A test is named after the id of its recommendation in ../manifest.json,
 // which holds the full text; what an existing spec already proves is mapped
 // there and not repeated here.
-import { test, expect, load, settle, expectedFailure, type Page } from '../../helpers/test';
+import { test, expect, load, settle, type Page } from '../../helpers/test';
 
 const mount = async (page: Page, html: string, query = '') => {
   await load(page, `/blank${query}`);
@@ -500,7 +500,6 @@ test.describe('colour', () => {
   });
 
   test('color/26159ffd: the states of a status dot differ by more than colour', async ({ page }) => {
-    expectedFailure('untracked:status-dot-colour-only', 'online, away and offline are the same circle in three colours');
     await mount(page, ['online', 'away', 'offline'].map((s) => `<void-status-dot status="${s}"></void-status-dot>`).join(' '));
     const drawn = await page.locator('void-status-dot').evaluateAll((els) =>
       els.map((el) =>

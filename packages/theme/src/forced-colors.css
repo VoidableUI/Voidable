@@ -321,22 +321,14 @@
     background: Highlight;
   }
 
-  /* The status is a colour, which is gone here: a full dot is online, a half
-     one is away, and a ring is offline. Drawn with borders, not opted out of
-     forcing: Firefox takes the system colours of what opts out from the page's
-     own colour scheme, and would swap the two. */
-  void-status-dot {
-    box-sizing: border-box;
-    border: 1px solid CanvasText;
-    background: Canvas;
-  }
-
-  void-status-dot[status="online"] {
+  /* The shape stays (components/status-dot.css); only the colour is the system's.
+     Not the background of the dot itself: one the application sets there is forced
+     to Canvas, and would leave nothing to see. */
+  void-status-dot::before {
+    content: '';
+    display: block;
+    block-size: 100%;
     background: CanvasText;
-  }
-
-  void-status-dot:is([status="away"], [status="caution"]) {
-    border-inline-start-width: 0.25rem;
   }
 
   /* A fill keeps its own colour here: that of slanted chart labels and the points above them. */

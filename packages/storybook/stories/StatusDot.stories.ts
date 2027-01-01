@@ -11,7 +11,7 @@ const meta: Meta = {
   parameters: {
     docs: {
       description: {
-        component: 'Small presence indicator for user avatars, team member lists, and real-time collaboration UIs that need to show online/away/offline state at a glance.',
+        component: 'Small presence indicator for user avatars, team member lists, and real-time collaboration UIs that need to show online/away/offline state at a glance. Online is a disc, away a moon and offline a ring, as on an avatar, so the three differ without colour.',
       },
     },
   },

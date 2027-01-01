@@ -9701,7 +9701,7 @@
       "id": "color/26159ffd",
       "guide": "visual-design/color",
       "text": "The implementation MUST NOT rely on color alone to communicate status or validation states (must pair color with icons or text labels).",
-      "status": "failing",
+      "status": "test",
       "tests": [
         {
           "spec": "conformance/specs/atoms-and-visual-design.spec.ts",
@@ -9711,8 +9711,7 @@
           "spec": "conformance/specs/dialogs-and-forms.spec.ts",
           "id": "accessible-error-announcement/b771de23"
         }
-      ],
-      "reason": "A status dot shows online, away and offline as the same circle in three colours; a field with an error does have a text."
+      ]
     },
     {
       "id": "color/4e7c4c95",
