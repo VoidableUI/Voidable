@@ -40,13 +40,14 @@ export const VERSION_ENTRIES = [
   { name: '@voidable/ui', source: 'packages/ui/src/version.ts', packed: 'dist/version.js' },
 ];
 
-// The packages that contain work of other projects (icons, grammars), and the copyright lines their notice must hold.
+// The packages that contain work of other projects (icons, grammars, emoji data), and the copyright lines their notice must hold.
 // The licences ask for the notice in every copy, so a tarball without it is not released.
 export const NOTICE_FILE = 'THIRD-PARTY.txt';
 export const NOTICES = {
-  '@voidable/ui': ['Copyright (c) 2020-2026 Paweł Kuna', 'Copyright (c) 2013-2023 Cole Bemis'],
+  '@voidable/ui': ['Copyright (c) 2020-2026 Paweł Kuna', 'Copyright (c) 2013-2023 Cole Bemis', 'Copyright © 1991-2027 Unicode, Inc.', 'UNICODE LICENSE V3'],
   '@voidable/theme': ['Copyright (c) 2020-2026 Paweł Kuna', 'Copyright (c) 2013-2023 Cole Bemis'],
   '@voidable/highlight': ['Copyright (c) 2019 Jeff Hykin'],
+  '@voidable/a2ui': ['Copyright (c) 2020-2026 Paweł Kuna'],
 };
 
 // Paths whose changes redeploy the docs site and Storybook even without a release.
