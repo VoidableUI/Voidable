@@ -59,6 +59,7 @@ export const Square: Story = {
       <void-avatar shape="square" initials="GN" alt="Ground network" size="sm"></void-avatar>
       <void-avatar shape="square" initials="GN" alt="Ground network"></void-avatar>
       <void-avatar shape="square" initials="GN" alt="Ground network" size="lg"></void-avatar>
+      <void-avatar shape="square" src="/media/limb.jpg" alt="Orbit viewer" size="lg"></void-avatar>
     </void-cluster>
   `,
 };

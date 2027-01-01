@@ -80,6 +80,65 @@ test.describe('a square avatar', () => {
     expect(await hit(0.01)).toBe(true);
   });
 
+  test('has a thin edge in the divider colour over its picture in every theme and skin; initials and a round picture have none', async ({ page }) => {
+    const BLACK = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><path d="M0 0h40v40H0z"/></svg>')}`;
+    await mount(page, `<div id="divider" style="border-top: 1px solid var(--void-color-border)"></div>
+      <void-avatar id="picture" shape="square" src="${BLACK}" alt="Orbit viewer"></void-avatar>
+      <void-avatar id="initials" shape="square" initials="OV" alt="Orbit viewer"></void-avatar>
+      <void-avatar id="person" src="${BLACK}" alt="Alice Morgan"></void-avatar>`);
+    for (const theme of themes) await page.addStyleTag({ path: join(DIST, `themes/${theme}.css`) });
+    for (const skin of skins) await page.addStyleTag({ path: join(DIST, `skins/${skin}.css`) });
+    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+    for (const theme of themes) {
+      for (const skin of ['', ...skins]) {
+        for (const shape of ['', 'sharp', 'curvy']) {
+          const look = await page.evaluate(([theme, skin, shape]) => {
+            for (const [name, value] of [['data-void-theme', theme], ['data-void-skin', skin], ['data-shape', shape]]) {
+              if (value) document.documentElement.setAttribute(name!, value);
+              else document.documentElement.removeAttribute(name!);
+            }
+            const style = (selector: string) => getComputedStyle(document.querySelector(selector)!);
+            const edge = style('#picture img');
+            return {
+              edge: [edge.outlineStyle, edge.outlineWidth, edge.outlineOffset, edge.outlineColor],
+              divider: style('#divider').borderTopColor,
+              corners: [edge.borderRadius, style('#picture').borderRadius],
+              width: document.querySelector('#picture img')!.getBoundingClientRect().width,
+              without: [style('#initials').outlineStyle, style('#initials .void-avatar-initials').outlineStyle, style('#person').outlineStyle, style('#person img').outlineStyle],
+            };
+          }, [theme, skin, shape]);
+          const name = `${theme} ${skin} ${shape}`;
+          expect(look.edge, name).toEqual(['solid', '1px', '-1px', look.divider]);
+          expect(look.corners[0], name).toBe(look.corners[1]);
+          expect(look.width, name).toBe(40);
+          expect(look.without, name).toEqual(['none', 'none', 'none', 'none']);
+        }
+      }
+    }
+
+    // Painted: the outermost pixel of a black picture is lighter than the picture, the next one is not.
+    await page.evaluate(() => {
+      for (const name of ['data-void-theme', 'data-void-skin', 'data-shape']) document.documentElement.removeAttribute(name);
+    });
+    const png = (await page.locator('#picture').screenshot()).toString('base64');
+    const [outer, next, middle] = await page.evaluate(async (png) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${png}`;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext('2d')!;
+      context.drawImage(image, 0, 0);
+      const y = Math.floor(image.height / 2);
+      const scale = image.width / 40;
+      return [0.5, 1.5, 20].map((x) => context.getImageData(Math.floor(x * scale), y, 1, 1).data[0]!);
+    }, png);
+    expect(middle).toBe(0);
+    expect(next).toBe(0);
+    expect(outer).toBeGreaterThan(8);
+  });
+
   test('falls back to its initials, still square, when the image fails', async ({ page }) => {
     await mount(page, '<void-avatar shape="square" src="data:image/png;base64,AAAA" initials="GN" alt="Ground network"></void-avatar>');
     await expect(page.locator('void-avatar')).toHaveText('GN');
