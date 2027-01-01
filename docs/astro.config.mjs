@@ -16,10 +16,8 @@ const OG_ALT = 'Voidable. Devoid of style.';
 
 export default defineConfig({
   site: SITE,
-  // Stated explicitly: this Astro leaves `gfm` unset for the Markdown processor
-  // to default, and the MDX integration reads the unset value as off, which
-  // turns every table in the docs into a paragraph of pipes.
-  markdown: { gfm: true },
+  // Spaces between inline elements on different lines count, as in HTML. Astro's own default drops them, as JSX does.
+  compressHTML: true,
   vite: {
     // The whole library is one script here, and Lighthouse asks for a source map from 500 KiB of script on.
     build: { sourcemap: true },
@@ -129,7 +127,7 @@ export default defineConfig({
         },
         {
           label: 'Frameworks',
-          autogenerate: { directory: 'frameworks' },
+          items: [{ autogenerate: { directory: 'frameworks' } }],
         },
         {
           label: 'Patterns',

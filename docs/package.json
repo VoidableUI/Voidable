@@ -11,16 +11,16 @@
     "sharp": "^0.35.6"
   },
   "dependencies": {
-    "@astrojs/starlight": "^0.38.0",
+    "@astrojs/starlight": "^0.43.4",
     "@tabler/icons": "^3.43.0",
     "@voidable/highlight": "workspace:*",
     "@voidable/mermaid": "workspace:*",
     "@voidable/model-viewer": "workspace:*",
     "@voidable/theme": "workspace:*",
     "@voidable/ui": "workspace:*",
-    "astro": "^6.1.0",
+    "astro": "^7.5.8",
     "mermaid": "^12.4.1",
     "shiki": "^4.0.2",
-    "starlight-llms-txt": "^0.10.0"
+    "starlight-llms-txt": "^0.12.0"
   }
 }

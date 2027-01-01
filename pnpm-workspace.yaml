@@ -14,7 +14,10 @@ packages:
 # tests/browser tests Solid 1 (babel-preset-solid-1) beside Solid 2, and pnpm
 # hands the Solid 1 preset the workspace's `solid-js`, which is Solid 2. The
 # preset names solid-js as an optional peer and never loads it.
+# Starlight 0.43 brings @astrojs/markdown-satteri 0.4, and the newest @astrojs/mdx
+# it accepts asks for 0.5. The docs build with the pair.
 peerDependencyRules:
   allowedVersions:
     '@solidjs/web>solid-js': '1'
     'babel-preset-solid@1>solid-js': '2'
+    '@astrojs/mdx>@astrojs/markdown-satteri': '0.4'
