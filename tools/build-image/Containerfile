@@ -31,8 +31,8 @@ COPY tools/build-image/fonts.conf /etc/fonts/local.conf
 COPY tools/build-image/mise-settings.toml /home/builder/.config/mise/config.toml
 # pnpm's own choice of store would be an empty one beside the checkout whenever
 # that is on another filesystem than the image.
-RUN echo 'store-dir=/home/builder/.local/share/pnpm/store' > /home/builder/.npmrc \
- && mkdir /home/builder/.cache \
+RUN mkdir -p /home/builder/.config/pnpm /home/builder/.cache \
+ && echo 'storeDir: /home/builder/.local/share/pnpm/store' > /home/builder/.config/pnpm/config.yaml \
  && ln -s /opt/ms-playwright /home/builder/.cache/ms-playwright \
  && chown -R builder:builder /home/builder
 
@@ -49,7 +49,7 @@ RUN /opt/voidable-build/install.sh browsers "${PLAYWRIGHT_VERSION}" \
 # Not root: Firefox does not start as root in a home of another user. Numeric, so
 # that a runner can hand a mounted checkout to it.
 USER 1000:1000
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc /opt/voidable-build/checkout/
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml /opt/voidable-build/checkout/
 COPY tools/voidable/go.mod tools/voidable/go.sum /opt/voidable-build/checkout/tools/voidable/
 RUN /opt/voidable-build/install.sh caches /opt/voidable-build/checkout
 

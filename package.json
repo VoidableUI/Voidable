@@ -2,21 +2,12 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "packageManager": "pnpm@10.34.10",
+  "packageManager": "pnpm@12.31.0",
   "scripts": {
     "build": "pnpm -r run build",
     "test": "pnpm --filter @voidable/ui test",
     "lint": "eslint packages/*/src",
     "typecheck": "pnpm -r run typecheck"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild",
-      "sharp"
-    ],
-    "overrides": {
-      "esbuild": ">=0.28.1 <0.29.0"
-    }
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
