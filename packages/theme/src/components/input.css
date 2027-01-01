@@ -43,11 +43,15 @@ void-input input:disabled {
   cursor: not-allowed;
 }
 
-void-input[error]:not([error=""]) input {
+/* Invalid: an `error`, or `aria-invalid`, which the browser's own validation sets
+   once the user has edited the field or a submit was blocked. */
+void-input[error]:not([error=""]) input,
+void-input input[aria-invalid="true"] {
   border-color: var(--void-color-error);
 }
 
-void-input[error]:not([error=""]) input:focus {
+void-input[error]:not([error=""]) input:focus,
+void-input input[aria-invalid="true"]:focus {
   box-shadow: 0 0 0 1px var(--void-color-error);
 }
 

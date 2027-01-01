@@ -467,7 +467,7 @@ test.describe("the browser's own validation is exposed as aria-invalid", () => {
   });
 });
 
-test.describe('a blocked submit is exposed on checkboxes, radio groups, selects and number inputs', () => {
+test.describe('a blocked submit is exposed on checkboxes, radio groups, selects, number inputs and pickers', () => {
   const mount = async (page: Page, html: string) => {
     await load(page, '/blank');
     await page.evaluate((html) => {
@@ -508,6 +508,21 @@ test.describe('a blocked submit is exposed on checkboxes, radio groups, selects 
       html: '<void-number-input id="c" name="c" aria-label="C" required></void-number-input>',
       // Committed with the change event, as when the user leaves the field.
       choose: async (page: Page) => { await page.locator('#c input').fill('4'); await page.locator('#c input').blur(); },
+    },
+    {
+      tag: 'void-combobox', on: '#c input', focus: '#c input',
+      html: '<void-combobox id="c" name="c" aria-label="C" required><void-combobox-content><void-option value="a">A</void-option></void-combobox-content></void-combobox>',
+      choose: async (page: Page) => { await page.locator('#c input').fill('A'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); },
+    },
+    {
+      tag: 'void-multiselect', on: '#c .void-multiselect-trigger', focus: '#c .void-multiselect-trigger',
+      html: '<void-multiselect id="c" name="c" aria-label="C" required><void-multiselect-content><void-option value="a">A</void-option></void-multiselect-content></void-multiselect>',
+      choose: async (page: Page) => { await page.locator('#c .void-multiselect-trigger').focus(); await page.keyboard.press('Enter'); await page.keyboard.press('Enter'); await page.keyboard.press('Escape'); },
+    },
+    {
+      tag: 'void-date-picker', on: '#c .void-date-picker-input', focus: '#c .void-date-picker-input',
+      html: '<void-date-picker id="c" name="c" aria-label="C" required></void-date-picker>',
+      choose: async (page: Page) => { await page.locator('#c .void-date-picker-input').fill('11/03/2026'); await page.keyboard.press('Enter'); },
     },
   ];
 
@@ -563,7 +578,7 @@ test.describe('a blocked submit is exposed on checkboxes, radio groups, selects 
       await submit(page);
       await invalid(page, c.on);
       await run(page, `document.addEventListener('void-change', () => {
-        window.seen = (el.querySelector('select, [role=spinbutton]') ?? el).getAttribute('aria-invalid');
+        window.seen = (el.querySelector('select, [role=spinbutton], [role=combobox]') ?? el).getAttribute('aria-invalid');
       })`);
       await c.choose(page);
       expect(await page.evaluate(() => (window as any).seen)).toBeNull();
@@ -607,7 +622,7 @@ test.describe('a blocked submit is exposed on checkboxes, radio groups, selects 
     test(`${c.tag}: an aria-invalid somebody else wrote stays`, async ({ page }) => {
       await mount(page, c.html);
       const write = (value: string | null) =>
-        run(page, `const t = el.querySelector('select, [role=spinbutton]') ?? el; ${value === null ? "t.removeAttribute('aria-invalid')" : `t.setAttribute('aria-invalid', '${value}')`}`);
+        run(page, `const t = el.querySelector('select, [role=spinbutton], [role=combobox]') ?? el; ${value === null ? "t.removeAttribute('aria-invalid')" : `t.setAttribute('aria-invalid', '${value}')`}`);
       // Written before the check: not overwritten, and not taken away with a valid choice.
       await write('false');
       await submit(page);

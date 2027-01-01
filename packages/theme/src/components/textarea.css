@@ -45,11 +45,15 @@ void-textarea textarea:disabled {
   cursor: not-allowed;
 }
 
-void-textarea[error]:not([error=""]) textarea {
+/* Invalid: an `error`, or `aria-invalid`, which the browser's own validation sets
+   once the user has edited the field or a submit was blocked. */
+void-textarea[error]:not([error=""]) textarea,
+void-textarea textarea[aria-invalid="true"] {
   border-color: var(--void-color-error);
 }
 
-void-textarea[error]:not([error=""]) textarea:focus {
+void-textarea[error]:not([error=""]) textarea:focus,
+void-textarea textarea[aria-invalid="true"]:focus {
   box-shadow: 0 0 0 1px var(--void-color-error);
 }
 

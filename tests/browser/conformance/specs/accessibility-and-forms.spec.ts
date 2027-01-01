@@ -319,7 +319,6 @@ test.describe('text fields', () => {
   });
 
   test('forms/0f44cfbe: a field the browser finds invalid looks invalid once the user leaves it, not before', async ({ page }) => {
-    expectedFailure('untracked:native-invalid-not-drawn', 'the border does not change');
     await mount(page, '<form><void-input id="a" aria-label="A" required></void-input><button id="next">Next</button></form>');
     await page.addStyleTag({ content: '* { transition: none !important }' });
     const field = native(page, 'input');

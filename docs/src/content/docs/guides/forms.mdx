@@ -97,11 +97,13 @@ Do not build such a group from `<void-card role="group">`: a card has no legend 
 
 The text controls (`void-input`, `void-textarea`, `void-action-input`, `void-compose-input`) pass the browser's verdict on to assistive technology: `aria-invalid="true"` is set on the native control when the user leaves it after typing something invalid, and when a submit is blocked. An empty required field is not marked when the page loads or when the user only tabs through it. Once a field has been marked, the attribute follows every keystroke, so a corrected value clears it at once; `form.reset()` starts over. It is only the state: to show a message, set `error` as described [below](#labelling).
 
-`void-checkbox`, `void-radio-group`, `void-select` and `void-number-input` do the same after a blocked submit, on the element a screen reader reads: the checkbox itself, the radio group (the `radio` role does not support `aria-invalid`, so the radios never carry it), your own `<select>` and the number input's inner `spinbutton`. A `void-number-input` is also marked when the user empties it and leaves. Choosing or typing a valid value clears it at once, and so does `form.reset()`. Three things to know:
+`void-checkbox`, `void-radio-group`, `void-select`, `void-number-input`, `void-combobox`, `void-multiselect` and `void-date-picker` do the same after a blocked submit, on the element a screen reader reads: the checkbox itself, the radio group (the `radio` role does not support `aria-invalid`, so the radios never carry it), your own `<select>`, the number input's inner `spinbutton`, and the inner `combobox` of the other three. A `void-number-input` and a `void-date-picker` are also marked when the user empties them and leaves, and a `void-multiselect` when its last choice is taken away. Choosing or typing a valid value clears it at once, and so does `form.reset()`. Three things to know:
 
 - Radios outside a `void-radio-group` have no element that could carry the state. Put required radios in a group.
 - A required `void-checkbox-group` marks the box the browser stops at, the first enabled one, until any box is checked: `aria-invalid` is not meant for the `group` role.
-- An `aria-invalid` you write yourself on the `<select>`, the checkbox, the radio group or the inner `spinbutton` stands: the browser's verdict neither replaces nor removes it. Only an `error`, on the `void-field` or on the `void-select`, goes over it, and your value is back when the error is cleared.
+- An `aria-invalid` you write yourself on the `<select>`, the checkbox, the radio group or the inner `spinbutton` or `combobox` stands: the browser's verdict neither replaces nor removes it. Only an `error`, on the `void-field` or on the control itself, goes over it, and your value is back when the error is cleared.
+
+A control marked in this way has a red edge, the same as with an `error`, but no message of its own: besides the edge, the user has only what the browser shows at the first invalid control. In forced colours the edge is dashed.
 
 `<void-button type="submit">` submits through `form.requestSubmit()`, so validation runs and `submit` events fire. `void-button` is not form-associated (its form is the one it sits in, so it is not in `form.elements`), which keeps server-rendering frameworks patching its label while it has focus.
 
@@ -115,7 +117,7 @@ To show your own message, set `error` on the surrounding field. While it is set,
 
 A text field, textarea, select, combobox, multiselect, date picker or file upload that stands without a `<void-field>` takes `error` itself. Its message describes it and is announced in the same way, but at once instead of politely.
 
-The control is drawn with an edge in the error colour: the box of a text field, a checkbox or a radio, the track of a switch, the thumb of a slider. One that is checked or on keeps its fill, with a gap between the fill and the edge. A checkbox, a radio group and a switch are also drawn so when you write `aria-invalid="true"` on them yourself, and a checkbox and a radio group after a blocked submit. In forced colours, where the error colour is not available, the edge of these controls is dashed, and that of a drop zone, which is always dashed, is thicker.
+The control is drawn with an edge in the error colour: the box of a text field, a checkbox or a radio, the track of a switch, the thumb of a slider. One that is checked or on keeps its fill, with a gap between the fill and the edge. A checkbox, a radio group and a switch are also drawn so when you write `aria-invalid="true"` on them yourself, and every control listed under [Validation](#validation) when the browser finds it invalid. In forced colours, where the error colour is not available, the edge of these controls is dashed, and that of a drop zone, which is always dashed, is thicker.
 
 ```html
 <void-field label="Email" error="Enter a valid email address">

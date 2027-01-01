@@ -75,7 +75,6 @@ test.describe('validation feedback', () => {
   });
 
   test('required-field-feedback/f68716e4: a required field that was filled and emptied is drawn as an error when the user leaves it', async ({ page }) => {
-    expectedFailure('untracked:native-invalid-not-drawn', 'aria-invalid is set and the border stays neutral');
     await email(page).focus();
     await page.keyboard.type('a');
     await page.keyboard.press('Backspace');
@@ -85,7 +84,6 @@ test.describe('validation feedback', () => {
   });
 
   test('required-field-feedback/33972538: a blocked submit draws every empty required field as an error', async ({ page }) => {
-    expectedFailure('untracked:native-invalid-not-drawn', 'the borders stay neutral');
     await page.locator('#go').click();
     await expect(email(page)).toBeFocused();
     await page.locator('#go').focus();
@@ -94,7 +92,6 @@ test.describe('validation feedback', () => {
   });
 
   test('select-menu-interaction/e211d2da: a required select is drawn as an error after a blocked submit, until an option is chosen', async ({ page }) => {
-    expectedFailure('untracked:native-invalid-not-drawn', 'the border of the select stays neutral');
     await email(page).fill('ada@example.com');
     await page.locator('#go').click();
     await expect(country(page)).toBeFocused();

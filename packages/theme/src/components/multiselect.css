@@ -205,11 +205,15 @@ void-multiselect-content void-option-group-label {
   user-select: none;
 }
 
-void-multiselect[error]:not([error=""]) .void-multiselect-trigger {
+/* Invalid: an `error`, or `aria-invalid`, which the browser's own validation sets
+   once the user has edited the field or a submit was blocked. */
+void-multiselect[error]:not([error=""]) .void-multiselect-trigger,
+void-multiselect .void-multiselect-trigger[aria-invalid="true"] {
   border-color: var(--void-color-error);
 }
 
-void-multiselect[error]:not([error=""]) .void-multiselect-trigger:focus-visible {
+void-multiselect[error]:not([error=""]) .void-multiselect-trigger:focus-visible,
+void-multiselect .void-multiselect-trigger[aria-invalid="true"]:focus-visible {
   box-shadow: 0 0 0 1px var(--void-color-error);
 }
 

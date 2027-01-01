@@ -742,6 +742,8 @@ export class VoidDatePicker extends InternalsFormControl(VoidElement) {
    * and is described by the message. Set it for a server-side message; inside a `void-field`, set `error` on
    * the `void-field` instead. The date picker also sets it itself, with the reason, when a typed date is not
    * taken, and clears what it set once a valid date is typed or picked. A message you set is left alone.
+   * `aria-invalid` also follows the browser's own validation (`required`) once the user has changed the date or
+   * a submit is blocked.
    */
   @property({ type: String, reflect: true }) error = '';
 
@@ -804,7 +806,6 @@ export class VoidDatePicker extends InternalsFormControl(VoidElement) {
           aria-haspopup="dialog"
           aria-expanded=${String(this.open)}
           aria-controls=${this._dropdownId}
-          aria-invalid=${this.error ? 'true' : nothing}
           @input=${this._onInput}
           @blur=${this._commit}
           @click=${this._onInputClick}
@@ -960,6 +961,11 @@ export class VoidDatePicker extends InternalsFormControl(VoidElement) {
       };
     }
     return super.formValidity();
+  }
+
+  /** The host has no role: the field inside carries `aria-invalid`, for `error` and for the browser's validation. */
+  protected override formInvalidTarget(): Element | null {
+    return this.querySelector('.void-date-picker-input');
   }
 
   protected override formRestore(state: unknown): void {

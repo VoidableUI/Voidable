@@ -432,11 +432,13 @@ void-date-picker[open] .void-date-picker-input {
 
 /* ── Color variants ── */
 
-void-date-picker[error]:not([error=""]) .void-date-picker-input,
+/* Invalid: an `error`, or `aria-invalid`, which the browser's own validation sets
+   once the user has edited the field or a submit was blocked. */
+:is(void-date-picker[error]:not([error=""]) .void-date-picker-input, void-date-picker .void-date-picker-input[aria-invalid="true"]),
 void-date-picker[color="error"] .void-date-picker-input {
   border-color: var(--void-color-error);
 }
-void-date-picker[error]:not([error=""]) .void-date-picker-input:focus,
+:is(void-date-picker[error]:not([error=""]) .void-date-picker-input:focus, void-date-picker .void-date-picker-input[aria-invalid="true"]:focus),
 void-date-picker[color="error"] .void-date-picker-input:focus {
   box-shadow: 0 0 0 1px var(--void-color-error);
 }
