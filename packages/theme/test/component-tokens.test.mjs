@@ -12,7 +12,7 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { readComponentTokens } from '../build/component-tokens.js';
-import { floatDeclarations, parseTokenName, readSkin, scopes, skinCss } from '../build/skins.js';
+import { floatDeclarations, noticeDeclarations, parseTokenName, readSkin, scopes, skinCss } from '../build/skins.js';
 import { addonStylesheets, readAddonTokens } from '../scripts/addon-tokens.mjs';
 import { load } from '../scripts/export-tokens.mjs';
 import * as L from '../scripts/lib.mjs';
@@ -87,8 +87,8 @@ test('a skin source is one rule of token assignments; anything else is refused',
 test('every overlay is in the scope list, so that one opened over an image takes the page\'s tokens and the whole skin', () => {
   const css = readFileSync(join(SRC, 'tokens.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const scope = scopes(css);
-  const over = scope.page.filter((s) => s.startsWith(':is(void-media, void-glass, [data-void-surface]) '));
-  assert.equal(over.length, 1, 'one entry holds the overlays opened from inside a surface');
+  const over = scope.page.filter((s) => s.startsWith(':is(void-media, void-glass, [data-void-surface], :is(void-banner, void-alert)[variant="filled"]) '));
+  assert.equal(over.length, 1, 'one entry holds the overlays opened from inside a surface or a filled notice');
   assert.deepEqual(scope.surface, ['[data-void-surface]', 'void-media', 'void-glass']);
   // The rule at the end of tokens.css (text colour, native controls) names the same elements.
   const plain = (s) => s.replace(/\s+/g, '');
@@ -122,6 +122,21 @@ test('a skin\'s fills are written out for what lies over the page, and its other
       if (!plain.has(host)) assert.ok(scope.float.includes(host), `${host} is filled with --void-float-surface and is not in the list of tokens.css`);
     }
   }
+});
+
+test('in a filled notice a skin gives way to the colours of the notice, and what it makes from them is written out again', () => {
+  const scope = scopes(readFileSync(join(SRC, 'tokens.css'), 'utf8'));
+  const on = (body) => Object.fromEntries(noticeDeclarations(readSkin(`[data-void-skin="x"] { ${body} }`, 'x'), scope));
+  assert.deepEqual(on('--void-color-surface: white; --void-container-border: black; --void-control-height: 3rem; --void-card-shadow: 0 0 9px black;'), {}, 'its colours are left out, and structure inherits');
+  assert.deepEqual(on('--void-button-border: black;'), { '--void-button-border': 'initial' }, 'a component colour is reset');
+  assert.deepEqual(on('--_void-x-ink: var(--void-color-text); --_void-x-line: 2px solid var(--_void-x-ink); --void-button-shadow: 2px 2px 0 var(--_void-x-ink); --void-card-header-rule: var(--_void-x-line);'), {
+    '--_void-x-ink': 'var(--void-color-text)',
+    '--_void-x-line': '2px solid var(--_void-x-ink)',
+    '--void-button-shadow': '2px 2px 0 var(--_void-x-ink)',
+    '--void-card-header-rule': 'var(--_void-x-line)',
+  });
+  assert.deepEqual(on('--void-rule-edge: none; --void-type-label-color: black;'), { '--void-rule-edge': 'none' }, 'a line the theme sets there again stays off, a fixed colour does not come back');
+  assert.ok(skinCss(readSkin('[data-void-skin="x"] { --void-button-border: black; }', 'x'), scope).includes(`:where([data-void-skin="x"] ${scope.notice}) {`));
 });
 
 test('things over the page take their own fill as --void-color-bg, and a value set on :root still holds in them', { skip }, async () => {

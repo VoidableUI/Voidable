@@ -59,6 +59,25 @@ export const Filled: Story = {
   `,
 };
 
+export const FilledWithActions: Story = {
+  render: () => html`
+    <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+      <void-banner color="error" variant="filled">
+        <void-banner-title>Payment failed</void-banner-title>
+        <void-banner-description>We could not charge the card that ends in 4242.</void-banner-description>
+        <void-banner-actions><void-button size="sm">Details</void-button><void-button size="sm" variant="filled">Update card</void-button></void-banner-actions>
+        <void-banner-close><button type="button" aria-label="Dismiss">&times;</button></void-banner-close>
+      </void-banner>
+      <void-banner color="notice" variant="filled">
+        <void-banner-title>New version</void-banner-title>
+        <void-banner-description>Reload the page to use it.</void-banner-description>
+        <void-banner-actions><void-button size="sm">Later</void-button><void-button size="sm" variant="filled">Reload</void-button></void-banner-actions>
+        <void-banner-close><button type="button" aria-label="Dismiss">&times;</button></void-banner-close>
+      </void-banner>
+    </div>
+  `,
+};
+
 export const Dismissable: Story = {
   render: () => html`
     <div style="display: flex; flex-direction: column; gap: 0.75rem;">

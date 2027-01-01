@@ -89,27 +89,27 @@ void-button:has(> :is(a, button):focus-visible) {
   outline-offset: var(--void-focus-ring-offset);
 }
 
-/* Filled variant */
+/* Filled variant. In a filled banner or alert the solid buttons are black or white, whatever their colour (tokens.css). */
 void-button[variant="filled"] {
-  background: var(--_void-tone-fill);
-  border-color: var(--_void-tone);
-  color: var(--_void-fill-ink);
+  background: var(--_void-button-solid, var(--_void-tone-fill));
+  border-color: var(--_void-button-solid-edge, var(--_void-tone));
+  color: var(--_void-button-solid-ink, var(--_void-fill-ink));
 }
 
 /* Inverse variant: the filled button in the text colour, with the page's colour as its label. For a button that
    closes something. It reads the tokens and not the tone, so a `color` changes nothing. The label is
    --void-color-page and not --void-color-bg, which is a translucent shade over a picture and on glass. */
 void-button[variant="inverse"] {
-  background: var(--void-color-text);
-  border-color: var(--void-color-text);
-  color: var(--void-color-page);
+  background: var(--_void-button-solid, var(--void-color-text));
+  border-color: var(--_void-button-solid-edge, var(--void-color-text));
+  color: var(--_void-button-solid-ink, var(--void-color-page));
 }
 
 /* An application may set the text colour to a translucent one; as a fill it is solid. */
 @supports (color: oklch(from red l c h)) {
   void-button[variant="inverse"] {
-    background: oklch(from var(--void-color-text) l c h / 1);
-    border-color: oklch(from var(--void-color-text) l c h / 1);
+    background: var(--_void-button-solid, oklch(from var(--void-color-text) l c h / 1));
+    border-color: var(--_void-button-solid-edge, oklch(from var(--void-color-text) l c h / 1));
   }
 }
 

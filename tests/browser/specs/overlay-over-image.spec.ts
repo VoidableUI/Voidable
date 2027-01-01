@@ -2,7 +2,8 @@
 //
 // An overlay with a solid background of its own belongs to the page, wherever it is opened from: in a lightbox, on a
 // media surface or on glass it has the tokens and the colours it has on the page, in every theme and skin and both
-// schemes. What lies on the image itself (the lightbox's header, caption and buttons, the closed controls) keeps the
+// schemes. The same holds in a filled banner, whose content takes the colours of the banner (filled-notice.spec.ts).
+// What lies on the image itself (the lightbox's header, caption and buttons, the closed controls) keeps the
 // colours of the media surface, and so does a picture inside such an overlay.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -45,7 +46,7 @@ async function open(page: Page, only: string[] = Object.keys(OVERLAYS), scheme =
   await page.evaluate(
     (list) => {
       document.documentElement.setAttribute('data-anim-speed', 'off');
-      const hosts = { page: '#page', media: '#media void-media-content', glass: '#glass', attribute: '#attribute', image: '#caption' };
+      const hosts = { page: '#page', media: '#media void-media-content', glass: '#glass', attribute: '#attribute', banner: '#banner', image: '#caption' };
       for (const [where, host] of Object.entries(hosts)) {
         for (const [name, { html }] of list) {
           const box = document.createElement('div');
@@ -72,7 +73,7 @@ async function openLightbox(page: Page): Promise<void> {
 interface Setting { theme?: string; skin?: string; scheme?: string; on?: string }
 
 /**
- * Applies each setting and compares every overlay over an image with the one on the page: each token of the theme on
+ * Applies each setting and compares every overlay over an image, and in a filled banner, with the one on the page: each token of the theme on
  * its panel, and the colours of the panel and of everything in it. Returns what differs.
  */
 const differences = (page: Page, settings: Setting[], names: string[], panels: Record<string, string>, reopen = '') =>
@@ -110,7 +111,7 @@ const differences = (page: Page, settings: Setting[], names: string[], panels: R
           const reference = of('page');
           if (!reference) { out.push(`${overlay}: not on the page`); continue; }
           const expected = look(reference);
-          for (const where of ['media', 'glass', 'attribute', 'image']) {
+          for (const where of ['media', 'glass', 'attribute', 'banner', 'image']) {
             const panel = of(where);
             if (!panel) { out.push(`${overlay} in ${where}: missing`); continue; }
             const found = look(panel);

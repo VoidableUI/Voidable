@@ -1,10 +1,11 @@
-<!-- The same overlays on the page and over an image; the spec writes them into #page and the surfaces. -->
+<!-- The same overlays on the page, over an image and in a filled banner; the spec writes them into #page and the others. -->
 <style>body { margin: 0 }</style>
 <div id="around">
   <main id="page"></main>
   <void-media id="media" height="sm"><img src="/files/image.png?w=1200&h=800" alt=""><void-media-content><h2 id="headline">Headline</h2></void-media-content></void-media>
   <void-glass id="glass"><p>Glass</p></void-glass>
   <div id="attribute" data-void-surface="media"><p>A region over an image</p></div>
+  <void-banner id="banner" variant="filled" color="error"><void-banner-description>A filled banner</void-banner-description></void-banner>
   <void-image id="image"><img src="/files/image.png?w=1200&h=800" width="1200" height="800" alt="Harbour" style="width: 8rem"><void-image-header id="header">Header</void-image-header><void-image-caption id="caption">Caption</void-image-caption></void-image>
   <void-lightbox id="document" label="Report"><void-lightbox-trigger><button type="button" id="document-open">Report</button></void-lightbox-trigger><void-lightbox-content id="sheet"><p id="sheet-text">Text of the report</p></void-lightbox-content></void-lightbox>
   <void-lightbox id="film" label="Film"><void-lightbox-trigger><button type="button" id="film-open">Film</button></void-lightbox-trigger><void-lightbox-content id="film-content"><video muted preload="none" width="320" height="180"></video></void-lightbox-content></void-lightbox>

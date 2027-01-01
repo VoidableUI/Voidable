@@ -159,6 +159,140 @@
   --void-shape: 0;
 }
 
+/* ── A filled notice ──
+   What lies in a filled banner or alert sits on a strong colour and not on the
+   page. So its content takes the notice as its page: the text colour of the
+   notice for text, edges, icons and the focus ring, and the fill for what
+   things sit on. Components need no rule for it.
+
+   A filled or inverse button is solid and has no colour of the notice: black
+   with a white label on a dark page, white with a black label on a light one.
+   Its edge is the text colour of the notice, which shows on a yellow one in
+   light mode, where the white button alone would not. button.css reads these
+   three private values where they are set; the block below clears them.
+
+   The rule is on the children, because the notice itself is drawn with the
+   colours it has on the page. There is one ink: no secondary text and no status
+   colour keeps 4.5:1 on all eight fills. Only colours are set, so any other
+   token inherits. lint:contrast checks the pairs, and that no token made from
+   the text, the page or the accent is missing here.
+
+   It stands before the block below, which computes everything again for a
+   region with a scheme or a surface of its own and for an overlay opened from
+   inside: those do not take the colours of the notice. What a skin makes from
+   these tokens is written out for this rule by the build (build/skins.js). */
+:where(:is(void-banner, void-alert)[variant="filled"]) {
+  --_void-notice-fill: var(--_void-tone-fill);
+  --_void-notice-ink: var(--_void-fill-ink);
+  --_void-notice-fg: calc(1 - var(--void-scheme-dark)) 0 0; /* the ink as "L C H" */
+}
+
+/* A yellow notice has black text in both schemes. */
+:where(:is(void-banner, void-alert)[variant="filled"][color="caution"]) {
+  --_void-notice-fg: 0 0 0;
+}
+
+:where(:is(void-banner, void-alert)[variant="filled"] > *) {
+  --_void-button-solid: oklch(calc(1 - var(--void-scheme-dark)) 0 0);
+  --_void-button-solid-ink: oklch(var(--void-scheme-dark) 0 0);
+  --_void-button-solid-edge: var(--_void-notice-ink);
+
+  --void-fg: var(--_void-notice-fg);
+  --void-tone-tint: 6%; /* the fills of a coloured button are tints of the ink itself; more takes the label below 4.5:1 */
+
+  --void-color-page: var(--_void-notice-fill);
+  --void-color-bg: var(--_void-notice-fill);
+  --void-color-text-on-accent: var(--_void-notice-fill);
+  --void-color-control-fill: transparent;
+  --void-color-surface: color-mix(in srgb, var(--_void-notice-ink) calc(8% * var(--void-chrome-level)), var(--_void-notice-fill));
+  --void-color-bg-secondary: color-mix(in srgb, var(--_void-notice-ink) 4%, var(--_void-notice-fill));
+  --void-color-bg-elevated: var(--void-color-bg-secondary);
+  --void-color-bg-hover: color-mix(in srgb, var(--_void-notice-ink) 8%, var(--_void-notice-fill));
+  --void-color-bg-active: color-mix(in srgb, var(--_void-notice-ink) 13%, var(--_void-notice-fill));
+  --void-color-bg-accent: var(--void-color-bg-secondary);
+
+  --void-color-text: var(--_void-notice-ink);
+  --void-color-text-secondary: var(--_void-notice-ink);
+  --void-color-text-muted: var(--_void-notice-ink);
+  --void-color-text-tertiary: var(--_void-notice-ink);
+  --void-color-text-disabled: color-mix(in srgb, var(--_void-notice-ink) calc(100% * var(--void-alpha-disabled)), transparent);
+  --void-type-label-color: var(--_void-notice-ink);
+  --void-type-value-color: var(--_void-notice-ink);
+  --void-type-unit-color: var(--_void-notice-ink);
+  --void-type-caption-color: var(--_void-notice-ink);
+  --void-type-heading-color: var(--_void-notice-ink);
+  --void-type-title-color: var(--_void-notice-ink);
+  --void-type-display-color: var(--_void-notice-ink);
+  --void-type-lede-color: var(--_void-notice-ink);
+  --void-type-body-color: var(--_void-notice-ink);
+  --void-type-code-color: var(--_void-notice-ink);
+
+  --void-color-border: color-mix(in srgb, var(--_void-notice-ink) calc(100% * var(--void-alpha-divider)), transparent);
+  --void-color-border-strong: color-mix(in srgb, var(--_void-notice-ink) calc(100% * var(--void-alpha-divider) + 10%), transparent);
+  --void-color-border-control: var(--_void-notice-ink);
+  --void-color-border-focus: var(--_void-notice-ink);
+  --void-focus-ring-color: var(--_void-notice-ink);
+  --void-ring-hair: 0 0 0 1px var(--void-color-border);
+  --void-ring-hair-strong: 0 0 0 1px var(--void-color-border-strong);
+
+  --void-color-accent: var(--_void-notice-ink);
+  --void-color-accent-hover: color-mix(in srgb, var(--_void-notice-ink) 92%, var(--_void-notice-fill));
+  --void-color-error: var(--_void-notice-ink);
+  --void-color-warning: var(--_void-notice-ink);
+  --void-color-caution: var(--_void-notice-ink);
+  --void-color-caution-fill: var(--_void-notice-ink);
+  --void-color-text-on-caution: var(--_void-notice-fill);
+  --_void-caution-edge: var(--_void-notice-ink);
+  --void-color-success: var(--_void-notice-ink);
+  --void-color-info: var(--_void-notice-ink);
+  --void-color-notice: var(--_void-notice-ink);
+  --void-color-highlight: var(--_void-notice-ink);
+  --void-color-error-subtle: color-mix(in srgb, var(--_void-notice-ink) var(--void-tone-tint), transparent);
+  --void-color-warning-subtle: color-mix(in srgb, var(--_void-notice-ink) var(--void-tone-tint), transparent);
+  --void-color-caution-subtle: color-mix(in srgb, var(--_void-notice-ink) var(--void-tone-tint), transparent);
+  --void-color-success-subtle: color-mix(in srgb, var(--_void-notice-ink) var(--void-tone-tint), transparent);
+  --void-color-info-subtle: color-mix(in srgb, var(--_void-notice-ink) var(--void-tone-tint), transparent);
+  --void-color-notice-subtle: color-mix(in srgb, var(--_void-notice-ink) var(--void-tone-tint), transparent);
+  --void-color-highlight-subtle: color-mix(in srgb, var(--_void-notice-ink) var(--void-tone-tint), transparent);
+  --void-color-diff-ins-subtle: color-mix(in srgb, var(--_void-notice-ink) var(--void-tone-tint), transparent);
+  --void-color-diff-del-subtle: color-mix(in srgb, var(--_void-notice-ink) var(--void-tone-tint), transparent);
+  --void-color-diff-ins: var(--_void-notice-ink);
+  --void-color-diff-ins-strong: color-mix(in srgb, var(--_void-notice-ink) var(--void-tone-tint), transparent);
+  --void-color-diff-ins-stronger: color-mix(in srgb, var(--_void-notice-ink) var(--void-tone-tint), transparent);
+  --void-color-diff-del: var(--_void-notice-ink);
+  --void-color-diff-del-strong: color-mix(in srgb, var(--_void-notice-ink) var(--void-tone-tint), transparent);
+  --void-color-diff-del-stronger: color-mix(in srgb, var(--_void-notice-ink) var(--void-tone-tint), transparent);
+  --void-color-syntax-keyword: var(--_void-notice-ink);
+  --void-color-syntax-string: var(--_void-notice-ink);
+  --void-color-syntax-comment: var(--_void-notice-ink);
+  --void-color-syntax-number: var(--_void-notice-ink);
+  --void-color-syntax-function: var(--_void-notice-ink);
+  --void-color-syntax-type: var(--_void-notice-ink);
+  --void-color-syntax-operator: var(--_void-notice-ink);
+  --void-color-syntax-punctuation: var(--_void-notice-ink);
+
+  --void-container-surface: var(--void-color-surface);
+  --void-container-border: var(--void-color-border);
+  --void-float-surface: var(--void-color-bg-elevated);
+  --void-float-border: var(--void-color-border);
+  --void-control-border: var(--_void-notice-ink);
+  --void-field-surface: var(--_void-notice-fill);
+  --void-field-surface-disabled: var(--void-color-bg-hover);
+  --void-field-border: var(--_void-notice-ink);
+  --void-item-surface-selected: var(--void-color-bg-hover);
+  --void-item-ink-selected: var(--_void-notice-ink);
+  --void-item-border-selected: var(--_void-notice-ink);
+  --void-item-icon-ink-selected: var(--_void-notice-ink);
+  --void-rule: 1px solid var(--void-color-border);
+  --void-rule-between: var(--void-rule);
+  --void-rule-edge: var(--void-rule);
+  --void-rule-head: var(--void-rule);
+  --void-rule-frame: var(--void-rule);
+  --void-chart-grid: var(--void-color-border);
+  --void-chart-axis: var(--void-color-border-strong);
+  --void-chart-tick-label: var(--_void-notice-ink);
+}
+
 /* ── Derived tokens ──
    var() is substituted where a custom property is declared, so
    tokens derived on :root alone would not follow a knob changed on a
@@ -167,7 +301,8 @@
    :where() keeps the specificity at zero, so any override of a token
    still wins.
 
-   The last entry is an overlay opened from inside a surface. It has a
+   The last entry is an overlay opened from inside a surface, or from a filled
+   notice (the rule above). It has a
    solid background of its own, so it belongs to the page and not to the
    image: computed again from the inputs, which a surface leaves alone,
    every token is what it is on the page around the surface. An overlay
@@ -176,7 +311,7 @@
    lightbox is a solid sheet unless it is a video alone. A new overlay is
    added here and to the same list at the end of this file. */
 :where(:root, [data-theme], [data-void-theme], [data-shape], [data-void-surface], void-media, void-glass, void-sidebar,
-  :is(void-media, void-glass, [data-void-surface]) :is(
+  :is(void-media, void-glass, [data-void-surface], :is(void-banner, void-alert)[variant="filled"]) :is(
     void-dialog, void-drawer, void-popover-content, void-dropdown-menu-content, void-nav-menu-content, void-menu,
     void-hover-card-content, void-tooltip-content, void-combobox-content, void-multiselect-content,
     void-compose-input-suggestions, void-toast,
@@ -185,6 +320,11 @@
     void-lightbox-content:not(:has(> :only-child:is(video, void-player)))
   ):not([data-void-surface])
 ) {
+  /* Only in a filled notice (the rule above). */
+  --_void-button-solid: initial;
+  --_void-button-solid-ink: initial;
+  --_void-button-solid-edge: initial;
+
   /* ── Colour scheme in force ──
      The first of: explicit (data-theme), preferred (a theme or skin),
      system. --void-page-scheme-dark is the scheme of the page itself: a
@@ -786,11 +926,11 @@
   color: var(--void-color-text);
 }
 
-/* An overlay opened from inside a surface (the last scope above) takes the
+/* An overlay opened from inside a surface or a filled notice (the last scope above) takes the
    page's text colour and native controls too, and what lies in it is not
    over the image (glass reads these two, media/surface.css). */
 :where(
-  :is(void-media, void-glass, [data-void-surface]) :is(
+  :is(void-media, void-glass, [data-void-surface], :is(void-banner, void-alert)[variant="filled"]) :is(
     void-dialog, void-drawer, void-popover-content, void-dropdown-menu-content, void-nav-menu-content, void-menu,
     void-hover-card-content, void-tooltip-content, void-combobox-content, void-multiselect-content,
     void-compose-input-suggestions, void-toast,

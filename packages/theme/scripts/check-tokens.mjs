@@ -111,7 +111,8 @@ for (const s of listedSkins) if (!files.some((f) => path.basename(f, '.css') ===
 
 // The built skins declare their tokens on every scope and name no component of their own. The scopes that name
 // elements (the two surfaces, the sidebar, whose tinted fill is its own --void-color-bg, and the overlays opened
-// from inside a surface) are the scope list of tokens.css, and what lies over the page is its own rule there, which the build writes into every skin.
+// from inside a surface) are the scope list of tokens.css, and what lies over the page and the content of a filled notice
+// are rules of their own there, which the build writes into every skin.
 const scopeList = scopes(src('tokens.css'));
 for (const file of files) {
   const name = path.basename(file, '.css');
@@ -121,7 +122,7 @@ for (const file of files) {
   const page = `:where(${scopeList.page.join(', ')})`;
   const surface = `:where(${scopeList.surface.join(', ')})`;
   const plain = (text) => text.replace(/\s+/g, '').replaceAll('"', '');
-  const allowed = new Set([at, `${at} ${page}`, `${at}${surface}`, `${at} ${surface}`, `${at} ${scopeList.float}`].map(plain));
+  const allowed = new Set([at, `${at} ${page}`, `${at}${surface}`, `${at} ${surface}`, `${at} ${scopeList.float}`, `:where(${at} ${scopeList.notice})`].map(plain));
   for (const { text } of L.selectorsOf(L.read(built), built)) if (!allowed.has(plain(text))) fail(`dist/${file}: \`${text}\` is not the skin's element or a scope of tokens.css`);
 }
 

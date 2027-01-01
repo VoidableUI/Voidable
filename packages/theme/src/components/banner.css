@@ -155,6 +155,16 @@ void-banner-close > button:hover {
   opacity: 1;
 }
 
+/* On a filled banner a faint symbol falls below 4.5:1, so it is drawn at full
+   strength, and the hover is a fill. */
+void-banner[variant="filled"] > void-banner-close > button {
+  opacity: 1;
+}
+
+void-banner[variant="filled"] > void-banner-close > button:hover {
+  background: var(--void-color-bg-hover);
+}
+
 void-banner-close > button:focus-visible {
   opacity: 1;
   outline: var(--void-focus-ring-width) solid currentColor;
