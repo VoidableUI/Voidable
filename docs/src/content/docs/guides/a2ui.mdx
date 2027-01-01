@@ -1,6 +1,6 @@
 ---
 title: A2UI surfaces
-description: void-a2ui-surface, from the opt-in @voidable/a2ui package, draws A2UI payloads with Voidable elements. Setup, when typed text reaches the agent, the long text field, and changing a component through the renderer hook.
+description: void-a2ui-surface, from the opt-in @voidable/a2ui package, draws A2UI payloads with Voidable elements. Setup, when typed text reaches the agent, the icons, the long text field, and changing a component through the renderer hook.
 ---
 
 `<void-a2ui-surface>` draws [A2UI](https://a2ui.org/) v1.0 (and v0.9) payloads with Voidable elements. It is in its own package.
@@ -54,6 +54,26 @@ surface.addEventListener('void-a2ui-waiting', (e) => {
   loadButton.hidden = e.detail.lookups.every((lookup) => lookup.hasTrigger);
 });
 loadButton.addEventListener('click', () => surface.sendWaitingLookups());
+```
+
+## Icons
+
+The icons are [Tabler](https://tabler.io/icons)'s outline icons, one for each of the 59 names in A2UI's catalog. Only `pause` is our own: two lines. They are in the package, so there is no font and nothing to install.
+
+An icon that is not in A2UI's list goes into the card as `svgPath`. To take one from [Tabler](https://tabler.io/icons), copy its outline SVG, leave out the empty `M0 0h24v24H0z` and join the `d` of its `<path>`s into one. It is drawn as a line 2 wide in a 24 by 24 box, without a fill. A key, a compass and "opens in a new window":
+
+```json
+[
+  { "id": "key", "component": "Icon", "name": { "svgPath": "M16.555 3.843l3.602 3.602a2.877 2.877 0 0 1 0 4.069l-2.643 2.643a2.877 2.877 0 0 1 -4.069 0l-.301 -.301l-6.558 6.558a2 2 0 0 1 -1.239 .578l-.175 .008h-1.172a1 1 0 0 1 -.993 -.883l-.007 -.117v-1.172a2 2 0 0 1 .467 -1.284l.119 -.13l.414 -.414h2v-2h2v-2l2.144 -2.144l-.301 -.301a2.877 2.877 0 0 1 0 -4.069l2.643 -2.643a2.877 2.877 0 0 1 4.069 0M15 9h.01" } },
+  { "id": "compass", "component": "Icon", "name": { "svgPath": "M8 16l2 -6l6 -2l-2 6l-6 2M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M12 3l0 2M12 19l0 2M3 12l2 0M19 12l2 0" } },
+  { "id": "newWindow", "component": "Icon", "name": { "svgPath": "M12 6h-6a2 2 0 0 0 -2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-6M11 13l9 -9M15 4h5v5" }, "@accessibility": { "label": "Opens in a new window" } }
+]
+```
+
+To change what a name draws, set `icons` on the surface: a path, `{ d }` or a Lit template for each name.
+
+```ts
+surface.icons = { pause: 'M8 5v14M16 5v14' };
 ```
 
 ## Long text fields

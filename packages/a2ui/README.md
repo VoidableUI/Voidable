@@ -59,7 +59,7 @@ surface.addEventListener('void-a2ui-message', (event) => {
 - `allow-password-fields` (`allowPasswordFields`, default `false`): Password inputs (`variant="obscured"`) are refused by default unless explicitly opted in.
 - `long-text-rows` (`longTextRows`), `long-text-max-rows` (`longTextMaxRows`): Least and most lines of a `longText` `TextField`, unset by default (3 and 12). The app's layout decision; the agent cannot set it ([more](#changing-the-long-text-field)).
 - `max-depth` (`maxDepth`, default `32`), `max-nodes` (`maxNodes`, default `1000`), `max-svg-path-length` (`maxSvgPathLength`, default `2048`).
-- `renderers`, `icons`: Optional custom override maps.
+- `renderers`, `icons`: Optional custom override maps ([icons](#icons)).
 - `markdownRenderer`: Replaces the built-in Markdown of `Text` (see below). It must return DOM `Node`s or Lit `TemplateResult`s; raw HTML strings are refused. `null` shows the text as it was written.
 
 ### Events
@@ -216,6 +216,26 @@ surface.renderers = {
 };
 ```
 
+### Icons
+
+The icons are [Tabler](https://tabler.io/icons)'s outline icons, one for each of the 59 names in A2UI's catalog. Only `pause` is our own: two lines. They are in the package, so there is no font and nothing to install.
+
+An icon that is not in A2UI's list goes into the card as `svgPath`. To take one from [Tabler](https://tabler.io/icons), copy its outline SVG, leave out the empty `M0 0h24v24H0z` and join the `d` of its `<path>`s into one. It is drawn as a line 2 wide in a 24 by 24 box, without a fill. A key, a compass and "opens in a new window":
+
+```json
+[
+  { "id": "key", "component": "Icon", "name": { "svgPath": "M16.555 3.843l3.602 3.602a2.877 2.877 0 0 1 0 4.069l-2.643 2.643a2.877 2.877 0 0 1 -4.069 0l-.301 -.301l-6.558 6.558a2 2 0 0 1 -1.239 .578l-.175 .008h-1.172a1 1 0 0 1 -.993 -.883l-.007 -.117v-1.172a2 2 0 0 1 .467 -1.284l.119 -.13l.414 -.414h2v-2h2v-2l2.144 -2.144l-.301 -.301a2.877 2.877 0 0 1 0 -4.069l2.643 -2.643a2.877 2.877 0 0 1 4.069 0M15 9h.01" } },
+  { "id": "compass", "component": "Icon", "name": { "svgPath": "M8 16l2 -6l6 -2l-2 6l-6 2M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M12 3l0 2M12 19l0 2M3 12l2 0M19 12l2 0" } },
+  { "id": "newWindow", "component": "Icon", "name": { "svgPath": "M12 6h-6a2 2 0 0 0 -2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-6M11 13l9 -9M15 4h5v5" }, "@accessibility": { "label": "Opens in a new window" } }
+]
+```
+
+To change what a name draws, set `icons` on the surface: a path, `{ d }` or a Lit template for each name.
+
+```ts
+surface.icons = { pause: 'M8 5v14M16 5v14' };
+```
+
 ### What the components become
 
 - **Accessibility**: `@accessibility` (`label`, `description`, `live`, `hidden`) is applied to the element a screen reader reads, for controls the one inside the Void element. An explicit label wins over the visible one. A control that is `hidden` is also `inert`, so it cannot take focus unseen.
@@ -235,3 +255,7 @@ The official A2UI conformance cases for renderers (`adapter_conformance.yaml`, `
 - Media elements enforce `referrerpolicy="no-referrer"` and never enable `autoplay`.
 - Text never becomes HTML: the built-in Markdown makes elements from a fixed set and no links; custom `markdownRenderer` callbacks must return DOM nodes or Lit `TemplateResult`s (raw strings are rejected).
 - **Important:** `void-a2ui-message`, `void-a2ui-action` and `void-a2ui-submit` are standard DOM events that can be forged or modified by client-side scripts or browser devtools. Treat incoming action payloads as untrusted user input and enforce authentication and authorization on your server.
+
+## Licence
+
+MIT. The icons are [Tabler](https://github.com/tabler/tabler-icons)'s (MIT): `THIRD-PARTY.txt` has the licence.

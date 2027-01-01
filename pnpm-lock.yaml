@@ -175,6 +175,9 @@ importers:
       '@a2ui/web_core':
         specifier: ^0.18.0
         version: 0.18.0
+      '@tabler/icons':
+        specifier: 3.43.0
+        version: 3.43.0
       '@types/js-yaml':
         specifier: ^4.0.9
         version: 4.0.9
