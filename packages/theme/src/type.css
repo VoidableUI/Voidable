@@ -24,7 +24,8 @@
   font-weight: var(--void-type-label-weight);
   letter-spacing: var(--void-type-label-tracking);
   text-transform: var(--void-type-label-case);
-  color: var(--void-type-label-color);
+  --_void-type-color: var(--void-type-label-color);
+  color: var(--_void-type-color);
 }
 
 :where([data-void-type="value"]) {
@@ -34,7 +35,8 @@
   font-weight: var(--void-type-value-weight);
   letter-spacing: var(--void-type-value-tracking);
   font-variant-numeric: var(--void-type-value-numeric);
-  color: var(--_void-tone-ink, var(--void-type-value-color));
+  --_void-type-color: var(--_void-tone-ink, var(--void-type-value-color));
+  color: var(--_void-type-color);
 }
 
 :where([data-void-type="value"][data-size="sm"]) {
@@ -50,7 +52,8 @@
   font-size: var(--void-type-unit-size);
   font-weight: var(--void-type-unit-weight);
   letter-spacing: var(--void-type-unit-tracking);
-  color: var(--void-type-unit-color);
+  --_void-type-color: var(--void-type-unit-color);
+  color: var(--_void-type-color);
 }
 
 :where([data-void-type="caption"]) {
@@ -58,7 +61,8 @@
   font-size: var(--void-type-caption-size);
   line-height: var(--void-type-caption-leading);
   font-weight: var(--void-type-caption-weight);
-  color: var(--void-type-caption-color);
+  --_void-type-color: var(--void-type-caption-color);
+  color: var(--_void-type-color);
 }
 
 :where([data-void-type="heading"]) {
@@ -67,7 +71,8 @@
   line-height: var(--void-type-heading-leading);
   font-weight: var(--void-type-heading-weight);
   letter-spacing: var(--void-type-heading-tracking);
-  color: var(--void-type-heading-color);
+  --_void-type-color: var(--void-type-heading-color);
+  color: var(--_void-type-color);
 }
 
 :where([data-void-type="title"]) {
@@ -76,7 +81,8 @@
   line-height: var(--void-type-title-leading);
   font-weight: var(--void-type-title-weight);
   letter-spacing: var(--void-type-title-tracking);
-  color: var(--void-type-title-color);
+  --_void-type-color: var(--void-type-title-color);
+  color: var(--_void-type-color);
 }
 
 :where([data-void-type="display"]) {
@@ -85,7 +91,8 @@
   line-height: var(--void-type-display-leading);
   font-weight: var(--void-type-display-weight);
   letter-spacing: var(--void-type-display-tracking);
-  color: var(--void-type-display-color);
+  --_void-type-color: var(--void-type-display-color);
+  color: var(--_void-type-color);
 }
 
 :where([data-void-type="lede"]) {
@@ -93,7 +100,8 @@
   font-size: var(--void-type-lede-size);
   line-height: var(--void-type-lede-leading);
   font-weight: var(--void-type-lede-weight);
-  color: var(--void-type-lede-color);
+  --_void-type-color: var(--void-type-lede-color);
+  color: var(--_void-type-color);
 }
 
 :where([data-void-type="body"]) {
@@ -101,7 +109,8 @@
   font-size: var(--void-type-body-size);
   line-height: var(--void-type-body-leading);
   font-weight: var(--void-type-body-weight);
-  color: var(--_void-tone-ink, var(--void-type-body-color));
+  --_void-type-color: var(--_void-tone-ink, var(--void-type-body-color));
+  color: var(--_void-type-color);
 }
 
 :where([data-void-type="code"]) {
@@ -109,5 +118,12 @@
   font-size: var(--void-type-code-size);
   font-weight: var(--void-type-code-weight);
   font-variant-numeric: var(--void-type-code-numeric);
-  color: var(--_void-tone-ink, var(--void-type-code-color));
+  --_void-type-color: var(--_void-tone-ink, var(--void-type-code-color));
+  color: var(--_void-type-color);
+}
+
+/* In a selected row that inverts the page every role takes the ink of the
+   row: its own colour is made for the page (--_void-item-inverted, tokens.css). */
+:where(void-list-item[selected], void-tree-item[selected], void-nav-links > a[aria-current="page"], void-tabs-trigger[active]) :where([data-void-type]) {
+  color: color-mix(in srgb, var(--_void-item-ink, transparent) var(--_void-item-inverted, 0%), var(--_void-type-color, currentColor));
 }

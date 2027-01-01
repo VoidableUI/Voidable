@@ -78,9 +78,21 @@ void-badge[color="highlight"] { --_void-tone: var(--void-color-highlight); }
 /* Variants — outline is the status chip: a tint of the tone, the tone
    as text, and a faint edge. */
 void-badge[variant="outline"] {
+  --_void-badge-edge: var(--void-badge-border, color-mix(in srgb, var(--_void-tone) 24%, transparent));
   background: color-mix(in srgb, var(--_void-tone) var(--void-tone-tint), var(--void-color-control-fill));
-  border: var(--void-control-border-width) solid var(--void-badge-border, color-mix(in srgb, var(--_void-tone) 24%, transparent));
   color: var(--_void-tone);
+}
+
+/* In a selected row that inverts the page (--_void-item-inverted, tokens.css)
+   the edge and the text of an outline badge are the row's ink, and its tint
+   lies on the fill of the row. */
+:where(void-list-item[selected], void-tree-item[selected], void-nav-links > a[aria-current="page"], void-tabs-trigger[active]) void-badge {
+  border-color: color-mix(in srgb, var(--_void-item-ink, transparent) var(--_void-item-inverted, 0%), var(--_void-badge-edge));
+}
+
+:where(void-list-item[selected], void-tree-item[selected], void-nav-links > a[aria-current="page"], void-tabs-trigger[active]) void-badge[variant="outline"] {
+  background: color-mix(in srgb, var(--_void-tone) var(--void-tone-tint), color-mix(in srgb, var(--_void-item-fill, transparent) var(--_void-item-inverted, 0%), var(--void-color-control-fill)));
+  color: color-mix(in srgb, var(--_void-item-ink, transparent) var(--_void-item-inverted, 0%), var(--_void-tone));
 }
 
 /* Sizes */

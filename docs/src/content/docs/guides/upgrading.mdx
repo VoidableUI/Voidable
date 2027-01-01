@@ -1027,6 +1027,12 @@ A small change to the default look of `<void-diff wrap>` and `<void-code wrap>`;
 
 See [API conventions](/guides/conventions/#events).
 
+## Times and badges in a selected row of Slab
+
+Only Slab, and skins of your own that invert the selected row, look different; no markup changes. The time in `<void-list-item-meta>`, text with a [type role](/getting-started/theming/#type-roles) and the badges in a selected row kept the colours of the page and could hardly be seen on the inverted fill. They now take the text colour of the row, and a badge has an edge in it. This holds for the selected item of a list and a tree, the current link of a sidebar and the selected tab of `variant="underline"`.
+
+- **If your own skin inverts the selected row**, set `--void-item-status-shift` to more than `0%`, as Slab does: that is what says the row is inverted.
+
 ## A short label keeps its control beside it
 
 Rows look different on narrow screens; no markup changes. The text of a `<void-row>` now asks for the width of its longest line, and for no more than `--void-rows-label-width` (10rem). It used to ask for the whole 10rem, so that a number field dropped below "Offset" though there was room beside it. A long caption still wraps inside its column and never moves the control.

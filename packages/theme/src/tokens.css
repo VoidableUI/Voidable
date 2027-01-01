@@ -837,7 +837,12 @@
      on a floating surface and is what tells selected from hovered. */
   --void-item-surface-selected:      var(--void-color-bg-hover);
   --void-item-ink-selected:          var(--void-color-text);
-  --void-item-status-shift:          0%; /* how far a status colour on it moves toward its ink, for a surface that inverts the page */
+  /* How far a status colour on it moves toward its ink. More than 0% also says
+     that the surface inverts the page: small text and badges in the row then
+     take its ink. The row sets --_void-item-inverted (0% or 100%), -ink and
+     -fill for what lies in it, and whatever has a fill of its own in there
+     sets the first back to 0%. */
+  --void-item-status-shift:          0%;
   --void-item-border-selected:       var(--void-color-accent);
   --void-item-border-width-selected: 2px;
   /* The icon in the link to the current page. A skin whose fill the
@@ -916,6 +921,7 @@
   :is(void-card, void-panel)[variant="elevated"],
   void-nav-bar[variant="elevated"]:not(void-media > *)
 ):not([data-void-surface])) {
+  --_void-item-inverted: 0%;
   --void-color-bg: var(--void-float-surface);
 
   --void-color-surface: color-mix(in srgb, oklch(var(--void-fg)) calc((8% - 0.5% * var(--void-page-level)) * var(--void-chrome-level)), var(--void-color-bg));

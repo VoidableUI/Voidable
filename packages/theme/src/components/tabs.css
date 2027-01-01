@@ -413,6 +413,9 @@ void-tabs[variant="underline"] void-tabs-trigger {
 }
 
 void-tabs[variant="underline"] void-tabs-trigger[active] {
+  --_void-item-inverted: min(100%, 1000 * var(--void-item-status-shift));
+  --_void-item-ink: var(--_void-tabs-ink-selected);
+  --_void-item-fill: var(--_void-tabs-fill-selected);
   border-bottom: var(--_void-tabs-indicator-width) solid var(--_void-tabs-indicator);
 }
 
