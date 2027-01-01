@@ -513,6 +513,55 @@ void-list-item > void-list-item-action > * {
   max-block-size: 100%;
 }
 
+/* ── Narrow rows ──
+   Where two buttons with their words would leave the text only its first
+   letters, a button that has an icon shows the icon alone. One button needs
+   less room, so its word goes later. The width is that of the row, not of the
+   screen. The word keeps its place in the accessibility tree: its size is 0,
+   it is not hidden. While the row slides, icon and word both show.
+   Only for a row directly in its list: the list takes part (see below). */
+void-list > void-list-item:has(> void-list-item-action :is(svg, i, img, [aria-hidden="true"])) {
+  container: void-list-item / inline-size;
+  /* A size container has no width of its own content. Where a parent asks for
+     it (float, fit-content), the row is as wide as its words need. */
+  contain-intrinsic-inline-size: min(26.0625rem, 100vw - 4rem);
+}
+
+/* That width is a wish: it is what the list asks for, not the least it needs.
+   One column that can shrink to nothing says so to the parents of the list as
+   well, so a column of a flex: 1 or 1fr keeps its share. Otherwise it is the
+   same stack: the rows keep their own height in a list that is higher. */
+void-list:has(> void-list-item > void-list-item-action :is(svg, i, img, [aria-hidden="true"])) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+
+@container void-list-item (max-width: 26rem) {
+  void-list-item:not([data-void-swiping]):has(> void-list-item-action ~ void-list-item-action) > void-list-item-action :is(button, a[href], void-button):has(:is(svg, i, img, [aria-hidden="true"])) {
+    --_void-button-padding: 0px;
+    gap: 0;
+    min-inline-size: var(--void-control-height);
+    padding-inline: 0;
+    font-size: 0;
+  }
+}
+
+@container void-list-item (max-width: 19rem) {
+  void-list-item:not([data-void-swiping]) > void-list-item-action :is(button, a[href], void-button):has(:is(svg, i, img, [aria-hidden="true"])) {
+    --_void-button-padding: 0px;
+    gap: 0;
+    min-inline-size: var(--void-control-height);
+    padding-inline: 0;
+    font-size: 0;
+  }
+}
+
+/* An icon of a font, or one sized in em, keeps the size of the text. */
+void-list-item > void-list-item-action :is(button, a[href], void-button) :is(svg, i, img, [aria-hidden="true"]) {
+  font-size: var(--_void-button-font-size, var(--void-control-text));
+}
+
 /* ── Sliding ──
    The row goes with the finger and draws the action beside itself, over the
    room it leaves: tinted at first, in full colour from where letting go does it.

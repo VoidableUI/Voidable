@@ -643,6 +643,230 @@ test.describe('with the touch interface', () => {
   });
 });
 
+test.describe('NarrowRowShowsIconsOnly', () => {
+  /** The buttons of a row while `focus` in it has the keyboard focus: their width, and whether the word is drawn. */
+  const buttons = (page: Page, row: string, focus: string) =>
+    page.locator(row).evaluate((el, focus) => {
+      el.querySelector<HTMLElement>(focus)!.focus();
+      return Array.from(el.querySelectorAll<HTMLElement>('void-list-item-action > *'), (b) => {
+        const range = document.createRange();
+        const walker = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+        let word = 0;
+        while (walker.nextNode()) {
+          range.selectNodeContents(walker.currentNode);
+          word += range.getBoundingClientRect().width;
+        }
+        const icon = b.querySelector('svg, i')?.getBoundingClientRect();
+        const r = b.getBoundingClientRect();
+        return { width: r.width, word: word > 1, icon: icon?.width ?? 0, off: icon ? Math.abs(icon.x + icon.width / 2 - r.x - r.width / 2) : 0 };
+      });
+    }, focus);
+
+  const touch = (page: Page) => page.evaluate(() => void (document.documentElement.dataset.voidTouch = 'on'));
+
+  test.beforeEach(async ({ page }) => {
+    await load(page, '/list-slide');
+    // A key first, so that focus() shows the focus.
+    await page.keyboard.press('Shift');
+  });
+
+  for (const where of ['a 390px screen', 'a narrow column on a wide screen']) {
+    test(`on ${where}, with the touch interface`, async ({ page }) => {
+      if (where === 'a 390px screen') await page.setViewportSize({ width: 390, height: 844 });
+      else await page.evaluate(() => void (document.getElementById('inbox')!.style.width = '390px'));
+      await touch(page);
+      const { height } = await box(page, '#priya');
+      for (const b of await buttons(page, '#priya', 'a')) {
+        expect(b.word).toBe(false);
+        expect(b.width).toBeGreaterThanOrEqual(44);
+        expect(b.width).toBeLessThan(50);
+        expect(b.icon).toBeCloseTo(22, 0);
+        expect(b.off, 'the icon is in the middle').toBeLessThan(1);
+      }
+      expect((await box(page, '#priya')).height).toBe(height);
+      expect(await page.locator('#priya a').evaluate((el) => el.parentElement!.scrollWidth <= el.parentElement!.clientWidth), 'the name is whole').toBe(true);
+    });
+  }
+
+  test('pointed at with a mouse too', async ({ page }) => {
+    await page.evaluate(() => void (document.getElementById('inbox')!.style.width = '390px'));
+    await page.locator('#priya').hover({ position: { x: 60, y: 10 } });
+    expect((await box(page, '#priya .archive')).width).toBeLessThan(50);
+  });
+
+  test('the word stays the name', async ({ page, browserName }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await touch(page);
+    expect((await buttons(page, '#priya', 'a')).map((b) => b.word)).toEqual([false, false]);
+    for (const name of ['Archive', 'Delete']) await expect(page.locator('#priya').getByRole('button', { name, exact: true })).toBeVisible();
+    if (browserName !== 'chromium') return;
+    // What the browser itself tells a screen reader.
+    const cdp = await page.context().newCDPSession(page);
+    const { nodes } = (await cdp.send('Accessibility.getFullAXTree')) as { nodes: Array<{ role?: { value: string }; name?: { value: string } }> };
+    const names = nodes.filter((n) => n.role?.value === 'button').map((n) => n.name?.value.trim());
+    expect(names).toContain('Archive');
+    expect(names).toContain('Delete');
+  });
+
+  test('a button without an icon keeps its word', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await touch(page);
+    await page.evaluate(() => document.querySelector('#priya .delete svg')!.remove());
+    const [archive, remove] = await buttons(page, '#priya', 'a');
+    expect(archive!.word).toBe(false);
+    expect(remove!.word).toBe(true);
+    expect(remove!.width).toBeGreaterThan(60);
+  });
+
+  test('a void-button, a link and the icon of a font do the same', async ({ page }) => {
+    await page.evaluate(() => {
+      const svg = document.querySelector('#priya .archive svg')!.outerHTML;
+      document.getElementById('inbox')!.style.width = '390px';
+      document.querySelector('#priya void-list-item-action[side="start"]')!.innerHTML = `<void-button>${svg} Archive</void-button>`;
+      document.querySelector('#priya void-list-item-action[side="end"]')!.innerHTML = '<a href="#x"><i aria-hidden="true" style="display: inline-block; width: 1em; height: 1em"></i> <span>Open</span></a>';
+    });
+    await settle(page);
+    for (const b of await buttons(page, '#priya', 'void-row-text a')) {
+      expect(b.word).toBe(false);
+      expect(b.icon).toBeGreaterThan(12);
+      expect(b.width).toBeLessThan(50);
+      expect(b.off).toBeLessThan(1);
+    }
+  });
+
+  test('a wide row is unchanged, and one button keeps its word longer than two', async ({ page }) => {
+    await touch(page);
+    for (const b of await buttons(page, '#priya', 'a')) expect(b).toMatchObject({ word: true });
+    await page.evaluate(() => void (document.getElementById('inbox')!.style.width = '390px'));
+    expect((await buttons(page, '#ann', 'a')).map((b) => b.word)).toEqual([true]);
+    await page.evaluate(() => void (document.getElementById('inbox')!.style.width = '300px'));
+    expect((await buttons(page, '#ann', 'a')).map((b) => b.word)).toEqual([false]);
+  });
+
+  test('while the row slides the icon and the word show', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await touch(page);
+    await arm(page);
+    await down(page, '#priya');
+    await move(page, 160);
+    expect(await page.locator('#priya .archive').evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThan(12);
+    expect((await box(page, '#priya .archive')).width).toBeGreaterThan(90);
+    await up(page);
+    await atRest(page);
+  });
+
+  test('a list as wide as its content has room for the words, and still gets narrower in a flex row', async ({ page }) => {
+    await page.evaluate(() => void (document.getElementById('inbox')!.style.width = 'fit-content'));
+    expect((await buttons(page, '#priya', 'a')).map((b) => b.word)).toEqual([true, true]);
+    await page.evaluate(() => {
+      const list = document.getElementById('inbox')!;
+      list.style.width = '';
+      const row = document.createElement('div');
+      row.id = 'flex';
+      row.style.cssText = 'display: flex; width: 300px';
+      list.replaceWith(row);
+      row.append(list);
+    });
+    expect((await box(page, '#inbox')).width).toBeLessThanOrEqual(300);
+  });
+
+  /**
+   * Puts the list in a column (`.column`) of `layout`, whose slot is `<list>`, and measures the column. `rows` cuts the
+   * texts short or makes them long; without `icons` the buttons hold words only, and the list is the plain one it was.
+   */
+  const column = (page: Page, layout: string, rows: 'short' | 'long', icons = true) =>
+    page.evaluate(async ({ layout, rows, icons }) => {
+      const w = window as any;
+      w.__rows ??= document.getElementById('inbox')!.outerHTML;
+      const main = document.querySelector('main')!;
+      main.style.cssText = 'margin: 0';
+      main.innerHTML = layout.replace('<list>', w.__rows);
+      const list = document.getElementById('inbox')!;
+      for (const caption of list.querySelectorAll('[data-void-type="caption"]')) caption.textContent = rows === 'short' ? 'Hi' : 'Can you cover Saturday morning? '.repeat(8);
+      if (!icons) for (const icon of list.querySelectorAll('void-list-item-action svg')) icon.remove();
+      await w.__settle();
+      const r = document.querySelector('.column')!.getBoundingClientRect();
+      const boxes = Array.from(list.children, (row) => row.getBoundingClientRect());
+      return {
+        width: Math.round(r.width),
+        list: Math.round(list.getBoundingClientRect().width),
+        row: Math.round(Math.max(...boxes.map((b) => b.width))),
+        sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+        rows: boxes.map((b) => [b.y - r.y, b.height].map(Math.round)),
+      };
+    }, { layout, rows, icons });
+
+  const pane = '<div style="min-width: 0">Reading</div>';
+  const SHARE = {
+    'flex: 1': `<div style="display: flex"><div class="column" style="flex: 1"><list></div><div style="flex: 3; min-width: 0"></div></div>`,
+    '1fr 3fr': `<div style="display: grid; grid-template-columns: 1fr 3fr"><div class="column"><list></div>${pane}</div>`,
+  };
+  const SAME = {
+    'a block': '<div class="column"><list></div>',
+    'a fixed column': `<div style="display: flex"><div class="column" style="flex: none; width: 240px"><list></div>${pane}</div>`,
+    'void-split': `<void-split><div class="column"><list></div>${pane}</void-split>`,
+    'void-list-detail': `<void-list-detail><void-list-detail-list class="column"><list></void-list-detail-list><void-list-detail-content>Reading</void-list-detail-content></void-list-detail>`,
+  };
+
+  for (const rows of ['short', 'long'] as const) {
+    test(`a column keeps its width, with ${rows} rows`, async ({ page }) => {
+      for (const screen of [1200, 800, 390]) {
+        await page.setViewportSize({ width: screen, height: 844 });
+        for (const [name, layout] of Object.entries(SHARE)) {
+          const at = await column(page, layout, rows);
+          const on = `${name} on ${screen}px`;
+          expect(Math.abs(at.width - screen / 4), on).toBeLessThanOrEqual(1);
+          expect([at.list, at.row], on).toEqual([at.width, at.width]);
+          expect(at.sideways, on).toBe(false);
+        }
+        for (const [name, layout] of Object.entries(SAME)) {
+          const on = `${name} on ${screen}px`;
+          const at = await column(page, layout, rows);
+          expect(at, on).toEqual(await column(page, layout, rows, false));
+          expect(at.sideways, on).toBe(false);
+        }
+      }
+    });
+  }
+
+  test('a parent as wide as its content is no wider than its room', async ({ page }) => {
+    for (const [screen, room] of [[1200, 1200], [390, 390], [1200, 260]] as const) {
+      await page.setViewportSize({ width: screen, height: 844 });
+      for (const own of ['width: fit-content', 'float: left', 'display: inline-block']) {
+        const at = await column(page, `<div style="width: ${room}px; max-width: 100%"><div class="column" style="${own}"><list></div></div>`, 'long');
+        expect(at.width, `${own} in ${room}px`).toBeLessThanOrEqual(Math.min(room, 450));
+        expect(at.width, `${own} in ${room}px`).toBeGreaterThanOrEqual(Math.min(room, 340));
+        expect(at.sideways, `${own} in ${room}px`).toBe(false);
+      }
+    }
+  });
+
+  test('the rows stand as in a plain list, also in a list with a height of its own', async ({ page }) => {
+    for (const style of ['', 'height: 900px', 'min-height: 900px', 'height: 90px; overflow: auto']) {
+      const layout = `<style>#inbox { ${style} }</style><div class="column"><list></div>`;
+      for (const touched of ['off', 'on']) {
+        await page.evaluate((on) => void (document.documentElement.dataset.voidTouch = on), touched);
+        expect(await column(page, layout, 'long'), `${style}, touch ${touched}`).toEqual(await column(page, layout, 'long', false));
+      }
+    }
+  });
+
+  test('rows in an element of their own do not widen a column', async ({ page }) => {
+    const widths: number[] = [];
+    for (const icons of [true, false]) {
+      await column(page, SHARE['flex: 1'], 'short', icons);
+      widths.push(await page.evaluate(() => {
+        const group = document.createElement('div');
+        const list = document.getElementById('inbox')!;
+        group.append(...list.children);
+        list.append(group);
+        return Math.round(document.querySelector('.column')!.getBoundingClientRect().width);
+      }));
+    }
+    expect(widths[0]).toBe(widths[1]);
+  });
+});
+
 test.describe('through the browser\'s touch input', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'DevTools protocol touch input');
   test.use({ hasTouch: true, viewport: { width: 390, height: 700 } });
