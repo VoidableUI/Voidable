@@ -149,11 +149,13 @@ A row that is a link or button holds no second control (the switch in the static
 
 ## The card grid
 
-`<void-card-grid>` is CSS only: its cards go in as many columns as fit, each at least `--void-card-grid-min` wide (`16rem` by default), sharing the row. The count follows the width of the container, not the screen, so the same markup is four columns in a wide page, two in a narrow one and one on a phone. The cards of a row are as tall as the tallest, and each card's body grows, so footers line up along the bottom. The gap is `--void-gap-stack`, so `--void-rhythm` and `--void-density` move it.
+`<void-card-grid>` is CSS only: its cards go in as many columns as fit, each at least `--void-card-grid-min` wide (`16rem` by default), sharing the row. The count follows the width of the container, not the screen, so the same markup is four columns in a wide page, two in a narrow one and one on a phone. The cards of a row are as tall as the tallest. The gap is `--void-gap-stack`, so `--void-rhythm` and `--void-density` move it.
+
+**Footers line up.** The `<void-card-footer>` of each card is at the bottom edge, however long the text above it is, also when the parts are in a `<form>`. So put what should line up across a row, such as tags, a price or a button, in the footer and not in the body. A `scrollable` card keeps its own layout.
 
 ## A catalog page
 
-A list of things to open: a page head, a search field that [fills its row](/components/toolbar/#a-search-field-that-fills-the-row), and a grid of linked cards. Each card has a [square avatar](/components/avatar/#a-thing-is-square) as its icon, written before the title. On a phone the page's action goes [under the text](/patterns/page-head/#one-action-under-the-text-on-a-phone). There is no style in it.
+A list of things to open: a page head, a search field that [fills its row](/components/toolbar/#a-search-field-that-fills-the-row), and a grid of linked cards. Each card has a [square avatar](/components/avatar/#a-thing-is-square) as its icon, written before the title. The text is in the body and the tags are in the footer, so the tags line up across a row; `aria-describedby` on the link has the text read after the name. On a phone the page's action goes [under the text](/patterns/page-head/#one-action-under-the-text-on-a-phone). There is no style in it.
 
 export const catalog = `
 <void-page>
@@ -177,7 +179,7 @@ export const catalog = `
     <void-card>
       <void-card-header>
         <void-avatar shape="square" initials="PP" aria-hidden="true"></void-avatar>
-        <void-card-title><a href="#pass-planner">Pass planner</a></void-card-title>
+        <void-card-title><a href="#pass-planner" aria-describedby="pass-planner-text">Pass planner</a></void-card-title>
         <void-dropdown-menu align="end">
           <void-dropdown-menu-trigger><void-button variant="ghost" size="sm" aria-label="More actions for Pass planner"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.25"></circle><circle cx="8" cy="8" r="1.25"></circle><circle cx="13" cy="8" r="1.25"></circle></svg></void-button></void-dropdown-menu-trigger>
           <void-dropdown-menu-content>
@@ -187,19 +189,19 @@ export const catalog = `
             <void-dropdown-menu-item value="delete" destructive>Delete</void-dropdown-menu-item>
           </void-dropdown-menu-content>
         </void-dropdown-menu>
-        <void-card-description>Books antenna time for every satellite and warns about two passes at once.</void-card-description>
       </void-card-header>
-      <void-card-body>
+      <void-card-body><p id="pass-planner-text" data-void-type="caption">Books antenna time for every satellite and warns about two passes at once.</p></void-card-body>
+      <void-card-footer>
         <void-cluster>
           <void-tag size="sm">Planning</void-tag>
           <void-tag size="sm">Daily</void-tag>
         </void-cluster>
-      </void-card-body>
+      </void-card-footer>
     </void-card>
     <void-card>
       <void-card-header>
         <void-avatar shape="square" src="/media/ice.jpg" initials="LB" aria-hidden="true"></void-avatar>
-        <void-card-title><a href="#link-budget">Link budget</a></void-card-title>
+        <void-card-title><a href="#link-budget" aria-describedby="link-budget-text">Link budget</a></void-card-title>
         <void-dropdown-menu align="end">
           <void-dropdown-menu-trigger><void-button variant="ghost" size="sm" aria-label="More actions for Link budget"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.25"></circle><circle cx="8" cy="8" r="1.25"></circle><circle cx="13" cy="8" r="1.25"></circle></svg></void-button></void-dropdown-menu-trigger>
           <void-dropdown-menu-content>
@@ -209,18 +211,18 @@ export const catalog = `
             <void-dropdown-menu-item value="delete" destructive>Delete</void-dropdown-menu-item>
           </void-dropdown-menu-content>
         </void-dropdown-menu>
-        <void-card-description>Works out the margin of a downlink from the antenna, the band and the weather.</void-card-description>
       </void-card-header>
-      <void-card-body>
+      <void-card-body><p id="link-budget-text" data-void-type="caption">Works out the margin of a downlink from the antenna, the band and the weather.</p></void-card-body>
+      <void-card-footer>
         <void-cluster>
           <void-tag size="sm">Radio</void-tag>
         </void-cluster>
-      </void-card-body>
+      </void-card-footer>
     </void-card>
     <void-card>
       <void-card-header>
         <void-avatar shape="square" src="/media/storm.jpg" initials="WW" aria-hidden="true"></void-avatar>
-        <void-card-title><a href="#weather-watch">Weather watch</a></void-card-title>
+        <void-card-title><a href="#weather-watch" aria-describedby="weather-watch-text">Weather watch</a></void-card-title>
         <void-dropdown-menu align="end">
           <void-dropdown-menu-trigger><void-button variant="ghost" size="sm" aria-label="More actions for Weather watch"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.25"></circle><circle cx="8" cy="8" r="1.25"></circle><circle cx="13" cy="8" r="1.25"></circle></svg></void-button></void-dropdown-menu-trigger>
           <void-dropdown-menu-content>
@@ -230,14 +232,14 @@ export const catalog = `
             <void-dropdown-menu-item value="delete" destructive>Delete</void-dropdown-menu-item>
           </void-dropdown-menu-content>
         </void-dropdown-menu>
-        <void-card-description>Wind, rain and snow at each station, with a warning before an antenna has to be stowed.</void-card-description>
       </void-card-header>
-      <void-card-body>
+      <void-card-body><p id="weather-watch-text" data-void-type="caption">Wind, rain and snow at each station, with a warning before an antenna has to be stowed.</p></void-card-body>
+      <void-card-footer>
         <void-cluster>
           <void-tag size="sm">Weather</void-tag>
           <void-tag size="sm">Alerts</void-tag>
         </void-cluster>
-      </void-card-body>
+      </void-card-footer>
     </void-card>
   </void-card-grid>
 </void-page>`;
