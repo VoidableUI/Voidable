@@ -5,7 +5,7 @@ description: A block of code that scrolls sideways or wraps, with optional line 
 
 import Example from '../../../components/Example.astro';
 
-A code block is a native `<pre><code>` in a `<void-code>`. The element draws the box, makes the code scroll sideways inside it (never the page), and wires up the two optional parts you write before the `<pre>`: a title and a copy button. It renders nothing itself and never rewrites the code, so what the server sent is what is on the page.
+A code block is a native `<pre><code>` in a `<void-code>`. The element draws the box, makes the code scroll sideways inside it (never the page), and wires up the two optional parts you write before the `<pre>`: a title and a copy button. It renders nothing itself and never rewrites the code, so what the server sent is what is on the page. It is drawn without ligatures: `!=`, `<=` and `=>` are the separate characters that are in the file, also with a font that joins them.
 
 ## A command, with a copy button
 

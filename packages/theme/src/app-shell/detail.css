@@ -28,6 +28,7 @@
 }
 .detail-value-mono {
   font-family: var(--void-font-mono);
+  font-variant-ligatures: none;
   font-size: var(--void-text-sm);
   color: var(--void-color-text);
   margin: 0;

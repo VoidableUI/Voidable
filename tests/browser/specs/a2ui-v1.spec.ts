@@ -36,6 +36,8 @@ test('shows Markdown, a date in the reader\'s zone and a warning', async ({ page
   await expect(page.getByRole('heading', { name: 'Order shirts', level: 2 })).toBeVisible();
   await expect(page.locator('.void-a2ui-markdown li')).toHaveText(['Printed on demand', 'Sent within two days']);
   await expect(page.locator('.void-a2ui-markdown strong')).toHaveText('size');
+  // Code in Markdown shows every character as it is written.
+  expect(await page.locator('.void-a2ui-markdown').first().evaluate((el) => getComputedStyle(el.appendChild(document.createElement('code'))).fontVariantLigatures)).toBe('none');
 
   const when = page.locator('input[type="datetime-local"]');
   const shown = await when.inputValue();

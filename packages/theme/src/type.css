@@ -104,5 +104,6 @@
   font-size: var(--void-type-code-size);
   font-weight: var(--void-type-code-weight);
   font-variant-numeric: var(--void-type-code-numeric);
+  font-variant-ligatures: none;
   color: var(--_void-tone-ink, var(--void-type-code-color));
 }

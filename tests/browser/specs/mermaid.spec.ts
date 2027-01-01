@@ -38,6 +38,8 @@ test('draws diagrams with readable text, and toggles to the source', async ({ pa
   await source.press('Enter');
   await expect(source).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator(`${flow} pre`)).toBeVisible();
+  // Every character of the source as it is written: `-->` is three.
+  await expect(page.locator(`${flow} pre`)).toHaveCSS('font-variant-ligatures', 'none');
   await expect(diagram).toBeHidden();
   await source.press('Space');
   await expect(diagram.locator('svg')).toBeVisible();
