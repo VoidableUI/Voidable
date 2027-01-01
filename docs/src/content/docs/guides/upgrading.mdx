@@ -796,3 +796,12 @@ See [Changed words](/components/diff/#changed-words).
 ## Wrapped code keeps its indent
 
 A small change to the default look of `<void-diff wrap>` and `<void-code wrap>`; no markup changes. The rows after the first now start under the indent of their line, up to a third of the width, and a line no longer starts with an empty row: a first word that is too long for its row breaks inside. In a code block this needs one `<void-code-line>` per line. The component writes the indent it counted in the `style` of each indented line; the text and what is copied stay as they are.
+
+## A short label keeps its control beside it
+
+Rows look different on narrow screens; no markup changes. The text of a `<void-row>` now asks for the width of its longest line, and for no more than `--void-rows-label-width` (10rem). It used to ask for the whole 10rem, so that a number field dropped below "Offset" though there was room beside it. A long caption still wraps inside its column and never moves the control.
+
+- **If you set a larger `--void-rows-label-width`** to put controls on a second line, it now does so only in rows whose text is that long.
+- **Put each line of the text in an element**, such as a `<span>`. Bare text in `<void-row-text>` always asks for the whole width, as before.
+
+See [Narrow rows](/patterns/description-list/#narrow-rows).

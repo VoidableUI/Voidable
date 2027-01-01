@@ -666,7 +666,7 @@ export const Rows: Story = {
 
 // Rows in a narrow column: a long caption wraps inside the text column and
 // leaves the control beside it; in the narrower column the control moves under
-// the text. --void-rows-label-width sets where that happens.
+// the text. --void-rows-label-width is the most width a text asks for.
 export const RowsThatWrap: Story = {
   render: () =>
     inPage(html`

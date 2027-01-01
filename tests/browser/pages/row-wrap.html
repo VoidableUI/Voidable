@@ -1,7 +1,7 @@
-<!-- void-row wrapping: the text column has a basis that does not depend on its
-     text, so a longer caption wraps inside the column and never moves the
-     control onto a second line; below the threshold the control wraps,
-     whatever the text. Specs: row-wrap.spec.ts. -->
+<!-- void-row wrapping: the text column never asks for more than the label
+     width, so a longer caption wraps inside the column and never moves the
+     control onto a second line; where the two do not fit, the control wraps.
+     Specs: row-wrap.spec.ts. -->
 <main style="padding: 1rem; display: grid; gap: 2rem; justify-items: start">
   <div id="box" style="width: 460px">
     <void-rows>

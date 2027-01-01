@@ -1,0 +1,29 @@
+<!-- Every kind of control at the end of a void-row, beside a short label and
+     beside a long caption. Specs: row-fit.spec.ts. -->
+<main style="padding: 1rem">
+  <void-rows id="short">
+    <void-row id="offset"><void-row-text><span>Offset</span></void-row-text><void-number-input label="Offset" value="0.5" min="-100" max="100" step="0.25"></void-number-input></void-row>
+    <void-row id="price"><void-row-text><span>Price</span></void-row-text><void-number-input label="Price" value="9.99" min="0" max="8888.88" precision="2" prefix="$" unit="/mo" size="sm"></void-number-input></void-row>
+    <void-row id="switch"><void-row-text><span>Alerts</span><span data-void-type="caption">By email.</span></void-row-text><void-switch aria-label="Alerts"></void-switch></void-row>
+    <void-row id="select"><void-row-text><span>Region</span></void-row-text><void-select aria-label="Region"><select><option>Arctic</option><option>South</option></select></void-select></void-row>
+    <void-row id="segmented"><void-row-text><span>Rows</span></void-row-text><void-segmented-control value="a" aria-label="Rows"><void-segmented-control-item value="a">Compact</void-segmented-control-item><void-segmented-control-item value="b">Normal</void-segmented-control-item></void-segmented-control></void-row>
+    <void-row id="button"><void-row-text><span>Key</span></void-row-text><void-button>Rotate the key</void-button></void-row>
+    <void-row id="badge"><void-row-text><span>Pass</span></void-row-text><void-badge>Scheduled</void-badge></void-row>
+    <void-row id="value"><void-row-text><span>Host</span></void-row-text><span data-void-type="code">station-svalbard-04</span></void-row>
+    <void-row id="long-value"><void-row-text><span>Note</span></void-row-text><span>Paused while the antenna is serviced, back on Thursday afternoon</span></void-row>
+    <void-row id="identity"><void-identity><void-avatar initials="AO" aria-hidden="true"></void-avatar><void-row-text><span>Ada</span><span data-void-type="caption">Lead</span></void-row-text></void-identity><void-button>Remove from team</void-button></void-row>
+    <void-row id="link"><void-row-text><a href="#there">Kiruna</a></void-row-text><void-badge>Needs attention</void-badge></void-row>
+  </void-rows>
+  <void-rows id="long">
+    <void-row id="long-number"><void-row-text><span>Offset</span><span data-void-type="caption" class="caption">Off.</span></void-row-text><void-number-input label="Offset" value="3" min="0" max="999"></void-number-input></void-row>
+    <void-row id="long-switch"><void-row-text><span>Alerts</span><span data-void-type="caption" class="caption">Off.</span></void-row-text><void-switch aria-label="Alerts"></void-switch></void-row>
+    <void-row id="long-link"><void-row-text><a href="#there">Kiruna</a><span data-void-type="caption" class="caption">Off.</span></void-row-text><void-badge>Up</void-badge></void-row>
+    <void-row id="long-identity"><void-identity><void-avatar initials="AO" aria-hidden="true"></void-avatar><void-row-text><span>Ada</span><span data-void-type="caption" class="caption">Off.</span></void-row-text></void-identity><void-switch aria-label="Ada"></void-switch></void-row>
+    <void-row id="bare"><void-row-text>A setting whose text is not in an element of its own and is longer than its row</void-row-text><void-switch aria-label="Bare"></void-switch></void-row>
+  </void-rows>
+  <void-rows id="own-width">
+    <void-row><void-row-text><void-skeleton style="width: 60%"></void-skeleton><void-skeleton style="width: 40%"></void-skeleton></void-row-text><void-switch aria-label="Loading"></void-switch></void-row>
+    <void-row><void-row-text><svg width="16" height="16" aria-hidden="true" style="align-self: start"><circle cx="8" cy="8" r="6"></circle></svg><span>Kiruna</span></void-row-text><void-switch aria-label="Kiruna"></void-switch></void-row>
+    <void-row><void-row-text><span>Svalbard</span><void-badge style="align-self: start">Up</void-badge></void-row-text><void-switch aria-label="Svalbard"></void-switch></void-row>
+  </void-rows>
+</main>
