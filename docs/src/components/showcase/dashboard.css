@@ -773,11 +773,6 @@ void-sidebar {
     padding-left: var(--void-space-3);
     padding-right: var(--void-space-3);
   }
-
-  /* Table horizontal scroll */
-  .table-section {
-    overflow-x: auto;
-  }
 }
 
 /* ── Popover alignment in the toolbar ── */
