@@ -3,6 +3,19 @@ import Default from '@astrojs/starlight/components/Footer.astro';
 ---
 
 <Default><slot /></Default>
+<p class="licences"><a href="/licenses/">Licences</a></p>
+
+<style>
+  .licences {
+    margin-block-start: 1.5rem;
+    font-size: var(--sl-text-sm);
+  }
+
+  .licences a {
+    color: var(--sl-color-gray-3);
+  }
+</style>
+
 <script>
 // Defines every Void UI element on the page, so the live examples behave as
 // they do in an app. A bare `import '@voidable/ui'` is dropped from the build

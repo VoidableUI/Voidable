@@ -31,9 +31,10 @@ rm -rf _site
 mkdir -p _site
 cp -r docs/dist/. _site/
 cp -r storybook-static _site/storybook
-# Both sites bundle Lit (BSD-3-Clause), and a minified script keeps no licence text.
-mkdir -p _site/licenses
-cp packages/ui/node_modules/lit/LICENSE _site/licenses/lit.txt
+# The licences of the software in each site, written by its build (scripts/licenses/site.mjs); the page at
+# /licenses/ links both files.
+mv _site/storybook/licenses.txt _site/licenses/storybook.txt
+test -s _site/licenses/docs.txt
 
 # The visual review gallery of this commit, at /gallery/ (tests/browser/shots): every
 # reference page in every theme and skin, dark and light, at 1440 and 390 px. It needs

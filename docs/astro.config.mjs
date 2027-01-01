@@ -2,6 +2,7 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import starlightLlmsTxt from 'starlight-llms-txt';
 import { loadStyleGuide, styleGuideMarkdown } from '../packages/ui/cem/style-guide.js';
+import { recordBundledFiles } from '../scripts/licenses/vite.mjs';
 import { componentSidebar, writeComponentPages } from './src/lib/component-pages.mjs';
 
 // One page per component, written from the Custom Elements Manifest before
@@ -23,6 +24,8 @@ export default defineConfig({
   vite: {
     // The whole library is one script here, and Lighthouse asks for a source map from 500 KiB of script on.
     build: { sourcemap: true },
+    // For the licences of the libraries in the bundle (scripts/licenses/site.mjs).
+    plugins: [recordBundledFiles(new URL('../tmp/licenses/docs.json', import.meta.url).pathname)],
     resolve: {
       alias: {
         // Before '@voidable/ui', which would otherwise swallow it as a prefix.

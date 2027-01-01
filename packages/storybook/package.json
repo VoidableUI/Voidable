@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "storybook dev -p 6006 --no-open",
-    "build": "storybook build -o ../../storybook-static"
+    "build": "storybook build -o ../../storybook-static && node ../../scripts/licenses/site.mjs storybook storybook-static/licenses.txt"
   },
   "dependencies": {
     "@a2ui/web_core": "^0.18.0",

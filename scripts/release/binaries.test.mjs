@@ -13,6 +13,7 @@ import { promisify } from 'node:util';
 import {
   ARCHIVE_DOCS, TARGETS, archiveDir, archiveName, buildDate, checksumsText, executableName, ldflags, parseChecksums, parseTarget, sha256File, verifyDir,
 } from './binaries.mjs';
+import { goNotices } from './go-licenses.mjs';
 import { noticeProblem, read } from './lib.mjs';
 
 const run = promisify(execFile);
@@ -60,6 +61,58 @@ test('an archive carries the notices of the icons and data the executable embeds
   }
   const lit = read(ARCHIVE_DOCS['LICENSE-lit.txt']);
   for (const line of ['BSD 3-Clause License', 'Copyright (c) 2017 Google LLC', 'Redistributions in binary form']) assert.ok(lit.includes(line), line);
+});
+
+describe('the licences of the Go modules', () => {
+  /** A module cache of two modules and a Go installation, and what the two Go commands say about them. */
+  function fixture() {
+    const dir = tmp();
+    const file = (path, text) => {
+      mkdirSync(dirname(join(dir, path)), { recursive: true });
+      writeFileSync(join(dir, path), text);
+    };
+    file('go/LICENSE', 'Copyright 2009 The Go Authors.');
+    file('a/LICENSE.txt', 'Licence of a');
+    file('a/NOTICE', 'Notice of a');
+    file('a/vendored/deep/LICENSE', 'Licence of code copied into a');
+    file('b/COPYING', 'Licence of b');
+    const line = (path, version, module, pkg) => [path, version, join(dir, module), join(dir, pkg)].join('\t');
+    return {
+      dir,
+      input: {
+        list: `${line('x.org/a', 'v1.0.0', 'a', 'a/vendored/deep')}\n${line('x.org/b', 'v2.0.0', 'b', 'b')}\n`,
+        info: 'voidable: go1.0\n\tpath\tx.org/me\n\tmod\tx.org/me\t(devel)\t\n\tdep\tx.org/a\tv1.0.0\th1:x=\n',
+        goroot: join(dir, 'go'),
+        goVersion: 'go1.0',
+      },
+    };
+  }
+
+  test('hold the full texts and notices of the linked modules and of Go, and of no other module', () => {
+    const text = goNotices(fixture().input);
+    for (const part of ['x.org/a v1.0.0', 'Licence of a', 'Notice of a', 'Licence of code copied into a', 'go1.0', 'Copyright 2009 The Go Authors.']) assert.ok(text.includes(part), part);
+    assert.doesNotMatch(text, /x\.org\/b|Licence of b/);
+  });
+
+  test('a linked module without a licence text stops the release; a notice alone does not count', () => {
+    const { dir, input } = fixture();
+    rmSync(join(dir, 'a/LICENSE.txt'));
+    assert.throws(() => goNotices(input), /x\.org\/a v1\.0\.0 is linked, but holds no licence text/);
+  });
+
+  test('so does a module go list does not know, a Go without its licence and an executable without modules', () => {
+    const { dir, input } = fixture();
+    assert.throws(() => goNotices({ ...input, info: `${input.info}\tdep\tx.org/c\tv3.0.0\n` }), /x\.org\/c v3\.0\.0 is linked, but go list does not know/);
+    assert.throws(() => goNotices({ ...input, info: '' }), /names no module/);
+    rmSync(join(dir, 'go/LICENSE'));
+    assert.throws(() => goNotices(input), /no licence text of Go/);
+  });
+
+  test('an archive has a place for them, and its README names every notice', () => {
+    assert.equal(ARCHIVE_DOCS['THIRD-PARTY-go.txt'], null);
+    const readme = read(ARCHIVE_DOCS['README.txt']);
+    for (const name of Object.keys(ARCHIVE_DOCS).filter((n) => n !== 'README.txt')) assert.ok(readme.includes(name), name);
+  });
 });
 
 describe('checksums', () => {

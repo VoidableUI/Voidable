@@ -24,6 +24,7 @@ import { createHash } from 'node:crypto';
 import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { goNoticesOf } from './go-licenses.mjs';
 import { ROOT, SEMVER } from './lib.mjs';
 
 export const TARGETS = [
@@ -40,6 +41,7 @@ const GO_DIR = 'tools/voidable';
 /**
  * What an archive holds beside the executable: its name there, and its source. The executable embeds
  * the library and Lit, so the notices of the icons and emoji data in it and Lit's licence go along.
+ * A source of null: written for each target, from the modules linked into its executable.
  */
 export const ARCHIVE_DOCS = {
   'LICENSE.md': 'LICENSE.md',
@@ -47,6 +49,7 @@ export const ARCHIVE_DOCS = {
   'THIRD-PARTY-ui.txt': 'packages/ui/THIRD-PARTY.txt',
   'THIRD-PARTY-theme.txt': 'packages/theme/THIRD-PARTY.txt',
   'LICENSE-lit.txt': 'packages/ui/node_modules/lit/LICENSE',
+  'THIRD-PARTY-go.txt': null,
 };
 
 /** `linux/amd64` -> { os, arch }; throws on a target that is not released. */
@@ -191,10 +194,11 @@ export function build({ version, out, targets = TARGETS, go = process.env.GO ? [
       const exe = executableName(target.os);
       const rawDir = join(raw, `${target.os}_${target.arch}`);
       mkdirSync(rawDir, { recursive: true });
-      sh(goBin, [...goArgs, 'build', '-trimpath', '-tags', 'assets', '-ldflags', flags, '-o', join(rawDir, exe), '.'], {
+      const runGo = (args) => sh(goBin, [...goArgs, ...args], {
         cwd: join(ROOT, GO_DIR),
         env: { ...process.env, CGO_ENABLED: '0', GOOS: target.os, GOARCH: target.arch, GOFLAGS: '-mod=readonly' },
       });
+      runGo(['build', '-trimpath', '-tags', 'assets', '-ldflags', flags, '-o', join(rawDir, exe), '.']);
       const seconds = (Date.now() - t0) / 1000;
 
       const dirName = archiveDir(version, target);
@@ -203,7 +207,8 @@ export function build({ version, out, targets = TARGETS, go = process.env.GO ? [
       copyFileSync(join(rawDir, exe), join(dir, exe));
       chmodSync(join(dir, exe), 0o755);
       for (const [name, source] of Object.entries(ARCHIVE_DOCS)) {
-        copyFileSync(join(ROOT, source), join(dir, name));
+        if (source) copyFileSync(join(ROOT, source), join(dir, name));
+        else writeFileSync(join(dir, name), goNoticesOf(join(rawDir, exe), runGo, 'assets'));
         chmodSync(join(dir, name), 0o644);
       }
       const archive = pack(stage, dirName, target, dist, epoch);

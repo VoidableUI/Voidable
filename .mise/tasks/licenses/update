@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+#MISE description="Collect the licence texts of software prebuilt into packages the docs and Storybook use (scripts/licenses/prebuilt.json; needs the network). -- --all fetches everything again"
+#MISE depends=["install"]
+set -euo pipefail
+
+# Reads the built sites. Their builds may end with the error this task is there to solve, after the files are written.
+for site in docs/dist storybook-static; do
+  test -d "$site" || { echo "$site is missing: run mise run docs_build and mise run storybook_build first" >&2; exit 1; }
+done
+node scripts/licenses/update.mjs "$@"

@@ -146,6 +146,8 @@ The highest bump wins. Docs-only pushes release nothing but redeploy the docs si
 
 **Nothing to bump by hand.** Every `package.json`, the gem's `VERSION` and `mix.exs` carry the placeholder `0.0.0` in the repository. The workflow stamps the computed version into its checkout before building, `pnpm pack` turns each `workspace:*` dependency into that exact version, and the gem's CDN pins derive from its own version. Composer needs no stamp: Packagist reads the tag on the `VoidableUI/laravel` mirror. `mise run lint:versions` (part of `mise run ci`) fails if a manifest holds a real version or a file hand-types one (a CDN URL, a Gemfile or `mix.exs` requirement, a demo pin): link to the latest release, derive the number, or leave it out. The entries `@voidable/ui/version` and `@voidable/theme/version` are stamped too, with the version and the oldest version compatible with it (see [Breaking changes](#breaking-changes)).
 
+**Licences of others.** The archives of the `voidable` binary, the docs site and Storybook carry the licences of the software in them, collected from what each build really contains. A build fails when a linked Go module or a bundled package has no licence text. Packages that are prebuilt into another one are in `scripts/licenses/prebuilt.json`; when an update brings a new one, run `mise run licenses:update` and commit that file.
+
 **What a release does**, in order: CI once; create and push the `vX.Y.Z` tag; publish `@voidable/theme` and `@voidable/ui`; publish the four npm adapters; push the gem, publish the Hex package and split `voidable/laravel` to its mirror; create the GitHub release with notes generated from the commits since the previous release; deploy the docs and Storybook.
 
 ### How to cut a release
