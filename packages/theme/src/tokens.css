@@ -741,7 +741,7 @@
 }
 
 /* ── Things that lie over the page ──
-   A drawer, a dialog, a menu, a popover, a raised card: a box filled with
+   A drawer, a dialog, a menu, a popover, a raised card or top bar: a box filled with
    --void-float-surface, which is lighter than the page in dark. As the
    sidebar does, it takes its own fill as --void-color-bg, what things in it
    sit on, and the fills that are steps from that one are computed again: a
@@ -754,14 +754,16 @@
    but on a tinted page two steps are half a point smaller: the surface is
    lighter there, and muted text on them would fall just short of 4.5:1.
    A skin's assignments to these fills are written out for this list by the
-   build (build/skins.js). A native select stands for its list. A new
-   surface of this kind is added here. */
+   build (build/skins.js). A native select stands for its list. A bar over
+   an image is transparent, so it is left out. A new surface of this kind is
+   added here. */
 :where(:is(
   void-dialog, void-drawer, void-popover-content, void-dropdown-menu-content, void-nav-menu-content, void-menu,
   void-hover-card-content, void-combobox-content, void-multiselect-content, void-compose-input-suggestions, void-toast,
   .void-date-picker-dropdown, .void-color-picker-compact-dropdown,
   void-select select:not([multiple], [size]:not([size="1"])),
-  :is(void-card, void-panel)[variant="elevated"]
+  :is(void-card, void-panel)[variant="elevated"],
+  void-nav-bar[variant="elevated"]:not(void-media > *)
 ):not([data-void-surface])) {
   --void-color-bg: var(--void-float-surface);
 

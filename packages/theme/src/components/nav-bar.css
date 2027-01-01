@@ -32,7 +32,8 @@ void-nav-bar[sticky] {
 }
 
 void-nav-bar[variant="elevated"] {
-  background: var(--void-nav-bar-surface, var(--void-color-bg-elevated));
+  /* What things in it sit on is this fill too (the things that lie over the page, tokens.css). */
+  background: var(--void-nav-bar-surface, var(--void-float-surface));
   box-shadow: var(--void-nav-bar-shadow, var(--void-shadow-sm));
 }
 

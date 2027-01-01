@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 //
-// What is selected or hovered is as easy to see in a drawer, a dialog, a popover or a menu as on the page. These
-// surfaces are lighter than the page in dark, so a fill made from the page's colour all but disappeared on them.
+// What is selected or hovered is as easy to see in a raised top bar, a drawer, a dialog, a popover or a menu as on
+// the page. These surfaces are lighter than the page in dark, so a fill made from the page's colour all but
+// disappeared on them.
 // Compared as painted pixels, in every theme and skin.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -23,6 +24,7 @@ const content = `${gap}<void-nav-links orientation="vertical" aria-label="Main">
 const SURFACES: Record<string, { html: string; open?: string; hover?: string[] }> = {
   page: { html: `<div>${content}</div>` },
   sidebar: { html: `<void-sidebar style="height: 20rem">${content}</void-sidebar>` },
+  'top bar': { html: `<void-nav-bar variant="elevated"><div style="width: 20rem">${content}</div></void-nav-bar>` },
   drawer: { html: `<void-drawer><void-drawer-title>Title</void-drawer-title><void-drawer-body>${content}</void-drawer-body></void-drawer>`, open: 'void-drawer' },
   dialog: { html: `<void-dialog><void-dialog-title>Title</void-dialog-title><void-dialog-body>${content}</void-dialog-body></void-dialog>`, open: 'void-dialog' },
   popover: { html: `<void-popover><void-popover-trigger><button type="button">Open</button></void-popover-trigger><void-popover-content>${content}</void-popover-content></void-popover>`, open: 'void-popover' },
@@ -76,7 +78,7 @@ test.describe('SelectedFillStandsOutOnEverySurface', () => {
         }
         if (open) await page.locator(open).evaluate((e: HTMLElement & { open: boolean }) => { e.open = false; });
       }
-      expect(Object.keys(found)).toHaveLength(16);
+      expect(Object.keys(found)).toHaveLength(19);
       expect(Object.entries(found).filter(([, d]) => d < LEAST), JSON.stringify(found)).toEqual([]);
     });
   }

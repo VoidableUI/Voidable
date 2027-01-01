@@ -45,6 +45,12 @@ function splitList(s) {
 const UNDER = '--void-color-bg';
 
 /**
+ * The fill of a bar, which is itself one of the things that lie over the page when it is raised. Made from what
+ * the bar lies on, not from what things in it sit on, so it is not written out there and inherits.
+ */
+const BAR = '--void-nav-bar-surface';
+
+/**
  * The scopes: every selector the derived block of tokens.css is declared on.
  * Returns { all, page, surface, float, floatTokens }; `page` leaves out :root (a
  * skin's own element stands for it) and the surfaces. `float` is the selector of
@@ -164,6 +170,7 @@ export function floatDeclarations({ declarations }, { floatTokens }) {
   const onPage = (value) => value.replace(/var\(\s*(--[\w-]+)\s*\)/g, (whole, name) => (name === UNDER ? own[UNDER] ?? 'var(--void-color-page)' : reaches(name, true) ? onPage(formula[name]) : whole));
   const out = [];
   for (const [name, value] of declarations) {
+    if (name === BAR) continue;
     if (name === UNDER) out.push([UNDER, 'var(--void-float-surface)']);
     else if (name === '--void-float-surface' || name === '--void-color-bg-elevated') { if (reaches(name, true)) out.push([name, onPage(value)]); }
     else if (name in floatTokens || reaches(name)) out.push([name, value]);
