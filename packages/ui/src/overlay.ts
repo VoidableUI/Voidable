@@ -399,7 +399,11 @@ class OverlayRegistry {
     this._positioned.add(c);
     const win = this._doc.defaultView;
     if (win && typeof win.ResizeObserver === 'function') {
-      this._resize ??= new win.ResizeObserver(() => this._schedule());
+      this._resize ??= new win.ResizeObserver(() => {
+        // Before the browser paints, so that a surface that grew is never seen on its other side.
+        for (const c of [...this._positioned]) c.resized();
+        this._schedule();
+      });
       const surface = c.surfaceElement;
       if (surface) this._resize.observe(surface);
       const anchor = c.anchorElement;
@@ -647,6 +651,7 @@ function parseLength(value: string, el: Element): number {
  * Places a fixed-position box of `size` next to `anchor` inside a viewport of
  * `vw` x `vh`, flipping to the opposite side and the opposite alignment when
  * the preferred one does not fit, and finally clamping it into the viewport.
+ * With `keep` it never flips and is only clamped.
  * Exported for tests.
  */
 export function placeOverlay(
@@ -656,7 +661,8 @@ export function placeOverlay(
   side: OverlaySide,
   align: OverlayAlign,
   gap: number,
-  rtl = false
+  rtl = false,
+  keep = false
 ): { x: number; y: number; side: OverlaySide; align: OverlayAlign } {
   const vertical = side === 'top' || side === 'bottom';
   const edge = gap;
@@ -667,7 +673,7 @@ export function placeOverlay(
   const opposite: Record<OverlaySide, OverlaySide> = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
   let finalSide = side;
   let main = along(side);
-  if (!fitsAlong(side, main)) {
+  if (!keep && !fitsAlong(side, main)) {
     const flipped = along(opposite[side]);
     if (fitsAlong(opposite[side], flipped)) {
       finalSide = opposite[side];
@@ -687,7 +693,7 @@ export function placeOverlay(
   const fitsCross = (v: number): boolean => v >= edge && v + extent <= limit - edge;
   let finalAlign = align;
   let c = cross(align);
-  if (!fitsCross(c) && align !== 'center') {
+  if (!keep && !fitsCross(c) && align !== 'center') {
     const other: OverlayAlign = align === 'start' ? 'end' : 'start';
     if (fitsCross(cross(other))) {
       finalAlign = other;
@@ -731,6 +737,10 @@ export class OverlayController implements ReactiveController {
   private _anchorName = '';
   private _anchorEl: Element | null = null;
   private _mode: 'anchor' | 'fixed' | null = null;
+  /** Where a hover surface was when it was last placed (physical), and the size it had. */
+  private _placed: { side: OverlaySide; align: OverlayAlign; width: number; height: number } | null = null;
+  /** The place a hover surface keeps until it closes, once it has grown out of it. */
+  private _kept: { side: OverlaySide; align: OverlayAlign } | null = null;
   private _locked = false;
   private _checkFrame = 0;
   private _reshowing = false;
@@ -857,6 +867,55 @@ export class OverlayController implements ReactiveController {
   /** Re-runs placement now (JavaScript positioner only). */
   reposition(): void {
     if (this._active && this._mode === 'fixed') this._placeFixed();
+    this._notePlace();
+  }
+
+  /**
+   * The surface of a hover card changed its size while open: its content arrived. When it no longer fits where it
+   * is, it would flip to the other side of its trigger, away from the pointer that rests on it, and close. It keeps
+   * its side instead, and is moved only as far as it takes to stay in the window.
+   */
+  resized(): void {
+    const surface = this._surface;
+    if (this.kind !== 'hover' || !this._active || !surface) return;
+    const was = this._placed;
+    if (!was || (was.width === surface.offsetWidth && was.height === surface.offsetHeight)) {
+      if (!was) this._notePlace();
+      return;
+    }
+    const now = this._place(surface);
+    if (!this._kept && (this._mode === 'fixed' || now?.side !== was.side || now.align !== was.align || this._overflows(surface))) {
+      this._kept = { side: was.side, align: was.align };
+      this._mode = 'fixed';
+      this._position();
+    } else if (this._kept) this._placeFixed();
+    this._notePlace();
+  }
+
+  private _notePlace(): void {
+    const surface = this._surface;
+    if (this.kind !== 'hover' || !this._active || !surface) return;
+    const place = this._kept ?? this._place(surface);
+    this._placed = place && { ...place, width: surface.offsetWidth, height: surface.offsetHeight };
+  }
+
+  /** The side of its anchor `surface` is on, and the edge it shares with it, as they are on the screen. */
+  private _place(surface: HTMLElement): { side: OverlaySide; align: OverlayAlign } | null {
+    const a = (this._anchorEl ?? this._o.anchor?.())?.getBoundingClientRect();
+    const s = placedRect(surface);
+    if (!a || !s.width || !s.height) return null;
+    const requested = this._o.placement?.().side ?? 'bottom';
+    const near = (x: number, y: number): boolean => Math.abs(x - y) < 1.5;
+    if (requested === 'top' || requested === 'bottom') {
+      return {
+        side: s.top + s.bottom < a.top + a.bottom ? 'top' : 'bottom',
+        align: near(s.left, a.left) ? 'start' : near(s.right, a.right) ? 'end' : 'center',
+      };
+    }
+    return {
+      side: s.left + s.right < a.left + a.right ? 'left' : 'right',
+      align: near(s.top, a.top) ? 'start' : near(s.bottom, a.bottom) ? 'end' : 'center',
+    };
   }
 
   // ── Lifecycle ──
@@ -1216,6 +1275,8 @@ export class OverlayController implements ReactiveController {
     if (restoreFocus && this._shouldRestoreFocus(reason, focused, inside)) this._restoreFocus();
     this._opener = null;
     this._mode = null;
+    this._placed = null;
+    this._kept = null;
     if (!announced && this.host.isConnected) {
       this._announce(
         new CustomEvent<OverlayCloseDetail>('void-close', { bubbles: false, detail: { reason } })
@@ -1470,7 +1531,9 @@ export class OverlayController implements ReactiveController {
     }
     if (this._mode === 'anchor' && anchor) {
       this._attr(surface, 'data-void-position', 'anchor');
-      this._registry.unposition(this);
+      // CSS places it, but a hover card has to know when its content grows.
+      if (this.kind === 'hover') this._registry.position(this);
+      else this._registry.unposition(this);
       // Flip fallbacks cover most edges; if the result still leaves the viewport
       // (too wide for either alignment), hand over to the JavaScript positioner.
       if (!this._checkFrame && doc.defaultView) {
@@ -1573,10 +1636,11 @@ export class OverlayController implements ReactiveController {
       rect,
       { width: surface.offsetWidth, height: surface.offsetHeight },
       { width: root.clientWidth, height: root.clientHeight },
-      mirrored,
-      align,
+      this._kept?.side ?? mirrored,
+      this._kept?.align ?? align,
       gap,
-      rtl
+      rtl && !this._kept,
+      !!this._kept
     );
     this._css(surface, '--void-overlay-x', `${placed.x}px`);
     this._css(surface, '--void-overlay-y', `${placed.y}px`);

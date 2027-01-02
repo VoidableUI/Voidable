@@ -41,6 +41,7 @@ The API is declarative and the same everywhere:
 - When the content of a dialog or drawer is taller than the window, its body scrolls and its title and actions stay in view. This also holds with a `<form>` directly inside the dialog around the parts. In a window under 20rem tall a dialog scrolls as a whole.
 - A `-trigger` part (`<void-popover-trigger>`, `<void-hover-card-trigger>`, `<void-dropdown-menu-trigger>`, `<void-tooltip-trigger>`) wraps the one element that opens the overlay; the `-content` part is the overlay. See [Composition](/guides/composition/).
 - A dropdown menu closes when an item is chosen and returns focus to its trigger. Add `keep-open` to an item, for example a checkbox-style toggle, to keep the menu open.
+- A hover card whose content arrives after it opened stays on the side it opened on, and moves only as far as it takes to stay in the window. On a touch screen a tap opens it, and a tap outside closes it.
 
 ## The buttons of a dialog
 
