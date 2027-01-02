@@ -107,6 +107,7 @@ export default defineConfig({
             { label: 'Events', slug: 'guides/events' },
             { label: 'Syntax highlighting', slug: 'guides/syntax-highlighting' },
             { label: 'Mermaid diagrams', slug: 'guides/mermaid' },
+            { label: 'Markdown editor', slug: 'guides/markdown-editor' },
             { label: '3D models', slug: 'guides/model-viewer' },
             { label: 'A2UI surfaces', slug: 'guides/a2ui' },
             { label: 'A2UI conformance', slug: 'guides/a2ui-conformance' },
