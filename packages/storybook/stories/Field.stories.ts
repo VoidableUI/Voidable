@@ -61,14 +61,15 @@ export const ChoicesWithError: Story = {
 };
 
 /**
- * What the browser's own validation draws: press Send with the fields empty, and each gets the red edge until it is
- * filled in. No `error` is set, so there is no message besides the browser's.
+ * What the browser's own validation draws: press Send with the fields empty, and each gets the red edge and the
+ * browser's message below it until it is filled in. No `error` is set.
  */
 export const InvalidAfterSend: Story = {
   render: () => html`
     <form style="display: grid; gap: 24px;" @submit=${(e: Event) => e.preventDefault()}>
       <void-field label="Email" required>
         <void-input name="email" type="email" required></void-input>
+        <void-field-helper>We send the receipt here.</void-field-helper>
       </void-field>
       <void-field label="Seats" required>
         <void-number-input name="seats" min="1" required></void-number-input>

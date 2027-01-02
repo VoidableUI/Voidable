@@ -4,6 +4,7 @@ import type { ReactiveElement } from 'lit';
 import type { VoidElement } from './base.js';
 import { NativeLabelController } from './native-label.js';
 import { FIELD_INVALID, InvalidMark } from './invalid-mark.js';
+import { ValidationReport } from './validation-report.js';
 
 /*
  * Form participation for Void UI controls.
@@ -229,6 +230,8 @@ const interacted = Symbol('interacted');
 const hostInvalid = Symbol('hostInvalid');
 const invalidMark = Symbol('invalidMark');
 const ownError = Symbol('ownError');
+const hostMessage = Symbol('hostMessage');
+const validationReport = Symbol('validationReport');
 
 function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
   class Core extends Base {
@@ -390,6 +393,18 @@ function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
       return !this.formDisabled && this.formValidity() !== null;
     }
 
+    /** What is wrong with the host, in words. */
+    [hostMessage](): string {
+      return this.formValidity()?.message ?? '';
+    }
+
+    /** @internal For the `void-field` around it. */
+    _shownValidationMessage(): string {
+      return this[interacted] && !this[ownError]() && this[hostInvalid]() ? this[hostMessage]() : '';
+    }
+
+    [validationReport] = new ValidationReport(this);
+
     /** Submission for (b); undefined means the host never calls setFormValue. */
     [formSubmissionOrUndefined](): FormSubmission | undefined {
       return undefined;
@@ -448,6 +463,8 @@ function CoreFormControl<T extends Constructor<VoidElement>>(Base: T) {
       // A native control inside has the verdict in (a), which exposes it itself. Not behind the key below: the
       // target can be another element than last time (chrome rebuilt after a morph).
       if (submission !== undefined) this[invalidMark].sync(this.formInvalidTarget(), this[interacted] || this[ownError]());
+
+      this[validationReport].sync();
 
       const key = JSON.stringify([
         this.name, entries, state, disabled, required, this[interacted],
@@ -624,6 +641,8 @@ export function NativeFormControl<T extends Constructor<VoidElement>>(Base: T) {
      */
     #onNativeValidity = (e: Event): void => {
       if (!this.formNativeControls().some((c) => c === e.target)) return;
+      // A group whose controls rendered after it had no form to listen to until now.
+      this[listenForReset]();
       if (e.type === 'input') this.#edited = true;
       else if (e.type === 'invalid' || this.#edited) {
         this[interacted] = true;
@@ -647,11 +666,16 @@ export function NativeFormControl<T extends Constructor<VoidElement>>(Base: T) {
       return this.formNativeControls().some((c) => c.willValidate !== false && !c.validity.valid);
     }
 
+    override [hostMessage](): string {
+      return this.formNativeControls().find((c) => c.willValidate !== false && !c.validity.valid)?.validationMessage ?? '';
+    }
+
     /**
      * Writes `aria-invalid` from the component's `error` and the browser's validation: on the native control,
      * or on the host where that is what assistive tech reads.
      */
     #syncInvalid(): void {
+      this[validationReport].sync();
       if (this.formHostInvalid()) {
         this[invalidMark].sync(this, this[interacted]);
         return;

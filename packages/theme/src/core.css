@@ -19,6 +19,8 @@
 @import './components/tag.css' layer(components.void.components);
 @import './components/progress.css' layer(components.void.components);
 @import './components/panel.css' layer(components.void.components);
+/* Shared by the field and the controls with an error message. */
+@import './components/error-message.css' layer(components.void.components);
 @import './components/input.css' layer(components.void.components);
 @import './components/textarea.css' layer(components.void.components);
 @import './components/select.css' layer(components.void.components);

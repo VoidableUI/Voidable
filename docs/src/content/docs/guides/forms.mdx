@@ -95,7 +95,7 @@ Do not build such a group from `<void-card role="group">`: a card has no legend 
 
 `required` works on every form control and uses the browser's own constraint validation: `form.checkValidity()` is false while a required control is empty, `:invalid` matches it, and `requestSubmit()` stops and reports the first invalid control. On a native control the browser's message appears; a form-associated control reports a `valueMissing` state with its own control as the anchor, and while it is invalid the host can take focus (`tabindex="-1"`, not in the tab order) and passes it on to that control, so `form.reportValidity()` focuses it and shows the message in Firefox as well as Chromium. `void-checkbox-group` with `required` means at least one box is checked, and an empty `void-number-input` with `required` is missing a value as a native number field is.
 
-The text controls (`void-input`, `void-textarea`, `void-action-input`, `void-compose-input`) pass the browser's verdict on to assistive technology: `aria-invalid="true"` is set on the native control when the user leaves it after typing something invalid, and when a submit is blocked. An empty required field is not marked when the page loads or when the user only tabs through it. Once a field has been marked, the attribute follows every keystroke, so a corrected value clears it at once; `form.reset()` starts over. It is only the state: to show a message, set `error` as described [below](#labelling).
+The text controls (`void-input`, `void-textarea`, `void-action-input`, `void-compose-input`) pass the browser's verdict on to assistive technology: `aria-invalid="true"` is set on the native control when the user leaves it after typing something invalid, and when a submit is blocked. An empty required field is not marked when the page loads or when the user only tabs through it. Once a field has been marked, the attribute follows every keystroke, so a corrected value clears it at once; `form.reset()` starts over. The message comes and goes with it, as described [below](#the-browsers-message).
 
 `void-checkbox`, `void-radio-group`, `void-select`, `void-number-input`, `void-combobox`, `void-multiselect` and `void-date-picker` do the same after a blocked submit, on the element a screen reader reads: the checkbox itself, the radio group (the `radio` role does not support `aria-invalid`, so the radios never carry it), your own `<select>`, the number input's inner `spinbutton`, and the inner `combobox` of the other three. A `void-number-input` and a `void-date-picker` are also marked when the user empties them and leaves, and a `void-multiselect` when its last choice is taken away. Choosing or typing a valid value clears it at once, and so does `form.reset()`. Three things to know:
 
@@ -103,7 +103,19 @@ The text controls (`void-input`, `void-textarea`, `void-action-input`, `void-com
 - A required `void-checkbox-group` marks the box the browser stops at, the first enabled one, until any box is checked: `aria-invalid` is not meant for the `group` role.
 - An `aria-invalid` you write yourself on the `<select>`, the checkbox, the radio group or the inner `spinbutton` or `combobox` stands: the browser's verdict neither replaces nor removes it. Only an `error`, on the `void-field` or on the control itself, goes over it, and your value is back when the error is cleared.
 
-A control marked in this way has a red edge, the same as with an `error`, but no message of its own: besides the edge, the user has only what the browser shows at the first invalid control. In forced colours the edge is dashed.
+A control marked in this way has a red edge, the same as with an `error`. In forced colours the edge is dashed.
+
+### The browser's message
+
+In a `<void-field>`, the control also has the message below it, between the control and the helper text, at the same moments as the red edge. It is the browser's `validationMessage`, in the language of the browser, or what you passed to `setCustomValidity()`. Controls that are not native ones (`void-combobox`, `void-multiselect`, `void-date-picker`, `void-checkbox-group` and others) use the library's [words](/guides/translation/), in the language of the page.
+
+- **The message replaces the browser's bubble.** When a person submits, with a button or with Enter, and the first invalid control has its message below it, the `invalid` events are cancelled, so that the browser does not show the same words on top. The control still gets the focus and scrolls into view.
+- **Elsewhere the bubble stays:** where the first invalid control shows no such message (no `<void-field>`, `hide-validation-message`, an `error`), and when your code calls `reportValidity()` or `requestSubmit()`. `checkValidity()` never moves the focus.
+- **If you cancel the `invalid` events yourself,** the focus stays where it is, and setting it is up to you. The messages come either way.
+- **Screen readers** read the message as the description of the control. It is announced, politely, when the user leaves a field that is wrong, and not while they type. After a blocked submit the first invalid control is read with its message when it gets the focus, and the others when the user gets there.
+- **Your own `error` wins,** on the field or on the control. To show messages in your own way, put `hide-validation-message` on the field.
+- **A group** (`void-checkbox-group`, `void-radio-group`) has one message below all its choices.
+- **Without a `<void-field>`** there is no message, because a control on its own often sits in a toolbar or a row, where another line would move the layout. A plain `<input>` in a field has none either.
 
 `<void-button type="submit">` submits through `form.requestSubmit()`, so validation runs and `submit` events fire. `void-button` is not form-associated (its form is the one it sits in, so it is not in `form.elements`), which keeps server-rendering frameworks patching its label while it has focus.
 

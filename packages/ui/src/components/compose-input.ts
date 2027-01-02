@@ -8,6 +8,7 @@ import { NativeFormControl } from '../form-control.js';
 import { msg } from '../messages.js';
 import { OverlayController, type OverlayCloseReason } from '../overlay.js';
 import { PartsController } from '../parts.js';
+import { personSubmits } from '../person-submit.js';
 import { ProjectionController } from '../projection.js';
 import { actionFor, edgeEnabled, stepEnabled } from '../keyboard.js';
 import { isImeKey, keysConverter, type KeyOverrides } from '../keys.js';
@@ -803,7 +804,7 @@ export class VoidComposeInput extends NativeFormControl(VoidElement) {
   /** Validates enclosing form and dispatches cancelable `void-submit`; returns payload when submission should proceed. */
   private _beginSubmit(): { value: string; form: HTMLFormElement | null } | null {
     const form = this.form;
-    if (form && !form.reportValidity()) return null;
+    if (form && !personSubmits(form, () => form.reportValidity())) return null;
     const value = this.value;
     this.#dirtySinceSubmit = false;
     // The next message starts untouched: a `required` composer emptied by the send is not an error.

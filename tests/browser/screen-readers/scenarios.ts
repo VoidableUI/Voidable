@@ -66,6 +66,33 @@ export const scenarios: Scenario[] = [
     ],
   },
   {
+    id: 'field-browser-message',
+    title: 'After a blocked submit the first wrong field is read with the browser\'s message, and the next when the user gets there',
+    page: '/sr-field-invalid',
+    steps: [
+      { reach: { role: 'button', name: 'Send booking' }, by: 'control' },
+      { act: true },
+      {
+        check: async (page) => { await expect(page.locator('#name input')).toBeFocused(); },
+        note: 'the focus went to the first wrong field',
+      },
+      { focus: '#name' },
+      { hear: { role: 'textbox', name: 'Passenger', required: true, invalid: true, description: 'As in the passport.' } },
+      {
+        // The words are the browser's, and differ between engines.
+        check: async (page) => {
+          for (const [id, helper] of [['name', ' As in the passport.'], ['mail', '']]) {
+            const input = page.locator(`#${id} input`);
+            const message = await input.evaluate((el) => (el as HTMLInputElement).validationMessage);
+            await expect(input).toHaveAccessibleDescription(message + helper);
+          }
+          await expect(page.locator('#booking [aria-live]').filter({ hasText: /./ }), 'no message is announced').toHaveCount(0);
+        },
+        note: 'each wrong field is described by the browser\'s message, and no live region says it',
+      },
+    ],
+  },
+  {
     id: 'checkbox',
     title: 'A checkbox announces unchecked, then checked after activation',
     page: '/sr-controls',

@@ -3,6 +3,7 @@ import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
 import { dropCopiedError, errorId } from '../error-message.js';
 import { InvalidMark } from '../invalid-mark.js';
+import { ValidationReport } from '../validation-report.js';
 import { NativeLabelController } from '../native-label.js';
 import { PartsController } from '../parts.js';
 import { useProjection } from '../projection.js';
@@ -250,8 +251,17 @@ export class VoidSelect extends VoidElement {
     return this._interacted && !!select && select.willValidate !== false && !select.validity.valid;
   });
 
+  /** @internal For the `void-field` around it. */
+  _shownValidationMessage(): string {
+    const select = this.select;
+    return this._interacted && !this.error && select && select.willValidate !== false ? select.validationMessage : '';
+  }
+
+  private readonly _report = new ValidationReport(this);
+
   private _syncInvalid(): void {
     this._invalid.sync(this.select, this._interacted || !!this.error);
+    this._report.sync();
   }
 
   /** `invalid` does not bubble: captured on the host. */

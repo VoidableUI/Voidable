@@ -3,6 +3,7 @@ import { VoidElement } from '../base.js';
 import { KeyboardActivation } from '../keyboard-activation.js';
 import { keysConverter, type KeyOverrides } from '../keys.js';
 import { activateKeys } from '../keymaps/activation.js';
+import { personSubmits } from '../person-submit.js';
 import { isInDisabledFieldset, watchDisabledAncestors } from '../form-control.js';
 import { TouchScroll } from '../touch-scroll.js';
 import { isLeftOut, wordHolders } from '../shown-word.js';
@@ -368,7 +369,8 @@ export class VoidButton extends VoidElement {
       return;
     }
     if (this.type === 'submit') {
-      this._form?.requestSubmit();
+      const form = this._form;
+      if (form) personSubmits(form, () => form.requestSubmit());
     } else if (this.type === 'reset') {
       this._form?.reset();
     }

@@ -1,8 +1,11 @@
 import { html, nothing } from 'lit';
-import { property } from 'lit/decorators.js';
+import { property, state } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
+import { describeByError } from '../error-message.js';
 import { PartsController } from '../parts.js';
+import { watchNativeSubmits } from '../person-submit.js';
 import { ProjectionController } from '../projection.js';
+import type { ReportingControl } from '../validation-report.js';
 
 const HELPER = 'void-field-helper';
 
@@ -14,6 +17,33 @@ const DROP_ZONE = '.void-file-upload-dropzone';
 const NO_VALUE = '';
 
 /**
+ * The mouse button is down. What moves the page then takes the button that was pressed from under the pointer, and
+ * the click is lost: leaving a field by pressing Save would show its message and not save.
+ */
+let pressed = false;
+/** Fields that wait for the click. */
+const waiting = new Set<() => void>();
+
+function release(): void {
+  pressed = false;
+  // The click is dispatched after the mouseup.
+  if (waiting.size) setTimeout(() => {
+    const run = [...waiting];
+    waiting.clear();
+    for (const show of run) show();
+  });
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('mousedown', (e) => { pressed = e.button === 0; }, true);
+  // Not every press ends in a mouseup here: a drag, a context menu, another window or a cancelled press take it.
+  for (const end of ['mouseup', 'dragend', 'contextmenu', 'pointercancel']) document.addEventListener(end, release, true);
+  document.addEventListener('mousemove', (e) => { if (pressed && !(e.buttons & 1)) release(); }, true);
+  window.addEventListener('blur', release);
+}
+watchNativeSubmits();
+
+/**
  * Form field wrapper that pairs an input with its label, helper text, and validation error.
  *
  * The label names the control as it appears: the native input, select or textarea (also inside Void
@@ -23,6 +53,10 @@ const NO_VALUE = '';
  *
  * Helper text goes in an optional `<void-field-helper>`: plain text, inline code, a link or a live
  * preview. It is shown after the control, describes it, and is hidden while there is an `error`.
+ *
+ * Without an `error`, a Void control that the browser finds invalid has the browser's own message under it
+ * (`validationMessage`), from a blocked submit or an edit on and until the value is right. The helper text stays.
+ * When a person submits, the message stands in for the browser's bubble at the first wrong control, which has the focus.
  */
 export class VoidField extends VoidElement {
   /**
@@ -33,7 +67,7 @@ export class VoidField extends VoidElement {
   /**
    * Validation message shown under the control in the error colour. While it is set the control inside
    * is marked `aria-invalid` and described by the message, and a message that appears or changes is
-   * announced politely, wherever the focus is.
+   * announced politely, wherever the focus is. It is shown instead of the browser's own message.
    */
   @property({ type: String, reflect: true }) error = '';
   /**
@@ -41,6 +75,11 @@ export class VoidField extends VoidElement {
    * the browser enforce it.
    */
   @property({ type: Boolean, reflect: true }) required = false;
+  /**
+   * Leave out the browser's own message about an invalid control, for an application that shows one itself. The
+   * control is still marked `aria-invalid` and drawn as invalid.
+   */
+  @property({ type: Boolean, reflect: true, attribute: 'hide-validation-message' }) hideValidationMessage = false;
 
   private _uid = Math.random().toString(36).slice(2);
   private _labelledControl: Element | null = null;
@@ -48,6 +87,26 @@ export class VoidField extends VoidElement {
   private _upload: VoidElement | null = null;
   /** The id of the helper part this field put in the control's aria-describedby (not one the author wrote there). */
   private _describedBy = '';
+  /** What the browser finds wrong with a control inside, and whether the live region says it. */
+  @state() private _invalid = { message: '', spoken: false };
+  /** The controls that have a message; the first one's is shown. */
+  private readonly _wrong = new Set<ReportingControl>();
+  /** The control whose message is shown, where it is not the one the field labels. */
+  private _describedOther: Element | null = null;
+  /** The message that was there when the focus came, and was read with the control. */
+  private _heard = '';
+  /** An `invalid` event is being handled: a submit or a check, not an edit. */
+  private _checking = false;
+  /** A control has reported something since the message was last taken over. */
+  private _news = false;
+
+  constructor() {
+    super();
+    this.addEventListener('invalid', this._onInvalid, true);
+    this.addEventListener('focusin', this._onFocusIn);
+    this.addEventListener('focusout', this._onFocusOut);
+  }
+
   /** Re-wires when the control's own rendering changes (a Void control re-rendering its native input). */
   private _controlObserver: MutationObserver | null = null;
 
@@ -72,6 +131,104 @@ export class VoidField extends VoidElement {
     super.disconnectedCallback();
     this._controlObserver?.disconnect();
     this._controlObserver = null;
+  }
+
+  /** @internal A control inside has something else to say about its validity, or nothing any more. */
+  _controlValidity(control: ReportingControl): void {
+    this._wrong.add(control);
+    this._news = true;
+    this._askInvalid();
+  }
+
+  /**
+   * Follows the controls themselves. One that was replaced, removed or moved to another field does not report it, and
+   * takes its message with it; one that was moved here brings its message along.
+   */
+  private _syncControls(): void {
+    let changed = false;
+    for (const c of this._wrong) if (!this._holds(c)) changed = this._wrong.delete(c);
+    for (const el of this.querySelectorAll(':scope > .void-field-control *')) {
+      const c = el as ReportingControl;
+      if (!c._shownValidationMessage || this._wrong.has(c) || !this._holds(c) || !c._shownValidationMessage()) continue;
+      this._wrong.add(c);
+      changed = true;
+    }
+    if (changed) this._askInvalid();
+  }
+
+  private _holds(control: Element): boolean {
+    return control.closest('void-field') === this;
+  }
+
+  /** @internal Whether the browser's message about this control, or about the one it is in, is shown here. */
+  _showsMessageOf(control: Element): boolean {
+    return !this.error && !this.hideValidationMessage && !!this._invalid.message
+      && !!this._wrongControl()?.contains(control) && this.checkVisibility?.() !== false;
+  }
+
+  private _askInvalid(): void {
+    if (pressed && !this._checking) waiting.add(this._syncInvalid);
+    else this._syncInvalid();
+  }
+
+  /** Takes over the message of the first control that has one. */
+  private _syncInvalid = (): void => {
+    for (const c of this._wrong) if (!c._shownValidationMessage()) this._wrong.delete(c);
+    const message = this._wrongControl()?._shownValidationMessage() ?? '';
+    const news = this._news;
+    this._news = false;
+    if (message === this._invalid.message) return;
+    // Put right meanwhile: the same words are news again.
+    if (!message) this._heard = '';
+    // Announced where the focus is elsewhere. Not while the user types, and not for a blocked submit: the browser
+    // moves the focus to the first wrong control, and each is read with its message when the user gets there.
+    // Nor where only the controls changed: nobody did anything to the one whose message is shown now.
+    this._invalid = { message, spoken: news && !this._checking && !this._hasFocus() };
+    // The browser moves the focus as soon as the events are through: the message describes the control by then.
+    if (this._checking && this.hasUpdated) this.performUpdate();
+  };
+
+  private _wrongControl(): ReportingControl | undefined {
+    return [...this._wrong].filter(c => this._holds(c))
+      .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_PRECEDING ? 1 : -1))[0];
+  }
+
+  private _hasFocus(): boolean {
+    return this.contains(document.activeElement);
+  }
+
+  /** Before the control hears of it: what it reports meanwhile comes from a check. */
+  private _onInvalid = (): void => {
+    this._checking = true;
+    const focused = this._hasFocus();
+    // Once the event has been handled everywhere, and the browser has moved the focus.
+    setTimeout(() => {
+      this._checking = false;
+      // The focus was here before and did not move: nothing else reads the message.
+      if (focused && this._hasFocus()) this._speak();
+    });
+  };
+
+  private _onFocusIn = (e: FocusEvent): void => {
+    if (!this.contains(e.relatedTarget as Node | null)) this._heard = this._invalid.message;
+  };
+
+  /** After the control's own handlers, which decide whether it is invalid now. */
+  private _onFocusOut = (e: FocusEvent): void => {
+    if (!this._checking && !this.contains(e.relatedTarget as Node | null)) this._speak();
+  };
+
+  /** Lets the live region say the message, unless it has been read. */
+  private _speak(): void {
+    const { message, spoken } = this._invalid;
+    if (!message || spoken || message === this._heard) return;
+    this._heard = message;
+    this._invalid = { message, spoken: true };
+  }
+
+  /** The message under the control: the application's, else the browser's. */
+  private get _message(): string {
+    return this.error || (this.hideValidationMessage ? '' : this._invalid.message);
   }
 
   protected override updated(_changed: Map<string, unknown>): void {
@@ -113,6 +270,7 @@ export class VoidField extends VoidElement {
 
   /** Wires the helper part and the control. Runs inside a sync of the parts, which takes back what it no longer writes. */
   private _wire(): void {
+    this._syncControls();
     const helper = this._helperPart();
     let id = '';
     if (helper) {
@@ -176,9 +334,13 @@ export class VoidField extends VoidElement {
     const tokens = (control.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(t => t && !ours.has(t));
     // One the author wrote is theirs: neither repeated here nor taken away later.
     this._describedBy = helperId && !tokens.includes(helperId) ? helperId : '';
-    if (this._describedBy) tokens.push(this._describedBy);
     const error = this.querySelector(':scope > .void-field-message > .void-field-error');
-    if (error) tokens.push(error.id);
+    const other = error && !this.error ? this._otherControl(control) : null;
+    if (this._describedOther !== other) describeByError(this._describedOther, `${this._uid}-error`, false);
+    this._describedOther = other;
+    describeByError(other, `${this._uid}-error`, true);
+    if (error && !other) tokens.push(error.id);
+    if (this._describedBy) tokens.push(this._describedBy);
     if (tokens.length) control.setAttribute('aria-describedby', tokens.join(' '));
     else control.removeAttribute('aria-describedby');
 
@@ -193,6 +355,13 @@ export class VoidField extends VoidElement {
     }
   }
 
+  /** In a field with several controls: what assistive technology reads of the wrong one, if that is not `labelled`. */
+  private _otherControl(labelled: Element): Element | null {
+    const wrong = this._wrongControl();
+    if (!wrong || wrong.contains(labelled) || labelled.contains(wrong)) return null;
+    return wrong.querySelector('input:not([aria-hidden="true"]):not([type="hidden"]), select, textarea, [role="combobox"]') ?? wrong;
+  }
+
   /** Puts back the control's own aria-invalid (or removes it) once the field no longer has an error. */
   private _restoreInvalid(control: Element): void {
     const previous = control.getAttribute('data-void-field-invalid');
@@ -203,12 +372,17 @@ export class VoidField extends VoidElement {
   }
 
   // The live region is always there: a screen reader announces what changes in one, not one that arrives with
-  // its text. The helper stays outside it, or clearing an error would read the helper out.
+  // its text. The helper stays outside it, or clearing an error would read the helper out. A message that is not
+  // to be announced stands in the place beside it.
   render() {
+    const message = this._message;
+    const spoken = Boolean(this.error) || this._invalid.spoken;
+    const text = message ? html`<span class="void-field-error" id="${this._uid}-error">${message}</span>` : nothing;
     return html`
       ${this.label ? html`<label class="void-field-label" id="${this._uid}-label">${this.label}${this.required ? html`<span class="void-field-required" aria-hidden="true"> *</span>` : ''}</label>` : nothing}
       <div class="void-field-control"></div>
-      <div class="void-field-message" aria-live="polite" aria-atomic="true">${this.error ? html`<span class="void-field-error" id="${this._uid}-error">${this.error}</span>` : nothing}</div>
+      <div class="void-field-message" aria-live="polite" aria-atomic="true">${spoken ? text : nothing}</div>
+      <div class="void-field-message">${spoken ? nothing : text}</div>
     `;
   }
 }

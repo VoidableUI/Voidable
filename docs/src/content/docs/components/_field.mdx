@@ -25,7 +25,29 @@ import { Field, FieldHelper, Input } from '@voidable/ui-react';
 <Example html={helper} jsx={helperJsx} />
 
 - **It describes the control.** Its id goes into the control's `aria-describedby`, beside anything you wrote there. An id is generated only when the part has none. A screen reader reads the description as plain text, so the words of a link should make sense in the sentence; the link itself is reached with Tab.
-- **An error takes its place.** While the field has an `error`, the part is `hidden` and no longer describes the control. It comes back when the error is cleared.
+- **An `error` takes its place.** While the field has one, the part is `hidden` and no longer describes the control. It comes back when the error is cleared. Below the browser's own message it stays, because it often says what the message does not, such as which format is wanted.
 - **One per field.** It is always shown after the control, wherever in the field you write it, and may be added or removed at any time.
+
+## The browser's message
+
+A Void control that the browser finds invalid, such as an empty `required` one, has the browser's own message below it, in the language of the browser. It comes when the user leaves a field they changed, or after a blocked submit, never on a fresh form, and goes as soon as the value is right. Press Save:
+
+export const invalid = `
+<form onsubmit="return false">
+  <void-stack>
+    <void-field label="Email" required>
+      <void-input name="email" type="email" required></void-input>
+      <void-field-helper>We send the receipt here.</void-field-helper>
+    </void-field>
+    <void-field label="Seats" required>
+      <void-number-input name="seats" min="1" required></void-number-input>
+    </void-field>
+    <void-actions><void-button type="submit" variant="filled">Save</void-button></void-actions>
+  </void-stack>
+</form>`;
+
+<Example html={invalid} />
+
+An `error` you set is shown instead. To show messages in your own way, put `hide-validation-message` on the field: the control is still marked and drawn as invalid. See [Validation](/guides/forms/#validation).
 
 The `helper` attribute is gone; `voidable check` and the development warnings report it. See [Upgrading](/guides/upgrading/#helper-text-of-a-field).
