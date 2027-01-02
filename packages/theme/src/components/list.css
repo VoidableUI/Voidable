@@ -287,8 +287,15 @@ void-list-item[selected] {
 
 /* A button with its word in its own colour (button.css) keeps it, except in a row that inverts: there it is the row's
    ink. What opens from the row is not in it (--_void-item-inverted, tokens.css). */
-void-list-item[selected] void-button:is([color="error"]):not([aria-disabled="true"], [variant="ghost"]:where([icon-only], [symbol-only], [aria-label]:not(:defined):has(> :is(svg, i):only-child))) {
+void-list-item[selected] void-button:is([color="error"], [color="accent"]):not([aria-disabled="true"], [variant="ghost"]:where([icon-only], [symbol-only], [aria-label]:not(:defined):has(> :is(svg, i):only-child))) {
   --_void-tone-text: color-mix(in srgb, var(--_void-item-ink) var(--_void-item-inverted), var(--_void-tone));
+}
+
+/* The accent may be the very colour of a row that inverts, so there the edge and the fill are the row's ink too,
+   without the base that button.css puts under a very saturated accent. */
+void-list-item[selected] void-button[color="accent"]:not([aria-disabled="true"], [variant="filled"], [variant="ghost"]:where([icon-only], [symbol-only], [aria-label]:not(:defined):has(> :is(svg, i):only-child))) {
+  --_void-tone: color-mix(in srgb, var(--_void-item-ink) var(--_void-item-inverted), var(--void-color-accent));
+  --_void-tone-base: color-mix(in srgb, var(--void-color-text-on-accent) max(0%, min(40%, 2000% * max(0, var(--void-accent-c) - 0.19)) - var(--_void-item-inverted)), var(--void-color-control-fill));
 }
 
 /* A toggle keeps its own edge, which a skin that inverts the row replaces. */

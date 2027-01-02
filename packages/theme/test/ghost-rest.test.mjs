@@ -197,7 +197,7 @@ function cascade(rules, rank) {
   return won;
 }
 
-const COLORS = ['default', 'error', 'warning', 'caution', 'success', 'info', 'notice', 'highlight'];
+const COLORS = ['default', 'error', 'warning', 'caution', 'success', 'info', 'notice', 'highlight', 'accent'];
 const KNOWN = new Set(['variant', 'color', 'size', 'disabled', 'aria-disabled', 'icon-only', 'symbol-only', 'hidden', 'data-theme', 'data-void-theme', 'data-void-skin', 'data-shape', 'data-void-surface', 'data-void-type']);
 const STATES = [{}, { size: 'sm' }, { size: 'lg' }, { disabled: '' }, { 'aria-disabled': 'true' }];
 const every = (attrs) => COLORS.flatMap((c) => STATES.map((state) => ({ attrs: { ...attrs, color: c, ...state }, known: KNOWN })));

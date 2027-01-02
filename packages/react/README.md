@@ -38,7 +38,7 @@ function App() {
 }
 ```
 
-Valid `color` values are `default`, `error`, `warning`, `caution`, `success`, `info`, `notice` and `highlight` (not every component supports every value; see the component docs).
+Valid `color` values are `default`, `error`, `warning`, `caution`, `success`, `info`, `notice` and `highlight`, and on `Button` also `accent` (not every component supports every value; see the component docs).
 
 All Voidable components are available as React components with ref forwarding. Charts (`BarChart`, `LineChart`, `DonutChart`, `Gauge`) take their data through the `data` prop.
 

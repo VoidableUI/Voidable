@@ -19,7 +19,8 @@
 void-button {
   /* Tone system — base defaults to accent (monochrome white/black). The hover and
      pressed fills of a default button are a neutral tint of the text colour, never
-     the accent: only a filled button or one with a `color` shows a colour. */
+     the accent: only a filled button or one with a `color` shows a colour. color="accent" keeps
+     this tone, so it has no line among the colours below. */
   --_void-tone: var(--void-color-accent);
   /* What the tone is as a fill, and the text on it. Caution alone has a fill of its own (tokens.css). */
   --_void-tone-fill: var(--_void-tone);
@@ -178,24 +179,36 @@ void-button[color]:not([color="default"]) {
   --_void-tone-active: color-mix(in srgb, var(--_void-tone) calc(var(--void-tone-tint) * 2), var(--void-color-control-fill));
 }
 
-/* Words in the button's own colour: red only (owner decision). Another colour joins by its name in the three :is() here
-   and the one in list.css. Such a word has little contrast to spare on a tint of itself, so the fill grows less than that
-   of the other colours: to 1.25 times the tint when pressed, and half of that step on hover. In dark mode a little black
-   goes under it, because on a hovered row in a drawer the word would fall to 4.3:1. lint:contrast reads the numbers here. */
-void-button[color]:is([color="error"]) {
+/* Words in the button's own colour: red and the accent only (owner decision). Another colour joins by its name in the
+   three :is() here and the one in list.css. Such a word has little contrast to spare on a tint of itself, so the fill
+   grows less than that of the other colours: to 1.25 times the tint when pressed, and half of that step on hover. In
+   dark mode a little black goes under it, because on a hovered row in a drawer the word would fall to 4.3:1.
+   lint:contrast reads the numbers here. */
+void-button[color]:is([color="error"], [color="accent"]) {
   --_void-tone-text: var(--_void-tone);
-  --_void-tone-hover: color-mix(in srgb, var(--_void-tone) calc(var(--void-tone-tint) * 1.125), color-mix(in srgb, oklch(0 0 0) calc(6% * var(--void-scheme-dark)), var(--void-color-control-fill)));
-  --_void-tone-active: color-mix(in srgb, var(--_void-tone) calc(var(--void-tone-tint) * 1.25), color-mix(in srgb, oklch(0 0 0) calc(12% * var(--void-scheme-dark)), var(--void-color-control-fill)));
+  --_void-tone-hover: color-mix(in srgb, var(--_void-tone) calc(var(--void-tone-tint) * 1.125), color-mix(in srgb, oklch(0 0 0) calc(6% * var(--void-scheme-dark)), var(--_void-tone-base, var(--void-color-control-fill))));
+  --_void-tone-active: color-mix(in srgb, var(--_void-tone) calc(var(--void-tone-tint) * 1.25), color-mix(in srgb, oklch(0 0 0) calc(12% * var(--void-scheme-dark)), var(--_void-tone-base, var(--void-color-control-fill))));
+}
+
+/* The accent can be any colour, so two of its numbers bend where they have to. The edge is two thirds of it on a dark
+   page, a little more on a light one, and the full colour over an image (--void-accent-shift is above 0 there): at two
+   thirds a light green falls to 2.6:1 on a hovered row under Loft, and on a scrim. And above a chroma of 0.19, where no
+   theme here is, a little black or white goes under the fill, or the word falls to 4.1:1. lint:contrast reads the
+   numbers here. */
+void-button[color]:is([color="accent"]) {
+  --_void-tone-base: color-mix(in srgb, var(--void-color-text-on-accent) min(40%, 2000% * max(0, var(--void-accent-c) - 0.19)), var(--void-color-control-fill));
+  --_void-tone-subtle: color-mix(in srgb, var(--_void-tone) var(--void-tone-tint), var(--_void-tone-base));
+  --_void-tone-border: color-mix(in srgb, var(--_void-tone) min(100%, 76% - 10% * var(--void-scheme-dark) + 0.7 * var(--void-accent-shift) + 60% * max(0, var(--void-accent-c) - 0.2)), transparent);
 }
 
 /* Such small steps of the fill cannot be seen, so the edge shows the state: the full colour on hover and when pressed,
    and pressed a second line just inside it, over the shadow a skin gives the button. The states are in :where(), so that
    aria-disabled, below, wins. */
-void-button[color]:is([color="error"]):where(:hover, :active) {
+void-button[color]:is([color="error"], [color="accent"]):where(:hover, :active) {
   --_void-tone-border: var(--_void-tone);
 }
 
-void-button[color]:is([color="error"]):where(:active:not([variant="filled"], [variant="inverse"], [variant="ghost"]:where([icon-only], [symbol-only], [aria-label]:not(:defined):has(> :is(svg, i):only-child)))) {
+void-button[color]:is([color="error"], [color="accent"]):where(:active:not([variant="filled"], [variant="inverse"], [variant="ghost"]:where([icon-only], [symbol-only], [aria-label]:not(:defined):has(> :is(svg, i):only-child)))) {
   box-shadow: inset 0 0 0 1px var(--_void-tone), var(--void-button-shadow, 0 0 transparent);
 }
 
