@@ -122,7 +122,7 @@ void-time-picker {
 :is(void-date-picker, void-time-picker)[color="error"] :is(.void-date-picker-input, .void-time-picker-input) {
   border-color: var(--void-color-error);
 }
-:is(:is(void-date-picker, void-time-picker)[error]:not([error=""]) :is(.void-date-picker-input:focus, .void-time-picker-input:focus), :is(void-date-picker, void-time-picker) :is(.void-date-picker-input, .void-time-picker-input)[aria-invalid="true"]:focus),
+:is(:is(void-date-picker, void-time-picker)[error]:not([error=""]) :is(.void-date-picker-input:focus, .void-time-picker-input:focus), :is(void-date-picker, void-time-picker) :is(.void-date-picker-input[aria-invalid="true"]:focus, .void-time-picker-input[aria-invalid="true"]:focus)),
 :is(void-date-picker, void-time-picker)[color="error"] :is(.void-date-picker-input:focus, .void-time-picker-input:focus) {
   box-shadow: 0 0 0 1px var(--void-color-error);
 }
