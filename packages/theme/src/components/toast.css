@@ -18,6 +18,8 @@ void-toast-container {
   flex-direction: column;
   gap: var(--void-space-2);
   padding: var(--void-space-4);
+  /* Whatever a toast holds, such as a long button, the box stays on the screen. */
+  max-width: 100%;
   pointer-events: none;
 }
 
@@ -35,6 +37,7 @@ void-toast-container[placement='bottom-center'] { bottom: 0; left: 50%; top: aut
 void-toast-container[placement='inline'] {
   position: static;
   z-index: auto;
+  max-width: none;
   pointer-events: auto;
   align-items: stretch;
 }
@@ -70,12 +73,32 @@ void-toast {
   border: var(--void-float-border-width) solid var(--void-float-border);
   border-radius: var(--void-float-radius);
   box-shadow: var(--void-toast-shadow, var(--void-shadow-lg));
-  min-width: 20rem;
+  /* Never wider than the screen less the container's padding. Not a percentage: the container takes its width from
+     its toasts, and a percentage counts as nothing there. */
+  min-width: min(20rem, 100vw - 2 * var(--void-space-4));
   max-width: 28rem;
+  overflow-wrap: anywhere;
   color: var(--void-color-text);
   font-family: var(--void-font-sans);
   font-size: var(--void-type-body-size);
   line-height: var(--void-leading-normal);
+}
+
+/* The strip has a width of its own, which can be less than the screen's. */
+void-toast-container[placement='inline'] > void-toast {
+  min-width: min(20rem, 100%);
+}
+
+/* A phone: a short message covers no more of the page than it needs. The centred boxes start at the middle of the
+   screen, which leaves them half of it: they take their width from the message instead. */
+@media (max-width: 30rem) {
+  void-toast-container:not([placement='inline']) > void-toast {
+    min-width: min(12rem, 100vw - 2 * var(--void-space-4));
+  }
+
+  void-toast-container:is([placement='top-center'], [placement='bottom-center']) {
+    width: max-content;
+  }
 }
 
 /* Room at the end for the close control, so the message never runs under it. */
@@ -108,6 +131,12 @@ void-toast-actions {
   align-items: center;
   gap: var(--void-space-2);
   margin-top: var(--void-space-1);
+}
+
+/* A label that is longer than the toast takes a second line, as in a banner. */
+void-toast-actions > void-button {
+  max-width: 100%;
+  white-space: normal;
 }
 
 void-toast-close {
