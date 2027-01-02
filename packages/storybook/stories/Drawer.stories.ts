@@ -38,6 +38,7 @@ export const Default: Story = {
     size: 'md',
     heading: 'Drawer',
     hideClose: false,
+    handle: false,
   },
   render: (args) => html`
     <void-button @click=${openNext}>Open drawer</void-button>
@@ -46,6 +47,7 @@ export const Default: Story = {
       side=${args.side}
       size=${args.size}
       ?hide-close=${args.hideClose}
+      ?handle=${args.handle}
     >
       <void-drawer-title>${args.heading}</void-drawer-title>
       <void-drawer-body>
@@ -95,6 +97,58 @@ export const FromBottom: Story = {
         <button>Confirm</button>
         <button>Cancel</button>
       </void-drawer-actions>
+    </void-drawer>
+  `,
+};
+
+export const WithHandle: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '`handle` on a bottom drawer shows a small bar on top, the sign that it can be swiped down. The drawer is as tall as its content, up to almost the whole window, and moves to its new height when the content changes. With `hide-close` no close button is in sight, and Tab still reaches one.',
+      },
+    },
+  },
+  render: () => html`
+    <void-button @click=${openNext}>Pass actions</void-button>
+    <void-drawer side="bottom" handle hide-close>
+      <void-drawer-title>Pass MRD-0412</void-drawer-title>
+      <void-drawer-body>
+        <void-list>
+          <void-list-item interactive>
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6M11 13l9-9M15 4h5v5"/></svg>
+            <span>Open pass</span>
+          </void-list-item>
+          <void-list-item interactive>
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10h14l-4-4M17 14H3l4 4"/></svg>
+            <span>Move to another station</span>
+          </void-list-item>
+          <void-list-item interactive>
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15l6-6M11 6l.5-.5a5 5 0 0 1 7 7L18 13M13 18l-.4.5a5 5 0 0 1-7.1-7L6 11"/></svg>
+            <span>Copy link</span>
+          </void-list-item>
+        </void-list>
+      </void-drawer-body>
+    </void-drawer>
+  `,
+};
+
+export const HandleAndChangingContent: Story = {
+  parameters: {
+    docs: { description: { story: 'The drawer moves to its new height when the content changes while it is open.' } },
+  },
+  render: () => html`
+    <void-button @click=${openNext}>Open sheet</void-button>
+    <void-drawer side="bottom" handle hide-close>
+      <void-drawer-title>Choose a station</void-drawer-title>
+      <void-drawer-body>
+        <void-field label="Search"><void-input type="search"></void-input></void-field>
+        <void-collapsible>
+          <void-collapsible-trigger>All stations</void-collapsible-trigger>
+          <void-collapsible-content>${Array.from({ length: 8 }, (_, i) => html`<p>Station ${i + 1}</p>`)}</void-collapsible-content>
+        </void-collapsible>
+      </void-drawer-body>
     </void-drawer>
   `,
 };

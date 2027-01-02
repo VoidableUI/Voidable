@@ -101,6 +101,8 @@ export const PAGES = [
   { id: 'ov-dialog', title: 'Overlay: dialog', group: 'overlays', files: ['overlays'], nav: false, setup: async (page) => click(page, '#ov-dialog-trigger') },
   { id: 'ov-dialog-long', title: 'Overlay: dialog whose content scrolls', group: 'overlays', files: ['overlays'], nav: false, setup: open('ov-dialog-long') },
   { id: 'ov-drawer', title: 'Overlay: drawer', group: 'overlays', files: ['overlays'], nav: false, setup: async (page) => click(page, '#ov-drawer-trigger') },
+  { id: 'ov-drawer-handle', title: 'Overlay: bottom drawer with a handle, without a close button', group: 'overlays', files: ['overlays'], nav: false, setup: open('ov-drawer-handle') },
+  { id: 'ov-drawer-search', title: 'Overlay: bottom drawer with a handle, a search and its results', group: 'overlays', files: ['overlays'], nav: false, setup: open('ov-drawer-search') },
   { id: 'ov-image', title: 'Overlay: image lightbox', group: 'overlays', files: ['lightbox'], nav: false, setup: open('ov-image') },
   { id: 'ov-image-parts', title: 'Overlay: image lightbox, gallery with header and caption', group: 'overlays', files: ['lightbox'], nav: false, setup: open('ov-image-parts') },
   { id: 'ov-image-alone', title: 'Overlay: image lightbox, one image', group: 'overlays', files: ['lightbox'], nav: false, setup: open('ov-image-alone') },

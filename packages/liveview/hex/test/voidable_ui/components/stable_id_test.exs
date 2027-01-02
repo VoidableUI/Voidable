@@ -58,6 +58,7 @@ defmodule VoidableUI.Components.StableIdTest do
       )
 
     assert drawer =~ "hide-close"
+    refute drawer =~ "handle"
     refute drawer =~ "closable"
   end
 

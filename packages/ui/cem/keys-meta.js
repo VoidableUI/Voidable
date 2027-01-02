@@ -362,7 +362,7 @@ export const keysMeta = {
   },
   'void-drawer': {
     intro: 'A modal like the dialog: a native `<dialog>` opened with `showModal()`, with the page behind it inert.',
-    actions: { close: 'Closes the drawer (`void-close` with `reason` `escape`) and returns focus to the element that opened it, unless `hide-close` or a listener calls `preventDefault()` on `void-close`.' },
+    actions: { close: 'Closes the drawer (`void-close` with `reason` `escape`) and returns focus to the element that opened it, unless `hide-close` (without `handle`) or a listener calls `preventDefault()` on `void-close`.' },
     essential: ['close'],
     browser: [
       ['Tab, Shift + Tab', 'Move between the focusable elements inside the drawer, then on to the browser\'s own interface and back in; the page behind it cannot be reached.'],

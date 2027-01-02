@@ -1121,6 +1121,7 @@ defmodule VoidableUI.Components do
   attr :open, :boolean, default: false
   attr :side, :string, default: nil
   attr :size, :string, default: nil
+  attr :handle, :boolean, default: false, doc: "With `side=\"bottom\"`: a small bar on top, and as tall as the content."
   attr :hide_close, :boolean, default: false
   attr :events, :any, default: nil, doc: @events_doc
   attr :rest, :global
@@ -1133,6 +1134,7 @@ defmodule VoidableUI.Components do
       open={@open}
       side={@side}
       size={@size}
+      handle={@handle}
       hide-close={@hide_close}
       phx-hook={void_hook(@events)}
       data-void-events={void_events(@events, "void-close")}

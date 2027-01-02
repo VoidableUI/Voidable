@@ -43,3 +43,45 @@ export const long = `
 ## Buttons
 
 The actions are a row, in the order you write them, with the main button last. On a phone they are full width and below each other in the same order, so the main button is at the bottom, and `orientation="vertical"` on `<void-drawer-actions>` does the same in a wide window: see [The buttons of a dialog](/components/overlays/#the-buttons-of-a-dialog), which holds for a drawer too.
+
+## A sheet with a handle
+
+`handle` on a drawer with `side="bottom"` shows a small bar on top: the sign that it can be swiped down.
+
+export const sheet = `
+<void-button onclick="this.nextElementSibling.open = true">Pass actions</void-button>
+<void-drawer side="bottom" handle hide-close>
+  <void-drawer-title>Pass MRD-0412</void-drawer-title>
+  <void-drawer-body>
+    <void-list>
+      <void-list-item interactive>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6M11 13l9-9M15 4h5v5"/></svg>
+        <span>Open pass</span>
+      </void-list-item>
+      <void-list-item interactive>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10h14l-4-4M17 14H3l4 4"/></svg>
+        <span>Move to another station</span>
+      </void-list-item>
+      <void-list-item interactive>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15l6-6M11 6l.5-.5a5 5 0 0 1 7 7L18 13M13 18l-.4.5a5 5 0 0 1-7.1-7L6 11"/></svg>
+        <span>Copy link</span>
+      </void-list-item>
+    </void-list>
+  </void-drawer-body>
+</void-drawer>`;
+
+<Example html={sheet} />
+
+- **The rows are standard parts:** an `interactive` [list item](/components/list/) with an icon and a `<span>`. On a touch screen each is at least 44px high.
+- **The bar is decoration.** Screen readers skip it and Tab does not stop on it. Style it with `void-drawer::part(handle)`.
+- **The drawer is as tall as its content**, up to almost the whole window; then the body scrolls. When the content changes while it is open, the top edge moves to the new height. `size` does nothing here.
+- **`hide-close` only takes the button out of sight.** A swipe, Escape and a press outside still close the drawer, and a keyboard or a screen reader still finds the button. Without `handle`, `hide-close` means that only your own buttons close the drawer.
+- **On any other side** `handle` does nothing.
+
+## The keyboard of a phone
+
+While the on-screen keyboard is open, a bottom drawer ends above it and its body gets shorter, with or without a handle. You set nothing.
+
+- **Keep a search field in sight** by making only the results scroll: give the results `overflow-y: auto` inside a body that is a flex column.
+- **Safari on iOS and Chrome on Android** lay the keyboard over the page, and `100dvh` does not count it. The drawer reads the free height from `visualViewport`. With `interactive-widget=resizes-content` in the viewport tag, Chrome makes the page itself shorter, and the drawer with it.
+- **`interactive-widget=overlays-content`** reports the keyboard to nobody but the VirtualKeyboard API, so the drawer stays behind it.
