@@ -37,9 +37,7 @@
               <td><%= sample.count %></td>
               <td><%= sample.price %></td>
               <td><%= sample.weight %></td>
-              <td>
-                <void-badge color="<%= sample.active ? 'success' : 'default' %>" variant="outline"><%= sample.active ? 'Yes' : 'No' %></void-badge>
-              </td>
+              <td><%= sample.active ? 'Yes' : 'No' %></td>
               <td><%= sample.published_on %></td>
               <td><%= sample.scheduled_at %></td>
               <td><%= sample.opens_at %></td>
@@ -103,9 +101,7 @@
           <dt class="detail-label">Weight</dt>
           <dd class="detail-value-mono"><%= @sample.weight %></dd>
           <dt class="detail-label">Active</dt>
-          <dd class="detail-value">
-            <void-badge color="<%= @sample.active ? 'success' : 'default' %>" variant="outline"><%= @sample.active ? 'Yes' : 'No' %></void-badge>
-          </dd>
+          <dd class="detail-value"><%= @sample.active ? 'Yes' : 'No' %></dd>
           <dt class="detail-label">Published on</dt>
           <dd class="detail-value"><%= @sample.published_on %></dd>
           <dt class="detail-label">Scheduled at</dt>
