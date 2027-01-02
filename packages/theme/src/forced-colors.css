@@ -236,8 +236,8 @@
     padding-inline-start: calc(var(--void-control-padding) - var(--void-space-1));
   }
 
-  /* The chosen option of a combobox differs only by its font weight. It takes
-     the same bar: the outline marks the highlighted option. */
+  /* The chosen option of a combobox takes the same bar beside its check: the
+     outline marks the highlighted option. */
   void-combobox-content void-option[aria-selected="true"] {
     border-inline-start: var(--void-space-1) solid Highlight;
     padding-inline-start: calc(var(--void-space-3) - var(--_void-float-item-inset) - var(--void-space-1));
@@ -451,8 +451,16 @@
   void-collapsible-trigger::after,
   void-diff[collapsible] > void-diff-title::before,
   void-diff-expand::before,
+  void-combobox-content void-option::after,
   .void-time-picker-option::after {
     background: CanvasText;
+  }
+
+  /* In @supports, or the build joins it to the rule above, and a browser that does not know it drops both. */
+  @supports (appearance: base-select) {
+    void-select select option::checkmark {
+      background: CanvasText;
+    }
   }
 
   void-collapsible[disabled] > void-collapsible-trigger::after {

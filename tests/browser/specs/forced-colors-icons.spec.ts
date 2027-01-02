@@ -145,6 +145,31 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expectDrawn(page, [['multiselect check', `${option}[aria-selected="true"]`, 'after', 'HighlightText']]);
     });
 
+    test('the check of a chosen option in a combobox, a time picker and a select', async ({ page }) => {
+      await load(page, '/blank');
+      for (const [name, html, row, open] of [
+        ['combobox', '<void-combobox aria-label="Place" value="a"><void-combobox-content><void-option value="a">Lisbon</void-option><void-option value="b">Oslo</void-option></void-combobox-content></void-combobox>', 'void-combobox-content void-option[aria-selected="true"]', 'void-combobox input'],
+        ['time picker', '<void-time-picker aria-label="Start" value="15:00" min="14:00" max="16:00"></void-time-picker>', '.void-time-picker-option[aria-selected="true"]', 'void-time-picker input'],
+      ] as const) {
+        await page.evaluate((h) => { document.getElementById('root')!.innerHTML = h; }, html);
+        await settle(page);
+        await page.locator(open).click();
+        await expect(page.locator(row).locator('xpath=..')).toHaveCSS('opacity', '1');
+        await expectDrawn(page, [[`${name} check`, row, 'after', 'CanvasText']]);
+      }
+      // The select's is its own pseudo-element, where the theme draws the list.
+      await page.evaluate(() => { document.getElementById('root')!.innerHTML = '<void-select><select aria-label="Place"><option>Lisbon</option><option>Oslo</option></select></void-select>'; });
+      await settle(page);
+      if (!(await page.evaluate(() => CSS.supports('appearance', 'base-select')))) return;
+      expect(await page.locator('option').first().evaluate((o) => {
+        const probe = document.body.appendChild(document.createElement('div'));
+        probe.style.color = 'CanvasText';
+        const same = getComputedStyle(o, '::checkmark').backgroundColor === getComputedStyle(probe).color;
+        probe.remove();
+        return same;
+      })).toBe(true);
+    });
+
     test('carousel pause and play', async ({ page }) => {
       await load(page, '/blank');
       await page.evaluate(() => {

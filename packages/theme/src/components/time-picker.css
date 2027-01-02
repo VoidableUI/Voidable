@@ -29,14 +29,14 @@ void-time-picker:nth-child(n of :where(:dir(rtl))) .void-time-picker-input {
 
 /* `data-active` is the time the arrow keys are on, aria-selected the chosen one. Both are drawn as in the list of a
    select: the pointer and the keys take the same soft fill, the keys with the focus ring, and the chosen time has the
-   check. */
+   check (option-check.css). */
 .void-time-picker-option {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--void-space-3);
   margin-inline: var(--_void-float-item-inset);
-  padding: var(--void-space-2) calc(var(--void-space-3) - var(--_void-float-item-inset));
+  /* The end is in option-check.css, with the room for the check. */
+  padding-block: var(--void-space-2);
+  padding-inline-start: calc(var(--void-space-3) - var(--_void-float-item-inset));
   border-radius: var(--_void-float-item-radius);
   font-size: var(--void-control-text);
   font-variant-numeric: tabular-nums;
@@ -52,19 +52,6 @@ void-time-picker:nth-child(n of :where(:dir(rtl))) .void-time-picker-input {
   outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
   outline-offset: calc(-1 * var(--void-focus-ring-width));
 }
-
-/* The check at the end of the chosen time, as in the list of a select. Every row keeps its room, so that the list is
-   as wide whichever time is chosen. */
-.void-time-picker-option::after {
-  content: '';
-  flex: none;
-  inline-size: 1em;
-  block-size: 1em;
-  background: var(--void-color-text-secondary);
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 6l2.5 2.5 4.5-5' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
-  visibility: hidden;
-}
-.void-time-picker-option[aria-selected="true"]::after { visibility: visible; }
 
 void-time-picker[size="sm"] .void-time-picker-option { font-size: var(--void-text-xs); }
 void-time-picker[size="lg"] .void-time-picker-option { font-size: var(--void-text-base); }

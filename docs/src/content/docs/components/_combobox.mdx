@@ -207,6 +207,7 @@ function Status({ status, setStatus }) {
 - **`clearable`** shows an X while there is a value. It fires `void-change` once with `''`, moves the focus to the field and leaves the list closed. To fall back to another value, set `value` in your `void-change` listener. The X is a Tab stop, so it works from the keyboard too.
 - **The arrow** opens and closes the list with the pointer. A combobox with a start part, `clearable` or `select-only` has it; on any other write `show-arrow`. A `manual` combobox has none, because its list opens by typing.
 - **An option** may hold `<void-option-start>` (an icon or an emoji) before its label and `<void-option-description>` (a quiet second text) after it. Only the label goes into the field and is filtered. A screen reader hears the label and the description; the icon is decoration.
+- **The chosen option** has a check at the end of its row, after the second text. Every row keeps room for it, so the second texts stay in one line.
 - **`<void-combobox-separator>`** draws a line between two options. It is hidden while the typed text leaves no option on one side of it.
 
 ## Choosing without typing

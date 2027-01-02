@@ -137,9 +137,9 @@ export function tagsOfCss(cssText, file = '') {
   return tags;
 }
 
-/** Component stylesheets: src/components/*.css, by name. `overlay`, `modal`, `picker-grid` and `typed-field` are shared, not components. */
+/** Component stylesheets: src/components/*.css, by name. `overlay`, `modal`, `picker-grid`, `typed-field` and `option-check` are shared, not components. */
 export const componentNames = () => listCss('components').map((f) => path.basename(f, '.css'));
-export const SHARED = new Set(['overlay', 'modal', 'picker-grid', 'typed-field']);
+export const SHARED = new Set(['overlay', 'modal', 'picker-grid', 'typed-field', 'option-check']);
 
 /**
  * tag -> module name, from the `customElements.get('void-x')` guard every
@@ -203,6 +203,8 @@ export function dependenciesOf(name, ownerOfTag) {
   if (/from\s+'\.\.\/typed-field\.js'/.test(code)) deps.add('typed-field');
   if (/from\s+'\.\.\/picker-grid\.js'/.test(code)) deps.add('picker-grid');
   if (/\bextends VoidModal\b/.test(code)) deps.add('modal');
+  // Drawn by the stylesheet alone: nothing in the code names it.
+  if (['select', 'combobox', 'time-picker'].includes(name)) deps.add('option-check');
   // The lightbox of an image is the one of <void-lightbox>: its viewer, an overlay, is styled there.
   if (/from\s+'\.\.\/lightbox\.js'/.test(code)) {
     deps.add('overlay');
@@ -385,13 +387,14 @@ export function splitByComponent(cssText, file, ownerOfTag, ownerOfClass) {
     return owners;
   };
 
+  // `at` is the list of at-rules around the rule, outermost first.
   const emit = (name, at, rule, selectors) => {
     const clone = rule.clone({ selector: selectors.join(',\n') });
     clone.raws.before = '\n';
     const key = `${name}`;
     if (!byComponent.has(key)) byComponent.set(key, new Map());
     const groups = byComponent.get(key);
-    const gk = at ? `${at.name} ${at.params}` : '';
+    const gk = at.map((a) => `@${a.name} ${a.params}`).join(' ');
     if (!groups.has(gk)) groups.set(gk, { at, rules: [] });
     groups.get(gk).rules.push(clone);
   };
@@ -418,16 +421,16 @@ export function splitByComponent(cssText, file, ownerOfTag, ownerOfClass) {
     if (global.length) globals.push({ at, rule, selectors: global });
   };
 
+  /** A rule, or every rule inside an at-rule: one may stand in another (`@supports` in `@media`). */
+  const place = (node, at) => {
+    if (node.type === 'rule') handleRule(node, at);
+    else if (node.type === 'atrule') for (const child of node.nodes ?? []) place(child, [...at, node]);
+  };
+
   for (const node of root.nodes) {
-    if (node.type === 'rule') handleRule(node, null);
-    else if (node.type === 'atrule' && node.nodes) {
-      if (/keyframes$/i.test(node.name)) {
-        // Keyframes follow every component whose rules name them in an animation (render, below).
-        keyframes.push(node);
-        continue;
-      }
-      for (const child of node.nodes) if (child.type === 'rule') handleRule(child, node);
-    }
+    // Keyframes follow every component whose rules name them in an animation (render, below).
+    if (node.type === 'atrule' && /keyframes$/i.test(node.name)) keyframes.push(node);
+    else place(node, []);
   }
 
   const used = new Set();
@@ -442,7 +445,7 @@ export function splitByComponent(cssText, file, ownerOfTag, ownerOfClass) {
     }
     for (const { at, rules } of groups.values()) {
       const body = rules.map((r) => r.toString()).join('\n');
-      out += at ? `@${at.name} ${at.params} {\n${body}\n}\n` : `${body}\n`;
+      out += `${at.reduceRight((inner, a) => `@${a.name} ${a.params} {\n${inner}\n}`, body)}\n`;
     }
     return out;
   };
@@ -456,7 +459,7 @@ export function splitByComponent(cssText, file, ownerOfTag, ownerOfClass) {
 // ── Component tokens and skins ──────────────────────────────────────────────
 
 /** Owners that hold inputs of a surface or shared mechanics, not component tokens. */
-export const NOT_TOKEN_OWNERS = new Set(['media', 'media-content', 'glass', 'overlay', 'modal', 'picker-grid', 'typed-field']);
+export const NOT_TOKEN_OWNERS = new Set(['media', 'media-content', 'glass', 'overlay', 'modal', 'picker-grid', 'typed-field', 'option-check']);
 
 /** Custom properties the components set from TypeScript: state, not tokens. */
 export function runtimeProperties() {
