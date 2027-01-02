@@ -506,9 +506,9 @@ export const parts = {
     children: 'parts',
     ordered: true,
     skeleton:
-      '<void-alert color="warning"><void-alert-title>Title</void-alert-title><void-alert-description>What happened and what to do.</void-alert-description><void-alert-actions><void-button>Retry</void-button></void-alert-actions><void-alert-close><button type="button" aria-label="Dismiss">&times;</button></void-alert-close></void-alert>',
+      '<void-alert color="warning"><void-alert-title>Title</void-alert-title><void-alert-description>What happened and what to do.</void-alert-description><void-alert-actions><void-button>Retry</void-button></void-alert-actions><void-alert-close><button type="button" aria-label="Dismiss"></button></void-alert-close></void-alert>',
     legacy: {
-      attributes: { dismissible: 'add <void-alert-close><button type="button" aria-label="Dismiss">&times;</button></void-alert-close> as the last child; without it the alert is not dismissible' },
+      attributes: { dismissible: 'add <void-alert-close><button type="button" aria-label="Dismiss"></button></void-alert-close> as the last child; without it the alert is not dismissible' },
       children: 'put the message in <void-alert-description> (and a short title in <void-alert-title> before it)',
     },
     parts: [
@@ -520,7 +520,7 @@ export const parts = {
         max: 1,
         control: true,
         neededBy: ['close-on-right-click', 'close-on-swipe', 'close-on-two-finger-tap'],
-        description: 'Wraps the one control that dismisses the alert (a <button aria-label="Dismiss">); pressing it fires void-close and removes the alert. Without it the alert cannot be dismissed.',
+        description: 'Wraps the one control that dismisses the alert (an empty <button type="button" aria-label="Dismiss">: the theme draws the x); pressing it fires void-close and removes the alert. Without it the alert cannot be dismissed.',
       },
     ],
   },
@@ -790,9 +790,9 @@ export const parts = {
     children: 'parts',
     ordered: true,
     skeleton:
-      '<void-banner color="info"><void-banner-title>Maintenance</void-banner-title><void-banner-description>Saturday 02:00 to 04:00 UTC.</void-banner-description><void-banner-actions><void-button size="sm">Details</void-button></void-banner-actions><void-banner-close><button type="button" aria-label="Dismiss">&times;</button></void-banner-close></void-banner>',
+      '<void-banner color="info"><void-banner-title>Maintenance</void-banner-title><void-banner-description>Saturday 02:00 to 04:00 UTC.</void-banner-description><void-banner-actions><void-button size="sm">Details</void-button></void-banner-actions><void-banner-close><button type="button" aria-label="Dismiss"></button></void-banner-close></void-banner>',
     legacy: {
-      attributes: { dismissable: 'add <void-banner-close><button type="button" aria-label="Dismiss">&times;</button></void-banner-close> as the last child; without it the banner is not dismissible' },
+      attributes: { dismissable: 'add <void-banner-close><button type="button" aria-label="Dismiss"></button></void-banner-close> as the last child; without it the banner is not dismissible' },
       children: 'put the message in <void-banner-description> (and a short title in <void-banner-title> before it)',
     },
     parts: [
@@ -804,7 +804,7 @@ export const parts = {
         max: 1,
         control: true,
         neededBy: ['close-on-right-click', 'close-on-swipe', 'close-on-two-finger-tap'],
-        description: 'Wraps the one control that dismisses the banner (a <button aria-label="Dismiss">); pressing it fires void-close and removes the banner. Without it the banner cannot be dismissed.',
+        description: 'Wraps the one control that dismisses the banner (an empty <button type="button" aria-label="Dismiss">: the theme draws the x); pressing it fires void-close and removes the banner. Without it the banner cannot be dismissed.',
       },
     ],
   },
@@ -837,11 +837,11 @@ export const parts = {
     children: 'parts',
     ordered: true,
     skeleton:
-      '<void-toast color="success"><void-toast-title>Saved</void-toast-title><void-toast-description>Your changes were saved.</void-toast-description><void-toast-actions><void-button size="sm">Undo</void-button></void-toast-actions><void-toast-close><button type="button" aria-label="Dismiss">&times;</button></void-toast-close></void-toast>',
+      '<void-toast color="success"><void-toast-title>Saved</void-toast-title><void-toast-description>Your changes were saved.</void-toast-description><void-toast-actions><void-button size="sm">Undo</void-button></void-toast-actions><void-toast-close><button type="button" aria-label="Dismiss"></button></void-toast-close></void-toast>',
     legacy: {
       attributes: {
         heading: 'write the title as <void-toast-title>...</void-toast-title> before the description',
-        dismissable: 'add <void-toast-close><button type="button" aria-label="Dismiss">&times;</button></void-toast-close> as the last child; without it the toast has no close button',
+        dismissable: 'add <void-toast-close><button type="button" aria-label="Dismiss"></button></void-toast-close> as the last child; without it the toast has no close button',
       },
       children: 'put the message in <void-toast-description> (and a short title in <void-toast-title> before it)',
     },
@@ -854,7 +854,7 @@ export const parts = {
         max: 1,
         control: true,
         neededBy: ['close-on-right-click', 'close-on-swipe', 'close-on-two-finger-tap'],
-        description: 'Wraps the one control that dismisses the toast (a <button aria-label="Dismiss">); pressing it fires void-close and removes the toast. Without it only the timer closes the toast.',
+        description: 'Wraps the one control that dismisses the toast (an empty <button type="button" aria-label="Dismiss">: the theme draws the x); pressing it fires void-close and removes the toast. Without it only the timer closes the toast.',
       },
     ],
   },

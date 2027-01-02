@@ -35,7 +35,7 @@ const LAYER_OF = (file) => {
   if (file === 'reset.css') return 'components.void.reset';
   if (file === 'type.css') return 'components.void.type';
   if (file === 'forced-colors.css') return 'components.void.a11y';
-  if (file === 'pre-upgrade.css' || file.startsWith('components/') || file === 'touch/components.css') return 'components.void.components';
+  if (file === 'pre-upgrade.css' || file === 'cross.css' || file.startsWith('components/') || file === 'touch/components.css') return 'components.void.components';
   if (/^(patterns|media|app-shell|narrow)\//.test(file) || file === 'touch/patterns.css') return 'components.void.patterns';
   return undefined;
 };
@@ -139,6 +139,7 @@ const IMPORTANT_OK = new Map([
   ['components/progress.css|width', 'beats the inline width the component writes (indeterminate and reduced motion)'],
   ['components/gauge.css|stroke-width', 'beats the stroke-width the component sets on its SVG paths'],
   ['components/table.css|mask-image', 'beats the scroll fade the component sets inline while focused'],
+  ['cross.css|font-size', "an application's button { font: inherit } must not show the character of a close button beside its drawn x"],
   ['components/overlay.css|translate', 'reduced motion beats the transform the component sets inline'],
   ['components/overlay.css|scale', 'reduced motion beats the transform the component sets inline'],
   ['patterns/shell.css|display', 'data-void-hide is a utility: it must win over any display rule'],

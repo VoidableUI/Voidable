@@ -1,0 +1,39 @@
+<!-- Every button whose x the theme draws (packages/theme/src/cross.css), in every size it has. The close buttons of the
+     notices are written by the page, empty; `own-*` are buttons with content of the author's, which stays. -->
+<link rel="stylesheet" href="/build/loft.css">
+<link rel="stylesheet" href="/build/slab.css">
+<style>
+  void-toast-container { position: static; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-block: 12px; }
+</style>
+<main style="padding: 1rem; max-width: 720px">
+  <void-alert id="alert" color="info"><void-alert-title>Scheduled work</void-alert-title><void-alert-description>The service restarts on Saturday.</void-alert-description><void-alert-close><button type="button" aria-label="Dismiss"></button></void-alert-close></void-alert>
+  <div class="row"></div>
+  <void-alert id="alert-filled" color="error" variant="filled"><void-alert-description>The payment failed.</void-alert-description><void-alert-close><button type="button" aria-label="Dismiss"></button></void-alert-close></void-alert>
+  <div class="row"></div>
+  <void-banner id="banner" color="warning"><void-banner-description>Maintenance tonight.</void-banner-description><void-banner-close><button type="button" aria-label="Dismiss"></button></void-banner-close></void-banner>
+  <div class="row"></div>
+  <void-toast-container placement="top-left"><void-toast id="toast" duration="0" color="success"><void-toast-title>Saved</void-toast-title><void-toast-description>Your changes were saved.</void-toast-description><void-toast-close><button type="button" aria-label="Dismiss"></button></void-toast-close></void-toast></void-toast-container>
+  <div class="row">
+    <void-tag id="tag-sm" size="sm" removable>Small</void-tag>
+    <void-tag id="tag" removable>Medium</void-tag>
+    <void-tag id="tag-lg" size="lg" color="info" removable>Large</void-tag>
+  </div>
+  <div class="row">
+    <void-tags-input id="tags-sm" size="sm" aria-label="Small tags" value='["one","two"]'></void-tags-input>
+    <void-tags-input id="tags" aria-label="Tags" value='["one","two"]'></void-tags-input>
+    <void-tags-input id="tags-lg" size="lg" aria-label="Large tags" value='["one","two"]'></void-tags-input>
+  </div>
+  <void-multiselect id="multi" aria-label="Frameworks" value='["a","b"]'><void-multiselect-content><void-option value="a">React</void-option><void-option value="b">Svelte</void-option></void-multiselect-content></void-multiselect>
+  <void-file-upload id="upload" aria-label="Files" multiple></void-file-upload>
+  <div class="row"><void-file-chip id="chip" name="notes.txt" bytes="900" removable></void-file-chip></div>
+
+  <void-alert id="own-text"><void-alert-description>Words.</void-alert-description><void-alert-close><button type="button">Hide</button></void-alert-close></void-alert>
+  <void-alert id="own-char"><void-alert-description>A character.</void-alert-description><void-alert-close><button type="button" aria-label="Dismiss">&times;</button></void-alert-close></void-alert>
+  <void-alert id="own-svg"><void-alert-description>An icon.</void-alert-description><void-alert-close><button type="button" aria-label="Dismiss"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 8h12" stroke="currentColor"/></svg></button></void-alert-close></void-alert>
+
+  <void-lightbox id="box" label="Notes"><void-lightbox-trigger><button type="button" id="box-open">Notes</button></void-lightbox-trigger><void-lightbox-content><p>Plain notes.</p></void-lightbox-content></void-lightbox>
+
+  <void-dialog id="dialog"><void-dialog-title>Edit profile</void-dialog-title><void-dialog-body><p>Body</p></void-dialog-body></void-dialog>
+  <void-drawer id="drawer"><void-drawer-title>Filters</void-drawer-title><void-drawer-body><p>Body</p></void-drawer-body></void-drawer>
+</main>

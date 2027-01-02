@@ -73,9 +73,10 @@ const ownerOfClass = L.makeOwnerOfClass(components);
 
 const upgrade = L.splitByComponent(L.read(path.join(SRC, 'pre-upgrade.css')), 'pre-upgrade.css', ownerOfTag, ownerOfClass);
 const forced = L.splitByComponent(L.read(path.join(SRC, 'forced-colors.css')), 'forced-colors.css', ownerOfTag, ownerOfClass);
-const problems = [...upgrade.unmapped, ...forced.unmapped];
-if (upgrade.globals.length || forced.globals.length) {
-  for (const g of [...upgrade.globals, ...forced.globals]) problems.push(`global selector in a split file: ${g.selectors.join(', ')}`);
+const cross = L.splitByComponent(L.read(path.join(SRC, 'cross.css')), 'cross.css', ownerOfTag, ownerOfClass);
+const problems = [...upgrade.unmapped, ...forced.unmapped, ...cross.unmapped];
+if (upgrade.globals.length || forced.globals.length || cross.globals.length) {
+  for (const g of [...upgrade.globals, ...forced.globals, ...cross.globals]) problems.push(`global selector in a split file: ${g.selectors.join(', ')}`);
 }
 if (problems.length) {
   console.error(`The theme build cannot place these selectors in a component:\n  ${problems.join('\n  ')}`);
@@ -167,7 +168,9 @@ for (const name of components) {
   for (const f of files) for (const t of tagsOfFile(f)) tags.add(t);
   const upg = chain.map((n) => upgrade.byComponent.get(n) ?? '').join('');
   const fc = chain.map((n) => forced.byComponent.get(n) ?? '').join('');
+  const x = chain.map((n) => cross.byComponent.get(n) ?? '').join('');
   const parts = [statement, impVirtual(`reset-${name}`, wrapReset(tags), 'components.void.reset'), ...files.map((f) => imp(f, 'components.void.components'))];
+  if (x) parts.push(impVirtual(`cross-${name}`, x, 'components.void.components'));
   // A component whose layout changes at the narrow breakpoint brings those rules along.
   for (const n of chain) if (fs.existsSync(abs(`narrow/${n}.css`))) parts.push(imp(`narrow/${n}.css`, 'components.void.patterns'));
   // And the tap areas a person can switch on without a touch screen.

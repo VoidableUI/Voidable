@@ -126,6 +126,9 @@
 @import './components/code.css' layer(components.void.components);
 @import './components/diff.css' layer(components.void.components);
 
+/* The x of every close and remove button: after the components, whose own icons it stands beside */
+@import './cross.css' layer(components.void.components);
+
 /* Tap areas that data-void-touch="on" switches on without a touch screen: generated from the files above, after all of them */
 @import './touch/components.css' layer(components.void.components);
 @import './touch/patterns.css' layer(components.void.patterns);

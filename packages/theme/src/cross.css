@@ -1,0 +1,87 @@
+/* The x of every button that closes or removes something, and of a copy that
+   was refused. It is drawn here once, as a mask in the colour of the button's
+   text, so it does not change with the font of the application. The build puts
+   the selectors of a component in that component's own stylesheet.
+
+   The buttons a component renders hold the character ×, for a page without the
+   theme; it is hidden below. In a notice's -close part the author writes an
+   empty button; one with content of its own keeps that (:empty), and a
+   void-button there holds an icon of the author's. */
+void-dialog::part(close)::before,
+void-drawer::part(close)::before,
+void-alert-close > button:empty::before,
+void-banner-close > button:empty::before,
+void-toast-close > button:empty::before,
+.void-toast-dismiss::before,
+.void-tag-close::before,
+.void-tags-input-tag-remove::before,
+.void-multiselect-pill-remove::before,
+.void-file-upload-remove::before,
+.void-file-chip-remove::before,
+.void-lightbox-viewer-close::before,
+void-code-copy[failed] > button::before,
+void-code-copy[failed] > button:empty::before,
+void-log-view-copy[failed] > button::before,
+void-log-view-copy[failed] > button:empty::before {
+  content: "";
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 4.5l7 7M11.5 4.5l-7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* A smaller button has a smaller x, and its line gets thinner with it: 1.3px
+   in the 20px button of a notice, 1.1px in the 14px one of a tag. */
+void-alert-close > button:empty::before,
+void-banner-close > button:empty::before,
+void-toast-close > button:empty::before,
+.void-toast-dismiss::before {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+}
+
+.void-tag-close::before,
+.void-tags-input-tag-remove::before,
+.void-multiselect-pill-remove::before,
+.void-file-upload-remove::before {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+}
+
+/* The character in the button. Its boxes and the x are sized in rem, so nothing else changes. Important, because
+   an application's own `button { font: inherit }`, outside any layer, would show the character beside the x. */
+void-dialog::part(close),
+void-drawer::part(close),
+.void-toast-dismiss,
+.void-tag-close,
+.void-tags-input-tag-remove,
+.void-multiselect-pill-remove,
+.void-file-upload-remove {
+  font-size: 0 !important;
+}
+
+/* Forced colours repaint a background to Canvas, currentColor too, so the x names the colour of a button's text. */
+@media (forced-colors: active) {
+  void-dialog::part(close)::before,
+  void-drawer::part(close)::before,
+  void-alert-close > button:empty::before,
+  void-banner-close > button:empty::before,
+  void-toast-close > button:empty::before,
+  .void-toast-dismiss::before,
+  .void-tag-close::before,
+  .void-tags-input-tag-remove::before,
+  .void-multiselect-pill-remove::before,
+  .void-file-upload-remove::before,
+  .void-file-chip-remove::before,
+  .void-lightbox-viewer-close::before {
+    background: ButtonText;
+  }
+
+  void-alert-close > button:disabled:empty::before,
+  void-banner-close > button:disabled:empty::before,
+  void-toast-close > button:disabled:empty::before,
+  .void-file-upload-remove:disabled::before {
+    background: GrayText;
+  }
+}

@@ -70,14 +70,17 @@ void-file-upload[dragging] .void-file-upload-dropzone {
 
 .void-file-upload-remove {
   appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--void-text-sm);
+  block-size: var(--void-text-sm);
   background: none;
   border: none;
   padding: 0;
   margin: 0;
-  line-height: 1;
   cursor: pointer;
   color: var(--void-color-text-muted);
-  font-size: var(--void-text-sm);
   flex-shrink: 0;
   transition: color var(--void-duration-fast) var(--void-ease-in-out);
 }

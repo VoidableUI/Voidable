@@ -12,11 +12,11 @@ function serverMarkup(v: number, o: { heading?: string; toast?: boolean; extraTi
   return `
     <void-collapsible id="mc"><void-collapsible-trigger>Details ${v}</void-collapsible-trigger><void-collapsible-actions><button type="button" id="mca">Edit ${v}</button></void-collapsible-actions><void-collapsible-content><p id="mcp">Body ${v}</p></void-collapsible-content></void-collapsible>
     <void-panel id="mp"><void-panel-header><void-panel-title>Panel ${v}</void-panel-title></void-panel-header><void-panel-body>Panel body ${v}</void-panel-body></void-panel>
-    <void-banner id="mb"><void-banner-description>Banner ${v}</void-banner-description><void-banner-close><button type="button" id="mb-x" aria-label="Dismiss">&times;</button></void-banner-close></void-banner>
-    <void-alert id="ma"><void-alert-description>Alert ${v}</void-alert-description><void-alert-close><button type="button" id="ma-x" aria-label="Dismiss">&times;</button></void-alert-close></void-alert>
+    <void-banner id="mb"><void-banner-description>Banner ${v}</void-banner-description><void-banner-close><button type="button" id="mb-x" aria-label="Dismiss"></button></void-banner-close></void-banner>
+    <void-alert id="ma"><void-alert-description>Alert ${v}</void-alert-description><void-alert-close><button type="button" id="ma-x" aria-label="Dismiss"></button></void-alert-close></void-alert>
     <void-error-fallback id="me" heading="${o.heading ?? 'Oops'}" retryable></void-error-fallback>
     <void-error-fallback id="me2"><void-error-fallback-title>Mine ${v}</void-error-fallback-title>${o.extraTitle ? '<void-error-fallback-description>More</void-error-fallback-description>' : ''}<void-error-fallback-actions><button type="button" id="me2-b">Go</button></void-error-fallback-actions></void-error-fallback>
-    <void-toast-container id="mt" placement="inline">${o.toast === false ? '' : `<void-toast id="mtt" duration="0"><void-toast-title>Saved ${v}</void-toast-title><void-toast-description>Done</void-toast-description><void-toast-close><button type="button" id="mt-x" aria-label="Dismiss">&times;</button></void-toast-close></void-toast>`}</void-toast-container>`;
+    <void-toast-container id="mt" placement="inline">${o.toast === false ? '' : `<void-toast id="mtt" duration="0"><void-toast-title>Saved ${v}</void-toast-title><void-toast-description>Done</void-toast-description><void-toast-close><button type="button" id="mt-x" aria-label="Dismiss"></button></void-toast-close></void-toast>`}</void-toast-container>`;
 }
 
 for (const engine of ENGINES) {

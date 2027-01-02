@@ -68,7 +68,6 @@ void-tag[size="lg"]  { --_void-tag-height: var(--void-tag-height, 1.75rem);  --_
   border-radius: var(--void-radius-full);
   background: transparent;
   color: inherit;
-  font-size: var(--void-text-xs);
   cursor: pointer;
   opacity: 0.6;
   transition: opacity var(--void-duration-fast) var(--void-ease-in-out);

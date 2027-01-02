@@ -273,7 +273,7 @@ void-drawer-actions[orientation="vertical"] {
 
 void-drawer::part(close) {
   position: absolute;
-  /* The dialog's close button: the same size, glyph and place in the row. */
+  /* The dialog's close button: the same size, x and place in the row. */
   top: calc((var(--_void-drawer-row) - 1.5rem) / 2);
   inset-inline-end: var(--void-container-padding);
   display: inline-flex;
@@ -286,7 +286,6 @@ void-drawer::part(close) {
   border-radius: var(--void-radius-sm);
   background: transparent;
   color: var(--void-color-text-secondary);
-  font-size: var(--void-text-lg);
   cursor: pointer;
   opacity: 0.6;
   transition: opacity var(--void-duration-fast) var(--void-ease-in-out);

@@ -294,7 +294,8 @@ defmodule VoidableUI.Components do
   Renders a `<void-alert>` message.
 
   Write its parts as children: an optional `<void-alert-title>`, the `<void-alert-description>`, an optional `<void-alert-actions>` (buttons or links, small by default) and an optional
-  `<void-alert-close>` wrapping the one control that dismisses it (without it the alert cannot be dismissed).
+  `<void-alert-close>` wrapping the one control that dismisses it, an
+  empty `<button type="button" aria-label="Dismiss"></button>` in which the theme draws the x (without it the alert cannot be dismissed).
   With `events`, closing it pushes `void-close`.
 
   The theme draws a warning sign in a `warning`, `caution` or `error` alert; `hide_icon` leaves it out.
@@ -1008,8 +1009,8 @@ defmodule VoidableUI.Components do
   Renders a `<void-toast>` notification.
 
   Write its parts as children: an optional `<void-toast-title>`, the `<void-toast-description>`, an optional
-  `<void-toast-actions>` and an optional `<void-toast-close>` wrapping the one control that dismisses it (without
-  it the toast has no close button).
+  `<void-toast-actions>` and an optional `<void-toast-close>` wrapping the one control that dismisses it, an
+  empty `<button type="button" aria-label="Dismiss"></button>` in which the theme draws the x (without it the toast has no close button).
   """
   attr :id, :string, default: nil
   attr :color, :string, default: nil
@@ -1201,8 +1202,8 @@ defmodule VoidableUI.Components do
   Renders a `<void-banner>` announcement.
 
   Write its parts as children: an optional `<void-banner-title>`, the `<void-banner-description>`, an optional
-  `<void-banner-actions>` and an optional `<void-banner-close>` wrapping the one control that dismisses it (without
-  it the banner cannot be dismissed).
+  `<void-banner-actions>` and an optional `<void-banner-close>` wrapping the one control that dismisses it, an
+  empty `<button type="button" aria-label="Dismiss"></button>` in which the theme draws the x (without it the banner cannot be dismissed).
   """
   attr :color, :string, default: nil
   attr :variant, :string, default: nil

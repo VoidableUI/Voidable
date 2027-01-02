@@ -808,15 +808,15 @@ defmodule DemoWeb.StaticShowcases do
       <h3>Dismissable</h3>
       <VoidableUI.Components.banner color="info">
         <void-banner-description>This banner can be dismissed. Click the close button.</void-banner-description>
-        <void-banner-close><button type="button" aria-label="Dismiss">&times;</button></void-banner-close>
+        <void-banner-close><button type="button" aria-label="Dismiss"></button></void-banner-close>
       </VoidableUI.Components.banner>
       <VoidableUI.Components.banner color="success">
         <void-banner-description>Your changes have been saved successfully.</void-banner-description>
-        <void-banner-close><button type="button" aria-label="Dismiss">&times;</button></void-banner-close>
+        <void-banner-close><button type="button" aria-label="Dismiss"></button></void-banner-close>
       </VoidableUI.Components.banner>
       <VoidableUI.Components.banner color="error">
         <void-banner-description>Failed to submit the form. Please try again.</void-banner-description>
-        <void-banner-close><button type="button" aria-label="Dismiss">&times;</button></void-banner-close>
+        <void-banner-close><button type="button" aria-label="Dismiss"></button></void-banner-close>
       </VoidableUI.Components.banner>
     </div>
     """

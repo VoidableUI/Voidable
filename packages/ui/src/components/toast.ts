@@ -45,7 +45,7 @@ function adoptAnnouncerStyles(root: ShadowRoot): void {
  *
  * Its text is written as parts: an optional `<void-toast-title>`, the `<void-toast-description>`, an optional
  * `<void-toast-actions>` (buttons) and an optional `<void-toast-close>` wrapping the one control that dismisses
- * it (a `<void-button aria-label="Dismiss">`). The parts are never moved, so a toast a server rendered into the
+ * it (a `<button type="button" aria-label="Dismiss">`, left empty: the theme draws the x). The parts are never moved, so a toast a server rendered into the
  * container and one built by `toast()` are the same markup. Without a close part the toast cannot be dismissed by
  * the user (it still closes itself after `duration`).
  *
@@ -527,6 +527,8 @@ function buildToast(options: ToastOptions): VoidToast {
     const button = document.createElement('button');
     button.type = 'button';
     button.setAttribute('aria-label', msg(document.querySelector('void-toast-container') ?? document.documentElement, 'dismiss'));
+    // The class tells the theme, which draws the x itself, that this character is ours and not an author's.
+    button.className = 'void-toast-dismiss';
     button.textContent = '×';
     close.append(button);
     toast.append(close);

@@ -330,7 +330,7 @@ test.describe('disclosure and notices', () => {
           { tag: 'void-toast-title', attrs: [], kids: [] },
           { tag: 'void-toast-description', attrs: [], kids: [] },
           { tag: 'void-toast-actions', attrs: [], kids: [{ tag: 'void-button', attrs: ['size'], kids: [] }] },
-          { tag: 'void-toast-close', attrs: [], kids: [{ tag: 'button', attrs: ['aria-label', 'type'], kids: [] }] },
+          { tag: 'void-toast-close', attrs: [], kids: [{ tag: 'button', attrs: ['aria-label', 'class', 'type'], kids: [] }] }, // the class: cross.css hides its character
         ],
       });
       // The same markup an author writes gives the same accessibility tree.

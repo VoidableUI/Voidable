@@ -83,16 +83,16 @@ export const Dismissible: Story = {
   render: () => html`
     <div style="display: flex; flex-direction: column; gap: 0.75rem;">
       <void-alert color="info">
-        <void-alert-description>This alert can be dismissed. Click the × button to close it.</void-alert-description>
-        <void-alert-close><button type="button" aria-label="Dismiss">&times;</button></void-alert-close>
+        <void-alert-description>This alert can be dismissed. Press the close button to close it.</void-alert-description>
+        <void-alert-close><button type="button" aria-label="Dismiss"></button></void-alert-close>
       </void-alert>
       <void-alert color="success">
         <void-alert-description>Your changes have been saved successfully.</void-alert-description>
-        <void-alert-close><button type="button" aria-label="Dismiss">&times;</button></void-alert-close>
+        <void-alert-close><button type="button" aria-label="Dismiss"></button></void-alert-close>
       </void-alert>
       <void-alert color="error">
         <void-alert-description>Failed to submit the form. Please try again.</void-alert-description>
-        <void-alert-close><button type="button" aria-label="Dismiss">&times;</button></void-alert-close>
+        <void-alert-close><button type="button" aria-label="Dismiss"></button></void-alert-close>
       </void-alert>
     </div>
   `,
@@ -128,7 +128,7 @@ export const WithActions: Story = {
         <void-alert-title>Could not save</void-alert-title>
         <void-alert-description>The server did not respond.</void-alert-description>
         <void-alert-actions><void-button>Retry</void-button><void-button>Details</void-button></void-alert-actions>
-        <void-alert-close><button type="button" aria-label="Dismiss">&times;</button></void-alert-close>
+        <void-alert-close><button type="button" aria-label="Dismiss"></button></void-alert-close>
       </void-alert>
       <void-alert color="info">
         <void-alert-description>Your session ends in five minutes.</void-alert-description>
@@ -138,7 +138,7 @@ export const WithActions: Story = {
         <void-alert-title>Archived</void-alert-title>
         <void-alert-description>Three items were archived.</void-alert-description>
         <void-alert-actions><void-button>Undo</void-button></void-alert-actions>
-        <void-alert-close><button type="button" aria-label="Dismiss">&times;</button></void-alert-close>
+        <void-alert-close><button type="button" aria-label="Dismiss"></button></void-alert-close>
       </void-alert>
     </div>
   `,
@@ -148,7 +148,7 @@ export const CloseOnRightClick: Story = {
   render: () => html`
     <void-alert color="info" close-on-right-click>
       <void-alert-description>Right-click anywhere on this alert to close it.</void-alert-description>
-      <void-alert-close><button type="button" aria-label="Dismiss">&times;</button></void-alert-close>
+      <void-alert-close><button type="button" aria-label="Dismiss"></button></void-alert-close>
     </void-alert>
   `,
 };
@@ -157,7 +157,7 @@ export const CloseWithTouch: Story = {
   render: () => html`
     <void-alert color="info" close-on-swipe close-on-two-finger-tap>
       <void-alert-description>On a touch screen, swipe this alert sideways or tap it with two fingers to close it.</void-alert-description>
-      <void-alert-close><button type="button" aria-label="Dismiss">&times;</button></void-alert-close>
+      <void-alert-close><button type="button" aria-label="Dismiss"></button></void-alert-close>
     </void-alert>
   `,
 };
