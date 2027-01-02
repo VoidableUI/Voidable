@@ -511,7 +511,13 @@ a { color: inherit; text-decoration: none; }
 ```
 
 - **Then give the layout's own classes what they need**, as far as your files have them: `margin: 0` on `body`; `margin: 0; padding: 0` on `.app-nav-links`; `text-decoration: none` on `.app-nav-brand`, `.app-nav-links a`, `.sidebar-nav-item a` and `.settings-menu-action`; `color: inherit` on `.sidebar-nav-item a`; and `box-sizing: border-box` on `.devise-container` in `voidable-devise.css`. Your own markup outside components may have relied on the reset too.
-- **Or run the generator again** with the options you used, if you have not changed the layout or its stylesheets: it replaces them. You also get the new look on a phone, where the search field and the buttons are below the title and the sidebar is a bar above the page.
+- **Or run the generator again** with the options you used, if you have not changed the layout or its stylesheets: it replaces them. You also get the new look on a phone, where the search field and the buttons are below the title and the sidebar is a bar above the page with its links in a [menu](#menu-of-the-rails-sidebar-layout).
+
+## Menu of the Rails sidebar layout
+
+Nothing breaks. On a screen up to 40rem wide, the sidebar that `rails generate voidable:install --layout sidebar` (or `switching`) sets up is a bar with the name, the settings and a menu button. The button opens the links, and the e-mail address with Sign in or Sign out, in a `<void-drawer>`. Wider screens look as before.
+
+Updating the gem does not change the files you have. To get the menu, run the generator again with the options you used; it replaces the layout, its stylesheet and `voidable-layout.js`, so keep a copy of what you changed. Then move your links to the new partial `app/views/layouts/_sidebar_nav.html.erb`, which both the sidebar and the drawer show. See [Sidebar on a phone](/frameworks/hotwire/#sidebar-on-a-phone).
 
 ## Groups of fields
 

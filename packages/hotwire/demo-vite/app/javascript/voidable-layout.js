@@ -38,6 +38,51 @@ document.addEventListener('click', (e) => {
   }
 });
 
+// The menu drawer of the sidebar layout (layouts/_menu_drawer). Its button opens it with data-open-dialog, above.
+(function() {
+  function closeMenu() {
+    const menu = document.getElementById('app-menu');
+    if (menu && menu.open) menu.open = false;
+  }
+
+  // Following a link closes it. A click that opens a new tab or window leaves it open.
+  document.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (e.target.closest('#app-menu a[href]')) closeMenu();
+  });
+
+  // A page that was left with the menu open (Back, Forward) comes back from Turbo's cache with it closed. Not on
+  // turbo:before-cache: that runs for a page refresh too, which would close the menu while someone uses it.
+  document.addEventListener('turbo:before-render', (e) => {
+    const { newBody } = e.detail;
+    newBody.querySelector('#app-menu')?.removeAttribute('open');
+    newBody.querySelector('.app-menu-btn')?.setAttribute('aria-expanded', 'false');
+  });
+
+  // The same for the browser's own cache, when the next page is not a Turbo visit.
+  window.addEventListener('pagehide', closeMenu);
+
+  // The window became wide: the stylesheet hides the menu button, and the sidebar shows the links.
+  window.addEventListener('resize', () => {
+    const button = document.querySelector('.app-menu-btn');
+    if (button && !button.getClientRects().length) closeMenu();
+  });
+
+  // The button says whether the menu is open. void-open and void-close do not bubble, so listen in the capture
+  // phase; void-close can be cancelled, so read the state after it. A Turbo morph writes the server's "false".
+  function syncButton() {
+    const menu = document.getElementById('app-menu');
+    const button = document.querySelector('.app-menu-btn');
+    if (menu && button) button.setAttribute('aria-expanded', String(!!menu.open));
+  }
+  for (const type of ['void-open', 'void-close']) {
+    document.addEventListener(type, (e) => {
+      if (e.target.id === 'app-menu') queueMicrotask(syncButton);
+    }, true);
+  }
+  document.addEventListener('turbo:render', syncButton);
+})();
+
 // The page to go back to travels in the address, as ?return_to=<path>. Anybody can write that into a link, so
 // only a path of this site is accepted: never another host, nor what the browser would read as one (//host, /\host).
 function voidableReturnAddress() {

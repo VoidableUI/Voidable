@@ -29,6 +29,9 @@
           width rather than by --void-app-sidebar-width. void-resize reports the new width once per resize. %>
       <void-sidebar width="var(--void-app-sidebar-width)">
         <div class="sidebar-header">
+          <button type="button" class="settings-btn app-menu-btn" data-open-dialog="app-menu" aria-haspopup="dialog" aria-expanded="false" aria-label="Menu" title="Menu">
+            <i class="ti ti-menu-2"></i>
+          </button>
           <div class="sidebar-brand-initial"><%= app_name.first.upcase %></div>
           <div class="sidebar-brand-info">
             <div class="sidebar-brand-name"><%= app_name.titleize %></div>
@@ -36,15 +39,7 @@
           </div>
         </div>
 
-        <nav class="sidebar-nav">
-          <div class="sidebar-nav-section">
-            <div class="sidebar-nav-label">Main</div>
-            <div class="sidebar-nav-item">
-              <%%= link_to "Dashboard", (respond_to?(:root_path) ? root_path : "/") %>
-            </div>
-          </div>
-
-        </nav>
+        <%%= render "layouts/sidebar_nav" %>
 
         <div class="sidebar-footer">
           <%% if defined?(Devise) && user_signed_in? %>
@@ -86,6 +81,8 @@
         </div>
       </main>
     </div>
+
+    <%%= render "layouts/menu_drawer" %>
 
     <void-toast-container placement="bottom-right">
       <%% if notice.present? %>

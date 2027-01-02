@@ -495,13 +495,41 @@ body:has(.app-shell) {
 .pagination-wrapper { display: flex; justify-content: center; margin-top: var(--void-space-4); }
 .back-link-wrapper { margin-top: var(--void-space-4); }
 
-/* Narrow screens: the sidebar is a bar above the page, with the navigation below the name */
+/* The menu button of the bar; shown on narrow screens only */
+.app-menu-btn { display: none; position: relative; }
+
+/* The menu drawer: the links line up with its title, and the sidebar's footer stands below them */
+.app-menu .sidebar-nav {
+  margin-inline: calc(-1 * var(--void-space-2));
+  padding: 0;
+  overflow: visible;
+}
+
+.app-menu .sidebar-nav-item a { min-height: var(--void-hit-target); }
+
+.app-menu-account {
+  display: flex;
+  flex-direction: column;
+  gap: var(--void-space-3);
+  margin-top: var(--void-space-4);
+  padding-top: var(--void-space-4);
+  border-top: 1px solid var(--void-color-border);
+}
+
+.app-menu-account .sidebar-user-email {
+  flex: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Narrow screens: the sidebar is a bar above the page with the menu button, the name and the settings. The links and
+   the rest of the footer are in the menu drawer, and hidden here, so a screen reader meets them once. */
 @media (max-width: 40rem) {
   .app-shell { flex-direction: column; }
 
   .app-shell > void-sidebar {
     position: static;
-    flex-flow: row wrap;
+    flex-direction: row;
     width: 100%;
     height: auto;
     border-inline-end: none;
@@ -509,16 +537,48 @@ body:has(.app-shell) {
     background: var(--void-color-bg-secondary);
   }
 
-  .app-shell .sidebar-header { flex: 1 1 auto; border-bottom: none; }
-  .app-shell .sidebar-footer { border-top: none; }
-
-  .app-shell .sidebar-nav {
-    order: 1;
-    flex: 1 0 100%;
+  .app-shell .sidebar-header {
+    flex: 1;
+    min-width: 0;
+    height: auto;
+    min-height: var(--void-space-14);
     padding-block: var(--void-space-2);
-    border-top: 1px solid var(--void-color-border);
+    padding-inline-end: 0;
+    border-bottom: none;
+    container-type: inline-size;
   }
+
+  /* A long name, or a large text size: the name goes on in the next line instead of being cut */
+  .app-shell .sidebar-brand-name { white-space: normal; overflow-wrap: anywhere; }
+  .app-shell .sidebar-brand-env { overflow: hidden; text-overflow: ellipsis; }
+
+  .app-shell .sidebar-footer { justify-content: center; border-top: none; padding-inline-start: var(--void-space-3); }
+
+  .app-shell .sidebar-nav,
+  .app-shell .sidebar-user-email,
+  .app-shell .sidebar-sign-in { display: none; }
+
+  /* With a large text size there is no room for the initial as well */
+  @container (max-width: 12rem) {
+    .app-shell .sidebar-brand-initial { display: none; }
+  }
+
+  .app-menu-btn { display: flex; }
 
   .app-shell > .app-main { margin-left: 0; height: auto; }
   .app-shell .app-content-header { position: static; }
+}
+
+/* A finger gets an area of 44px on the two buttons of the bar */
+@media (max-width: 40rem) and (any-pointer: coarse) {
+  .app-shell .settings-btn { position: relative; }
+
+  .app-shell .settings-btn::after {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    translate: -50% -50%;
+    min-width: var(--void-hit-target);
+    min-height: var(--void-hit-target);
+  }
 }
