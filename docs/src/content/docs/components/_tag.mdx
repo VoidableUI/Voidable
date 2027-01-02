@@ -1,0 +1,213 @@
+---
+title: Tag
+description: A short label for a property of a thing. A colour picked from its name or chosen by a person, grey for a count, long names, and the rule a server needs. Live examples.
+---
+
+import Example from '../../../components/Example.astro';
+
+`<void-tag>` names one property of a thing. The plain tag is an outline pill, and the status colours (`color="info"` and so on) tint it. For tags that people make up themselves, there is a second look: coloured words on a soft fill, without an outline.
+
+## A colour for each tag
+
+With `color="auto"` a tag has one of five fixed colours, picked from its text. The same text has the same colour in every application.
+
+export const auto = `
+<void-cluster>
+  <void-tag color="auto">payload</void-tag>
+  <void-tag color="auto">weather</void-tag>
+  <void-tag color="auto">tag-42</void-tag>
+  <void-tag color="auto">orbit</void-tag>
+  <void-tag color="auto">antenna</void-tag>
+</void-cluster>`;
+
+export const autoJsx = `
+import { Tag } from '@voidable/ui-react';
+
+{tags.map((tag) => <Tag key={tag} color="auto">{tag}</Tag>)}`;
+
+export const autoErb = `
+<% @tags.each do |tag| %>
+  <void-tag color="auto"><%= tag %></void-tag>
+<% end %>`;
+
+export const autoHeex = `
+<.tag :for={tag <- @tags} color="auto">{tag}</.tag>`;
+
+export const autoBlade = `
+@foreach ($tags as $tag)
+  <void-tag color="auto">{{ $tag }}</void-tag>
+@endforeach`;
+
+<Example html={auto} jsx={autoJsx} erb={autoErb} heex={autoHeex} blade={autoBlade} />
+
+- **The colour has no meaning.** No tag is red, orange or yellow, so none looks like an error or a warning. Five colours are shared by all tags, so two tags can have the same one; the word tells them apart.
+- **The words have a contrast of at least 4.5:1** in every theme and skin, also on a card and in a selected row.
+- **The corners** take the small radius of the theme, and are square in the Slab skin. `--void-tag-radius` changes them.
+- **A tag without text** is grey until it has some.
+
+### Pick it from an id
+
+`color-key` picks the colour from a text of your choice instead. Give it a stable id, and a tag that is renamed keeps its colour.
+
+export const key = `
+<void-cluster>
+  <void-tag color="auto" color-key="label-1">calibration</void-tag>
+  <void-tag color="auto" color-key="label-2">calibration</void-tag>
+</void-cluster>`;
+
+export const keyJsx = `
+import { Tag } from '@voidable/ui-react';
+
+<Tag color="auto" colorKey={tag.id}>{tag.name}</Tag>`;
+
+export const keyErb = `
+<void-tag color="auto" color-key="<%= tag.id %>"><%= tag.name %></void-tag>`;
+
+export const keyHeex = `
+<.tag color="auto" color_key={tag.id}>{tag.name}</.tag>`;
+
+export const keyBlade = `
+<void-tag color="auto" color-key="{{ $tag->id }}">{{ $tag->name }}</void-tag>`;
+
+<Example html={key} jsx={keyJsx} erb={keyErb} heex={keyHeex} blade={keyBlade} />
+
+### The colours
+
+| Number | Token | Colour |
+|---|---|---|
+| 1 | `--void-color-tag-1` | pink |
+| 2 | `--void-color-tag-2` | green |
+| 3 | `--void-color-tag-3` | blue |
+| 4 | `--void-color-tag-4` | purple |
+| 5 | `--void-color-tag-5` | teal |
+
+Each is the colour of the words, light in dark mode and dark in light mode; the fill is a tint of it. To use colours of your own, set the tokens on `:root`, and keep a contrast of 4.5:1 on the tint.
+
+### How the colour is picked
+
+The rule and the order of the colours do not change between versions, because a change would give every tag another colour. It is the rule of the [avatar](/components/avatar/#how-the-colour-is-picked), with five colours:
+
+1. Take `color-key`, or the text of the tag when `color-key` is empty after step 2. In the text, write each run of white space as one space. When both are empty the tag is grey.
+2. Remove the white space around the text, normalise it to Unicode NFC, and make it lower case with the rules that belong to no language (`toLowerCase()` in JavaScript, not `toLocaleLowerCase()`).
+3. Take the 32-bit FNV-1a hash of its UTF-8 bytes: start with 2166136261; for each byte, XOR it in, then multiply by 16777619 and keep the lowest 32 bits.
+4. The number is the hash modulo 5, plus 1.
+
+| Text | Number |
+|---|---|
+| `payload` | 1 |
+| `Überprüfung` | 2 |
+| `Погода` | 3 |
+| `orbit` | 4 |
+| `antenna` | 5 |
+
+### From a server
+
+A page from a server shows an `auto` tag in grey until the script has run, in its final size. To have the colour from the start, work out the number with the rule above and write it as `data-void-color`:
+
+```html
+<void-tag color="auto" data-void-color="4">orbit</void-tag>
+```
+
+The script then finds the same number, and nothing changes.
+
+## Grey, for a count
+
+`color="neutral"` has the same shape in grey. Use it for what is not a tag itself, such as the "+2" after the tags that fit.
+
+The library does not count or hide tags for you. Keep the other tags in the page for screen readers, and hide the count from them:
+
+export const more = `
+<void-cluster role="list" aria-label="Tags" style="position: relative">
+  <void-tag color="auto">payload</void-tag>
+  <void-tag color="auto">weather</void-tag>
+  <void-tag color="auto">orbit</void-tag>
+  <void-tag color="auto" style="position: absolute; inline-size: 1px; overflow: hidden; clip-path: inset(50%)">antenna</void-tag>
+  <void-tag color="auto" style="position: absolute; inline-size: 1px; overflow: hidden; clip-path: inset(50%)">telemetry</void-tag>
+  <void-tag color="neutral" aria-hidden="true">+2</void-tag>
+</void-cluster>`;
+
+export const moreJsx = `
+import { Tag } from '@voidable/ui-react';
+
+<void-cluster role="list" aria-label="Tags" style={{ position: 'relative' }}>
+  {tags.map((tag, i) => <Tag key={tag} color="auto" className={i < 3 ? undefined : 'only-read'}>{tag}</Tag>)}
+  {tags.length > 3 && <Tag color="neutral" aria-hidden="true">+{tags.length - 3}</Tag>}
+</void-cluster>`;
+
+<Example html={more} jsx={moreJsx} />
+
+In an application, put the style in a class:
+
+```css
+.only-read {
+  position: absolute;
+  inline-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+```
+
+Where somebody has to see all the tags, such as on the page of the thing itself, show them all.
+
+## Long names
+
+A tag with the soft fill ends in "…" after about 20 characters, and never gets wider than the space it has. The whole name appears when the pointer is on the tag. It also appears while a link or the remove button in the tag has keyboard focus, and Escape hides it. Screen readers always get the whole name.
+
+export const long = `
+<void-cluster>
+  <void-tag color="auto">ground-station-maintenance</void-tag>
+  <void-tag color="auto"><a href="#scheduled">scheduled-maintenance-window</a></void-tag>
+</void-cluster>`;
+
+<Example html={long} />
+
+The limit is a width, set with `--void-tag-width` on the tag or on anything around it:
+
+```css
+.board { --void-tag-width: 8rem; }
+.item-page { --void-tag-width: none; }
+```
+
+The plain tag and the status colours are not shortened.
+
+## A colour that a person picked
+
+Put the colour in `--void-tag-color`, in the `style` of the tag. It wins over `color`, needs no script, and takes any CSS colour.
+
+export const picked = `
+<void-cluster>
+  <void-tag style="--void-tag-color: #fde68a">light yellow</void-tag>
+  <void-tag style="--void-tag-color: #1e3a8a">dark blue</void-tag>
+  <void-tag style="--void-tag-color: #808080">grey</void-tag>
+</void-cluster>`;
+
+export const pickedJsx = `
+import { Tag } from '@voidable/ui-react';
+
+<Tag color="auto" style={tag.color ? { '--void-tag-color': tag.color } : undefined}>{tag.name}</Tag>`;
+
+export const pickedErb = `
+<void-tag color="auto"<% if tag.color %> style="--void-tag-color: <%= tag.color %>"<% end %>><%= tag.name %></void-tag>`;
+
+export const pickedHeex = `
+<.tag color="auto" style={tag.color && "--void-tag-color: #{tag.color}"}>{tag.name}</.tag>`;
+
+export const pickedBlade = `
+<void-tag color="auto" @if ($tag->color) style="--void-tag-color: {{ $tag->color }}" @endif>{{ $tag->name }}</void-tag>`;
+
+<Example html={picked} jsx={pickedJsx} erb={pickedErb} heex={pickedHeex} blade={pickedBlade} />
+
+The fill is a tint of the colour. The words have its hue, made lighter or darker so that they have at least 4.5:1, whatever was picked. Browsers without relative colours (Chrome and Edge before 119) show the words in the normal text colour on the same fill.
+
+With a [`<void-color-picker>`](/components/color-picker/), one line shows the choice at once:
+
+```js
+picker.addEventListener('void-change', (event) => tag.style.setProperty('--void-tag-color', event.detail.value));
+```
+
+To go back to the colour from the name, take it away: `tag.style.removeProperty('--void-tag-color')`.
+
+- **Nobody can rely on the colour alone.** Some people do not see it, two people can pick nearly the same one, and a screen reader does not say it. Always write the name.
+- **A picked red is still not an error.** For a state, use [`<void-state>`](/patterns/state/) or a status colour.
+- **Check a stored colour on the server** before you write it in a `style`: accept only `#` and six hexadecimal digits, which is what the picker gives.
+- **In a style sheet instead of `style`**, also set `color="auto"` on the tag, which gives it the shape.

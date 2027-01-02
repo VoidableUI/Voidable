@@ -49,14 +49,16 @@
 <script>
   const colors = ['default', 'error', 'warning', 'caution', 'success', 'info', 'notice', 'highlight'];
   const fill = (id, html) => { document.getElementById(id).innerHTML = html; };
+  // The five colours of a tag in their order, grey, and colours that a person could pick.
+  const softTags = ['payload', 'weather', 'tag-42', 'orbit', 'antenna'].map((t) => `<void-tag color="auto" removable>${t}</void-tag>`).join('') + '<void-tag color="neutral">+2</void-tag>' + ['#ffff00', '#1e3a8a', '#808080'].map((c) => `<void-tag style="--void-tag-color: ${c}">${c}</void-tag>`).join('');
   fill('buttons', ['outline', 'filled', 'inverse', 'ghost'].map((v) => colors.map((c) => `<void-button variant="${v}" color="${c}">${v} ${c}</void-button>`).join('')).join(''));
   fill('badges', ['filled', 'outline'].map((v) => colors.map((c) => `<void-badge variant="${v}" color="${c}">${v} ${c}</void-badge>`).join('')).join(''));
-  fill('tags', colors.map((c) => `<void-tag color="${c}" removable>${c}</void-tag>`).join(''));
+  fill('tags', colors.map((c) => `<void-tag color="${c}" removable>${c}</void-tag>`).join('') + softTags);
   fill('alerts', ['subtle', 'filled'].map((v) => colors.map((c) => `<void-alert color="${c}" variant="${v}"><void-alert-title>${v} ${c}</void-alert-title><void-alert-description>Message with <a href="#a">a link</a>.</void-alert-description></void-alert>`).join('')).join(''));
   fill('banners', ['subtle', 'filled'].map((v) => colors.map((c) => `<void-banner color="${c}" variant="${v}"><void-banner-description>${v} ${c} banner</void-banner-description></void-banner>`).join('')).join(''));
   fill('toasts', `<void-toast-container placement="inline">${colors.map((c) => `<void-toast color="${c}" duration="0"><void-toast-title>${c}</void-toast-title><void-toast-description>Toast message.</void-toast-description></void-toast>`).join('')}</void-toast-container>`);
   const sample = () =>
-    '<div class="row">' + colors.map((x) => `<void-badge color="${x}">${x}</void-badge><void-badge color="${x}" variant="outline">${x}</void-badge><void-tag color="${x}">${x}</void-tag><void-button variant="ghost" color="${x}">${x}</void-button><void-button color="${x}">${x}</void-button>`).join('') + '</div>' +
+    '<div class="row">' + colors.map((x) => `<void-badge color="${x}">${x}</void-badge><void-badge color="${x}" variant="outline">${x}</void-badge><void-tag color="${x}">${x}</void-tag><void-button variant="ghost" color="${x}">${x}</void-button><void-button color="${x}">${x}</void-button>`).join('') + softTags + '</div>' +
     '<void-tabs value="one"><void-tabs-list><void-tabs-trigger value="one">One</void-tabs-trigger><void-tabs-trigger value="two">Two</void-tabs-trigger></void-tabs-list><void-tabs-content value="one">Panel</void-tabs-content><void-tabs-content value="two">Panel two</void-tabs-content></void-tabs><p>Text with a <a href="#s">link</a></p>';
   const surfaces = {
     'card': (s) => `<void-card><void-card-body>${s}</void-card-body></void-card>`,

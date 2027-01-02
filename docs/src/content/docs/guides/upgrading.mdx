@@ -1127,3 +1127,14 @@ Toasts over an open dialog, drawer, lightbox or native `showModal()` dialog now 
 - **With LiveView**, if you pass the callbacks of `VoidDOM` one by one, add `onPatchStart(container) { VoidDOM.onPatchStart(container); }` beside `onBeforeElUpdated`.
 
 See [Toasts over an open modal](/components/overlays/#toasts-over-an-open-modal).
+
+## Tags with a colour from their name
+
+New, and nothing to change: a tag without `color`, and one with a status colour, look as before.
+
+- **`<void-tag color="auto">`** has one of five soft colours, picked from its text or from `color-key`, and no outline. **`color="neutral"`** is the same in grey, for a count such as "+2".
+- **`--void-tag-color`** in the `style` of a tag gives it a colour that a person picked. The words stay readable with every colour.
+- **If you drew such tags yourself**, with a hash of the name or a style for each colour, you can take that out. The colours will differ from yours: the rule and the numbers are on the page of the tag.
+- **Long names** in these tags end in "…" after about 20 characters. `--void-tag-width` changes the limit.
+
+See [Tag](/components/tag/#a-colour-for-each-tag).

@@ -352,7 +352,7 @@ export const KEYED_TAGS = [
   'void-drawer', 'void-dropdown-menu', 'void-dropdown-menu-item', 'void-editable', 'void-emoji-picker', 'void-file-chip', 'void-file-upload', 'void-hamburger',
   'void-hover-card', 'void-image', 'void-lightbox', 'void-line-chart', 'void-list', 'void-list-item', 'void-log-view', 'void-menu', 'void-menu-item', 'void-multiselect', 'void-nav-menu', 'void-number-input',
   'void-pin-input', 'void-player', 'void-popover', 'void-radio', 'void-reaction', 'void-segmented-control', 'void-segmented-control-item', 'void-sidebar', 'void-splitter', 'void-sticker-picker', 'void-switch',
-  'void-table', 'void-tabs', 'void-tags-input', 'void-time-picker', 'void-toggle', 'void-toggle-group', 'void-toolbar', 'void-tooltip', 'void-tree',
+  'void-table', 'void-tabs', 'void-tag', 'void-tags-input', 'void-time-picker', 'void-toggle', 'void-toggle-group', 'void-toolbar', 'void-tooltip', 'void-tree',
 ] as const;
 for (const t of KEYED_TAGS) JSON_PROPS[t] = [...(JSON_PROPS[t] ?? []), 'keys'];
 
@@ -462,7 +462,10 @@ export const Alert = wrapWc<VoidAlert, {
 } & VoidEvents<{ Close: { reason: 'close-button' | 'context-menu' | 'swipe' | 'two-finger-tap' } }>>('void-alert', 'Alert');
 
 export const Tag = wrapWc<VoidTag, {
-  color?: 'default' | 'error' | 'warning' | 'caution' | 'success' | 'info' | 'notice' | 'highlight';
+  /** A status colour; `auto`: a colour picked from the text; `neutral`: grey, for a count such as "+2". */
+  color?: 'default' | 'error' | 'warning' | 'caution' | 'success' | 'info' | 'notice' | 'highlight' | 'auto' | 'neutral';
+  /** With `color="auto"`, picks the colour from this text (a stable id) instead of the tag's own. */
+  colorKey?: string;
   removable?: boolean;
   size?: 'sm' | 'md' | 'lg';
 } & VoidEvents<{ Remove: null }>>('void-tag', 'Tag');

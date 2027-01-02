@@ -225,10 +225,12 @@ defmodule VoidableUI.Components.InteractiveUITest do
 
       html =
         rendered_to_string(~H"""
-        <VoidableUI.Components.tag color="green" size="sm">Tag</VoidableUI.Components.tag>
+        <VoidableUI.Components.tag color="auto" color_key={42} size="sm" style="--void-tag-color: #3b82f6">Tag</VoidableUI.Components.tag>
         """)
 
-      assert html =~ ~s(color="green")
+      assert html =~ ~s(color="auto")
+      assert html =~ ~s(color-key="42")
+      assert html =~ ~s(style="--void-tag-color: #3b82f6")
       assert html =~ ~s(size="sm")
     end
 

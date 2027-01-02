@@ -68,6 +68,7 @@ export const SAMPLES = {
   'void-table': '<void-table selectable aria-label="Stations"><table><thead><tr><th scope="col"><input type="checkbox" aria-label="Select all"></th><th scope="col">Station</th></tr></thead><tbody><tr data-value="a"><td><input type="checkbox" aria-label="Select Kiruna"></td><td>Kiruna</td></tr><tr data-value="b"><td><input type="checkbox" aria-label="Select Troll"></td><td>Troll</td></tr></tbody></table></void-table>',
   'void-tabs': '<void-tabs><void-tabs-list aria-label="Station"><void-tabs-trigger value="a">Passes</void-tabs-trigger><void-tabs-trigger value="b">Log</void-tabs-trigger></void-tabs-list><void-tabs-content value="a">Four passes</void-tabs-content><void-tabs-content value="b">Empty</void-tabs-content></void-tabs>',
   'void-tabs-trigger': '<void-tabs><void-tabs-list aria-label="Station"><void-tabs-trigger value="a">Passes</void-tabs-trigger><void-tabs-trigger value="b">Log</void-tabs-trigger></void-tabs-list><void-tabs-content value="b">Empty</void-tabs-content></void-tabs>',
+  'void-tag': '<void-tag color="auto" removable style="--void-tag-width: 8rem"><a href="#tag">ground-station-maintenance</a></void-tag>',
   'void-tags-input': '<void-tags-input aria-label="Tags" value=\'["one","two"]\'></void-tags-input>',
   'void-textarea': '<void-textarea aria-label="Notes" rows="2" value="Priority"></void-textarea>',
   'void-time-picker': '<void-time-picker aria-label="Start" value="20:45" hour-cycle="h23"></void-time-picker>',

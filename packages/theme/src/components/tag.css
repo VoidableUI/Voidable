@@ -4,8 +4,10 @@
    --void-tag-height     Least height.
    --void-tag-padding    Inline padding.
    --void-tag-font-size  Size of the text.
-   --void-tag-radius     Corner radius, also of the tags in <void-tags-input> and the picked values in <void-multiselect>, and of their remove buttons: a pill by default, whatever the radius knob says.
-   --void-tag-border     Edge colour, of the plain tag and of a coloured one, in place of the hairline or the tint of its tone. */
+   --void-tag-radius     Corner radius, also of a tag without an outline (which has the small radius of the theme until you set this), of the tags in <void-tags-input> and the picked values in <void-multiselect>, and of their remove buttons: a pill by default, whatever the radius knob says.
+   --void-tag-border     Edge colour, of the plain tag and of a coloured one, in place of the hairline or the tint of its tone. A tag without an outline (color="auto" or "neutral", or with --void-tag-color) has none.
+   --void-tag-width      Setting: greatest width of a tag without an outline. A longer text ends in "…". By default the text shows about 20 characters.
+   --void-tag-color      Setting: the colour a person picked for this tag, such as the value of a <void-color-picker>. Write it in the style attribute of the tag. It wins over color, and the theme makes the words lighter or darker where they could not be read. */
 
 void-tag {
   --_void-tone: var(--void-color-accent);
@@ -57,6 +59,118 @@ void-tag[color]:not([color="default"]) {
 void-tag[size="sm"]  { --_void-tag-height: var(--void-tag-height, 1.125rem); --_void-tag-padding: var(--void-tag-padding, var(--void-space-1h)); --_void-tag-font-size: var(--void-tag-font-size, var(--void-text-2xs)); }
 void-tag[size="lg"]  { --_void-tag-height: var(--void-tag-height, 1.75rem);  --_void-tag-padding: var(--void-tag-padding, var(--void-space-3));  --_void-tag-font-size: var(--void-tag-font-size, var(--void-text-sm)); }
 
+/* ── Without an outline ──
+   color="auto" (a colour picked from the text), color="neutral" (grey, for a
+   count such as "+2") and a colour a person picked, --void-tag-color: words in
+   the colour on a tint of it. The tone is the words' colour; an auto tag has
+   none until the element, or the server, writes its number (components/tag.ts),
+   and is grey until then, in the same size.
+
+   A block and not a flex box, because only the text of a block ends in "…".
+   Only the sides are clipped: what is taller than the line still shows. */
+void-tag:is([color="auto"], [color="neutral"], [style*="--void-tag-color"]) {
+  --_void-tag-height: var(--void-tag-height, 1.5rem);
+  --_void-tag-tone: color-mix(in srgb, var(--void-color-text) 25%, var(--void-color-text-secondary));
+  --_void-tag-under: var(--void-color-control-fill); /* nothing, or a dark shade over an image */
+  --_void-tag-room: 0px; /* for the remove button */
+
+  /* Invalid, and so not there, while --void-tag-color is not set: nothing sets
+     --_void-tag-none. A browser without relative colours shows the words in the
+     text colour. */
+  --_void-tag-picked: var(--void-tag-color, var(--_void-tag-none));
+  --_void-tag-picked-ink: color-mix(in srgb, var(--_void-tag-picked) 0%, var(--void-color-text));
+  --_void-tag-picked-fill: var(--_void-tag-picked);
+
+  display: inline-block;
+  position: relative;
+  box-sizing: border-box;
+  min-height: 0;
+  max-inline-size: min(100%, var(--void-tag-width, calc(10.75em + 2 * var(--_void-tag-padding) + var(--_void-tag-room))));
+  padding-inline-end: calc(var(--_void-tag-padding) + var(--_void-tag-room));
+  border: 0;
+  border-radius: var(--void-tag-radius, var(--void-radius-sm));
+  overflow-x: clip;
+  text-overflow: ellipsis;
+  background: color-mix(in srgb, var(--_void-tag-notice-ink, var(--_void-tag-picked-fill, var(--_void-tag-tone))) calc(var(--void-tone-tint) * 1.2), var(--_void-tag-under));
+  color: var(--_void-tag-notice-ink, var(--_void-tag-picked-ink, var(--_void-tag-tone)));
+  font-weight: var(--void-weight-medium);
+  line-height: var(--_void-tag-height);
+  print-color-adjust: exact; /* its fill is its shape */
+}
+
+void-tag:is([color="auto"], [color="neutral"], [style*="--void-tag-color"])[size="sm"] { --_void-tag-height: var(--void-tag-height, 1.25rem); }
+void-tag:is([color="auto"], [color="neutral"], [style*="--void-tag-color"])[size="lg"] { --_void-tag-height: var(--void-tag-height, 1.75rem); }
+void-tag:is([color="auto"], [color="neutral"], [style*="--void-tag-color"])[removable] { --_void-tag-room: calc(0.875rem + var(--void-space-1)); }
+
+void-tag:is([color="auto"], [color="neutral"], [style*="--void-tag-color"])::before {
+  content: none;
+}
+
+void-tag[color="auto"][data-void-color="1"] { --_void-tag-tone: var(--void-color-tag-1); }
+void-tag[color="auto"][data-void-color="2"] { --_void-tag-tone: var(--void-color-tag-2); }
+void-tag[color="auto"][data-void-color="3"] { --_void-tag-tone: var(--void-color-tag-3); }
+void-tag[color="auto"][data-void-color="4"] { --_void-tag-tone: var(--void-color-tag-4); }
+void-tag[color="auto"][data-void-color="5"] { --_void-tag-tone: var(--void-color-tag-5); }
+
+/* A picked colour can be anything, white and black included. Its hue stays; it is
+   made light enough on a dark page and dark enough on a light one, and a colour
+   stronger than a screen shows at that lightness is made weaker, which would
+   change its hue otherwise. Then it moves with the page tint, as the other
+   colours do. lint:contrast proves it over a grid of colours. */
+@supports (color: oklch(from red l c h)) {
+  void-tag:is([color="auto"], [color="neutral"], [style*="--void-tag-color"]) {
+    --_void-tag-picked-ink: color-mix(in srgb, var(--void-status-pole) var(--void-status-shift), oklch(from var(--_void-tag-picked) calc(var(--void-scheme-dark) * max(l, 0.82) + (1 - var(--void-scheme-dark)) * min(l, 0.42)) min(c, 0.14) h / 1));
+    --_void-tag-picked-fill: var(--_void-tag-picked-ink);
+  }
+}
+
+/* A selected row that inverts the page (Slab) has the page's colour under the
+   tag, so the tag looks as it does on the page. A skin that inverts the row sets
+   --void-item-status-shift, and any value above 1% counts (see list.css). */
+:is(
+  void-list-item[selected],
+  void-tree-item[selected] > :not(void-tree-group),
+  void-nav-links > a[aria-current="page"],
+  void-tabs[variant="underline"] void-tabs-trigger[active]
+) void-tag:is([color="auto"], [color="neutral"], [style*="--void-tag-color"]),
+void-tree-item[selected] > void-tag:is([color="auto"], [color="neutral"], [style*="--void-tag-color"]) {
+  --_void-tag-under: color-mix(in srgb, var(--void-color-bg) min(100%, var(--void-item-status-shift) * 100), transparent);
+}
+
+/* A link in the tag: the words keep their colour and the tag has the ring,
+   because the sides of the link's own would be clipped. */
+void-tag:is([color="auto"], [color="neutral"], [style*="--void-tag-color"]) > a {
+  color: inherit;
+}
+
+void-tag:is([color="auto"], [color="neutral"], [style*="--void-tag-color"]) > a:focus-visible {
+  outline: none;
+}
+
+void-tag:is([color="auto"], [color="neutral"], [style*="--void-tag-color"]):has(> a:focus-visible) {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: var(--void-focus-ring-offset);
+}
+
+/* The whole of a shortened text, while something in the tag has keyboard focus.
+   It looks like a tooltip and takes its tokens; placement and layer are shared
+   (overlay.css). */
+.void-tag-whole-name {
+  --void-overlay-gap: var(--void-space-2); /* clear of the focus ring, and of the edge of the screen */
+  margin-inline-end: var(--void-overlay-gap);
+  max-inline-size: min(100vw - 2 * var(--void-overlay-gap), var(--void-measure));
+  padding: var(--void-space-1) var(--void-space-2);
+  border: var(--void-float-border-width) solid var(--void-tooltip-border, var(--void-float-border));
+  border-radius: var(--void-radius-sm);
+  background: var(--void-tooltip-surface, var(--void-float-surface));
+  color: var(--void-tooltip-ink, var(--void-color-text));
+  font-size: var(--void-text-xs);
+  font-weight: var(--void-weight-normal);
+  line-height: var(--void-leading-normal);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .void-tag-close {
   display: inline-flex;
   align-items: center;
@@ -83,6 +197,18 @@ void-tag[size="lg"]  { --_void-tag-height: var(--void-tag-height, 1.75rem);  --_
   outline-offset: var(--void-focus-ring-offset);
 }
 
+/* In the room kept for it at the end of a tag without an outline. */
+void-tag:is([color="auto"], [color="neutral"], [style*="--void-tag-color"]) > .void-tag-close {
+  opacity: 1; /* dimmed, coloured words would be too faint */
+  position: absolute;
+  inset-block-start: calc(50% - 0.4375rem);
+  inset-inline-end: var(--_void-tag-padding);
+}
+
+void-tag:is([color="auto"], [color="neutral"], [style*="--void-tag-color"]) > .void-tag-close:hover {
+  background: color-mix(in srgb, currentColor var(--void-tone-tint), transparent);
+}
+
 /* Touch targets: the remove button's hit area grows to --void-hit-target
    (44px) under a coarse pointer without resizing it. */
 @media (any-pointer: coarse) {
@@ -91,5 +217,10 @@ void-tag[size="lg"]  { --_void-tag-height: var(--void-tag-height, 1.75rem);  --_
     content: ""; position: absolute; inset: 50% auto auto 50%; translate: -50% -50%;
     min-inline-size: var(--void-hit-target);
     min-block-size: var(--void-hit-target);
+  }
+
+  /* The sides of this tag are clipped, so the area begins at its end and not around the button. */
+  void-tag:is([color="auto"], [color="neutral"], [style*="--void-tag-color"]) > .void-tag-close::after {
+    inset-inline: auto calc(-1 * var(--_void-tag-padding)); translate: 0 -50%;
   }
 }

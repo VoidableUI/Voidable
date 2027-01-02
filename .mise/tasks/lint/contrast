@@ -266,6 +266,47 @@ function checkMention(check, env, under, where, { selected = false, notice = fal
   }
 }
 
+// A tag without an outline: the words on a tint of their own colour (tag.css). Its five colours come from tokens.css,
+// the grey one from the secondary text, and a person can pick any colour, so the stylesheet's own formula for that is
+// evaluated over a grid: every hue in steps of 30 degrees, light and dark, weak and strong, and white, black and grey.
+const tagCss = read('components/tag.css').replace(/\s+/g, ' ');
+const tagTint = /background: color-mix\(in srgb, var\(--_void-tag-notice-ink, var\(--_void-tag-picked-fill, var\(--_void-tag-tone\)\)\) (calc\(var\(--void-tone-tint\) \* [\d.]+\)), var\(--_void-tag-under\)\);/.exec(tagCss)?.[1];
+const tagPicked = /--_void-tag-picked-ink: (color-mix\(in srgb, var\(--void-status-pole\) var\(--void-status-shift\), )oklch\(from var\(--_void-tag-picked\) (.+?) h \/ 1\)\);/.exec(tagCss);
+const tagGrey = /--_void-tag-tone: (color-mix\(in srgb, var\(--void-color-text\) \d+%, var\(--void-color-text-secondary\)\));/.exec(tagCss)?.[1];
+if (!tagTint || !tagPicked || !tagGrey || !/--_void-tag-under: color-mix\(in srgb, var\(--void-color-bg\) min\(100%, var\(--void-item-status-shift\) \* 100\), transparent\);/.test(tagCss)) { console.error('components/tag.css: the fill of a tag without an outline, the grey (--_void-tag-tone), the words in a picked colour (--_void-tag-picked-ink) or the page colour under a tag in an inverted row (--_void-tag-under) was not found; update lint:contrast'); process.exit(1); }
+const tagNames = Object.keys(derived).filter((k) => /^--void-color-tag-\d+$/.test(k));
+if (tagNames.length !== 5) fail(`tokens.css: ${tagNames.length} tag colours; <void-tag color="auto"> picks one of 5`);
+const tagGrid = [['white', 1, 0, 0], ['black', 0, 0, 0], ['grey', 0.6, 0, 0], ['pure yellow', 0.968, 0.211, 109.8]];
+for (let hue = 0; hue < 360; hue += 30) for (const l of [0.25, 0.55, 0.9]) for (const c of [0.05, 0.3]) tagGrid.push([`hue ${hue}, lightness ${l}, chroma ${c}`, l, c, hue]);
+const [pickedL, pickedC] = splitTop(tagPicked[2], ' ');
+// Most settings of the knobs leave these pairs as they are, so those that passed are not computed again.
+const passedTags = new Set();
+// `env` is where the tag is, and `places` what it lies on there.
+function checkTags(check, env, places) {
+  const read = (v) => substitute(v, env);
+  const tint = num(read(tagTint));
+  const key = JSON.stringify([tagNames.map((t) => read(`var(${t})`)), read(tagGrey), read(pickedL), read(tagPicked[1]), tint, places.map(([, under]) => under.rgb)]);
+  if (passedTags.has(key)) return;
+  let ok = true;
+  const words = (label, ink, fill = ink, tags = places) => {
+    for (const [where, under] of tags) {
+      const bg = over({ rgb: fill.rgb, a: fill.a * tint }, under);
+      ok &&= ratio(ink, bg) >= 4.5;
+      check(`${label} on its fill ${where}`, ink, bg, 4.5);
+    }
+  };
+  for (const t of tagNames) words(t.slice(7), color(read(`var(${t})`)));
+  words('grey tag', color(read(tagGrey)));
+  const text = color(read('var(--void-color-text)'));
+  const [l0, c0] = [read(pickedL), read(pickedC)];
+  for (const [name, l, c, h] of tagGrid) {
+    const at = (v) => num(v.replace(/(?<![\w-])l(?![\w-])/g, String(l)).replace(/(?<![\w-])c(?![\w-])/g, String(c)));
+    words(`tag in a picked colour (${name})`, color(`${read(tagPicked[1])}oklch(${at(l0)} ${at(c0)} ${h}))`));
+    words(`tag in a picked colour (${name}), without relative colours,`, text, { rgb: oklch(l, c, h), a: 1 });
+  }
+  if (ok) passedTags.add(key);
+}
+
 // ── the pairs ────────────────────────────────────────────
 const verbose = process.env.CONTRAST_VERBOSE === '1';
 const statuses = ['error', 'warning', 'caution', 'success', 'info', 'notice', 'highlight'];
@@ -361,6 +402,8 @@ function checkNotices(check, env, { skin = {}, pressed = 4.5 } = {}) {
     for (const [state, a, min] of [['on hover', 0.08, 4.5], ['pressed', 0.13, pressed]]) pair(`outline button label ${state} ${where}`, text, mixed(a), min);
     for (const [state, k, min] of [['at rest', 1, 4.5], ['on hover', 1.5, 4.5], ['pressed', 2, pressed]]) pair(`coloured outline button label ${state} ${where}`, text, mixed(tint * k), min);
     checkWordButtons((label, fg, bg, min) => pair(label, fg, bg, label.includes('pressed') ? pressed : min), content, where, fill);
+    // a tag without an outline: every colour is the ink there, a picked one too
+    pair(`tag ${where}`, text, mixed(num(substitute(tagTint, content))), 4.5);
     // a filled or inverse button, black or white by the scheme: its label, and its edge against the notice
     checkSolidButton(pair, `filled button label ${where}`, read('var(--_void-button-solid-ink)'), read('var(--_void-button-solid)'), fill, pressed);
     for (const [state, a] of [['at rest', 1], ['on hover', 0.9], ['pressed', 0.8]]) pair(`edge of a filled button ${state} ${where}`, over({ rgb: read('var(--_void-button-solid-edge)').rgb, a }, fill), fill, 3);
@@ -480,6 +523,13 @@ function checkConfigOn(name, overrides, { quiet = false, skin = {}, inputs = {},
 
     // The initials of an avatar with color="auto": the same colours in every scheme, theme and skin.
     for (const token of avatarNames) check(`text-on-avatar on ${token.slice(7)}`, c('text-on-avatar'), tokenColor(token), 4.5);
+
+    // A tag without an outline: on every surface, in a selected row, and in one that inverts the page.
+    {
+      const selected = num(raw('--void-item-status-shift')) > 0 ? page : flat(tokenColor('--void-item-surface-selected'));
+      const own = [...surfaceTokens].filter((t) => !(t.replace(/-surface(-[a-z]+)?$/, '-ink$1') in { ...skin, ...derived }));
+      checkTags(check, env, [...[...surfaces, 'bg-active'].map((s) => [`on ${s}`, solid(s)]), ['in a selected row', selected], ...own.map((t) => [`on ${t.slice(7)}`, flat(tokenColor(t))])]);
+    }
 
     checkLinkPreview(check, env, '');
     for (const s of surfaces) checkMention(check, env, solid(s), `on ${s}`);
@@ -606,6 +656,8 @@ function checkSurfaces(name, overrides, { quiet = false } = {}) {
         }
         checkWordButtons(check, env, where, scrim);
         checkWordButtons(check, env, `over a bare ${bname} image (${mode} page)`, backdrop, { bare: true });
+        // on the shade that every control without a fill of its own has there, also where the scrim has faded
+        checkTags(check, env, [[where, over(c('control-fill'), scrim)], [`over a bare ${bname} image (${mode} page)`, fill]]);
         checkSolidButton(check, `inverse button label over a bare ${bname} image (${mode} page)`, c('page'), c('text'), backdrop);
         check(`filled button label on media (${mode} page)`, c('text-on-accent'), c('accent'), 4.5);
         if (bname === 'white') checkNotices((label, ...pair) => check(`${label}, on media (${mode} page)`, ...pair), env, { pressed: quiet ? 4.25 : 4.5 });
@@ -622,6 +674,7 @@ function checkSurfaces(name, overrides, { quiet = false } = {}) {
           check(`outline badge (${st}) ${where}`, c(st), over({ rgb: c(st).rgb, a: tint }, panel), 4.5);
         }
         checkWordButtons(check, env, where, panel);
+        checkTags(check, env, [[where, panel]]);
         check(`accent as text ${where}`, c('accent'), panel, 4.5);
         if (bname === 'white' && solidGlass === '1') checkNotices((label, ...pair) => check(`${label}, on glass (${mode})`, ...pair), env, { pressed: quiet ? 4.25 : 4.5 });
         check(`field text ${where}`, c('text'), over(color(raw('--void-color-surface')), panel), 4.5);

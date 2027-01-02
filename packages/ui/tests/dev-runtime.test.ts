@@ -41,6 +41,15 @@ describe('@voidable/ui/dev', () => {
     expect(seen.map((w) => w.message)).toEqual([expect.stringMatching(/"error" is not a valid value for color, so it is ignored\. Valid values: "?auto"?\./)]);
   });
 
+  it('takes a picked colour, grey and a key on a tag, and no other names for them', async () => {
+    document.body.innerHTML = '<void-tag color="auto" color-key="7">a</void-tag><void-tag color="neutral">+2</void-tag><void-tag style="--void-tag-color: #1e3a8a">b</void-tag>';
+    await tick();
+    expect(seen).toEqual([]);
+    document.body.innerHTML = '<void-tag color="grey">+2</void-tag>';
+    await tick();
+    expect(seen.map((w) => w.message)).toEqual([expect.stringMatching(/"grey" is not a valid value for color.*auto.*neutral/)]);
+  });
+
   it('says which states an avatar can show', async () => {
     document.body.innerHTML = '<void-avatar alt="Ada" status="away"></void-avatar>';
     await tick();

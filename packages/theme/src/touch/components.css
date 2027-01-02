@@ -39,6 +39,9 @@
   min-inline-size: var(--void-hit-target);
   min-block-size: var(--void-hit-target);
 }
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) void-tag:is([color="auto"], [color="neutral"], [style*="--void-tag-color"]) > .void-tag-close::after {
+  inset-inline: auto calc(-1 * var(--_void-tag-padding)); translate: 0 -50%;
+}
 
 /* components/input.css */
 :where(:root[data-void-touch="on"]:not([data-hit-target="off"])) .void-input-picker::after {

@@ -545,14 +545,16 @@ void-cluster[valign="start"]    { align-items: flex-start; }
 void-cluster[valign="baseline"] { align-items: baseline; }
 void-cluster[valign="end"]      { align-items: flex-end; }
 
-/* Not min-width: 0, which would undo the least width of a badge. */
-void-cluster > * {
+/* Not min-width: 0, which would undo the least width of a badge. A tag without an
+   outline has a greatest width of its own (tag.css). */
+void-cluster > :not(:where(void-tag:is([color="auto"], [color="neutral"], [style*="--void-tag-color"]))) {
   max-width: 100%;
 }
 
 /* A badge or a tag is one line everywhere else. Here one that is longer than
-   the whole line wraps inside itself instead of leaving the container. */
-void-cluster > :is(void-badge, void-tag) {
+   the whole line wraps inside itself instead of leaving the container. A tag
+   without an outline ends in "…" instead. */
+void-cluster > :is(void-badge, void-tag):not(:where(void-tag:is([color="auto"], [color="neutral"], [style*="--void-tag-color"]))) {
   white-space: normal;
   overflow-wrap: break-word;
   line-height: var(--void-leading-tight);
