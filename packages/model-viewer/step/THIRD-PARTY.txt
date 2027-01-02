@@ -292,7 +292,7 @@ dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
 
 ==============================================================================
-allocator-api2 0.2.21 (MIT)
+allocator-api2 0.2.22 (MIT)
 ==============================================================================
 
 Permission is hereby granted, free of charge, to any
@@ -320,7 +320,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-equivalent 1.0.2 (MIT)
+equivalent 1.0.3 (MIT)
 ==============================================================================
 
 Copyright (c) 2016--2023
@@ -380,11 +380,11 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-itoa 1.0.18 (MIT)
+itoa 1.0.19 (MIT)
 serde 1.0.230 (MIT)
 serde_core 1.0.230 (MIT)
-serde_json 1.0.157 (MIT)
-thiserror 2.0.21 (MIT)
+serde_json 1.0.158 (MIT)
+thiserror 2.0.31 (MIT)
 zmij 1.0.23 (MIT)
 ==============================================================================
 
@@ -676,7 +676,7 @@ have been licensed under extremely permissive terms.
 Copyright notices are retained in src/* files where relevant.
 
 ==============================================================================
-memchr 2.8.3 (MIT)
+memchr 2.8.4 (MIT)
 ==============================================================================
 
 The MIT License (MIT)
@@ -763,7 +763,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-smallvec 1.16.4 (MIT)
+smallvec 1.16.8 (MIT)
 ==============================================================================
 
 Copyright (c) 2018 The Servo Project Developers

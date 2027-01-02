@@ -7,9 +7,9 @@
 # and Erlang and Ruby have prebuilt binaries for it.
 FROM docker.io/library/ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
 
-ARG MISE_VERSION=2026.12.6
+ARG MISE_VERSION=2026.12.23
 # From the release's SHASUMS256.txt (mise-v${MISE_VERSION}-linux-x64).
-ARG MISE_SHA256=78c52668fc94bc7e4b82a902f9a192f80296edd7a04990c4ff4da47d174ccdef
+ARG MISE_SHA256=de056bf64d652e1c35b1454f1ac17f4eea1ca03338aa05ec25aaba031509291b
 # `tools/build-image/tag --playwright`
 ARG PLAYWRIGHT_VERSION
 
@@ -31,8 +31,8 @@ COPY tools/build-image/fonts.conf /etc/fonts/local.conf
 COPY tools/build-image/mise-settings.toml /home/builder/.config/mise/config.toml
 # pnpm's own choice of store would be an empty one beside the checkout whenever
 # that is on another filesystem than the image.
-RUN echo 'store-dir=/home/builder/.local/share/pnpm/store' > /home/builder/.npmrc \
- && mkdir /home/builder/.cache \
+RUN mkdir -p /home/builder/.config/pnpm /home/builder/.cache \
+ && echo 'storeDir: /home/builder/.local/share/pnpm/store' > /home/builder/.config/pnpm/config.yaml \
  && ln -s /opt/ms-playwright /home/builder/.cache/ms-playwright \
  && chown -R builder:builder /home/builder
 
@@ -49,7 +49,7 @@ RUN /opt/voidable-build/install.sh browsers "${PLAYWRIGHT_VERSION}" \
 # Not root: Firefox does not start as root in a home of another user. Numeric, so
 # that a runner can hand a mounted checkout to it.
 USER 1000:1000
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc /opt/voidable-build/checkout/
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml /opt/voidable-build/checkout/
 COPY tools/voidable/go.mod tools/voidable/go.sum /opt/voidable-build/checkout/tools/voidable/
 RUN /opt/voidable-build/install.sh caches /opt/voidable-build/checkout
 

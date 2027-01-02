@@ -11,6 +11,5 @@ export default defineConfig({
       reportsDirectory: 'coverage',
     },
     environment: 'happy-dom',
-    setupFiles: ['./tests/setup/happy-dom-mutation-observer.ts'],
   },
 });

@@ -185,6 +185,21 @@ void-select select :is(option, optgroup) {
     opacity: 0.5;
     cursor: not-allowed;
   }
+
+  /* Safari 27.2 copies the whole option into the author's button, where
+     Chromium copies what is in it. There it is the label, not a row of the
+     list: no box, no tick, and the button's own text style. */
+  void-select select selectedcontent option:is(*, :checked, :hover, :focus-visible, :disabled) {
+    display: contents;
+    color: inherit;
+    font-weight: inherit;
+    white-space: inherit;
+    cursor: inherit;
+  }
+
+  void-select select selectedcontent option::checkmark {
+    display: none;
+  }
 }
 
 /* Chromium keeps the label in a block of its own inside the select, out of

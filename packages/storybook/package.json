@@ -7,7 +7,7 @@
     "build": "storybook build -o ../../storybook-static"
   },
   "dependencies": {
-    "@a2ui/web_core": "^0.18.0",
+    "@a2ui/web_core": "^0.19.1",
     "@voidable/a2ui": "workspace:*",
     "@voidable/highlight": "workspace:*",
     "@voidable/mermaid": "workspace:*",
@@ -17,11 +17,11 @@
     "mermaid": "^12.4.1"
   },
   "devDependencies": {
-    "@storybook/addon-a11y": "^10.3.6",
-    "@storybook/addon-docs": "^10.3.0",
-    "@storybook/web-components-vite": "^10.3.0",
+    "@storybook/addon-a11y": "^11.1.2",
+    "@storybook/addon-docs": "^11.1.2",
+    "@storybook/web-components-vite": "^11.1.2",
     "lit": "^3.3.0",
-    "storybook": "^10.3.0",
+    "storybook": "^11.1.2",
     "vite": "^8.0.0"
   }
 }

@@ -6,6 +6,17 @@ packages:
   - evals
   - tests/browser
 
+strictPeerDependencies: true
+# A task never installs on its own: tasks run side by side, and `mise run install` is the one writer of node_modules.
+verifyDepsBeforeRun: false
+
+# Packages that may run a script when they are installed; false is a decided no.
+allowBuilds:
+  esbuild: true
+  sharp: true
+  # It works from its prebuilt binary; its install script never ran here.
+  rs-module-lexer: false
+
 # @voidable/ui declares @solidjs/web (Solid 2) as an optional peer for its
 # Solid 2 typings; pnpm links the workspace's copy (from type-tests/solid2) into
 # packages/ui, where solid-js is Solid 1 (for type-tests/solid). Nothing in ui
@@ -14,7 +25,10 @@ packages:
 # tests/browser tests Solid 1 (babel-preset-solid-1) beside Solid 2, and pnpm
 # hands the Solid 1 preset the workspace's `solid-js`, which is Solid 2. The
 # preset names solid-js as an optional peer and never loads it.
+# Starlight 0.43 brings @astrojs/markdown-satteri 0.4, and the newest @astrojs/mdx
+# it accepts asks for 0.5. The docs build with the pair.
 peerDependencyRules:
   allowedVersions:
     '@solidjs/web>solid-js': '1'
     'babel-preset-solid@1>solid-js': '2'
+    '@astrojs/mdx>@astrojs/markdown-satteri': '0.4'

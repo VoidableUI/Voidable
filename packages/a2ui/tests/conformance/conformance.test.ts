@@ -1,11 +1,11 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import yaml from 'js-yaml';
+import { load as parseYaml } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 import { runAccessibilityCase, runAdapterCase, runExample, type A11yCase, type AdapterCase, type Example } from './harness.js';
 import { failing, skipped } from './skips.js';
 
 const dir = process.cwd() + '/tests/conformance/';
-const load = <T>(file: string) => yaml.load(readFileSync(dir + 'vendor/core/' + file, 'utf8')) as T[];
+const load = <T>(file: string) => parseYaml(readFileSync(dir + 'vendor/core/' + file, 'utf8')) as T[];
 
 export type Status = 'passed' | 'skipped' | 'failing';
 interface Result {

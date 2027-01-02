@@ -12,9 +12,9 @@ Tokens ship in the `@voidable/theme` package. After importing it, all tokens are
 
 The theme is organized into three layers:
 
-- **Primitives** (`primitives.css`) -- Fixed values with no semantic meaning: color palettes, weights, line heights, tracking, easings.
-- **Knobs** (`knobs.css`) -- About a dozen inputs (accent, neutral tint, contrast, chrome, radius, density, rhythm, font size and families, motion). See [Theming](/getting-started/theming/).
-- **Semantic tokens** (`tokens.css`) -- Purpose-driven tokens like `--void-color-bg` and `--void-color-text`, all derived from the knobs, in both color schemes.
+- **Primitives** (`primitives.css`) — Fixed values with no semantic meaning: color palettes, weights, line heights, tracking, easings.
+- **Knobs** (`knobs.css`) — About a dozen inputs (accent, neutral tint, contrast, chrome, radius, density, rhythm, font size and families, motion). See [Theming](/getting-started/theming/).
+- **Semantic tokens** (`tokens.css`) — Purpose-driven tokens like `--void-color-bg` and `--void-color-text`, all derived from the knobs, in both color schemes.
 
 Values in the tables below are the results at the default knob settings. The same values for every shipped theme, in both colour schemes, are published as JSON (DTCG format and a flat map) and as a TypeScript module of names: see [Tokens for design tools](/getting-started/theming/#tokens-for-design-tools).
 
@@ -152,7 +152,7 @@ Primitive color palettes are always available on `:root` regardless of the activ
 
 ## Semantic color tokens
 
-Semantic tokens carry purpose -- "the background color" rather than "stone-900". They are computed from the knobs and adapt to the color scheme set by the `data-theme` attribute.
+Semantic tokens carry purpose — "the background color" rather than "stone-900". They are computed from the knobs and adapt to the color scheme set by the `data-theme` attribute.
 
 There is no fixed default scheme: without `data-theme` the page follows the operating system, or the scheme a theme or skin prefers. Set `data-theme="light"` or `"dark"` on `<html>` to choose one.
 
