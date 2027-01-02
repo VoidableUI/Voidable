@@ -5,6 +5,7 @@ packages:
   - docs
   - evals
   - tests/browser
+  - tests/browser/baseline
 
 strictPeerDependencies: true
 # A task never installs on its own: tasks run side by side, and `mise run install` is the one writer of node_modules.
@@ -32,3 +33,6 @@ peerDependencyRules:
     '@solidjs/web>solid-js': '1'
     'babel-preset-solid@1>solid-js': '2'
     '@astrojs/mdx>@astrojs/markdown-satteri': '0.4'
+# The releases of this repository itself, which tests/browser/baseline pins: they need no time for others to look at them.
+minimumReleaseAgeExclude:
+  - '@voidable/*'

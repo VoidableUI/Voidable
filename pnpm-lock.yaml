@@ -898,6 +898,27 @@ importers:
         specifier: ^3.2.0
         version: 3.4.5(typescript@6.0.3)
 
+  tests/browser/baseline:
+    dependencies:
+      '@hotwired/turbo':
+        specifier: ^8.0.23
+        version: 8.0.23
+      '@voidable/model-viewer':
+        specifier: 0.96.0
+        version: 0.96.0(@voidable/ui@0.96.0(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(@angular/forms@22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(@angular/platform-browser@22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2)))(rxjs@7.8.2))(@solidjs/web@2.0.6(solid-js@2.0.6))(@types/react@19.3.4)(lit@3.3.3)(solid-js@2.0.6)(svelte@5.64.0(@typescript-eslint/types@8.79.0))(vue@3.5.48(typescript@6.0.3)))(lit@3.3.3)
+      '@voidable/theme':
+        specifier: 0.96.0
+        version: 0.96.0
+      '@voidable/ui':
+        specifier: 0.96.0
+        version: 0.96.0(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(@angular/forms@22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(@angular/platform-browser@22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2)))(rxjs@7.8.2))(@solidjs/web@2.0.6(solid-js@2.0.6))(@types/react@19.3.4)(lit@3.3.3)(solid-js@2.0.6)(svelte@5.64.0(@typescript-eslint/types@8.79.0))(vue@3.5.48(typescript@6.0.3))
+      '@voidable/ui-hotwire':
+        specifier: 0.96.0
+        version: 0.96.0(@hotwired/turbo@8.0.23)(@voidable/ui@0.96.0(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(@angular/forms@22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(@angular/platform-browser@22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2)))(rxjs@7.8.2))(@solidjs/web@2.0.6(solid-js@2.0.6))(@types/react@19.3.4)(lit@3.3.3)(solid-js@2.0.6)(svelte@5.64.0(@typescript-eslint/types@8.79.0))(vue@3.5.48(typescript@6.0.3)))
+      lit:
+        specifier: ^3.3.0
+        version: 3.3.3
+
 packages:
 
   '@a2ui/web_core@0.19.1':
@@ -3226,6 +3247,48 @@ packages:
 
   '@vitest/spy@5.1.2':
     resolution: {integrity: sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA==}
+
+  '@voidable/model-viewer@0.96.0':
+    resolution: {integrity: sha512-bqWJLlD5/HE3HVzCx5gthlpbNO3PYTBkU2uRq36vdh05iDMp5uEAgQ5kEL9XUzoS1iuBjm3YpyC1YEof019P+A==}
+    peerDependencies:
+      '@voidable/ui': 0.96.0
+      lit: ^3.3.0
+
+  '@voidable/theme@0.96.0':
+    resolution: {integrity: sha512-1nADmpn+ceAoIQ5LYcWKHkBJwaEp1uP1kU3OX95vjjNp3iNrK3J4NNyn2/ijHH+o0U6mOB61XTNVihkcpyEoRA==}
+
+  '@voidable/ui-hotwire@0.96.0':
+    resolution: {integrity: sha512-9SzqpEIk/VrEM5b82SEERLSDltzqVrtmcaxTWVUgeAPr8cxTLsD3vcjgdsEXDypYvhVh5rZZMrYsZlzdjRqvrA==}
+    peerDependencies:
+      '@hotwired/turbo': ^8.0.0
+      '@voidable/ui': 0.96.0
+
+  '@voidable/ui@0.96.0':
+    resolution: {integrity: sha512-kT9Uhpkln9F50nXZF1Sqkz3tMNNBH1/PPUk5dblJkvyUnY8xtW9BQCMX3xALdb6Brwha8SZPRtD8uNMHG5vwnQ==}
+    peerDependencies:
+      '@angular/core': '>=19'
+      '@angular/forms': '>=19'
+      '@solidjs/web': '>=2.0.0'
+      '@types/react': '>=19'
+      lit: ^3.3.0
+      solid-js: '>=1.8.0'
+      svelte: '>=5'
+      vue: '>=3.5'
+    peerDependenciesMeta:
+      '@angular/core':
+        optional: true
+      '@angular/forms':
+        optional: true
+      '@solidjs/web':
+        optional: true
+      '@types/react':
+        optional: true
+      solid-js:
+        optional: true
+      svelte:
+        optional: true
+      vue:
+        optional: true
 
   '@volar/language-core@2.4.36':
     resolution: {integrity: sha512-px5Bgk9lEeYJpnEsn86A1Rtz/KWzA0j+J/BbHOOdHlEH6N6nIxE9qvCO21STTjJ5neL9GmKYthAMjfeboil1Sw==}
@@ -8796,6 +8859,31 @@ snapshots:
       vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
 
   '@vitest/spy@5.1.2': {}
+
+  '@voidable/model-viewer@0.96.0(@voidable/ui@0.96.0(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(@angular/forms@22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(@angular/platform-browser@22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2)))(rxjs@7.8.2))(@solidjs/web@2.0.6(solid-js@2.0.6))(@types/react@19.3.4)(lit@3.3.3)(solid-js@2.0.6)(svelte@5.64.0(@typescript-eslint/types@8.79.0))(vue@3.5.48(typescript@6.0.3)))(lit@3.3.3)':
+    dependencies:
+      '@voidable/ui': 0.96.0(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(@angular/forms@22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(@angular/platform-browser@22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2)))(rxjs@7.8.2))(@solidjs/web@2.0.6(solid-js@2.0.6))(@types/react@19.3.4)(lit@3.3.3)(solid-js@2.0.6)(svelte@5.64.0(@typescript-eslint/types@8.79.0))(vue@3.5.48(typescript@6.0.3))
+      lit: 3.3.3
+      three: 0.188.0
+
+  '@voidable/theme@0.96.0': {}
+
+  '@voidable/ui-hotwire@0.96.0(@hotwired/turbo@8.0.23)(@voidable/ui@0.96.0(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(@angular/forms@22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(@angular/platform-browser@22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2)))(rxjs@7.8.2))(@solidjs/web@2.0.6(solid-js@2.0.6))(@types/react@19.3.4)(lit@3.3.3)(solid-js@2.0.6)(svelte@5.64.0(@typescript-eslint/types@8.79.0))(vue@3.5.48(typescript@6.0.3)))':
+    dependencies:
+      '@hotwired/turbo': 8.0.23
+      '@voidable/ui': 0.96.0(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(@angular/forms@22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(@angular/platform-browser@22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2)))(rxjs@7.8.2))(@solidjs/web@2.0.6(solid-js@2.0.6))(@types/react@19.3.4)(lit@3.3.3)(solid-js@2.0.6)(svelte@5.64.0(@typescript-eslint/types@8.79.0))(vue@3.5.48(typescript@6.0.3))
+
+  '@voidable/ui@0.96.0(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(@angular/forms@22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(@angular/platform-browser@22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2)))(rxjs@7.8.2))(@solidjs/web@2.0.6(solid-js@2.0.6))(@types/react@19.3.4)(lit@3.3.3)(solid-js@2.0.6)(svelte@5.64.0(@typescript-eslint/types@8.79.0))(vue@3.5.48(typescript@6.0.3))':
+    dependencies:
+      lit: 3.3.3
+    optionalDependencies:
+      '@angular/core': 22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2)
+      '@angular/forms': 22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(@angular/platform-browser@22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2)))(rxjs@7.8.2)
+      '@solidjs/web': 2.0.6(solid-js@2.0.6)
+      '@types/react': 19.3.4
+      solid-js: 2.0.6
+      svelte: 5.64.0(@typescript-eslint/types@8.79.0)
+      vue: 3.5.48(typescript@6.0.3)
 
   '@volar/language-core@2.4.36':
     dependencies:

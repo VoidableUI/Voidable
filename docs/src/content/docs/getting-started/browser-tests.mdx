@@ -7,7 +7,7 @@ Voidable is tested where it runs. Unit tests cover logic, but custom elements, f
 
 ## The browser suite
 
-Every spec runs in Chromium, Firefox and WebKit against the built packages, then a Chromium-only set of performance and bundle-size budgets runs.
+Every spec runs in Chromium, Firefox and WebKit against the built packages, then a Chromium-only set of performance and bundle-size budgets runs. A timed budget is relative: the same work runs on the built packages and on an earlier published release, in turns on one machine, and the test fails when the build is clearly slower, also when measured again in a fresh browser.
 
 ```bash
 mise run test:browser:install                 # once: download the browsers

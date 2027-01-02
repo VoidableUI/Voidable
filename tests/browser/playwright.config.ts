@@ -85,6 +85,8 @@ if (available.includes('chromium')) {
     name: 'perf',
     testMatch: ['**/perf.spec.ts'],
     dependencies: available,
+    // One at a time, also where there are processors for more: the tests would slow each other down.
+    workers: 1,
     use: {
       ...devices['Desktop Chrome'],
       viewport: { width: 1280, height: 800 },
