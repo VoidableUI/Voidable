@@ -1138,3 +1138,12 @@ New, and nothing to change: a tag without `color`, and one with a status colour,
 - **Long names** in these tags end in "…" after about 20 characters. `--void-tag-width` changes the limit.
 
 See [Tag](/components/tag/#a-colour-for-each-tag).
+
+## Small and large date and time pickers have the height of an input
+
+The look of `<void-date-picker>` and `<void-time-picker>` with `size="sm"` or `size="lg"` changes; no markup changes. Their height, padding and text are now those of a `<void-input>` of the same size: 28px and 44px high, where both were 36px. Fields of one size line up in a row. The medium size looks as before, and with the touch interface every size is at least 44px high.
+
+- **If you set the height yourself** to line a picker up with other fields, take it out.
+- **If you used `sm` or `lg` only for the text size** and want the height of before, remove `size`.
+
+See [Date picker](/components/date-picker/) and [Time picker](/components/time-picker/).

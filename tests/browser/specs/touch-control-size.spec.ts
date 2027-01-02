@@ -41,6 +41,8 @@ const CONTROLS: Record<string, { html: (size: Size) => string; box?: string; squ
   select: { html: (s) => `<void-select size="${s}" aria-label="Region"><select><option>One</option></select></void-select>` },
   combobox: { html: (s) => `<void-combobox size="${s}" aria-label="Find"><void-combobox-content>${OPTIONS}</void-combobox-content></void-combobox>` },
   multiselect: { html: (s) => `<void-multiselect size="${s}" aria-label="Pick"><void-multiselect-content>${OPTIONS}</void-multiselect-content></void-multiselect>` },
+  'date picker': { html: (s) => `<void-date-picker size="${s}" aria-label="Day"></void-date-picker>` },
+  'time picker': { html: (s) => `<void-time-picker size="${s}" aria-label="Time"></void-time-picker>` },
   'segmented control': { html: (s) => `<void-segmented-control size="${s}" value="a" aria-label="View"><void-segmented-control-item value="a">List</void-segmented-control-item><void-segmented-control-item value="b">Board</void-segmented-control-item></void-segmented-control>` },
   toggle: { html: (s) => `<void-toggle size="${s}" aria-label="Bold">B</void-toggle>`, square: true },
   pagination: { html: (s) => `<void-pagination size="${s}" total="3" value="1"></void-pagination>`, box: '.void-pagination-btn' },
@@ -84,7 +86,7 @@ async function measure(page: Page): Promise<Measured> {
 
 /** The heights of the controls of one line, which holds one of each at one size. */
 async function line(page: Page, size: Size): Promise<Record<string, number>> {
-  await mount(page, `<div id="line" style="display: flex; align-items: center; gap: 8px; width: 3000px">${Object.entries(CONTROLS).map(([name, c]) => `<div data-name="${name}" data-box="${c.box ?? ''}">${c.html(size)}</div>`).join('')}</div>`);
+  await mount(page, `<div id="line" style="display: flex; align-items: center; gap: 8px; width: 4000px">${Object.entries(CONTROLS).map(([name, c]) => `<div data-name="${name}" data-box="${c.box ?? ''}">${c.html(size)}</div>`).join('')}</div>`);
   return page.evaluate(() => Object.fromEntries([...document.querySelectorAll<HTMLElement>('[data-name]')].map((cell) => {
     const r = (cell.dataset.box ? cell.querySelector(cell.dataset.box)! : cell.firstElementChild!).getBoundingClientRect();
     return [cell.dataset.name!, Math.round(r.height * 100) / 100];
