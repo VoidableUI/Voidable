@@ -273,6 +273,9 @@ void-list[dividers] void-list-item:not([selected]):not([selected]):has(void-chec
 void-list-item[selected] {
   --_void-row-strong: var(--void-list-item-ink-selected, var(--void-item-ink-selected));
   --_void-row-quiet: var(--_void-row-strong);
+  --_void-item-inverted: min(100%, 1000 * var(--void-item-status-shift));
+  --_void-item-ink: var(--_void-row-strong);
+  --_void-item-fill: var(--void-list-item-surface-selected, var(--void-item-surface-selected));
 }
 
 :is(void-list-item[selected], void-list-item[selected] void-list-item-meta) > :is(void-button[variant="ghost"]:where([icon-only], [symbol-only], [aria-label]:not(:defined):has(> :is(svg, i):only-child)):not([color]:not([color="default"]), [aria-disabled="true"]), void-toggle:not([pressed])),
@@ -283,10 +286,9 @@ void-list-item[selected] {
 }
 
 /* A button with its word in its own colour (button.css) keeps it, except in a row that inverts: there it is the row's
-   ink. A skin that inverts the row sets --void-item-status-shift, and any value above 1% counts. What opens from the
-   row is not in it. */
-void-list-item[selected] void-button:is([color="error"]):not([aria-disabled="true"], [variant="ghost"]:where([icon-only], [symbol-only], [aria-label]:not(:defined):has(> :is(svg, i):only-child)), :where(void-dropdown-menu-content, void-popover-content, void-tooltip-content, void-hover-card-content, void-dialog, void-drawer) *) {
-  --_void-tone-text: color-mix(in srgb, var(--_void-row-strong) min(100%, var(--void-item-status-shift) * 100), var(--_void-tone));
+   ink. What opens from the row is not in it (--_void-item-inverted, tokens.css). */
+void-list-item[selected] void-button:is([color="error"]):not([aria-disabled="true"], [variant="ghost"]:where([icon-only], [symbol-only], [aria-label]:not(:defined):has(> :is(svg, i):only-child))) {
+  --_void-tone-text: color-mix(in srgb, var(--_void-item-ink) var(--_void-item-inverted), var(--_void-tone));
 }
 
 /* A toggle keeps its own edge, which a skin that inverts the row replaces. */
@@ -382,6 +384,10 @@ void-list-item-meta {
   font-family: var(--void-type-caption-family);
   font-size: max(var(--void-type-caption-size), var(--_void-row-count));
   color: var(--void-type-caption-color);
+}
+
+void-list-item[selected] void-list-item-meta {
+  color: color-mix(in srgb, var(--_void-item-ink, transparent) var(--_void-item-inverted, 0%), var(--void-type-caption-color));
 }
 
 void-list-item > void-list-item-action svg,
@@ -627,6 +633,7 @@ void-list-item[data-void-swiping="end"] > void-list-item-action:not([side="start
   inline-size: var(--_void-slide-size, 0px);
   block-size: auto;
   clip-path: none;
+  --_void-item-inverted: 0%; /* a fill of its own, over that of the row */
   background: color-mix(in srgb, var(--_void-tone) var(--void-tone-tint), var(--void-color-bg));
   color: var(--_void-tone-ink);
   transition:

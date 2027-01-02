@@ -253,6 +253,7 @@ void-tree-item-meta {
 
 /* Nested items: indented, with a faint guide line under the parent's chevron. */
 void-tree-group {
+  --_void-item-inverted: 0%;
   grid-row: 2;
   grid-column: 1 / -1;
   display: block;
@@ -304,8 +305,15 @@ void-tree-item[selected]::after {
   --_void-tree-item-radius: 0px;
 }
 
+/* What lies in the row (a badge, a caption) reads these; the nested items do not. */
+void-tree-item[selected] {
+  --_void-item-inverted: min(100%, 1000 * var(--void-item-status-shift));
+  --_void-item-ink: var(--void-tree-item-ink-selected, var(--void-item-ink-selected));
+  --_void-item-fill: var(--void-tree-item-surface-selected, var(--void-item-surface-selected));
+}
+
 /* The whole row takes the selected ink, so text and chevron stay legible on a
-   surface that inverts the page (Slab). A badge in the meta keeps its own. */
+   surface that inverts the page (Slab). */
 void-tree-item[selected] > :is(void-tree-item-label, void-tree-item-description, void-tree-item-meta) {
   color: var(--void-tree-item-ink-selected, var(--void-item-ink-selected));
 }

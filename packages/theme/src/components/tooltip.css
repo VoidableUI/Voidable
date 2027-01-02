@@ -16,6 +16,7 @@ void-tooltip-trigger {
 /* A popover="manual" surface in the top layer; placement, gap, flipping and
    transitions are shared (overlay.css). */
 void-tooltip-content {
+  --_void-item-inverted: 0%;
   --void-overlay-gap: var(--void-space-1);
   background: var(--void-tooltip-surface, var(--void-float-surface));
   border: var(--void-float-border-width) solid var(--void-tooltip-border, var(--void-float-border));

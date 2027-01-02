@@ -198,6 +198,8 @@ void-shell[nav="overlay"] > main > void-media:first-child > void-media-content {
                                that of a link under the pointer
      --_void-nav-links-ink     the text colour, likewise
      --_void-nav-links-icon    the colour of the icon, likewise
+     --_void-nav-links-shift   0%: the link has no fill that could invert the
+                               page, so a badge in it keeps its colours
      --_void-nav-links-edge    none: no line inside the link's own box
      --_void-nav-links-mark    0px: the same, in forced colours
      --_void-nav-links-inset   the block padding of the bar around it */
@@ -239,7 +241,10 @@ void-nav-links > a {
    column, as on a selected list item. */
 void-nav-links > a[aria-current="page"] {
   --_void-nav-links-text: var(--void-nav-links-item-ink-selected, var(--_void-nav-links-ink, var(--void-item-ink-selected)));
-  background: var(--void-nav-links-item-surface-selected, var(--_void-nav-links-fill, var(--void-item-surface-selected)));
+  --_void-item-inverted: min(100%, 1000 * var(--_void-nav-links-shift, var(--void-item-status-shift)));
+  --_void-item-ink: var(--_void-nav-links-text);
+  --_void-item-fill: var(--void-nav-links-item-surface-selected, var(--_void-nav-links-fill, var(--void-item-surface-selected)));
+  background: var(--_void-item-fill);
   color: var(--_void-nav-links-text);
   box-shadow: var(--_void-nav-links-edge, inset 0 calc(-1 * var(--void-item-border-width-selected)) 0 0 var(--void-item-border-selected));
 }
@@ -403,6 +408,7 @@ void-nav-bar void-nav-links:not([orientation="vertical"]) {
   --_void-nav-links-fill: transparent;
   --_void-nav-links-ink: var(--void-color-text);
   --_void-nav-links-icon: var(--void-item-border-selected);
+  --_void-nav-links-shift: 0%;
   --_void-nav-links-edge: none;
   --_void-nav-links-mark: 0px;
   --_void-nav-links-inset: var(--void-space-2);

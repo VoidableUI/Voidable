@@ -107,11 +107,11 @@ for (const run of RUNS) {
           for (const [prop, value] of Object.entries((k ?? {}) as Record<string, string>)) root.style.setProperty(prop, value);
         }, [theme, knobs] as const);
         // Known gap (untracked): Slab inverts a selected list item (ink fill, page-coloured text),
-        // and controls and chips inside it keep the colours of the page. Plain text there is measured.
+        // and controls and tags inside it keep the colours of the page. Plain text and badges there are measured.
         if (skin === 'slab') {
           await page.evaluate(() => {
             const h = [...document.querySelectorAll('#surfaces h3')].find((e) => e.textContent === 'selected list item');
-            h?.nextElementSibling?.querySelectorAll('void-badge, void-tag, void-button, void-tabs').forEach((e) => e.remove());
+            h?.nextElementSibling?.querySelectorAll('void-tag, void-button, void-tabs').forEach((e) => e.remove());
           });
         }
         // Settled colours: a running transition would be measured part-way.

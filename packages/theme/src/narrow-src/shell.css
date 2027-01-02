@@ -165,6 +165,7 @@
     --_void-nav-links-fill: transparent;
     --_void-nav-links-ink: var(--void-color-text);
     --_void-nav-links-icon: var(--void-item-border-selected);
+    --_void-nav-links-shift: 0%;
     --_void-nav-links-edge: none;
     --_void-nav-links-mark: 0px;
     --_void-nav-links-inset: var(--void-gap-tight);
