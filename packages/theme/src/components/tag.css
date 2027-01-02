@@ -4,7 +4,7 @@
    --void-tag-height     Least height.
    --void-tag-padding    Inline padding.
    --void-tag-font-size  Size of the text.
-   --void-tag-radius     Corner radius: a pill by default, whatever the radius knob says.
+   --void-tag-radius     Corner radius, also of the tags in <void-tags-input> and the picked values in <void-multiselect>, and of their remove buttons: a pill by default, whatever the radius knob says.
    --void-tag-border     Edge colour, of the plain tag and of a coloured one, in place of the hairline or the tint of its tone. */
 
 void-tag {
@@ -65,7 +65,7 @@ void-tag[size="lg"]  { --_void-tag-height: var(--void-tag-height, 1.75rem);  --_
   height: 0.875rem;
   padding: 0;
   border: none;
-  border-radius: var(--void-radius-full);
+  border-radius: var(--void-tag-radius, var(--void-radius-full));
   background: transparent;
   color: inherit;
   cursor: pointer;

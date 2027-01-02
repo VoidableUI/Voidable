@@ -1,3 +1,6 @@
+/* @tokens void-carousel
+   --void-carousel-trigger-radius  Corner radius of the previous, next and pause buttons: round by default. The dots stay round. */
+
 void-carousel {
   display: block;
   position: relative;
@@ -98,7 +101,7 @@ void-carousel-pause > button {
   height: var(--_void-carousel-control);
   box-sizing: border-box;
   border: 1px solid var(--void-color-border-control);
-  border-radius: var(--void-radius-full);
+  border-radius: var(--void-carousel-trigger-radius, var(--void-radius-full));
   /* Shows as a button beside a slide and on one. Mixed into an opaque colour: a picture may lie behind it. */
   background: color-mix(in srgb, var(--void-color-text) 10%, var(--void-color-bg-elevated));
   color: var(--void-color-text);

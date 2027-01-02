@@ -289,7 +289,7 @@ void-file-chip:has(void-file-chip-actions) .void-file-chip-text:has(> a.void-fil
   inset-block-end: 0;
   block-size: 2px;
   overflow: hidden;
-  border-radius: var(--void-radius-full);
+  border-radius: var(--void-progress-radius, var(--void-radius-full));
   background: var(--void-color-bg-hover);
 }
 

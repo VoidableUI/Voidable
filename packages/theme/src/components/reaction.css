@@ -1,3 +1,6 @@
+/* @tokens void-reaction
+   --void-reaction-radius  Corner radius: a pill by default, whatever the radius knob says. */
+
 void-reaction {
   --_void-tone: var(--void-color-accent);
   --_void-tone-fill: var(--_void-tone);
@@ -17,7 +20,7 @@ void-reaction {
   min-height: var(--_void-reaction-height);
   padding: 0 var(--_void-reaction-padding);
   border: var(--void-control-border-width) solid var(--void-control-border);
-  border-radius: var(--void-radius-full);
+  border-radius: var(--void-reaction-radius, var(--void-radius-full));
   background: var(--void-color-control-fill);
   color: var(--void-color-text-secondary);
   font-family: var(--void-font-sans);

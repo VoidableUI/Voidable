@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test, expect, load, settle, type Page } from '../helpers/test';
+import { squareEnds, type Box } from '../helpers/square-ends';
 
 const DIST = join(dirname(fileURLToPath(import.meta.url)), '../../../packages/theme/dist');
 type Skin = 'none' | 'slab' | 'loft';
@@ -42,27 +43,11 @@ async function show(page: Page, skin: Skin, dir = 'ltr', scheme = 'light') {
   await settle(page);
 }
 
-type Box = { x: number; y: number; width: number; height: number };
 const box = (page: Page, selector: string): Promise<Box> =>
   page.locator(selector).evaluate((el) => {
     const { x, y, width, height } = el.getBoundingClientRect();
     return { x, y, width, height };
   });
-
-/** Whether each end of a box is square: its corner pixel has the colour of the pixel halfway down that edge. */
-async function squareEnds(page: Page, clip: Box): Promise<{ left: boolean; right: boolean }> {
-  const shot = await page.screenshot({ clip, scale: 'css' });
-  return page.evaluate(async (b64) => {
-    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-    const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
-    const { width, height } = bitmap;
-    const ctx = Object.assign(document.createElement('canvas'), { width, height }).getContext('2d')!;
-    ctx.drawImage(bitmap, 0, 0);
-    const at = (x: number, y: number) => [...ctx.getImageData(x, y, 1, 1).data];
-    const same = (x: number) => [0, height - 1].every((y) => at(x, y).every((v, i) => Math.abs(v - at(x, height >> 1)[i]!) <= 3));
-    return { left: same(0), right: same(width - 1) };
-  }, shot.toString('base64'));
-}
 
 const PARTS = [
   '#p-empty .void-progress-track',
