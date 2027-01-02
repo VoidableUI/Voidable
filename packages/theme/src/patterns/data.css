@@ -698,9 +698,9 @@ void-identity[size="lg"] > void-row-text > [data-void-type="caption"] {
   font-size: var(--void-text-sm);
 }
 
-/* On a selected or highlighted row both lines take the row's ink, as a tree
+/* On a selected row both lines take the row's ink, as a tree
    item's do: a skin may invert the fill (Slab). */
-:is(void-list-item[selected], void-option[active], void-table tbody tr[aria-selected="true"]) :is(void-identity, void-identity > void-row-text > *) {
+:is(void-list-item[selected], void-table tbody tr[aria-selected="true"]) :is(void-identity, void-identity > void-row-text > *) {
   color: inherit;
 }
 

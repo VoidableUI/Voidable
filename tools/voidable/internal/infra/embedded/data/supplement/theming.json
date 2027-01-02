@@ -36,7 +36,7 @@
     "float": "A box that lies over the page: menu, popover, select list, toast, dialog, drawer.",
     "control": "Anything pressed or typed into. Its size steps are --void-control-height, --void-control-padding and --void-control-text, each also with -sm and -lg. With the touch interface a control has a least height: write a height step as max(your height, var(--void-control-least)).",
     "field": "A control that text is entered or chosen in: input, textarea, select, combobox.",
-    "item": "The selected one of a set: the current link, the selected list item, the highlighted option.",
+    "item": "The selected one of a set: the current link, the selected list item.",
     "rule": "A line that separates. Each is a whole border (width, style, colour), so none removes it. between: items of a group; edge: opens and closes a group; head: under a heading; frame: around a box with no fill."
   }
 }

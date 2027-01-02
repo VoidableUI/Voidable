@@ -394,7 +394,7 @@ function checkConfigOn(name, overrides, { quiet = false, skin = {}, inputs = {},
     check('control-border on bg', tokenColor('--void-control-border'), page, 3);
     check('field-border on field-surface', tokenColor('--void-field-border'), flat(tokenColor('--void-field-surface')), 3);
     check('field-border on bg', tokenColor('--void-field-border'), page, 3);
-    // A selected or highlighted item (list item, suggestion, option) is marked by
+    // A selected item (of a list, a tree, a table) is marked by
     // a leading bar in --void-item-border-selected. The bar is the state
     // indicator (WCAG 1.4.11): 3:1 on every surface an item sits on (the page,
     // a container, a floating list) and on the hover fill beside it.

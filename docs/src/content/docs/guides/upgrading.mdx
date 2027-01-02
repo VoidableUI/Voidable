@@ -778,6 +778,13 @@ A change to the default look; no markup changes. The highlight and the focus rin
 - **Check your own CSS for rows.** If you set `padding` on a `<void-option>`, `<void-dropdown-menu-item>` or `<void-menu-item>`, its text now starts 4px further in, because the row has a margin of that size: take 4px off the inline padding.
 - **A plain link in the panel of a `<void-nav-menu>`** has rounded corners that fit the panel, which show in its focus ring and in a background of your own.
 
+## The highlighted option of a combobox, a multiselect and a compose input
+
+A change to the default look; no markup changes. The option you reach with the arrow keys now looks the same in every menu and list: the soft fill of a hovered option, and the focus ring inside it. Under the pointer an option has the fill and no ring. Before, the option in a `<void-combobox>` was filled with the accent, as strong as a main button, and the one in a `<void-multiselect>` or in the suggestions of a `<void-compose-input>` had a thin bar at its start. With the Slab skin those two were inverted; they now have the soft fill and a square ring.
+
+- **The item tokens no longer reach this option:** `--void-item-surface-selected`, `--void-item-ink-selected`, `--void-item-border-selected` and `--void-item-border-width-selected` still draw the selected item of a list, a tree and a table. The highlighted option follows `--void-color-bg-hover`, `--void-focus-ring-color` and `--void-focus-ring-width`.
+- **To have the accent fill back in a combobox**, style the option: `void-combobox-content void-option[active] { background: var(--void-color-accent); color: var(--void-color-text-on-accent); }`.
+
 ## Selecting several rows of a list
 
 Nothing breaks, unless a `<void-list-item>` of yours already holds a `<void-checkbox>` with a `<void-avatar>` in it: that row can now be selected. Put the row's avatar inside a named `<void-checkbox>`, and `<void-list>` takes care of the rest: a press on a row while selecting, ranges with Shift, Escape, and a bar with "Select all" that takes the place of the search. New on `<void-list>`: `selecting`, `selection-bar`, `total-rows`, `all-selected`, `keys` and the event `void-change`. With the touch interface the avatars turn into check circles; without it a square checkbox stands before each.

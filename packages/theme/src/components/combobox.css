@@ -239,9 +239,13 @@ void-combobox-content void-option {
 void-combobox-content void-option[hidden] { display: none; }
 void-combobox-content void-option:hover { background: var(--void-color-bg-hover); }
 void-combobox-content void-option[aria-selected='true'] { font-weight: var(--void-weight-medium); }
+/* The keyboard-highlighted option is drawn as in a menu and the list of a
+   select: the fill of a hovered one, and the focus ring inside it, which keeps
+   3:1 (WCAG 1.4.11). Focus itself stays in the field. */
 void-combobox-content void-option[active] {
-  background: var(--void-color-accent);
-  color: var(--void-color-text-on-accent);
+  background: var(--void-color-bg-hover);
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: calc(-1 * var(--void-focus-ring-width));
 }
 void-combobox-content void-option[disabled] { opacity: 0.5; cursor: default; }
 
@@ -263,8 +267,6 @@ void-option > void-option-description {
   font-weight: var(--void-weight-normal);
   text-align: end;
 }
-/* On the fill of the highlighted option it takes the ink of the label. */
-void-option[active] > void-option-description { color: inherit; }
 
 /* A line between two options, before a last one that is different. */
 void-combobox-separator {
