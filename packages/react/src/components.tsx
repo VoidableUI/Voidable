@@ -93,6 +93,7 @@ import type {
   VoidHoverCard,
   VoidPinInput,
   VoidTagsInput,
+  VoidTimePicker,
   VoidNavMenu,
   VoidNavMenuItem,
   VoidColorPicker,
@@ -351,7 +352,7 @@ export const KEYED_TAGS = [
   'void-drawer', 'void-dropdown-menu', 'void-dropdown-menu-item', 'void-editable', 'void-emoji-picker', 'void-file-chip', 'void-file-upload', 'void-hamburger',
   'void-hover-card', 'void-image', 'void-lightbox', 'void-line-chart', 'void-list', 'void-list-item', 'void-log-view', 'void-menu', 'void-menu-item', 'void-multiselect', 'void-nav-menu', 'void-number-input',
   'void-pin-input', 'void-player', 'void-popover', 'void-radio', 'void-reaction', 'void-segmented-control', 'void-segmented-control-item', 'void-sidebar', 'void-splitter', 'void-sticker-picker', 'void-switch',
-  'void-table', 'void-tabs', 'void-tags-input', 'void-toggle', 'void-toggle-group', 'void-toolbar', 'void-tooltip', 'void-tree',
+  'void-table', 'void-tabs', 'void-tags-input', 'void-time-picker', 'void-toggle', 'void-toggle-group', 'void-toolbar', 'void-tooltip', 'void-tree',
 ] as const;
 for (const t of KEYED_TAGS) JSON_PROPS[t] = [...(JSON_PROPS[t] ?? []), 'keys'];
 
@@ -1237,6 +1238,29 @@ export const DatePicker = wrapWc<VoidDatePicker, {
   /** Form validation: the control must have a value. */
   required?: boolean;
 } & VoidEvents<{ Change: { value: string; date: Date | null } } & OverlayEvents>>('void-date-picker', 'DatePicker');
+
+export const TimePicker = wrapWc<VoidTimePicker, {
+  /** The time as `HH:MM` in 24 hours, whatever clock is shown; `min` and `max` too. */
+  value?: string;
+  min?: string;
+  max?: string;
+  /** Minutes between the times in the list (30). Any minute can be typed. */
+  step?: number;
+  /** `h12` shows 8:45 PM, `h23` shows 20:45; without it the locale decides. */
+  hourCycle?: 'h12' | 'h23';
+  disabled?: boolean;
+  size?: 'sm' | 'md' | 'lg';
+  locale?: string;
+  open?: boolean;
+  placeholder?: string;
+  color?: 'default' | 'error' | 'warning' | 'caution' | 'success' | 'info' | 'notice' | 'highlight';
+  /** Marks the field invalid; the field also sets it when a typed time is refused. */
+  error?: string;
+  /** Form field name; the value is submitted under it. */
+  name?: string;
+  /** Form validation: the control must have a value. */
+  required?: boolean;
+} & VoidEvents<{ Change: { value: string } } & OverlayEvents>>('void-time-picker', 'TimePicker');
 
 export const NumberInput = wrapWc<VoidNumberInput, {
   value?: number;

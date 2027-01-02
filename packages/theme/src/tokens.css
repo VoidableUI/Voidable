@@ -315,7 +315,7 @@
     void-dialog, void-drawer, void-popover-content, void-dropdown-menu-content, void-nav-menu-content, void-menu,
     void-hover-card-content, void-tooltip-content, void-combobox-content, void-multiselect-content,
     void-compose-input-suggestions, void-toast,
-    .void-date-picker-dropdown, .void-color-picker-compact-dropdown, .void-file-chip-whole-name, .void-sidebar-name,
+    .void-date-picker-dropdown, .void-time-picker-list, .void-color-picker-compact-dropdown, .void-file-chip-whole-name, .void-sidebar-name,
     void-select select:not([multiple], [size]:not([size="1"])),
     void-lightbox-content:not(:has(> :only-child:is(video, void-player)))
   ):not([data-void-surface])
@@ -879,7 +879,7 @@
    text of a row does not move: its padding is smaller by the inset. */
 :where(
   void-dropdown-menu-content, void-menu, void-nav-menu-content, void-combobox-content, void-multiselect-content,
-  void-compose-input-suggestions,
+  void-compose-input-suggestions, .void-time-picker-list,
   void-select select:not([multiple], [size]:not([size="1"]))
 ) {
   --_void-float-item-inset: var(--void-space-1);
@@ -911,7 +911,7 @@
 :where(:is(
   void-dialog, void-drawer, void-popover-content, void-dropdown-menu-content, void-nav-menu-content, void-menu,
   void-hover-card-content, void-combobox-content, void-multiselect-content, void-compose-input-suggestions, void-toast,
-  .void-date-picker-dropdown, .void-color-picker-compact-dropdown,
+  .void-date-picker-dropdown, .void-time-picker-list, .void-color-picker-compact-dropdown,
   void-select select:not([multiple], [size]:not([size="1"])),
   :is(void-card, void-panel)[variant="elevated"],
   void-nav-bar[variant="elevated"]:not(void-media > *)
@@ -947,7 +947,7 @@
     void-dialog, void-drawer, void-popover-content, void-dropdown-menu-content, void-nav-menu-content, void-menu,
     void-hover-card-content, void-tooltip-content, void-combobox-content, void-multiselect-content,
     void-compose-input-suggestions, void-toast,
-    .void-date-picker-dropdown, .void-color-picker-compact-dropdown, .void-file-chip-whole-name, .void-sidebar-name,
+    .void-date-picker-dropdown, .void-time-picker-list, .void-color-picker-compact-dropdown, .void-file-chip-whole-name, .void-sidebar-name,
     void-select select:not([multiple], [size]:not([size="1"])),
     void-lightbox-content:not(:has(> :only-child:is(video, void-player)))
   ):not([data-void-surface])

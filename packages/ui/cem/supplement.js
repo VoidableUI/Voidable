@@ -76,6 +76,16 @@ export const requiredChildren = {
 };
 
 /**
+ * Tags people guess for a component that has another name, where the closest spelling is a different component
+ * (`void-time-input` reads like `void-tags-input`). Offered as the "did you mean" of an unknown element. Written to
+ * the declaration as `voidGuesses`.
+ * @type {Record<string, string[]>}
+ */
+export const guessedTags = {
+  'void-time-picker': ['void-time-input', 'void-time-field'],
+};
+
+/**
  * Advice for attributes agents commonly guess that do not exist, keyed by tag
  * then attribute. Shown next to the "unknown attribute" message (runtime and
  * `voidable check`). Written to the declaration as `voidHints`.
@@ -134,6 +144,11 @@ export const attributeHints = {
   'void-input': {
     label: 'wrap the control in <void-field label="...">',
     list: 'for suggestions the user may also type past, use <void-combobox allow-custom> with <void-option>s',
+  },
+  'void-time-picker': {
+    ...Object.fromEntries(['hour12', 'hour-format', 'time-format', 'format', 'use-12-hours', 'ampm'].map(name => [name, 'write hour-cycle="h12" (8:45 PM) or hour-cycle="h23" (20:45); without it the locale decides'])),
+    interval: 'write step="..." (the minutes between the times in the list)',
+    'minute-step': 'write step="..." (the minutes between the times in the list)',
   },
   'void-combobox': {
     custom: 'write allow-custom (typed text that matches no option becomes the value)',
@@ -1396,7 +1411,7 @@ export const linkedControls = {
     controls: [
       'void-button', 'void-checkbox', 'void-radio', 'void-switch', 'void-toggle', 'void-toggle-group', 'void-segmented-control',
       'void-select', 'void-multiselect', 'void-combobox', 'void-input', 'void-textarea', 'void-number-input', 'void-slider',
-      'void-dropdown-menu', 'void-popover', 'void-hamburger', 'void-editable', 'void-date-picker', 'void-color-picker',
+      'void-dropdown-menu', 'void-popover', 'void-hamburger', 'void-editable', 'void-date-picker', 'void-time-picker', 'void-color-picker',
       'void-file-upload', 'void-pin-input', 'void-tags-input', 'void-action-input', 'void-compose-input', 'void-tabs',
     ],
     fix: 'put the one link or button in the title, any other control in the header beside the title or in the footer, and leave the card unwrapped: <void-card><void-card-header><void-card-title><a href="/projects/ada">Ada</a></void-card-title><void-button variant="ghost" aria-label="Pin Ada">...</void-button><void-card-description>One line.</void-card-description></void-card-header><void-card-body>...</void-card-body></void-card>',
@@ -1474,6 +1489,7 @@ export const accessibleName = {
   'void-pin-input': control(),
   'void-tags-input': control(),
   'void-date-picker': control(),
+  'void-time-picker': control(),
   'void-color-picker': control(),
   'void-file-upload': control(),
   'void-file-chip': { attributes: ['name'], hint: 'write the file name: name="shot.png"' },

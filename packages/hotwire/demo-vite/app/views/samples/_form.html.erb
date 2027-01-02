@@ -38,7 +38,7 @@
         <void-input type="datetime-local" name="sample[scheduled_at]" value="<%= sample.scheduled_at&.strftime('%Y-%m-%dT%H:%M') %>"></void-input>
       </void-field>
       <void-field label="Opens at">
-        <void-input type="time" name="sample[opens_at]" value="<%= sample.opens_at&.strftime('%H:%M') %>"></void-input>
+        <void-time-picker name="sample[opens_at]" value="<%= sample.opens_at&.strftime('%H:%M') %>"></void-time-picker>
       </void-field>
       <void-field label="Category">
         <void-select>

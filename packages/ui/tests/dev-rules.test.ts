@@ -225,6 +225,14 @@ describe('undefined tags', () => {
     expect(w.message).toContain('Did you mean <void-button>?');
   });
 
+  it('suggests the element that declares the tag as a guess before a closer spelling', () => {
+    const own: DevTable = {
+      'void-tags-input': { m: 'tags-input', a: {}, e: [] },
+      'void-time-picker': { m: 'time-picker', a: {}, e: [], u: ['void-time-input'] },
+    };
+    expect(checkDefined(own, make('<void-time-input></void-time-input>'), false)!.message).toContain('Did you mean <void-time-picker>?');
+  });
+
   it('is quiet for a CSS-only styled element, and still suggests it for a typo', () => {
     const styled = ['void-page-head', 'void-shell'];
     const el = make('<void-page-head></void-page-head>');

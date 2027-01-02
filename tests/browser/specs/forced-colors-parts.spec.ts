@@ -62,6 +62,8 @@ const FIELDS: [name: string, markup: string[], selector: string][] = [
   ['combobox', own('combobox'), '.void-combobox-input'],
   ['combobox with an arrow', ['<void-combobox show-arrow></void-combobox>', `<void-combobox show-arrow ${ERROR}></void-combobox>`], '.void-combobox-frame'],
   ['multiselect', own('multiselect'), '.void-multiselect-trigger'],
+  ['time picker', own('time-picker'), '.void-time-picker-input'],
+  ['time picker, by colour', toned('time-picker'), '.void-time-picker-input'],
   ['date picker', own('date-picker'), '.void-date-picker-input'],
   ['date picker, by colour', toned('date-picker'), '.void-date-picker-input'],
   ['number input, by colour', toned('number-input'), 'void-number-input'],
@@ -168,6 +170,27 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await expect(target).toBeFocused();
         expect.soft(await share(page, selector, 'Highlight', 6), selector).toBeGreaterThan(0.05);
       }
+    });
+
+    test('the chosen time has a check, and the time the arrow keys are on an outline', async ({ page }) => {
+      await mount(page, '<void-time-picker aria-label="Time" hour-cycle="h23" value="09:00" min="08:00" max="11:00"></void-time-picker>');
+      await page.getByRole('combobox').press('ArrowDown');
+      await page.keyboard.press('ArrowDown');
+      const row = (time: string) => `.void-time-picker-option[data-time="${time}"]`;
+      await expect(page.locator(row('09:30'))).toHaveAttribute('data-active', '');
+      // The end of each row, past its text.
+      const atEnd = async (time: string) => page.locator(row(time)).evaluate((o) => {
+        const check = getComputedStyle(o, '::after');
+        const probe = Object.assign(document.createElement('div'), { style: 'background: CanvasText' });
+        document.body.append(probe);
+        const same = check.backgroundColor === getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return check.visibility === 'visible' && same;
+      });
+      expect(await atEnd('09:00')).toBe(true);
+      expect(await atEnd('10:00')).toBe(false);
+      expect(await share(page, row('09:30'), 'Highlight')).toBeGreaterThan(0.05);
+      expect(await share(page, row('10:00'), 'Highlight')).toBe(0);
     });
 
     test('a text field with an error has a dashed edge', async ({ page }) => {

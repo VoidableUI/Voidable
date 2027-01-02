@@ -15,6 +15,7 @@ const CONTROLS: Record<string, [markup: string, box: string]> = {
   'void-select': ['<void-select @><select><option>One</option></select></void-select>', 'select'],
   'void-combobox': [`<void-combobox @><void-combobox-content>${OPTIONS}</void-combobox-content></void-combobox>`, '.void-combobox-input'],
   'void-multiselect': [`<void-multiselect @><void-multiselect-content>${OPTIONS}</void-multiselect-content></void-multiselect>`, '.void-multiselect-trigger'],
+  'void-time-picker': ['<void-time-picker @></void-time-picker>', '.void-time-picker-input'],
   'void-date-picker': ['<void-date-picker @></void-date-picker>', '.void-date-picker-input'],
   'void-file-upload': ['<void-file-upload @></void-file-upload>', '.void-file-upload-dropzone'],
 };

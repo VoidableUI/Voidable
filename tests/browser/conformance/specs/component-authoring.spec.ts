@@ -184,6 +184,7 @@ const CONTROLS: { tag: string; html: string; set: string; value: unknown; empty:
   { tag: 'void-switch', html: '<void-switch name="f" value="yes" required>S</void-switch>', set: 'el.checked = true', value: true, empty: false, entries: ['yes'] },
   { tag: 'void-number-input', html: '<void-number-input name="f" aria-label="N" required></void-number-input>', set: 'el.value = 7', value: 7, empty: null, entries: ['7'] },
   { tag: 'void-date-picker', html: '<void-date-picker name="f" aria-label="D" required></void-date-picker>', set: 'el.value = "2026-01-02"', value: '2026-01-02', empty: '', entries: ['2026-01-02'] },
+  { tag: 'void-time-picker', html: '<void-time-picker name="f" aria-label="T" required></void-time-picker>', set: 'el.value = "20:45"', value: '20:45', empty: '', entries: ['20:45'] },
   { tag: 'void-pin-input', html: '<void-pin-input name="f" aria-label="P" length="4" required></void-pin-input>', set: 'el.value = "9876"', value: '9876', empty: '', entries: ['9876'] },
   { tag: 'void-tags-input', html: '<void-tags-input name="f" aria-label="T" required></void-tags-input>', set: 'el.value = ["a", "b"]', value: ['a', 'b'], empty: [], entries: ['a', 'b'] },
   { tag: 'void-toggle-group', html: '<void-toggle-group name="f" aria-label="G" required><void-toggle value="a">A</void-toggle><void-toggle value="b">B</void-toggle></void-toggle-group>', set: 'el.value = "a"', value: 'a', empty: '', entries: ['a'] },

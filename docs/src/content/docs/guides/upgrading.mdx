@@ -548,6 +548,12 @@ Two changes to how `<void-date-picker>` looks; no markup changes.
 - **Disabled, it looks like every other disabled field.** It was faded twice, to a quarter of its strength. Remove CSS of your own that made up for it.
 - **`error` shows its message under the field**, as on the other controls that have the attribute, and describes the field by it. Before, only the edge turned red, unless the date picker had written the message itself. If you set the same `error` on the date picker and on the `<void-field>` around it, the message now shows twice: keep the one on the `<void-field>`.
 
+## A field for a time of day
+
+Nothing breaks. [`<void-time-picker>`](/components/time-picker/) is new: a text field with a list of times, shown with a 12 or a 24 hour clock as you choose. `<void-input type="time">` stays the browser's own field. The Rails scaffold now writes `<void-time-picker>` for a `time` attribute; forms generated before keep theirs.
+
+If you import the theme's stylesheets one by one, add `components/typed-field.css` beside `components/calendar.css`: the field of the date picker is styled there now, together with that of the time picker.
+
 ## A control's own error message is read to screen readers
 
 Nothing breaks, and nothing looks different. The message of an `error` set directly on `<void-input>`, `<void-textarea>`, `<void-select>`, `<void-combobox>` or `<void-multiselect>` now describes the control (`aria-describedby`) and is announced when it appears or changes (`role="alert"`), as on the date picker and the file upload. Before, a screen reader said only that the control is invalid. An `aria-describedby` of your own on the control stays. If you added a live region or a description for these messages yourself, remove it, or the message is read twice.

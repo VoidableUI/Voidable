@@ -130,6 +130,10 @@ export const VALUE_REFLECTION = {
     html: '<void-date-picker aria-label="Due" value="2026-11-03"></void-date-picker>',
     set: '2026-11-10', afterSet: '2026-11-10', write: { attribute: '2026-11-12', property: '2026-11-12' },
   },
+  'void-time-picker': {
+    html: '<void-time-picker aria-label="Start" value="20:45"></void-time-picker>',
+    set: '08:15', afterSet: '08:15', write: { attribute: '09:30', property: '09:30' },
+  },
   'void-color-picker': {
     html: '<void-color-picker aria-label="Colour" value="#ff0000"></void-color-picker>',
     set: '#00ff00', afterSet: '#00ff00', write: { attribute: '#0000ff', property: '#0000ff' },

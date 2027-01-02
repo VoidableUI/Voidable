@@ -14,6 +14,7 @@ const BOX: Record<string, string> = {
   multiselect: '.void-multiselect-trigger',
   textarea: 'textarea',
   date: '.void-date-picker-input',
+  time: '.void-time-picker-input',
   tags: '.void-tags-input',
   pin: '.void-pin-cell',
   color: '.void-color-picker-field',

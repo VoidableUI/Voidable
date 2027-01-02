@@ -274,6 +274,7 @@ void-field:not(:defined)[error]:not([error=""]) > void-field-helper {
 void-input:not(:defined),
 void-number-input:not(:defined),
 void-date-picker:not(:defined),
+void-time-picker:not(:defined),
 void-action-input:not(:defined),
 void-tags-input:not(:defined) {
   display: block;
@@ -284,11 +285,11 @@ void-tags-input:not(:defined) {
   min-height: calc(var(--void-space-2) * 2 + var(--void-text-sm) * var(--void-leading-normal) + 2px); /* token-ok: total height with the 1px border on each side (border-box) */
 }
 
-:is(void-input, void-number-input, void-date-picker, void-action-input, void-tags-input)[size="sm"]:not(:defined) {
+:is(void-input, void-number-input, void-date-picker, void-time-picker, void-action-input, void-tags-input)[size="sm"]:not(:defined) {
   min-height: calc(var(--void-space-1) * 2 + var(--void-text-xs) * var(--void-leading-normal) + 2px); /* token-ok: total height with the 1px border on each side (border-box) */
 }
 
-:is(void-input, void-number-input, void-date-picker, void-action-input, void-tags-input)[size="lg"]:not(:defined) {
+:is(void-input, void-number-input, void-date-picker, void-time-picker, void-action-input, void-tags-input)[size="lg"]:not(:defined) {
   min-height: calc(var(--void-space-3) * 2 + var(--void-text-base) * var(--void-leading-normal) + 2px); /* token-ok: total height with the 1px border on each side (border-box) */
 }
 

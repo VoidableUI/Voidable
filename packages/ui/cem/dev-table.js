@@ -29,6 +29,7 @@
 //        e old event -> what to listen for instead
 //   v  the native control the author writes inside it, from voidNative: { tag, or, fix }
 //   w  native elements people write in it by habit (`optgroup` in a picker's list) -> what to write instead
+//   u  tags people guess for it, from voidGuesses
 //   k  it can be one link or button as a whole (#116), from voidLinked: { p the part
 //        that holds the control, c the void-* tags that count as controls, s the correct markup }
 // Also exported: `removed`, tags that were replaced by parts, with the fix.
@@ -128,6 +129,7 @@ for (const mod of manifest.modules) {
       }
     }
     if (decl.voidNative) entry.v = decl.voidNative;
+    if (decl.voidGuesses) entry.u = decl.voidGuesses;
     if (decl.voidLinked) entry.k = { p: decl.voidLinked.part, ...(decl.voidLinked.beside ? { b: decl.voidLinked.beside } : {}), c: decl.voidLinked.controls, s: decl.voidLinked.fix };
     tags[decl.tagName] = entry;
     if (decl.voidParts) {

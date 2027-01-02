@@ -15,6 +15,7 @@ const CASES: { name: string; html: string; surface: string; mode: 'anchor' | 'fi
   { name: 'combobox', surface: 'void-combobox-content', mode: 'anchor', html: `<void-combobox id="o" aria-label="Pick"><void-combobox-content>${ITEMS}</void-combobox-content></void-combobox>` },
   { name: 'multiselect', surface: 'void-multiselect-content', mode: 'anchor', html: `<void-multiselect id="o" aria-label="Pick"><void-multiselect-content>${ITEMS}</void-multiselect-content></void-multiselect>` },
   // Its calendar is removed as it closes.
+  { name: 'time picker', surface: '.void-time-picker-list', mode: 'anchor', exits: false, html: '<void-time-picker id="o" aria-label="Time"></void-time-picker>' },
   { name: 'date picker', surface: '.void-date-picker-dropdown', mode: 'anchor', exits: false, html: '<void-date-picker id="o" aria-label="Day"></void-date-picker>' },
   // Opens on keyboard focus of the link, and is removed as it closes.
   { name: 'whole name of a file chip', surface: '.void-file-chip-whole-name', mode: 'anchor', exits: false, html: `<void-file-chip id="o" name="${'a-long-name-'.repeat(8)}.pdf" href="#f"></void-file-chip>` },

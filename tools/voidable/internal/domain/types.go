@@ -105,6 +105,9 @@ type Element struct {
 	// Removed is advice for tags this component's parts replaced (from
 	// voidParts.legacy.tags), keyed by the removed tag.
 	Removed map[string]string `json:"-"`
+	// Guesses are tags people write for this element that do not exist
+	// (voidGuesses in the manifest: void-time-input for void-time-picker).
+	Guesses []string `json:"-"`
 	// Native is the native control the author writes inside the component
 	// (voidNative in the manifest: `<select>` in `<void-select>`), or nil.
 	Native *NativeControl `json:"native,omitempty"`
@@ -410,6 +413,18 @@ func (c *Catalog) Element(tag string) (*Element, bool) {
 		return nil, false
 	}
 	return &c.Elements[i], true
+}
+
+// Guessed is the element people mean by a tag that does not exist, or "".
+func (c *Catalog) Guessed(tag string) string {
+	for i := range c.Elements {
+		for _, g := range c.Elements[i].Guesses {
+			if g == tag {
+				return c.Elements[i].Tag
+			}
+		}
+	}
+	return ""
 }
 
 // Tags returns all tags in sorted order.

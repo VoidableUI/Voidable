@@ -74,7 +74,7 @@ export const AllFieldTypes: Story = {
       </void-field>
 
       <void-field label="Available from">
-        <void-input type="time"></void-input>
+        <void-time-picker></void-time-picker>
       </void-field>
 
       <void-field label="Category">
@@ -193,7 +193,7 @@ export const TimeField: Story = {
   render: () => fieldWrapper(html`
     <form style="display: flex; flex-direction: column; gap: var(--void-space-4);">
       <void-field label="Available from">
-        <void-input type="time"></void-input>
+        <void-time-picker></void-time-picker>
       </void-field>
     </form>
   `),
@@ -287,7 +287,7 @@ export const WithErrors: Story = {
       </void-field>
 
       <void-field label="Available from">
-        <void-input type="time"></void-input>
+        <void-time-picker></void-time-picker>
       </void-field>
 
       <void-field label="Category">
@@ -346,7 +346,7 @@ export const Filled: Story = {
       </void-field>
 
       <void-field label="Available from">
-        <void-input type="time" value="08:00"></void-input>
+        <void-time-picker value="08:00"></void-time-picker>
       </void-field>
 
       <void-field label="Category">

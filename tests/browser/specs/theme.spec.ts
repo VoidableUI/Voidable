@@ -26,6 +26,7 @@ const BOUNDARIES: [string, string][] = [
   ['pin-input', 'void-pin-input input'],
   ['tags-input', 'void-tags-input .void-tags-input'],
   ['date-picker', 'void-date-picker .void-date-picker-input'],
+  ['time-picker', 'void-time-picker .void-time-picker-input'],
   ['combobox', 'void-combobox .void-combobox-input'],
   ['multiselect', 'void-multiselect .void-multiselect-trigger'],
   ['outline button', 'void-button[color=default]:not([variant=filled]):not([disabled])'],

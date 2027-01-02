@@ -16,7 +16,7 @@
 const FORM_CONTROLS = [
   'void-calendar', 'void-color-picker', 'void-combobox', 'void-date-picker', 'void-editable', 'void-file-upload',
   'void-multiselect', 'void-number-input', 'void-pin-input', 'void-segmented-control', 'void-switch',
-  'void-tags-input', 'void-toggle-group',
+  'void-tags-input', 'void-time-picker', 'void-toggle-group',
 ];
 const name = { attribute: 'aria-label' };
 const placeholder = { attribute: 'placeholder' };
@@ -48,6 +48,12 @@ export const messageMeta = {
   'datePicker.invalid': { tags: ['void-date-picker'], purpose: 'Error for typed text that is not a date. `format` is the field\'s `format` (with `long`, the numbers of the locale, such as `DD.MM.YYYY`).', override: null },
   'datePicker.tooEarly': { tags: ['void-date-picker'], purpose: 'Error for a typed date before `min`. `date` is `min` in the field\'s `format`.', override: null },
   'datePicker.tooLate': { tags: ['void-date-picker'], purpose: 'Error for a typed date after `max`. `date` is `max` in the field\'s `format`.', override: null },
+  'timePicker.placeholder': { tags: ['void-time-picker'], purpose: 'Hint of the empty field, which is also its name when no label names it.', override: placeholder },
+  'timePicker.toggle': { tags: ['void-time-picker'], purpose: 'Name of the button that opens and closes the list of times.', override: null },
+  'timePicker.list': { tags: ['void-time-picker'], purpose: 'Name of the list of times.', override: null },
+  'timePicker.invalid': { tags: ['void-time-picker'], purpose: 'Error for typed text that is not a time. `example` is a time in the evening as the field writes it.', override: null },
+  'timePicker.tooEarly': { tags: ['void-time-picker'], purpose: 'Error for a typed time before `min`. `time` is `min` as the field writes it.', override: null },
+  'timePicker.tooLate': { tags: ['void-time-picker'], purpose: 'Error for a typed time after `max`. `time` is `max` as the field writes it.', override: null },
   'carousel.slide': { tags: ['void-carousel'], purpose: 'Name of one slide: its place among the others (`index`, `count`).', override: { attribute: 'aria-label', on: 'void-carousel-item' } },
   'carousel.goTo': { tags: ['void-carousel'], purpose: 'Name of one slide indicator dot.', override: null },
   'carousel.indicators': { tags: ['void-carousel'], purpose: 'Name of the group of slide indicator dots.', override: { attribute: 'aria-label', on: 'void-carousel-indicators' } },
@@ -209,6 +215,8 @@ export const sampleParams = {
   browse: 'browse',
   format: 'MM/DD/YYYY',
   date: '01/15/2025',
+  time: '8:45 PM',
+  example: '8:45 PM',
   index: 2,
   count: 5,
   column: 'Name',

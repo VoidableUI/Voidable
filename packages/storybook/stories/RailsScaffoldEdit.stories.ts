@@ -92,7 +92,7 @@ export const Default: Story = {
               </void-field>
 
               <void-field label="Available from">
-                <void-input type="time" value="08:00"></void-input>
+                <void-time-picker value="08:00"></void-time-picker>
               </void-field>
 
               <void-field label="Category">
@@ -200,7 +200,7 @@ export const WithErrors: Story = {
               </void-field>
 
               <void-field label="Available from">
-                <void-input type="time" value="08:00"></void-input>
+                <void-time-picker value="08:00"></void-time-picker>
               </void-field>
 
               <void-field label="Category">

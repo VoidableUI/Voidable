@@ -84,6 +84,7 @@ export { VoidListDetail } from './components/list-detail.js';
 export { VoidStat } from './components/stat.js';
 
 export { VoidCalendar, VoidDatePicker } from './components/calendar.js';
+export { VoidTimePicker } from './components/time-picker.js';
 export { VoidCarousel, VoidCarouselPrevious, VoidCarouselNext } from './components/carousel.js';
 export { VoidDropdownMenu, VoidDropdownMenuItem } from './components/dropdown-menu.js';
 export { VoidIndicator } from './components/indicator.js';

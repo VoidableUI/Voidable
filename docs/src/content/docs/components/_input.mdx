@@ -6,7 +6,7 @@ import Example from '../../../components/Example.astro';
 
 ## Date and time fields
 
-`type="date"`, `datetime-local`, `time`, `month` and `week` give the browser's own field. The browser decides how a date is written, from its language and region; `value` and the form always carry the standard form (`2026-03-04`). For a calendar that looks and works the same in every browser, use [`void-date-picker`](/components/date-picker/).
+`type="date"`, `datetime-local`, `time`, `month` and `week` give the browser's own field. The browser decides how a date is written, from its language and region; `value` and the form always carry the standard form (`2026-03-04`). For a calendar that looks and works the same in every browser, use [`void-date-picker`](/components/date-picker/); for a time of day, with a 12 or a 24 hour clock as you choose, use [`void-time-picker`](/components/time-picker/).
 
 export const dates = `
 <void-field label="Start date">

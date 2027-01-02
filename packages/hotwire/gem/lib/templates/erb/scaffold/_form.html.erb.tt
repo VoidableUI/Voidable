@@ -56,7 +56,7 @@
       </void-field>
 <% elsif attribute.type == :time -%>
       <void-field label="<%= attribute.human_name %>">
-        <void-input type="time" name="<%= singular_table_name %>[<%= attribute.column_name %>]" value="<%%= <%= singular_table_name %>.<%= attribute.column_name %>&.strftime('%H:%M') %>"></void-input>
+        <void-time-picker name="<%= singular_table_name %>[<%= attribute.column_name %>]" value="<%%= <%= singular_table_name %>.<%= attribute.column_name %>&.strftime('%H:%M') %>"></void-time-picker>
       </void-field>
 <% elsif attribute.reference? -%>
       <void-field label="<%= attribute.human_name %>">

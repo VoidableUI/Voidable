@@ -410,7 +410,7 @@
       ],
       "linked": {
         "part": "void-row-text",
-        "controls": ["void-button", "void-checkbox", "void-radio", "void-switch", "void-toggle", "void-toggle-group", "void-segmented-control", "void-select", "void-multiselect", "void-combobox", "void-input", "void-textarea", "void-number-input", "void-slider", "void-dropdown-menu", "void-popover", "void-hamburger", "void-editable", "void-date-picker", "void-color-picker", "void-file-upload", "void-pin-input", "void-tags-input", "void-action-input", "void-compose-input", "void-tabs"],
+        "controls": ["void-button", "void-checkbox", "void-radio", "void-switch", "void-toggle", "void-toggle-group", "void-segmented-control", "void-select", "void-multiselect", "void-combobox", "void-input", "void-textarea", "void-number-input", "void-slider", "void-dropdown-menu", "void-popover", "void-hamburger", "void-editable", "void-date-picker", "void-time-picker", "void-color-picker", "void-file-upload", "void-pin-input", "void-tags-input", "void-action-input", "void-compose-input", "void-tabs"],
         "fix": "put the one link or button in the row text and leave the row unwrapped: <void-row><void-row-text><a href=\"/stations/kiruna\">Kiruna 3</a><span data-void-type=\"caption\">Online</span></void-row-text><void-badge>Online</void-badge></void-row>",
         "host": "put a <button> (or, for a link, an <a href>) in the <void-row-text>, which makes the whole row the target: <void-row><void-row-text><button type=\"button\">Kiruna 3</button></void-row-text></void-row>"
       },

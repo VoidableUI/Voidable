@@ -3,7 +3,7 @@ title: Overlays
 description: How dialogs, drawers, popovers, menus, tooltips and picker lists open, close, stack, take focus and position themselves.
 ---
 
-Every overlay in Voidable uses one model: `<void-dialog>`, `<void-drawer>`, `<void-popover>`, `<void-hover-card>`, `<void-dropdown-menu>`, `<void-tooltip>`, the panels of `<void-nav-menu>`, the option lists of `<void-combobox>` and `<void-multiselect>`, the calendar of `<void-date-picker>`, and `<void-toast-container>`. They are built on the platform:
+Every overlay in Voidable uses one model: `<void-dialog>`, `<void-drawer>`, `<void-popover>`, `<void-hover-card>`, `<void-dropdown-menu>`, `<void-tooltip>`, the panels of `<void-nav-menu>`, the option lists of `<void-combobox>` and `<void-multiselect>`, the calendar of `<void-date-picker>`, the list of `<void-time-picker>`, and `<void-toast-container>`. They are built on the platform:
 
 - **Modal overlays** (dialog, drawer) render a native `<dialog>` and open it with `showModal()`. The browser makes the rest of the page inert, so Tab cannot reach it and assistive technology does not see it. The panel sits in the top layer above everything, and the `::backdrop` dims the page.
 - **Non-modal overlays** (popover, hover card, dropdown menu, navigation menu panels, tooltip, the picker lists, the toast container) are `popover="manual"` elements shown in the top layer. An `overflow: hidden`, `transform` or `z-index` ancestor can no longer clip them or put them underneath something else.

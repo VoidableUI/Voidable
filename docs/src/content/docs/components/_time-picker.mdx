@@ -1,0 +1,102 @@
+---
+title: Time Picker
+description: A field for a time of day with a list of times, shown with a 12 or a 24 hour clock. People can also type the time. Live examples.
+---
+
+import Example from '../../../components/Example.astro';
+
+`<void-time-picker>` is a text field for a time of day, with a clock button that opens a list of times. `<void-input type="time">` leaves the choice between a 12 and a 24 hour clock to the browser; here you make it.
+
+## A date and a time side by side
+
+export const both = `
+<void-split>
+  <void-field label="Date">
+    <void-date-picker name="date" value="2026-11-24"></void-date-picker>
+  </void-field>
+  <void-field label="Time">
+    <void-time-picker name="time" value="20:45" step="15" hour-cycle="h12"></void-time-picker>
+  </void-field>
+</void-split>`;
+
+export const bothJsx = `
+import { Field, DatePicker, TimePicker } from '@voidable/ui-react';
+
+<void-split>
+  <Field label="Date">
+    <DatePicker name="date" value={date} onVoidChange={(e) => setDate(e.detail.value)} />
+  </Field>
+  <Field label="Time">
+    <TimePicker name="time" value={time} step={15} hourCycle="h12" onVoidChange={(e) => setTime(e.detail.value)} />
+  </Field>
+</void-split>`;
+
+export const bothErb = `
+<void-split>
+  <void-field label="Date">
+    <void-date-picker name="event[date]" value="<%= @event.date %>"></void-date-picker>
+  </void-field>
+  <void-field label="Time">
+    <void-time-picker name="event[time]" value="<%= @event.time&.strftime('%H:%M') %>" step="15" hour-cycle="h12"></void-time-picker>
+  </void-field>
+</void-split>`;
+
+export const bothHeex = `
+<void-split>
+  <.field label="Date">
+    <.date_picker name="event[date]" value={@event.date && Date.to_iso8601(@event.date)} />
+  </.field>
+  <.field label="Time">
+    <.time_picker name="event[time]" value={@event.time && Calendar.strftime(@event.time, "%H:%M")} step={15} hour_cycle="h12" />
+  </.field>
+</void-split>`;
+
+export const bothBlade = `
+<void-split>
+  <void-field label="Date">
+    <void-date-picker name="date" value="{{ $event->starts_at->format('Y-m-d') }}"></void-date-picker>
+  </void-field>
+  <void-field label="Time">
+    <void-time-picker name="time" value="{{ $event->starts_at->format('H:i') }}" step="15" hour-cycle="h12"></void-time-picker>
+  </void-field>
+</void-split>`;
+
+<Example html={both} jsx={bothJsx} erb={bothErb} heex={bothHeex} blade={bothBlade} />
+
+## The clock
+
+`hour-cycle="h12"` shows 8:45 PM and `hour-cycle="h23"` shows 20:45. Without it the locale decides: the closest `lang`, or the `locale` of the field. The words for AM and PM and their place come from the locale too.
+
+`value`, `min` and `max` are always `HH:MM` in 24 hours, and so is what the form submits. Changing `hour-cycle` while the page is open rewrites the text and leaves the value alone, so a setting of the user can be applied at once.
+
+export const clocks = `
+<void-split>
+  <void-field label="12 hours">
+    <void-time-picker value="20:45" hour-cycle="h12"></void-time-picker>
+  </void-field>
+  <void-field label="24 hours">
+    <void-time-picker value="20:45" hour-cycle="h23"></void-time-picker>
+  </void-field>
+</void-split>`;
+
+<Example html={clocks} />
+
+## Typing a time
+
+Either clock can be typed in either field: `8:45`, `845`, `8.45`, `8:45 pm`, `8p` and `20:45` are all read, on Enter and when the focus leaves. A time without AM or PM is taken as written, so `8:45` is the morning, and a field with a 12 hour clock then shows 8:45 AM.
+
+Text that is not a time stays in the field to be corrected, with a message under it, and the form is not submitted until it is.
+
+## The times in the list
+
+`step` is the number of minutes between two times in the list, counted from midnight; it is 30 without it. It is a help for choosing and not a rule: any minute can be typed.
+
+A time before `min` or after `max` is not in the list, and is refused when it is typed. `min` has to be the earlier one: a range across midnight (22:00 to 06:00) cannot be written this way.
+
+export const range = `
+<void-field label="Pick-up">
+  <void-time-picker name="pickup" min="09:00" max="17:30" step="15"></void-time-picker>
+  <void-field-helper>Between 9 in the morning and half past 5.</void-field-helper>
+</void-field>`;
+
+<Example html={range} />

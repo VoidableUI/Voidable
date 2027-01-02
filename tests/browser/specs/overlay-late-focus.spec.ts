@@ -19,6 +19,7 @@ const CONTROLS: Record<string, string> = {
   'void-select': '<void-select aria-label="Size"><select><option value="s">Small</option></select></void-select>',
   'void-combobox': '<void-combobox aria-label="City"><void-combobox-content><void-option value="a">A</void-option></void-combobox-content></void-combobox>',
   'void-multiselect': '<void-multiselect aria-label="Cities"><void-multiselect-content><void-option value="a">A</void-option></void-multiselect-content></void-multiselect>',
+  'void-time-picker': '<void-time-picker aria-label="Time"></void-time-picker>',
   'void-date-picker': '<void-date-picker aria-label="Day"></void-date-picker>',
   'void-calendar': '<void-calendar></void-calendar>',
   'void-color-picker': '<void-color-picker aria-label="Colour"></void-color-picker>',

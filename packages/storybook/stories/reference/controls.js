@@ -70,6 +70,7 @@ export const SAMPLES = {
   'void-tabs-trigger': '<void-tabs><void-tabs-list aria-label="Station"><void-tabs-trigger value="a">Passes</void-tabs-trigger><void-tabs-trigger value="b">Log</void-tabs-trigger></void-tabs-list><void-tabs-content value="b">Empty</void-tabs-content></void-tabs>',
   'void-tags-input': '<void-tags-input aria-label="Tags" value=\'["one","two"]\'></void-tags-input>',
   'void-textarea': '<void-textarea aria-label="Notes" rows="2" value="Priority"></void-textarea>',
+  'void-time-picker': '<void-time-picker aria-label="Start" value="20:45" hour-cycle="h23"></void-time-picker>',
   'void-toggle': '<void-toggle>Bold</void-toggle>',
   'void-toggle-group': '<void-toggle-group aria-label="Align"><void-toggle value="a">Left</void-toggle><void-toggle value="b">Right</void-toggle></void-toggle-group>',
   'void-toolbar': '<void-toolbar aria-label="Format"><void-button>Bold</void-button><void-button>Italic</void-button></void-toolbar>',
@@ -222,7 +223,7 @@ export const COVERING = { 'void-dialog': 'ov-dialog', 'void-drawer': 'ov-drawer'
  * What opens beside its trigger, over what is next to it: those cells are on the `open` page, with room under them.
  * Nothing there may take focus by itself (the search of a menu does): the others would close.
  */
-const FLOATING = /<void-(?:color-picker|combobox|compose-input|date-picker|dropdown-menu|hover-card|multiselect|nav-menu-item|popover|tooltip)\b[^>]*\s(?:open(?=[\s>])|data-typed=)/;
+const FLOATING = /<void-(?:color-picker|combobox|compose-input|date-picker|time-picker|dropdown-menu|hover-card|multiselect|nav-menu-item|popover|tooltip)\b[^>]*\s(?:open(?=[\s>])|data-typed=)/;
 
 /** The markup of one page of states. The capture draws keyboard focus in the cells marked `data-focus`. */
 export function statesPage(manifest, group) {

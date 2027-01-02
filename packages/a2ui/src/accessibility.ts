@@ -32,7 +32,7 @@ const UNNAMED_TAGS = /^(DIV|SPAN|P|VOID-CARD)$/;
 const CONTROLS =
   'a[href], button, input, select, textarea, audio[controls], video[controls], [tabindex], void-button, void-input, ' +
   'void-textarea, void-select, void-combobox, void-multiselect, void-checkbox, void-radio, void-toggle, void-slider, ' +
-  'void-date-picker, void-tabs-trigger';
+  'void-date-picker, void-time-picker, void-tabs-trigger';
 
 type Updating = HTMLElement & { updateComplete?: Promise<unknown> };
 

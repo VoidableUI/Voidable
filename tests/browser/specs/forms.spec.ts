@@ -248,6 +248,7 @@ const CONTROLS: { tag: string; html: string; set: string; expect: Entries }[] = 
   { tag: 'void-radio-group', html: '<void-radio-group name="f" label="R"><void-radio value="a">A</void-radio><void-radio value="b">B</void-radio></void-radio-group>', set: 'el.value = "b"', expect: [['f', 'b']] },
   { tag: 'void-slider', html: '<void-slider name="f" min="0" max="10" value="1"></void-slider>', set: 'el.value = 7', expect: [['f', '7']] },
   { tag: 'void-number-input', html: '<void-number-input name="f" value="1"></void-number-input>', set: 'el.value = 7', expect: [['f', '7']] },
+  { tag: 'void-time-picker', html: '<void-time-picker name="f"></void-time-picker>', set: 'el.value = "20:45"', expect: [['f', '20:45']] },
   { tag: 'void-date-picker', html: '<void-date-picker name="f"></void-date-picker>', set: 'el.value = "2026-01-02"', expect: [['f', '2026-01-02']] },
   { tag: 'void-calendar', html: '<void-calendar name="f"></void-calendar>', set: 'el.value = "2026-01-02"', expect: [['f', '2026-01-02']] },
   { tag: 'void-pin-input', html: '<void-pin-input name="f" length="4"></void-pin-input>', set: 'el.value = "9876"', expect: [['f', '9876']] },

@@ -18,6 +18,7 @@ export {
   Combobox,
   ComposeInput,
   DatePicker,
+  TimePicker,
   Dialog,
   Divider,
   Drawer,

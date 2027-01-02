@@ -21,6 +21,7 @@ const INNER = [
   ['void-combobox', 'combobox', option('void-combobox')],
   ['void-multiselect', 'combobox', option('void-multiselect')],
   ['void-date-picker', 'combobox', ''],
+  ['void-time-picker', 'combobox', ''],
   ['void-slider', 'slider', ''],
   ['void-tags-input', 'textbox', ''],
   ['void-action-input', 'textbox', ''],

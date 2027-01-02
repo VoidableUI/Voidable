@@ -11,6 +11,7 @@ const FIELDS: Record<string, [markup: string, box: string]> = {
   textarea: ['<void-textarea @ value="abc"></void-textarea>', 'textarea'],
   select: ['<void-select><select @><option>One</option></select></void-select>', 'select'],
   combobox: [`<void-combobox @ value="a"><void-combobox-content>${OPTIONS}</void-combobox-content></void-combobox>`, '.void-combobox-input'],
+  'time-picker': ['<void-time-picker @ value="20:45"></void-time-picker>', '.void-time-picker-input'],
   'date-picker': ['<void-date-picker @ value="2026-03-10"></void-date-picker>', '.void-date-picker-input'],
 };
 

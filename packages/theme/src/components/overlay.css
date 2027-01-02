@@ -5,8 +5,8 @@
    Modal surfaces (dialog, drawer) are native <dialog> elements
    opened with showModal(); non-modal surfaces (popover, dropdown
    menu, navigation menu panel, hover card, tooltip, select-like
-   panels, date-picker popup, the whole name of a file chip, a
-   name in a collapsed sidebar) are
+   panels, date-picker popup, list of the time picker, the whole
+   name of a file chip, a name in a collapsed sidebar) are
    popover="manual" elements. The component sets on each anchored
    surface:
 
@@ -42,6 +42,7 @@ void-combobox-content,
 void-multiselect-content,
 void-compose-input-suggestions,
 .void-date-picker-dropdown,
+.void-time-picker-list,
 .void-file-chip-whole-name,
 .void-sidebar-name {
   --void-overlay-gap: var(--void-space-2);
@@ -110,6 +111,7 @@ void-compose-input-suggestions,
   void-multiselect-content,
   void-compose-input-suggestions,
   .void-date-picker-dropdown,
+  .void-time-picker-list,
   .void-file-chip-whole-name,
   .void-sidebar-name
 ):popover-open {
@@ -126,6 +128,7 @@ void-compose-input-suggestions,
   void-multiselect-content,
   void-compose-input-suggestions,
   .void-date-picker-dropdown,
+  .void-time-picker-list,
   .void-file-chip-whole-name,
   .void-sidebar-name
 ) {
@@ -147,6 +150,7 @@ void-compose-input-suggestions,
   void-multiselect-content,
   void-compose-input-suggestions,
   .void-date-picker-dropdown,
+  .void-time-picker-list,
   .void-file-chip-whole-name,
   .void-sidebar-name
 ):not([popover]):not([hidden]) {
@@ -164,6 +168,7 @@ void-compose-input-suggestions,
     void-multiselect-content,
     void-compose-input-suggestions,
     .void-date-picker-dropdown,
+    .void-time-picker-list,
     .void-file-chip-whole-name,
     .void-sidebar-name
   ):popover-open {
@@ -265,6 +270,7 @@ void-drawer[data-void-swiping]::part(surface)::backdrop {
   void-multiselect-content,
   void-compose-input-suggestions,
   .void-date-picker-dropdown,
+  .void-time-picker-list,
   .void-file-chip-whole-name,
   .void-sidebar-name,
   .void-lightbox-viewer
@@ -290,6 +296,7 @@ void-drawer[open][data-void-reshow]::part(surface)::backdrop {
   void-multiselect-content,
   void-compose-input-suggestions,
   .void-date-picker-dropdown,
+  .void-time-picker-list,
   .void-file-chip-whole-name,
   .void-sidebar-name
 )[data-void-entered]:popover-open {
@@ -320,6 +327,7 @@ void-drawer[open][data-void-reshow]::part(surface)::backdrop {
   void-multiselect-content,
   void-compose-input-suggestions,
   .void-date-picker-dropdown,
+  .void-time-picker-list,
   .void-file-chip-whole-name,
   .void-sidebar-name {
     border: 1px solid CanvasText;

@@ -477,7 +477,7 @@ export function checkDefined(
       el,
     );
   }
-  const near = suggest(tag, [...Object.keys(table), ...styled]);
+  const near = Object.keys(table).find((name) => table[name]!.u?.includes(tag)) ?? suggest(tag, [...Object.keys(table), ...styled]);
   return warning(
     'undefined-element',
     tag,
