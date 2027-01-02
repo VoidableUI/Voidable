@@ -363,6 +363,8 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
   #mutations: MutationObserver | null = null;
   #resize: ResizeObserver | null = null;
   #queued = false;
+  /** The `<table>` the resize observer watches beside the host: wider cells can leave the host's own size as it is. */
+  #watched: HTMLTableElement | null = null;
   /** The resize observer has reported since the table was connected. */
   #resized = false;
   #barFrame = 0;
@@ -438,6 +440,7 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
     this.#mutations?.disconnect();
     this.#nameWatch?.disconnect();
     this.#resize?.disconnect();
+    this.#watched = null;
     cancelAnimationFrame(this.#barFrame);
     cancelAnimationFrame(this.#fitFrame);
     this.#resized = false;
@@ -580,6 +583,14 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
     });
   }
 
+  /** Has the size of the `<table>` reported too. Observing it a second time would report it again, so only a new one. */
+  #watchTable(): void {
+    if (this.#watched === this.#table) return;
+    if (this.#watched) this.#resize?.unobserve(this.#watched);
+    this.#watched = this.#table;
+    if (this.#watched) this.#resize?.observe(this.#watched);
+  }
+
   // ── Stacked presentation ──────────────────────────────────────────────────
 
   /** Copies each column's label, role and alignment from its header cell to the cells under it. */
@@ -671,6 +682,7 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
     if (sortCell) this.#sync(sortCell, 'data-sort-label', msg(this, 'table.sortBy'), this.#autoSortLabel);
     this.#sortLabelled = sortCell;
     this.#table = primary;
+    this.#watchTable();
     this.#sortable = sortable;
     // Where a title or row checkbox is, the checkbox sits beside the title (CSS cannot ask a row what it holds cheaply).
     this.setHostAttribute('data-stack-title', title ? '' : null);
@@ -1409,7 +1421,8 @@ export class VoidTable extends InternalsFormControl(VoidElement) {
    *
    * A table that no longer fits gets its scrollbar when `data-fits` goes, and room for the bar resizes it too. So once
    * the resize observer is at work both are written in the next frame: an observer around the table has been served by
-   * then. The first pass writes them at once, before the first paint. A table that is not drawn does not count as one
+   * then. Until that frame the theme keeps what hangs out of the table from widening the page. The first pass writes
+   * them at once, before the first paint. A table that is not drawn does not count as one
    * that fits: it clips from the start when it is shown.
    */
   #syncBar(): void {

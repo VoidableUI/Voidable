@@ -183,6 +183,51 @@ test.describe('NameHoverFillReachesPastTheText', () => {
     await expect(page.locator('#t')).not.toHaveAttribute('data-overflowing');
     await expect(page.locator('#t')).toHaveCSS('overflow-x', 'visible');
   });
+
+  // The page is measured at once and in the frames after: the table must not reach out of it in any of them.
+  const GROWN = { 'larger text': 'font-size: 60px', 'wider cells, at the same height': 'letter-spacing: 40px; white-space: nowrap' };
+  for (const [how, css] of Object.entries(GROWN)) {
+    for (const dir of ['ltr', 'rtl']) {
+      test(`a scrollable table that outgrows its place never widens the page: ${how}, ${dir}`, async ({ page }) => {
+        await mount(page, gutter(16, `<div id="box">${table('scrollable')}</div>`), 390, dir);
+        await expect(page.locator('#t')).toHaveAttribute('data-fits', '');
+        const result = await page.evaluate(async (css) => {
+          const host = document.getElementById('t')!;
+          const errors: string[] = [];
+          addEventListener('error', (e) => errors.push(e.message));
+          new ResizeObserver(() => {}).observe(document.getElementById('box')!);
+          const frame = () => new Promise(requestAnimationFrame);
+          const over = () => document.scrollingElement!.scrollWidth - innerWidth;
+          const style = document.head.appendChild(document.createElement('style'));
+          const wider: number[] = [];
+          const states: string[] = [];
+          for (let i = 0; i < 5; i++) {
+            for (const rule of [`#t td { ${css} }`, '']) {
+              style.textContent = rule;
+              wider.push(over());
+              for (let f = 0; f < 6; f++) {
+                await frame();
+                wider.push(over());
+              }
+              states.push(`${getComputedStyle(host).overflowX} ${host.getAttribute('role')}`);
+            }
+          }
+          return { wider: Math.max(...wider), states: [...new Set(states)], errors };
+        }, css);
+        // Too wide, it is a region that scrolls; then it fits again.
+        expect(result).toEqual({ wider: 0, states: ['auto region', 'visible null'], errors: [] });
+      });
+    }
+  }
+
+  test('a scrollable table whose <table> is replaced still notices that its cells get wider', async ({ page }) => {
+    await mount(page, gutter(16, table('scrollable')), 390);
+    await page.locator('#t').evaluate((t) => t.querySelector('table')!.replaceWith(t.querySelector('table')!.cloneNode(true)));
+    await settle(page);
+    await page.addStyleTag({ content: '#t td { letter-spacing: 40px; white-space: nowrap }' });
+    await expect(page.locator('#t')).toHaveAttribute('data-overflowing', '');
+    await expect(page.locator('#t')).toHaveCSS('overflow-x', 'auto');
+  });
 });
 
 test('NameStandsOutInPaper', async ({ page }) => {

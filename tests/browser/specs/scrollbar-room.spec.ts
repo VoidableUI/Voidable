@@ -283,6 +283,17 @@ classic.describe('classic scrollbars, or none', () => {
       await settle(page);
     }
 
+    // Cells that get wider at the same width of the box.
+    const grow = (on: boolean) => table.evaluate((el, on) => el.querySelectorAll('td').forEach((td) => (td.style.letterSpacing = on ? '80px' : '')), on);
+    for (let i = 0; i < 3; i++) {
+      await grow(true);
+      await expect.poll(state).toEqual(scrolls);
+      await settle(page);
+      await grow(false);
+      await expect.poll(state).toEqual(fits);
+      await settle(page);
+    }
+
     // Narrowed while it is not drawn: it clips from the start when it is shown.
     await style('display', 'none');
     await settle(page);
