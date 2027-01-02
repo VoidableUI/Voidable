@@ -508,7 +508,7 @@ The charts take their data as the JSON `data` attribute, so the first response a
       zones: [{ from: 0, to: 60, color: "var(--void-color-success)" }]) %>
 ```
 
-A Turbo page-refresh morph that leaves a chart's data unchanged leaves the chart alone (no new animation); changed data redraws it. Each chart carries a visually hidden data table captioned with `aria_label`, and `show_table: true` shows it below the chart. The Rails demo's charts lab (`/charts_lab`) is tested against the real gem in `tests/browser/server/rails/charts.spec.ts`.
+A Turbo page-refresh morph that leaves a chart's data unchanged leaves the chart alone (no new animation); changed data redraws it. Each chart carries a visually hidden data table captioned with `aria_label`, and `show_table: true` shows it below the chart. For values in your own words write `texts: ["1 h 22 min"]` beside `values` (a donut: `text:` in a segment, `totalText:` beside `segments`), and `missing_text:` for a `nil`. The Rails demo's charts lab (`/charts_lab`) is tested against the real gem in `tests/browser/server/rails/charts.spec.ts`.
 
 ## Tables the server drives
 

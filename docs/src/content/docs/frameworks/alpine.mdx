@@ -156,7 +156,7 @@ The charts take their data as the JSON `data` attribute (a gauge's `zones` too),
     :zones="[['from' => 0, 'to' => 60, 'color' => 'var(--void-color-success)']]" />
 ```
 
-A Livewire update that leaves a chart's data unchanged leaves the chart alone (no new animation); changed data redraws it. Each chart carries a visually hidden data table captioned with `aria-label`, and `show-table` shows it below the chart. The example app's charts lab (`/lab/charts`) is tested against real Livewire in `tests/browser/server/laravel/charts.spec.ts`.
+A Livewire update that leaves a chart's data unchanged leaves the chart alone (no new animation); changed data redraws it. Each chart carries a visually hidden data table captioned with `aria-label`, and `show-table` shows it below the chart. For values in your own words write `'texts' => ['1 h 22 min']` beside `values` (a donut: `text` in a segment, `totalText` beside `segments`), and `missing-text` for a `null`. The example app's charts lab (`/lab/charts`) is tested against real Livewire in `tests/browser/server/laravel/charts.spec.ts`.
 
 ## Tables the server drives
 

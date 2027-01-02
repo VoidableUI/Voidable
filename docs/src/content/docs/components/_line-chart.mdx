@@ -1,0 +1,33 @@
+---
+title: Line Chart
+description: Values in the words of your application, and points without a value. Live examples.
+---
+
+import Example from '../../../components/Example.astro';
+
+## Values in your own words
+
+A duration in hours reads better as `1 h 22 min` than as `1.383`. Write `texts` beside the `values` in `data`, and the chart uses them in the box of the point being read, the printed values, the data table and what a screen reader says, and at the end of the line. The axis keeps its short numbers; `formatAxis`, a function of the tick, writes those. They are text, never markup.
+
+A value that is not there is `null`, which is not a zero: the line has a gap there. It reads as a dash, or as what `missing-text` says. A point with a gap on both sides is a dot.
+
+With `show-value`, a value goes beside or below its point where the line would run through it, and the first and the last one go inwards, clear of the axis.
+
+export const words = `
+<void-line-chart
+  missing-text="Not known yet"
+  aria-label="Build time per day"
+  data='{"labels":["Mon","Tue","Wed","Thu"],"series":[{"name":"Build","values":[1.383,2,null,2.5],"texts":["1 h 22 min","2 h",null,"2 h 30 min"]}]}'
+></void-line-chart>`;
+
+<Example html={words} />
+
+From a script, give the chart a function instead. It gets each number of the data, never a missing one; a text in `data` wins over it.
+
+```js
+const chart = document.querySelector('void-line-chart');
+chart.formatValue = (hours) => {
+  const minutes = Math.round(hours * 60);
+  return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+};
+```

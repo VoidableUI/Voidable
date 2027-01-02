@@ -350,3 +350,22 @@ export const RingOnly: Story = {
     ></void-donut-chart>
   `,
 };
+
+export const OwnWords: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story: 'Values in the words of the application, written beside them in `data`; from a script, `formatValue` does it. A `null` is not a zero: nothing is drawn for it, and `missing-text` says what it reads as.',
+      },
+    },
+  },
+  render: () => html`
+    <void-donut-chart
+      show-total
+      missing-text="Not known yet"
+      style="max-width: 600px;"
+      aria-label="Build time"
+      data='{"segments":[{"name":"Compile","value":1.383,"text":"1 h 22 min"},{"name":"Test","value":2.5,"text":"2 h 30 min"},{"name":"Deploy","value":null}],"totalText":"3 h 53 min"}'
+    ></void-donut-chart>
+  `,
+};

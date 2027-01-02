@@ -27,6 +27,7 @@ export const ok = (
       }}
     />
     <void-bar-chart data={data} height={240} showValue variant="outline" stagger={30} />
+    <void-bar-chart data={{ series: [{ name: 'A', values: [1, null], texts: ['1 h', null] }] }} formatValue={(hours: number) => `${hours} h`} missingText="Not known yet" />
     {/* React 19 passes `class` through to custom elements. */}
     <void-badge class="pill">New</void-badge>
     {/* Attribute read by the parent group (cem/supplement.js). */}

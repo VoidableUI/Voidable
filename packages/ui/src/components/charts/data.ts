@@ -1,6 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { localeOf, msg } from '../../messages.js';
-import { DASH, isMissing, type ChartValue } from './words.js';
+import { DASH, isMissing, written, type ChartValue } from './words.js';
 
 /** Reports a problem with a chart's data through the element's dev warning. */
 export type ChartWarn = (subject: string, message: string) => void;
@@ -58,10 +58,10 @@ export const isRecord = (v: unknown): v is Record<string, unknown> => typeof v =
 
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
-/** `{ series: [{ name, values }], labels }`, as the bar and line charts take it. */
+/** `{ series: [{ name, values, texts? }], labels }`, as the bar and line charts take it. */
 export function normalizeSeriesData<S extends { name: string; values: ChartValue[] }>(raw: unknown): { series: S[]; labels?: string[] } | null {
   if (!isRecord(raw) || (raw.series !== undefined && !Array.isArray(raw.series))) return null;
-  const series = list(raw.series).filter(isRecord).map((s) => ({ ...s, name: String(s.name ?? ''), values: list(s.values) })) as unknown as S[];
+  const series = list(raw.series).filter(isRecord).map((s) => ({ ...s, name: String(s.name ?? ''), values: list(s.values), ...(s.texts === undefined ? {} : { texts: list(s.texts) }) })) as unknown as S[];
   return raw.labels === undefined ? { series } : { series, labels: list(raw.labels).map(String) };
 }
 
@@ -98,7 +98,7 @@ export interface ChartTable {
   caption: string;
   /** Column headers; for a table with row headers the first is the corner. */
   head: string[];
-  rows: Array<{ header?: string; cells: string[] }>;
+  rows: Array<{ header?: string; cells: Array<string | TemplateResult> }>;
 }
 
 /**
@@ -115,19 +115,23 @@ export function dataTable(className: string, t: ChartTable | null): TemplateResu
   </table></div>`;
 }
 
+/** What the page writes for each value of each series; null where the chart writes the number. */
+type Own = ReadonlyArray<ReadonlyArray<string | null>>;
+
 /** The table of a chart whose data is `series` over `labels` (rows are the labels, columns the series). */
 export function seriesTable(
   el: Element,
   caption: string,
   series: Array<{ name: string; values: ChartValue[] }>,
   labels: string[],
+  own: Own,
 ): ChartTable | null {
   if (series.length === 0) return null;
   const n = tableNumbers(el);
   const rowCount = Math.max(...series.map((s) => s.values.length));
   const rows = [];
   for (let i = 0; i < rowCount; i++) {
-    rows.push({ header: labels[i] ?? String(i + 1), cells: series.map((s) => n.number(s.values[i])) });
+    rows.push({ header: labels[i] ?? String(i + 1), cells: series.map((s, si) => written(own[si]?.[i], n.number(s.values[i]))) });
   }
   return { caption, head: [msg(el, 'chart.label'), ...series.map((s) => s.name)], rows };
 }
@@ -135,22 +139,23 @@ export function seriesTable(
 type SeriesData = { series: Array<{ name: string; values: ChartValue[] }>; labels?: string[] };
 
 /** A point as text, for the eye and the ear alike: its label, and the value of every series as the data table has it. */
-export function pointTexts(el: Element, data: SeriesData, index: number): { title: string; values: string[] } {
+export function pointTexts(el: Element, data: SeriesData, index: number, own: Own): { title: string; values: string[] } {
   const { number } = tableNumbers(el);
-  return { title: data.labels?.[index] || String(index + 1), values: data.series.map((s) => number(s.values[index])) };
+  return { title: data.labels?.[index] || String(index + 1), values: data.series.map((s, si) => own[si]?.[index] ?? number(s.values[index])) };
 }
 
 /** What a screen reader says for a point: the texts of the box that shows it, in one line. */
-export function spokenPoint(el: Element, data: SeriesData, index: number): string {
-  const { title, values } = pointTexts(el, data, index);
+export function spokenPoint(el: Element, data: SeriesData, index: number, own: Own): string {
+  const { title, values } = pointTexts(el, data, index, own);
   return [title, ...data.series.map((s, i) => `${s.name} ${values[i]}`.trim())].join(', ');
 }
 
-/** The table of named parts of a whole (donut segments, gauge segments): name, value and share. */
+/** The table of named parts of a whole (donut segments, gauge segments): name, value and share; `own` are the page's words. */
 export function segmentsTable(
   el: Element,
   caption: string,
   segments: Array<{ name: string; value: ChartValue }>,
+  own: ReadonlyArray<string | null> = [],
 ): ChartTable | null {
   if (segments.length === 0) return null;
   const n = tableNumbers(el);
@@ -159,10 +164,10 @@ export function segmentsTable(
   return {
     caption,
     head: [msg(el, 'chart.segment'), msg(el, 'chart.value'), msg(el, 'chart.share')],
-    rows: segments.map((s) => ({
+    rows: segments.map((s, i) => ({
       header: s.name,
       // A missing value has no share, not one of 0%.
-      cells: [n.number(s.value), total > 0 && !isMissing(s.value) ? n.percent(fin(s.value) / total) : DASH],
+      cells: [written(own[i], n.number(s.value)), total > 0 && !isMissing(s.value) ? n.percent(fin(s.value) / total) : DASH],
     })),
   };
 }

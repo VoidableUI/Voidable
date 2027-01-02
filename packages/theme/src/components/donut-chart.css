@@ -107,6 +107,13 @@ void-donut-chart .void-donut-chart-total {
   letter-spacing: var(--void-type-value-tracking);
 }
 
+/* The page's own words for a value, such as "3 h 52 min", are longer than a
+   number: smaller, and on two lines before they touch the ring. */
+void-donut-chart .void-donut-chart-total:has(> bdi) {
+  max-inline-size: 64%;
+  font-size: var(--void-text-lg);
+}
+
 void-donut-chart .void-donut-chart-word {
   display: -webkit-box;
   max-inline-size: 64%;

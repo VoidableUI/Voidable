@@ -431,3 +431,22 @@ export const HorizontalNegativeValues: Story = {
     ></void-bar-chart>
   `,
 };
+
+export const OwnWords: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story: 'Values in the words of the application, written beside them in `data`; from a script, `formatValue` does it. A `null` is not a zero: nothing is drawn for it, and `missing-text` says what it reads as.',
+      },
+    },
+  },
+  render: () => html`
+    <void-bar-chart
+      show-value
+      missing-text="Not known yet"
+      style="max-width: 600px;"
+      aria-label="Build time"
+      data='{"labels":["Mon","Tue","Wed","Thu"],"series":[{"name":"Build","values":[1.383,0,null,2.5],"texts":["1 h 22 min","0 min",null,"2 h 30 min"]}]}'
+    ></void-bar-chart>
+  `,
+};

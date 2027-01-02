@@ -17,7 +17,7 @@ import { useProjection } from '../projection.js';
 import { readChartInput, normalizeSeriesData, dataTable, seriesTable, pointTexts, spokenPoint, chartLocale, type ChartSource } from './charts/data.js';
 import { durationToken, numberToken } from './charts/motion.js';
 import { formatTicks, formatValue } from './charts/format.js';
-import { DASH, isMissing, type ChartValue } from './charts/words.js';
+import { DASH, drawn, isMissing, axisWords, seriesWords, OwnTexts, type ChartValue } from './charts/words.js';
 
 useProjection();
 
@@ -25,6 +25,9 @@ export interface BarChartSeries {
   name: string;
   /** One for each label; `null` where there is no value. */
   values: ChartValue[];
+  /** The texts of the values, index-aligned with `values`: what is read in place of each number, such as `1 h 22 min`.
+      An entry that is left out or `null` has its number. */
+  texts?: Array<string | null | undefined>;
   /** Series-wide color. Falls back to the rotating palette when omitted. */
   color?: string;
   /** Per-bar color override, index-aligned with `values`. Use a sparse array
@@ -114,6 +117,29 @@ export class VoidBarChart extends VoidElement {
    */
   @property({ type: Boolean, attribute: 'show-table', reflect: true }) showTable = false;
 
+  /**
+   * How a value is written wherever it is read: the box of the point being read, the printed values, the data table
+   * and what a screen reader says. A function of the value that returns its text, such as `(hours) => "1 h 22 min"`;
+   * set it from a script (`chart.formatValue = hours`). It gets the numbers of the data, never one on its way in an
+   * animation, and never a missing one (see `missing-text`). An empty text leaves the number. In markup, write the
+   * texts beside the values in `data` (`"texts":["1 h 22 min"]`); they win over the function.
+   * @default null
+   */
+  @property({ attribute: false }) formatValue: ((value: number) => string) | null = null;
+  /**
+   * How the labels of the value axis are written: a function of the tick that returns its text. Without it they are
+   * short numbers, also with `formatValue`: a tick is a round number that need not be in the data, and a long text
+   * takes its width from the plot.
+   * @default null
+   */
+  @property({ attribute: false }) formatAxis: ((tick: number) => string) | null = null;
+  /**
+   * What is read for a value that is missing (`null` in `data`), such as `Not known yet`: in the box, the printed
+   * values, the data table and by a screen reader. Without it that is a dash; a text beside the missing value in
+   * `data` is for that one. No bar is drawn for it either way.
+   */
+  @property({ attribute: 'missing-text' }) missingText = '';
+
   /** Leave out the legend, which names the series above the chart when there is more than one. */
   @property({ type: Boolean, attribute: 'hide-legend', reflect: true }) hideLegend = false;
 
@@ -137,15 +163,16 @@ export class VoidBarChart extends VoidElement {
   private _slanted = new SlantedLabels();
   /** The theme's corner radius, in pixels. */
   private _radius = 0;
+  private _words = new OwnTexts<Array<Array<string | null>>>();
   private _data: BarChartData = { series: [] };
 
   private _source: ChartSource = { text: null };
   private _entered = false;
 
   /**
-   * The chart's data: `{ series: [{ name, values, color?, colors? }], labels? }`. `values` are aligned with
+   * The chart's data: `{ series: [{ name, values, texts?, color?, colors? }], labels? }`. `values` are aligned with
    * `labels` (the category names along the axis); `color` colours a whole series and `colors` overrides single
-   * bars. Negative values are bars below a zero baseline: the value axis then spans the lowest value as
+   * bars; `texts` are read in place of the numbers (`1 h 22 min`). Negative values are bars below a zero baseline: the value axis then spans the lowest value as
    * well, and a baseline is drawn at zero. Give it as a property (assign a new object to update the chart
    * and animate to it) or as JSON in the `data` attribute: `<void-bar-chart data='{"series":[{"name":"Sales","values":[3,5]}],"labels":["Mon","Tue"]}'>`.
    * Invalid JSON draws nothing and is reported by `@voidable/ui/dev`. The property is not reflected to the
@@ -312,6 +339,11 @@ export class VoidBarChart extends VoidElement {
     `;
   }
 
+  /** The page's words for every value, or null where the chart writes the number. */
+  private get _own(): Array<Array<string | null>> {
+    return this._words.get([this._data, this.formatValue, this.missingText], () => seriesWords(this, this._data.series));
+  }
+
   /** Whether there is no value here: nothing is drawn for it. */
   private _missing(si: number, i: number): boolean {
     return isMissing(this._data.series[si]!.values[i]);
@@ -362,7 +394,7 @@ export class VoidBarChart extends VoidElement {
     // Bars grow from zero: up for positive values, down for negative ones.
     const { min, max, ticks: yTicks } = fitScale(allValues, tickCount(height, this.showValue ? valueRoom(negative) : undefined));
     const xLabels = labels.slice(0, count);
-    const yLabels = formatTicks(yTicks);
+    const yLabels = axisWords(this.formatAxis, yTicks, formatTicks(yTicks));
     const widths = this._box.labels(xLabels, yLabels, this.showValue ? this._texts() : []);
     const room = this.showValue ? valueRoom(negative, widths?.endHeight) : undefined;
     const { plot, shownLabels, leading, slant } = this._labelled(xLabels, widths, count, width, height, room);
@@ -499,8 +531,10 @@ export class VoidBarChart extends VoidElement {
     ` };
   }
 
-  /** The printed value of a bar: as far as its animation has got. */
+  /** The printed value of a bar: the page's words for it, or the number as far as its animation has got. */
   private _text(si: number, bi: number, shown = this._shown(si, bi)): string {
+    const own = this._own[si]![bi];
+    if (own != null) return drawn(own);
     return this._missing(si, bi) ? DASH : formatValue(shown, this._targets.get(this._key(si, bi)));
   }
 
@@ -520,18 +554,18 @@ export class VoidBarChart extends VoidElement {
   }
 
   private _spoken(index: number) {
-    return guard([this._data, index, chartLocale(this)], () => spokenPoint(this, this._data, index));
+    return guard([this._data, this._own, index, chartLocale(this)], () => spokenPoint(this, this._data, index, this._own));
   }
 
   /** The name of a group and the values in it, as in the data also while the bars move. */
   private _readingAt(index: number): Pick<Reading, 'title' | 'rows'> {
-    const { title, values } = pointTexts(this, this._data, index);
-    // A series that has no value there is left out, unless the box would be empty.
+    const { title, values } = pointTexts(this, this._data, index, this._own);
+    // A series that has no value there is left out, unless the page has words for it or the box would be empty.
     const some = this._data.series.some((_, si) => !this._missing(si, index));
     return {
       title,
-      rows: this._data.series.flatMap((s, si) => (this._missing(si, index) && some ? []
-        : [{ name: s.name, text: values[si]!, color: s.colors?.[index] ?? seriesColor(s, si) }])),
+      rows: this._data.series.flatMap((s, si) => (this._missing(si, index) && some && this._own[si]![index] == null ? []
+        : [{ name: s.name, text: drawn(values[si]!), color: s.colors?.[index] ?? seriesColor(s, si) }])),
     };
   }
 
@@ -539,8 +573,8 @@ export class VoidBarChart extends VoidElement {
   private _table() {
     const data = this._data;
     const label = this._label();
-    return guard([data, label, chartLocale(this)], () =>
-      dataTable('void-bar-chart-table', seriesTable(this, label, data.series, data.labels ?? [])));
+    return guard([data, this._own, label, chartLocale(this)], () =>
+      dataTable('void-bar-chart-table', seriesTable(this, label, data.series, data.labels ?? [], this._own)));
   }
 }
 

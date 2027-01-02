@@ -13,7 +13,7 @@ import { useProjection } from '../projection.js';
 import { readChartInput, normalizeSegments, isRecord, dataTable, segmentsTable, tableNumbers, chartLocale, type ChartSource } from './charts/data.js';
 import { durationToken, numberToken } from './charts/motion.js';
 import { formatValue } from './charts/format.js';
-import { DASH, isMissing, type ChartValue } from './charts/words.js';
+import { DASH, OwnTexts, isMissing, ownText, word, written, type ChartValue } from './charts/words.js';
 
 useProjection();
 
@@ -21,11 +21,15 @@ export interface DonutChartSegment {
   name: string;
   /** `null` where there is no value. */
   value: ChartValue;
+  /** The text of the value: what is read in place of the number, such as `1 h 22 min`. */
+  text?: string | null;
   color?: string;
 }
 
 export interface DonutChartData {
   segments: DonutChartSegment[];
+  /** The text of the total, read in place of the sum, such as `4 h 10 min`. */
+  totalText?: string | null;
 }
 
 /** Non-finite values (NaN, Infinity) count as zero. */
@@ -102,19 +106,37 @@ export class VoidDonutChart extends VoidElement {
    */
   @property({ type: Boolean, attribute: 'show-table', reflect: true }) showTable = false;
 
+  /**
+   * How a value is written wherever it is read: the middle of the ring (a segment being read, and the total), the
+   * values on the ring, the list, the data table and what a screen reader says. A function of the value that returns
+   * its text, such as `(hours) => "1 h 22 min"`; set it from a script (`chart.formatValue = hours`). It gets the
+   * numbers of the data and their sum, never one on its way in an animation, and never a missing one (see
+   * `missing-text`). An empty text leaves the number. In markup, write the texts beside the values in `data`
+   * (`"text":"1 h 22 min"` of a segment, `"totalText"`); they win over the function.
+   * @default null
+   */
+  @property({ attribute: false }) formatValue: ((value: number) => string) | null = null;
+  /**
+   * What is read for a value that is missing (`null` in `data`), such as `Not known yet`: in the middle of the ring,
+   * the list, the data table and by a screen reader. Without it that is a dash; a text beside the missing value in
+   * `data` is for that one. Either way it has no part of the ring and no share, and the total leaves it out.
+   */
+  @property({ attribute: 'missing-text' }) missingText = '';
+
   private _reader = new PointReader(this, {
     count: () => this._readable(),
     at: (x, y, nearest) => this._segmentAt(x, y, nearest),
     // As in the list.
     down: () => true,
   });
+  private _words = new OwnTexts<{ segments: Array<string | null>; total: string | null }>();
   private _data: DonutChartData = { segments: [] };
   private _source: ChartSource = { text: null };
   private _entered = false;
 
   /**
-   * The chart's data: `{ segments: [{ name, value, color? }] }`. Each segment's share of the ring is its
-   * `value` over the sum of all values. Give it as a property (assign a new object to update the chart and
+   * The chart's data: `{ segments: [{ name, value, text?, color? }], totalText? }`. Each segment's share of the ring is its
+   * `value` over the sum of all values; its `text` (`1 h 22 min`) and `totalText` are read in place of the numbers. Give it as a property (assign a new object to update the chart and
    * animate to it) or as JSON in the `data` attribute:
    * `<void-donut-chart data='{"segments":[{"name":"Search","value":40},{"name":"Direct","value":25}]}'>`.
    * Invalid JSON draws nothing and is reported by `@voidable/ui/dev`. The property is not reflected to the
@@ -131,7 +153,7 @@ export class VoidDonutChart extends VoidElement {
       normalize: (raw) => {
         if (!isRecord(raw)) return null;
         const segments = normalizeSegments<DonutChartSegment>(raw.segments ?? []);
-        return segments ? { segments } : null;
+        return segments ? { segments, ...(raw.totalText === undefined ? {} : { totalText: word(raw.totalText) }) } : null;
       },
       warn: (subject, message) => this.reportDev('invalid-data', subject, message),
     });
@@ -287,6 +309,14 @@ export class VoidDonutChart extends VoidElement {
     }
   };
 
+  /** The page's words for every segment and for the total, or null where the chart writes the number. */
+  private get _own(): { segments: Array<string | null>; total: string | null } {
+    return this._words.get([this._data, this.formatValue, this.missingText], () => ({
+      segments: this._data.segments.map(s => ownText(this, s.value, s.text)),
+      total: ownText(this, this._targetTotal, this._data.totalText),
+    }));
+  }
+
   render() {
     const { segments } = this._data;
     const total = this._targetTotal;
@@ -375,7 +405,7 @@ export class VoidDonutChart extends VoidElement {
       before += v;
       if (v <= 0) return nothing;
       const at = (offset: number) => `${50 + (offset * radius * 100) / this.size}%`;
-      return html`<span style=${styleProps({ left: at(Math.sin(angle)), top: at(-Math.cos(angle)) })}>${formatValue(v, this._targetValues.get(i))}</span>`;
+      return html`<span style=${styleProps({ left: at(Math.sin(angle)), top: at(-Math.cos(angle)) })}>${written(this._own.segments[i], formatValue(v, this._targetValues.get(i)))}</span>`;
     })}</div>`;
   }
 
@@ -384,12 +414,12 @@ export class VoidDonutChart extends VoidElement {
     if (active === null && !this.showTotal) return nothing;
     const segment = active === null ? null : this._data.segments[active]!;
     const missing = segment !== null && isMissing(segment.value);
-    const word = segment ? `${segment.name} ${missing ? '' : this._share(segment)}`.trim() : this.hideTotalLabel ? '' : msg(this, 'chart.total');
+    const label = segment ? `${segment.name} ${missing ? '' : this._share(segment)}`.trim() : this.hideTotalLabel ? '' : msg(this, 'chart.total');
     const value = segment
-      ? missing ? DASH : formatValue(this._displayValues.get(active!) ?? 0, fin(segment.value))
-      : formatValue(this._displayTotal, this._targetTotal);
+      ? written(this._own.segments[active!], missing ? DASH : formatValue(this._displayValues.get(active!) ?? 0, fin(segment.value)))
+      : written(this._own.total, formatValue(this._displayTotal, this._targetTotal));
     return html`<div class="void-donut-chart-center" aria-hidden="true" ?data-reading=${segment !== null}>
-      <span class="void-donut-chart-total">${value}</span>${word === '' ? nothing : html`<span class="void-donut-chart-word">${word}</span>`}
+      <span class="void-donut-chart-total">${value}</span>${label === '' ? nothing : html`<span class="void-donut-chart-word">${label}</span>`}
     </div>`;
   }
 
@@ -397,13 +427,14 @@ export class VoidDonutChart extends VoidElement {
   private _list(active: number | null) {
     const segments = this._data.segments;
     if (this.hideList || segments.length === 0) return nothing;
-    return guard([segments, active, chartLocale(this)], () => {
+    const own = this._own.segments;
+    return guard([segments, own, active, chartLocale(this)], () => {
       const { number } = tableNumbers(this);
       return html`<div class="void-donut-chart-list" aria-hidden="true">${segments.map((s, i) => html`<div
         class="void-donut-chart-row"
         style=${styleProps({ '--segment-color': seriesColor(s, i) })}
         ?data-active=${active === i}
-      ><i></i><span>${s.name}</span><b>${number(s.value)}</b><em>${isMissing(s.value) ? DASH : this._share(s)}</em></div>`)}</div>`;
+      ><i></i><span>${s.name}</span><b>${written(own[i], number(s.value))}</b><em>${isMissing(s.value) ? DASH : this._share(s)}</em></div>`)}</div>`;
     });
   }
 
@@ -418,16 +449,17 @@ export class VoidDonutChart extends VoidElement {
   /** What a screen reader says for a segment: its name, value and share. */
   private _spoken(index: number) {
     const segment = this._data.segments[index]!;
-    return guard([segment, this._targetTotal, chartLocale(this)], () =>
-      [segment.name, tableNumbers(this).number(segment.value), isMissing(segment.value) ? '' : this._share(segment)].filter(Boolean).join(', '));
+    const own = this._own.segments[index];
+    return guard([segment, own, this._targetTotal, chartLocale(this)], () =>
+      [segment.name, own ?? tableNumbers(this).number(segment.value), isMissing(segment.value) ? '' : this._share(segment)].filter(Boolean).join(', '));
   }
 
   /** The data table for assistive technology (and `show-table`), from the data as given, not the animated state. */
   private _table() {
     const segments = this._data.segments;
     const label = this._label();
-    return guard([segments, label, chartLocale(this)], () =>
-      dataTable('void-donut-chart-table', segmentsTable(this, label, segments)));
+    return guard([segments, this._own, label, chartLocale(this)], () =>
+      dataTable('void-donut-chart-table', segmentsTable(this, label, segments, this._own.segments)));
   }
 }
 

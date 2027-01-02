@@ -110,7 +110,7 @@ The charts take their data as the JSON `data` attribute (a gauge's `zones` too),
 <.gauge id="storage" data={%{segments: [%{name: "Used", value: 40}]}} aria_label="Storage" />
 ```
 
-A gauge with a single `value` is plain attributes and needs no hook. Pass an `id` when you render several charts on one page. Set `aria_label` and state the key figures in the text around the chart.
+A gauge with a single `value` is plain attributes and needs no hook. Pass an `id` when you render several charts on one page. Set `aria_label` and state the key figures in the text around the chart. For values in your own words write `texts: ["1 h 22 min"]` beside `values` (a donut: `text` in a segment, `totalText` beside `segments`), and `missing_text` for a `nil`.
 
 ## DOM preservation
 
