@@ -3,7 +3,11 @@
 // void-identity (avatar, name, caption): one size for all of it, an avatar's
 // own size wins, long text is cut off, and it takes part in rows, cells and
 // trees as the text alone does.
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { test, expect, load, settle, type Page } from '../helpers/test';
+
+const DIST = join(dirname(fileURLToPath(import.meta.url)), '../../../packages/theme/dist');
 
 const LONG = 'A caption that is far too long for the place it is in, so it has to be cut off at the end of the line';
 const identity = (attrs = '', avatar = '', name = '<span>Ada Okafor</span>', caption = 'Design lead') =>
@@ -189,21 +193,29 @@ test('with wrap the buttons are in the middle of the identity with nothing, an e
   }
 });
 
-test('with wrap a name that is a heading looks like one that is not, in every size', async ({ page }) => {
-  await show(page, ['sm', 'md', 'lg'].map((s) => `<div id="${s}">${identity(`size="${s}" wrap`)}${identity(`size="${s}" wrap`, '', '<h1>Ada Okafor</h1>')}</div>`).join(''));
+test('with wrap a name that is a lower heading looks like one that is not a heading, in every size', async ({ page }) => {
+  await show(page, ['sm', 'md', 'lg'].map((s) => `<div id="${s}">${identity(`size="${s}" wrap`)}${identity(`size="${s}" wrap`, '', '<h2>Ada Okafor</h2>')}</div>`).join(''));
   for (const s of ['sm', 'md', 'lg']) {
     const [text, heading] = await page.locator(`#${s} void-row-text > :first-child`).evaluateAll((els) => els.map((e) => { const c = getComputedStyle(e); return [c.fontFamily, c.fontSize, c.fontWeight, c.lineHeight, c.letterSpacing, c.margin, c.color]; }));
     expect(heading, s).toEqual(text);
   }
 });
 
-test('with wrap a short name and caption look as they do without it', async ({ page }) => {
+test('with wrap a short name and caption look as they do without it, a little further apart', async ({ page }) => {
   await show(page, `<div id="plain">${identity('size="lg"')}</div><div id="wrap">${identity('size="lg" wrap')}</div>`);
   const parts = (id: string) => page.locator(`#${id}`).evaluate((root) => {
-    const top = root.getBoundingClientRect().top;
-    return [...root.querySelectorAll('void-identity, void-avatar, void-row-text, void-row-text > *')].map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y - top, r.width, r.height].map((n) => Math.round(n * 10) / 10); });
+    const round = (n: number) => Math.round(n * 10) / 10;
+    const [name, caption] = [...root.querySelectorAll('void-row-text > *')].map((e) => e.getBoundingClientRect());
+    return {
+      parts: [...root.querySelectorAll('void-avatar, void-row-text > *')].map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.width, r.height].map(round); }),
+      looks: [...root.querySelectorAll('void-row-text > *')].map((e) => { const c = getComputedStyle(e); return [c.fontFamily, c.fontSize, c.fontWeight, c.lineHeight, c.letterSpacing, c.color]; }),
+      gap: round(caption!.top - name!.bottom),
+    };
   });
-  expect(await parts('wrap')).toEqual(await parts('plain'));
+  const [wrap, plain] = [await parts('wrap'), await parts('plain')];
+  expect(plain.gap).toBe(0);
+  expect(wrap.gap).toBe(4);
+  expect({ ...wrap, gap: 0 }).toEqual(plain);
 });
 
 test('without wrap an identity in a page head is still cut off after one line', async ({ page }) => {
@@ -211,5 +223,63 @@ test('without wrap an identity in a page head is still cut off after one line', 
   for (const l of await page.locator('void-row-text > *').evaluateAll((els) => els.map((e) => ({ cut: e.scrollWidth > e.clientWidth, lines: e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight) })))) {
     expect(l.cut).toBe(true);
     expect(l.lines).toBeCloseTo(1, 1);
+  }
+});
+
+// The name as the title of the page: an <h1> with wrap, and nothing else.
+const look = (page: Page, selector: string) => page.locator(selector).evaluate((e) => {
+  const c = getComputedStyle(e);
+  return { family: c.fontFamily, size: c.fontSize, weight: c.fontWeight, leading: c.lineHeight, tracking: c.letterSpacing, color: c.color, margin: c.margin };
+});
+
+for (const skin of ['', 'slab', 'loft']) {
+  for (const dir of ['ltr', 'rtl']) {
+    test(`with wrap an <h1> looks like the title of a page head (${skin || 'default look'}, ${dir})`, async ({ page }) => {
+      await load(page, 'blank');
+      if (skin) await page.addStyleTag({ path: join(DIST, `skins/${skin}.css`) });
+      for (const width of [390, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        // The second round changes a knob and a token of the title: both titles follow.
+        for (const style of ['', '--void-font-size: 1.25rem; --void-type-title-weight: 800; --void-type-title-tracking: 0.01em']) {
+          await page.evaluate(([html, s, d, k]) => {
+            const root = document.documentElement;
+            root.dir = d!;
+            root.dataset.animSpeed = 'off';
+            if (k) root.dataset.voidSkin = k;
+            root.setAttribute('style', s!);
+            document.body.innerHTML = html!;
+          }, [`<void-page><void-page-head id="plain"><h1>Ada Okafor</h1></void-page-head>
+            ${['sm', 'md', 'lg'].map((s) => `<void-page-head id="${s}">${identity(`size="${s}" wrap`, '', '<h1>Ada Okafor</h1>')}<void-actions><void-button>Edit</void-button></void-actions></void-page-head>`).join('')}
+            <void-section><void-section-head><h2>About</h2></void-section-head><p>Text</p></void-section></void-page>`, style, dir, skin]);
+          await settle(page);
+          const title = await look(page, '#plain > h1');
+          const section = await look(page, 'void-section-head h2');
+          expect(parseFloat(title.size)).toBeGreaterThan(parseFloat(section.size));
+          for (const s of ['sm', 'md', 'lg']) {
+            const at = `${s}, ${width}px, ${style}`;
+            expect(await look(page, `#${s} h1`), at).toEqual(title);
+            const [name, caption, avatar] = await Promise.all([box(page, `#${s} h1`), box(page, `#${s} [data-void-type="caption"]`), box(page, `#${s} void-avatar`)]);
+            expect(caption.y - (name.y + name.height), at).toBeCloseTo(4, 0);
+            // The picture is beside the first line, on the side the text starts.
+            expect(avatar.y, at).toBeLessThan(name.y + name.height);
+            expect(avatar.y + avatar.height, at).toBeGreaterThan(name.y + name.height / 2);
+            if (dir === 'ltr') expect(avatar.x + avatar.width, at).toBeLessThan(name.x);
+            else expect(avatar.x, at).toBeGreaterThanOrEqual(name.x + name.width);
+          }
+        }
+      }
+    });
+  }
+}
+
+test('without wrap an <h1> is left as the browser draws it', async ({ page }) => {
+  await show(page, `<void-page-head id="plain"><h1>Ada Okafor</h1></void-page-head>${['sm', 'md', 'lg'].map((s) => `<div id="${s}">${identity(`size="${s}"`, '', '<h1>Ada Okafor</h1>')}</div>`).join('')}`);
+  const title = await look(page, '#plain > h1');
+  for (const s of ['sm', 'md', 'lg']) {
+    const heading = await look(page, `#${s} h1`);
+    const around = await look(page, `#${s} void-row-text`);
+    expect(parseFloat(heading.size), s).toBeCloseTo(parseFloat(around.size) * 2, 1);
+    expect([heading.weight, heading.tracking], s).toEqual(['700', 'normal']);
+    expect(heading.size, s).not.toBe(title.size);
   }
 });

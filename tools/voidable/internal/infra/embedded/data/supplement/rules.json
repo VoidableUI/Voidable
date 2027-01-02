@@ -515,7 +515,7 @@
           "name": "wrap",
           "type": "boolean",
           "default": "",
-          "description": "the name and the caption wrap instead of being cut off after one line. Only at the top of a page about one thing (an app, a workflow, a printer, a person), in the void-page-head with the name as its <h1>; never in rows, lists or tables"
+          "description": "the name and the caption wrap instead of being cut off after one line. Only at the top of a page about one thing (an app, a workflow, a printer, a person), in the void-page-head with the name as its <h1>, which then has the size of a page title; never in rows, lists or tables"
         }
       ]
     },
