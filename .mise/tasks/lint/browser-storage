@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Fail on any use of browser storage (cookies and service workers included) in code, docs, templates and examples; the few exceptions are listed with their reasons in scripts/lint/browser-storage.mjs"
+set -euo pipefail
+
+node --test scripts/lint/browser-storage.test.mjs
+exec node scripts/lint/browser-storage.mjs

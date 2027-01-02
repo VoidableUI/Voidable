@@ -4,6 +4,7 @@
 // errors, and a few helpers that wait on components rather than on time.
 // Imported by server/<app>/*.spec.ts.
 import { test as base, expect, type Page } from '@playwright/test';
+import { expectNoBrowserStorage, storageReported, watchBrowserStorage, type Allowed } from '../helpers/browser-storage';
 import { expectNoOtherHosts, watchOtherHosts } from '../helpers/other-hosts';
 
 export { expect };
@@ -17,9 +18,20 @@ type Fixtures = {
   allowErrors: string[];
   /** Fails the test when a page asks another host for anything. `allowErrors` does not apply to it. */
   otherHosts: string[];
+  /** Fails the test when a page uses browser storage, except what `frameworkStorage` names. */
+  browserStorage: string[];
   /** VOID_CPU_THROTTLE=<rate>: Chromium runs the page that many times slower, as on a slow CI runner. Off by default. */
   cpuThrottle: void;
 };
+
+/** What the frameworks of the demos do by themselves. Ours, and the demos' own code, do none of it. */
+const frameworkStorage: Allowed[] = [
+  { api: 'document.cookie (read)', from: /\/turbo\.min[-\w]*\.js/, why: 'Turbo looks for a CSRF token in a cookie before it sends a form' },
+  // By function, not by file: LiveView is in one bundle with the demo's own script.
+  { api: 'sessionStorage', from: /\bnew (Live)?Socket \(/, why: 'LiveView keeps the position in the history, its debug switches and a fallback to long polling there' },
+  { api: 'localStorage', from: /\bnew LiveSocket \(/, why: 'LiveView counts failed joins there, so that it does not reload a page for ever' },
+  { api: 'document.cookie (write)', from: /\bObject\.(set|delete)Cookie \(/, why: 'LiveView passes the message of a redirect and the state of a reload to the server in a cookie' },
+];
 
 const throttle = Number(process.env.VOID_CPU_THROTTLE || 0);
 
@@ -39,6 +51,15 @@ export const test = base.extend<Fixtures>({
       const seen = watchOtherHosts(context);
       await use(seen);
       expectNoOtherHosts(seen);
+    },
+    { auto: true },
+  ],
+  browserStorage: [
+    async ({ context }, use) => {
+      const seen = await watchBrowserStorage(context, frameworkStorage);
+      await use(seen);
+      await storageReported(context);
+      expectNoBrowserStorage(seen);
     },
     { auto: true },
   ],

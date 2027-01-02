@@ -3,9 +3,11 @@
 // The `test` every spec imports. It adds:
 //   - a check that the page logged no uncaught error and no console.error,
 //   - a check that no page asked another host for anything,
+//   - a check that no page used browser storage,
 //   - `expectedFailure()`, the one way to mark known-broken behaviour,
 //   - small helpers for loading a page and waiting for components to settle.
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
+import { expectNoBrowserStorage, storageReported, watchBrowserStorage } from './browser-storage';
 import { expectNoOtherHosts, watchOtherHosts } from './other-hosts';
 import { KNOWN_ISSUES, type KnownIssue } from './known-issues';
 
@@ -17,6 +19,8 @@ type Fixtures = {
   pageErrors: string[];
   /** Fails the test when a page asks another host for anything. */
   otherHosts: string[];
+  /** Fails the test when a page uses browser storage. */
+  browserStorage: string[];
   /** Set to true in a test that provokes errors on purpose. */
   allowPageErrors: { value: boolean };
 };
@@ -30,6 +34,15 @@ export const test = base.extend<Fixtures>({
       const seen = watchOtherHosts(context);
       await use(seen);
       expectNoOtherHosts(seen);
+    },
+    { auto: true },
+  ],
+  browserStorage: [
+    async ({ context }, use) => {
+      const seen = await watchBrowserStorage(context);
+      await use(seen);
+      await storageReported(context);
+      expectNoBrowserStorage(seen);
     },
     { auto: true },
   ],
