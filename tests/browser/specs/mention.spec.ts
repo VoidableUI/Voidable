@@ -133,6 +133,61 @@ test('the whole box takes the click, and the focus ring is around it', async ({ 
   }
 });
 
+/** What a mention looks like, and where it and its text are. */
+const look = (l: Locator) => l.evaluate((el) => {
+  const s = getComputedStyle(el);
+  const control = el.firstElementChild ?? el;
+  const range = document.createRange();
+  range.selectNodeContents(control);
+  const rect = (r: DOMRect) => [r.x, r.y, r.width, r.height].map((v) => Math.round(v * 10) / 10);
+  return { fill: s.backgroundColor, edge: s.borderTopColor, lines: [el, control].map((e) => getComputedStyle(e).textDecorationLine), box: rect(el.getBoundingClientRect()), text: rect(range.getBoundingClientRect()) };
+});
+
+const ROWS = (mention: string) => `<p>Ask ${mention} first</p>
+  <void-list><void-list-item selected><span>Ask ${mention} first</span></void-list-item></void-list>
+  <void-alert variant="filled" color="error"><void-alert-description>Ask ${mention} first</void-alert-description></void-alert>`;
+
+for (const skin of ['', 'slab']) {
+  test(`the pointer makes the fill and the edge stronger, without an underline${skin && ` (${skin})`}`, async ({ page }) => {
+    test.slow();
+    if (skin) await style(page, `skins/${skin}`);
+    for (const scheme of ['dark', 'light']) for (const form of ['button', 'link'] as Form[]) for (const attrs of ['', 'self']) {
+      await page.mouse.move(0, 0);
+      await mount(page, ROWS(FORMS[form]('@mara', attrs)), { 'data-theme': scheme, 'data-anim-speed': 'off', ...(skin && { 'data-void-skin': skin }) });
+      for (const [i, place] of ['on the page', 'in a selected row', 'in a filled alert'].entries()) {
+        const where = `${form} ${attrs} ${place}, ${scheme}`;
+        const mention = page.locator('void-mention').nth(i);
+        const rest = await look(mention);
+        expect(rest.lines, where).toEqual(['none', 'none']);
+        await mention.hover();
+        const over = await look(mention);
+        await page.mouse.down();
+        const pressed = await look(mention);
+        const ratios = await contrasts(mention.locator('> *'));
+        await page.mouse.move(0, 0);
+        await page.mouse.up();
+        for (const [state, seen] of [['pointer', over], ['pressed', pressed]] as const) {
+          expect(seen.lines, `${where}, ${state}`).toEqual(['none', 'none']);
+          expect(seen.fill, `fill, ${where}, ${state}`).not.toBe(rest.fill);
+          expect(seen.edge, `edge, ${where}, ${state}`).not.toBe(rest.edge);
+          expect({ box: seen.box, text: seen.text }, `${where}, ${state}`).toEqual({ box: rest.box, text: rest.text });
+        }
+        expect(ratios[0], `contrast, ${where}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+}
+
+test('a name that opens nothing does not react to the pointer', async ({ page }) => {
+  await mount(page, `<p>${FORMS.text('@mara')} ${FORMS.text('@robin', 'self')}</p>`);
+  for (const i of [0, 1]) {
+    const mention = page.locator('void-mention').nth(i);
+    const rest = await look(mention);
+    await mention.hover();
+    expect(await look(mention)).toEqual(rest);
+  }
+});
+
 test('names can be read in every theme and skin, also in a selected row', async ({ page }) => {
   const both = `${FORMS.text('@mara')} ${FORMS.button('@robin', 'self')}`;
   await mount(page, `
@@ -177,6 +232,14 @@ test('forced colours keep the edge and set the reader apart', async ({ page, bro
   expect(other.style).toBe('solid');
   expect(self.fill).not.toBe(other.fill);
   expect(self.ink).not.toBe(self.fill);
+  for (const i of [0, 1]) {
+    const mention = page.locator('void-mention').nth(i);
+    const rest = await look(mention);
+    await mention.hover();
+    const over = await look(mention);
+    expect(over.edge, `the edge shows the pointer, mention ${i}`).not.toBe(rest.edge);
+    expect(over.lines).toEqual(['none', 'none']);
+  }
 });
 
 test('no accessibility violations', async ({ page }) => {
