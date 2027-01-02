@@ -1118,6 +1118,15 @@ The default look of `<void-button color="error">` changes; no markup changes. It
 
 See [Button](/components/button/#colours).
 
+## The colour picker has room for a finger
+
+A change to the default look of `<void-color-picker>` with the [touch interface](/getting-started/theming/#touch-interface): on a phone or a tablet, and anywhere with `data-void-touch="on"`. No markup changes. With a mouse it looks as before.
+
+- **The ready colours** are drawn 32px big and 12px apart (they were 24px and 8px), so each takes taps in an area of 44 by 44px and no area overlaps the next.
+- **The picker is wider**, so that a row holds as many colours as before: 164px at the default size (it was 128px), 120px for `sm` and 208px for `lg`. It never gets wider than the element it is in.
+- **The hue track** is 20px high, with a bigger thumb, and takes taps in a height of 44px. The text field and the button of the `compact` picker are at least 44px high.
+- **Drawn as for a mouse on a touch screen**, the sizes stay, and the area of each colour ends halfway to the next one.
+
 ## Toasts can be used over an open modal
 
 Toasts over an open dialog, drawer, lightbox or native `showModal()` dialog now take presses, swipes and focus; they were inert before. No markup changes. While such a modal is open, a `<void-toast-container>` with toasts in it is a child of the modal.

@@ -510,6 +510,80 @@
   min-block-size: var(--void-hit-target);
 }
 
+/* components/color-picker.css */
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) .void-color-picker {
+  --_void-cp-columns: 4;
+  --_void-cp-step: var(--void-control-least);
+  --_void-cp-between: max(var(--void-space-2), calc(var(--_void-cp-step) * 3 / 11));
+  --_void-cp-drawn: max(var(--void-space-6), calc(var(--_void-cp-step) - var(--_void-cp-between)));
+  --_void-cp-track: max(var(--void-space-3), calc(var(--_void-cp-step) * 5 / 11));
+  --_void-cp-stack: var(--void-space-3);
+  width: max(var(--void-space-32), calc(var(--_void-cp-columns) * var(--_void-cp-step) - var(--_void-cp-between)));
+  max-width: 100%;
+}
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) .void-color-picker-swatches {
+  grid-template-columns: repeat(auto-fill, var(--_void-cp-drawn));
+  gap: var(--_void-cp-between);
+}
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) .void-color-picker-swatch {
+  position: relative;
+  width: var(--_void-cp-drawn);
+  height: var(--_void-cp-drawn);
+}
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) .void-color-picker-swatch::after {
+  content: ""; position: absolute; inset: 50% auto auto 50%; translate: -50% -50%;
+  inline-size: min(var(--void-hit-target), calc(var(--_void-cp-drawn) + var(--_void-cp-between)));
+  block-size: min(var(--void-hit-target), calc(var(--_void-cp-drawn) + var(--_void-cp-between)));
+}
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) .void-color-picker-swatch:not(:disabled):hover::after { scale: calc(1 / 1.1); }
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) .void-color-picker-hue {
+  height: var(--_void-cp-track);
+  margin-block: max(0px, calc((var(--_void-cp-step) - var(--_void-cp-track)) / 2 - var(--_void-cp-stack)));
+}
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) .void-color-picker-hue::after {
+  content: ""; position: absolute; inset: 50% auto auto 0; translate: 0 -50%;
+  inline-size: 100%;
+  block-size: max(100%, min(var(--void-hit-target), calc(100% + 2 * max(var(--_void-cp-stack), (var(--_void-cp-step) - var(--_void-cp-track)) / 2))));
+}
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) .void-color-picker-area-thumb,
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) .void-color-picker-hue-thumb {
+  min-width: calc(var(--_void-cp-step) * 6 / 11);
+  min-height: calc(var(--_void-cp-step) * 6 / 11);
+}
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) .void-color-picker-compact-dropdown > .void-color-picker { max-width: calc(100vw - 4 * var(--void-space-3)); }
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) .void-color-picker-field,
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) .void-color-picker-compact-trigger { min-block-size: var(--void-control-least); }
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) .void-color-picker-field { --_void-cp-pad: var(--void-space-2); }
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) .void-color-picker-compact-trigger {
+  --_void-cp-pad: var(--void-space-2);
+  padding-inline-start: max(var(--void-space-3), calc(var(--void-control-least) * 3 / 11));
+}
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) .void-color-picker-input,
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) .void-color-picker-compact-input {
+  align-self: stretch;
+  margin-block: calc(-1 * var(--_void-cp-pad) - 1px);
+}
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) void-color-picker[size="sm"] .void-color-picker {
+  --_void-cp-columns: 3;
+  --_void-cp-track: max(var(--void-space-2), calc(var(--_void-cp-step) * 5 / 11));
+  --_void-cp-stack: var(--void-space-2);
+  width: max(var(--void-space-24), calc(var(--_void-cp-columns) * var(--_void-cp-step) - var(--_void-cp-between)));
+}
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) void-color-picker[size="sm"] .void-color-picker-field { --_void-cp-pad: var(--void-space-1); }
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) void-color-picker[size="sm"] .void-color-picker-compact-trigger {
+  --_void-cp-pad: var(--void-space-1);
+  padding-inline-start: max(var(--void-space-2), calc(var(--void-control-least) * 3 / 11));
+}
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) void-color-picker[size="sm"] .void-color-picker-hue { height: var(--_void-cp-track); }
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) void-color-picker[size="lg"] .void-color-picker {
+  --_void-cp-columns: 5;
+  --_void-cp-track: max(var(--void-space-4), calc(var(--_void-cp-step) * 5 / 11));
+  --_void-cp-stack: var(--void-space-4);
+  width: max(var(--void-space-40), calc(var(--_void-cp-columns) * var(--_void-cp-step) - var(--_void-cp-between)));
+}
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) void-color-picker[size="lg"] .void-color-picker-field { --_void-cp-pad: var(--void-space-3); }
+:where(:root[data-void-touch="on"]:not([data-hit-target="off"])) void-color-picker[size="lg"] .void-color-picker-hue { height: var(--_void-cp-track); }
+
 /* components/code.css */
 :where(:root[data-void-touch="on"]:not([data-hit-target="off"])) void-code-copy > button::after {
   content: ""; position: absolute; inset: 50% auto auto 50%; translate: -50% -50%;
