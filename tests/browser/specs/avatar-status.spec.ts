@@ -200,3 +200,26 @@ test('the name says the state, also after a change, and nothing announces it', a
   const violations = await page.evaluate(async () => (await (window as unknown as { axe: { run(root: Element): Promise<{ violations: Array<{ id: string }> }> } }).axe.run(document.querySelector('main')!)).violations.map((v) => v.id));
   expect(violations).toEqual([]);
 });
+
+test('status-label is the word in the accessibility tree, on an avatar and a dot, and draws nothing', async ({ page }) => {
+  const dot = (attrs: string) => `<void-status-dot status="online" ${attrs}></void-status-dot>`;
+  await show(page, `${avatar('online', 'lg')}${avatar('online', 'lg', 'initials="SR" status-label="working"')}${dot('')}${dot('status-label="Working"')}`);
+  await expect(page.locator('main')).toMatchAriaSnapshot(`
+    - img "Sam Rivera, online"
+    - img "Sam Rivera, working"
+    - status "Online"
+    - status "Working"
+  `);
+  for (const tag of ['void-avatar', 'void-status-dot']) {
+    const looks = await page.locator(tag).evaluateAll((all) => all.map((e) => {
+      const r = e.getBoundingClientRect();
+      const styles = [null, '::before', '::after'].map((p) => { const s = getComputedStyle(e, p); return [s.content, s.backgroundColor, s.backgroundImage, s.maskImage, s.width, s.height]; });
+      return { size: [r.width, r.height], styles, text: e.textContent };
+    }));
+    expect(looks[1], tag).toEqual(looks[0]);
+  }
+  await page.locator('void-avatar').last().evaluate((e) => { e.setAttribute('status', 'away'); e.setAttribute('status-label', 'idle'); });
+  await expect(page.getByRole('img', { name: 'Sam Rivera, idle', exact: true })).toBeVisible();
+  await page.locator('void-avatar').last().evaluate((e) => e.setAttribute('status-label', ''));
+  await expect(page.getByRole('img', { name: 'Sam Rivera, away', exact: true })).toBeVisible();
+});

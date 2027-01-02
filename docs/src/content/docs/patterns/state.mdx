@@ -55,6 +55,40 @@ An error is a small filled triangle, so that a failure is found in a list withou
 
 `pulse` draws an animated ring around the dot or the triangle: something is happening now (tracking, recording, deploying). It stops under `prefers-reduced-motion`. Use it for at most a few things on a screen.
 
+## The word fits the thing
+
+The word belongs to the thing, not to the colour. A person is online or away. A program works or is idle: "online" says nothing about what it is doing.
+
+export const words = `
+<void-rows>
+  <void-row>
+    <void-identity>
+      <void-avatar color="auto" alt="Sam Rivera" initials="SR" aria-hidden="true"></void-avatar>
+      <void-row-text><span>Sam Rivera</span></void-row-text>
+    </void-identity>
+    <void-state color="success">Online</void-state>
+  </void-row>
+  <void-row>
+    <void-identity>
+      <void-avatar color="auto" alt="Survey helper" initials="SH" aria-hidden="true"></void-avatar>
+      <void-row-text><span>Survey helper</span></void-row-text>
+    </void-identity>
+    <void-state color="success">Working</void-state>
+  </void-row>
+</void-rows>`;
+
+<Example html={words} />
+
+Where only a dot shows, on a [`<void-avatar>`](/components/avatar/#another-word-for-the-state) or as a [`<void-status-dot>`](/components/status-dot/#the-word-for-the-state), a screen reader hears "online", "away" or "offline". Set `status-label` to say the word of the thing instead:
+
+export const spoken = `
+<void-cluster>
+  <void-avatar status="online" color="auto" alt="Sam Rivera" initials="SR"></void-avatar>
+  <void-avatar status="online" status-label="working" color="auto" alt="Survey helper" initials="SH"></void-avatar>
+</void-cluster>`;
+
+<Example html={spoken} />
+
 ## In context
 
 A state is quiet enough to repeat down a table column and plain enough for a navigation bar.

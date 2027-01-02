@@ -53,11 +53,42 @@ export const statusBlade = `
 
 <Example html={status} jsx={statusJsx} erb={statusErb} heex={statusHeex} blade={statusBlade} />
 
-- **The name says the state.** A screen reader hears "Sam Rivera, online". The words are the messages `avatar.online`, `avatar.away` and `avatar.offline`, which you can [translate](/guides/translation/). An `aria-label` you write replaces the whole name, the state included.
+- **The name says the state.** A screen reader hears "Sam Rivera, online". The words are the messages `avatar.online`, `avatar.away` and `avatar.offline`, which you can [translate](/guides/translation/); `status-label` gives [another word](#another-word-for-the-state) for one avatar. An `aria-label` you write replaces the whole name, the state included.
 - **A change is not announced.** The name changes in silence, because a list of people would talk all day.
 - **With `aria-hidden="true"` the state is hidden too.** Beside a written name, write the state as text as well, for example in the caption.
 - **The gap around the dot is a hole in the avatar**, so it has the colour of whatever is behind it. The dot reaches over the edge of the circle and does not move the text beside it.
 - **For a state without an avatar** use [`<void-status-dot>`](/components/status-dot/).
+
+### Another word for the state
+
+"Online" and "away" are words for a person. For a program, set `status-label` to the word that fits it: with `working` a screen reader hears "Survey helper, working". The dot still comes from `status`, so write both.
+
+export const statusLabel = `
+<void-cluster>
+  <void-avatar status="online" color="auto" alt="Sam Rivera" initials="SR"></void-avatar>
+  <void-avatar status="online" status-label="working" color="auto" alt="Survey helper" initials="SH"></void-avatar>
+  <void-avatar status="away" status-label="idle" color="auto" alt="Night build" initials="NB"></void-avatar>
+</void-cluster>`;
+
+export const statusLabelJsx = `
+import { Avatar } from '@voidable/ui-react';
+
+<Avatar status={program.busy ? 'online' : 'away'} statusLabel={program.busy ? 'working' : 'idle'} alt={program.name} initials={program.initials} />`;
+
+export const statusLabelErb = `
+<void-avatar status="<%= program.busy? ? "online" : "away" %>" status-label="<%= program.busy? ? "working" : "idle" %>" alt="<%= program.name %>" initials="<%= program.initials %>"></void-avatar>`;
+
+export const statusLabelHeex = `
+<.avatar status={if program.busy, do: "online", else: "away"} status_label={if program.busy, do: "working", else: "idle"} alt={program.name} initials={program.initials} />`;
+
+export const statusLabelBlade = `
+<void-avatar status="{{ $program->busy ? 'online' : 'away' }}" status-label="{{ $program->busy ? 'working' : 'idle' }}" alt="{{ $program->name }}" initials="{{ $program->initials }}"></void-avatar>`;
+
+<Example html={statusLabel} jsx={statusLabelJsx} erb={statusLabelErb} heex={statusLabelHeex} blade={statusLabelBlade} />
+
+- **It is not drawn.** Where the state should be read on the screen, write it as text too, as in [State](/patterns/state/#the-word-fits-the-thing).
+- **Write it in the language of the page**, and as it should stand after the name. The order of the two is the message `avatar.status`, which a [translation](/guides/translation/) can change.
+- **Without a `status` it does nothing**, and an empty text counts as not set.
 
 ## A colour for each person
 

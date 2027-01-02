@@ -12,6 +12,7 @@ registerMessages('ar', {
   'avatar.online': ({ name }) => `${name}، متصل`,
   'avatar.away': ({ name }) => `${name}، غير متواجد`,
   'avatar.offline': ({ name }) => `${name}، غير متصل`,
+  'avatar.status': ({ name, status }) => `${name}، ${status}`,
   'breadcrumbs.label': 'مسار التنقل',
   'calendar.label': 'التقويم',
   'calendar.previousMonth': 'الشهر السابق',

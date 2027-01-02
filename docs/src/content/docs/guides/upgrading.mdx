@@ -989,6 +989,12 @@ Nothing changes for an application on its own. **New: `--void-shell-height`**, t
 
 See [App shell](/patterns/app-shell/#inside-another-application).
 
+## A word of your own for a state
+
+`<void-avatar>` and `<void-status-dot>` take a `status-label`: the word a screen reader says for the state in place of "online", "away" or "offline", such as `working` for a program. Without it nothing changes. If you wrote an `aria-label` on a dot only to change that word, write `status-label` instead. `voidable check` warns about one without a `status`.
+
+See [Avatar](/components/avatar/#another-word-for-the-state) and [Status dot](/components/status-dot/#the-word-for-the-state).
+
 ## Changed words in a diff without a line
 
 Nothing changes unless you ask for it.

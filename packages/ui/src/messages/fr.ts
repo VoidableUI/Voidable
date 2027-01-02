@@ -11,6 +11,7 @@ registerMessages('fr', {
   'avatar.online': ({ name }) => `${name}, en ligne`,
   'avatar.away': ({ name }) => `${name}, absent`,
   'avatar.offline': ({ name }) => `${name}, hors ligne`,
+  'avatar.status': ({ name, status }) => `${name}, ${status}`,
   'breadcrumbs.label': 'Fil d’Ariane',
   'calendar.label': 'Calendrier',
   'calendar.previousMonth': 'Mois précédent',

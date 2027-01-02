@@ -19,6 +19,7 @@ const FORM_CONTROLS = [
   'void-tags-input', 'void-time-picker', 'void-toggle-group',
 ];
 const name = { attribute: 'aria-label' };
+const statusLabel = { attribute: 'status-label' };
 const placeholder = { attribute: 'placeholder' };
 
 /** @type {Record<string, { tags: string[], purpose: string, override: null | { attribute?: string, on?: string, part?: string }, sample?: Record<string, unknown> }>} */
@@ -29,9 +30,10 @@ export const messageMeta = {
   removeItem: { tags: ['void-tag', 'void-multiselect', 'void-tags-input', 'void-file-upload', 'void-file-chip'], purpose: 'Name of the button that removes one chosen option, tag or file.', override: null },
   valueMissing: { tags: FORM_CONTROLS, purpose: 'Validation message of a required control with no value.', override: null },
   'checkboxGroup.required': { tags: ['void-checkbox-group'], purpose: 'Validation message of a required checkbox group with nothing checked.', override: null },
-  'avatar.online': { tags: ['void-avatar'], purpose: 'Name of an avatar whose `status` is `online`: `name` is its `alt`, or its `initials` without one.', override: name, sample: { name: 'Sam Rivera' } },
-  'avatar.away': { tags: ['void-avatar'], purpose: 'Name of an avatar whose `status` is `away`: `name` is its `alt`, or its `initials` without one.', override: name, sample: { name: 'Sam Rivera' } },
-  'avatar.offline': { tags: ['void-avatar'], purpose: 'Name of an avatar whose `status` is `offline`: `name` is its `alt`, or its `initials` without one.', override: name, sample: { name: 'Sam Rivera' } },
+  'avatar.online': { tags: ['void-avatar'], purpose: 'Name of an avatar whose `status` is `online`: `name` is its `alt`, or its `initials` without one.', override: statusLabel, sample: { name: 'Sam Rivera' } },
+  'avatar.away': { tags: ['void-avatar'], purpose: 'Name of an avatar whose `status` is `away`: `name` is its `alt`, or its `initials` without one.', override: statusLabel, sample: { name: 'Sam Rivera' } },
+  'avatar.offline': { tags: ['void-avatar'], purpose: 'Name of an avatar whose `status` is `offline`: `name` is its `alt`, or its `initials` without one.', override: statusLabel, sample: { name: 'Sam Rivera' } },
+  'avatar.status': { tags: ['void-avatar'], purpose: 'Name of an avatar with a `status` and a `status-label`: `name` is its `alt`, or its `initials` without one, and `status` the text of `status-label`.', override: null, sample: { name: 'Survey helper', status: 'working' } },
   'breadcrumbs.label': { tags: ['void-breadcrumbs'], purpose: 'Name of the breadcrumb landmark.', override: name },
   'calendar.label': { tags: ['void-calendar'], purpose: 'Name of the calendar group.', override: name },
   'calendar.previousMonth': { tags: ['void-calendar', 'void-date-picker'], purpose: 'Name of the previous-month button.', override: null },
@@ -153,9 +155,9 @@ export const messageMeta = {
   'pinInput.digit': { tags: ['void-pin-input'], purpose: 'Name of one cell: its place among the others (`index`, `count`).', override: null },
   'sidebar.label': { tags: ['void-sidebar'], purpose: 'Name of the sidebar navigation landmark.', override: name },
   'spinner.label': { tags: ['void-spinner'], purpose: 'Name of the spinner and the text a screen reader announces.', override: { attribute: 'label' } },
-  'statusDot.online': { tags: ['void-status-dot'], purpose: 'Name of a status dot whose `status` is `online`.', override: name },
-  'statusDot.away': { tags: ['void-status-dot'], purpose: 'Name of a status dot whose `status` is `away`.', override: name },
-  'statusDot.offline': { tags: ['void-status-dot'], purpose: 'Name of a status dot whose `status` is `offline`.', override: name },
+  'statusDot.online': { tags: ['void-status-dot'], purpose: 'Name of a status dot whose `status` is `online`.', override: statusLabel },
+  'statusDot.away': { tags: ['void-status-dot'], purpose: 'Name of a status dot whose `status` is `away`.', override: statusLabel },
+  'statusDot.offline': { tags: ['void-status-dot'], purpose: 'Name of a status dot whose `status` is `offline`.', override: statusLabel },
   'stepper.label': { tags: ['void-stepper'], purpose: 'Name of the list of steps.', override: name },
   'stepper.completed': { tags: ['void-stepper'], purpose: 'What a screen reader says after the name of a finished step.', override: null },
   'stepper.position': { tags: ['void-stepper'], purpose: 'Place of the current step ("2 of 4"), drawn beside its name where a stepper with `variant="bar"` has no room for every name.', override: null },

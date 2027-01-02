@@ -50,7 +50,8 @@ const (
 	// select-all.
 	RuleSelectAll Rule = "select-all"
 	// RuleAttributeConflict (a warning): an attribute that another one on the
-	// same element makes without effect (`color` on an inverse button).
+	// same element makes without effect (`color` on an inverse button), or that
+	// does nothing without another one (`status-label` without a `status`).
 	RuleAttributeConflict Rule = "attribute-conflict"
 	// RuleMissingAttribute (a warning): something an element needs on another one
 	// is not there: data-void-save-bar on <html> while a save bar is shown.
@@ -226,6 +227,10 @@ func (c *Checker) CheckTag(file string, t Tag) []Finding {
 		out = append(out, nf)
 	}
 	if nf, ok := checkInverseColor(el, t); ok {
+		nf.File = file
+		out = append(out, nf)
+	}
+	if nf, ok := checkStatusLabel(el, t); ok {
 		nf.File = file
 		out = append(out, nf)
 	}
@@ -506,6 +511,48 @@ func checkSelectOnly(t Tag) []Finding {
 		})
 	}
 	return out
+}
+
+// checkStatusLabel warns about a `status-label` on an element with no `status`:
+// an avatar then has no state to name, and a status dot is drawn as offline
+// whatever the word says. A `status` of any kind is enough, an expression
+// included, and a tag with a spread, which may hold one, is not judged.
+func checkStatusLabel(el *Element, t Tag) (Finding, bool) {
+	if t.Mention {
+		return Finding{}, false
+	}
+	if _, ok := el.Attribute("status-label"); !ok {
+		return Finding{}, false
+	}
+	var label *AttrToken
+	for i, a := range t.Attrs {
+		if a.Syntax == SyntaxSpread || a.Syntax == SyntaxDirective {
+			return Finding{}, false
+		}
+		if a.Syntax == SyntaxEvent {
+			continue
+		}
+		// `statusLabel` in JSX and as a property.
+		switch strings.ToLower(strings.ReplaceAll(a.Name, "-", "")) {
+		case "status":
+			return Finding{}, false
+		case "statuslabel":
+			if a.Dynamic || strings.TrimSpace(a.Value) != "" {
+				label = &t.Attrs[i]
+			}
+		}
+	}
+	if label == nil {
+		return Finding{}, false
+	}
+	why := "has no effect without a status"
+	if attr, ok := el.Attribute("status"); ok && attr.Default != "" {
+		why = fmt.Sprintf("has no status beside it, so the state is drawn as %s whatever the word says", attr.Default)
+	}
+	return Finding{
+		Line: label.Line, Col: label.Col, Rule: RuleAttributeConflict, Tag: t.Name, Attr: label.Name, Severity: SeverityWarning,
+		Message: fmt.Sprintf("%s on <%s> %s; add status=\"online\", \"away\" or \"offline\", or remove %s", label.Name, t.Name, why, label.Name),
+	}, true
 }
 
 // checkInverseColor warns about a `color` on an inverse button, which is always

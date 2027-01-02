@@ -65,6 +65,12 @@ export class VoidAvatar extends VoidElement {
    * announced.
    */
   @property({ type: String, reflect: true }) status?: 'online' | 'away' | 'offline';
+  /**
+   * The word said for the state in place of "online", "away" or "offline": with `working` a program is "Survey
+   * helper, working". Written in the language of the page. The colour and the shape still come from `status`, and
+   * without a `status` it does nothing.
+   */
+  @property({ type: String, reflect: true, attribute: 'status-label' }) statusLabel?: string;
 
   connectedCallback(): void {
     super.connectedCallback();
@@ -76,7 +82,10 @@ export class VoidAvatar extends VoidElement {
   updated(changed: Map<string, unknown>): void {
     this._pickColor();
     // No property changed: the language did.
-    if (!changed.size || changed.has('alt') || changed.has('initials') || changed.has('status')) this._name();
+    if (!changed.size || changed.has('alt') || changed.has('initials') || changed.has('status') || changed.has('statusLabel')) this._name();
+    if ((changed.has('status') || changed.has('statusLabel')) && !this.status && this.statusLabel?.trim()) {
+      this.reportDev('attribute-conflict', 'status-label', 'status-label has no effect without a status: there is no dot and no state to name. Add status="online", "away" or "offline", or remove status-label.');
+    }
   }
 
   render() {
@@ -95,7 +104,9 @@ export class VoidAvatar extends VoidElement {
   private _name(): void {
     const name = this.alt || this.initials;
     const status = this.status && Object.hasOwn(STATUS, this.status) ? STATUS[this.status] : null;
-    this.setHostAttribute('aria-label', name && status ? msg(this, status, { name }) : name);
+    const word = this.statusLabel?.trim();
+    const full = word ? msg(this, 'avatar.status', { name, status: word }) : status && msg(this, status, { name });
+    this.setHostAttribute('aria-label', name && status ? full : name);
   }
 
   /** Tells the theme which colour to draw; none while there is an image, which may be transparent. */

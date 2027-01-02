@@ -203,6 +203,8 @@ func TestCheckFixtures(t *testing.T) {
 			`parts.html:67:1: [missing-part] autoplay on <void-carousel> needs a <void-carousel-pause>, and there is none; people who use a keyboard, a touch screen or a screen reader cannot stop the slides; add <void-carousel-pause><button type="button"></button></void-carousel-pause> before the content`,
 			`parts.html:70:55: warning: [attribute-conflict] allow-custom has no effect on <void-combobox select-only>`,
 			`parts.html:70:28: [part-misuse] the parts of <void-combobox> are out of order; write them as <void-combobox-start>, <void-combobox-content>, in that order`,
+			`parts.html:74:14: warning: [attribute-conflict] status-label on <void-avatar> has no effect without a status; add status="online", "away" or "offline", or remove status-label`,
+			`parts.html:75:18: warning: [attribute-conflict] status-label on <void-status-dot> has no status beside it, so the state is drawn as offline whatever the word says`,
 		}, nil},
 		{"skin.css", []string{
 			`skin.css:3:3: [unknown-token] unknown token --void-mine-heavy; a working value of the skin is named --_void-mine-*`,

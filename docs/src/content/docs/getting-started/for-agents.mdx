@@ -102,6 +102,8 @@ A `<void-table stack>` lays out its rows for a phone by itself: one line for eac
 
 `voidable check` warns (it does not fail the run) about a `color` on `<void-button variant="inverse">`: that button is always the text colour. Remove `color`, or use `variant="filled"`.
 
+It also warns about a `status-label` on a `<void-avatar>` or a `<void-status-dot>` with no `status`: the word has no state to name, and the dot is drawn as offline. Write both. An element with a spread, which may hold the `status`, is not judged.
+
 ### Theme CSS
 
 `voidable check` reads CSS files, `<style>` blocks and the CSS code blocks of Markdown. A stylesheet that sets no `--void-*` property is not judged. In one that does, it reports:
