@@ -2,11 +2,11 @@
 import { VoidElement } from '@voidable/ui/base';
 import { keysConverter, type KeyMap, type KeyOverrides } from '@voidable/ui/keys';
 import { type Node, Slice } from 'prosemirror-model';
-import { Selection, TextSelection } from 'prosemirror-state';
+import { type EditorState, Selection, TextSelection } from 'prosemirror-state';
 import { ReplaceStep } from 'prosemirror-transform';
 import { EditorView } from 'prosemirror-view';
 import { commands, type EditorCommand, type EditorCommands } from './commands.js';
-import { scroller } from './drawn.js';
+import { LARGE, scroller } from './drawn.js';
 import type { EditorHost } from './host.js';
 import { EditorInput } from './input.js';
 import { editorKeys } from './keys.js';
@@ -95,6 +95,9 @@ export class VoidEditor extends VoidElement implements EditorHost {
   /** The function the pictures in the page were asked with. */
   private _resolver: VoidEditor['resolvePicture'] = null;
   private readonly _input = new EditorInput(this);
+  private _views: ReturnType<typeof nodeViews> = {};
+  /** The text box is being taken out, which is not the focus leaving. */
+  private _closing = false;
   private readonly _hint = document.createElement('span');
   /** Edited since the focus came. */
   private _edited = false;
@@ -112,7 +115,7 @@ export class VoidEditor extends VoidElement implements EditorHost {
     this._hint.id = `void-editor-hint-${++count}`;
     this._hint.hidden = true;
     this.addEventListener('focusout', (event) => {
-      if (!this._edited || (event.relatedTarget instanceof globalThis.Node && this.contains(event.relatedTarget))) return;
+      if (this._closing || !this._edited || (event.relatedTarget instanceof globalThis.Node && this.contains(event.relatedTarget))) return;
       // The window lost the focus, and not the editor.
       if (!event.relatedTarget && this.contains(document.activeElement)) return;
       this._edited = false;
@@ -144,8 +147,7 @@ export class VoidEditor extends VoidElement implements EditorHost {
     this._given = this.value;
     this._written = this._given;
     clearTimeout(this._timer);
-    this._view?.destroy();
-    this._view = null;
+    this._close();
     this._kept = null;
   }
 
@@ -155,7 +157,8 @@ export class VoidEditor extends VoidElement implements EditorHost {
     if (!view) return;
     if (this.resolvePicture !== this._resolver) {
       this._resolver = this.resolvePicture;
-      view.setProps({ nodeViews: nodeViews(this) });
+      this._views = nodeViews(this);
+      view.setProps({ nodeViews: this._views });
     }
     if (changed.get('shortcuts') !== undefined) {
       const plugins = richPlugins(this._input.plugin, this.shortcuts);
@@ -183,13 +186,32 @@ export class VoidEditor extends VoidElement implements EditorHost {
     if (this.view === 'text') this._base = parseMarkdown(this._given);
     const state = this.view === 'text' ? richState(this._base, this._input.plugin, this.shortcuts) : plainState(this._given, this._input.plugin);
     const focused = this._view?.hasFocus();
-    this._view?.destroy();
+    this._views = nodeViews(this);
+    this._draw(state);
+    if (focused) this._view!.focus();
+    this._look(0);
+    this._moved();
+  }
+
+  /** Takes the text out of the page first: an engine like WebKit is slow to take its blocks out one by one. */
+  private _close(): void {
+    const view = this._view;
+    this._view = null;
+    this._closing = true;
+    view?.dom.remove();
+    this._closing = false;
+    view?.destroy();
+  }
+
+  /** Puts a new text box into the page. */
+  private _draw(state: EditorState): void {
+    this._close();
     this._hint.textContent = editorMsg(this, 'leave');
     const dom = document.createElement('void-prose'); // the theme's look for written text
     this.append(dom, this._hint);
     this._view = new EditorView({ mount: dom }, {
       state,
-      nodeViews: nodeViews(this),
+      nodeViews: this._views,
       editable: () => !this.readonly,
       attributes: (): Record<string, string> => ({
         'data-view': this._shown,
@@ -207,11 +229,8 @@ export class VoidEditor extends VoidElement implements EditorHost {
         if (tr.selectionSet || tr.docChanged || tr.storedMarksSet) this._moved();
       },
     });
-    if (focused) this._view.focus();
     // The name of the element goes to the new text box.
     this.requestUpdate();
-    this._look(0);
-    this._moved();
   }
 
   private _moved(): void {
@@ -232,6 +251,8 @@ export class VoidEditor extends VoidElement implements EditorHost {
   /** Shows the same place of the same text the other way. */
   private _switch(): void {
     const view = this._view!;
+    // Each block of a large document would be taken out of the page one by one, which takes seconds.
+    const show = (state: EditorState) => (view.state.doc.content.size >= LARGE || state.doc.content.size >= LARGE ? this._draw(state) : view.updateState(state));
     const text = this.value;
     const focused = view.hasFocus();
     const y = this._caretY();
@@ -243,7 +264,7 @@ export class VoidEditor extends VoidElement implements EditorHost {
       const at = (pos: number) => plainPosition(state.doc, offsetOf(read, doc, pos));
       this._kept = { state: view.state, text };
       this._shown = 'markdown';
-      view.updateState(state.apply(state.tr.setSelection(TextSelection.create(state.doc, at(anchor), at(head)))));
+      show(state.apply(state.tr.setSelection(TextSelection.create(state.doc, at(anchor), at(head)))));
     } else {
       const offsets = [plainOffset(view.state.doc, anchor), plainOffset(view.state.doc, head)];
       const read = parseMarkdown(text);
@@ -266,14 +287,14 @@ export class VoidEditor extends VoidElement implements EditorHost {
       this._kept = null;
       this._shown = 'text';
       const near = (offset: number) => state.doc.resolve(Math.min(positionOf(read, offset), state.doc.content.size));
-      view.updateState(state);
+      show(state);
       const [a, b] = offsets.map((offset) => near(offset!));
-      view.dispatch(state.tr.setSelection(a!.parent.inlineContent && b!.parent.inlineContent ? TextSelection.between(a!, b!) : Selection.near(b!)));
+      this._view!.dispatch(state.tr.setSelection(a!.parent.inlineContent && b!.parent.inlineContent ? TextSelection.between(a!, b!) : Selection.near(b!)));
     }
     this._written = text;
     this._look(0);
     this._moved();
-    if (focused) view.focus();
+    if (focused) this._view!.focus();
     // The line with the cursor stays where it was on the screen.
     if (y !== null) this._hold(y, 3);
   }

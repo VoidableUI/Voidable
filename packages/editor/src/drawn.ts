@@ -11,7 +11,7 @@ import { Plugin, PluginKey } from 'prosemirror-state';
 import { Decoration, DecorationSet, type EditorView, type NodeView } from 'prosemirror-view';
 
 /** Larger documents than this, in characters, are drawn in part. */
-const LARGE = 150_000;
+export const LARGE = 150_000;
 /** Blocks drawn at first, and beyond the screen on both sides. */
 const FIRST = 40;
 const AROUND = 20;

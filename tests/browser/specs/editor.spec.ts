@@ -248,6 +248,7 @@ test('the list of headings is the same in both views, and a place in it that is 
 });
 
 test('a large document is drawn in part, and nothing of it is missing', async ({ page }) => {
+  test.slow(); // many steps on a long document, about 17 s in WebKit
   const part = (i: number) => `## Part ${i}\n\nSome words of part ${i}, which go on for *a while* so that there is enough to read.\n\n- one of ${i}\n- two of ${i}\n\n| a | b |\n| --- | --- |\n| ${i} | x |\n`;
   const text = Array.from({ length: 1500 }, (_, i) => part(i)).join('\n');
   await open(page, text);
@@ -266,10 +267,20 @@ test('a large document is drawn in part, and nothing of it is missing', async ({
   // By scrolling, to a place that was never drawn.
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight * 0.9));
   await expect.poll(() => page.evaluate(() => document.elementFromPoint(600, 400)?.closest('.void-editor-box'))).toBeNull();
-  // The other view and back.
-  await change(page);
-  expect(await value(page)).toBe(text);
-  await change(page);
+  // The other view and back, with the focus and with what can be undone.
+  await cursorBefore(page, 'Some words of part');
+  await page.keyboard.type('x');
+  const edited = await value(page);
+  await page.evaluate(() => document.querySelector('#editor')!.addEventListener('void-change', () => ((window as any).left = true)));
+  for (const view of ['markdown', 'text']) {
+    await page.evaluate((to) => ((document.querySelector('#editor') as any).view = to), view);
+    await expect(words(page)).toHaveAttribute('data-view', view);
+    await expect(words(page)).toBeFocused();
+    await expect(words(page)).toHaveAccessibleName('Document');
+    expect(await value(page)).toBe(edited);
+  }
+  expect(await page.evaluate(() => [(window as any).left, document.querySelectorAll('void-editor > void-prose').length])).toEqual([undefined, 1]);
+  await page.keyboard.press('ControlOrMeta+z');
   expect(await value(page)).toBe(text);
   // All of it is copied, drawn or not.
   await focus(page);
