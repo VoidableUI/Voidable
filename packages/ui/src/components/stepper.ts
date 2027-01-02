@@ -37,6 +37,23 @@ function linesOf(el: Element): number {
   return new Set(Array.from(range.getClientRects(), (line) => Math.round(line.top))).size;
 }
 
+const waiting = new Set<VoidStepper>();
+
+/**
+ * Measures `stepper` once the elements that are updating now have rendered: before the next paint, also when it was
+ * added in an animation frame. All reads, then all writes: one layout however many steppers there are.
+ */
+function measureSoon(stepper: VoidStepper): void {
+  if (!waiting.size) {
+    queueMicrotask(() => {
+      const read = [...waiting].map((s) => [s, s.namesFit()] as const);
+      waiting.clear();
+      for (const [s, fit] of read) s.showNames(fit);
+    });
+  }
+  waiting.add(stepper);
+}
+
 /**
  * Multi-step progress tracker for onboarding flows, checkout funnels, and guided wizards.
  *
@@ -64,8 +81,6 @@ export class VoidStepper extends VoidElement {
   /** The bars have no room for every name: only the current one is drawn. */
   @state() private _compact = false;
   private _observer: ResizeObserver | null = null;
-  /** The observer has not reported since it began to watch: its next report comes before the first paint. */
-  private _fresh = false;
   private _frame = 0;
 
   connectedCallback(): void {
@@ -95,33 +110,38 @@ export class VoidStepper extends VoidElement {
     cancelAnimationFrame(this._frame);
   }
 
-  /** Measures after the next layout, which forces none, and again whenever the stepper gets another size. */
+  /** Measures before the next paint, and again whenever the stepper gets another size. */
   private _watch(): void {
-    this._unwatch();
     if (this.variant !== 'bar') {
+      this._unwatch();
       this._compact = false;
       return;
     }
+    measureSoon(this);
     if (typeof ResizeObserver === 'undefined') return;
+    // Showing or hiding names changes the height. Done while sizes are being reported, the browser logs "ResizeObserver
+    // loop completed with undelivered notifications", for this observer or for one around it: so in the next frame.
     this._observer ??= new ResizeObserver(() => {
       cancelAnimationFrame(this._frame);
-      if (this._fresh) this._measure();
-      // Showing or hiding names changes the height: in the next frame, so that an observer around it is served first.
-      else this._frame = requestAnimationFrame(() => this._measure());
-      this._fresh = false;
+      this._frame = requestAnimationFrame(() => this.showNames(this.namesFit()));
     });
-    this._fresh = true;
     this._observer.observe(this);
   }
 
   /**
-   * Whether a word of a name is wider than its bar, or a name needs a third line. The names keep the width of their
-   * bars while they are hidden.
+   * Whether every word of the names is as narrow as its bar and no name needs a third line; undefined while the stepper
+   * is not displayed. The names keep the width of their bars while they are hidden.
+   * @internal
    */
-  private _measure(): void {
-    if (!this.clientWidth) return;
+  namesFit(): boolean | undefined {
+    if (this.variant !== 'bar' || !this.clientWidth) return undefined;
     const names = [...this.querySelectorAll<HTMLElement>('.void-stepper-label')];
-    this._compact = names.some((name) => name.scrollWidth > name.clientWidth || linesOf(name) > 2);
+    return !names.some((name) => name.scrollWidth > name.clientWidth || linesOf(name) > 2);
+  }
+
+  /** @internal */
+  showNames(fit: boolean | undefined): void {
+    if (fit !== undefined) this._compact = !fit;
   }
 
   render() {

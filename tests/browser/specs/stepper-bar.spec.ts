@@ -182,6 +182,42 @@ test('a name takes two lines at most: where one needs a third, the current name 
   expect((await drawn(page)).summary).toEqual(['Sent', '2 of 3']);
 });
 
+for (const inFrame of [false, true]) {
+  test(`the first paint has the right view, and no observer is left with an undelivered report${inFrame ? ', mounted in a frame' : ''}`, async ({ page }) => {
+    const seen = await page.evaluate(async ({ html, inFrame }) => {
+      const errors: string[] = [];
+      // Every engine fires this event; not every one logs it.
+      const note = (e: ErrorEvent) => errors.push(e.message);
+      window.addEventListener('error', note);
+      const box = document.getElementById('root')!;
+      box.style.width = '390px';
+      // An application's own observer around it is served in the same frame.
+      const around = new ResizeObserver(() => {});
+      around.observe(box);
+      const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+      const painted: (string | null)[][] = [];
+      for (let i = 0; i < 10; i++) {
+        box.innerHTML = '';
+        await frame();
+        await frame();
+        if (!inFrame) await new Promise((resolve) => setTimeout(resolve));
+        box.innerHTML = html;
+        await frame();
+        // Asked for before the component can ask for a frame of its own, so this sees what the first paint showed.
+        if (!inFrame) await frame();
+        painted.push([...box.querySelectorAll('.void-stepper-summary-position')].map((p) => p.textContent));
+      }
+      await frame();
+      await frame();
+      around.disconnect();
+      window.removeEventListener('error', note);
+      return { errors, painted };
+    }, { html: stepper(['Packed, labelled and weighed by hand', 'Sent', 'Delivered'], 1).repeat(3), inFrame });
+    expect(seen.errors).toEqual([]);
+    expect(seen.painted).toEqual(Array(10).fill(Array(3).fill('2 of 3')));
+  });
+}
+
 test('right to left, the first bar is at the right', async ({ page }) => {
   await mount(page, `<div dir="rtl" style="width: 600px">${stepper(NAMES.slice(0, 4), 1)}</div>`);
   const d = await drawn(page);
