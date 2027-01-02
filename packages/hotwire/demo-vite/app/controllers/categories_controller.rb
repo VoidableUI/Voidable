@@ -47,9 +47,10 @@ class CategoriesController < ApplicationController
   end
 
   # PATCH/PUT /categories/1
+  # Passes on the page to go back to when the modal closes; nil when it is not a path of this site.
   def update
     if @category.update(category_params)
-      redirect_to @category, notice: "Category was successfully updated.", status: :see_other
+      redirect_to polymorphic_path(@category, return_to: voidable_return_to), notice: "Category was successfully updated.", status: :see_other
     else
       @pagy, @categories = pagy(Category.all)
       @edit_mode = true

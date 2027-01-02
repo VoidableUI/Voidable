@@ -65,12 +65,12 @@ const breadcrumb = active === 'overview' ? 'Showcase / Dashboard' : `Showcase / 
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <!-- The scheme chosen on one page of the showcase carries to the next. -->
+    <!-- The scheme chosen on one page of the showcase carries to the next, in the address. -->
     <script is:inline>
-      try {
-        const t = sessionStorage.getItem('void-showcase-theme');
+      {
+        const t = new URLSearchParams(location.search).get('theme');
         if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
-      } catch {}
+      }
     </script>
   </head>
 
@@ -213,12 +213,24 @@ const breadcrumb = active === 'overview' ? 'Showcase / Dashboard' : `Showcase / 
       }
       function setTheme(theme: string) {
         html.setAttribute('data-theme', theme);
-        try { sessionStorage.setItem('void-showcase-theme', theme); } catch {}
+        const url = new URL(location.href);
+        url.searchParams.set('theme', theme);
+        history.replaceState(history.state, '', url);
         syncTheme();
         // Pages with their own scheme control (Settings) follow.
         document.dispatchEvent(new CustomEvent('showcase-theme', { detail: { theme } }));
       }
       syncTheme();
+
+      // A link to another page of the showcase takes the chosen scheme along.
+      document.addEventListener('click', (e) => {
+        const link = (e.target as Element).closest?.<HTMLAnchorElement>('a[href]');
+        const theme = new URLSearchParams(location.search).get('theme');
+        if (!theme || link?.origin !== location.origin || !link.pathname.startsWith('/showcase/dashboard/')) return;
+        const url = new URL(link.href);
+        url.searchParams.set('theme', theme);
+        link.href = url.href;
+      }, true);
 
       toggle.addEventListener('click', () => {
         setTheme(html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');

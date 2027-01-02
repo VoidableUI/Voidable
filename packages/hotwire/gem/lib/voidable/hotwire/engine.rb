@@ -15,6 +15,12 @@ module Voidable
         end
       end
 
+      initializer "voidable-hotwire.return_to" do
+        ActiveSupport.on_load(:action_controller_base) do
+          include Voidable::Hotwire::ReturnTo
+        end
+      end
+
       initializer "voidable-hotwire.generator_templates" do |app|
         templates_dir = root.join("lib/templates").to_s
         app.config.generators.templates.unshift(templates_dir) if File.directory?(templates_dir)

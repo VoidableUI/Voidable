@@ -59,6 +59,9 @@ const (
 	// directly in the <void-row-text> of a row with a control, which the theme
 	// cannot measure, so the control drops below it sooner than it has to.
 	RuleBareText Rule = "bare-text"
+	// RuleBrowserStorage (a warning): code keeps something in the browser, which
+	// belongs in the application's database.
+	RuleBrowserStorage Rule = "browser-storage"
 	// RuleUnknownToken: CSS sets a --void-* property that does not exist.
 	RuleUnknownToken Rule = "unknown-token"
 	// RuleSkinKnob: a [data-void-skin] rule sets a knob.
@@ -126,6 +129,7 @@ func (c *Checker) Check(ctx context.Context, file string, src []byte, lang Lang)
 	out = append(out, c.CheckShared(file, tags)...)
 	out = append(out, CheckSaveBar(file, src, tags)...)
 	out = append(out, c.CheckBareText(file, tags)...)
+	out = append(out, CheckBrowserStorage(file, src, lang)...)
 	if c.styles != nil {
 		sheets, err := c.styles.ScanStyles(ctx, src, lang)
 		if err != nil {

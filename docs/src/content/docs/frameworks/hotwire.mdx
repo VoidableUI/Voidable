@@ -276,7 +276,7 @@ rails generate voidable:install
 # Sidebar with fixed nav
 rails generate voidable:install --layout sidebar
 
-# Both layouts with a cookie-based toggle
+# Both layouts, and a button that switches between them
 rails generate voidable:install --layout switching
 
 # For apps using Vite (see "Setting up Vite with Rails" above)
@@ -333,7 +333,9 @@ gems are bundled at generator runtime).
 
 #### Switching mode
 
-When `--layout switching` is used, the generator additionally creates topbar and sidebar variants of the layout file (`topbar.html.erb`, `sidebar.html.erb`) and CSS files (`voidable-layout-topbar.css`, `voidable-layout-sidebar.css`), a `SettingsController` that toggles the layout cookie, a `POST /toggle_layout` route, and injects a `layout :resolve_layout` method into `ApplicationController` that reads the `:layout` cookie to pick the active layout, defaulting to `"topbar"`.
+When `--layout switching` is used, the generator additionally creates topbar and sidebar variants of the layout file (`topbar.html.erb`, `sidebar.html.erb`) and CSS files (`voidable-layout-topbar.css`, `voidable-layout-sidebar.css`), a `SettingsController` that switches the layout, a `POST /toggle_layout` route, and injects a `layout :resolve_layout` method into `ApplicationController` that picks the active layout, `"topbar"` by default.
+
+With Devise the layout is saved with the signed-in person, in a `layout` column that the generator adds to the users. While nobody is signed in, the default layout is used and the button is not shown. Without Devise there is no person to save it for, so the Rails session holds it, which by default is a cookie in the browser; once your application has accounts, save it with the person and read it from there in `resolve_layout`.
 
 ### Settings menu
 
@@ -341,7 +343,7 @@ All layouts include a shared `_settings_menu.html.erb` partial rendered inside a
 
 - **Profile** link (when Devise is available and user is signed in)
 - **Dark mode** toggle via `void-switch`
-- **Layout switch** button (switching mode only)
+- **Layout switch** button (switching mode only; with Devise, when signed in)
 
 The partial accepts locals to configure its behavior:
 
@@ -362,42 +364,46 @@ The partial accepts locals to configure its behavior:
 
 ### Theme toggle
 
-The generated layouts include a theme toggle script that syncs `void-switch` state with `localStorage` and respects system preference on first load. The script listens for `void-change` events and persists the choice across Turbo navigations:
+The theme is a [setting of a person](/getting-started/theming/#settings-of-a-person): it is saved in your database, and the server writes it into the page.
 
-```html
-<script>
-  (function() {
-    const html = document.documentElement;
+- **The layouts** write the saved theme into `<html data-theme>`. Without one the page follows the system, also when that changes later.
+- **The switch** in the settings menu changes `data-theme` at once and sends the theme to your application: a `PATCH` to the address in its `data-save-url`, with `theme=light` or `theme=dark` and the page's CSRF token.
+- **When it cannot be saved**, the new look stays on this page and a toast says so. Its text is the `data-save-failed` attribute of the switch.
 
-    function applyTheme() {
-      if (!localStorage.getItem('theme')) {
-        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        html.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
-      } else {
-        html.setAttribute('data-theme', localStorage.getItem('theme'));
-      }
-    }
+If you use Devise, the generator sets up the rest: a migration that adds `theme` to the users, the route `PATCH /theme`, and a `SettingsController` that saves it for the signed-in person. Run `bin/rails db:migrate` afterwards. Create the `User` model first; if you did not, run the generator again after `rails generate devise User`. Running it again adds nothing twice. If your application has a `SettingsController` of its own, the generator leaves it alone; add this to it, and the route:
 
-    function syncToggle() {
-      const toggle = document.getElementById('theme-toggle');
-      if (toggle) {
-        toggle.toggleAttribute('checked', html.getAttribute('data-theme') === 'dark');
-      }
-    }
+```ruby
+# config/routes.rb: patch "theme", to: "settings#update_theme", as: :update_theme
+class SettingsController < ApplicationController
+  before_action :authenticate_user!
 
-    applyTheme();
-    syncToggle();
-    document.addEventListener('turbo:load', syncToggle);
+  def update_theme
+    return head(422) unless %w[light dark].include?(params[:theme])
 
-    document.addEventListener('void-change', (e) => {
-      if (e.target.id !== 'theme-toggle') return;
-      const next = e.detail.checked ? 'dark' : 'light';
-      html.setAttribute('data-theme', next);
-      localStorage.setItem('theme', next);
-    });
-  })();
-</script>
+    head current_user.update_attribute(:theme, params[:theme]) ? 204 : 422
+  end
+end
 ```
+
+Without accounts, or while nobody is signed in, there is nobody to save the theme for, and the choice lasts until the page is closed.
+
+Two view helpers of the gem connect the parts. With another kind of sign-in, or another column, define them in your `ApplicationHelper`:
+
+```ruby
+module ApplicationHelper
+  # "light", "dark" or nil. Written into <html data-theme>.
+  def voidable_saved_theme
+    Current.user&.theme
+  end
+
+  # Where the switch sends the theme. nil: nowhere, the choice lasts until the page is closed.
+  def voidable_save_theme_path
+    theme_path if Current.user
+  end
+end
+```
+
+To save it in another way, listen for the switch's `void-change` event; `event.detail.checked` is true for dark.
 
 ## Turbo morph protection
 
@@ -664,13 +670,27 @@ flow.
 
 ### Back navigation
 
-Closing a resource modal navigates back to the index. The layout JS
-remembers the user's index URL (with pagination/filter query string)
-in `sessionStorage` whenever a row is clicked, keyed by the
-destination path. When `<void-dialog data-close-href="...">` closes,
-the handler navigates to the saved URL — falling back to the dialog's
-`data-close-href` for direct URL navigations where no saved state
-exists. `void-close` does not bubble, so the handler listens on the
+Closing a resource modal navigates back to the index. A click on a row
+puts the page it was on (with its pagination and filters) into the address
+of the next one, as `return_to`: `/orders/5?return_to=%2Forders%3Fpage%3D2`.
+When `<void-dialog data-close-href="...">` closes, the handler goes there,
+or to `data-close-href` when the address has no `return_to`.
+
+Anybody can write a `return_to` into a link, so only a path of your own site
+is accepted, in the script and on the server; anything else counts as none.
+In your own views and controllers use `voidable_return_to`, which checks it,
+and never `params[:return_to]`. The scaffold passes it on from showing to
+editing and back:
+
+```erb
+<a href="<%= edit_order_path(@order, return_to: voidable_return_to) %>">Edit</a>
+```
+
+```ruby
+redirect_to order_path(@order, return_to: voidable_return_to)   # nil adds nothing
+```
+
+ `void-close` does not bubble, so the handler listens on the
 document in the capture phase, and it navigates only when no listener
 cancelled the close.
 

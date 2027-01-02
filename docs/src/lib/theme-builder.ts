@@ -521,15 +521,10 @@ export function start(): void {
   $('tb-dtcg-dark').addEventListener('void-click', () => dtcg('dark'));
   $('tb-dtcg-light').addEventListener('void-click', () => dtcg('light'));
 
-  // The site's own scheme.
+  // The site's own scheme. The choice lasts until the page is closed.
   $('tb-scheme').addEventListener('void-click', () => {
     const next = siteScheme() === 'dark' ? 'light' : 'dark';
     root.setAttribute('data-theme', next);
-    try {
-      localStorage.setItem('voidable-scheme', next);
-    } catch {
-      /* private mode */
-    }
     render();
   });
 

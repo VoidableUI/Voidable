@@ -1,7 +1,27 @@
 class SettingsController < ApplicationController
+<% if devise_user? -%>
+  before_action :authenticate_user!
+
+  # The switch in the settings menu sends the theme, which is saved for the signed-in person.
+  def update_theme
+    return head(422) unless %w[light dark].include?(params[:theme])
+
+    head current_user.update_attribute(:theme, params[:theme]) ? 204 : 422
+  end
+<% if switching? -%>
+
+  # The layout is saved for the signed-in person as well.
   def toggle_layout
-    current = cookies[:layout] || "topbar"
-    cookies[:layout] = current == "sidebar" ? "topbar" : "sidebar"
+    current_user.update_attribute(:layout, current_user.layout == "sidebar" ? "topbar" : "sidebar")
     redirect_back(fallback_location: respond_to?(:root_path) ? root_path : "/")
   end
+<% end -%>
+<% else -%>
+  # There is nobody to save the layout for, so the session holds it. Once the application has accounts, save it
+  # with the person, and read it from there in ApplicationController#resolve_layout.
+  def toggle_layout
+    session[:layout] = session[:layout] == "sidebar" ? "topbar" : "sidebar"
+    redirect_back(fallback_location: respond_to?(:root_path) ? root_path : "/")
+  end
+<% end -%>
 end

@@ -38,8 +38,23 @@ document.addEventListener('click', (e) => {
   }
 });
 
-// Clickable table rows — navigate to data-href on click. Remember the
-// current URL keyed by the destination so closing the resource modal can
+// The page to go back to travels in the address, as ?return_to=<path>. Anybody can write that into a link, so
+// only a path of this site is accepted: never another host, nor what the browser would read as one (//host, /\host).
+function voidableReturnAddress() {
+  const given = new URLSearchParams(window.location.search).get('return_to');
+  if (!given || !given.startsWith('/')) return null;
+  try {
+    const url = new URL(given, window.location.origin);
+    if (url.origin !== window.location.origin) return null;
+    if (url.searchParams.has('return_to')) url.searchParams.delete('return_to');
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+
+// Clickable table rows — navigate to data-href on click. The address of the
+// destination names the current page, so closing the resource modal can
 // return to the exact page (with pagination/filters intact) instead of
 // the parent index path.
 document.addEventListener('click', (e) => {
@@ -47,18 +62,23 @@ document.addEventListener('click', (e) => {
   if (!row) return;
   const href = row.dataset.href;
   if (!href) return;
-  sessionStorage.setItem('voidable:return:' + href, window.location.href);
+  const from = new URL(window.location.href);
+  if (from.searchParams.has('return_to')) from.searchParams.delete('return_to');
+  const to = new URL(href, window.location.href);
+  if (to.origin === from.origin) to.searchParams.set('return_to', from.pathname + from.search);
   if (window.Turbo) {
-    window.Turbo.visit(href);
+    window.Turbo.visit(to.href);
   } else {
-    window.location.href = href;
+    window.location.href = to.href;
   }
 });
 
-// Dialog close → if the user came from a row click, navigate back to
-// their saved index URL (Turbo restores the cached snapshot, preserving
-// pagination/scroll). On direct URL nav (no saved return), fall back to
-// the dialog's data-close-href. void-close does not bubble, so listen in the
+// Dialog close → if the address names the page the user came from, navigate
+// back to it (Turbo restores the cached snapshot, preserving
+// pagination/scroll). On direct URL nav (no return_to), fall back to
+// the dialog's data-close-href. A data-close-href that carries a return_to
+// itself is a step in between (from editing back to showing) and comes first.
+// void-close does not bubble, so listen in the
 // capture phase; it fires before the dialog closes and can be cancelled, so
 // navigate only once the dialog has really closed.
 document.addEventListener('void-close', (e) => {
@@ -68,7 +88,8 @@ document.addEventListener('void-close', (e) => {
   if (!href) return;
   queueMicrotask(() => {
     if (e.defaultPrevented || dialog.open) return;
-    const target = sessionStorage.getItem('voidable:return:' + window.location.pathname) || href;
+    const between = new URL(href, window.location.href).searchParams.has('return_to');
+    const target = between ? href : voidableReturnAddress() || href;
     if (window.Turbo) {
       window.Turbo.visit(target);
     } else {
@@ -77,34 +98,75 @@ document.addEventListener('void-close', (e) => {
   });
 }, true);
 
-// Theme toggle
+// Theme toggle. The server writes the saved theme into <html data-theme>; without one the page follows the
+// system. The switch in the settings menu carries the saved theme (data-saved-theme) and, when it can be saved for
+// the signed-in person, the address to send it to (data-save-url). Without an address the choice lasts until the
+// page is closed; an application that saves it in its own way listens for void-change.
 (function() {
   const html = document.documentElement;
-
-  function applyTheme() {
-    if (!localStorage.getItem('theme')) {
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      html.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
-    } else {
-      html.setAttribute('data-theme', localStorage.getItem('theme'));
-    }
-  }
+  const findToggle = () => document.getElementById('theme-toggle');
+  let saved = findToggle()?.dataset.savedTheme || '';
+  let saving = Promise.resolve();
 
   function syncToggle() {
-    const toggle = document.getElementById('theme-toggle');
-    if (toggle) {
-      toggle.toggleAttribute('checked', html.getAttribute('data-theme') === 'dark');
+    const toggle = findToggle();
+    if (!toggle) return;
+    // Turbo leaves <html> as it is between pages. When the server's theme has changed since the last page
+    // (somebody signed in or out), take it over; otherwise what was chosen on this page stays.
+    const theme = toggle.dataset.savedTheme || '';
+    if (theme !== saved) {
+      saved = theme;
+      if (theme) html.setAttribute('data-theme', theme);
+      else html.removeAttribute('data-theme');
+    }
+    const scheme = getComputedStyle(html).getPropertyValue('--void-color-scheme').trim();
+    toggle.toggleAttribute('checked', scheme === 'dark');
+  }
+
+  // Says so in the layout's toast container: the choice stays on this page, but will be gone on the next visit.
+  function showNotSaved(text) {
+    const container = document.querySelector('void-toast-container');
+    if (!container || !text) return;
+    const toast = document.createElement('void-toast');
+    toast.setAttribute('color', 'caution');
+    toast.setAttribute('duration', '20000');
+    const description = document.createElement('void-toast-description');
+    description.textContent = text;
+    const close = document.createElement('void-toast-close');
+    close.innerHTML = '<button type="button" aria-label="Dismiss"></button>';
+    toast.append(description, close);
+    container.append(toast);
+  }
+
+  async function save(url, theme, failed) {
+    try {
+      const response = await fetch(url, {
+        method: 'PATCH',
+        headers: {
+          // Signed out in the meantime: an error, not a redirect to the page to sign in.
+          Accept: 'application/json',
+          'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.content || '',
+        },
+        body: new URLSearchParams({ theme }),
+        redirect: 'error',
+        keepalive: true,
+      });
+      if (!response.ok) throw new Error(`${response.status}`);
+    } catch {
+      showNotSaved(failed);
     }
   }
 
-  applyTheme();
   syncToggle();
   document.addEventListener('turbo:load', syncToggle);
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncToggle);
 
   document.addEventListener('void-change', (e) => {
     if (e.target.id !== 'theme-toggle') return;
-    const next = e.detail.checked ? 'dark' : 'light';
-    html.setAttribute('data-theme', next);
-    localStorage.setItem('theme', next);
+    const theme = e.detail.checked ? 'dark' : 'light';
+    const { saveUrl, saveFailed } = e.target.dataset;
+    html.setAttribute('data-theme', theme);
+    // One after the other, so that the last choice is the one that is saved.
+    if (saveUrl) saving = saving.then(() => save(saveUrl, theme, saveFailed));
   });
 })();

@@ -32,6 +32,45 @@ class GeneratedFilesTest < Minitest::Test
     end
   end
 
+  def test_the_demos_hold_the_same_script_and_settings_menu
+    { "voidable-layout.js" => { "demo" => "app/assets/javascripts", "demo-vite" => "app/javascript" },
+      "_settings_menu.html.erb" => { "demo" => "app/views/layouts", "demo-vite" => "app/views/layouts" } }.each do |name, copies|
+      copies.each do |demo, dir|
+        assert_equal File.read(File.join(TEMPLATES, name)), File.read(File.join(GEM, "..", demo, dir, name)), "#{demo}/#{dir}/#{name} differs from the template"
+      end
+    end
+  end
+
+  # Without a saved theme the page follows the system, so no layout may name one itself.
+  def test_every_layout_writes_the_saved_theme_and_no_other
+    layouts = Dir[File.join(TEMPLATES, "*.html.erb.tt")]
+    assert_equal 4, layouts.size
+    layouts.each do |file|
+      html = File.read(file)[/^<html.*$/]
+      assert_equal '<html lang="en"<%% if voidable_saved_theme %> data-theme="<%%= voidable_saved_theme %>"<%% end %>>', html, File.basename(file)
+    end
+  end
+
+  def settings_controller(devise:, switching:)
+    context = Object.new
+    context.define_singleton_method(:devise_user?) { devise }
+    context.define_singleton_method(:switching?) { switching }
+    ERB.new(File.read(File.join(TEMPLATES, "settings_controller.rb.tt")), trim_mode: "-").result(context.instance_eval { binding })
+  end
+
+  def test_settings_are_saved_with_the_signed_in_person
+    both = settings_controller(devise: true, switching: true)
+    assert_includes both, "before_action :authenticate_user!"
+    assert_includes both, "%w[light dark].include?(params[:theme])"
+    assert_includes both, "current_user.update_attribute(:layout"
+    refute_match(/session|cookies/, both)
+    refute_includes settings_controller(devise: true, switching: false), "toggle_layout"
+    # Nobody to save for.
+    alone = settings_controller(devise: false, switching: true)
+    refute_match(/current_user|update_theme|cookies/, alone)
+    assert_includes alone, "session[:layout]"
+  end
+
   Attribute = Struct.new(:column_name, :type) do
     def human_name = column_name.capitalize
     def password_digest? = false

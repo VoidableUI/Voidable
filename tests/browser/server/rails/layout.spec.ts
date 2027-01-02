@@ -1,15 +1,10 @@
 // SPDX-License-Identifier: MIT
 //
 // The topbar and sidebar layouts the gem's install generator copies into an application (the demo holds both,
-// chosen by a cookie): their stylesheets leave the theme's padding of the components alone, and on a phone the
+// the sidebar saved with the signed-in person): their stylesheets leave the theme's padding of the components alone, and on a phone the
 // title, the search field and the buttons of the page do not overlap, at 200% text either.
 import { test, expect, settle, type Page } from '../shared';
-
-const open = async (page: Page, path: string) => {
-  await page.goto(path);
-  await page.waitForFunction(() => !!customElements.get('void-dialog') && !!customElements.get('void-action-input'));
-  await settle(page);
-};
+import { createCategory, destroyCategory, open, signUp, toggleLayout } from './account';
 
 /** The padding of the first element each selector matches, with the gem's stylesheets on or off. */
 const paddings = (page: Page, selectors: string[], gemStyles: boolean) =>
@@ -25,24 +20,13 @@ const paddings = (page: Page, selectors: string[], gemStyles: boolean) =>
     [selectors, gemStyles] as const,
   );
 
-/** Creates a category, so that the list has a row, and returns its path. */
-const createCategory = (page: Page) =>
-  page.evaluate(async () => {
-    const token = document.querySelector<HTMLMetaElement>('meta[name=csrf-token]')!.content;
-    const response = await fetch('/categories', { method: 'POST', headers: { 'X-CSRF-Token': token }, body: new URLSearchParams({ 'category[name]': 'Layout' }) });
-    return new URL(response.url).pathname;
-  });
-
-const destroyCategory = (page: Page, path: string) =>
-  page.evaluate(async (path) => {
-    const token = document.querySelector<HTMLMetaElement>('meta[name=csrf-token]')!.content;
-    await fetch(path, { method: 'DELETE', headers: { 'X-CSRF-Token': token }, redirect: 'manual' });
-  }, path);
-
 for (const layout of ['topbar', 'sidebar']) {
   test.describe(`${layout} layout`, () => {
-    test.beforeEach(async ({ context, baseURL }) => {
-      await context.addCookies([{ name: 'layout', value: layout, url: baseURL! }]);
+    test.beforeEach(async ({ page }) => {
+      if (layout === 'topbar') return;
+      await signUp(page);
+      await open(page, '/categories');
+      await toggleLayout(page);
     });
 
     test('components have the padding they have with only the theme', async ({ page }) => {

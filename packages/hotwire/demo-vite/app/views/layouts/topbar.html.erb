@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en"<% if voidable_saved_theme %> data-theme="<%= voidable_saved_theme %>"<% end %>>
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -22,7 +22,7 @@
           <% if defined?(Devise) && user_signed_in? %>
             <span class="app-nav-auth"><%= current_user.email %></span>
           <% end %>
-          <%= render "layouts/settings_menu", popover_position: "bottom", layout_toggle: true, layout_toggle_icon: "layout-sidebar-left-collapse", layout_toggle_label: "Switch to sidebar" %>
+          <%= render "layouts/settings_menu", popover_position: "bottom", layout_toggle: user_signed_in?, layout_toggle_icon: "layout-sidebar-left-collapse", layout_toggle_label: "Switch to sidebar" %>
           <% if defined?(Devise) && user_signed_in? %>
             <void-button size="sm"><a href="<%= destroy_user_session_path %>" data-turbo-method="delete">Sign out</a></void-button>
           <% elsif defined?(Devise) %>

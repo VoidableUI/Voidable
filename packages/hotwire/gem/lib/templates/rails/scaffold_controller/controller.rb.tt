@@ -48,9 +48,10 @@ class <%= controller_class_name %>Controller < ApplicationController
   end
 
   # PATCH/PUT <%= route_url %>/1
+  # Passes on the page to go back to when the modal closes; nil when it is not a path of this site.
   def update
     if @<%= orm_instance.update("#{singular_table_name}_params") %>
-      redirect_to <%= redirect_resource_name %>, notice: <%= %("#{human_name} was successfully updated.") %>, status: :see_other
+      redirect_to polymorphic_path(<%= redirect_resource_name %>, return_to: voidable_return_to), notice: <%= %("#{human_name} was successfully updated.") %>, status: :see_other
     else
       @pagy, @<%= plural_table_name %> = pagy(<%= orm_class.all(class_name) %>)
       @edit_mode = true

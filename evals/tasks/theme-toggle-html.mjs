@@ -14,7 +14,7 @@ export default {
   title: 'Dark and light mode toggle',
   format: 'html',
   components: ['void-nav-bar', 'void-switch'],
-  prompt: `Add a dark/light mode switch to the site header, labelled "Dark mode" and on by default. Turning it off switches the whole page to the light theme and turning it on switches back; the choice is remembered when the page is reloaded. The page has a header with the site name "Northwind" and a short welcome paragraph under it.`,
+  prompt: `Add a dark/light mode switch to the site header, labelled "Dark mode" and on by default. Turning it off switches the whole page to the light theme and turning it on switches back; the page has no server to save the choice, so keep it in the address, after the #, where it is still there when the page is reloaded. The page has a header with the site name "Northwind" and a short welcome paragraph under it.`,
   checks: [
     {
       id: 'dark-default',

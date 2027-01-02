@@ -15,7 +15,7 @@
       <label class="settings-menu-item">
         <i class="ti ti-moon"></i>
         <span>Dark mode</span>
-        <void-switch id="theme-toggle" size="sm" aria-label="Toggle theme"></void-switch>
+        <void-switch id="theme-toggle" size="sm" aria-label="Toggle theme" data-saved-theme="<%= voidable_saved_theme %>" data-save-url="<%= voidable_save_theme_path %>" data-save-failed="Your theme was not saved."></void-switch>
       </label>
       <% if local_assigns[:layout_toggle] %>
         <div class="settings-menu-item">

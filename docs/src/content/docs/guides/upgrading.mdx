@@ -998,6 +998,23 @@ Nothing changes unless you ask for it.
 
 See [Changed words](/components/diff/#changed-words).
 
+## The Rails layout keeps nothing in the browser
+
+The files of `rails generate voidable:install` kept the theme and the page to go back to in the browser's storage, and the layout of `--layout switching` in a cookie. New applications save the theme and the layout with the signed-in person, and carry the page to go back to in the address. Your application has its own copies of these files, so nothing changes until you change them.
+
+**With the generator.** Commit your work, update the gem, run `rails generate voidable:install` with the options you used the first time, and go through the files it asks about. It leaves an existing `resolve_layout` and your scaffolded pages alone: see the last two points below. Then run `bin/rails db:migrate`.
+
+**By hand:**
+
+- **Copy `voidable-layout.js`** from the gem (`lib/generators/voidable/install/templates/`) over yours, or take its parts "Clickable table rows", "Dialog close" and "Theme toggle".
+- **Write the saved theme on `<html>`** in every layout: `<html lang="en"<% if voidable_saved_theme %> data-theme="<%= voidable_saved_theme %>"<% end %>>`. The generated layouts had `data-theme="dark"`, which would now hold for everybody who has saved nothing.
+- **Give the switch its address** in `_settings_menu.html.erb`: `data-saved-theme="<%= voidable_saved_theme %>" data-save-url="<%= voidable_save_theme_path %>" data-save-failed="Your theme was not saved."`.
+- **Save it**: a `theme` column on the users, the route `patch "theme", to: "settings#update_theme", as: :update_theme`, and the action, which accepts only `light` and `dark` and changes only `current_user`. See [Theme toggle](/frameworks/hotwire/#theme-toggle).
+- **With `--layout switching`**, add a `layout` column to the users as well, and replace `cookies[:layout]` in `SettingsController#toggle_layout` and `ApplicationController#resolve_layout` with `current_user.layout`. Accept only `"topbar"` and `"sidebar"`.
+- **In scaffolded views and controllers**, closing a record goes back to the right page with the new script alone. To keep that page while editing too, pass `return_to: voidable_return_to` on in the Edit link, the `data-close-href` of the edit dialog, a hidden field of the form and the redirect of `update`. See [Back navigation](/frameworks/hotwire/#back-navigation).
+
+A theme that somebody chose before is not carried over: the page follows the system until they choose again.
+
 ## Ligatures are off, with a switch for them
 
 A small change to the default look; no markup changes. Text shows the characters that were typed, also with a font that joins them: with JetBrains Mono `!=` and `<=` were drawn as one sign, and with Inter `=>` was an arrow. This holds for code blocks, inline code, diffs and logs, for the text of every component and pattern, for the [type roles](/getting-started/theming/#type-roles), for the A2UI and Mermaid packages, and, with the full theme, for the text of your page.

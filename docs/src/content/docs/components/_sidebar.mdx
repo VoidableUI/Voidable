@@ -108,10 +108,11 @@ export const resizable = `
 export const resizableJsx = `
 import { Sidebar, SidebarSeparator } from '@voidable/ui-react';
 
-const [width, setWidth] = useState(() => localStorage.getItem('nav-width') ?? '240px');
+// savedWidth comes from your database; saveWidth sends the new one there.
+const [width, setWidth] = useState(savedWidth ?? '240px');
 
 <Sidebar resizable width={width} minWidth="180px" maxWidth="420px"
-  onVoidResize={(e) => { setWidth(e.detail.width); localStorage.setItem('nav-width', e.detail.width); }}>
+  onVoidResize={(e) => { setWidth(e.detail.width); saveWidth(e.detail.width); }}>
   <void-nav-links>…</void-nav-links>
   <SidebarSeparator />
 </Sidebar>`;
@@ -120,20 +121,27 @@ const [width, setWidth] = useState(() => localStorage.getItem('nav-width') ?? '2
 
 ### Keeping the width
 
-The library stores nothing. `void-resize` fires once when the user finishes (at the end of a drag, after a key press, on reset) with `detail.width` in pixels (`"312px"`); it does not bubble, so listen on the sidebar. Save the value and hand it back before the first paint, as `width` or as `--void-sidebar-width`, so the page opens at the saved width with no jump: upgrading the element never changes the width it was rendered at. A double-click or Enter restores the width you passed, so after that it returns to the saved width, not to your original default.
+The library stores nothing. `void-resize` fires once when the user finishes (at the end of a drag, after a key press, on reset) with `detail.width` in pixels (`"312px"`); it does not bubble, so listen on the sidebar. Save the value in your application's database and let the server write it into the page, as `width` or as `--void-sidebar-width`, so the page opens at the saved width with no jump: upgrading the element never changes the width it was rendered at. A double-click or Enter restores the width you passed, so after that it returns to the saved width, not to your original default.
 
 ```html
-<void-sidebar id="nav" resizable min-width="180px" max-width="480px">
+<!-- The server writes the saved width. -->
+<void-sidebar id="nav" resizable width="312px" min-width="180px" max-width="480px">
   …
   <void-sidebar-separator></void-sidebar-separator>
 </void-sidebar>
 <script>
-  const nav = document.getElementById('nav');
-  const saved = localStorage.getItem('nav-width');
-  if (saved) nav.setAttribute('width', saved);
-  nav.addEventListener('void-resize', (e) => localStorage.setItem('nav-width', e.detail.width));
+  document.getElementById('nav').addEventListener('void-resize', (e) => {
+    // An address of your application, which saves the width for the signed-in person.
+    fetch('/settings', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ navWidth: e.detail.width }),
+    });
+  });
 </script>
 ```
+
+Do not keep it in the browser's storage: [the browser can clear that at any time](/getting-started/theming/#settings-of-a-person). Check the value on the server before you write it into a page: a length such as `312px` and nothing else.
 
 Setting `width` again (the server rendering a new value, the application restoring one) replaces the dragged width; a morph that renders the same `width` keeps it. On the server stacks, listen with `data-action="void-resize->nav#save"` (Stimulus), `x-on:void-resize="$wire.saveWidth($event.detail.width)"` (Alpine and Livewire) or `events={["void-resize"]}` on the `live_voidable` sidebar (LiveView).
 

@@ -5,11 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Northwind</title>
   <script>
-    // Apply the saved theme before first paint. Set dark explicitly: without
-    // data-theme the theme follows the OS preference.
-    let saved = null;
-    try { saved = localStorage.getItem('theme'); } catch {}
-    document.documentElement.dataset.theme = saved === 'light' ? 'light' : 'dark';
+    // Apply the theme in the address before first paint. Set dark explicitly:
+    // without data-theme the theme follows the OS preference.
+    const chosen = new URLSearchParams(location.hash.slice(1)).get('theme');
+    document.documentElement.dataset.theme = chosen === 'light' ? 'light' : 'dark';
   </script>
   <style>
     body { margin: 0; background: var(--void-color-bg); color: var(--void-color-text); }
@@ -35,7 +34,7 @@
     sw.addEventListener('void-change', (e) => {
       const dark = e.detail.checked;
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-      try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch {}
+      history.replaceState(null, '', dark ? '#theme=dark' : '#theme=light');
     });
   </script>
 </body>

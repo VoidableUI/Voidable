@@ -47,9 +47,10 @@ class SamplesController < ApplicationController
   end
 
   # PATCH/PUT /samples/1
+  # Passes on the page to go back to when the modal closes; nil when it is not a path of this site.
   def update
     if @sample.update(sample_params)
-      redirect_to @sample, notice: "Sample was successfully updated.", status: :see_other
+      redirect_to polymorphic_path(@sample, return_to: voidable_return_to), notice: "Sample was successfully updated.", status: :see_other
     else
       @pagy, @samples = pagy(Sample.all)
       @edit_mode = true

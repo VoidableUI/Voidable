@@ -26,6 +26,37 @@ class HelpersTest < Minitest::Test
   end
 end
 
+# The theme of the signed-in person, in a view of an application with Devise.
+class SavedThemeTest < Minitest::Test
+  Person = Struct.new(:theme)
+
+  def view(user, route: true)
+    Object.new.extend(Voidable::Hotwire::Helpers).tap do |view|
+      view.define_singleton_method(:user_signed_in?) { !user.nil? }
+      view.define_singleton_method(:current_user) { user }
+      view.define_singleton_method(:update_theme_path) { "/theme" } if route
+    end
+  end
+
+  def test_a_saved_theme_is_light_or_dark
+    assert_equal "light", view(Person.new("light")).voidable_saved_theme
+    assert_equal "dark", view(Person.new("dark")).voidable_saved_theme
+    [nil, "", "solarized", '"><script>'].each { |theme| assert_nil view(Person.new(theme)).voidable_saved_theme }
+  end
+
+  def test_nobody_signed_in_has_no_theme_and_no_address_to_save_one
+    [view(nil), Object.new.extend(Voidable::Hotwire::Helpers), view(Object.new)].each do |view|
+      assert_nil view.voidable_saved_theme
+      assert_nil view.voidable_save_theme_path
+    end
+  end
+
+  def test_the_address_is_the_route_of_the_application
+    assert_equal "/theme", view(Person.new(nil)).voidable_save_theme_path
+    assert_nil view(Person.new(nil), route: false).voidable_save_theme_path
+  end
+end
+
 # ActiveSupport supplies html_safe in a Rails app; the tests run without Rails.
 String.class_eval { def html_safe = self } unless "".respond_to?(:html_safe)
 require "voidable/hotwire/dev"

@@ -88,7 +88,27 @@ module Voidable
         config + javascript_import_module_tag("@voidable/ui/dev")
       end
 
+      # The theme the signed-in person has saved, "light" or "dark", or nil. The generated layouts write it into
+      # <html data-theme>; without one the page follows the system. It reads Devise's `current_user.theme`.
+      # An application with another kind of sign-in, or another column, defines this helper itself.
+      def voidable_saved_theme
+        theme = voidable_theme_person&.theme
+        theme if %w[light dark].include?(theme)
+      end
+
+      # Where the switch in the settings menu sends the theme, or nil when nobody is signed in, the person has
+      # no `theme` or the application has no such route: the choice then lasts until the page is closed.
+      def voidable_save_theme_path
+        update_theme_path if voidable_theme_person && respond_to?(:update_theme_path)
+      end
+
       private
+
+      def voidable_theme_person
+        return unless respond_to?(:user_signed_in?) && user_signed_in?
+
+        current_user if current_user.respond_to?(:theme)
+      end
 
       JSON_ATTRIBUTES = %w[data zones].freeze
       TABLE_JSON_ATTRIBUTES = %w[value keys].freeze
