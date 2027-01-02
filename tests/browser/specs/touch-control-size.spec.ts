@@ -332,13 +332,23 @@ const GUIDE = readFileSync(join(ROOT, 'docs/src/content/docs/getting-started/the
 const EXAMPLE = GUIDE.slice(GUIDE.indexOf('### A switch in your settings')).match(/```html\n([\s\S]*?)```/)![1];
 
 for (const { name, run, first } of [{ name: 'mouse only', run: base, first: false }, { name: 'phone', run: coarse, first: true }]) {
-  run(`the switch of the guide: chosen, remembered, set before the first paint, and it stays where it is, ${name}`, async ({ page }) => {
+  run(`the switch of the guide: chosen, saved by the server, set before the first paint, and it stays where it is, ${name}`, async ({ page }) => {
     // More of a page above and below the switch, so that switching has something to move.
     const filler = `<void-rows>${'<void-row><void-row-text><span>Row</span></void-row-text><void-button size="sm">Open</void-button></void-row>'.repeat(20)}</void-rows>`;
     const html = EXAMPLE.replace('/voidable/void.css', '/build/theme.css').replace('/voidable/voidable.js', '/build/ui.js')
       .replace('</void-page-head>', `</void-page-head>${filler}`).replace('</void-page>', `${filler}</void-page>`)
       .replace('</head>', '<script>addEventListener("DOMContentLoaded", () => { window.early = document.documentElement.dataset.voidTouch; })</script></head>');
-    await page.route('**/settings-example', (route) => route.fulfill({ contentType: 'text/html', body: html }));
+    // The application: it saves what the page sends, and writes the saved choice, or no attribute, into the page.
+    let saved: string | undefined;
+    const ATTRIBUTE = ' data-void-touch="on"';
+    expect(html).toContain(`<html lang="en"${ATTRIBUTE}>`);
+    await page.route('**/settings-example', (route) =>
+      route.fulfill({ contentType: 'text/html', body: html.replace(`<html lang="en"${ATTRIBUTE}>`, `<html lang="en"${saved ? ` data-void-touch="${saved}"` : ''}>`) }));
+    await page.route('**/settings', (route) => {
+      expect(route.request().method()).toBe('PATCH');
+      saved = route.request().postDataJSON().touch;
+      return route.fulfill({ status: 204 });
+    });
     await page.goto('/settings-example');
     const control = page.locator('#touch');
     const checked = () => control.evaluate((el: any) => el.checked);
@@ -356,6 +366,7 @@ for (const { name, run, first } of [{ name: 'mouse only', run: base, first: fals
       expect(Math.abs((await top()) - before), 'the switch stays under the pointer').toBeLessThanOrEqual(2);
       expect(await page.evaluate(() => document.activeElement?.closest('#touch') !== null)).toBe(true);
     }
+    await expect.poll(() => saved).toBe(first ? 'off' : 'on');
     await page.reload();
     expect(await page.evaluate(() => (window as any).early)).toBe(first ? 'off' : 'on');
     await expect.poll(checked).toBe(!first);
