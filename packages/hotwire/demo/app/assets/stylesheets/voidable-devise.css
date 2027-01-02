@@ -7,7 +7,7 @@
 }
 
 /* Page-level container: centers content with max-width */
-.devise-container { max-width: var(--void-app-form-max-width); margin: 0 auto; padding: var(--void-space-8); }
+.devise-container { box-sizing: border-box; max-width: var(--void-app-form-max-width); margin: 0 auto; padding: var(--void-space-8); }
 .devise-container--wide { max-width: var(--void-app-form-max-width-wide); }
 
 /* Card body padding */

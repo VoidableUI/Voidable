@@ -289,7 +289,7 @@ jobs:
   # app (tests/browser/server/start.mjs) uses mise's copy of a tool when there
   # is one and otherwise the one on PATH, and retries the dependency downloads.
   #
-  # `server` is the Rails demo.
+  # `server` is the Rails demo, and the tests of the voidable-hotwire gem.
   server:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -312,6 +312,11 @@ jobs:
       - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: ${{ steps.versions.outputs.ruby }}
+
+      - name: Run the gem's own tests
+        run: mise run test:gem
+        env:
+          MISE_TASK_RUN_AUTO_INSTALL: "false"
 
       - name: Cache Playwright browsers
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
