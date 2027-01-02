@@ -67,7 +67,7 @@
       <void-diff-body>
         <void-diff-hunk>
           <void-diff-row><void-diff-cell side="left" line="1">func run() error {</void-diff-cell><void-diff-cell data-line="fits" side="right" line="1">func run() error {</void-diff-cell></void-diff-row>
-          <void-diff-row><void-diff-cell side="left" line="2">    time.Sleep(backoff(tryAgainAfterTheServerIsBusy(attempt)))</void-diff-cell><void-diff-cell data-line="call" side="right" line="2">    time.Sleep(backoff(tryAgainAfterTheServerIsBusy(attempt)))</void-diff-cell></void-diff-row>
+          <void-diff-row><void-diff-cell side="left" line="2">    time.Sleep(backoff(tryAgainAfterTheServerIsBusy(attempt)))</void-diff-cell><void-diff-cell data-line="call" side="right" kind="add" line="2">    time.Sleep(backoff(tryAgainAfterTheServerIsBusy(attempt)))</void-diff-cell></void-diff-row>
           <void-diff-row><void-diff-cell side="left" line="3">    log.Warn(name) and then a few more words that go on for several rows of text</void-diff-cell><void-diff-cell data-line="words" side="right" line="3">    log.Warn(name) and then a few more words that go on for several rows of text</void-diff-cell></void-diff-row>
           <void-diff-row><void-diff-cell side="left" line="4">		s.log.WarnContextWithAttributes(ctx,	slog.String(name))</void-diff-cell><void-diff-cell data-line="tabs" side="right" line="4">		s.log.WarnContextWithAttributes(ctx,	slog.String(name))</void-diff-cell></void-diff-row>
           <void-diff-row><void-diff-cell side="left" line="5">        </void-diff-cell><void-diff-cell data-line="spaces" side="right" line="5">        </void-diff-cell></void-diff-row>
@@ -108,5 +108,55 @@
 
   <div class="cell">
     <void-code id="code-numbers" wrap line-numbers><pre><code><void-code-line data-line="fits">func run() error {</void-code-line><void-code-line data-line="call">    time.Sleep(backoff(tryAgainAfterTheServerIsBusy(attempt)))</void-code-line><void-code-line data-line="words">    log.Warn(name) and then a few more words that go on for several rows of text</void-code-line><void-code-line data-line="tabs">		s.log.WarnContextWithAttributes(ctx,	slog.String(name))</void-code-line><void-code-line data-line="spaces">        </void-code-line><void-code-line data-line="solid">aVeryLongNameWithoutASingleSpaceThatIsLongerThanTheRowItStandsIn</void-code-line><void-code-line data-line="deep">                                deeply(nested) call with words</void-code-line><void-code-line data-line="empty"></void-code-line><void-code-line data-line="marks"><ins>    </ins>connection<ins>.reconnectWithExponentialBackoff</ins>(options) <ins>again</ins></void-code-line><void-code-line data-line="colour">    <span class="tok-k">const</span> value = <span class="tok-f">computeTheValueOfEverything</span>(1);</void-code-line><void-code-line data-line="token">    <span class="tok-f">computeTheValueOfAbsolutelyEverything</span>(<span class="tok-n">1</span>);</void-code-line></code></pre></void-code>
+  </div>
+
+  <!-- Where a first word that is too long breaks. -->
+  <div class="cell">
+    <void-diff id="signs-numbers" wrap line-numbers>
+      <void-diff-hunk>
+        <void-diff-line data-line="call" kind="add" old="1" new="1">    time.Sleep(backoff(tryAgainAfterBusy(attemptNumber)))</void-diff-line>
+        <void-diff-line data-line="path" kind="add" new="2">  import/the/modules/of/this/package/from/its/own/index.js</void-diff-line>
+        <void-diff-line data-line="later" kind="add" new="3">    service.scheduler.Reconnect(ctx, options, retries) again</void-diff-line>
+        <void-diff-line data-line="name" kind="add" new="4">    aNameWithNoSignInItThatIsLongerThanItsRow = 1</void-diff-line>
+        <void-diff-line data-line="number" kind="add" new="5">    values.append(3.14159265358979323846264338327950288419)</void-diff-line>
+        <void-diff-line data-line="wide" kind="add" new="6">    title.Set("本日は晴天なり").Then(continueWithTheNextOne)</void-diff-line>
+        <void-diff-line data-line="solid" new="7">aVeryLongNameWithoutASingleSpaceThatIsLongerThanTheRowItStandsIn</void-diff-line>
+      </void-diff-hunk>
+    </void-diff>
+  </div>
+
+  <div class="cell">
+    <void-diff id="signs-plain" wrap >
+      <void-diff-hunk>
+        <void-diff-line data-line="call" kind="add" new="1">    time.Sleep(backoff(tryAgainAfterBusy(attemptNumber)))</void-diff-line>
+        <void-diff-line data-line="path" kind="add" new="2">  import/the/modules/of/this/package/from/its/own/index.js</void-diff-line>
+        <void-diff-line data-line="later" kind="add" new="3">    service.scheduler.Reconnect(ctx, options, retries) again</void-diff-line>
+        <void-diff-line data-line="name" kind="add" new="4">    aNameWithNoSignInItThatIsLongerThanItsRow = 1</void-diff-line>
+        <void-diff-line data-line="number" kind="add" new="5">    values.append(3.14159265358979323846264338327950288419)</void-diff-line>
+        <void-diff-line data-line="wide" kind="add" new="6">    title.Set("本日は晴天なり").Then(continueWithTheNextOne)</void-diff-line>
+        <void-diff-line data-line="solid" new="7">aVeryLongNameWithoutASingleSpaceThatIsLongerThanTheRowItStandsIn</void-diff-line>
+      </void-diff-hunk>
+    </void-diff>
+  </div>
+
+  <div class="cell">
+    <void-code id="signs-code" wrap ><pre><code><void-code-line data-line="call">    time.Sleep(backoff(tryAgainAfterBusy(attemptNumber)))</void-code-line><void-code-line data-line="path">  import/the/modules/of/this/package/from/its/own/index.js</void-code-line><void-code-line data-line="later">    service.scheduler.Reconnect(ctx, options, retries) again</void-code-line><void-code-line data-line="name">    aNameWithNoSignInItThatIsLongerThanItsRow = 1</void-code-line><void-code-line data-line="number">    values.append(3.14159265358979323846264338327950288419)</void-code-line><void-code-line data-line="wide">    title.Set("本日は晴天なり").Then(continueWithTheNextOne)</void-code-line><void-code-line data-line="solid">aVeryLongNameWithoutASingleSpaceThatIsLongerThanTheRowItStandsIn</void-code-line></code></pre></void-code>
+  </div>
+
+  <div class="cell">
+    <void-code id="signs-code-numbers" wrap line-numbers><pre><code><void-code-line data-line="call">    time.Sleep(backoff(tryAgainAfterBusy(attemptNumber)))</void-code-line><void-code-line data-line="path">  import/the/modules/of/this/package/from/its/own/index.js</void-code-line><void-code-line data-line="later">    service.scheduler.Reconnect(ctx, options, retries) again</void-code-line><void-code-line data-line="name">    aNameWithNoSignInItThatIsLongerThanItsRow = 1</void-code-line><void-code-line data-line="number">    values.append(3.14159265358979323846264338327950288419)</void-code-line><void-code-line data-line="wide">    title.Set("本日は晴天なり").Then(continueWithTheNextOne)</void-code-line><void-code-line data-line="solid">aVeryLongNameWithoutASingleSpaceThatIsLongerThanTheRowItStandsIn</void-code-line></code></pre></void-code>
+  </div>
+
+  <!-- The application hides the first hunk, and with it the line that would be measured. -->
+  <div class="cell">
+    <void-diff id="hidden" wrap line-numbers>
+      <void-diff-hunk hidden>
+        <void-diff-line data-line="first" old="1" new="1">    time.Sleep(backoff(tryAgainAfterBusy(attemptNumber)))</void-diff-line>
+      </void-diff-hunk>
+      <void-diff-hunk>
+        <void-diff-line data-line="call" kind="add" new="9">    time.Sleep(backoff(tryAgainAfterBusy(attemptNumber)))</void-diff-line>
+        <void-diff-line data-line="solid" new="10">aVeryLongNameWithoutASingleSpaceThatIsLongerThanTheRowItStandsIn</void-diff-line>
+      </void-diff-hunk>
+    </void-diff>
   </div>
 </main>

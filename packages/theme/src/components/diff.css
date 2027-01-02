@@ -324,7 +324,8 @@ void-diff-cell + void-diff-cell {
    third of the row (--_void-diff-hang-max). The component counts the indent
    (--_void-indent), and lets the first word of a line break inside when it
    does not fit beside it: the line would break before it, and its first row
-   would show nothing. */
+   would show nothing. Such a line may break anywhere, and a shape
+   (--_void-indent-shape, below) ends its rows after a word or a sign. */
 void-diff[wrap] :is(void-diff-line, void-diff-cell) {
   --_void-diff-hang: min(var(--_void-indent, 0) * 1ch, var(--_void-diff-hang-max, 8ch));
 
@@ -332,7 +333,7 @@ void-diff[wrap] :is(void-diff-line, void-diff-cell) {
   text-indent: calc(var(--_void-diff-hang) * -1);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  word-break: var(--_void-indent-break, normal);
+  line-break: var(--_void-indent-break, auto);
 }
 
 void-diff[wrap] void-diff-cell {
@@ -429,6 +430,43 @@ void-diff[line-numbers] void-diff-cell[kind="del"]::before {
 
 void-diff[line-numbers] void-diff-cell[kind="empty"]::before {
   content: none;
+}
+
+/* The rows of a line whose first word is too long end where the component says,
+   without a change to its text: `::before` floats over the line, its shape
+   keeps the text off the end of each row, and what it shows (the number or the
+   marker) is moved back into the gutter and cut off where the text starts, so
+   that it is not in the way of the pointer. */
+:where(void-diff[wrap] :is(void-diff-line, void-diff-cell)[style*="--_void-indent-shape"])::before {
+  content: "";
+}
+
+void-diff[wrap] :is(void-diff-line, void-diff-cell)[style*="--_void-indent-shape"]::before {
+  /* The width of what it shows: a marker, or below a number. */
+  --_void-diff-box: 1ch;
+
+  position: relative;
+  float: right;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: calc(var(--_void-indent-rows) * 1lh);
+  padding-inline-end: calc(100% - var(--_void-diff-box));
+  inset-inline-start: calc(var(--_void-diff-start) - var(--_void-diff-gutter) - var(--_void-diff-hang));
+  /* Room before it as well: the smoothed edge of a sign may reach over its box. */
+  clip-path: inset(0 calc(100% - var(--_void-diff-box) - 1ch) 0 -1ch);
+  shape-outside: var(--_void-indent-shape);
+}
+
+void-diff[wrap][line-numbers] void-diff-line[style*="--_void-indent-shape"]::before {
+  --_void-diff-box: var(--_void-diff-number);
+}
+
+void-diff[wrap][line-numbers] void-diff-cell[style*="--_void-indent-shape"]::before {
+  --_void-diff-box: calc(var(--_void-diff-number) + 2ch);
+}
+
+void-diff[wrap] void-diff-cell[style*="--_void-indent-shape"]::before {
+  inset-inline-start: calc(var(--_void-diff-start) - var(--_void-diff-cell-gutter) - var(--_void-diff-hang));
 }
 
 /* Text alternatives: "added" or "removed" before a changed line, nothing for

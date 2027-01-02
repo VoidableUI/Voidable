@@ -2,6 +2,8 @@ import { mayRepair, type Repairs } from './repair.js';
 
 const INDENT = '--_void-indent';
 const BREAK = '--_void-indent-break';
+const SHAPE = '--_void-indent-shape';
+const ROWS = '--_void-indent-rows';
 
 /** At most this part of a row is indent on the rows after the first, so a deeply nested line keeps room for its text. */
 const SHARE = 3;
@@ -9,13 +11,28 @@ const SHARE = 3;
 const MOST = 8;
 /** A first word is not measured further than this many columns: no row a word has to fit in is wider. */
 const FAR = 1000;
+/** Rows of one line that get an end of their own; the rest of a line this long (minified code) fills its rows. */
+const ROWS_MOST = 40;
+/** Text whose width is not a matter of counting: tabs, wide and combining characters. */
+const UNEVEN = /[^\x20-\x7e\xa0-\xac\xae-\u02ff]/;
+/** What a row may end after when a word is wider than it. Not `-` and `_`, which stand inside names. */
+const SIGNS = '.,;:()[]{}<>/\\|=?';
+const DIGIT = /\d/;
+const NAME = /[\p{L}\p{N}_$]/u;
 
 /** The white space a line starts with and its first word, in columns. */
 interface Start {
   indent: number;
   word: number;
+  /** The white space as it is drawn on the first row: `indent` may be less, on a tab stop. */
+  lead: number;
   /** The word is wider than what the indent leaves of the row. */
   tight: boolean;
+  /** Where the rows of a tight line end, as a shape; empty when they just fill up. */
+  shape: string;
+  rows: number;
+  /** The widths `shape` was made for. */
+  fits: string;
 }
 
 /** Characters two columns wide (East Asian text, emoji), near enough. */
@@ -45,9 +62,47 @@ function readStart(line: Element, tabSize: () => number): Start | null {
     }
   }
   if (!word) return null;
+  const lead = indent;
   // Tab stops are counted from the edge the later rows start at: it stays on one.
   if ((tabs || line.textContent!.includes('\t')) && indent > tabSize()) indent -= indent % tabSize();
-  return { indent, word, tight: false };
+  return { indent, word, lead, tight: false, shape: '', rows: 0, fits: '' };
+}
+
+/**
+ * How many of the `room` characters from `at` on go up to the last sign; 0 when there is none. Signs in a row stay
+ * together, a number stays whole, and signs alone do not make a row.
+ */
+function upToSign(text: string, at: number, room: number): number {
+  for (let end = at + room; end > at + 1; end--) {
+    const sign = text[end - 1]!;
+    const next = text[end]!;
+    if (!SIGNS.includes(sign) || SIGNS.includes(next)) continue;
+    if ((sign === '.' || sign === ',') && DIGIT.test(next) && DIGIT.test(text[end - 2]!)) continue;
+    return NAME.test(text.slice(at, end)) ? end - at : 0;
+  }
+  return 0;
+}
+
+/**
+ * The number of characters on each row of `text`, when the first row has room for `first` and the others for `rest`:
+ * up to the last space that fits, else the last sign, else as many as fit. The last row is not listed, nor is anything
+ * from the first character on whose width is not known.
+ */
+export function rowEnds(text: string, first: number, rest: number): number[] {
+  const ends: number[] = [];
+  const uneven = text.search(UNEVEN);
+  const known = (uneven < 0 ? text : text.slice(0, uneven)).trimEnd();
+  for (let at = 0; ends.length < ROWS_MOST; ) {
+    const room = ends.length ? rest : first;
+    if (room < 1 || known.length - at <= room) break;
+    const space = known.lastIndexOf(' ', at + room);
+    let end = space > at ? space + 1 - at : upToSign(known, at, room) || room;
+    // Spaces that do not fit hang over the edge.
+    while (known[at + end] === ' ') end++;
+    ends.push(end);
+    at += end;
+  }
+  return ends;
 }
 
 /**
@@ -56,8 +111,11 @@ function readStart(line: Element, tabSize: () => number): Start | null {
  * The theme draws the rows after the first under the indent of their line, which CSS cannot count, so each line
  * that has one gets its number of columns in `--_void-indent`. And a browser breaks a line between its indent and
  * its first word when the word does not fit beside it, which leaves a row with nothing on it; such a line gets
- * `--_void-indent-break: break-all`, so that the word breaks instead. Only these two properties are written: the
- * text stays the author's, so copying it, a framework that renders it and a highlighter are not affected.
+ * `--_void-indent-break: anywhere`, so that the word breaks instead. That alone would break it, and every later word
+ * of the line, wherever the row is full. CSS has no way to prefer a place after a sign, so the rows are counted here
+ * (`rowEnds`) and the theme floats a shape beside them (`--_void-indent-shape`) that ends each where it should. Only
+ * such properties are written: the text stays the author's, so copying it, a framework that renders it and a
+ * highlighter are not affected. Where the count is wrong, a row breaks at another character, and nothing is lost.
  *
  * A line is read once, up to the end of its first word, and again when its content changes. Which words are too long
  * is a comparison of numbers, done again when the width of a row changes; one line is measured, not all.
@@ -71,8 +129,8 @@ export class WrapIndent {
   private _starts = new Map<HTMLElement, Start>();
   private _mutations: MutationObserver | null = null;
   private _resize: ResizeObserver | null = null;
-  /** The line that is measured for all. */
-  private _sample: HTMLElement | null = null;
+  /** The line that is measured for all, or the host while none is drawn. */
+  private _watched: HTMLElement | null = null;
   private _frame = 0;
   private _repairs = new WeakMap<Element, Repairs>();
   private readonly _selector: string;
@@ -111,7 +169,7 @@ export class WrapIndent {
     this._on = false;
     this._mutations?.disconnect();
     this._resize?.disconnect();
-    this._sample = null;
+    this._watched = null;
     cancelAnimationFrame(this._frame);
     this._frame = 0;
   }
@@ -173,7 +231,9 @@ export class WrapIndent {
   private _readLine(line: HTMLElement): void {
     const start = readStart(line, this._tab);
     if (start) {
-      start.tight = this._starts.get(line)?.tight ?? false;
+      // As it was, until the next frame looks at the widths.
+      const { tight = false, shape = '', rows = 0 } = this._starts.get(line) ?? {};
+      Object.assign(start, { tight, shape, rows });
       this._starts.set(line, start);
     } else if (!this._starts.delete(line)) return;
     this._write(line, start);
@@ -186,7 +246,9 @@ export class WrapIndent {
       else style.removeProperty(name);
     };
     set(INDENT, start ? String(start.indent) : '');
-    set(BREAK, start?.tight ? 'break-all' : '');
+    set(BREAK, start?.tight ? 'anywhere' : '');
+    set(SHAPE, start?.tight ? start.shape : '');
+    set(ROWS, start?.tight && start.shape ? String(start.rows) : '');
   }
 
   /** Compares every first word with the row, measured on one line. */
@@ -200,22 +262,27 @@ export class WrapIndent {
       this._readAll(this._host);
     }
     let sample: HTMLElement | null = null;
+    let first: HTMLElement | null = null;
     let deepest = 0;
     for (const [line, { indent }] of this._starts) {
       if (!line.isConnected || !this._isLine(line)) this._starts.delete(line);
       else {
-        sample ??= line;
+        first ??= line;
+        // A line the application hides has no width.
+        if (!sample && line.clientWidth) sample = line;
         deepest = Math.max(deepest, indent);
       }
     }
-    if (sample !== this._sample && typeof ResizeObserver !== 'undefined') {
+    // Nothing is drawn: the host tells when that changes, as it grows.
+    const watched = sample ?? (first && this._host);
+    if (watched !== this._watched && typeof ResizeObserver !== 'undefined') {
       // Its content box changes with the width of the host, the gutter and the font. The writes wait for a frame of
       // their own, as they change the height of what others observe.
       this._resize ??= new ResizeObserver(() => this._soon());
       this._resize.disconnect();
-      if (sample) this._resize.observe(sample);
+      if (watched) this._resize.observe(watched);
     }
-    this._sample = sample;
+    this._watched = watched;
     if (!sample) return;
     const { paddingLeft, paddingRight, textIndent } = getComputedStyle(sample);
     // The first row starts to the left of the others by the indent.
@@ -226,12 +293,41 @@ export class WrapIndent {
     // Every line is laid out again for a new limit, so it is written only when it moves one.
     const most = Math.max(1, Math.floor(row / column / SHARE / this._tab()) * this._tab());
     if (most !== this._most && deepest > Math.min(most, this._most)) this._limit(`${(this._most = most)}ch`);
+    // The characters that fit for certain, and those a browser may fit, which rounds: one more when a row is
+    // (nearly) a whole number of them wide.
+    const columns = Math.floor((row - 1) / column);
+    const reach = Math.floor(row / column + 0.25);
+    // All in this frame: a line that changed its height later would move the text someone reads.
     for (const [line, start] of this._starts) {
-      const tight = (start.indent + start.word) * column > row - 1;
-      if (tight === start.tight) continue;
+      // An indent that fills the row leaves no room for a part of the word either: the line breaks as any other.
+      const tight = start.lead < columns && (start.lead + start.word) * column > row - 1;
+      if (!tight && !start.tight) continue;
+      const fits = tight ? `${columns} ${reach} ${Math.min(start.indent, this._most)}` : '';
+      if (tight === start.tight && fits === start.fits) continue;
       start.tight = tight;
+      start.fits = fits;
+      if (tight) this._shape(line, start, columns, reach);
       this._write(line, start);
     }
     this._mutations!.takeRecords();
+  }
+
+  /** Where the rows of a line whose first word is too long end, for a row of `columns` that may hold up to `reach`. */
+  private _shape(line: HTMLElement, start: Start, columns: number, reach: number): void {
+    const hang = Math.min(start.indent, this._most);
+    const ends = rowEnds(line.textContent!.trimStart(), columns - start.lead, columns - hang);
+    const points: string[] = [];
+    let rows = 0;
+    for (const [i, end] of ends.entries()) {
+      // From the edge the later rows start at, where the first is ahead by the indent.
+      const at = i ? end : start.lead - hang + end;
+      // No other character fits beside it: the row ends there by itself.
+      if (at + hang >= reach) continue;
+      rows = i + 1;
+      // Half a column of play, and a band within the row, so that rounding moves no character and no other row.
+      points.push(`100% ${i + 0.25}lh,${at + 0.5}ch ${i + 0.25}lh,${at + 0.5}ch ${i + 0.75}lh,100% ${i + 0.75}lh`);
+    }
+    start.rows = rows;
+    start.shape = rows ? `polygon(${points.join(',')})` : '';
   }
 }

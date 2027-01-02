@@ -187,13 +187,14 @@ void-code[wrap] pre > code {
    third of the row (--_void-code-hang-max). The component counts the indent
    (--_void-indent), and lets the first word of a line break inside when it
    does not fit beside it: the line would break before it, and its first row
-   would show nothing. */
+   would show nothing. Such a line may break anywhere, and a shape
+   (--_void-indent-shape, below) ends its rows after a word or a sign. */
 void-code[wrap] void-code-line {
   --_void-code-hang: min(var(--_void-indent, 0) * 1ch, var(--_void-code-hang-max, 8ch));
 
   padding-inline-start: var(--_void-code-hang);
   text-indent: calc(var(--_void-code-hang) * -1);
-  word-break: var(--_void-indent-break, normal);
+  line-break: var(--_void-indent-break, auto);
 }
 
 void-code[wrap][line-numbers] void-code-line {
@@ -243,6 +244,34 @@ void-code[line-numbers] void-code-line[number]::before {
   void-code[line-numbers] void-code-line[number]::before {
     content: attr(number) / "";
   }
+}
+
+/* The rows of a line whose first word is too long end where the component says,
+   without a change to its text: `::before` floats over the line, its shape
+   keeps the text off the end of each row, and the number it may show is moved
+   back into the gutter and cut off where the text starts, so that it is not in
+   the way of the pointer. */
+void-code[wrap] void-code-line[style*="--_void-indent-shape"]::before {
+  --_void-code-box: 0px;
+
+  float: right;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: calc(var(--_void-indent-rows) * 1lh);
+  clip-path: inset(0 calc(100% - var(--_void-code-box)) 0 0);
+  shape-outside: var(--_void-indent-shape);
+}
+
+void-code[wrap]:not([line-numbers]) void-code-line[style*="--_void-indent-shape"]::before {
+  content: "";
+}
+
+void-code[wrap][line-numbers] void-code-line[style*="--_void-indent-shape"]::before {
+  --_void-code-box: calc(var(--_void-code-number) + var(--void-space-4));
+
+  position: relative;
+  inset-inline-start: calc((var(--_void-code-number) + var(--void-space-4) + var(--_void-code-hang)) * -1);
+  padding-inline-end: calc(100% - var(--_void-code-number));
 }
 
 /* The polite live region the component adds ("Copied"). */
