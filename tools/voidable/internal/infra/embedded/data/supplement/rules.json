@@ -62,13 +62,13 @@
     },
     {
       "tag": "void-page-head",
-      "description": "Head of a page, first child of void-page: a label (an eyebrow, which hangs above the title without moving it) or void-breadcrumbs, an <h1>, an optional <p>, and void-actions. Text left, actions bottom right; a hairline under it.",
+      "description": "Head of a page, first child of void-page: a label (an eyebrow, which hangs above the title without moving it) or void-breadcrumbs, an <h1>, an optional <p>, and void-actions. Text left, actions bottom right. No line under it unless --void-page-head-rule sets one.",
       "attributes": [
         {
           "name": "flush",
           "type": "boolean",
           "default": "",
-          "description": "no hairline and no padding under the head"
+          "description": "no line and no space under the head, where a skin or --void-page-head-rule draws one"
         },
         {
           "name": "stack",
