@@ -1065,3 +1065,13 @@ The default look of `<void-button color="error">` changes; no markup changes. It
 - **In the selected row of a list under the Slab skin**, which is drawn in reverse, the word has the text colour of that row.
 
 See [Button](/components/button/#colours).
+
+## Toasts can be used over an open modal
+
+Toasts over an open dialog, drawer, lightbox or native `showModal()` dialog now take presses, swipes and focus; they were inert before. No markup changes. While such a modal is open, a `<void-toast-container>` with toasts in it is a child of the modal.
+
+- **If you closed the modal yourself** so that a toast could be pressed, remove that.
+- **If you look for the container with a selector that names its parent**, such as `body > void-toast-container`, use its `id` or tag name.
+- **With LiveView**, if you pass the callbacks of `VoidDOM` one by one, add `onPatchStart(container) { VoidDOM.onPatchStart(container); }` beside `onBeforeElUpdated`.
+
+See [Toasts over an open modal](/components/overlays/#toasts-over-an-open-modal).

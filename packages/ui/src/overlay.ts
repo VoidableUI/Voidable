@@ -2,7 +2,7 @@ import type { ReactiveController, ReactiveControllerHost } from 'lit';
 import { projectionApi } from './projection-api.js';
 import { actionFor, isImeKey } from './keys.js';
 import { TABBABLE, isRendered, isTabbable, tabbables } from './tabbable.js';
-import { REGISTRY_KEY } from './top-modal.js';
+import { REGISTRY_KEY, modalCloses } from './top-modal.js';
 
 /**
  * The shared overlay model behind every Void UI component that opens something
@@ -492,6 +492,8 @@ class OverlayRegistry {
     if (e.button !== undefined && e.button > 0) return;
     const top = this.top(c => !TRANSIENT.has(c.kind));
     if (!top || top.containsEvent(e)) return;
+    // Nor is a press on a toast that lies over a modal: it may be in another one, a <dialog> the author opened over this.
+    if (top.kind === 'modal' && e.composedPath().some(n => (n as Element).localName === 'void-toast-container')) return;
     // The press landed on the backdrop: the rest of it must not reach the page, which nothing covers any more.
     if (top.requestClose('outside') && top.kind === 'modal') this._holdPress(e);
   };
@@ -1193,7 +1195,10 @@ export class OverlayController implements ReactiveController {
     this._unwatchClose();
     if (this._checkFrame) doc.defaultView?.cancelAnimationFrame(this._checkFrame);
     this._checkFrame = 0;
+    // Asked now: toasts that are in the modal, and maybe hold the focus, leave it before it is hidden.
+    const inside = !!focused && !!surface && this.inSurface(focused);
     if (surface) {
+      if (this._modal) modalCloses(doc, surface);
       this._hide(surface);
       surface.removeEventListener('transitionrun', this._onEntryRun);
       this._attr(surface, ENTERED_ATTR, null);
@@ -1208,7 +1213,7 @@ export class OverlayController implements ReactiveController {
     const announced = this._closeReason !== null;
     this._closeReason = null;
     this._formClosing = false;
-    if (restoreFocus && this._shouldRestoreFocus(reason, focused, surface)) this._restoreFocus();
+    if (restoreFocus && this._shouldRestoreFocus(reason, focused, inside)) this._restoreFocus();
     this._opener = null;
     this._mode = null;
     if (!announced && this.host.isConnected) {
@@ -1224,11 +1229,11 @@ export class OverlayController implements ReactiveController {
    * the user moved it on (closing because focus left, the pointer left, or a
    * press outside a non-modal overlay landed somewhere else).
    */
-  private _shouldRestoreFocus(reason: OverlayCloseReason, focused: HTMLElement | null, surface: HTMLElement | null): boolean {
+  private _shouldRestoreFocus(reason: OverlayCloseReason, focused: HTMLElement | null, inside: boolean): boolean {
     if (reason === 'blur' || reason === 'hover') return false;
     if (reason === 'outside' && !this._modal) return false;
     const doc = this.host.ownerDocument;
-    if (focused && surface && this.inSurface(focused)) return true;
+    if (inside) return true;
     // Lost (on nothing, or on a removed element) after having been inside.
     return this._hadFocus && (!focused || focused === doc.body || !focused.isConnected);
   }

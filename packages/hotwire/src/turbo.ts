@@ -28,6 +28,18 @@ type Morphable = Element & {
   voidUnchanged?: (incoming: Element) => boolean;
 };
 
+/**
+ * While a modal is open, toasts are in it; they return to their place before the page is compared or copied.
+ * Set by `@voidable/ui` on the document while there are any (see its `before-morph.ts`). `hold`: 0 before a morph has
+ * begun, ms to stay out of the modal, left out in the middle of a morph.
+ */
+const BEFORE_MORPH = Symbol.for('@voidable/ui:before-morph');
+
+function returnToasts(doc: Document, hold?: number): void {
+  const away = (doc as unknown as Record<symbol, Set<(hold?: number) => void> | undefined>)[BEFORE_MORPH];
+  for (const back of [...(away ?? [])]) back(hold);
+}
+
 const started = new WeakMap<Document, () => void>();
 
 export const VoidTurbo = {
@@ -40,6 +52,7 @@ export const VoidTurbo = {
     const onBeforeMorphElement = ((event: CustomEvent<{ newElement?: Element }>) => {
       const el = event.target as Morphable;
       const next = event.detail?.newElement;
+      returnToasts(el.ownerDocument, 0);
       // Only if the element is really about to be morphed (another listener may cancel it).
       if (!next || event.defaultPrevented || !el.tagName?.startsWith('VOID-')) return;
       // The server sent exactly what it sent last time: the morph would change
@@ -51,9 +64,28 @@ export const VoidTurbo = {
       el.voidBeforeMorph?.(next);
     }) as EventListener;
 
+    // Before a page, a frame or a stream is drawn. A morph of the children of a frame names no element before it has
+    // compared the first ones, which would be too late for a container among them.
+    const onBeforeRender = (event: Event) => {
+      const detail = (event as CustomEvent<{ render?: (...args: unknown[]) => unknown }>).detail;
+      const render = detail?.render;
+      if (!render) return;
+      detail.render = (...args) => {
+        returnToasts(target, 0);
+        return render(...args);
+      };
+    };
+    const renders = ['turbo:before-render', 'turbo:before-frame-render', 'turbo:before-stream-render'];
+    for (const name of renders) target.addEventListener(name, onBeforeRender);
+    // Turbo copies the page for its cache a task later: with the toasts in a modal, the copy would have them there for good.
+    const onBeforeCache = () => returnToasts(target, 100);
+
     target.addEventListener('turbo:before-morph-element', onBeforeMorphElement);
+    target.addEventListener('turbo:before-cache', onBeforeCache);
     const stop = () => {
       target.removeEventListener('turbo:before-morph-element', onBeforeMorphElement);
+      target.removeEventListener('turbo:before-cache', onBeforeCache);
+      for (const name of renders) target.removeEventListener(name, onBeforeRender);
       started.delete(target);
     };
     started.set(target, stop);

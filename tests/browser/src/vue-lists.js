@@ -17,6 +17,9 @@ const views = {
   'radio-group-between': () => el('void-radio-group', { name: 'pick' }, () => [h('void-radio', { value: 'first' }, 'first'), list('void-radio', 'value'), h('void-radio', { value: 'last' }, 'last')]),
   'scroll-area-between': () => el('void-scroll-area', {}, () => [h('p', { 'data-id': 'first' }, 'first'), list('p', 'data-id'), h('p', { 'data-id': 'last' }, 'last')]),
   'field-show': () => el('void-field', { label: 'Field' }, () => [items.value.length ? (openBlock(), createElementBlock('p', { key: 0, 'data-id': 'some' }, 'some')) : (openBlock(), createElementBlock('p', { key: 1, 'data-id': 'none' }, 'none'))]),
+  // Toasts, with siblings around their container; the one item 'z' takes the container away. specs/toast-modal.spec.ts.
+  toasts: () => h('div', { id: 'host' }, [h('void-dialog', { id: 'd' }, [h('void-dialog-title', 'Title')]), h('p', 'first'), items.value[0]?.id !== 'z' ? h('void-toast-container', { placement: 'top-left' }, items.value.map((t) =>
+    h('void-toast', { key: t.id, 'data-id': t.id, duration: 0 }, [h('button', { type: 'button', onClick: () => document.dispatchEvent(new CustomEvent('pressed', { detail: t.id })) }, t.id)]))) : null, h('p', 'last')]),
 };
 
 window.mountList = (root, view, initial) => {

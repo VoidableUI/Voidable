@@ -19,19 +19,37 @@
  * ```js
  * import { VoidDOM } from "@voidable/ui-liveview";
  * const liveSocket = new LiveSocket("/live", Socket, {
- *   dom: VoidDOM, // onBeforeElUpdated
+ *   dom: VoidDOM, // onPatchStart and onBeforeElUpdated
  * });
  * ```
  */
 
 type Morphable = Element & { voidBeforeMorph?: (incoming?: Element | null) => boolean };
 
+/**
+ * While a modal is open, toasts are in it; they return to their place before the page is compared or copied.
+ * Set by `@voidable/ui` on the document while there are any (see its `before-morph.ts`). `hold`: 0 before a morph has
+ * begun, ms to stay out of the modal, left out in the middle of a morph.
+ */
+const BEFORE_MORPH = Symbol.for("@voidable/ui:before-morph");
+
+function returnToasts(doc: Document, hold?: number): void {
+  const away = (doc as unknown as Record<symbol, Set<(hold?: number) => void> | undefined>)[BEFORE_MORPH];
+  for (const back of [...(away ?? [])]) back(hold);
+}
+
 export const VoidDOM = {
+  /** Call from `dom.onPatchStart`: toasts that are in an open modal return to their place before the patch. */
+  onPatchStart(container?: Element): void {
+    returnToasts(container?.ownerDocument ?? document, 0);
+  },
   /**
    * Call from `dom.onBeforeElUpdated`: `fromEl` is the live element, `toEl` the
    * server-rendered one.
    */
   onBeforeElUpdated(fromEl: Element, toEl: Element): void {
+    // For an app that passes on only this callback.
+    if (fromEl.ownerDocument) returnToasts(fromEl.ownerDocument);
     if (!fromEl.tagName?.startsWith("VOID-")) return;
     // An unchanged comprehension or component root arrives as an empty
     // placeholder (data-phx-skip) and LiveView keeps the live element as it is;

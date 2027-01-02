@@ -26,13 +26,30 @@ type VoidHost = Element & {
   voidUnchanged?: (incoming: Element) => boolean;
 };
 
+/**
+ * While a modal is open, toasts are in it; they return to their place before the page is compared or copied.
+ * Set by `@voidable/ui` on the document while there are any (see its `before-morph.ts`). `hold`: 0 before a morph has
+ * begun, ms to stay out of the modal, left out in the middle of a morph.
+ */
+const BEFORE_MORPH = Symbol.for('@voidable/ui:before-morph');
+
+function returnToasts(doc: Document, hold?: number): void {
+  const away = (doc as unknown as Record<symbol, Set<(hold?: number) => void> | undefined>)[BEFORE_MORPH];
+  for (const back of [...(away ?? [])]) back(hold);
+}
+
 export function registerLivewireHooks(): void {
   if (typeof window === 'undefined') return;
 
   const Livewire = (window as any).Livewire;
   if (!Livewire) return;
 
+  // Before a component is compared.
+  Livewire.hook('morph', ({ el }: { el?: Element }) => returnToasts(el?.ownerDocument ?? document, 0));
+
   Livewire.hook('morph.updating', ({ el, toEl, skip }: { el: VoidHost; toEl?: Element; skip?: () => void }) => {
+    // For a part of a component, which has no `morph` event.
+    if (el.ownerDocument) returnToasts(el.ownerDocument);
     if (!el.tagName?.startsWith('VOID-')) return;
     // The server sent exactly what it sent last time: skip the element and its subtree.
     if (toEl && skip && el.voidUnchanged?.(toEl)) {
