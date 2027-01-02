@@ -4,6 +4,8 @@ void-switch {
   --_void-track-width: max(2.25rem, var(--void-touch-switch-width));
   --_void-track-height: max(1.25rem, var(--void-touch-switch-height));
   --_void-thumb: max(0.875rem, calc(var(--void-touch-check-size) * 5 / 6));
+  --_void-tone-fill: var(--_void-tone);
+  --_void-fill-ink: var(--void-color-text-on-accent);
 
   display: inline-flex;
   align-items: center;
@@ -67,14 +69,14 @@ void-switch[block] .void-switch-track {
 }
 
 void-switch[checked] .void-switch-track {
-  background: var(--_void-tone);
+  background: var(--_void-tone-fill);
   border-color: var(--_void-tone);
 }
 
 void-switch[checked] .void-switch-thumb {
   /* The same space at both ends, so it travels what the track is longer than high. */
   transform: translateX(calc(var(--_void-dir, 1) * (var(--_void-track-width) - var(--_void-track-height))));
-  background: var(--void-color-text-on-accent);
+  background: var(--_void-fill-ink);
 }
 
 /* The element has the focus, and the ring goes round the track only: without
@@ -92,11 +94,9 @@ void-switch:not([checked]):hover .void-switch-track {
   border-color: var(--void-control-border);
 }
 
-/* Caution keeps the colour that shows on the page, and not the yellow of a caution fill: the track alone says that the
-   switch is on, so it keeps 3:1 against the page and the track of one that is off. */
 void-switch[color="error"]   { --_void-tone: var(--void-color-error); }
 void-switch[color="warning"] { --_void-tone: var(--void-color-warning); }
-void-switch[color="caution"] { --_void-tone: var(--void-color-caution); }
+void-switch[color="caution"] { --_void-tone: var(--void-color-caution); --_void-tone-fill: var(--void-color-caution-fill); --_void-fill-ink: var(--void-color-text-on-caution); }
 void-switch[color="highlight"] { --_void-tone: var(--void-color-highlight); }
 void-switch[color="success"] { --_void-tone: var(--void-color-success); }
 void-switch[color="info"]    { --_void-tone: var(--void-color-info); }

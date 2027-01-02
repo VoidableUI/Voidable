@@ -28,6 +28,7 @@ const FILLED: Record<string, { html: string; drawn?: string }> = {
   reaction: { html: '<void-reaction variant="filled" color="caution" pressed count="3" label="Eyes">o</void-reaction>' },
   checkbox: { html: '<void-checkbox color="caution" checked>Hold</void-checkbox>', drawn: '.void-checkbox-box' },
   radio: { html: '<void-radio color="caution" checked value="a">Hold</void-radio>', drawn: '.void-radio-circle' },
+  switch: { html: '<void-switch color="caution" checked>Hold</void-switch>', drawn: '.void-switch-track' },
 };
 const all = Object.entries(FILLED).map(([name, { html }]) => `<p data-name="${name}">${html}</p>`).join('');
 const PLACES = `<section data-place="page">${all}</section><section data-place="sidebar"><void-sidebar>${all}</void-sidebar></section><void-card data-place="card"><void-card-body>${all}</void-card-body></void-card><void-dialog open data-place="dialog"><void-dialog-title>Restart</void-dialog-title><void-dialog-body>${all}</void-dialog-body></void-dialog>`;
@@ -70,7 +71,7 @@ const read = (page: Page) =>
       const under: string[] = [];
       for (let n: Node | null = el.parentNode; n; n = n instanceof ShadowRoot ? n.host : ((n as Element).assignedSlot ?? n.parentNode)) if (n instanceof Element) under.unshift(getComputedStyle(n).backgroundColor);
       const s = getComputedStyle(el);
-      const thumb = el.querySelector('.void-radio-dot');
+      const thumb = el.querySelector('.void-radio-dot, .void-switch-thumb');
       const o = Number(s.opacity);
       const fill = paint(under, [s.backgroundColor], o);
       const ink = paint(under, [s.backgroundColor, thumb ? getComputedStyle(thumb).backgroundColor : s.color], o);
@@ -135,12 +136,11 @@ test('a filled caution button in light mode has the states of the other filled b
   expect(caution).toEqual(error);
 });
 
-test('a count, a tag and the current search match have the same yellow in light mode, a bare dot and a switch keep the darker colour', async ({ page }) => {
+test('a count, a tag and the current search match have the same yellow in light mode, a bare dot keeps the darker colour', async ({ page }) => {
   await open(page, LOOKS[0]!, `<void-button variant="filled" color="caution">Restart</void-button>
     <void-indicator color="caution" count="5"><span>Inbox</span></void-indicator>
     <void-indicator color="caution"><span>Inbox</span></void-indicator>
     <void-tags-input variant="filled"><span class="void-tags-input-tag" data-color="caution">Hold</span></void-tags-input>
-    <void-switch color="caution" checked>Hold</void-switch>
     <pre data-void-log-text><mark aria-current="true">wind</mark></pre>`);
   await setScheme(page, 'light');
   const look = (selector: string, n = 0) => page.locator(selector).nth(n).evaluate((el) => {
@@ -155,7 +155,6 @@ test('a count, a tag and the current search match have the same yellow in light 
   expect(await look('.void-tags-input-tag')).toEqual(button);
   expect(await look('mark')).toEqual(button);
   expect((await look('.void-indicator-dot', 1)).fill).toBe('101 81 24 255');
-  expect((await look('.void-switch-track')).fill).toBe('101 81 24 255');
 });
 
 test('text with a type role keeps the text colour of the page in a notice or a badge that is not filled', async ({ page }) => {
