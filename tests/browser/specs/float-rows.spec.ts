@@ -166,12 +166,11 @@ for (const [name, c] of Object.entries(CASES)) {
       await open(page, c);
       await c.first(page);
       for (let i = 0; i < 25; i++) await page.keyboard.press('ArrowDown');
-      const down = await measure(page, c, 25);
-      expectFits(down, c, false);
-      expect(down.bottom).toBeGreaterThanOrEqual(INSET - 0.5);
+      // WebKit scrolls to an element with focus on a later task, so the place is waited for.
+      await expect.poll(async () => (await measure(page, c, 25)).bottom).toBeGreaterThanOrEqual(INSET - 0.5);
+      expectFits(await measure(page, c, 25), c, false);
       for (let i = 0; i < 22; i++) await page.keyboard.press('ArrowUp');
-      const up = await measure(page, c, 3);
-      expect(up.top).toBeGreaterThanOrEqual(INSET - 0.5);
+      await expect.poll(async () => (await measure(page, c, 3)).top).toBeGreaterThanOrEqual(INSET - 0.5);
     });
 
     base('forced colours: the row is marked, inside the box, with the same corners', async ({ page, browserName }) => {
