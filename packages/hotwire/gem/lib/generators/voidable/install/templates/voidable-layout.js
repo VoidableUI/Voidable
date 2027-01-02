@@ -1,3 +1,6 @@
+// Load this file once per page load: in <head> with defer, or from a module. At the end of <body> Turbo would run
+// it again on every visit, and every listener below would be added once more.
+
 // Password visibility toggle for void-action-input
 document.addEventListener('void-action', (e) => {
   const el = e.target;
@@ -152,14 +155,16 @@ document.addEventListener('void-close', (e) => {
   const findToggle = () => document.getElementById('theme-toggle');
   let saved = findToggle()?.dataset.savedTheme || '';
   let saving = Promise.resolve();
+  let goingBack = false;
 
   function syncToggle() {
     const toggle = findToggle();
     if (!toggle) return;
     // Turbo leaves <html> as it is between pages. When the server's theme has changed since the last page
-    // (somebody signed in or out), take it over; otherwise what was chosen on this page stays.
+    // (somebody signed in or out), take it over; otherwise what was chosen on this page stays. Back and Forward
+    // show an old copy of a page, which may name a theme from before the last choice.
     const theme = toggle.dataset.savedTheme || '';
-    if (theme !== saved) {
+    if (theme !== saved && !goingBack) {
       saved = theme;
       if (theme) html.setAttribute('data-theme', theme);
       else html.removeAttribute('data-theme');
@@ -203,6 +208,7 @@ document.addEventListener('void-close', (e) => {
   }
 
   syncToggle();
+  document.addEventListener('turbo:visit', (e) => { goingBack = e.detail.action === 'restore'; });
   document.addEventListener('turbo:load', syncToggle);
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncToggle);
 

@@ -53,6 +53,17 @@ class GeneratedFilesTest < Minitest::Test
     end
   end
 
+  # Turbo runs a script of the body again on every visit, which would add the listeners of the file once more.
+  def test_every_layout_loads_the_script_once_in_the_head
+    layouts = Dir[File.join(TEMPLATES, "*.html.erb.tt")] + Dir[File.join(GEM, "../demo/app/views/layouts/{application,topbar,sidebar}.html.erb")]
+    assert_equal 7, layouts.size
+    layouts.each do |file|
+      head, body = File.read(file).split("</head>")
+      assert_includes head, 'javascript_include_tag "voidable-layout", defer: true, "data-turbo-track": "reload"', file
+      refute_match(/javascript_include_tag|<script/, body, file)
+    end
+  end
+
   Person = Struct.new(:email)
 
   # The menu drawer as an application shows it; without `devise` the application has no accounts.
