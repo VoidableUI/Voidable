@@ -19,17 +19,14 @@ const STATUS = { changed: ['warning', 'changed'], added: ['info', 'new'], remove
 /** Both sides exist and differ, so there is a difference to show. */
 const differs = (it) => ['changed', 'slight', 'unstable'].includes(it.status);
 
-// ── The page's own colour scheme: follows the system, the button overrides it. ──
+// ── The page's own colour scheme: follows the system; the button overrides it until the page is closed. ──
 const root = document.documentElement;
 function setScheme(s) {
   root.dataset.theme = s;
   $('scheme').textContent = s === 'dark' ? 'Light' : 'Dark';
   $('scheme').setAttribute('aria-label', `Switch this page to ${s === 'dark' ? 'light' : 'dark'}`);
-  try { localStorage.setItem('void-gallery-scheme', s); } catch {}
 }
-let saved = null;
-try { saved = localStorage.getItem('void-gallery-scheme'); } catch {}
-setScheme(saved || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
+setScheme(matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
 $('scheme').addEventListener('click', () => setScheme(root.dataset.theme === 'dark' ? 'light' : 'dark'));
 
 // ── Header ──

@@ -468,6 +468,20 @@ function toggleTheme() {
 
 Each framework guide shows a few lines that track this attribute reactively (the React adapter ships a `useTheme` hook).
 
+### Settings of a person
+
+Light or dark, the [touch interface](#touch-interface) and the [width of a sidebar](/components/sidebar/#keeping-the-width) are settings of a person. Save them in your application's database, and let the server write them into the page:
+
+| Setting | The server writes | Save it in |
+|---|---|---|
+| Light or dark | `data-theme` on `<html>` | `void-change` of the switch (`event.detail.checked`) |
+| Touch interface | `data-void-touch` on `<html>` | `void-change` of the switch (`event.detail.checked`) |
+| Width of a sidebar | `width` on `<void-sidebar>` | `void-resize` of the sidebar (`event.detail.width`) |
+
+Do not keep them in the browser's storage: it can be cleared at any time, and it is not there on the person's other devices. A page with no server or no accounts can keep the choice until it is closed, or in its address.
+
+The attribute is there before the first paint, so the page never shows the wrong scheme first, and no script is needed for it. Leave it out when nothing is saved: the page then follows the system, also when that changes later. The [Rails generator](/frameworks/hotwire/#theme-toggle) sets this up for you.
+
 ## Touch interface
 
 With the touch interface, controls are drawn at least 44px high at every size, so that people see where to tap. Checkboxes, radios and switches are drawn bigger too. What is still drawn smaller takes taps in an area of 44 by 44 CSS pixels, the size WCAG 2.5.5 and the platform guidelines ask for. It is on by itself where the main pointer is a finger. Anywhere else a person switches it on: some laptops have a touch screen that is never touched, and others are used mostly by hand, and only the person knows which.
@@ -515,22 +529,16 @@ The sizes never follow what was used last, so no control changes size under a fi
 
 ### A switch in your settings
 
-Offer it as a setting, like 24-hour time. This page has the switch, remembers the choice on this device, and sets it before the first paint, so nothing jumps while the page loads:
+Offer it as a setting, like 24-hour time. This page has the switch and sends the choice to the application, which saves it for the person. The server writes it into `<html>`, so it is there before the first paint and nothing jumps while the page loads:
 
 ```html
 <!doctype html>
-<html lang="en">
+<!-- On every page the server writes the saved choice, "on" or "off". Nothing saved: leave the attribute out. -->
+<html lang="en" data-void-touch="on">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width">
     <title>Settings</title>
-    <script>
-      // Before the stylesheets and the page, and not a module: it runs before the first paint. On every page.
-      try {
-        const touch = localStorage.getItem('touch');
-        if (touch) document.documentElement.dataset.voidTouch = touch;
-      } catch { /* No storage: the device decides. */ }
-    </script>
     <link rel="stylesheet" href="/voidable/void.css">
     <script type="module" src="/voidable/voidable.js"></script>
   </head>
@@ -559,14 +567,19 @@ Offer it as a setting, like 24-hour time. This page has the switch, remembers th
         root.dataset.voidTouch = control.checked ? 'on' : 'off';
         // What is above the switch grows or shrinks: keep the switch under the finger.
         scrollBy({ top: control.getBoundingClientRect().top - before, behavior: 'instant' });
-        try { localStorage.setItem('touch', root.dataset.voidTouch); } catch { /* It lasts until the page is closed. */ }
+        // An address of your application, which saves the choice for the signed-in person.
+        fetch('/settings', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ touch: root.dataset.voidTouch }),
+        });
       });
     </script>
   </body>
 </html>
 ```
 
-Keep the choice on the device and not in the account: the same person uses a phone and a desktop. An application that renders on the server can keep it in a cookie and write the attribute itself; the script in the head is not needed then. To give the choice back to the device, remove the attribute and the stored value.
+The saved choice applies on every device of the person. Without one each device decides, so a phone has the big controls and a laptop the small ones. To give the choice back to the device, delete the saved value and leave the attribute out.
 
 ### Touch targets
 
@@ -650,7 +663,7 @@ Without it, or with any other value, ligatures are off. `on` gives the font's ow
 
 - **Off means all of them.** In Inter a colon between numbers also sits a little lower, as in 12:30, and the x in 1440x900 is a letter x. Ordinary words keep their width; a line with such signs can get a few pixels wider or narrower. A font with an "fi" ligature draws two letters.
 - **Arabic, Devanagari and other scripts that join their letters are drawn as before.** Those forms are required by the script, and the setting does not touch them.
-- **Offer it as a setting** if your application shows code. Keep the choice and set the attribute before the first paint, as in [the switch for the touch interface](#a-switch-in-your-settings), with `data-void-ligatures`: `on`, or no attribute for off.
+- **Offer it as a setting** if your application shows code. Save the choice and let the server write the attribute, as in [the switch for the touch interface](#a-switch-in-your-settings), with `data-void-ligatures`: `on`, or no attribute for off.
 
 Every place reads one token, `--void-ligatures`, which is `none` or `normal`. To have ligatures in one part of a page only, set it on a component: `<void-code style="--void-ligatures: normal">`.
 

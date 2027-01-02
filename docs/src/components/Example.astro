@@ -34,10 +34,39 @@ if (missing.length > 0) {
 
 <div class:list={['vd-pattern', 'not-content', frame === 'frame' && 'vd-pattern-frame']} set:html={shown} />
 
-<Tabs syncKey="markup">
+<div data-example-tabs>
+<Tabs>
   <TabItem label="HTML"><Code code={clean(html)} lang="html" /></TabItem>
   {jsx && <TabItem label="JSX"><Code code={clean(jsx)} lang="jsx" /></TabItem>}
   {erb && <TabItem label="ERB"><Code code={clean(erb)} lang="erb" /></TabItem>}
   {heex && <TabItem label="HEEx"><Code code={clean(heex)} lang="html" /></TabItem>}
   {blade && <TabItem label="Blade"><Code code={clean(blade)} lang="blade" /></TabItem>}
 </Tabs>
+</div>
+
+<script>
+  // A language chosen in one example is chosen in all of them, until the page is closed. Starlight's own
+  // `syncKey` would do it too, and would keep the choice in the browser.
+  type StarlightTabs = HTMLElement & { tabs: HTMLElement[]; switchTab(tab: HTMLElement, index: number, sync: boolean): void };
+  const all = () => [...document.querySelectorAll<StarlightTabs>('[data-example-tabs] > starlight-tabs')];
+  const selected = (tabs: StarlightTabs) => tabs.tabs.find((tab) => tab.getAttribute('aria-selected') === 'true')?.textContent?.trim();
+
+  for (const from of all()) {
+    let before: string | undefined;
+    let top = 0;
+    for (const type of ['click', 'keydown']) {
+      from.addEventListener(type, () => { before = selected(from); top = from.getBoundingClientRect().top; }, true);
+      from.addEventListener(type, () => {
+        const label = selected(from);
+        if (!label || label === before) return;
+        for (const tabs of all()) {
+          if (tabs === from) continue;
+          const index = tabs.tabs.findIndex((tab) => tab.textContent?.trim() === label);
+          if (index >= 0) tabs.switchTab(tabs.tabs[index], index, false);
+        }
+        // The examples above may have become higher or lower: keep this one in its place.
+        window.scrollBy({ top: from.getBoundingClientRect().top - top, behavior: 'instant' });
+      });
+    }
+  }
+</script>
