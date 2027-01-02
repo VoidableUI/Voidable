@@ -332,6 +332,21 @@ func TestCheckSelectAllHint(t *testing.T) {
 	}
 }
 
+// Code that keeps something in the browser is a hint: reported, and the exit status stays 0.
+func TestCheckBrowserStorageHint(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "layout.js")
+	if err := os.WriteFile(file, []byte("const a = 1;\nlocalStorage.setItem('theme', 'dark');\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out, err := run(t, "check", file)
+	if err != nil {
+		t.Fatalf("a hint must not fail the check: %v\n%s", err, out)
+	}
+	if !strings.Contains(out, "layout.js:2:1: warning: [browser-storage] localStorage keeps this in the browser") || strings.Count(out, "\n") != 1 {
+		t.Errorf("got:\n%s", out)
+	}
+}
+
 // Bare text in a row that has a control is a hint: reported, and the exit status stays 0.
 func TestCheckBareTextHint(t *testing.T) {
 	out, err := run(t, "check", filepath.Join("testdata", "bad", "bare-row-text.html"))

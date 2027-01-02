@@ -20,13 +20,13 @@
     },
     {
       "title": "The touch interface, a setting of the person",
-      "text": "On a phone every control is drawn at least 44px high by itself; a checkbox and a radio are 24px and a switch is 52 by 28px, with 44px tap areas. Anywhere else the person switches it on: `data-void-touch=\"on\"` on `<html>` draws 44px controls and gives 44px tap areas on any device, `\"off\"` draws the sizes of a mouse, and without it the device decides. Offer a switch in the settings, keep the choice on the device, and set it in the `<head>` before the first paint. `data-hit-target=\"off\"` turns every touch size off and wins over it.",
+      "text": "On a phone every control is drawn at least 44px high by itself; a checkbox and a radio are 24px and a switch is 52 by 28px, with 44px tap areas. Anywhere else the person switches it on: `data-void-touch=\"on\"` on `<html>` draws 44px controls and gives 44px tap areas on any device, `\"off\"` draws the sizes of a mouse, and without it the device decides. Offer a switch in the settings, save the choice in the application's database in its `void-change` event, and let the server write the attribute into the page. Keep it out of the browser's storage, which can be cleared at any time and is not there on the person's other devices. `data-hit-target=\"off\"` turns every touch size off and wins over it.",
       "lang": "html",
-      "code": "<script>\n  try {\n    const touch = localStorage.getItem('touch');\n    if (touch) document.documentElement.dataset.voidTouch = touch;\n  } catch {}\n</script>"
+      "code": "<!-- The server writes the saved choice. Nothing saved: leave the attribute out. -->\n<html lang=\"en\" data-void-touch=\"on\">"
     },
     {
       "title": "Ligatures, a setting of the person",
-      "text": "Ligatures are off in all text and code, so `!=` and `=>` are drawn as the characters typed. `data-void-ligatures=\"on\"` on `<html>` gives the font's ligatures back everywhere; any other value is off. An application that shows code can offer it as a setting, kept like the touch interface. The full theme covers the application's own text; with `@voidable/theme/core`, write the rule below. A `font` shorthand resets the property: set it again after one.",
+      "text": "Ligatures are off in all text and code, so `!=` and `=>` are drawn as the characters typed. `data-void-ligatures=\"on\"` on `<html>` gives the font's ligatures back everywhere; any other value is off. An application that shows code can offer it as a setting, saved like the touch interface. The full theme covers the application's own text; with `@voidable/theme/core`, write the rule below. A `font` shorthand resets the property: set it again after one.",
       "lang": "css",
       "code": "body { font-variant-ligatures: var(--void-ligatures); }\nbutton, input, select, textarea { font-variant-ligatures: inherit; }"
     }
