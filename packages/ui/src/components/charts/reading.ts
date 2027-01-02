@@ -148,13 +148,15 @@ const SWATCH = 14;
 const COLUMN_GAP = 16;
 /** Space between the point and the box with its values. */
 const AWAY = 12;
+/** The room a name keeps beside a long value, in heights of its line: about six letters. */
+const NAME_LINES = 3;
 /** The box's width until its texts have been measured. */
 const UNMEASURED = 140;
 
 /** Draws the values of the point being read: a line through it, a mark on every series and a box as wide as its texts. */
 export class ReadingBox implements ReactiveController {
   private _texts: { title: string; names: string[]; values: string[] } | null = null;
-  private _measured: { key: string; title: number; names: number[]; values: number[]; height: number } | null = null;
+  private _measured: { key: string; title: number; names: number[]; values: number[]; ellipsis: number; height: number } | null = null;
 
   /** `prefix` is the class prefix of what is drawn, such as `void-line-chart`. */
   constructor(private readonly _host: Host, private readonly _prefix: string) {
@@ -167,11 +169,11 @@ export class ReadingBox implements ReactiveController {
     const group = this._host.querySelector(`.${this._prefix}-hover`);
     const measure = (part: string, texts: string[]) => measureTexts(group, texts, `${this._prefix}-tooltip-${part}`);
     const title = measure('label', [t.title]);
-    const names = measure('name', t.names);
+    const names = measure('name', [...t.names, '…']);
     const values = measure('value', t.values);
     if (!title || !names || !values) return;
     this._measured = {
-      key: JSON.stringify(t), title: title.widths[0]!, names: names.widths, values: values.widths,
+      key: JSON.stringify(t), title: title.widths[0]!, names: names.widths.slice(0, -1), values: values.widths, ellipsis: names.widths.at(-1)!,
       height: Math.max(title.height, names.height, values.height),
     };
     this._host.requestUpdate();
@@ -186,11 +188,22 @@ export class ReadingBox implements ReactiveController {
     const valueWidth = Math.max(0, ...(m?.values ?? []));
     // Wide enough for its texts, and never so wide that it has no room on either side of a point in the middle.
     const fixed = 2 * PAD + SWATCH + COLUMN_GAP + valueWidth;
-    const width = m
-      // The name of a bar can be shortened below it: here it is whole, as far as the drawing is wide.
-      ? Math.max(Math.min(Math.max(m.title + 2 * PAD, fixed + Math.max(0, ...m.names)), Math.max(UNMEASURED, r.width * 0.6)), r.half === undefined ? 0 : Math.min(m.title + 2 * PAD, r.width))
-      : UNMEASURED;
     const line = Math.max(18, Math.ceil(m?.height ?? 0) + 2);
+    const longest = Math.max(0, ...(m?.names ?? []));
+    const width = m
+      ? Math.min(r.width, Math.max(
+        Math.min(Math.max(m.title + 2 * PAD, fixed + longest), Math.max(UNMEASURED, r.width * 0.6)),
+        // A value is never cut, and beside a long one there is still room for the start of a name.
+        fixed + Math.min(longest, NAME_LINES * line),
+        // The name of a bar can be shortened below it: here it is whole, as far as the drawing is wide.
+        r.half === undefined ? 0 : m.title + 2 * PAD,
+      ))
+      : UNMEASURED;
+    // `shorten` counts the ellipsis as one letter: in large text it is much wider than that.
+    const named = (name: string, natural: number) => {
+      const room = width - fixed;
+      return shorten(name, natural, natural > room ? room - Math.max(0, m!.ellipsis - natural / name.length) : room);
+    };
     const height = 2 * PAD - 4 + line * (r.rows.length + 1);
     const away = AWAY + (r.half ?? 0);
     const left = r.row ? Math.max(0, Math.min(r.x, r.width - width))
@@ -205,7 +218,7 @@ export class ReadingBox implements ReactiveController {
       <text class="${p}-tooltip-label" x=${left + PAD} y=${y(0)} dy="0.35em">${m ? shorten(r.title, m.title, width - 2 * PAD) : r.title}</text>
       ${r.rows.map((row, i) => svg`
         <rect class="${p}-tooltip-swatch" x=${left + PAD} y=${y(i + 1) - 1} width="8" height="2" style=${styleProps({ '--swatch-color': row.color })}></rect>
-        <text class="${p}-tooltip-name" x=${left + PAD + SWATCH} y=${y(i + 1)} dy="0.35em">${m ? shorten(row.name, m.names[i]!, width - fixed) : row.name}</text>
+        <text class="${p}-tooltip-name" x=${left + PAD + SWATCH} y=${y(i + 1)} dy="0.35em">${m ? named(row.name, m.names[i]!) : row.name}</text>
         <text class="${p}-tooltip-value" x=${left + width - PAD} y=${y(i + 1)} dy="0.35em" text-anchor="end">${row.text}</text>`)}
     </g>`;
   }

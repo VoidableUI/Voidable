@@ -14,7 +14,7 @@ import { keysConverter, type KeyOverrides } from '../keys.js';
 import { chartKeys } from '../keymaps/chart.js';
 import { guard } from 'lit/directives/guard.js';
 import { useProjection } from '../projection.js';
-import { readChartInput, normalizeSeriesData, dataTable, seriesTable, spokenPoint, chartLocale, type ChartSource } from './charts/data.js';
+import { readChartInput, normalizeSeriesData, dataTable, seriesTable, pointTexts, spokenPoint, chartLocale, type ChartSource } from './charts/data.js';
 import { durationToken, numberToken } from './charts/motion.js';
 import { formatTicks, formatValue } from './charts/format.js';
 
@@ -62,7 +62,7 @@ const LEADING = 0.95;
  * server-rendered markup draws it with no script; it has no children. The value axis runs from zero to the first round step past the data, and a
  * legend names the series when there is more than one. `orientation="horizontal"` lays the bars on their side, with
  * the value of each at the end of its row: use it for many or long names. The values of a
- * group are shown under the mouse or a finger, and with the
+ * group are shown exactly as in the data (`5,460`, where the chart prints `5.5k`) under the mouse or a finger, and with the
  * arrow keys, Home, End and Escape while the drawing has focus: it is one tab stop, a `slider` that speaks them. A
  * visually hidden data table (captioned with `aria-label`) carries all values for assistive technology; add
  * `show-table` to show the table below the chart too.
@@ -516,13 +516,13 @@ export class VoidBarChart extends VoidElement {
     return guard([this._data, index, chartLocale(this)], () => spokenPoint(this, this._data, index));
   }
 
-  /** The name of a group and the values in it; a series that has none there is left out. */
+  /** The name of a group and the values in it, as in the data also while the bars move; a series that has none there is left out. */
   private _readingAt(index: number): Pick<Reading, 'title' | 'rows'> {
-    const { series, labels = [] } = this._data;
+    const { title, values } = pointTexts(this, this._data, index);
     return {
-      title: labels[index] || String(index + 1),
-      rows: series.flatMap((s, si) => (Number.isFinite(s.values[index])
-        ? [{ name: s.name, text: this._text(si, index), color: s.colors?.[index] ?? seriesColor(s, si), y: 0 }]
+      title,
+      rows: this._data.series.flatMap((s, si) => (Number.isFinite(s.values[index])
+        ? [{ name: s.name, text: values[si]!, color: s.colors?.[index] ?? seriesColor(s, si), y: 0 }]
         : [])),
     };
   }

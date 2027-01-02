@@ -13,7 +13,7 @@ import { keysConverter, type KeyOverrides } from '../keys.js';
 import { chartKeys } from '../keymaps/chart.js';
 import { guard } from 'lit/directives/guard.js';
 import { useProjection } from '../projection.js';
-import { readChartInput, normalizeSeriesData, dataTable, seriesTable, spokenPoint, chartLocale, type ChartSource } from './charts/data.js';
+import { readChartInput, normalizeSeriesData, dataTable, seriesTable, pointTexts, spokenPoint, chartLocale, type ChartSource } from './charts/data.js';
 import { durationToken, numberToken } from './charts/motion.js';
 import { formatTicks, formatValue } from './charts/format.js';
 
@@ -37,7 +37,7 @@ function easeOutCubic(t: number) {
 /**
  * Line chart for trends over time with one or more series, linear or stepped, drawn in SVG with an animated
  * entry. Its scale fits the data, a legend names the series when there is more than one, and the latest value is
- * printed at the end of each line. The values at a point are shown under the mouse or a finger, and with the arrow
+ * printed at the end of each line. The values at a point are shown exactly as in the data (`5,460`, where the chart prints `5.5k`) under the mouse or a finger, and with the arrow
  * keys, Home, End and Escape while the drawing has focus: it is one tab stop, a `slider` that speaks them. Give it `data` (`{ series: [{ name, values }], labels }`) as the `data` property or as JSON in the
  * `data` attribute, so server-rendered markup draws it with no script; it has no children. A visually hidden data
  * table (captioned with `aria-label`) carries all values for assistive technology; add `show-table` to show the
@@ -415,16 +415,15 @@ export class VoidLineChart extends VoidElement {
     return guard([this._data, index, chartLocale(this)], () => spokenPoint(this, this._data, index));
   }
 
-  /** The values at a point; a series that has none there is left out. */
+  /** The values at a point, as in the data also while the line moves; a series that has none there is left out. */
   private _readingAt(index: number, xScale: LinearScale, yScale: LinearScale, plot: Plot): Reading {
-    const { series, labels = [] } = this._data;
+    const { title, values } = pointTexts(this, this._data, index);
     return {
-      title: labels[index] || String(index + 1),
-      rows: series.flatMap((s, si) => {
-        const value = s.values[index];
-        if (!Number.isFinite(value)) return [];
+      title,
+      rows: this._data.series.flatMap((s, si) => {
+        if (!Number.isFinite(s.values[index])) return [];
         const shown = this._display.get(this._key(si, index)) ?? 0;
-        return [{ name: s.name, text: formatValue(shown, value), color: seriesColor(s, si), y: yScale.scale(shown) }];
+        return [{ name: s.name, text: values[si]!, color: seriesColor(s, si), y: yScale.scale(shown) }];
       }),
       x: xScale.scale(index),
       top: plot.top,

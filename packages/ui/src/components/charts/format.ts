@@ -27,7 +27,7 @@ function valueDecimals(v: number): number {
 }
 
 /**
- * A chart's value as text (tooltip, printed values, total): as it is in the data, to at most two decimals and
+ * A chart's value as short text (printed values, total; the box of a point being read has `pointTexts`): as it is in the data, to at most two decimals and
  * without trailing zeros; below 0.01 with two significant digits, so that it never reads as 0; from 1000 on in
  * thousands ("2.2k", "12k"). While a value is animated, `final` is the one it ends at: its decimals are used
  * all the way, so that they do not come and go.

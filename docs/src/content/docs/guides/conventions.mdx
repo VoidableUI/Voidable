@@ -157,7 +157,7 @@ A setting that is a number is a number: the bar chart's `stagger` is the delay i
 | Tabs | `folder`, `strip`, `enclosed`, `underline`, `segmented` | `folder` |
 
 What is not a treatment is not a variant: the skeleton's form is `shape` (`text`, `circular`, `rectangular`), the avatar's too (`circular`, `square`), and the colour picker's swatch-button form is the boolean `compact`.
-`show-value` (singular) prints values on every chart, as on the slider. The bar, line and donut charts print a value with up to two decimals (`5.2`), one below 0.01 with two significant digits (`0.0042`), and one from 1000 on in thousands (`2.2k`).
+`show-value` (singular) prints values on every chart, as on the slider. The bar, line and donut charts print a value with up to two decimals (`5.2`), one below 0.01 with two significant digits (`0.0042`), and one from 1000 on in thousands (`2.2k`). The box that shows the point being read in a bar or line chart has the exact value instead, in the language of the chart (`2,210`), as the data table and screen readers do.
 *Why*: an agent that knows `variant="filled"` on a button should get the same meaning on a badge, not a layout change.
 
 ## Key actions

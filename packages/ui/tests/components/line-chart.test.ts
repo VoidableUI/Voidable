@@ -468,14 +468,14 @@ describe('VoidLineChart', () => {
       }
     });
 
-    it('lists each series name and its formatted value in the tooltip', async () => {
+    it('lists each series name and its exact value in the tooltip', async () => {
       const el = await mount<VoidLineChart>(TAG, {
         data: { series: [{ name: 'A', values: [1, 1500] }, { name: 'B', values: [2, 3] }], labels: ['x', 'y'] },
       });
       stubLayout(el);
       await hover(el, RIGHT_EDGE);
       expect(texts(el, '.void-line-chart-tooltip-name')).toEqual(['A', 'B']);
-      expect(texts(el, '.void-line-chart-tooltip-value')).toEqual(['1.5k', '3']);
+      expect(texts(el, '.void-line-chart-tooltip-value')).toEqual(['1,500', '3']);
     });
 
     it('heads the tooltip with the number of the point, as the data table does, when there are no labels', async () => {

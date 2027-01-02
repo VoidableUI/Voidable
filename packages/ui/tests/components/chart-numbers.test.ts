@@ -32,6 +32,33 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
+describe('ReadingShowsExactValue', () => {
+  const values = [5460, 999.5, 0.004, -12345, 1234567.89, 0];
+  const exact = { en: ['5,460', '999.5', '0.004', '-12,345', '1,234,567.89', '0'], de: ['5.460', '999,5', '0,004', '-12.345', '1.234.567,89', '0'] };
+  const press = async (el: LitElement, key: string) => {
+    el.querySelector('svg')!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    await el.updateComplete;
+  };
+
+  it.each(SERIES.flatMap((kind) => (['en', 'de'] as const).map((lang) => [kind, lang] as const)))('%s chart, %s: the box has the value a screen reader gets', async (kind, lang) => {
+    const el = await mount(`void-${kind}-chart`, { data: seriesData(values), lang });
+    await press(el, 'Home');
+    for (const [i, text] of exact[lang].entries()) {
+      expect(texts(el, `.void-${kind}-chart-tooltip-value`)).toEqual([text]);
+      expect(el.querySelector('svg')!.getAttribute('aria-valuetext')).toBe(`p${i}, A ${text}`);
+      await press(el, 'ArrowRight');
+    }
+  });
+
+  it.each(SERIES)('%s chart: a series without a value there is left out of the box, and the others keep theirs', async (kind) => {
+    const data = { series: [{ name: 'A', values: [1, NaN] }, { name: 'B', values: [2, 5460] }] };
+    const el = await mount(`void-${kind}-chart`, { data });
+    await press(el, 'End');
+    expect(texts(el, `.void-${kind}-chart-tooltip-name`)).toEqual(['B']);
+    expect(texts(el, `.void-${kind}-chart-tooltip-value`)).toEqual(['5,460']);
+  });
+});
+
 describe('ChartValueKeepsDecimals', () => {
   const values = [5.2, 1.5, 0.25, 44, 0.4, 3.14159, 0.0042, 0.00001234];
   const shown = ['5.2', '1.5', '0.25', '44', '0.4', '3.14', '0.0042', '0.000012'];
