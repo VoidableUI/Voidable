@@ -12,7 +12,7 @@ The theme has three tiers, and you work at the highest one that does the job:
 
 | Tier | What it is | Who sets it |
 |---|---|---|
-| **Knobs** | The 14 inputs: accent, neutral, page tint, contrast, chrome, radius, density, rhythm, type, motion | A theme (`data-void-theme`), or you on `:root` |
+| **Knobs** | The 15 inputs: accent, neutral, page tint, contrast, chrome, radius, density, rhythm, type, motion | A theme (`data-void-theme`), or you on `:root` |
 | **Semantic tokens** | Everything derived from the knobs in plain CSS, in both colour schemes: colours, sizes, radii, shadows, type roles, and the **roles** a kind of component is drawn with (container, float, control, field, item, rule) | The theme derives them; a skin (`data-void-skin`) reassigns them |
 | **Component tokens** | Per-component override points that default to a semantic token: `--void-card-shadow`, `--void-page-head-rule` | A skin, or you, for the exception |
 
@@ -96,6 +96,7 @@ Set these on `:root`. Everything else follows.
 | `--void-rhythm` | `1` | Space between groups and sections of a page, independent of density. |
 | `--void-font-size` | `1rem` | Body text size: 16px. Every other text size scales from it. Below `1rem`, captions and helper text are smaller than 14px. |
 | `--void-font-sans`, `--void-font-mono` | Inter, JetBrains Mono | Typefaces. Import [`@voidable/theme/fonts.css`](#typefaces) to load them; without it, a computer that lacks them uses the next family in each stack. |
+| `--void-name-weight` | `500` | Weight of a name that is a link in a table row. A typeface that has only regular and bold draws `500` as regular: set `700` with it, as the Paper theme does. |
 | `--void-anim-scale` | `1` | Multiplies every duration. `0` switches animation off. `prefers-reduced-motion` sets it to 0. |
 
 The knobs are declared, with the same explanations, in `@voidable/theme/knobs` (`src/knobs.css`).

@@ -199,7 +199,7 @@ Follow these when you design a screen, and go through them once more when you lo
 
 ## Retheming: set the knobs, and hand the user a link
 
-The whole look is derived from fourteen custom properties, the **knobs**. To change values (a brand colour, rounder corners, a denser or airier layout, another typeface), set knobs and nothing else; to change structure, write a skin ("Theming", above). Do not override individual `--void-color-*` or spacing tokens, do not write CSS that selects a component's markup (to make one component differ, set its component token: see the next section), and do not write a second block for light mode: both colour schemes follow from the same knobs, and no knob value can take text below 4.5:1.
+The whole look is derived from fifteen custom properties, the **knobs**. To change values (a brand colour, rounder corners, a denser or airier layout, another typeface), set knobs and nothing else; to change structure, write a skin ("Theming", above). Do not override individual `--void-color-*` or spacing tokens, do not write CSS that selects a component's markup (to make one component differ, set its component token: see the next section), and do not write a second block for light mode: both colour schemes follow from the same knobs, and no knob value can take text below 4.5:1.
 
 ```css
 /* acme.css: a complete theme. Import it after '@voidable/theme'. */
@@ -226,6 +226,7 @@ The whole look is derived from fourteen custom properties, the **knobs**. To cha
 | `--void-font-size` | `1rem` | 0.75rem to 1.25rem | Body text size (16px); other sizes scale from it. Below 1rem, captions are smaller than 14px |
 | `--void-font-sans` | Inter | a font-family list | Typeface of the interface (loaded by `@voidable/theme/fonts.css`) |
 | `--void-font-mono` | JetBrains Mono | a font-family list | Typeface of labels, code and ids |
+| `--void-name-weight` | `500` | 400 to 700 | Weight of a name that is a link in a table row. Set 700 with a typeface that has no medium weight |
 | `--void-anim-scale` | `1` | 0 to 2 | Multiplies every duration; 0 switches animation off |
 
 - Set them on `:root` for the whole page, or on any element that carries `data-void-theme` (with a name or empty) to restyle a subtree. A knob set on an element without that attribute does nothing.
@@ -241,7 +242,7 @@ https://voidable.dev/theme/?accent-hue=162&accent-chroma=0.19&radius=8&rhythm=1.
 
 | Parameter | Value |
 |---|---|
-| `accent-hue`, `accent-chroma`, `neutral-hue`, `neutral-chroma`, `page-tint`, `contrast`, `chrome`, `radius`, `density`, `rhythm`, `font-size`, `anim-scale` | The knob's value, as a number |
+| `accent-hue`, `accent-chroma`, `neutral-hue`, `neutral-chroma`, `page-tint`, `contrast`, `chrome`, `radius`, `density`, `rhythm`, `font-size`, `name-weight`, `anim-scale` | The knob's value, as a number |
 | `font-sans`, `font-mono` | A URL-encoded font-family list, or a key: `inter`, `system`, `humanist`, `geometric`, `rounded`, `serif`, `mono` for `font-sans`; `jetbrains`, `system` for `font-mono` |
 | `theme` | A shipped theme to start from (`theme=dune&radius=0`); the other parameters override it |
 | `skin` | `loft` or `slab` |

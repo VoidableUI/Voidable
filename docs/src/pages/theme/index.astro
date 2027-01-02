@@ -259,6 +259,10 @@ const ogImage = new URL('/og.png', canonical).href;
                 <void-field label="Text size"><void-slider data-knob="--void-font-size" min={knob('--void-font-size').min} max={knob('--void-font-size').max} step={knob('--void-font-size').step}></void-slider></void-field>
                 <output data-out="--void-font-size"></output>
               </div>
+              <div class="tb-knob" data-row="--void-name-weight">
+                <void-field label="Name weight"><void-slider data-knob="--void-name-weight" min={knob('--void-name-weight').min} max={knob('--void-name-weight').max} step={knob('--void-name-weight').step}></void-slider><void-field-helper>Names that are links in a table.</void-field-helper></void-field>
+                <output data-out="--void-name-weight"></output>
+              </div>
             </section>
 
             <section class="tb-group">

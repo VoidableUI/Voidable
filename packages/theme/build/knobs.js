@@ -33,6 +33,7 @@ export const knobs = [
   { name: '--void-font-size', group: 'type', type: 'dimension', min: 0.75, max: 1.25, step: 0.03125, unit: 'rem', label: 'Text size', description: 'Body text size (16px at 1rem); every other text size scales from it. Below 1rem, captions and helper text are smaller than 14px.' },
   { name: '--void-font-sans', group: 'type', type: 'fontFamily', label: 'Typeface', description: 'The typeface of the interface. @voidable/theme/fonts.css loads the default one.' },
   { name: '--void-font-mono', group: 'type', type: 'fontFamily', label: 'Monospace', description: 'The typeface of labels, code and ids.' },
+  { name: '--void-name-weight', group: 'type', type: 'number', min: 400, max: 700, step: 100, unit: '', label: 'Name weight', description: 'Weight of the name of a table row when it is a link. Set 700 with a typeface that has no medium weight.' },
   { name: '--void-anim-scale', group: 'motion', type: 'number', min: 0, max: 2, step: 0.1, unit: '', label: 'Animation', description: 'Multiplies every duration. 0 switches animation off; 2 is half speed.' },
 ].map((k) => ({ ...k, param: k.name.slice('--void-'.length) }));
 

@@ -304,6 +304,8 @@ void-card > form > void-card-body:last-child {
    a third of the radius keeps a square row clear of the curve. */
 void-card {
   --_void-card-corner: max(0px, calc(var(--_void-card-inner-radius) - 3 * var(--_void-card-padding)));
+  /* A card in a panel without padding has its own around a table. */
+  --_void-panel-inset: initial;
 }
 
 void-card[padding="none"] {
@@ -335,6 +337,7 @@ void-card > :is(void-list, void-table, void-tree):last-child {
    card. (`:nth-child(n)` is specificity, to win over `bordered` and `inset`.) */
 :is(void-card, void-card[padding="none"] > void-card-body, void-card[padding="none"] > form > void-card-body) > void-table:nth-child(n) {
   --_void-table-edge-boxed: var(--_void-table-padding-inline);
+  --_void-table-reach: 0px;
 
   margin-inline: 0;
 }

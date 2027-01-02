@@ -25,8 +25,9 @@
 void-table {
   --_void-table-padding-block: var(--void-table-padding-block, var(--void-cell-padding-block));
   --_void-table-padding-inline: var(--void-table-padding-inline, var(--void-cell-padding-inline));
-  --_void-table-edge: var(--void-table-edge, var(--_void-table-edge-boxed, 0));
+  --_void-table-edge: var(--void-table-edge, var(--_void-table-edge-boxed, 0px));
   --_void-table-edge-start: var(--_void-table-edge);
+  --_void-table-reach: 0px;
   --_void-table-surface: var(--void-table-surface, var(--_void-under, var(--void-color-bg)));
   --_void-table-stack-at: var(--void-table-stack-at, 40rem);
   --_void-table-tile: var(--void-table-tile, 9rem);
@@ -129,6 +130,15 @@ void-table:is([striped], [hoverable], [bordered]) {
 void-table:not([striped], [hoverable], [bordered], [inset]):is([selectable], :has(> table > tbody > tr[aria-selected])) {
   --_void-table-edge: var(--void-table-edge, var(--void-space-3));
   --_void-table-edge-start: var(--void-table-edge, calc(var(--void-item-border-width-selected) + var(--void-space-3)));
+}
+
+/* A table with no room at its edges has a fill only while the name of a row is
+   hovered or focused. That fill reaches 12px past the text at both ends, drawn
+   outside the table (a shadow takes no room, so nothing moves or scrolls). In a
+   panel it ends where the padding of the panel does (components/panel.css), and
+   in a card whose edge the table reaches there is none (components/card.css). */
+void-table:not([striped], [hoverable], [bordered], [inset], [selectable], :has(> table > tbody > tr[aria-selected])) {
+  --_void-table-reach: max(0px, min(var(--void-space-3) - var(--_void-table-edge), var(--_void-panel-inset, 100px)));
 }
 
 void-table :is(th, td):first-child {
@@ -299,6 +309,19 @@ void-table[scrollable][max-height] {
   max-height: var(--void-table-max-height);
 }
 
+/* While all of it fits there is nothing to scroll, and the region does not cut
+   off the fill that reaches past the table. The component says so once it has
+   measured (data-fits); until then it may not fit. A region with a height or a
+   sticky header stays the box those are measured against.
+   When a skin, a font or new content makes the table too wide, the mark goes a
+   frame or two later. Layout containment makes what hangs out until then count
+   as paint, like the fill, so the page never gets wider or scrolls sideways.
+   It also keeps the table a block formatting context, as a scroll region is. */
+void-table[scrollable][data-fits]:not([max-height], [sticky-header]) {
+  overflow: visible;
+  contain: layout;
+}
+
 /* A scrollbar that takes no room of its own would lie on the last row: the
    component reports it, and the row ends above the bar. */
 void-table[scrollable][data-overlay-scrollbar] {
@@ -426,13 +449,13 @@ void-table[sticky-column] thead th:first-child:where(:not(void-table[sticky-colu
   z-index: 1;
 }
 
-/* A link directly in a cell is the name of its row: the medium weight says it
-   is the thing to open, and the underline comes with hover and focus. A link in
+/* A link directly in a cell is the name of its row: its weight (the
+   --void-name-weight knob, medium) says it is the thing to open, and the underline comes with hover and focus. A link in
    a sentence (a p, a list, void-prose) is not a child of the cell and keeps its
    underline, as does one in the header row, which names a column. */
 void-table :is(td, th):not(thead > tr > *) > a[href] {
   color: inherit;
-  font-weight: var(--void-weight-medium);
+  font-weight: var(--void-name-weight);
   text-decoration-line: none;
 }
 
@@ -449,6 +472,9 @@ void-table :is(td, th):not(thead > tr > *) > a[href]:is(:hover, :focus-visible) 
 void-table tbody tr:where(:has(> :is(td, th) > a[href]:is(:hover, :focus-visible))) {
   --_void-table-fill: var(--void-color-bg-secondary);
   background: var(--_void-table-row-fill, var(--_void-table-fill));
+  box-shadow:
+    calc(-1 * var(--_void-table-reach)) 0 0 var(--void-color-bg-secondary),
+    var(--_void-table-reach) 0 0 var(--void-color-bg-secondary);
 }
 
 void-table[sticky-column] tbody tr:where(:has(> :is(td, th) > a[href]:is(:hover, :focus-visible))) > :first-child {

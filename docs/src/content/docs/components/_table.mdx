@@ -279,7 +279,7 @@ In a card with `padding="none"` the table is at the edge already, with its text 
 
 The name of a row is often a link to its page. There are two forms.
 
-**A plain link.** An `<a>` directly in the cell is the name of its row. It has the medium weight and no underline; on hover and keyboard focus it is underlined and its row gets a light fill. In forced colours it is always underlined. On a touch screen it can be tapped anywhere in its cell, the full height of the row.
+**A plain link.** An `<a>` directly in the cell is the name of its row. It has the medium weight (the `--void-name-weight` knob; bold in the Paper theme, whose typeface has no medium) and no underline; on hover and keyboard focus it is underlined and its row gets a light fill. In a table with no padding at its edges the fill reaches 12px past the text at both ends, except where the table scrolls: the scroll region cuts it off at its edge. It stays inside a card or panel: with `padding="none"`, or a `--void-panel-padding` of less than 12px, it ends at the edge of the box. In forced colours it is always underlined. On a touch screen it can be tapped anywhere in its cell, the full height of the row.
 
 <div class="vd-example not-content">
   <div class="vd-box">
