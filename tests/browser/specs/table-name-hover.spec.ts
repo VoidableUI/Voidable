@@ -83,6 +83,7 @@ const PLACES: Record<string, Place> = {
   card: { html: gutter(24, `<void-card><void-card-body>${table()}</void-card-body></void-card>`) },
   'small card, 390px': { html: gutter(16, `<void-card size="sm"><void-card-body>${table()}</void-card-body></void-card>`), width: 390 },
   compact: { html: gutter(24, table('compact')) },
+  'panel without padding around a card': { html: gutter(24, `<void-panel style="--void-panel-padding: 0"><void-card><void-card-body>${table()}</void-card-body></void-card></void-panel>`) },
   'sticky column': { html: gutter(24, table('sticky-column')) },
   'scrollable, and it fits': { html: gutter(24, table('scrollable')) },
   'scrollable with a sticky column, and it fits': { html: gutter(24, table('scrollable sticky-column')) },
@@ -114,6 +115,41 @@ test.describe('NameHoverFillReachesPastTheText', () => {
         await page.keyboard.press('Shift');
         await page.locator('#name').focus();
         expect(filled(rest, await line(page))).toEqual(hovered);
+        expect(await places(page)).toEqual(before);
+      });
+    }
+  }
+
+  // In a box the fill stays inside the border, also where the table reaches the edge of the box.
+  const card = (attrs = '') => `<void-card id="box" padding="none"><void-card-body>${table(attrs)}</void-card-body></void-card>`;
+  const panel = (style = '', html = table()) => `<void-panel id="box" style="${style}">${html}</void-panel>`;
+  const BOXES: Record<string, { html: string; past: number }> = {
+    'card with padding="none"': { html: card(), past: 0 },
+    'card with padding="none", compact': { html: card('compact'), past: 0 },
+    'panel with padding 0': { html: panel('--void-panel-padding: 0'), past: 0 },
+    'panel with padding 0, in its body': { html: panel('--void-panel-padding: 0', `<void-panel-body>${table()}</void-panel-body>`), past: 0 },
+    'panel with padding 0, scrollable': { html: panel('--void-panel-padding: 0', table('scrollable')), past: 0 },
+    'panel with a padding of 4px': { html: panel('--void-panel-padding: 4px'), past: 4 },
+    'panel with its normal padding': { html: panel(), past: 12 },
+  };
+  for (const [box, { html, past }] of Object.entries(BOXES)) {
+    for (const dir of ['ltr', 'rtl']) {
+      test(`the fill stays inside a ${box}, ${dir}`, async ({ page }) => {
+        await mount(page, gutter(24, html), 1440, dir);
+        const before = await places(page);
+        const rest = await line(page);
+        const row = (await page.locator('#row').boundingBox())!;
+        const inner = await page.locator('#box').evaluate((b) => {
+          const start = b.getBoundingClientRect().x + b.clientLeft;
+          return { start, end: start + b.clientWidth };
+        });
+        await page.locator('#name').hover();
+        const { start, end, whole } = filled(rest, await line(page));
+        expect(whole, 'one fill, with no gap').toBe(true);
+        expect(start, 'the edge of the box at the left').toBeGreaterThanOrEqual(Math.floor(inner.start));
+        expect(end, 'the edge of the box at the right').toBeLessThanOrEqual(Math.ceil(inner.end));
+        expect(Math.abs(row.x - start - past), 'past the row at the left').toBeLessThanOrEqual(1);
+        expect(Math.abs(end - row.x - row.width - past), 'past the row at the right').toBeLessThanOrEqual(1);
         expect(await places(page)).toEqual(before);
       });
     }

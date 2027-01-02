@@ -134,9 +134,11 @@ void-table:not([striped], [hoverable], [bordered], [inset]):is([selectable], :ha
 
 /* A table with no room at its edges has a fill only while the name of a row is
    hovered or focused. That fill reaches 12px past the text at both ends, drawn
-   outside the table (a shadow takes no room, so nothing moves or scrolls). */
+   outside the table (a shadow takes no room, so nothing moves or scrolls). In a
+   panel it ends where the padding of the panel does (components/panel.css), and
+   in a card whose edge the table reaches there is none (components/card.css). */
 void-table:not([striped], [hoverable], [bordered], [inset], [selectable], :has(> table > tbody > tr[aria-selected])) {
-  --_void-table-reach: max(0px, var(--void-space-3) - var(--_void-table-edge));
+  --_void-table-reach: max(0px, min(var(--void-space-3) - var(--_void-table-edge), var(--_void-panel-inset, 100px)));
 }
 
 void-table :is(th, td):first-child {
