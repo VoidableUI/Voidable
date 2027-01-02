@@ -73,6 +73,8 @@ export class VoidDrawer extends VoidModal {
         },
       });
     }
+    // Moved while open: the overlay controller has shown it again, and no update follows. The first time, one does.
+    if (this.hasUpdated) this._watchHeight();
   }
 
   override disconnectedCallback(): void {
@@ -99,18 +101,21 @@ export class VoidDrawer extends VoidModal {
   // After the overlay controller has shown the surface (hostUpdated), so there is a box to measure.
   protected override updated(changed: Map<string, unknown>): void {
     super.updated(changed);
-    const surface = this._surface();
-    if (!this.open) {
+    // What the last time left behind is not there any more.
+    if (changed.has('open') && this.open) this._keyboard?.reset();
+    this._watchHeight();
+  }
+
+  /** Starts or stops what follows the keyboard and the content, for the drawer as it is now. */
+  private _watchHeight(): void {
+    if (!this.open || !this.isConnected) {
       this._keyboard?.stop();
       this._glide?.stop();
       return;
     }
-    if (this.side === 'bottom') {
-      this._keyboard ??= new KeyboardRoom(surface, this._onKeyboard);
-      // What the last time left behind is not there any more.
-      if (changed.has('open')) this._keyboard.reset();
-      this._keyboard.start();
-    } else this._keyboard?.reset();
+    const surface = this._surface();
+    if (this.side === 'bottom') (this._keyboard ??= new KeyboardRoom(surface, this._onKeyboard)).start();
+    else this._keyboard?.reset();
     if (this._sheet) (this._glide ??= new HeightGlide(surface)).start();
     else this._glide?.stop();
   }

@@ -55,6 +55,9 @@ const closeShows = (page: Page, id: string) =>
     return root.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === close;
   }, id);
 
+/** Three times the duration, so that a busy machine still draws several frames on the way. */
+const slow = (page: Page) => page.evaluate(() => document.documentElement.setAttribute('data-anim-speed', 'slowest'));
+
 async function swipeDown(page: Page, selector: string, by = 250) {
   const touch = await page.evaluate(() => {
     try {
@@ -171,8 +174,8 @@ test.describe('height', () => {
   });
 
   /** Changes the content and samples the top edge, each frame, until it stands still. */
-  const edge = (page: Page, px: number) =>
-    page.evaluate(async (px) => {
+  const edge = (page: Page, px: number, ms = 700) =>
+    page.evaluate(async ({ px, ms }) => {
       const surface = document.getElementById('sheet')!.shadowRoot!.querySelector('dialog')!;
       const body = document.getElementById('sheet-body')!;
       const visible = () => surface.getBoundingClientRect().top;
@@ -185,7 +188,7 @@ test.describe('height', () => {
       }
       extra.style.height = `${px}px`;
       let lines = false;
-      const end = performance.now() + 700;
+      const end = performance.now() + ms;
       while (performance.now() < end) {
         await new Promise((r) => requestAnimationFrame(r));
         // After the observers of this frame: a task later.
@@ -194,12 +197,13 @@ test.describe('height', () => {
         lines ||= document.getElementById('sheet')!.hasAttribute('data-overflowing');
       }
       return { tops, lines, bottom: surface.getBoundingClientRect().bottom };
-    }, px);
+    }, { px, ms });
 
   test('grows and shrinks with its content while open, without a jump', async ({ page }) => {
     await open(page, 'sheet');
+    await slow(page);
     for (const px of [400, 20]) {
-      const { tops, lines, bottom } = await edge(page, px);
+      const { tops, lines, bottom } = await edge(page, px, 1500);
       const [from, to] = [tops[0], tops.at(-1)!];
       expect(Math.abs(to - from), 'the edge moved').toBeGreaterThan(300);
       // The first frame after the change is still near the start, and the edge only goes one way.
@@ -423,5 +427,95 @@ test.describe('the keyboard of a phone', () => {
     const before = await box(page, 'side');
     await setView(page, { height: H - KEYS });
     expect(await box(page, 'side')).toEqual(before);
+  });
+});
+
+test.describe('moved in the document while it is open', () => {
+  const KEYS = 336;
+
+  for (const how of ['append', 'moveBefore'] as const) {
+    /** Moves the drawer into a new element. */
+    const move = async (page: Page, id: string) => {
+      const has = await page.evaluate((how) => how in Element.prototype, how);
+      test.skip(!has, 'no Element.moveBefore in this engine');
+      await page.evaluate(({ id, how }) => {
+        const place = document.createElement('section');
+        document.body.append(place);
+        const drawer = document.getElementById(id)!;
+        if (how === 'append') place.append(drawer);
+        else (place as any).moveBefore(drawer, null);
+      }, { id, how });
+      await still(page, id);
+      expect(await isOpen(page, id)).toBe(true);
+    };
+
+    for (const id of ['search', 'plain']) {
+      test(`${how}, ${id}: a keyboard that opens later is seen`, async ({ page }) => {
+        await open(page, id);
+        const before = await box(page, id);
+        await move(page, id);
+        expect(await box(page, id)).toEqual(before);
+        await setView(page, { height: H - KEYS });
+        await still(page, id);
+        expect((await box(page, id)).bottom).toBeCloseTo(H - KEYS, 0);
+        await setView(page, { height: H });
+        await still(page, id);
+        expect(await box(page, id)).toEqual(before);
+      });
+
+      test(`${how}, ${id}: with the keyboard open it stays above it`, async ({ page }) => {
+        await open(page, id);
+        const before = await box(page, id);
+        await setView(page, { height: H - KEYS });
+        await move(page, id);
+        expect((await box(page, id)).bottom).toBeCloseTo(H - KEYS, 0);
+        await setView(page, { height: H });
+        await still(page, id);
+        expect(await box(page, id)).toEqual(before);
+      });
+    }
+
+    test(`${how}: content that grows afterwards still moves the edge without a jump`, async ({ page }) => {
+      await open(page, 'sheet');
+      await move(page, 'sheet');
+      await slow(page);
+      const tops = await page.evaluate(async () => {
+        const surface = document.getElementById('sheet')!.shadowRoot!.querySelector('dialog')!;
+        const extra = document.createElement('div');
+        extra.style.height = '400px';
+        const tops = [surface.getBoundingClientRect().top];
+        document.getElementById('sheet-body')!.append(extra);
+        const end = performance.now() + 1500;
+        while (performance.now() < end) {
+          await new Promise((r) => requestAnimationFrame(r));
+          await new Promise((r) => setTimeout(r));
+          tops.push(surface.getBoundingClientRect().top);
+        }
+        return tops;
+      });
+      const [from, to] = [tops[0], tops.at(-1)!];
+      expect(from - to).toBeGreaterThan(300);
+      expect(from - tops[1], `first frame: ${tops.slice(0, 6)}`).toBeLessThan((from - to) * 0.6);
+    });
+  }
+
+  test('taken out of the document, it listens to nothing', async ({ page }) => {
+    await open(page, 'search');
+    const left = await page.evaluate(async () => {
+      const view = (window as any).__view as EventTarget;
+      const drawer = document.getElementById('search') as any;
+      let count = 0;
+      const [add, remove] = [view.addEventListener, view.removeEventListener];
+      view.addEventListener = function (...a: any) { count++; return (add as any).apply(this, a); };
+      view.removeEventListener = function (...a: any) { count--; return (remove as any).apply(this, a); };
+      drawer.remove();
+      const removed = count;
+      // An update of a drawer that is not in the page starts nothing.
+      drawer.size = 'lg';
+      drawer.open = true;
+      await drawer.updateComplete;
+      return { removed, after: count };
+    });
+    expect(left).toEqual({ removed: -2, after: -2 });
   });
 });

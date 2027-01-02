@@ -54,15 +54,25 @@ export const sheet = `
   <void-drawer-title>Pass MRD-0412</void-drawer-title>
   <void-drawer-body>
     <void-list>
-      <void-list-item><a href="#open">Open pass</a></void-list-item>
-      <void-list-item><a href="#move">Move to another station</a></void-list-item>
-      <void-list-item><a href="#copy">Copy link</a></void-list-item>
+      <void-list-item interactive>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6M11 13l9-9M15 4h5v5"/></svg>
+        <span>Open pass</span>
+      </void-list-item>
+      <void-list-item interactive>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10h14l-4-4M17 14H3l4 4"/></svg>
+        <span>Move to another station</span>
+      </void-list-item>
+      <void-list-item interactive>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15l6-6M11 6l.5-.5a5 5 0 0 1 7 7L18 13M13 18l-.4.5a5 5 0 0 1-7.1-7L6 11"/></svg>
+        <span>Copy link</span>
+      </void-list-item>
     </void-list>
   </void-drawer-body>
 </void-drawer>`;
 
 <Example html={sheet} />
 
+- **The rows are standard parts:** an `interactive` [list item](/components/list/) with an icon and a `<span>`. On a touch screen each is at least 44px high.
 - **The bar is decoration.** Screen readers skip it and Tab does not stop on it. Style it with `void-drawer::part(handle)`.
 - **The drawer is as tall as its content**, up to almost the whole window; then the body scrolls. When the content changes while it is open, the top edge moves to the new height. `size` does nothing here.
 - **`hide-close` only takes the button out of sight.** A swipe, Escape and a press outside still close the drawer, and a keyboard or a screen reader still finds the button. Without `handle`, `hide-close` means that only your own buttons close the drawer.

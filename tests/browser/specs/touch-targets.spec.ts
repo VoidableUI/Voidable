@@ -777,22 +777,51 @@ coarse.describe('coarse pointer', () => {
     expect(await tapAt(page, `${dots}:nth-of-type(1)`, outside(a, 'bottom', 10))).toBe(true);
   });
 
-  for (const tag of ['dlg', 'drw']) {
-    coarse(`${tag === 'dlg' ? 'dialog' : 'drawer'}: a tap just outside the close button closes it`, async ({ page }) => {
+  for (const [tag, name] of [['dlg', 'dialog'], ['drw', 'drawer'], ['drw-handle', 'drawer with a handle']]) {
+    coarse(`${name}: a tap just outside the close button closes it`, async ({ page }) => {
       // No slide-in to measure through.
       await page.evaluate(() => document.documentElement.setAttribute('data-anim-speed', 'off'));
-      await page.evaluate((id) => ((document.getElementById(id) as any).open = true), tag);
-      await settle(page);
-      const r = await page.evaluate((id) => {
-        const close = (document.getElementById(id) as any).shadowRoot.querySelector('[part="close"]') as HTMLElement;
-        const b = close.getBoundingClientRect();
-        return { x: b.x, y: b.y, width: b.width, height: b.height };
-      }, tag);
-      expect(r.width).toBeLessThan(40);
-      await page.mouse.click(r.x + r.width + 2, r.y + r.height / 2);
-      await expect.poll(() => page.evaluate((id) => (document.getElementById(id) as any).open, tag)).toBe(false);
+      for (const side of ['right', 'left', 'top', 'bottom'] as const) {
+        await page.evaluate((id) => ((document.getElementById(id) as any).open = true), tag);
+        await settle(page);
+        const r = await page.evaluate((id) => {
+          const close = (document.getElementById(id) as any).shadowRoot.querySelector('[part="close"]') as HTMLElement;
+          const b = close.getBoundingClientRect();
+          return { x: b.x, y: b.y, width: b.width, height: b.height };
+        }, tag);
+        expect(r.width).toBeLessThan(40);
+        const at = outside(r, side, 2);
+        await page.mouse.click(at.x, at.y);
+        await expect.poll(() => page.evaluate((id) => (document.getElementById(id) as any).open, tag), side).toBe(false);
+      }
     });
   }
+
+  coarse('drawer with a handle: the area of the close button is 44px and stays below the handle', async ({ page }) => {
+    await page.evaluate(() => document.documentElement.setAttribute('data-anim-speed', 'off'));
+    // As narrow as a phone gets, where the two are closest.
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.evaluate(() => ((document.getElementById('drw-handle') as any).open = true));
+    await settle(page);
+    const r = await page.evaluate(() => {
+      const root = document.getElementById('drw-handle')!.shadowRoot!;
+      const close = root.querySelector('[part="close"]')!;
+      const box = close.getBoundingClientRect();
+      const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+      const reach = (dx: number, dy: number) => {
+        let n = 0;
+        while (n < 80 && root.elementFromPoint(x + dx * (n + 0.5), y + dy * (n + 0.5)) === close) n += 0.5;
+        return n;
+      };
+      const handle = root.querySelector('[part="handle"]')!.getBoundingClientRect();
+      const top = reach(0, -1);
+      return { width: reach(-1, 0) + reach(1, 0), height: top + reach(0, 1), clear: y - top - handle.bottom };
+    });
+    // Hit-testing rounds at both edges, a pixel each.
+    expect(r.width).toBeGreaterThanOrEqual(42);
+    expect(r.height).toBeGreaterThanOrEqual(42);
+    expect(r.clear).toBeGreaterThanOrEqual(0);
+  });
 });
 
 // A fine pointer: nothing is added.
