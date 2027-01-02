@@ -53,6 +53,42 @@ class GeneratedFilesTest < Minitest::Test
     end
   end
 
+  Person = Struct.new(:email)
+
+  # The menu drawer as an application shows it; without `devise` the application has no accounts.
+  def menu_drawer(user: nil, devise: true)
+    view = Object.new
+    view.define_singleton_method(:render) { |partial| "[#{partial}]" }
+    view.define_singleton_method(:user_signed_in?) { !user.nil? }
+    view.define_singleton_method(:current_user) { user }
+    view.define_singleton_method(:new_user_session_path) { "/users/sign_in" }
+    view.define_singleton_method(:destroy_user_session_path) { "/users/sign_out" }
+    Object.const_set(:Devise, Module.new) if devise
+    ERB.new(File.read(File.join(TEMPLATES, "_menu_drawer.html.erb"))).result(view.instance_eval { binding })
+  ensure
+    Object.send(:remove_const, :Devise) if devise
+  end
+
+  def test_the_menu_drawer_holds_sign_in_for_somebody_signed_out
+    html = menu_drawer
+    assert_operator html.index("[layouts/sidebar_nav]"), :<, html.index("app-menu-account"), "the links come first"
+    assert_includes html, '<a href="/users/sign_in">Sign in</a>'
+    refute_match(/Sign out|sidebar-user-email/, html)
+  end
+
+  def test_the_menu_drawer_holds_the_address_and_sign_out_for_somebody_signed_in
+    html = menu_drawer(user: Person.new("someone@example.com"))
+    assert_includes html, '<span class="sidebar-user-email">someone@example.com</span>'
+    assert_includes html, '<a href="/users/sign_out" data-turbo-method="delete">Sign out</a>'
+    refute_includes html, "Sign in"
+  end
+
+  def test_the_menu_drawer_holds_only_the_links_without_accounts
+    html = menu_drawer(devise: false)
+    assert_includes html, "[layouts/sidebar_nav]"
+    refute_match(/app-menu-account|Sign in|Sign out/, html)
+  end
+
   def settings_controller(devise:, switching:)
     context = Object.new
     context.define_singleton_method(:devise_user?) { devise }

@@ -5,6 +5,7 @@
 import { test, expect, settle, type Page } from '../shared';
 import type { Locator } from '@playwright/test';
 import { coarse, hitTarget } from '../../helpers/pointers';
+import { open, signUp, toggleLayout } from './account';
 
 const PHONE = { width: 390, height: 844 };
 const LINKS = ['Categories', 'Samples', 'Orders', 'Customers', 'Invoices', 'Products', 'Suppliers', 'Reports', 'Team members', 'Integrations'];
@@ -24,12 +25,6 @@ async function tenLinks(page: Page) {
     await route.fulfill({ response, body });
   });
 }
-
-const open = async (page: Page, path: string) => {
-  await page.goto(path);
-  await page.waitForFunction(() => !!customElements.get('void-drawer') && !!(window as any).Turbo);
-  await settle(page);
-};
 
 const button = (page: Page) => page.locator('.app-menu-btn');
 const menu = (page: Page) => page.getByRole('dialog', { name: 'Menu' });
@@ -53,12 +48,14 @@ const noSidewaysScroll = (page: Page) =>
     return [document.documentElement.scrollWidth - innerWidth, body.scrollWidth - body.clientWidth].map((n) => Math.max(0, n));
   });
 
-const setUp = async (page: Page, baseURL: string) => {
-  await page.context().addCookies([{ name: 'layout', value: 'sidebar', url: baseURL }]);
+// Somebody new, who chose the sidebar: the layout is saved with the signed-in person. Runs for the `coarse` tests too.
+test.beforeEach(async ({ page }) => {
+  await signUp(page);
+  await open(page, '/categories');
+  await toggleLayout(page);
   await page.setViewportSize(PHONE);
   await tenLinks(page);
-};
-test.beforeEach(({ page, baseURL }) => setUp(page, baseURL!));
+});
 // Turbo fetches a link the pointer is on; such a request may still run when the test is over.
 test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
 
@@ -162,35 +159,36 @@ test('it closes when the window becomes wide, which shows the sidebar as it was'
   await expect(menu(page)).toBeHidden();
   await expect(button(page)).toBeHidden();
   await expect(page.getByRole('link', { name: 'Orders' })).toHaveCount(1);
-  await expect(page.locator('.app-shell').getByRole('link', { name: 'Sign in' })).toBeVisible();
+  await expect(page.locator('.app-shell').getByRole('link', { name: 'Sign out' })).toBeVisible();
   expect((await page.locator('.app-main').boundingBox())!.x).toBe(220);
 });
 
-test("the sidebar's footer is in it: the address and Sign out, or Sign in", async ({ page }) => {
+// The demo gives somebody signed out the topbar. What the drawer holds for them is in the gem's generated_files_test.rb.
+test("the sidebar's footer is in it: the address and Sign out, which works from there", async ({ page }) => {
   await open(page, '/categories');
+  const address = page.locator('.app-shell .sidebar-user-email');
+  const email = (await address.textContent())!;
+  expect(email).toMatch(/^[-0-9a-f]{36}@example\.com$/);
+  await expect(address).toBeHidden();
   await openMenu(page);
-  await expect(inMenu(page).getByRole('link', { name: 'Sign in' })).toBeVisible();
+  await expect(inMenu(page).getByText(email)).toBeVisible();
+  expect(await noSidewaysScroll(page)).toEqual([0, 0]);
+  await inMenu(page).getByRole('link', { name: 'Sign out' }).click();
+  // The demo goes to its start page, which has no layout.
+  await page.waitForURL((url) => url.pathname === '/');
+  await open(page, '/categories');
+  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
+});
 
-  const email = `someone.with.a.long.address.${Date.now()}@example.com`;
-  const post = (path: string, fields: Record<string, string>) =>
-    page.evaluate(
-      async ([path, fields]) => {
-        const token = document.querySelector<HTMLMetaElement>('meta[name=csrf-token]')!.content;
-        await fetch(path, { method: 'POST', headers: { 'X-CSRF-Token': token }, body: new URLSearchParams(fields), redirect: 'manual' });
-      },
-      [path, fields] as const,
-    );
-  await post('/users', { 'user[email]': email, 'user[password]': 'password1', 'user[password_confirmation]': 'password1' });
-  try {
-    await open(page, '/categories');
-    await expect(page.locator('.app-shell').getByText(email)).toBeHidden();
-    await openMenu(page);
-    await expect(inMenu(page).getByText(email)).toBeVisible();
-    await expect(inMenu(page).getByRole('link', { name: 'Sign out' })).toBeVisible();
-    expect(await noSidewaysScroll(page)).toEqual([0, 0]);
-  } finally {
-    await post('/users', { _method: 'delete' });
-  }
+test('the theme switch in the bar saves the choice', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await open(page, '/categories');
+  await page.getByRole('button', { name: 'View Settings' }).click();
+  const saved = page.waitForResponse((r) => r.request().method() === 'PATCH' && new URL(r.url()).pathname === '/theme');
+  await page.locator('#theme-toggle').click();
+  expect((await saved).status()).toBe(204);
+  await open(page, '/categories');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
 for (const text of [100, 200]) {
@@ -214,7 +212,7 @@ for (const text of [100, 200]) {
     expect(name, "the application's name is whole, in one line").toEqual({ cut: 0, lines: 1 });
     await openMenu(page);
     expect(await noSidewaysScroll(page)).toEqual([0, 0]);
-    const last = inMenu(page).getByRole('link', { name: 'Sign in' });
+    const last = inMenu(page).getByRole('link', { name: 'Sign out' });
     await last.scrollIntoViewIfNeeded();
     await expect(last).toBeInViewport();
   });
@@ -242,8 +240,7 @@ const tapArea = (control: Locator) =>
   });
 
 for (const text of [100, 200]) {
-  coarse(`with a finger the buttons have an area of 44px and take no taps from each other, text at ${text}%`, async ({ page, baseURL }, info) => {
-    await setUp(page, baseURL!);
+  coarse(`with a finger the buttons have an area of 44px and take no taps from each other, text at ${text}%`, async ({ page }, info) => {
     await open(page, '/categories');
     await page.evaluate((text) => (document.documentElement.style.fontSize = `${text}%`), text);
     await settle(page);
@@ -270,6 +267,5 @@ for (const text of [100, 200]) {
     await check('close', menu(page).getByRole('button', { name: 'Close' }));
     await check('first link', inMenu(page).getByRole('link', { name: 'Categories' }));
     info.annotations.push({ type: 'tap areas', description: JSON.stringify(sizes) });
-    await page.unrouteAll({ behavior: 'ignoreErrors' });
   });
 }
