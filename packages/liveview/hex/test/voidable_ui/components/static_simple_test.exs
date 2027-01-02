@@ -238,10 +238,11 @@ defmodule VoidableUI.Components.StaticSimpleTest do
 
       html =
         rendered_to_string(~H"""
-        <VoidableUI.Components.status_dot status="online" />
+        <VoidableUI.Components.status_dot status="online" status_label="Working" />
         """)
 
       assert html =~ ~s(status="online")
+      assert html =~ ~s(status-label="Working")
     end
 
     test "omits nil status" do
@@ -253,6 +254,7 @@ defmodule VoidableUI.Components.StaticSimpleTest do
         """)
 
       refute html =~ "status="
+      refute html =~ "status-label"
     end
 
     test "passes through global attributes" do
@@ -289,7 +291,7 @@ defmodule VoidableUI.Components.StaticSimpleTest do
 
       html =
         rendered_to_string(~H"""
-        <VoidableUI.Components.avatar src="/img/me.png" alt="Profile" initials="KW" size="lg" color="auto" color_key={42} status="away" />
+        <VoidableUI.Components.avatar src="/img/me.png" alt="Profile" initials="KW" size="lg" color="auto" color_key={42} status="away" status_label="idle" />
         """)
 
       assert html =~ ~s(src="/img/me.png")
@@ -298,6 +300,7 @@ defmodule VoidableUI.Components.StaticSimpleTest do
       assert html =~ ~s(size="lg")
       assert html =~ ~s(color="auto")
       assert html =~ ~s(color-key="42")
+      assert html =~ ~s(status-label="idle")
       assert html =~ ~s(status="away")
     end
 

@@ -218,13 +218,18 @@ defmodule VoidableUI.Components do
   # StatusDot (static)
   # ---------------------------------------------------------------------------
 
-  @doc "Renders a `<void-status-dot>` indicator."
+  @doc """
+  Renders a `<void-status-dot>` indicator.
+
+  `status_label` is the word a screen reader says for the state, in place of "Online", "Away" or "Offline".
+  """
   attr :status, :string, default: nil
+  attr :status_label, :string, default: nil
   attr :rest, :global
 
   def status_dot(assigns) do
     ~H"""
-    <void-status-dot status={@status} {@rest} />
+    <void-status-dot status={@status} status-label={@status_label} {@rest} />
     """
   end
 
@@ -269,6 +274,7 @@ defmodule VoidableUI.Components do
   `color="auto"` puts the initials on a fixed colour picked from `alt`, or from `initials` without one.
   `color_key` picks it from another text, such as the id of the user.
   `status` (`online`, `away` or `offline`) draws a dot at the corner and says the state after the name.
+  `status_label` is the word said for that state, such as `working` for a program.
   """
   attr :src, :string, default: nil
   attr :alt, :string, default: nil
@@ -278,11 +284,12 @@ defmodule VoidableUI.Components do
   attr :color, :string, default: nil
   attr :color_key, :any, default: nil
   attr :status, :string, default: nil
+  attr :status_label, :string, default: nil
   attr :rest, :global
 
   def avatar(assigns) do
     ~H"""
-    <void-avatar src={@src} alt={@alt} initials={@initials} size={@size} shape={@shape} color={@color} color-key={@color_key} status={@status} {@rest} />
+    <void-avatar src={@src} alt={@alt} initials={@initials} size={@size} shape={@shape} color={@color} color-key={@color_key} status={@status} status-label={@status_label} {@rest} />
     """
   end
 

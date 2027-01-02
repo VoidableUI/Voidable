@@ -138,3 +138,14 @@ export const StatusInAList: Story = {
     </void-list>
   `,
 };
+
+/** `status-label` is the word said for the state: "Survey helper, working". The dot still comes from `status`. */
+export const StatusLabel: Story = {
+  render: () => html`
+    <void-cluster>
+      <void-avatar status="online" color="auto" alt="Sam Rivera" initials="SR"></void-avatar>
+      <void-avatar status="online" status-label="working" color="auto" alt="Survey helper" initials="SH"></void-avatar>
+      <void-avatar status="away" status-label="idle" color="auto" alt="Night build" initials="NB"></void-avatar>
+    </void-cluster>
+  `,
+};

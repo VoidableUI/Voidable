@@ -6,9 +6,14 @@ import { msg, nameHost } from '../messages.js';
 export class VoidStatusDot extends VoidElement {
   /**
    * Presence state: `online`, `away` or `offline` (default). Sets the colour and the accessible name
-   * (`Online`, `Away`, `Offline`).
+   * (`Online`, `Away`, `Offline`), unless `status-label` gives another word.
    */
   @property({ type: String, reflect: true }) status: 'online' | 'away' | 'offline' = 'offline';
+  /**
+   * The word a screen reader says for the state, in place of `Online`, `Away` or `Offline`: "Working" or "Idle" for
+   * a program. Written in the language of the page. The colour and the shape still come from `status`, so write both.
+   */
+  @property({ type: String, reflect: true, attribute: 'status-label' }) statusLabel?: string;
 
   connectedCallback(): void {
     super.connectedCallback();
@@ -21,7 +26,7 @@ export class VoidStatusDot extends VoidElement {
   }
 
   private _name(): void {
-    const text = msg(this, this.status === 'online' ? 'statusDot.online' : this.status === 'away' ? 'statusDot.away' : 'statusDot.offline');
+    const text = this.statusLabel?.trim() || msg(this, this.status === 'online' ? 'statusDot.online' : this.status === 'away' ? 'statusDot.away' : 'statusDot.offline');
     nameHost(this, text, (n, v) => this.setHostAttribute(n, v));
   }
 }

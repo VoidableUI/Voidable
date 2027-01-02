@@ -29,6 +29,8 @@ export interface MessageParameters {
   'avatar.online': { name: string };
   'avatar.away': { name: string };
   'avatar.offline': { name: string };
+  /** The same with the author's own word for the state (`status-label`). */
+  'avatar.status': { name: string; status: string };
   'breadcrumbs.label': undefined;
   'calendar.label': undefined;
   'calendar.previousMonth': undefined;
@@ -311,6 +313,7 @@ const english: { [K in MessageKey]: Message<K> } = {
   'avatar.online': ({ name }) => `${name}, online`,
   'avatar.away': ({ name }) => `${name}, away`,
   'avatar.offline': ({ name }) => `${name}, offline`,
+  'avatar.status': ({ name, status }) => `${name}, ${status}`,
   'breadcrumbs.label': 'Breadcrumb',
   'calendar.label': 'Calendar',
   'calendar.previousMonth': 'Previous month',

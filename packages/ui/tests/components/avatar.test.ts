@@ -1,7 +1,9 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { VoidElement } from '../../src/base.js';
 import { VoidAvatar } from '../../src/components/avatar.js';
+import { registerMessages } from '../../src/messages.js';
+import '../../src/messages/ar.js';
 import '../../src/messages/fr.js';
 
 describe('VoidAvatar', () => {
@@ -120,6 +122,59 @@ describe('VoidAvatar', () => {
 
     it('stays unnamed without a name', () => {
       expect(mount('<void-avatar status="online"></void-avatar>').getAttribute('aria-label')).toBe('');
+    });
+
+    it('says status-label in place of the built-in word, and follows a change', async () => {
+      const el = mount('<void-avatar alt="Survey helper" status="online" status-label="working"></void-avatar>');
+      expect(el.getAttribute('aria-label')).toBe('Survey helper, working');
+      el.status = 'away';
+      el.statusLabel = ' idle ';
+      await el.updateComplete;
+      expect(el.getAttribute('aria-label')).toBe('Survey helper, idle');
+      expect(el.getAttribute('status')).toBe('away');
+      for (const empty of ['', '  ', undefined, null as unknown as undefined]) {
+        el.statusLabel = 'idle';
+        await el.updateComplete;
+        el.statusLabel = empty;
+        await el.updateComplete;
+        expect(el.getAttribute('aria-label')).toBe('Survey helper, away');
+      }
+      el.setAttribute('status-label', 'idle');
+      el.removeAttribute('status-label');
+      await el.updateComplete;
+      expect(el.getAttribute('aria-label')).toBe('Survey helper, away');
+    });
+
+    it('puts status-label in the order of the language', () => {
+      expect(mount('<void-avatar alt="مساعد" status="online" status-label="يعمل"></void-avatar>', 'ar').getAttribute('aria-label')).toBe('مساعد، يعمل');
+      registerMessages('x-turned', { 'avatar.status': ({ name, status }) => `${status}: ${name}` });
+      expect(mount('<void-avatar alt="Survey helper" status="online" status-label="working"></void-avatar>', 'x-turned').getAttribute('aria-label')).toBe('working: Survey helper');
+    });
+
+    it('keeps an avatar without a status-label as it was', () => {
+      expect(mount('<void-avatar alt="Sam Rivera" status="online"></void-avatar>').hasAttribute('status-label')).toBe(false);
+    });
+
+    it('does nothing with a status-label without a status, and says so once', async () => {
+      const KEY = Symbol.for('voidable.dev');
+      const dev = globalThis as Record<symbol, unknown>;
+      const before = dev[KEY];
+      const report = vi.fn();
+      dev[KEY] = { report };
+      try {
+        const el = mount('<void-avatar alt="Survey helper" status-label="working"></void-avatar>');
+        await el.updateComplete;
+        expect(el.getAttribute('aria-label')).toBe('Survey helper');
+        expect(report.mock.calls.map(([w]) => [w.kind, w.subject])).toEqual([['attribute-conflict', 'status-label']]);
+        el.status = 'online';
+        await el.updateComplete;
+        expect(el.getAttribute('aria-label')).toBe('Survey helper, working');
+        await mount('<void-avatar alt="Survey helper" status-label=""></void-avatar>').updateComplete;
+        expect(mount('<void-avatar status="online" status-label="working"></void-avatar>').getAttribute('aria-label')).toBe('');
+        expect(report).toHaveBeenCalledTimes(1);
+      } finally {
+        dev[KEY] = before;
+      }
     });
 
     it('is said in the language of the page, also when that changes', async () => {

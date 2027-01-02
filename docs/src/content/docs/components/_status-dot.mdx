@@ -1,0 +1,37 @@
+---
+title: Status dot
+description: A small dot that says whether somebody is online, away or offline, with a word of your own for a program that works or is idle. Live examples.
+---
+
+import Example from '../../../components/Example.astro';
+
+## The word for the state
+
+The dot has no text, so a screen reader hears its name: "Online", "Away" or "Offline". These are words for a person. For a program, set `status-label` to the word that fits it. The colour still comes from `status`, so write both.
+
+export const label = `
+<void-cluster>
+  <span><void-status-dot status="online"></void-status-dot> Sam Rivera</span>
+  <span><void-status-dot status="online" status-label="Working"></void-status-dot> Survey helper</span>
+  <span><void-status-dot status="away" status-label="Idle"></void-status-dot> Night build</span>
+</void-cluster>`;
+
+export const labelJsx = `
+import { StatusDot } from '@voidable/ui-react';
+
+<StatusDot status={program.busy ? 'online' : 'away'} statusLabel={program.busy ? 'Working' : 'Idle'} />`;
+
+export const labelErb = `
+<void-status-dot status="<%= program.busy? ? "online" : "away" %>" status-label="<%= program.busy? ? "Working" : "Idle" %>"></void-status-dot>`;
+
+export const labelHeex = `
+<.status_dot status={if program.busy, do: "online", else: "away"} status_label={if program.busy, do: "Working", else: "Idle"} />`;
+
+export const labelBlade = `
+<void-status-dot status="{{ $program->busy ? 'online' : 'away' }}" status-label="{{ $program->busy ? 'Working' : 'Idle' }}"></void-status-dot>`;
+
+<Example html={label} jsx={labelJsx} erb={labelErb} heex={labelHeex} blade={labelBlade} />
+
+- **It is not drawn.** To show the word as well, use [`<void-state>`](/patterns/state/#the-word-fits-the-thing), which is a dot and a word.
+- **Write it in the language of the page.** An empty text counts as not set.
+- **On an avatar** the dot is the avatar's own `status`, which takes a [`status-label`](/components/avatar/#another-word-for-the-state) too.

@@ -51,3 +51,14 @@ export const AllStates: Story = {
     </div>
   `,
 };
+
+/** `status-label` is the word a screen reader says: a person is online, a program works or is idle. */
+export const StatusLabel: Story = {
+  render: () => html`
+    <void-cluster>
+      <span><void-status-dot status="online"></void-status-dot> Sam Rivera</span>
+      <span><void-status-dot status="online" status-label="Working"></void-status-dot> Survey helper</span>
+      <span><void-status-dot status="away" status-label="Idle"></void-status-dot> Night build</span>
+    </void-cluster>
+  `,
+};
