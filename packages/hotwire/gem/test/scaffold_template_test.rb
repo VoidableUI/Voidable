@@ -34,6 +34,16 @@ class ScaffoldTemplateTest < Minitest::Test
     @page = Generator.new.render(File.read(TEMPLATE))
   end
 
+  def test_editing_passes_on_the_page_to_go_back_to
+    assert_includes @page, 'data-close-href="<%= polymorphic_path(@sample, return_to: voidable_return_to) %>"'
+    assert_includes @page, 'href="<%= edit_polymorphic_path(@sample, return_to: voidable_return_to) %>"'
+    sources = Dir[File.expand_path("../lib/templates/**/*.tt", __dir__)].to_h { |f| [File.basename(f), File.read(f)] }
+    assert_includes sources["_form.html.erb.tt"], "hidden_field_tag :return_to, voidable_return_to"
+    assert_includes sources["controller.rb.tt"], "return_to: voidable_return_to"
+    # Anybody can write the parameter, so only the checked one is used.
+    sources.each { |name, source| refute_includes source, "params[:return_to]", name }
+  end
+
   def test_a_boolean_is_a_plain_word_in_the_table
     assert_includes @page, "<td><%= sample.active ? 'Yes' : 'No' %></td>"
   end

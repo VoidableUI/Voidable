@@ -1,4 +1,5 @@
 <%%= form_with(model: <%= model_resource_name %>) do |form| %>
+  <%%= hidden_field_tag :return_to, voidable_return_to, id: nil if voidable_return_to %>
   <%% if <%= singular_table_name %>.errors.any? %>
     <void-alert color="error" class="form-errors">
       <void-alert-title><%%= pluralize(<%= singular_table_name %>.errors.count, "error") %> prohibited this <%= singular_table_name %> from being saved</void-alert-title>

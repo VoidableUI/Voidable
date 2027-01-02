@@ -13,6 +13,7 @@ Rails.application.routes.draw do
   match "turbo_lab/frame", to: "turbo_lab#frame", via: %i[get post], as: :turbo_lab_frame
   post "turbo_lab/stream", to: "turbo_lab#stream", as: :turbo_lab_stream
   post "toggle_layout", to: "settings#toggle_layout"
+  patch "theme", to: "settings#update_theme", as: :update_theme
   devise_for :users
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 

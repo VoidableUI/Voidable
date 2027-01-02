@@ -2,6 +2,7 @@ Rails.application.routes.draw do
   resources :samples
   resources :categories
   post "toggle_layout", to: "settings#toggle_layout"
+  patch "theme", to: "settings#update_theme", as: :update_theme
   devise_for :users
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 

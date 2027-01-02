@@ -96,21 +96,43 @@ module Voidable
         say "Created Voidable layout assets", :green
       end
 
+      # The theme and the layout are saved with the signed-in person, in the application's database.
+      def setup_settings
+        if defined?(Devise) && !devise_user?
+          say "Devise has no User model yet. To save the theme with the person, run `rails generate devise User` and then this generator again.", :yellow
+        end
+        return unless devise_user? || switching?
+
+        add_user_column "theme" if devise_user?
+        add_user_column "layout" if devise_user? && switching?
+
+        unless create_settings_controller
+          actions = [("update_theme" if devise_user?), ("toggle_layout" if switching?)].compact.join(" and ")
+          say "app/controllers/settings_controller.rb is your own, so it was left alone. Add #{actions} to it, with a route (see https://voidable.dev/frameworks/hotwire/#theme-toggle).", :yellow
+          return
+        end
+        add_route 'patch "theme", to: "settings#update_theme", as: :update_theme' if devise_user?
+        add_route 'post "toggle_layout", to: "settings#toggle_layout"' if switching?
+      end
+
       def setup_layout_switching
-        return unless options[:layout] == "switching"
+        return unless switching?
 
-        template "settings_controller.rb.tt", "app/controllers/settings_controller.rb"
+        controller = "app/controllers/application_controller.rb"
+        if File.read(controller).include?("def resolve_layout")
+          say "ApplicationController has a resolve_layout already, so it was left alone. If it reads a cookie, see https://voidable.dev/guides/upgrading/.", :yellow
+          return
+        end
 
-        route 'post "toggle_layout", to: "settings#toggle_layout"'
-
-        inject_into_class "app/controllers/application_controller.rb", "ApplicationController", <<-RUBY
+        sidebar = devise_user? ? 'user_signed_in? && current_user.layout == "sidebar"' : 'session[:layout] == "sidebar"'
+        inject_into_class controller, "ApplicationController", <<-RUBY
 
   layout :resolve_layout
 
   private
 
   def resolve_layout
-    cookies[:layout] || "topbar"
+    #{sidebar} ? "sidebar" : "topbar"
   end
         RUBY
 
@@ -227,6 +249,51 @@ module Voidable
 
       def vite?
         options[:asset_pipeline] == "vite"
+      end
+
+      def switching?
+        options[:layout] == "switching"
+      end
+
+      # Devise with the User model that `current_user` comes from: somebody to save a setting for.
+      def devise_user?
+        return false unless defined?(Devise)
+
+        model = File.join(destination_root, "app/models/user.rb")
+        File.exist?(model) && File.read(model).match?(/^\s*devise\b/)
+      end
+
+      # Adds a string column to the users, unless the schema or a migration has it already.
+      def add_user_column(name)
+        return if user_column?(name)
+
+        generate "migration", "Add#{name.camelize}ToUsers", "#{name}:string"
+        say "Added a migration for the users' #{name} (run `bin/rails db:migrate` to apply)", :green
+      end
+
+      def user_column?(name)
+        schema = File.join(destination_root, "db/schema.rb")
+        table = File.exist?(schema) && File.read(schema)[/^\s*create_table "users".*?^\s*end$/m]
+        return true if table && table.match?(/^\s*t\.\w+ "#{name}"/)
+
+        Dir.glob(File.join(destination_root, "db/migrate/*.rb")).any? do |file|
+          source = File.read(file)
+          source.match?(/add_column[ (]+:users, +:#{name}\b/) ||
+            source[/^\s*(?:create|change)_table[ (]+:users\b.*?^    end$/m]&.match?(/^\s*t\.\w+ +:#{name}\b/)
+        end
+      end
+
+      # Writes the SettingsController, or one of an earlier run again. False when the application has its own.
+      def create_settings_controller
+        file = "app/controllers/settings_controller.rb"
+        existing = File.join(destination_root, file)
+        ours = !File.exist?(existing) || File.read(existing).match?(/def (?:toggle_layout|update_theme)\b/)
+        template "settings_controller.rb.tt", file if ours
+        ours
+      end
+
+      def add_route(line)
+        route line unless File.read(File.join(destination_root, "config/routes.rb")).include?(line)
       end
 
       def autoloader?

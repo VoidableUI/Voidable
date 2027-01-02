@@ -72,7 +72,7 @@
       </void-dialog-body>
     </void-dialog>
   <%% elsif @edit_mode %>
-    <void-dialog id="resource-modal" open size="md" data-close-href="<%%= url_for(<%= model_resource_name(prefix: "@") %>) %>">
+    <void-dialog id="resource-modal" open size="md" data-close-href="<%%= polymorphic_path(<%= model_resource_name(prefix: "@") %>, return_to: voidable_return_to) %>">
       <void-dialog-title>Edit <%= human_name.downcase %></void-dialog-title>
       <void-dialog-body>
         <%%= render "form", <%= singular_table_name %>: @<%= singular_table_name %> %>
@@ -104,7 +104,7 @@
               </dl>
       </void-dialog-body>
       <void-dialog-actions>
-        <void-button variant="outline" size="sm"><a href="<%%= <%= edit_helper(type: :path) %> %>">Edit</a></void-button>
+        <void-button variant="outline" size="sm"><a href="<%%= edit_polymorphic_path(<%= model_resource_name(prefix: "@") %>, return_to: voidable_return_to) %>">Edit</a></void-button>
         <void-button color="error" variant="outline" size="sm" data-open-dialog="resource-delete-dialog">Delete</void-button>
       </void-dialog-actions>
     </void-dialog>
