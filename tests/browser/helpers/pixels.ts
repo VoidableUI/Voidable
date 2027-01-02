@@ -89,3 +89,12 @@ export async function loadFonts(page: Page, ...families: (keyof typeof FONTS)[])
     await document.fonts.ready;
   }, families.map((f) => [f, readFileSync(FONTS[f]()).toString('base64'), f.startsWith('Noto') ? '400' : '100 900']));
 }
+
+/** The colours (red, green, blue) at some places of a picture (PNG), each given as shares of its width and height. */
+export const coloursAt = (page: Page, picture: Buffer, places: [number, number][]): Promise<number[][]> =>
+  page.evaluate(async ({ data, places }) => {
+    const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], { type: 'image/png' }));
+    const ctx = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: bitmap.height }).getContext('2d')!;
+    ctx.drawImage(bitmap, 0, 0);
+    return places.map(([x, y]) => [...ctx.getImageData(Math.floor(x * (bitmap.width - 1)), Math.floor(y * (bitmap.height - 1)), 1, 1).data.slice(0, 3)]);
+  }, { data: picture.toString('base64'), places });

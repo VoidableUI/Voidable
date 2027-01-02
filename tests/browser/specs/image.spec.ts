@@ -1,7 +1,8 @@
 // Image: loading, failure and expiry, the frame, and the lightbox.
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { test, expect, load, settle, scrollLocked, expectPerceivable, type Page } from '../helpers/test';
+import { test, expect, load, settle, scrollLocked, expectPerceivable, expectAnimationsDone, type Page } from '../helpers/test';
+import { coloursAt } from '../helpers/pixels';
 
 async function record(page: Page): Promise<void> {
   await page.evaluate(() => {
@@ -283,3 +284,44 @@ test('the image on show leaving the page returns to the one the gallery was open
   await page.evaluate(() => document.getElementById('one')!.remove());
   expect(await scrollLocked(page)).toBe(false);
 });
+
+// Measured on what is drawn: a solid fill over the picture has an unremarkable computed style.
+for (const mode of ['light', 'dark', 'forced colours'] as const) {
+  for (const [id, attribute] of [['solo', 'lightbox'], ['other', 'lightbox-group']] as const) {
+    test(`the picture stays visible under the pointer and while pressed, and its edge shows the hover: ${attribute}, ${mode}`, async ({ page, browserName }) => {
+      const forced = mode === 'forced colours';
+      test.skip(forced && browserName !== 'chromium', 'forced colours are checked in Chromium');
+      await page.emulateMedia(forced ? { forcedColors: 'active' } : { colorScheme: mode });
+      await loaded(page, `#${id} > img`);
+      const image = page.locator(`#${id}`);
+      await image.scrollIntoViewIfNeeded();
+      // One place in each of the two colours of the picture, and the edge of the frame at half its height.
+      const look = async () => {
+        await expectAnimationsDone(image);
+        const [one, two, edge] = await coloursAt(page, await image.screenshot(), [[0.75, 0.25], [0.25, 0.75], [0, 0.5]]);
+        return { one: one!, two: two!, edge: edge! };
+      };
+      const apart = (a: number[], b: number[]) => Math.max(...a.map((v, i) => Math.abs(v - b[i]!)));
+
+      await page.mouse.move(0, 0);
+      const rest = await look();
+      expect(apart(rest.one, rest.two), 'the picture has two colours').toBeGreaterThan(100);
+
+      const check = async (state: string) => {
+        const now = await look();
+        expect(apart(now.one, now.two), `${state}: the two colours still differ`).toBeGreaterThan(0.75 * apart(rest.one, rest.two));
+        expect(apart(now.one, rest.one), `${state}: the first colour is close to what it was`).toBeLessThan(45);
+        expect(apart(now.two, rest.two), `${state}: the second colour is close to what it was`).toBeLessThan(45);
+        if (!forced) expect(apart(now.edge, rest.edge), `${state}: the edge is stronger`).toBeGreaterThan(80);
+        return now;
+      };
+      await opener(page, id).hover();
+      const hovered = await check('hovered');
+      await page.mouse.down();
+      const pressed = await check('pressed');
+      if (!forced) expect(apart(pressed.one, rest.one), 'pressed is a little more than hovered').toBeGreaterThan(apart(hovered.one, rest.one));
+      await page.mouse.move(0, 0);
+      await page.mouse.up();
+    });
+  }
+}
