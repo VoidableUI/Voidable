@@ -428,7 +428,7 @@
     },
     {
       "tag": "void-profile-card-head",
-      "description": "First line of a void-profile-card: an optional <void-avatar size=\"sm\">, the void-profile-card-name, and an optional void-badge at the end.",
+      "description": "First line of a void-profile-card: an optional void-avatar (size=\"sm\", with initials or a picture), the void-profile-card-name, and an optional void-badge at the end.",
       "parents": [
         "void-profile-card"
       ],
