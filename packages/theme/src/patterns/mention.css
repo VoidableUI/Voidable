@@ -1,0 +1,128 @@
+/* ── void-mention: a name inside running text ──
+     <void-mention>@sam</void-mention>                       plain text
+     <void-mention><button type="button">@sam</button></void-mention>
+     <void-mention><a href="/people/sam">@sam</a></void-mention>
+     <void-mention self>@robin</void-mention>                the reader
+   A person, a program, a role and a group look the same; only the reader's
+   own name is filled. The box belongs to the mention and never to the control
+   in it, so all three forms look alike.
+
+   It never makes a line of text higher: the box is as high as the line, or
+   1.5 times its own letters where the line is higher than that, its edge
+   included. A name longer than the line wraps inside the box.
+
+   In a selected row that inverts the page (Slab) the tint would be one of the
+   page's colours on the page's ink, so there it is a tint of the row's ink.
+
+   With the pointer on the control in it, and while that is pressed, the fill
+   and the edge are stronger: --_void-mention-lit is 1 instead of 0. More tint
+   takes contrast from the name, so its ink then moves toward the text colour
+   (--_void-mention-pole); the filled one moves its fill, away from its ink. */
+void-mention {
+  --_void-mention-lit: 0;
+  --_void-mention-edge: 1px;
+  --_void-mention-tone: var(--void-color-highlight);
+  --_void-mention-pole: var(--void-color-text);
+
+  position: relative;
+  display: inline-block;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding-inline: var(--void-space-1);
+  border: var(--_void-mention-edge) solid color-mix(in srgb, var(--_void-mention-tone) calc(50% + 35% * var(--_void-mention-lit)), transparent);
+  border-radius: min(var(--void-radius-sm), 0.5em);
+  /* On what an outline badge lies on: nothing on a page, a shade over a photograph. */
+  background: color-mix(in srgb, var(--_void-mention-tone) calc(var(--void-tone-tint) * (1 + 0.5 * var(--_void-mention-lit))), var(--_void-mention-under, var(--void-color-control-fill)));
+  color: color-mix(in srgb, var(--_void-mention-pole) calc(15% * var(--_void-mention-lit)), var(--_void-mention-tone));
+  font-weight: var(--void-weight-semibold);
+  line-height: calc(min(1lh, 1.5em) - 2 * var(--_void-mention-edge));
+  overflow-wrap: anywhere;
+}
+
+:where(void-list-item[selected], void-tree-item[selected] > :not(void-tree-group), void-option[active], void-nav-links > a[aria-current="page"]) void-mention {
+  --_void-mention-tone: color-mix(in srgb, var(--_void-item-ink, var(--void-item-ink-selected)) var(--_void-item-inverted, min(100%, 1000 * var(--void-item-status-shift))), var(--void-color-highlight));
+  --_void-mention-pole: color-mix(in srgb, var(--_void-item-ink, var(--void-item-ink-selected)) var(--_void-item-inverted, min(100%, 1000 * var(--void-item-status-shift))), var(--void-color-text));
+  --_void-mention-under: transparent;
+}
+
+void-mention[self] {
+  --_void-mention-fill: color-mix(in srgb, var(--void-color-text) calc(20% * var(--_void-mention-lit)), var(--void-color-warning));
+
+  border-color: color-mix(in srgb, var(--void-color-text) calc(50% * var(--_void-mention-lit)), var(--_void-mention-fill));
+  background: var(--_void-mention-fill);
+  color: var(--void-color-text-on-accent);
+}
+
+/* In a filled notice the fill is the text colour already, black or white, so there it gives way a little. */
+:where(:is(void-banner, void-alert)[variant="filled"]) void-mention[self] {
+  --_void-mention-fill: color-mix(in srgb, var(--void-color-text-on-accent) calc(10% * var(--_void-mention-lit)), var(--void-color-warning));
+}
+
+/* ── The control ──
+   Nothing of the browser's button is left: it is the text. */
+void-mention > :is(a[href], button) {
+  appearance: none;
+  display: inline;
+  max-inline-size: 100%;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  text-decoration: none;
+  white-space: inherit;
+  overflow-wrap: inherit;
+  cursor: pointer;
+}
+
+/* The whole box takes the click, its padding and edge too. */
+void-mention > :is(a[href], button)::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--_void-mention-edge));
+}
+
+/* Only where the pointer can hover: a touch screen keeps :hover after the tap. */
+@media (hover: hover) {
+  void-mention:has(> :is(a[href], button:not(:disabled)):hover) { --_void-mention-lit: 1; }
+}
+
+void-mention:has(> :is(a[href], button:not(:disabled)):active) { --_void-mention-lit: 1; }
+
+void-mention > :is(a[href], button):focus-visible {
+  outline: none;
+}
+
+void-mention:has(> :is(a[href], button):focus-visible) {
+  outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  outline-offset: var(--void-focus-ring-offset);
+}
+
+/* Forced colours drop both fills. The edge stays, and the reader's own name
+   is the one in the colours of a selection. With the pointer on it, a name has
+   the edge in the other one of these two colours. */
+@media (forced-colors: active) {
+  void-mention { border-color: CanvasText; }
+
+  void-mention[self] {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  @media (hover: hover) {
+    void-mention:has(> :is(a[href], button:not(:disabled)):hover) { border-color: Highlight; }
+    void-mention[self]:has(> :is(a[href], button:not(:disabled)):hover) { border-color: CanvasText; }
+  }
+
+  void-mention:has(> :is(a[href], button:not(:disabled)):active) { border-color: Highlight; }
+  void-mention[self]:has(> :is(a[href], button:not(:disabled)):active) { border-color: CanvasText; }
+
+  void-mention:has(> :is(a[href], button):focus-visible) { outline-color: Highlight; }
+}

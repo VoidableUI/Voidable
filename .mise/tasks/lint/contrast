@@ -235,6 +235,37 @@ function checkWordButtons(check, env, where, under, { ink, bare = false } = {}) 
   }
 }
 
+// A mention is a tint of its tone with the tone as text; the reader's own is filled. In a selected row that inverts the
+// page the tone is the row's ink. With the pointer on it, and pressed, --_void-mention-lit is 1: the steps are read
+// from the stylesheet (patterns/mention.css).
+const mentionCss = read('patterns/mention.css');
+for (const part of ['--_void-mention-tone: var(--void-color-highlight);', '--_void-mention-pole: var(--void-color-text);', '--_void-mention-pole: color-mix(in srgb, var(--_void-item-ink, var(--void-item-ink-selected)) var(--_void-item-inverted, min(100%, 1000 * var(--void-item-status-shift))), var(--void-color-text));', 'var(--_void-mention-under, var(--void-color-control-fill)));', 'background: var(--_void-mention-fill);', 'color: var(--void-color-text-on-accent);', 'min(100%, 1000 * var(--void-item-status-shift))']) {
+  if (!mentionCss.includes(part)) { console.error(`patterns/mention.css: \`${part}\` was not found; update checkMention in lint:contrast`); process.exit(1); }
+}
+const [mentionTint, mentionInk, mentionFill, mentionNoticeFill] = [
+  /background: color-mix\(in srgb, var\(--_void-mention-tone\) (calc\(.+\)), var\(--_void-mention-under,/,
+  /[^-]color: color-mix\(in srgb, var\(--_void-mention-pole\) (calc\(.+\)), var\(--_void-mention-tone\)\);/,
+  /--_void-mention-fill: (color-mix\(in srgb, var\(--void-color-text\) .+\));/,
+  /--_void-mention-fill: (color-mix\(in srgb, var\(--void-color-text-on-accent\) .+\));/,
+].map((re) => {
+  const m = re.exec(mentionCss);
+  if (!m) { console.error(`patterns/mention.css: ${re} was not found; update checkMention in lint:contrast`); process.exit(1); }
+  return m[1];
+});
+function checkMention(check, env, under, where, { selected = false, notice = false } = {}) {
+  const read = (token) => color(substitute(`var(${token})`, env));
+  const inverted = selected && num(substitute('var(--void-item-status-shift)', env)) > 0;
+  const tone = read(inverted ? '--void-item-ink-selected' : '--void-color-highlight');
+  const pole = inverted ? tone : read('--void-color-text');
+  const fill = selected ? under : over(read('--void-color-control-fill'), under);
+  for (const [state, lit] of [['at rest', '0'], ['with the pointer on it or pressed', '1']]) {
+    const own = { ...env, '--_void-mention-lit': lit };
+    const ink = over({ rgb: pole.rgb, a: num(substitute(mentionInk, own)) }, tone);
+    check(`mention ${where}, ${state}`, ink, over({ rgb: tone.rgb, a: num(substitute(mentionTint, own)) }, fill), 4.5);
+    check(`the reader's own mention ${where}, ${state}`, read('--void-color-text-on-accent'), color(substitute(notice ? mentionNoticeFill : mentionFill, own)), 4.5);
+  }
+}
+
 // ── the pairs ────────────────────────────────────────────
 const verbose = process.env.CONTRAST_VERBOSE === '1';
 const statuses = ['error', 'warning', 'caution', 'success', 'info', 'notice', 'highlight'];
@@ -333,6 +364,7 @@ function checkNotices(check, env, { skin = {}, pressed = 4.5 } = {}) {
     // a filled or inverse button, black or white by the scheme: its label, and its edge against the notice
     checkSolidButton(pair, `filled button label ${where}`, read('var(--_void-button-solid-ink)'), read('var(--_void-button-solid)'), fill, pressed);
     for (const [state, a] of [['at rest', 1], ['on hover', 0.9], ['pressed', 0.8]]) pair(`edge of a filled button ${state} ${where}`, over({ rgb: read('var(--_void-button-solid-edge)').rgb, a }, fill), fill, 3);
+    checkMention(pair, content, fill, where, { notice: true });
     // what else is filled with the accent: a badge, a checked box
     pair(`text on the accent ${where}`, c('text-on-accent'), c('accent'), 4.5);
     pair(`text on caution ${where}`, c('text-on-caution'), c('caution-fill'), 4.5);
@@ -450,6 +482,9 @@ function checkConfigOn(name, overrides, { quiet = false, skin = {}, inputs = {},
     for (const token of avatarNames) check(`text-on-avatar on ${token.slice(7)}`, c('text-on-avatar'), tokenColor(token), 4.5);
 
     checkLinkPreview(check, env, '');
+    for (const s of surfaces) checkMention(check, env, solid(s), `on ${s}`);
+    checkMention(check, env, flat(tokenColor('--void-container-surface')), 'on container-surface');
+    checkMention(check, env, flat(tokenColor('--void-item-surface-selected')), 'in a selected row', { selected: true });
     check('text on bg-active (pressed, selected segment)', c('text'), solid('bg-active'), 4.5);
     check('text-on-accent on accent fill', c('text-on-accent'), c('accent'), 4.5);
     check('text-on-accent on accent-hover fill', c('text-on-accent'), solid('accent-hover'), 4.5);
@@ -541,6 +576,7 @@ function checkSurfaces(name, overrides, { quiet = false } = {}) {
     check(`border-control ${where}`, c('border-control'), base, 3);
     check(`focus ring ${where}`, color(raw('--void-focus-ring-color')), base, 3);
     checkLinkPreview(check, env, `, ${where}`);
+    checkMention(check, env, base, where);
     checkSolidButton(check, `inverse button label ${where}`, c('page'), c('text'), base);
     check(`ghost button icon on its hover fill ${where}`, c('text'), over({ rgb: c('text').rgb, a: 0.08 }, base), 4.5);
     check(`ghost button icon on its pressed fill ${where}`, c('text'), over({ rgb: c('text').rgb, a: 0.11 }, base), 4.5);

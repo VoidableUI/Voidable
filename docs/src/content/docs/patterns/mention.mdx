@@ -1,0 +1,75 @@
+---
+title: Mention
+description: void-mention is a name such as @mara inside running text, as plain text, a button or a link. The reader's own name, the card of a name, long names, untrusted text and accessibility.
+---
+
+import Example from '../../../components/Example.astro';
+
+`<void-mention>` marks a name inside running text: a person, a program, a role or a group. They all look the same. Only the reader's own name is filled, so that they find it at a glance: that one takes `self`.
+
+It is CSS only: the theme styles the tag and nothing registers it. Finding the names in a text is your application's job.
+
+export const basic = `
+<p><void-mention>@mara</void-mention> can you check the antenna? <void-mention>@night-crew</void-mention> can help, and <void-mention self>@robin</void-mention> gets the result.</p>`;
+
+export const basicErb = `
+<p><void-mention><%= "@#{person.handle}" %></void-mention> can you check the antenna?</p>`;
+
+export const basicJsx = `
+<p><void-mention self={person.id === reader.id}>@{person.handle}</void-mention> can you check the antenna?</p>`;
+
+<Example html={basic} erb={basicErb} jsx={basicJsx} />
+
+The line keeps its height, so a paragraph with names is spaced like one without.
+
+**Names come from other people. Insert them as text, never as HTML.** With `textContent`, or the normal output of your template language, a name such as `<img onerror=…>` stays a harmless text. Never build the markup of a mention by joining strings.
+
+## A name that opens something
+
+Put one native `<button>` or `<a href>` inside. It looks the same as plain text, the whole box takes the click, and the focus ring is around the box. With the pointer on it, and while it is pressed, the fill and the edge are a little stronger; there is no underline. A name without a control does not react.
+
+export const controls = `
+<p>Plain <void-mention>@mara</void-mention>, a button <void-mention><button type="button">@mara</button></void-mention> and a link <void-mention><a href="/people/mara">@mara</a></void-mention>.</p>`;
+
+<Example html={controls} />
+
+Use a link for a name that leads to a page, and a button for one that opens a card in place. Plain text is for a name that does nothing.
+
+## The card of a name
+
+A mention in the trigger of a [hover card](/components/hover-card/) shows a [profile card](/patterns/profile-card/) when the pointer rests on it, when it is reached with Tab, and with a tap on a phone.
+
+export const withCard = `
+<div><void-hover-card align="start">
+  <void-hover-card-trigger><void-mention><button type="button">@mara</button></void-mention></void-hover-card-trigger>
+  <void-hover-card-content>
+    <void-profile-card>
+      <void-profile-card-head>
+        <void-avatar size="sm" initials="ML" aria-hidden="true"></void-avatar>
+        <void-profile-card-name>Mara Lind</void-profile-card-name>
+        <void-badge variant="outline" size="sm" color="success">Person</void-badge>
+      </void-profile-card-head>
+      <void-profile-card-status><void-status-dot status="away" aria-hidden="true"></void-status-dot> Away</void-profile-card-status>
+      <void-profile-card-text>Last seen 20 minutes ago</void-profile-card-text>
+    </void-profile-card>
+  </void-hover-card-content>
+</void-hover-card> can you check the antenna?</div>`;
+
+<Example html={withCard} />
+
+In HTML from a server, a `<p>` ends where a `<dl>` or another `<p>` begins. If the card holds one, such as a description list, write the text around it in a `<div>`.
+
+## Long names
+
+A name that is longer than the line wraps inside its box, so it never widens the page.
+
+export const long = `
+<div style="max-width: 16rem">Ask <void-mention>@the-people-who-look-after-the-northern-antenna-at-night</void-mention> first.</div>`;
+
+<Example html={long} />
+
+## Accessibility
+
+- **The name is the text**, so a screen reader reads it in its sentence. Nothing says aloud that `self` is the reader's own name: they know it.
+- **Text has at least 4.5:1** in every theme and skin, also in a selected row that inverts the page, and with the pointer on it.
+- **Forced colours** removes the fills. The edge stays, and the reader's own name has the colours of a selection. With the pointer on a name that opens something, its edge changes colour.

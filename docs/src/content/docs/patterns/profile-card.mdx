@@ -1,0 +1,125 @@
+---
+title: Profile card
+description: void-profile-card is a small card about a person, a program or a group, for the hover card of a mention. Its lines, what may be missing, loading, nothing to show, untrusted text, accessibility and tokens.
+---
+
+import Tokens from '../../../components/api/Tokens.astro';
+import Example from '../../../components/Example.astro';
+
+`<void-profile-card>` says who or what a name is: a picture or initials, the name, a mark, and a few short lines.
+
+It is CSS only and draws no box of its own. Put it in the content of a [hover card](/components/hover-card/), usually that of a [mention](/patterns/mention/), or in a [card](/components/card/) on a page.
+
+export const basic = `
+<void-card><void-card-body>
+  <void-profile-card>
+    <void-profile-card-head>
+      <void-avatar size="sm" initials="SH" aria-hidden="true"></void-avatar>
+      <void-profile-card-name>Survey helper</void-profile-card-name>
+      <void-badge variant="outline" size="sm" color="info">Program</void-badge>
+    </void-profile-card-head>
+    <void-profile-card-text>Holds @harbour</void-profile-card-text>
+    <void-profile-card-status><void-status-dot status="online" aria-hidden="true"></void-status-dot> Working <code>survey-12</code></void-profile-card-status>
+    <void-description-list justify="start">
+      <dl>
+        <div><dt>Version</dt><dd>4.2</dd></div>
+        <div><dt>Station</dt><dd>North pier</dd></div>
+      </dl>
+    </void-description-list>
+  </void-profile-card>
+</void-card-body></void-card>`;
+
+export const basicErb = `
+<void-profile-card>
+  <void-profile-card-head>
+    <void-avatar size="sm" initials="<%= @person.initials %>" aria-hidden="true"></void-avatar>
+    <void-profile-card-name><%= @person.name %></void-profile-card-name>
+    <void-badge variant="outline" size="sm" color="success">Person</void-badge>
+  </void-profile-card-head>
+  <% if @person.last_seen %>
+    <void-profile-card-text>Last seen <%= time_ago_in_words(@person.last_seen) %> ago</void-profile-card-text>
+  <% end %>
+</void-profile-card>`;
+
+export const basicJsx = `
+<void-profile-card>
+  <void-profile-card-head>
+    <void-avatar size="sm" initials={person.initials} aria-hidden="true"></void-avatar>
+    <void-profile-card-name>{person.name}</void-profile-card-name>
+    <void-badge variant="outline" size="sm" color="success">Person</void-badge>
+  </void-profile-card-head>
+  {person.lastSeen && <void-profile-card-text>Last seen {person.lastSeen}</void-profile-card-text>}
+</void-profile-card>`;
+
+<Example html={basic} erb={basicErb} jsx={basicJsx} />
+
+**Names and texts come from other people. Insert them as text, never as HTML.** With `textContent`, or the normal output of your template language, markup in a name stays a harmless text.
+
+## The lines
+
+In this order:
+
+1. **`void-profile-card-head`**: a [`<void-avatar size="sm">`](/components/avatar/) with the picture or the initials, the `void-profile-card-name`, and a [`<void-badge>`](/components/badge/) for the mark at the end.
+2. **`void-profile-card-text`**: a quiet line, such as a role.
+3. **`void-profile-card-status`**: a [`<void-status-dot>`](/components/status-dot/), its word, and a short text in `<code>` if there is one.
+4. **`void-profile-card-text`** again: when they were last seen.
+5. **A [`<void-description-list justify="start">`](/patterns/description-list/)**: labels and values. The divider above it comes with it.
+
+**The word of the state is yours**, and the dot only gives the colour. Take the words that fit who it is: a person is "Online" or "Away", a program is "Working" or "Idle". Use the same words everywhere.
+
+Every line may be missing and leaves no gap. Leave out what you do not know: no status line is better than a wrong "Offline".
+
+export const states = `
+<void-stack>
+  <void-card><void-card-body><void-profile-card>
+    <void-profile-card-head>
+      <void-avatar size="sm" initials="ML" aria-hidden="true"></void-avatar>
+      <void-profile-card-name>Mara Lind</void-profile-card-name>
+      <void-badge variant="outline" size="sm" color="success">Person</void-badge>
+    </void-profile-card-head>
+    <void-profile-card-status><void-status-dot status="away" aria-hidden="true"></void-status-dot> Away</void-profile-card-status>
+    <void-profile-card-text>Last seen 20 minutes ago</void-profile-card-text>
+  </void-profile-card></void-card-body></void-card>
+  <void-card><void-card-body><void-profile-card>
+    <void-profile-card-head><void-profile-card-name>@harbour</void-profile-card-name></void-profile-card-head>
+    <void-profile-card-text>Nobody holds this role right now</void-profile-card-text>
+  </void-profile-card></void-card-body></void-card>
+  <void-card><void-card-body><void-profile-card>
+    <void-profile-card-head>
+      <void-profile-card-name>@night-crew</void-profile-card-name>
+      <void-badge variant="outline" size="sm">Group</void-badge>
+    </void-profile-card-head>
+    <void-profile-card-text>6 members</void-profile-card-text>
+  </void-profile-card></void-card-body></void-card>
+</void-stack>`;
+
+<Example html={states} />
+
+## Loading, and nothing to show
+
+Open the card at once with the name you have, and a [`<void-skeleton shape="text">`](/components/skeleton/) in place of the lines. Put `aria-busy="true"` on the card until they are there. The card keeps its width, so it only grows, and a hover card stays on the side it opened on.
+
+When there is nothing to show, write the name and one quiet line. Use the same words whether the name does not exist, is hidden from the reader or could not be loaded, so that the card does not give away which.
+
+export const empty = `
+<void-stack>
+  <void-card><void-card-body><void-profile-card aria-busy="true">
+    <void-profile-card-head><void-profile-card-name>@mara</void-profile-card-name></void-profile-card-head>
+    <void-skeleton shape="text"></void-skeleton>
+  </void-profile-card></void-card-body></void-card>
+  <void-card><void-card-body><void-profile-card>
+    <void-profile-card-head><void-profile-card-name>@mara</void-profile-card-name></void-profile-card-head>
+    <void-profile-card-text>No details available</void-profile-card-text>
+  </void-profile-card></void-card-body></void-card>
+</void-stack>`;
+
+<Example html={empty} />
+
+## Accessibility
+
+- **The word says the state**, so hide the dot with `aria-hidden="true"`. Otherwise a screen reader says it twice. Hide the avatar too: the name is beside it.
+- **The card is an extra.** Not everyone can open a hover card, so what it says must also be somewhere else, such as on the page of that person.
+
+## Tokens
+
+<Tokens component="profile-card" />

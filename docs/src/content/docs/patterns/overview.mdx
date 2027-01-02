@@ -50,6 +50,8 @@ Patterns come with `@voidable/theme`. If you import the theme piece by piece, th
 | [Card grid](/patterns/card-grid/) | `void-card-grid` (with `void-card` as a link or a button) | Cards in as many columns as fit, a whole card as one link or button, and a complete catalog page |
 | [Board](/patterns/board/) | `void-board`, `void-board-column`, `void-board-column-head` | Lanes of cards side by side (a kanban board) that scroll sideways |
 | [Link preview](/patterns/link-preview/) | `void-link-preview`, `void-link-preview-site`, `void-link-preview-title`, `void-link-preview-description` | The card of a link: picture, site, title and text, tinted with the colour of the site |
+| [Mention](/patterns/mention/) | `void-mention` | A name such as @mara inside running text; the reader's own name is filled |
+| [Profile card](/patterns/profile-card/) | `void-profile-card`, `void-profile-card-head`, `void-profile-card-name`, `void-profile-card-text`, `void-profile-card-status` | A small card about a person, a program or a group, for the hover card of a mention |
 | [Labels](/patterns/labels/) | `data-void-type="label"` | The small quiet name of a thing |
 | [Figure](/patterns/figure/) | `void-figures`, `void-figure`, `void-delta` | One number that matters, with its unit and caption |
 | [Prose](/patterns/prose/) | `void-prose` | Rendered markdown HTML and whitespace-preserved plain text |
@@ -88,6 +90,7 @@ declare module 'react' {
       'void-section': Pattern; 'void-section-head': Pattern; 'void-split': Pattern; 'void-stack': Pattern; 'void-cluster': Pattern; 'void-card-grid': Pattern;
       'void-board': Pattern; 'void-board-column': Pattern; 'void-board-column-head': Pattern;
       'void-link-preview': Pattern; 'void-link-preview-site': Pattern; 'void-link-preview-title': Pattern; 'void-link-preview-description': Pattern;
+      'void-mention': Pattern; 'void-profile-card': Pattern; 'void-profile-card-head': Pattern; 'void-profile-card-name': Pattern; 'void-profile-card-text': Pattern; 'void-profile-card-status': Pattern;
       'void-figures': Pattern; 'void-figure': Pattern; 'void-delta': Pattern; 'void-state': Pattern;
       'void-description-list': Pattern; 'void-rows': Pattern; 'void-row': Pattern; 'void-row-text': Pattern;
       'void-fieldset': Pattern;

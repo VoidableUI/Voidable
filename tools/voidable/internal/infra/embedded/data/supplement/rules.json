@@ -398,6 +398,67 @@
       "attributes": []
     },
     {
+      "tag": "void-mention",
+      "description": "A name such as @mara inside running text: a person, a program, a role or a group. Holds plain text, or one native <button> or <a href> when the name opens something; it looks the same in all three. It does not change the height of the line. To show a void-profile-card for it, make it the trigger of a void-hover-card. The name comes from other people: insert it as text, never as HTML. CSS only.",
+      "hints": {
+        "href": "write a link inside: <void-mention><a href=\"/people/mara\">@mara</a></void-mention>",
+        "name": "write the name as the text: <void-mention>@mara</void-mention>",
+        "user": "write the name as the text: <void-mention>@mara</void-mention>",
+        "color": "remove it: a mention has one look, and a filled one with self for the reader's own name",
+        "variant": "remove it: a mention has one look, and a filled one with self for the reader's own name"
+      },
+      "attributes": [
+        {
+          "name": "self",
+          "type": "boolean",
+          "default": "",
+          "description": "this is the reader's own name: filled, so that it stands out"
+        }
+      ]
+    },
+    {
+      "tag": "void-profile-card",
+      "description": "Small card about a person, a program or a group: void-profile-card-head, then any of void-profile-card-text, void-profile-card-status and a <void-description-list justify=\"start\">, which gets a divider above it. Every line is optional and leaves no gap. It draws no box: put it in a void-hover-card-content, or in a void-card on a page. While it loads, a <void-skeleton shape=\"text\"> stands for the lines. Names and texts come from other people: insert them as text, never as HTML. CSS only.",
+      "hints": {
+        "loading": "write a <void-skeleton shape=\"text\"> after the head until the lines are there",
+        "name": "write the name in the head: <void-profile-card-head><void-profile-card-name>Mara Lind</void-profile-card-name></void-profile-card-head>",
+        "status": "write a line: <void-profile-card-status><void-status-dot status=\"online\" aria-hidden=\"true\"></void-status-dot> Online</void-profile-card-status>"
+      },
+      "attributes": []
+    },
+    {
+      "tag": "void-profile-card-head",
+      "description": "First line of a void-profile-card: an optional void-avatar (size=\"sm\", with initials or a picture), the void-profile-card-name, and an optional void-badge at the end.",
+      "parents": [
+        "void-profile-card"
+      ],
+      "attributes": []
+    },
+    {
+      "tag": "void-profile-card-name",
+      "description": "The name in a void-profile-card-head. A long one wraps.",
+      "parents": [
+        "void-profile-card-head"
+      ],
+      "attributes": []
+    },
+    {
+      "tag": "void-profile-card-text",
+      "description": "A quiet line in a void-profile-card: a role, when it was last seen, a number of members, or that there is nothing to show.",
+      "parents": [
+        "void-profile-card"
+      ],
+      "attributes": []
+    },
+    {
+      "tag": "void-profile-card-status",
+      "description": "The line of a void-profile-card with a <void-status-dot aria-hidden=\"true\">, its word, and optionally a short text in <code>. Leave the line out when the state is not known.",
+      "parents": [
+        "void-profile-card"
+      ],
+      "attributes": []
+    },
+    {
       "tag": "void-rows",
       "description": "List of void-row children with a hairline between them: settings, events, anything that is one thing per line and not tabular.",
       "attributes": []

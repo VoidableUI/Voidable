@@ -11,7 +11,9 @@ import { overlayKeys } from '../keymaps/overlay.js';
  * Two parts: `<void-hover-card-trigger>` around the element that shows the card (one element: a link, a
  * `<void-button>`), and `<void-hover-card-content>`, the card. The parts are the final DOM. The card opens after
  * `open-delay` when the pointer rests on the trigger, or at once when the trigger receives keyboard focus, and
- * closes after `close-delay` once pointer and focus have left both trigger and card, or on Escape. The card is
+ * closes after `close-delay` once pointer and focus have left both trigger and card, or on Escape. On a touch screen
+ * a tap on the trigger opens it and a tap outside closes it. Content may arrive while the card is open: it stays on
+ * the side it opened on, and in the window. The card is
  * supplementary: put nothing in it that is not also reachable without it. It is shown in the top layer and placed
  * with CSS anchor positioning; while closed it is not rendered, so links inside it are neither visible nor tabbable.
  *
@@ -82,6 +84,11 @@ export class VoidHoverCard extends VoidElement {
     this.addEventListener('mouseout', this._onOut);
     this.addEventListener('focusin', this._onFocusIn);
     this.addEventListener('focusout', this._onFocusOut);
+    this._watchTaps();
+  }
+
+  updated(): void {
+    this._watchTaps();
   }
 
   disconnectedCallback(): void {
@@ -91,9 +98,27 @@ export class VoidHoverCard extends VoidElement {
     this.removeEventListener('focusin', this._onFocusIn);
     this.removeEventListener('focusout', this._onFocusOut);
     super.disconnectedCallback();
+    this.ownerDocument.removeEventListener('pointerdown', this._onPointerDown, true);
     clearTimeout(this._openTimerId);
     clearTimeout(this._closeTimerId);
   }
+
+  /** Listens for presses on the page only while the card is open: a page can have hundreds of closed ones. */
+  private _watchTaps(): void {
+    if (this.open && this.isConnected) this.ownerDocument.addEventListener('pointerdown', this._onPointerDown, true);
+    else this.ownerDocument.removeEventListener('pointerdown', this._onPointerDown, true);
+  }
+
+  /**
+   * A finger has no way to leave: in Safari a tap neither focuses a button nor, on a part of the page that takes no
+   * clicks, sends any mouse event. So a press of a finger or a pen outside closes the card.
+   */
+  private _onPointerDown = (e: PointerEvent): void => {
+    if (e.pointerType === 'mouse' || this._overlay.containsEvent(e)) return;
+    clearTimeout(this._openTimerId);
+    clearTimeout(this._closeTimerId);
+    this._overlay.requestClose('hover');
+  };
 
   /** Which part `node` is in: the trigger, the card, or neither. */
   private _zone(node: EventTarget | null): 'trigger' | 'content' | null {
