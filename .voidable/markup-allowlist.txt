@@ -5,3 +5,6 @@
 #
 # Format: <rule> <tag> <attr>[=<value>] <max>
 
+# The Markdown editor, which is not released and so not in the manifest: its guide (twice), its story and the page in it, and a message.
+# "=" stands for no attribute.
+unknown-element void-editor = 5

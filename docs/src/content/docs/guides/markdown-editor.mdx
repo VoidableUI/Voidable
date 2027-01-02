@@ -1,0 +1,141 @@
+---
+title: Markdown editor
+description: void-editor, from the @voidable/editor package, shows Markdown as it looks when finished and gives back what was not edited byte for byte. Not released yet.
+---
+
+:::caution[Not released yet]
+`@voidable/editor` is not on npm, and what is described here can still change. It has no toolbar of its own, no search and no menu for tables yet.
+:::
+
+`<void-editor>` shows Markdown as it looks when finished, and lets people edit it there. What they do not edit comes out exactly as it went in, down to the last space.
+
+```html
+<void-editor aria-label="Notes"></void-editor>
+```
+
+```ts
+import '@voidable/theme';
+import '@voidable/editor';
+import '@voidable/editor/styles.css';
+
+const editor = document.querySelector('void-editor');
+editor.value = '# Notes\n\nSome **words**.\n';
+editor.addEventListener('void-change', (event) => save(event.detail.value));
+```
+
+ProseMirror and Lezer, which it is built on, are peer dependencies.
+
+## Attributes, properties and events
+
+| Name | Default | What it does |
+|---|---|---|
+| `value` (property) | `''` | The Markdown. Setting it opens another document and clears what can be undone |
+| `view` | `text` | `markdown` shows the Markdown itself in the same place, with the cursor kept |
+| `readonly` | off | Shows the document, and lets nobody change it |
+| `shortcuts` | off | Turns `**words**`, `# ` and the like into what they mean while typing, and adds the shortcut keys below |
+| `keys` | | Other keys for the actions below |
+| `resolvePicture` (property) | `null` | Decides which pictures load |
+
+| Event | When |
+|---|---|
+| `void-input` `{ value }` | After each edit |
+| `void-change` `{ value }` | When the focus leaves after an edit |
+| `void-selection-change` | When something else applies at the cursor |
+| `void-headings-change` `{ headings }` | When the list of headings is another one |
+
+`detail.value` is written when you read it, so a `void-input` listener that does not need the text costs nothing.
+
+## A toolbar
+
+`run(name, value)` does something at the cursor and puts the focus back into the text. `can(name, value)` says whether it would do anything. `active` says what applies at the cursor: `bold`, `italic`, `strike`, `code`, `link`, `style`, `list`, `quote` and `table`.
+
+```ts
+bold.addEventListener('click', () => editor.run('bold'));
+editor.addEventListener('void-selection-change', () => {
+  bold.setAttribute('aria-pressed', String(editor.active.bold));
+  bold.disabled = !editor.can('bold');
+});
+```
+
+| Commands | Value |
+|---|---|
+| `undo`, `redo` | |
+| `bold`, `italic`, `strike`, `code` | |
+| `link` | The address, or `null` to take the link away |
+| `text`, `codeBlock`, `quote`, `line`, `table` | |
+| `heading` | The level, 1 to 6 |
+| `bullets`, `numbers`, `tasks`, `toggleTask`, `indent`, `outdent` | |
+| `picture` | `{ src, alt, title }` |
+| `rowBefore`, `rowAfter`, `columnBefore`, `columnAfter`, `deleteRow`, `deleteColumn`, `deleteTable` | |
+
+In the Markdown view there are only `undo` and `redo`.
+
+## The list of headings
+
+`headings` is a list of `{ level, text }` for the whole document, in both views. `goTo(index)` scrolls to one of them, and `headingAt(y)` gives the index of the one that is at a height on the screen. Headings in lists and quotes do not count.
+
+## Keyboard
+
+Tab indents in a list and goes to the next cell in a table. Everywhere else it leaves the text, as in any other field. Escape and then Tab always leaves the editor, and screen readers say so when the focus comes in.
+
+| Action | Keys | What it does |
+|---|---|---|
+| `undo` | Ctrl+Z | |
+| `redo` | Ctrl+Shift+Z, Ctrl+Y | |
+| `newBlock` | Enter | A new paragraph, item or line of code |
+| `lineBreak` | Shift+Enter | A new line in the same paragraph. In code, goes on below it |
+| `indent`, `outdent` | Tab, Shift+Tab | In a list |
+| `nextCell`, `previousCell` | Tab, Shift+Tab | In a table |
+| `leave` | Escape | The next Tab leaves the editor |
+| `bold`, `italic`, `code` | Ctrl+B, Ctrl+I, Ctrl+E | Only with `shortcuts` |
+| `toggleTask` | Ctrl+Enter | Only with `shortcuts` |
+| `strike` | | Has no key until you give it one |
+
+On Apple devices it is Cmd instead of Ctrl. Change the keys as [everywhere else](/components/keyboard/): `editor.keys = { strike: ['Control+Shift+x'] }`. An empty list turns an action off.
+
+## Pictures
+
+Without a function, pictures load from `http` and `https` addresses. An application that does not want that sets `resolvePicture`. It gets each address as it stands in the Markdown and answers now or later. Nothing is requested before the answer, and the Markdown does not change.
+
+```ts
+editor.resolvePicture = async (address) => {
+  if (address.startsWith('file:')) return { load: await urlOf(address), width: 640, height: 360 };
+  return 'ask';
+};
+editor.value = text;
+```
+
+| Answer | What is shown |
+|---|---|
+| `{ load, width, height }` | The picture from that address. The size is optional, and keeps its place until it is there |
+| `'ask'` | A box that says where the picture is from, with the button "Show picture". Only for `https`, otherwise as `'dont-load'` |
+| `'dont-load'` | The same box with "Open link" |
+| `'blocked'` | A box with the description only |
+
+"Show picture" loads that one picture, until the document is opened again. Set the function before the text, or right after it.
+
+Your answer is checked too: `javascript:`, `vbscript:`, `data:text/html` and `data:image/svg+xml` never load. A picture from another site is requested without a referrer.
+
+## Words of the editor
+
+```ts
+import { registerEditorMessages } from '@voidable/editor';
+
+registerEditorMessages('de', { showPicture: 'Bild anzeigen', openLink: 'Link öffnen' });
+```
+
+`defaultEditorMessages` has all of them. Register them before the editor opens. The language comes from the nearest `lang`.
+
+## Large documents
+
+A document of 1 MB opens and stays quick to type in, because only what is near the screen is drawn. What is not drawn can be reached by scrolling, by the cursor and by the list of headings, and is part of everything that is copied. The browser's own search and the reading mode of a screen reader do not find it yet.
+
+## Content Security Policy
+
+The editor works under a [strict policy](/guides/content-security-policy/). Allow the sites your pictures come from in `img-src`. With Trusted Types it needs three policies:
+
+```text
+Content-Security-Policy: require-trusted-types-for 'script'; trusted-types lit-html voidable-editor ProseMirrorClipboard
+```
+
+Without the last two, a page that is pasted comes in as plain text.

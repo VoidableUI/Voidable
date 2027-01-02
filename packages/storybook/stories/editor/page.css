@@ -1,0 +1,107 @@
+/* The page around the Markdown editor: a plain layout on the theme's tokens, until the editor has a toolbar of its own. */
+.editor-page {
+  min-block-size: 100vh;
+  background: var(--void-color-bg);
+  color: var(--void-color-text);
+  font-family: var(--void-font-sans);
+}
+
+.editor-bar,
+#tools {
+  position: sticky;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  padding: var(--void-space-2) var(--void-space-4);
+  border-block-end: 1px solid var(--void-color-border);
+  background: var(--void-color-bg);
+}
+
+.editor-bar {
+  inset-block-start: 0;
+  block-size: 3.5rem;
+}
+
+.editor-bar h1 {
+  margin: 0;
+  font-size: var(--void-text-md);
+}
+
+#tools {
+  inset-block-start: 3.5rem;
+  justify-content: center;
+}
+
+.editor-columns {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  gap: var(--void-space-8);
+  padding: var(--void-space-6) var(--void-space-4);
+}
+
+.editor-columns nav {
+  position: sticky;
+  inset-block-start: 8rem;
+  align-self: start;
+  max-block-size: calc(100vh - 9rem);
+  overflow-y: auto;
+  font-size: var(--void-text-sm);
+}
+
+.editor-columns nav ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.editor-columns nav button {
+  inline-size: 100%;
+  padding: var(--void-space-2);
+  border: 0;
+  border-radius: var(--void-radius-md);
+  background: none;
+  color: var(--void-color-text-secondary);
+  font: inherit;
+  text-align: start;
+}
+
+.editor-columns nav button[aria-current] {
+  background: var(--void-color-bg-active);
+  color: var(--void-color-text);
+}
+
+.editor-columns main {
+  min-inline-size: 0;
+}
+
+.editor-page void-editor > * > * {
+  scroll-margin-block-start: 8rem;
+}
+
+@media (max-width: 40rem) {
+  .editor-columns {
+    display: block;
+    padding-block-end: 6rem;
+  }
+
+  .editor-columns nav {
+    display: none;
+  }
+
+  /* Above the keyboard: --keyboard is set where the browser does not make the page shorter. */
+  #tools {
+    position: fixed;
+    inset-block: auto var(--keyboard, 0px);
+    inset-inline: 0;
+    flex-wrap: nowrap;
+    justify-content: start;
+    overflow-x: auto;
+    border-block: 1px solid var(--void-color-border);
+  }
+
+  #tools > * {
+    flex: none;
+  }
+}

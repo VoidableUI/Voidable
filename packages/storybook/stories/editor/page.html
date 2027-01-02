@@ -1,0 +1,39 @@
+<!-- A page around the Markdown editor, as an application would write it. Used by the story and by the browser tests. -->
+<header class="editor-bar">
+  <h1>Release notes</h1>
+  <void-button id="switch"><button type="button">Markdown</button></void-button>
+</header>
+<void-toolbar id="tools" label="Formatting">
+  <void-button variant="ghost" size="sm"><button type="button" data-run="undo" aria-label="Undo"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button></void-button>
+  <void-button variant="ghost" size="sm"><button type="button" data-run="redo" aria-label="Redo"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button></void-button>
+  <void-select size="sm" aria-label="Text style"><select id="style">
+    <option value="text">Text</option>
+    <option value="heading-1">Heading 1</option>
+    <option value="heading-2">Heading 2</option>
+    <option value="heading-3">Heading 3</option>
+    <option value="code-block">Code block</option>
+  </select></void-select>
+  <void-toggle size="sm" value="bold" aria-label="Bold"><b>B</b></void-toggle>
+  <void-toggle size="sm" value="italic" aria-label="Italic"><i>I</i></void-toggle>
+  <void-toggle size="sm" value="strike" aria-label="Strikethrough"><s>S</s></void-toggle>
+  <void-toggle size="sm" value="code" aria-label="Code"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg></void-toggle>
+  <void-toggle size="sm" value="link" aria-label="Link"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg></void-toggle>
+  <void-toggle size="sm" value="bullets" aria-label="Bulleted list"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></void-toggle>
+  <void-toggle size="sm" value="numbers" aria-label="Numbered list"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M4 4l1.5-1v6M3.5 15.5a1.5 1.5 0 1 1 2.6 1L3.5 20h3"/></svg></void-toggle>
+  <void-toggle size="sm" value="tasks" aria-label="Checklist"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 6h9M11 12h9M11 18h9M3 6l2 2 3-4M3 16l2 2 3-4"/></svg></void-toggle>
+  <void-dropdown-menu id="insert">
+    <void-dropdown-menu-trigger><void-button size="sm"><button type="button">Insert</button></void-button></void-dropdown-menu-trigger>
+    <void-dropdown-menu-content>
+      <void-dropdown-menu-item value="picture">Picture</void-dropdown-menu-item>
+      <void-dropdown-menu-item value="table">Table</void-dropdown-menu-item>
+      <void-dropdown-menu-item value="tasks">Checklist</void-dropdown-menu-item>
+      <void-dropdown-menu-item value="codeBlock">Code block</void-dropdown-menu-item>
+      <void-dropdown-menu-item value="quote">Quote</void-dropdown-menu-item>
+      <void-dropdown-menu-item value="line">Line</void-dropdown-menu-item>
+    </void-dropdown-menu-content>
+  </void-dropdown-menu>
+</void-toolbar>
+<div class="editor-columns">
+  <nav aria-label="In this document"><p>In this document</p><ol id="outline"></ol></nav>
+  <main><void-editor id="editor" aria-label="Document" shortcuts></void-editor></main>
+</div>

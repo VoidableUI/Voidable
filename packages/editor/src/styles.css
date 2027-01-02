@@ -1,0 +1,200 @@
+/* The theme's layer order, declared first (as in @voidable/theme's layers.css). */
+@layer theme, base, components.void.reset, components.void.tokens, components.void.themes, components.void.type, components.void.components, components.void.patterns, components.void.skins, components.void.a11y, utilities;
+
+@layer components.void.patterns {
+  void-editor {
+    display: block;
+    min-inline-size: 0;
+  }
+
+  /* What the engine needs: every space counts, and lines still wrap. */
+  void-editor > .ProseMirror {
+    position: relative;
+    outline: none;
+    white-space: pre-wrap;
+    white-space: break-spaces;
+    overflow-wrap: break-word;
+    font-variant-ligatures: none;
+  }
+
+  /* A long document draws only what is on the screen, and always what is around the cursor (near.ts). */
+  void-editor > .ProseMirror > :not(.void-editor-near, .void-editor-box) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 3em;
+  }
+
+  /* Stands in for a block of a large document that was not on the screen yet (drawn.ts). */
+  void-editor .void-editor-box {
+    user-select: none;
+  }
+
+  void-editor .ProseMirror pre {
+    white-space: pre-wrap;
+  }
+
+  void-editor .ProseMirror-hideselection *::selection {
+    background: transparent;
+  }
+
+  void-editor .ProseMirror-hideselection {
+    caret-color: transparent;
+  }
+
+  void-editor .ProseMirror-selectednode {
+    outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+  }
+
+  /* A picture, or the box in its place. */
+  void-editor .void-editor-picture {
+    display: inline-block;
+    max-inline-size: 100%;
+    vertical-align: bottom;
+  }
+
+  void-editor .void-editor-picture > img {
+    display: block;
+    max-inline-size: 100%;
+    block-size: auto;
+    border-radius: var(--void-radius-sm);
+  }
+
+  void-editor .void-editor-picture-box {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: start;
+    box-sizing: border-box;
+    min-inline-size: min(16rem, 100%);
+    max-inline-size: 100%;
+    padding: var(--void-space-4);
+    border: var(--void-container-border-width) solid var(--void-container-border);
+    border-radius: var(--void-container-radius);
+    background: var(--void-container-surface);
+    white-space: normal;
+    user-select: none;
+  }
+
+  void-editor .void-editor-picture-name {
+    font-weight: var(--void-weight-semibold);
+  }
+
+  void-editor .void-editor-picture-from,
+  void-editor .void-editor-picture-status {
+    color: var(--void-color-text-secondary);
+    font-size: var(--void-text-sm);
+  }
+
+  void-editor .void-editor-picture-box > void-button {
+    margin-block-start: var(--void-space-3);
+  }
+
+  void-editor .void-editor-picture > img:focus-visible {
+    outline: var(--void-focus-ring-width) solid var(--void-focus-ring-color);
+    outline-offset: var(--void-focus-ring-offset);
+  }
+
+  void-editor img.ProseMirror-separator {
+    display: inline;
+    border: none;
+    margin: 0;
+  }
+
+  void-editor .ProseMirror-gapcursor {
+    display: none;
+    position: absolute;
+    pointer-events: none;
+  }
+
+  void-editor .ProseMirror-focused .ProseMirror-gapcursor {
+    display: block;
+    inline-size: var(--void-space-5);
+    border-block-start: 1px solid currentcolor;
+  }
+
+  /* A list can hold tasks and plain items side by side. */
+  void-editor ul:has(> li[data-checked]) {
+    padding-inline-start: 1.5em;
+    list-style: disc;
+  }
+
+  /* A task: the box beside its words, where the other items have their sign. */
+  void-editor li[data-checked] {
+    display: flex;
+    align-items: baseline;
+    margin-inline-start: -1.5em;
+    list-style: none;
+  }
+
+  void-editor li[data-checked] > div {
+    flex: 1;
+    min-inline-size: 0;
+    margin: 0;
+  }
+
+  void-editor li[data-checked] > div > :first-child {
+    margin: 0;
+  }
+
+  void-editor li[data-checked] > input {
+    inline-size: 1em;
+    block-size: 1em;
+    margin: 0;
+    margin-inline-end: 0.5em;
+  }
+
+  /* What cannot be drawn is shown as the text it is. */
+  void-editor [data-raw] {
+    color: var(--void-color-text-secondary);
+    border-style: dashed;
+  }
+
+  /* What such a block is. */
+  void-editor .void-editor-name {
+    display: block;
+    margin-block-end: var(--void-space-2);
+    font-family: var(--void-font-sans);
+    font-size: var(--void-text-xs);
+    user-select: none;
+  }
+
+  void-editor td[data-align="center"],
+  void-editor th[data-align="center"] {
+    text-align: center;
+  }
+
+  void-editor td[data-align="right"],
+  void-editor th[data-align="right"] {
+    text-align: end;
+  }
+
+  void-editor .selectedCell {
+    background: var(--void-color-bg-accent);
+  }
+
+  /* The Markdown itself. */
+  void-editor > .ProseMirror[data-view="markdown"] {
+    font-family: var(--void-font-mono);
+    font-size: var(--void-text-sm);
+  }
+
+  void-editor > .ProseMirror[data-view="markdown"] > * {
+    margin: 0;
+    min-block-size: 1lh;
+  }
+
+  void-editor > .ProseMirror[data-view="markdown"] > :not(.void-editor-near, .void-editor-box) {
+    contain-intrinsic-size: auto 1lh;
+  }
+
+  void-editor .void-editor-sign,
+  void-editor .void-editor-url {
+    color: var(--void-color-accent);
+  }
+
+  void-editor .void-editor-strong {
+    font-weight: var(--void-weight-semibold);
+  }
+
+  void-editor .void-editor-em {
+    font-style: italic;
+  }
+}
