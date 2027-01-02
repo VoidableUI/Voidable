@@ -614,6 +614,16 @@
   --void-touch-row-count:   min(var(--void-text-base), var(--void-control-least));
   --void-touch-row-icon:    min(calc(var(--void-font-size) * 1.375), var(--void-control-least));
 
+  /* ── Checkbox, radio and switch with the touch interface ──
+     The least sizes they are drawn at, whatever their size step: 24px, and
+     52 by 28px for the track of a switch. 0px without the touch interface,
+     where each step has a size of its own, so a rule takes max(its own
+     size, the token). They follow the font-size knob. The mark, the dot and
+     the thumb are parts of these in the components. */
+  --void-touch-check-size:     min(calc(var(--void-font-size) * 1.5), var(--void-control-least));
+  --void-touch-switch-width:   calc(var(--void-touch-check-size) * 13 / 6);
+  --void-touch-switch-height:  calc(var(--void-touch-check-size) * 7 / 6);
+
   --void-control-text-sm:  var(--void-text-sm);
   --void-control-text:     var(--void-text-base);
   --void-control-text-lg:  var(--void-text-md);

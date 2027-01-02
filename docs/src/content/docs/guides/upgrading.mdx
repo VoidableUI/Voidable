@@ -732,6 +732,18 @@ A change to the default look of `<void-nav-links>`; no markup changes.
 
 See [App shell](/patterns/app-shell/#navigation-links).
 
+## Checkboxes, radios and switches are bigger with the touch interface
+
+A change to the default look with the [touch interface](/getting-started/theming/#touch-interface): on a phone or a tablet, and anywhere with `data-void-touch="on"`. No markup changes. Without it they look as before.
+
+- **What grows:** a checkbox and a radio are 24px, and a switch is 52 by 28px, at every `size`. At the default size they were 18px and 36 by 20px. The checkboxes in the rows of a table and in the options of a `<void-multiselect>` grow too.
+- **What does not:** the text beside them, and the area that takes a tap of a control by itself, which was 44px already.
+- **Rows in a group are further apart:** in a `<void-checkbox-group>` and a `<void-radio-group>` each row takes taps in an area 44px high, and the areas do not overlap. It was about 32px. A form gets about 12px longer for each option.
+- **Check tight places.** A switch is 16px wider and a checkbox 6px, so a label in a narrow column may wrap earlier.
+- **To keep the sizes of before**, set the tokens to nothing: `:root, [data-void-theme], [data-theme] { --void-touch-check-size: 0px; --void-touch-switch-width: 0px; --void-touch-switch-height: 0px; }`.
+
+See [Checkbox](/components/checkbox/#touch-interface), [Radio](/components/radio/#touch-interface) and [Switch](/components/switch/#touch-interface).
+
 ## Rounded rows in menus and lists
 
 A change to the default look; no markup changes. The highlight and the focus ring of a row in a dropdown menu, a menu, or the list of a select, combobox, multiselect or compose input no longer run from edge to edge with square corners. They lie 4px inside the box, with corners that fit its corners. The text of a row, the height of a row and the size of the box stay the same. Separators still go from edge to edge.
@@ -783,7 +795,7 @@ A page that loads the theme's stylesheets one by one, from source, needs `compon
 A change to the default look where the main pointer is a finger (a phone, a tablet); no markup changes. Until now only the invisible area that takes a tap grew to 44px there, and a button was still drawn 36px high, a small one 28px. Now every size is drawn 44px high. This replaces what the entries above say about drawn sizes that never change. With a mouse the sizes stay as they are, also on a laptop that has a touch screen, until the person switches it on.
 
 - **New: `data-void-touch` on `<html>`.** `"on"` draws the 44px sizes and gives the 44px tap areas on any device, `"off"` draws the sizes of a mouse on a phone too. Offer it as a setting: [Touch interface](/getting-started/theming/#touch-interface) has a complete example.
-- **What grows:** buttons, text fields, selects, comboboxes, search fields, segmented controls, toggles, pagination, tabs and whatever else takes its height from `--void-control-height`, such as navigation links, reactions and emoji. Themes with a low density and the Slab skin reach the same sizes. Text keeps its size; small buttons get a little more side padding. Checkboxes, radios, switches, slider thumbs and close buttons keep their drawn size and their 44px area.
+- **What grows:** buttons, text fields, selects, comboboxes, search fields, segmented controls, toggles, pagination, tabs and whatever else takes its height from `--void-control-height`, such as navigation links, reactions and emoji. Themes with a low density and the Slab skin reach the same sizes. Text keeps its size; small buttons get a little more side padding. Slider thumbs and close buttons keep their drawn size and their 44px area. Checkboxes, radios and switches have [sizes of their own](#checkboxes-radios-and-switches-are-bigger-with-the-touch-interface).
 - **A nav bar wraps on a narrow screen,** with a mouse too. When the title and the buttons of a `<void-nav-bar>` don't fit next to each other, the last buttons go to a second row; before, the title broke into several lines and then the bar ran out of the page. This belongs to the [narrow layout](/patterns/app-shell/#where-the-narrow-layout-starts), so `data-void-narrow` moves it or turns it off.
 - **Check your narrow screens.** A row with several small buttons is wider and higher on a phone. Rows of the library wrap; one of your own needs `flex-wrap: wrap`.
 - **A height you set yourself** (`--void-button-height`, or a `--void-control-height` step in a skin) is not raised. For a step, write `max(…, var(--void-control-least))`, as [Touch targets](/getting-started/theming/#touch-targets) shows.

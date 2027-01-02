@@ -114,7 +114,7 @@ const isWeight = (name) => /(^--void-weight-|-weight$)/.test(name);
 
 // Working values of the derivation: real custom properties, of no use to a
 // design tool. They stay in the flat JSON and out of the DTCG file.
-const INTERNAL = /^--void-(alpha-|scheme-dark$|page-scheme-dark$|scheme-explicit$|scheme-system$|preferred-scheme-dark$|contrast-boost$|contrast-level$|chrome-level$|page-level$|page-soft$|shape$|neutral-c$|accent-c$|accent-l$|accent-shift$|status-pole$|status-shift$|status-shift-fill$|fg$|glass-solid$|glass-alpha$|scrim-alpha$|space-unit$|radius-base$|control-least$|touch-row-)/;
+const INTERNAL = /^--void-(alpha-|scheme-dark$|page-scheme-dark$|scheme-explicit$|scheme-system$|preferred-scheme-dark$|contrast-boost$|contrast-level$|chrome-level$|page-level$|page-soft$|shape$|neutral-c$|accent-c$|accent-l$|accent-shift$|status-pole$|status-shift$|status-shift-fill$|fg$|glass-solid$|glass-alpha$|scrim-alpha$|space-unit$|radius-base$|control-least$|touch-(row|check|switch)-)/;
 
 // What the user's system and device say (prefers-color-scheme, any-pointer): an
 // input of the page it is shown on, not a token of the theme.

@@ -28,11 +28,19 @@ void-checkbox-group[orientation="horizontal"] .void-checkbox-group-items {
   gap: var(--void-space-2) var(--void-space-5);
 }
 
+/* With the touch interface a row and the gap below it are 44px together, so
+   the areas below are that high and meet without overlapping. As for a mouse
+   --void-control-least is 0px and the row is as high as its content. */
+void-checkbox-group void-checkbox {
+  min-block-size: max(0px, calc(var(--void-control-least) - var(--void-space-2)));
+}
+
 /* Touch targets: stacked rows share the gap, so a checkbox in a group grows
-   its hit area by half the gap on each side at most and never into the next. */
+   its hit area by half the gap on each side at most and never into the next.
+   It is as wide as the row: people tap the box as often as the label. */
 @media (any-pointer: coarse) {
   void-checkbox-group void-checkbox::after {
-    min-inline-size: min(var(--void-hit-target), calc(100% + var(--void-space-2)));
+    min-inline-size: max(100%, min(var(--void-hit-target), calc(100% + var(--void-space-2))));
     min-block-size: min(var(--void-hit-target), calc(100% + var(--void-space-2)));
   }
 }
