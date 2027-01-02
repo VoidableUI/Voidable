@@ -70,11 +70,11 @@ export interface ValueScale {
  * are negative values, so that the data takes at least 60% of the height whatever its size. `count` is about how
  * many intervals there is room for: where there are more steps than that, only every second, third, ... is a tick.
  */
-export function fitScale(values: readonly number[], count: number): ValueScale {
+export function fitScale(values: ReadonlyArray<number | null>, count: number): ValueScale {
   let low = 0;
   let high = 0;
   for (const v of values) {
-    if (!Number.isFinite(v)) continue;
+    if (v === null || !Number.isFinite(v)) continue;
     if (v < low) low = v;
     if (v > high) high = v;
   }

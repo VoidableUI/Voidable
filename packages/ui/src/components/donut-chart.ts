@@ -13,12 +13,14 @@ import { useProjection } from '../projection.js';
 import { readChartInput, normalizeSegments, isRecord, dataTable, segmentsTable, tableNumbers, chartLocale, type ChartSource } from './charts/data.js';
 import { durationToken, numberToken } from './charts/motion.js';
 import { formatValue } from './charts/format.js';
+import { DASH, isMissing, type ChartValue } from './charts/words.js';
 
 useProjection();
 
 export interface DonutChartSegment {
   name: string;
-  value: number;
+  /** `null` where there is no value. */
+  value: ChartValue;
   color?: string;
 }
 
@@ -27,8 +29,8 @@ export interface DonutChartData {
 }
 
 /** Non-finite values (NaN, Infinity) count as zero. */
-function fin(v: number): number {
-  return Number.isFinite(v) ? v : 0;
+function fin(v: ChartValue): number {
+  return Number.isFinite(v) ? v! : 0;
 }
 
 function easeOutCubic(t: number) {
@@ -381,9 +383,10 @@ export class VoidDonutChart extends VoidElement {
   private _centre(active: number | null) {
     if (active === null && !this.showTotal) return nothing;
     const segment = active === null ? null : this._data.segments[active]!;
-    const word = segment ? `${segment.name} ${this._share(segment)}`.trim() : this.hideTotalLabel ? '' : msg(this, 'chart.total');
+    const missing = segment !== null && isMissing(segment.value);
+    const word = segment ? `${segment.name} ${missing ? '' : this._share(segment)}`.trim() : this.hideTotalLabel ? '' : msg(this, 'chart.total');
     const value = segment
-      ? formatValue(this._displayValues.get(active!) ?? 0, fin(segment.value))
+      ? missing ? DASH : formatValue(this._displayValues.get(active!) ?? 0, fin(segment.value))
       : formatValue(this._displayTotal, this._targetTotal);
     return html`<div class="void-donut-chart-center" aria-hidden="true" ?data-reading=${segment !== null}>
       <span class="void-donut-chart-total">${value}</span>${word === '' ? nothing : html`<span class="void-donut-chart-word">${word}</span>`}
@@ -400,7 +403,7 @@ export class VoidDonutChart extends VoidElement {
         class="void-donut-chart-row"
         style=${styleProps({ '--segment-color': seriesColor(s, i) })}
         ?data-active=${active === i}
-      ><i></i><span>${s.name}</span><b>${number(s.value)}</b><em>${this._share(s)}</em></div>`)}</div>`;
+      ><i></i><span>${s.name}</span><b>${number(s.value)}</b><em>${isMissing(s.value) ? DASH : this._share(s)}</em></div>`)}</div>`;
     });
   }
 
@@ -416,7 +419,7 @@ export class VoidDonutChart extends VoidElement {
   private _spoken(index: number) {
     const segment = this._data.segments[index]!;
     return guard([segment, this._targetTotal, chartLocale(this)], () =>
-      [segment.name, tableNumbers(this).number(segment.value), this._share(segment)].filter(Boolean).join(', '));
+      [segment.name, tableNumbers(this).number(segment.value), isMissing(segment.value) ? '' : this._share(segment)].filter(Boolean).join(', '));
   }
 
   /** The data table for assistive technology (and `show-table`), from the data as given, not the animated state. */

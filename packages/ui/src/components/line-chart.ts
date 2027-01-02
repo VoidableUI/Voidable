@@ -16,12 +16,14 @@ import { useProjection } from '../projection.js';
 import { readChartInput, normalizeSeriesData, dataTable, seriesTable, pointTexts, spokenPoint, chartLocale, type ChartSource } from './charts/data.js';
 import { durationToken, numberToken } from './charts/motion.js';
 import { formatTicks, formatValue } from './charts/format.js';
+import { DASH, isMissing, type ChartValue } from './charts/words.js';
 
 useProjection();
 
 export interface LineChartSeries {
   name: string;
-  values: number[];
+  /** One for each label; `null` where there is no value. */
+  values: ChartValue[];
   color?: string;
 }
 
@@ -139,7 +141,7 @@ export class VoidLineChart extends VoidElement {
   private _refreshTargets() {
     this._targets.clear();
     this._data.series.forEach((s, si) => {
-      s.values.forEach((v, pi) => this._targets.set(this._key(si, pi), Number.isFinite(v) ? v : 0));
+      s.values.forEach((v, pi) => this._targets.set(this._key(si, pi), Number.isFinite(v) ? v! : 0));
     });
   }
 
@@ -231,6 +233,11 @@ export class VoidLineChart extends VoidElement {
     return Math.round(Math.max(0, Math.min(1, at)) * (count - 1));
   }
 
+  /** Whether there is no value here: nothing is drawn for it. */
+  private _missing(si: number, i: number): boolean {
+    return isMissing(this._data.series[si]!.values[i]);
+  }
+
   render() {
     const { series, labels = [] } = this._data;
     const width = this._box.width;
@@ -251,7 +258,7 @@ export class VoidLineChart extends VoidElement {
     const latest = this.hideLatest ? [] : series.flatMap((s, si) => {
       let pi = s.values.length - 1;
       while (pi >= 0 && !Number.isFinite(s.values[pi])) pi--;
-      return pi < 0 ? [] : [{ si, pi, text: formatValue(s.values[pi]!) }];
+      return pi < 0 ? [] : [{ si, pi, text: this._text(si, pi, s.values[pi]!) }];
     });
     // With every value printed the last one is there already.
     const widths = this._box.labels(xLabels, yLabels, this.showValue ? [] : latest.map(l => l.text));
@@ -277,21 +284,26 @@ export class VoidLineChart extends VoidElement {
     const linePathFn = useSmooth ? smoothLinePath : linePath;
     const areaPathFn = useSmooth ? smoothAreaPath : areaPath;
 
-    const seriesPoints = series.map((s, si) => {
-      const pts: Array<[number, number]> = [];
+    // One run of points for each part of a line: it stops before a value that is missing and goes on after it.
+    const seriesRuns = series.map((s, si) => {
+      const runs: Array<Array<[number, number]>> = [[]];
       for (let pi = 0; pi < s.values.length; pi++) {
+        if (this._missing(si, pi)) {
+          runs.push([]);
+          continue;
+        }
         const display = this._display.get(this._key(si, pi)) ?? 0;
-        pts.push([xScale.scale(pi), yScale.scale(display)]);
+        runs.at(-1)!.push([xScale.scale(pi), yScale.scale(display)]);
       }
-      if (this.interpolation === 'step') {
+      if (this.interpolation !== 'step') return runs;
+      return runs.map(pts => {
         const step: Array<[number, number]> = [];
         for (let i = 0; i < pts.length; i++) {
           step.push(pts[i]!);
           if (i < pts.length - 1) step.push([pts[i + 1]![0], pts[i]![1]]);
         }
         return step;
-      }
-      return pts;
+      });
     });
 
     // Values that would overlap move apart; where the plot is too low for all of them, the first series keep theirs.
@@ -300,6 +312,10 @@ export class VoidLineChart extends VoidElement {
     const printed = this.showValue ? [] : latest.slice(0, room);
     const latestY = (l: { si: number; pi: number }) => yScale.scale(this._display.get(this._key(l.si, l.pi)) ?? 0);
     const printedY = spreadLabels(printed.map(latestY), lineHeight, topMargin, topMargin + innerHeight);
+
+    // A point without a neighbour has no line to either side: the dot of a latest value shows it, unless it has that one.
+    const lone = series.flatMap((s, si) => s.values.flatMap((_, pi) =>
+      (this._missing(si, pi) || !this._missing(si, pi - 1) || !this._missing(si, pi + 1) || latest.some(l => l.si === si && l.pi === pi) ? [] : [{ si, pi }])));
 
     const readable = this._points() > 0;
     const active = this._reader.active;
@@ -339,13 +355,14 @@ export class VoidLineChart extends VoidElement {
 
         ${series.map((s, si) => {
           const color = seriesColor(s, si);
-          const pts = seriesPoints[si]!;
+          const runs = seriesRuns[si]!;
+          const path = (of: (pts: Array<[number, number]>) => string) => runs.map(of).filter(Boolean).join(' ');
           return svg`
             <g class="void-line-chart-series" style=${styleProps({'--series-color': color})}>
               ${si === 0 || this.variant === 'filled'
-                ? svg`<path class="void-line-chart-area" d=${areaPathFn(pts, baseline)}></path>`
+                ? svg`<path class="void-line-chart-area" d=${path(pts => areaPathFn(pts, baseline))}></path>`
                 : nothing}
-              <path class="void-line-chart-line" d=${linePathFn(pts)}></path>
+              <path class="void-line-chart-line" d=${path(linePathFn)}></path>
             </g>
           `;
         })}
@@ -355,10 +372,10 @@ export class VoidLineChart extends VoidElement {
               return svg`
                 <g class="void-line-chart-values">
                   ${s.values.map((_, pi) => {
-                    const display = this._display.get(this._key(si, pi)) ?? 0;
+                    const display = this._missing(si, pi) ? 0 : this._display.get(this._key(si, pi)) ?? 0;
                     const x = xScale.scale(pi);
                     const y = yScale.scale(display);
-                    return svg`<text x=${x} y=${y - 8} text-anchor="middle">${formatValue(display, this._targets.get(this._key(si, pi)))}</text>`;
+                    return svg`<text x=${x} y=${y - 8} text-anchor="middle">${this._text(si, pi, display)}</text>`;
                   })}
                 </g>
               `;
@@ -372,13 +389,20 @@ export class VoidLineChart extends VoidElement {
           })}
         </g>`}
 
+        ${lone.length === 0 ? nothing : svg`<g class="void-line-chart-dots">
+          ${lone.map(l => svg`<circle
+            cx=${xScale.scale(l.pi)} cy=${latestY(l)} r="3.5"
+            style=${styleProps({'--series-color': seriesColor(series[l.si]!, l.si)})}
+          ></circle>`)}
+        </g>`}
+
         <g class="void-line-chart-latest">
           ${latest.map(l => svg`<circle
             cx=${xScale.scale(l.pi)} cy=${latestY(l)} r="3.5"
             style=${styleProps({'--series-color': seriesColor(series[l.si]!, l.si)})}
           ></circle>`)}
           ${printed.map((l, i) => svg`<text x=${leftMargin + innerWidth + END_GAP} y=${printedY[i]!} dy="0.35em">${
-            formatValue(this._display.get(this._key(l.si, l.pi)) ?? 0, series[l.si]!.values[l.pi])}</text>`)}
+            this._text(l.si, l.pi, this._display.get(this._key(l.si, l.pi)) ?? 0)}</text>`)}
         </g>
 
         ${this._reading.render(active === null ? null : this._readingAt(active, xScale, yScale, plot))}
@@ -394,6 +418,11 @@ export class VoidLineChart extends VoidElement {
     const label = this._label();
     return guard([data, label, chartLocale(this)], () =>
       dataTable('void-line-chart-table', seriesTable(this, label, data.series, data.labels ?? [])));
+  }
+
+  /** The printed value of a point: as far as its animation has got (`shown`). */
+  private _text(si: number, pi: number, shown: number): string {
+    return this._missing(si, pi) ? DASH : formatValue(shown, this._targets.get(this._key(si, pi)));
   }
 
   /** Whether the theme rounds its corners. */
@@ -415,15 +444,18 @@ export class VoidLineChart extends VoidElement {
     return guard([this._data, index, chartLocale(this)], () => spokenPoint(this, this._data, index));
   }
 
-  /** The values at a point, as in the data also while the line moves; a series that has none there is left out. */
+  /** The values at a point, as in the data also while the line moves. */
   private _readingAt(index: number, xScale: LinearScale, yScale: LinearScale, plot: Plot): Reading {
     const { title, values } = pointTexts(this, this._data, index);
+    // A series that has no value there is left out, unless the box would be empty.
+    const some = this._data.series.some((_, si) => !this._missing(si, index));
     return {
       title,
       rows: this._data.series.flatMap((s, si) => {
-        if (!Number.isFinite(s.values[index])) return [];
+        const row = { name: s.name, text: values[si]!, color: seriesColor(s, si) };
+        if (this._missing(si, index)) return some ? [] : [row];
         const shown = this._display.get(this._key(si, index)) ?? 0;
-        return [{ name: s.name, text: values[si]!, color: seriesColor(s, si), y: yScale.scale(shown) }];
+        return [{ ...row, y: yScale.scale(shown) }];
       }),
       x: xScale.scale(index),
       top: plot.top,

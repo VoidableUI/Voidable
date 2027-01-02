@@ -17,12 +17,14 @@ import { useProjection } from '../projection.js';
 import { readChartInput, normalizeSeriesData, dataTable, seriesTable, pointTexts, spokenPoint, chartLocale, type ChartSource } from './charts/data.js';
 import { durationToken, numberToken } from './charts/motion.js';
 import { formatTicks, formatValue } from './charts/format.js';
+import { DASH, isMissing, type ChartValue } from './charts/words.js';
 
 useProjection();
 
 export interface BarChartSeries {
   name: string;
-  values: number[];
+  /** One for each label; `null` where there is no value. */
+  values: ChartValue[];
   /** Series-wide color. Falls back to the rotating palette when omitted. */
   color?: string;
   /** Per-bar color override, index-aligned with `values`. Use a sparse array
@@ -183,7 +185,7 @@ export class VoidBarChart extends VoidElement {
   private _refreshTargets() {
     this._targets.clear();
     this._data.series.forEach((s, si) => {
-      s.values.forEach((v, bi) => this._targets.set(this._key(si, bi), Number.isFinite(v) ? v : 0));
+      s.values.forEach((v, bi) => this._targets.set(this._key(si, bi), Number.isFinite(v) ? v! : 0));
     });
   }
 
@@ -310,8 +312,13 @@ export class VoidBarChart extends VoidElement {
     `;
   }
 
+  /** Whether there is no value here: nothing is drawn for it. */
+  private _missing(si: number, i: number): boolean {
+    return isMissing(this._data.series[si]!.values[i]);
+  }
+
   private _shown(si: number, bi: number): number {
-    return this._display.get(this._key(si, bi)) ?? 0;
+    return this._missing(si, bi) ? 0 : this._display.get(this._key(si, bi)) ?? 0;
   }
 
   /**
@@ -349,7 +356,7 @@ export class VoidBarChart extends VoidElement {
   private _columns(width: number, svgHeight: number, count: number) {
     const { series, labels = [] } = this._data;
     const height = this._box.height(svgHeight);
-    const allValues = series.flatMap(s => s.values).filter(Number.isFinite);
+    const allValues = series.flatMap(s => s.values).filter((v): v is number => Number.isFinite(v));
     // The printed values take their room from the drawing: a longer axis would make every bar shorter.
     const negative = allValues.some(v => v < 0);
     // Bars grow from zero: up for positive values, down for negative ones.
@@ -384,7 +391,7 @@ export class VoidBarChart extends VoidElement {
         ${drawnTicks.map(({ tick, index }) => svg`<text x=${left - 8} y=${yScale.scale(tick)} dy="0.32em" text-anchor="end">${yLabels[index]}</text>`)}
       </g>
       ${series.map((s, si) => svg`<g class="void-bar-chart-series" style=${styleProps({ '--series-color': seriesColor(s, si) })}>
-        ${s.values.map((v, bi) => this._bar(si, bi, zero, yScale.scale(this._shown(si, bi)), yScale.scale(v < 0 || max === 0 ? min : max), side(si, bi), thick))}
+        ${s.values.map((v, bi) => this._missing(si, bi) ? nothing : this._bar(si, bi, zero, yScale.scale(this._shown(si, bi)), yScale.scale(v! < 0 || max === 0 ? min : max), side(si, bi), thick))}
       </g>`)}
       <line class="void-bar-chart-baseline" x1=${left} x2=${left + innerWidth} y1=${zero} y2=${zero}></line>
       ${this.showValue ? series.map((s, si) => svg`<g class="void-bar-chart-values">
@@ -457,7 +464,7 @@ export class VoidBarChart extends VoidElement {
 
     let low = 0;
     let high = 0;
-    for (const v of series.flatMap(s => s.values)) if (Number.isFinite(v)) [low, high] = [Math.min(low, v), Math.max(high, v)];
+    for (const v of series.flatMap(s => s.values)) if (Number.isFinite(v)) [low, high] = [Math.min(low, v!), Math.max(high, v!)];
     if (low === high) high = 1;
     const scale = new LinearScale([low, high], [left, right]);
     const zero = scale.scale(0);
@@ -481,7 +488,7 @@ export class VoidBarChart extends VoidElement {
           const track = `M ${left} ${middle(si, bi)} H ${Math.min(zero, end)} M ${Math.max(zero, end)} ${middle(si, bi)} H ${right}`;
           return svg`
           ${this.variant === 'ticks' ? nothing : svg`<path class="void-bar-chart-track" d=${track}></path>`}
-          ${this._bar(si, bi, zero, end, v < 0 || high === 0 ? left : right, middle(si, bi) - thick / 2, thick)}`;
+          ${this._missing(si, bi) ? nothing : this._bar(si, bi, zero, end, v! < 0 || high === 0 ? left : right, middle(si, bi) - thick / 2, thick)}`;
         })}
       </g>`)}
       <line class="void-bar-chart-baseline" x1=${zero} x2=${zero} y1="0" y2=${height}></line>
@@ -492,14 +499,14 @@ export class VoidBarChart extends VoidElement {
     ` };
   }
 
-  /** The printed value of a bar, as far as its animation has got. */
-  private _text(si: number, bi: number): string {
-    return formatValue(this._shown(si, bi), this._targets.get(this._key(si, bi)));
+  /** The printed value of a bar: as far as its animation has got. */
+  private _text(si: number, bi: number, shown = this._shown(si, bi)): string {
+    return this._missing(si, bi) ? DASH : formatValue(shown, this._targets.get(this._key(si, bi)));
   }
 
   /** Every value as it is printed at the end. */
   private _texts(): string[] {
-    return [...new Set([...this._targets.values()].map(v => formatValue(v)))];
+    return [...new Set(this._data.series.flatMap((s, si) => s.values.map((v, bi) => this._text(si, bi, v ?? 0))))];
   }
 
   private _readRadius(): void {
@@ -516,14 +523,15 @@ export class VoidBarChart extends VoidElement {
     return guard([this._data, index, chartLocale(this)], () => spokenPoint(this, this._data, index));
   }
 
-  /** The name of a group and the values in it, as in the data also while the bars move; a series that has none there is left out. */
+  /** The name of a group and the values in it, as in the data also while the bars move. */
   private _readingAt(index: number): Pick<Reading, 'title' | 'rows'> {
     const { title, values } = pointTexts(this, this._data, index);
+    // A series that has no value there is left out, unless the box would be empty.
+    const some = this._data.series.some((_, si) => !this._missing(si, index));
     return {
       title,
-      rows: this._data.series.flatMap((s, si) => (Number.isFinite(s.values[index])
-        ? [{ name: s.name, text: values[si]!, color: s.colors?.[index] ?? seriesColor(s, si), y: 0 }]
-        : [])),
+      rows: this._data.series.flatMap((s, si) => (this._missing(si, index) && some ? []
+        : [{ name: s.name, text: values[si]!, color: s.colors?.[index] ?? seriesColor(s, si) }])),
     };
   }
 

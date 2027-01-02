@@ -441,6 +441,13 @@ No markup changes. The box that appears when you point at, touch or move along t
 
 See [Bar chart](/components/bar-chart/) and [Line chart](/components/line-chart/).
 
+## A missing value in a chart is not a zero
+
+A `null` in the `data` of a `<void-bar-chart>`, `<void-line-chart>` or `<void-donut-chart>` was drawn as 0. Now nothing is drawn for it: no bar, a gap in the line (a point between two gaps is a dot), and no share of a donut. A printed value is a dash, as in the data table. A real `0` looks as before.
+
+- **If a `null` of yours means zero,** write `0`.
+- **In TypeScript,** `values` of a series and `value` of a segment can be `null`: code that reads them back from `chart.data` has to expect it.
+
 ## Log view
 
 Nothing breaks. [`<void-log-view>`](/components/log-view/) is new: a live log that stays responsive at 100,000 lines. Add lines with `append()`; `follow` keeps it at the end, the parts add search, a copy button and a way back to the end, and ANSI colours are drawn with the theme's inks. For a block of text that does not grow, `<void-code>` is still the element.
