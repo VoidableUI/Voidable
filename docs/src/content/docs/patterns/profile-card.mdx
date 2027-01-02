@@ -19,7 +19,7 @@ export const basic = `
       <void-badge variant="outline" size="sm" color="info">Program</void-badge>
     </void-profile-card-head>
     <void-profile-card-text>Holds @harbour</void-profile-card-text>
-    <void-profile-card-status><void-status-dot status="online" aria-hidden="true"></void-status-dot> Online <code>survey-12</code></void-profile-card-status>
+    <void-profile-card-status><void-status-dot status="online" aria-hidden="true"></void-status-dot> Working <code>survey-12</code></void-profile-card-status>
     <void-description-list justify="start">
       <dl>
         <div><dt>Version</dt><dd>4.2</dd></div>
@@ -64,6 +64,8 @@ In this order:
 3. **`void-profile-card-status`**: a [`<void-status-dot>`](/components/status-dot/), its word, and a short text in `<code>` if there is one.
 4. **`void-profile-card-text`** again: when they were last seen.
 5. **A [`<void-description-list justify="start">`](/patterns/description-list/)**: labels and values. The divider above it comes with it.
+
+**The word of the state is yours**, and the dot only gives the colour. Take the words that fit who it is: a person is "Online" or "Away", a program is "Working" or "Idle". Use the same words everywhere.
 
 Every line may be missing and leaves no gap. Leave out what you do not know: no status line is better than a wrong "Offline".
 

@@ -502,7 +502,7 @@ export const MentionWithCard: Story = {
           <void-hover-card-content>
             <void-profile-card>
               <void-profile-card-head><void-avatar size="sm" color="auto" initials="SH" aria-hidden="true"></void-avatar><void-profile-card-name>Survey helper</void-profile-card-name><void-badge variant="outline" size="sm" color="info">Program</void-badge></void-profile-card-head>
-              <void-profile-card-status><void-status-dot status="online" aria-hidden="true"></void-status-dot> Online <code>survey-12</code></void-profile-card-status>
+              <void-profile-card-status><void-status-dot status="online" aria-hidden="true"></void-status-dot> Working <code>survey-12</code></void-profile-card-status>
               <void-description-list justify="start"><dl><div><dt>Version</dt><dd>4.2</dd></div><div><dt>Station</dt><dd>North pier</dd></div></dl></void-description-list>
             </void-profile-card>
           </void-hover-card-content>
@@ -519,7 +519,7 @@ export const ProfileCard: Story = {
       <void-card-grid>
         <void-card><void-card-body><void-profile-card>
           <void-profile-card-head><void-avatar size="sm" color="auto" initials="SH" aria-hidden="true"></void-avatar><void-profile-card-name>Survey helper</void-profile-card-name><void-badge variant="outline" size="sm" color="info">Program</void-badge></void-profile-card-head>
-          <void-profile-card-status><void-status-dot status="online" aria-hidden="true"></void-status-dot> Online <code>survey-12</code></void-profile-card-status>
+          <void-profile-card-status><void-status-dot status="online" aria-hidden="true"></void-status-dot> Working <code>survey-12</code></void-profile-card-status>
           <void-description-list justify="start"><dl><div><dt>Version</dt><dd>4.2</dd></div><div><dt>Station</dt><dd>North pier</dd></div></dl></void-description-list>
         </void-profile-card></void-card-body></void-card>
         <void-card><void-card-body><void-profile-card>

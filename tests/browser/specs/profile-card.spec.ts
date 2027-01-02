@@ -11,7 +11,7 @@ import { addAxe } from '../helpers/axe';
 
 const HEAD = `<void-profile-card-head><void-avatar size="sm" initials="ML" aria-hidden="true"></void-avatar><void-profile-card-name>Mara Lind</void-profile-card-name><void-badge variant="outline" size="sm">Person</void-badge></void-profile-card-head>`;
 const ROLE = `<void-profile-card-text>Holds @harbour</void-profile-card-text>`;
-const STATUS = `<void-profile-card-status><void-status-dot status="online" aria-hidden="true"></void-status-dot> Online <code>survey-12</code></void-profile-card-status>`;
+const STATUS = `<void-profile-card-status><void-status-dot status="online" aria-hidden="true"></void-status-dot> Working <code>survey-12</code></void-profile-card-status>`;
 const SEEN = `<void-profile-card-text>Last seen 20 minutes ago</void-profile-card-text>`;
 const PAIRS = `<void-description-list justify="start"><dl><div><dt>Version</dt><dd>4.2</dd></div><div><dt>Station</dt><dd>North pier</dd></div></dl></void-description-list>`;
 const LOADING = `<void-profile-card-head><void-profile-card-name>@mara</void-profile-card-name></void-profile-card-head><void-skeleton shape="text"></void-skeleton>`;
@@ -75,7 +75,7 @@ test('the lines take nothing from the text the card opens from', async ({ page }
 for (const width of [390, 320]) {
   test(`the card of a name fits a window of ${width}px, wherever the name is`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    const long = card(`<void-profile-card-head><void-avatar size="sm" initials="ML" aria-hidden="true"></void-avatar><void-profile-card-name>${'the-northern-antenna-'.repeat(5)}</void-profile-card-name><void-badge variant="outline" size="sm">Program</void-badge></void-profile-card-head><void-profile-card-status><void-status-dot status="online" aria-hidden="true"></void-status-dot> Online <code>${'x'.repeat(80)}</code></void-profile-card-status>${SEEN}`);
+    const long = card(`<void-profile-card-head><void-avatar size="sm" initials="ML" aria-hidden="true"></void-avatar><void-profile-card-name>${'the-northern-antenna-'.repeat(5)}</void-profile-card-name><void-badge variant="outline" size="sm">Program</void-badge></void-profile-card-head><void-profile-card-status><void-status-dot status="online" aria-hidden="true"></void-status-dot> Working <code>${'x'.repeat(80)}</code></void-profile-card-status>${SEEN}`);
     for (const words of [0, 4, 8]) {
       await mount(page, `<div>${'word '.repeat(words)}${opened('').replace('<void-profile-card></void-profile-card>', long)} and more text</div>`);
       await page.locator('void-mention').hover();
