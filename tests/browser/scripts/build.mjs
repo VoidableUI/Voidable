@@ -69,6 +69,20 @@ await Promise.all([
   iife('ui', `import * as ui from '@voidable/ui'; import '@voidable/ui/messages/fr'; import '@voidable/ui/messages/ar'; window.VoidUI = ui;`),
   // The opt-in Mermaid element, with mermaid bundled in, and its stylesheet.
   iife('mermaid', `import '@voidable/mermaid';`),
+  // The Markdown editor with its engine, its stylesheet, and the page around it, which the story shows too.
+  iife('editor', `import * as editor from '@voidable/editor'; window.VoidEditor = editor;`),
+  esbuild.build({
+    ...common,
+    entryPoints: [require.resolve('@voidable/editor/styles.css')],
+    outfile: join(out, 'editor.css'),
+  }),
+  esbuild.build({
+    ...common,
+    format: 'iife',
+    entryPoints: { 'editor-page': join(root, 'src/editor-page.js'), 'editor-page-styles': join(root, '../../packages/storybook/stories/editor/page.css') },
+    loader: { '.md': 'text' },
+    outdir: out,
+  }),
   // Its sanitizer on its own (a built module of the package, not an export), for direct tests in a real browser.
   iife('mermaid-sanitize', `import { sanitizeSvg } from '../../packages/mermaid/dist/sanitize.js'; window.voidSanitizeSvg = (svg) => { const host = document.createElement('div'); host.append(sanitizeSvg(svg)); return host.innerHTML; };`),
   esbuild.build({

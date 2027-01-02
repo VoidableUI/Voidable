@@ -61,6 +61,10 @@ function htmlFiles(dir) {
   return out;
 }
 
+// The Markdown editor is not released, so the dev entry of @voidable/ui does not know its events. Take this out when
+// the editor goes into `addons` of rules.json, with its release.
+const UNRELEASED = /^\[voidable\] Listener for "void-headings-change" on <void-editor[ >]/;
+
 /** Warnings found per message: message -> Set of page names. */
 const found = new Map();
 let pagesChecked = 0;
@@ -71,7 +75,7 @@ async function visit(browser, url, name) {
   const here = [];
   page.on('console', (m) => {
     const text = m.text();
-    if (m.type() === 'warning' && text.startsWith('[voidable]')) here.push(text);
+    if (m.type() === 'warning' && text.startsWith('[voidable]') && !UNRELEASED.test(text)) here.push(text);
   });
   try {
     await page.goto(url, { waitUntil: 'load', timeout: 30000 });

@@ -28,6 +28,7 @@ git ls-files -z -- \
   packages/model-viewer/src \
   packages/a2ui/src \
   packages/highlight/src \
+  packages/editor/src \
   | xargs -0 tools/voidable/build/voidable check --allowlist .voidable/markup-allowlist.txt
 
 # Our own docs, stories and examples follow the design conventions as well.

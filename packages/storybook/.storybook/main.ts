@@ -37,6 +37,8 @@ const config: StorybookConfig & { title: string } = {
       // @voidable/highlight colours the code block and the diff.
       '@voidable/ui/components/code': resolve(__dirname, '../../ui/src/components/code.ts'),
       '@voidable/ui/components/diff': resolve(__dirname, '../../ui/src/components/diff.ts'),
+      // @voidable/editor puts a button into the box of a picture.
+      '@voidable/ui/components/button': resolve(__dirname, '../../ui/src/components/button.ts'),
       '@voidable/ui/messages': resolve(__dirname, '../../ui/src/messages.ts'),
       '@voidable/ui': resolve(__dirname, '../../ui/src/index.ts'),
     };
