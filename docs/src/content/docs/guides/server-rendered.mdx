@@ -32,9 +32,9 @@ The adapters call it for you:
 
 | Stack | Adapter | Hook point |
 | --- | --- | --- |
-| Rails, Turbo morphing | [`@voidable/ui-hotwire`](/frameworks/hotwire/) and the `voidable-hotwire` gem | `turbo:before-morph-element` |
-| Laravel, Livewire | [`@voidable/ui-alpine`](/frameworks/alpine/) | Livewire's `morph.updating` |
-| Phoenix LiveView | [`@voidable/ui-liveview`](/frameworks/liveview/) | `dom.onBeforeElUpdated` |
+| Rails, Turbo morphing | [`@voidable/ui-hotwire`](/frameworks/hotwire/) and the `voidable-hotwire` gem | `turbo:before-morph-element`, the `turbo:before-*render` events, `turbo:before-cache` |
+| Laravel, Livewire | [`@voidable/ui-alpine`](/frameworks/alpine/) | Livewire's `morph`, `morph.updating` |
+| Phoenix LiveView | [`@voidable/ui-liveview`](/frameworks/liveview/) | `dom.onPatchStart`, `dom.onBeforeElUpdated` |
 
 If you drive a morph yourself (a custom morphdom or idiomorph call), call `el.voidBeforeMorph(incoming)` on every `void-*` element first, run the morph synchronously, and the component re-renders itself in the next microtask. If your morph is asynchronous, call `await el.voidAfterMorph()` when it finishes.
 

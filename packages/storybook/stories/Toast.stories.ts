@@ -109,7 +109,7 @@ export const OverDialog: Story = {
   parameters: {
     docs: {
       description: {
-        story: 'A toast shown while a modal dialog is open lies above it and is announced from inside the dialog, since the rest of the page is inert. Its buttons work once the dialog is closed.',
+        story: 'A toast shown while a modal dialog is open lies above it and is announced from inside the dialog, since the rest of the page is inert. It can be used at once, and closing it leaves the dialog open.',
       },
     },
   },

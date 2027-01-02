@@ -17,6 +17,9 @@ const views: Record<string, (items: Item[]) => React.ReactElement> = {
   'radio-group-between': (items) => h('void-radio-group', { id: 'host', name: 'pick' }, radio('first'), items.map((t) => radio(t.id)), radio('last')),
   'scroll-area-between': (items) => h('void-scroll-area', { id: 'host' }, row('first'), items.map((t) => row(t.id)), row('last')),
   'field-show': (items) => h('void-field', { id: 'host', label: 'Field' }, items.length ? row('some') : row('none')),
+  // Toasts, with siblings around their container; the one item 'z' takes the container away. specs/toast-modal.spec.ts.
+  toasts: (items) => h('div', { id: 'host' }, h('void-dialog', { id: 'd' }, h('void-dialog-title', null, 'Title')), h('p', null, 'first'), items[0]?.id !== 'z' && h('void-toast-container', { placement: 'top-left' }, items.map((t) =>
+    h('void-toast', { key: t.id, 'data-id': t.id, duration: 0 }, h('button', { type: 'button', onClick: () => document.dispatchEvent(new CustomEvent('pressed', { detail: t.id })) }, t.id)))), h('p', null, 'last')),
 };
 
 (window as any).mountList = (el: HTMLElement, view: string, initial: Item[]) => {

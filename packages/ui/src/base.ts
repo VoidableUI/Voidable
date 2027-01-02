@@ -2,6 +2,7 @@ import { LitElement, ReactiveElement, type PropertyDeclaration, type PropertyVal
 import { uid } from './keyboard.js';
 import { PROJECTION_KEY, projectionApi } from './projection-api.js';
 import type { ProjectionController } from './projection.js';
+import { beforeMorph } from './before-morph.js';
 import { DEV_KEY, REPAIR_LIMIT, REPAIR_WINDOW, mayRepair, type DevHook, type Repairs } from './repair.js';
 
 /** Per-class cache of reflected property defaults (attribute name -> property and default value). */
@@ -695,6 +696,7 @@ export class VoidElement extends LitElement {
    * element, any number of times.
    */
   voidBeforeMorph(incoming?: Element | null): boolean {
+    beforeMorph(this.ownerDocument);
     if (incoming && incoming !== this) {
       // morphdom can hand over a server element that has already connected and
       // rendered (it inserted a new subtree, then swapped a keyed live element

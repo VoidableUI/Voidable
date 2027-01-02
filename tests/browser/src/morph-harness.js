@@ -26,26 +26,34 @@
   const engines = {
     turbo: {
       start: () => window.VoidTurbo.start(),
-      morph: (html) => window.Turbo.morphChildren(root(), container(html)),
+      // As a <turbo-frame refresh="morph"> does: Turbo announces the render, then morphs the children.
+      morph: (html) => {
+        const detail = { render: (current, next) => window.Turbo.morphChildren(current, next) };
+        root().dispatchEvent(new CustomEvent('turbo:before-frame-render', { bubbles: true, cancelable: true, detail }));
+        detail.render(root(), container(html));
+      },
     },
     morphdom: {
       // Elements record the server's attributes themselves when they connect.
       start: () => {},
-      morph: (html) =>
+      morph: (html) => {
+        window.VoidLV.VoidDOM.onPatchStart(root());
         window.morphdom(root(), container(html), {
           childrenOnly: true,
           onBeforeElUpdated: (from, to) => {
             window.VoidLV.VoidDOM.onBeforeElUpdated(from, to);
             return true;
           },
-        }),
+        });
+      },
     },
     alpine: {
       start: () => {
         window.Livewire = { hook: (name, f) => (livewireHooks[name] ||= []).push(f) };
         window.VoidAlpine.registerLivewireHooks();
       },
-      morph: (html) =>
+      morph: (html) => {
+        fire('morph', { el: root(), toEl: container(html) });
         window.Alpine.morph(root(), container(html), {
           updating: (el, toEl, childrenOnly, skip) => el.nodeType === 1 && fire('morph.updating', { el, toEl, childrenOnly, skip }),
           updated: (el) => el.nodeType === 1 && fire('morph.updated', { el }),
@@ -55,7 +63,8 @@
           added: (el) => el.nodeType === 1 && fire('morph.added', { el }),
           key: (el) => el.id,
           lookahead: false,
-        }),
+        });
+      },
     },
   };
 

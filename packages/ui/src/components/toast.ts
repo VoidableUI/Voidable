@@ -4,7 +4,7 @@ import { PartsController } from '../parts.js';
 import { FOCUSABLE, RightClickDismiss, canTakeFocus, closeControlPressed, focusSuccessor, isFocusable, removeWithFocus } from '../dismiss.js';
 import { TouchDismiss } from '../touch-dismiss.js';
 import { msg, nameHost } from '../messages.js';
-import { topModal } from '../top-modal.js';
+import { ModalGuest } from '../modal-guest.js';
 
 const ANNOUNCER_HIDDEN =
   'position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none';
@@ -112,6 +112,14 @@ export class VoidToast extends VoidElement {
 
   connectedCallback() {
     super.connectedCallback();
+    if (this._moving) {
+      // Its container was moved by taking it out and putting it in: the timer goes on. A pointer on it enters it again.
+      this._hovered = false;
+      this._focused = false;
+      this._touched = false;
+      this._resume();
+      return;
+    }
     this._syncRole();
     this.addEventListener('mouseenter', this._onEnter);
     this.addEventListener('mouseleave', this._onLeave);
@@ -129,6 +137,17 @@ export class VoidToast extends VoidElement {
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    if (!this._moving) this.teardown();
+  }
+
+  /** The container is being moved into a modal or back (`modal-guest.ts`), and this toast with it. */
+  private get _moving(): boolean {
+    // Not `instanceof`: a toast in the page's markup is upgraded before the class of the container exists.
+    return (this.parentElement as Partial<VoidToastContainer> | null)?.moving === true;
+  }
+
+  /** @internal Ends the timer and the listeners. */
+  teardown(): void {
     clearTimeout(this._timer);
     this._timer = undefined;
     this.removeEventListener('mouseenter', this._onEnter);
@@ -220,6 +239,7 @@ export class VoidToast extends VoidElement {
     if (!go) return;
     const container = this.parentElement instanceof VoidToastContainer ? this.parentElement : null;
     removeWithFocus(this, () => container?.focusAfter(this) ?? focusSuccessor(this));
+    if (cancelable) container?.keepFocusInModal();
   }
 }
 
@@ -237,9 +257,16 @@ declare global {
  * Container that manages toast positioning and provides a static show() helper for programmatic toast display.
  *
  * While it holds toasts it is shown in the top layer (a `popover="manual"`), so toasts are never clipped or buried by
- * the page's stacking contexts. A toast added while a modal dialog is open raises the container above the dialog. It
- * is visible there and announced from inside the dialog, but the page outside the dialog (the container included)
- * stays inert, so its buttons work only once the dialog closes.
+ * the page's stacking contexts.
+ *
+ * Toasts can be used while a modal is open (a dialog, a drawer, a lightbox, or a `<dialog>` you opened with
+ * `showModal()`), whether they were there before it or came after. Everything outside a modal is inert, so as long as
+ * the container holds toasts it is a child of the modal on top, and it goes back to its place when that closes.
+ * `parentNode` still answers with its place, and a framework or a morph can change the toasts or remove the container
+ * as if it were there; `parentElement` and `closest()` see the modal, and events of the toasts bubble through it. A
+ * press on a toast is not a press outside the modal, Escape closes the modal, and Tab reaches the toasts after the
+ * modal's own controls. A container with `placement="inline"` is a part of the page and stays there, as does one in a
+ * shadow root the modal is not in.
  *
  * When a toast that holds focus closes, focus moves to the next toast, or after the last one back to the control the
  * user came from.
@@ -257,9 +284,23 @@ export class VoidToastContainer extends VoidElement {
   /** The element outside the container that had focus last before a toast took it, and its id (a morph may replace it). */
   private _origin: HTMLElement | null = null;
   private _originId = '';
+  /** Takes the container into the modal on top and back. */
+  private readonly _guest = new ModalGuest(this, {
+    before: () => this._hush(),
+    after: moved => {
+      this._raise();
+      if (moved) for (const kind of [...this._waiting.keys()]) this._wait(kind);
+    },
+  });
+
+  /** @internal Whether it is on its way into a modal or back, and not being removed or added. */
+  get moving(): boolean {
+    return this._guest.moving;
+  }
 
   connectedCallback() {
     super.connectedCallback();
+    if (!this._guest.connected()) return;
     this.addEventListener('focusin', this._onFocusIn);
     this.addEventListener('pointerdown', this._onPointerDown);
     this.setHostAttribute('role', 'region');
@@ -285,10 +326,24 @@ export class VoidToastContainer extends VoidElement {
   protected override updated(changed: Map<string, unknown>): void {
     super.updated(changed);
     this._name();
+    if (changed.has('placement')) this._syncShown(false);
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    const gone = (): void => {
+      this._teardown();
+      for (const toast of this.querySelectorAll<VoidToast>(':scope > void-toast')) toast.teardown();
+    };
+    if (this._guest.disconnected(gone)) this._teardown();
+  }
+
+  override connectedMoveCallback(): void {
+    super.connectedMoveCallback();
+    this._guest.moved();
+  }
+
+  private _teardown(): void {
     this._observer?.disconnect();
     this.removeEventListener('focusin', this._onFocusIn);
     this.removeEventListener('pointerdown', this._onPointerDown);
@@ -323,8 +378,28 @@ export class VoidToastContainer extends VoidElement {
       const control = Array.from(other.querySelectorAll<HTMLElement>(FOCUSABLE)).find(isFocusable);
       if (control) return control;
     }
+    return this._cameFromNow();
+  }
+
+  /** The control the user came from, if it can take focus: with a modal open, only one that is in it. */
+  private _cameFromNow(): HTMLElement | null {
     const origin = this._origin?.isConnected || !this._originId ? this._origin : this.ownerDocument.getElementById(this._originId);
-    return origin && canTakeFocus(origin) ? origin : null;
+    const { modal } = this._guest;
+    if (!origin || (modal && !modal.host.contains(origin))) return null;
+    if (canTakeFocus(origin)) return origin;
+    // The close button of a dialog is in its shadow root: from here the focus seemed to be on the dialog itself.
+    const inner = Array.from(origin.shadowRoot?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []);
+    return inner.find(isFocusable) ?? null;
+  }
+
+  /**
+   * The user closed a toast over a modal. Safari gives a pressed button no focus but takes it off the field that had
+   * it, so the toast held none to hand on: the modal gets it back.
+   * @internal
+   */
+  keepFocusInModal(): void {
+    const active = this.ownerDocument.activeElement;
+    if (this._guest.modal && (!active || active === this.ownerDocument.body)) this._cameFromNow()?.focus();
   }
 
   /**
@@ -345,11 +420,12 @@ export class VoidToastContainer extends VoidElement {
   }
 
   /**
-   * The announcer to write in. An open modal makes everything outside it inert, and a live region there says nothing,
-   * so the text goes into one inside the native `<dialog>` of the modal on top. It is created when first needed.
+   * The announcer to write in: the container's own, which is in the modal on top with it. A container that stays
+   * outside is inert, and a live region there says nothing, so its text goes into one inside the native `<dialog>`.
+   * It is created when first needed.
    */
   private _region(kind: AnnouncerKind): HTMLElement | null {
-    const modal = topModal(this.ownerDocument);
+    const modal = this._guest.top();
     if (!modal || modal.host.contains(this)) {
       return this.shadowRoot?.querySelector<HTMLElement>(`[data-void-announcer="${kind}"]`) ?? null;
     }
@@ -377,6 +453,21 @@ export class VoidToastContainer extends VoidElement {
     const region = message.parentElement;
     message.remove();
     if (region) this._release(region);
+  }
+
+  /** Before a move: takes out what was said, or a screen reader might say it again, and lets what waits wait anew. */
+  private _hush(): void {
+    for (const message of [...this._spoken.keys()]) this._forget(message);
+    for (const { timer } of this._waiting.values()) clearTimeout(timer);
+  }
+
+  /** After a move: what waited and is still here waits anew. For a toast that has closed, no announcer is made in a modal. */
+  private _wait(kind: AnnouncerKind): void {
+    const { toasts, region } = this._waiting.get(kind)!;
+    const here = toasts.filter(t => t.parentElement === this);
+    this._waiting.delete(kind);
+    if (here.length) this._schedule(kind, here);
+    else this._release(region);
   }
 
   /** Queues a toast for the matching announcer. It is written on a later task, with the others that wait by then. */
@@ -413,37 +504,29 @@ export class VoidToastContainer extends VoidElement {
     this._release(region);
   }
 
-  /** Shown while it holds a toast; raised to the top of the top layer when one is added. */
+  /** Shown while it holds a toast, in the modal on top when there is one; raised to the top of the top layer when one is added. */
   private _syncShown(added: boolean): void {
-    if (typeof this.showPopover !== 'function' || !this.isConnected) return;
+    if (!this.isConnected) return;
     const has = !!this.querySelector(':scope > void-toast');
     if (!has) {
       this._origin = null;
       this._originId = '';
     }
-    let shown = false;
+    this._guest.sync(has && this.placement !== 'inline');
+    this._raise(added);
+  }
+
+  /** Shows it, or hides it when it is empty. With a modal open it is shown anew, which moves it above that. */
+  private _raise(again = true): void {
+    if (typeof this.showPopover !== 'function' || !this.isConnected) return;
+    const has = !!this.querySelector(':scope > void-toast');
+    // A strip in the page stays below the modal, like the page: above it, it could be seen and not pressed.
+    const top = this.placement === 'inline' ? this._guest.top() : null;
+    if (has && top && !top.host.contains(this)) return;
     try {
-      shown = this.matches(':popover-open');
-    } catch {
-      shown = false;
-    }
-    let modal = false;
-    try {
-      // A modal dialog or drawer keeps its native <dialog> in a shadow root, so look at the hosts.
-      modal = added && !!this.ownerDocument.querySelector('void-dialog[open], void-drawer[open], dialog:modal');
-    } catch {
-      modal = false;
-    }
-    try {
-      if (has && shown && modal) {
-        // Re-showing moves it above overlays opened since (a modal dialog).
-        this.hidePopover();
-        this.showPopover();
-      } else if (has && !shown) {
-        this.showPopover();
-      } else if (!has && shown) {
-        this.hidePopover();
-      }
+      const shown = this.matches(':popover-open');
+      if (shown && (!has || (again && this._guest.top()))) this.hidePopover();
+      if (has && !this.matches(':popover-open')) this.showPopover();
     } catch {
       // Not a popover in this engine, or disconnected meanwhile.
     }

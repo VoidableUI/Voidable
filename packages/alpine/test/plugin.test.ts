@@ -123,7 +123,7 @@ describe('registerLivewireHooks', () => {
     expect(() => registerLivewireHooks()).not.toThrow();
   });
 
-  it('registers the morph.updating hook when Livewire is available', () => {
+  it('registers the morph hooks when Livewire is available', () => {
     const hooks: Record<string, Function> = {};
     (window as any).Livewire = {
       hook(name: string, callback: Function) {
@@ -133,6 +133,21 @@ describe('registerLivewireHooks', () => {
 
     registerLivewireHooks();
 
-    expect(Object.keys(hooks)).toEqual(['morph.updating']);
+    expect(Object.keys(hooks)).toEqual(['morph', 'morph.updating']);
+  });
+
+  it('asks toasts in an open modal back before a component is compared, and before a part of one', () => {
+    const hooks: Record<string, Function> = {};
+    (window as any).Livewire = { hook: (name: string, callback: Function) => void (hooks[name] = callback) };
+    registerLivewireHooks();
+    const back = vi.fn();
+    const key = Symbol.for('@voidable/ui:before-morph');
+    (document as any)[key] = new Set([back]);
+    const el = document.createElement('div');
+    hooks['morph']({ el });
+    hooks['morph.updating']({ el });
+    expect(back.mock.calls).toEqual([[0], [undefined]]);
+    delete (document as any)[key];
+    expect(() => hooks['morph']({ el })).not.toThrow();
   });
 });

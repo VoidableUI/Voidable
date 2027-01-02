@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import '@voidable/ui';
 import { VoidDOM } from '../src/dom.js';
 
@@ -92,5 +92,19 @@ describe('VoidDOM.onBeforeElUpdated', () => {
     const to = el('<div></div>');
     VoidDOM.onBeforeElUpdated(live, to);
     expect(to.hasAttribute('open')).toBe(false);
+  });
+});
+
+describe('VoidDOM.onPatchStart', () => {
+  it('asks toasts in an open modal back before the patch; onBeforeElUpdated does for an app without it', () => {
+    const back = vi.fn();
+    const key = Symbol.for('@voidable/ui:before-morph');
+    (document as any)[key] = new Set([back]);
+    VoidDOM.onPatchStart(document.body);
+    VoidDOM.onPatchStart();
+    VoidDOM.onBeforeElUpdated(el('<p></p>'), el('<p></p>'));
+    delete (document as any)[key];
+    expect(back.mock.calls.slice(0, 2)).toEqual([[0], [0]]);
+    expect(() => VoidDOM.onPatchStart()).not.toThrow();
   });
 });

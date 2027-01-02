@@ -23,7 +23,7 @@ import { VoidHooks, VoidDOM } from "@voidable/ui-liveview";
 
 const liveSocket = new LiveSocket("/live", Socket, {
   hooks: { ...VoidHooks },
-  dom: VoidDOM, // onBeforeElUpdated
+  dom: VoidDOM, // onPatchStart and onBeforeElUpdated
 });
 ```
 

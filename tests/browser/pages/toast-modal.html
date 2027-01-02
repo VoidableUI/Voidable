@@ -1,0 +1,46 @@
+<main style="padding: 1rem">
+  <h1>Toasts over an open modal</h1>
+  <button id="opener">Opener</button>
+  <p><button id="behind">Behind</button></p>
+
+  <void-dialog id="dialog">
+    <void-dialog-title>Edit</void-dialog-title>
+    <void-dialog-body><input id="dialog-input" aria-label="Name" value="typed"></void-dialog-body>
+    <void-dialog-actions><void-button id="dialog-save">Save</void-button></void-dialog-actions>
+  </void-dialog>
+  <void-dialog id="question"><void-dialog-title>Discard the changes?</void-dialog-title><void-dialog-actions><void-button id="keep">Keep</void-button><void-button id="discard">Discard</void-button></void-dialog-actions></void-dialog>
+  <void-dialog id="plain"><void-dialog-title>Only text</void-dialog-title><void-dialog-body><p>Nothing to press but the close button.</p></void-dialog-body></void-dialog>
+  <void-drawer id="drawer" side="right" size="lg"><void-drawer-title>Filters</void-drawer-title><void-drawer-body><input id="drawer-input" aria-label="Filter" value="typed"></void-drawer-body></void-drawer>
+  <void-image id="image"><img src="/files/image.png?w=1200&h=800" width="1200" height="800" alt="Settings page" style="width: 8rem"></void-image>
+  <void-lightbox id="lightbox" label="Notes">
+    <void-lightbox-trigger><button type="button" id="lightbox-open">Notes</button></void-lightbox-trigger>
+    <void-lightbox-content><input id="lightbox-input" aria-label="Note" value="typed"></void-lightbox-content>
+  </void-lightbox>
+  <void-player id="player" label="Clip"><video preload="none" muted width="320" height="180"></video></void-player>
+  <dialog id="native"><p>A dialog of the author's</p><input id="native-input" aria-label="Native" value="typed"><button id="native-ok">Ok</button></dialog>
+
+  <div id="home">
+    <span id="first">first</span>
+    <void-toast-container id="alerts" placement="top-center"></void-toast-container>
+    <span id="last">last</span>
+  </div>
+  <div id="home2"><void-toast-container id="notes" placement="top-right"></void-toast-container></div>
+</main>
+<script>
+  // A toast as an author writes one. `id` names its elements.
+  window.addToast = (id, { into = 'alerts', duration = 0, attrs = '', color = 'default', text = `Message ${id}` } = {}) => {
+    const t = document.createElement('template');
+    t.innerHTML = `<void-toast id="${id}" duration="${duration}" color="${color}" ${attrs}><void-toast-title id="${id}-title">${text}</void-toast-title><void-toast-description id="${id}-text">Some words to select</void-toast-description><void-toast-actions><void-button size="sm" id="${id}-do">Open</void-button></void-toast-actions><void-toast-close><button type="button" id="${id}-x" aria-label="Dismiss"></button></void-toast-close></void-toast>`;
+    const toast = t.content.firstElementChild;
+    document.getElementById(into).append(toast);
+    window.pressed ??= [];
+    toast.querySelector(`#${id}-do`).addEventListener('click', () => window.pressed.push(id));
+    return toast;
+  };
+  window.isOpen = (id) => { const el = document.getElementById(id); return el.open; };
+  window.setOpen = (id, open) => {
+    const el = document.getElementById(id);
+    if (el.localName === 'dialog') open ? el.showModal() : el.close();
+    else el.open = open;
+  };
+</script>

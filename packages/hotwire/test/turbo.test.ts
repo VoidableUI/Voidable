@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import '@voidable/ui';
 import { VoidTurbo } from '../src/turbo.js';
 
@@ -181,5 +181,38 @@ describe('VoidTurbo.start', () => {
     stop = VoidTurbo.start();
     await morph(btn, '<void-button variant="filled">Go</void-button>');
     expect(btn.variant).toBe('filled');
+  });
+});
+
+describe('toasts in an open modal', () => {
+  const key = Symbol.for('@voidable/ui:before-morph');
+  const back = vi.fn();
+  const fire = (name: string, detail: object = {}) => document.dispatchEvent(new CustomEvent(name, { detail }));
+
+  afterEach(() => {
+    delete (document as any)[key];
+    back.mockClear();
+  });
+
+  it.each(['turbo:before-render', 'turbo:before-frame-render', 'turbo:before-stream-render'])('are asked back when %s draws, not before', (name) => {
+    (document as any)[key] = new Set([back]);
+    stop = VoidTurbo.start();
+    const render = vi.fn(() => 'drawn');
+    const detail = { render };
+    fire(name, detail);
+    expect(back).not.toHaveBeenCalled();
+    expect((detail.render as (...a: unknown[]) => unknown)(1, 2)).toBe('drawn');
+    expect(render).toHaveBeenCalledWith(1, 2);
+    expect(back.mock.calls).toEqual([[0]]);
+  });
+
+  it('are asked to stay out while the page is copied for the cache, until the adapter stops', () => {
+    (document as any)[key] = new Set([back]);
+    const end = VoidTurbo.start();
+    fire('turbo:before-cache');
+    expect(back.mock.calls).toEqual([[100]]);
+    end();
+    fire('turbo:before-cache');
+    expect(back).toHaveBeenCalledTimes(1);
   });
 });

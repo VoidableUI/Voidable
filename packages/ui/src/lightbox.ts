@@ -399,7 +399,7 @@ export abstract class LightboxElement extends VoidElement {
     const target = e.composedPath()[0] as HTMLElement;
     if (target.isContentEditable || target.matches(TAKES_ARROWS)) return;
     // Something in a part that opened over this (an image, a dialog) has keys of its own.
-    if (target.closest('dialog') !== this._dialog) return;
+    if (target.closest('dialog, void-toast-container') !== this._dialog) return;
     // The content is the application's: a zoomed document or a wide table scrolls with the arrows.
     if (this._slot('content')?.contains(target)) return;
     if (this._zoomKey(e, target)) return e.preventDefault();

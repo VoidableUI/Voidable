@@ -85,8 +85,8 @@ function headingOut(samples: ReadonlyArray<{ d: number }>): boolean {
 /** Set on a touchmove that an element has taken as its drag, so that one around it leaves it alone. */
 const TAKEN = Symbol.for('voidable.swipe-taken');
 
-/** Where a touch never starts a swipe: controls that are dragged themselves. */
-const NO_SWIPE = 'input[type="range"], void-slider, [data-void-no-swipe]';
+/** Where a touch never starts a swipe: controls that are dragged themselves, and toasts that lie over a drawer and are in it. */
+const NO_SWIPE = 'input[type="range"], void-slider, void-toast-container, [data-void-no-swipe]';
 const SCROLLS = /^(auto|scroll|overlay)$/;
 
 interface Axis {

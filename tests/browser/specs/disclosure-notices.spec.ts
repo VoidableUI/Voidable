@@ -408,7 +408,7 @@ test.describe('disclosure and notices', () => {
       await page.evaluate(() => (window as any).VoidUI.toast({ description: 'Over the dialog', duration: 0 }));
       const t = page.locator('void-toast', { hasText: 'Over the dialog' });
       await expect(t).toBeVisible();
-      // The page outside a modal is inert, so a hit test is no use; look at the pixels instead. A toast under the
+      // That it can be pressed is tested in toast-modal.spec.ts; look at the pixels here. A toast under the
       // dialog's backdrop would be dimmed, so its background must look the same once the dialog is gone.
       const box = (await t.boundingBox())!;
       const clip = { x: box.x + 4, y: box.y + box.height - 8, width: 6, height: 4 };
@@ -443,14 +443,15 @@ test.describe('disclosure and notices', () => {
         await toast(page, { description: 'Not saved', color: 'error' });
         await expect(region(page, '#d1', 'assertive')).toContainText('Not saved');
         await expect(region(page, '#d1', 'assertive')).toHaveAttribute('role', 'alert');
-        await expect(region(page, '#flash')).not.toContainText('Copied');
-        await expect(region(page, '#flash', 'assertive')).not.toContainText('Not saved');
+        // Each once: the container is in the dialog, and nothing outside it says the same.
+        for (const text of ['Copied', 'Not saved']) expect(await page.locator('[data-void-announcer]').filter({ hasText: text }).count()).toBe(1);
         // It is there for a screen reader only.
         const drawn = await region(page, '#d1').evaluate((el) => ({ w: el.getBoundingClientRect().width, clip: getComputedStyle(el).clipPath }));
         expect(drawn).toEqual({ w: 1, clip: 'inset(50%)' });
         await setOpen(page, 'd1', false);
         await toast(page, { description: 'Done' });
         await expect(region(page, '#flash')).toContainText('Done');
+        await expect(page.locator('#d1 [data-void-announcer]')).toHaveCount(0);
       });
 
       test('from the modal opened last, whatever the order in the page and wherever focus is', async ({ page }) => {
@@ -488,24 +489,26 @@ test.describe('disclosure and notices', () => {
         await page.evaluate(() => (document.getElementById('n') as HTMLDialogElement).showModal());
         await toast(page, { description: 'Copied' });
         await expect(region(page, '#n')).toContainText('Copied');
-        await expect(region(page, '#n')).toHaveCount(0, { timeout: 10_000 });
+        await page.evaluate(() => (document.getElementById('n') as HTMLDialogElement).close());
+        await expect(region(page, '#n')).toHaveCount(0);
         expect(await page.locator('#n').innerHTML()).toBe('<button>Ok</button>');
       });
 
-      // Every message an announcer has been given, in order, each `<where>: <text>`.
+      // Every message an announcer has been given, in order, each `<where>: <text>`. The container is in the modal while
+      // one is open, and its announcers with it: where they are is where the message can be heard.
       const hear = (page: Page) =>
         page.evaluate(() => {
           const heard: string[] = ((window as any).__heard = []);
           const flash = document.getElementById('flash')!;
-          const watch = (root: Node, where: string) =>
+          const watch = (root: Node, where: () => string) =>
             new MutationObserver((records) => {
               for (const { target, addedNodes } of records) {
                 if (!(target instanceof Element) || !target.hasAttribute('data-void-announcer')) continue;
-                for (const n of addedNodes) heard.push(`${where}: ${n.textContent}`);
+                for (const n of addedNodes) heard.push(`${where()}: ${n.textContent}`);
               }
             }).observe(root, { childList: true, subtree: true });
-          watch(flash.shadowRoot!, 'page');
-          for (const d of document.querySelectorAll('void-dialog')) watch(d.shadowRoot!, d.id);
+          watch(flash.shadowRoot!, () => flash.closest('void-dialog')?.id ?? 'page');
+          for (const d of document.querySelectorAll('void-dialog')) watch(d.shadowRoot!, () => d.id);
         });
       const heard = (page: Page) => page.evaluate(() => (window as any).__heard as string[]);
       const start = async (page: Page, open: boolean) => {
