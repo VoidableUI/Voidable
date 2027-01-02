@@ -965,7 +965,7 @@ export const Identity: Story = {
     `),
 };
 
-// The head of a page about one thing: all of a long name and caption, with the buttons in the middle beside them.
+// The head of a page about one thing: the name as large as a page title, all of a long name and caption, with the buttons in the middle beside them.
 export const IdentityPageHead: Story = {
   render: () =>
     inPage(html`

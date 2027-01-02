@@ -629,7 +629,8 @@ void-table void-row-text {
    too (components/avatar.css), unless the avatar has a size of its own.
    Each line is cut off with its own ellipsis; in a table cell it wraps.
    wrap: both lines wrap, for the head of a page about one thing (in a
-   void-page-head, whose actions then stand in its middle: page.css). */
+   void-page-head, whose actions then stand in its middle: page.css). A name
+   that is an <h1> is then the page's title and has the size of one. */
 void-identity {
   display: flex;
   align-items: center;
@@ -714,11 +715,27 @@ void-identity[wrap] > void-row-text > * {
   overflow-wrap: anywhere;
 }
 
-/* The name is the page's heading there, and looks like the name it is: as big
-   as the size of the identity says, not as the browser draws a heading. */
-void-identity[wrap] > void-row-text > :is(h1, h2, h3, h4, h5, h6) {
+void-identity[wrap] > void-row-text {
+  gap: var(--void-space-1);
+}
+
+/* A name that is a lower heading looks like the name it is: as big as the size
+   of the identity says, not as the browser draws a heading. */
+void-identity[wrap] > void-row-text > :is(h2, h3, h4, h5, h6) {
   margin: 0;
   font: inherit;
+}
+
+/* An <h1> is the title of the page, and looks like the one in a void-page-head
+   (patterns/page.css) in every size of the identity. */
+void-identity[wrap] > void-row-text > h1 {
+  margin: 0;
+  font-family: var(--void-type-title-family);
+  font-size: var(--void-type-title-size);
+  line-height: var(--void-type-title-leading);
+  font-weight: var(--void-type-title-weight);
+  letter-spacing: var(--void-type-title-tracking);
+  color: var(--void-type-title-color);
 }
 
 /* On a selected row both lines take the row's ink, as a tree
