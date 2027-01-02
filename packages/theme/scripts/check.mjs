@@ -223,8 +223,9 @@ else {
 {
   const UI = path.join(L.ROOT, '..', 'ui', 'src', 'components');
   const COLORS = ['default', 'error', 'warning', 'caution', 'success', 'info', 'notice', 'highlight'];
-  // A colour that only some components take, on top of those: an outline button in the accent of the theme.
-  const ALSO = { button: ['accent'] };
+  // Colours that only some components take, on top of those: an outline button in the accent of the theme, a tag's colour
+  // picked from its text, and its grey.
+  const ALSO = { button: ['accent'], tag: ['auto', 'neutral'] };
   const SIZES = ['sm', 'md', 'lg'];
   // Delegates: the group hands its colour to the toggles it contains.
   const DELEGATES = new Set(['toggle-group']);

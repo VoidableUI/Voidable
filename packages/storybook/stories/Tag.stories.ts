@@ -45,6 +45,46 @@ export const Colors: Story = {
   `,
 };
 
+export const ColorFromTheName: Story = {
+  parameters: { docs: { description: { story: '`color="auto"` picks one of five colours from the text, or from `color-key`. `color="neutral"` is grey, for a count.' } } },
+  render: () => html`
+    <void-cluster>
+      <void-tag color="auto">payload</void-tag>
+      <void-tag color="auto">weather</void-tag>
+      <void-tag color="auto">tag-42</void-tag>
+      <void-tag color="auto">orbit</void-tag>
+      <void-tag color="auto" removable>antenna</void-tag>
+      <void-tag color="neutral">+2</void-tag>
+    </void-cluster>
+  `,
+};
+
+export const LongNames: Story = {
+  parameters: { docs: { description: { story: 'A longer name ends in "…". The whole of it shows with the pointer, and while a link in the tag has keyboard focus. `--void-tag-width` changes the limit.' } } },
+  render: () => html`
+    <void-cluster>
+      <void-tag color="auto">ground-station-maintenance</void-tag>
+      <void-tag color="auto"><a href="#scheduled">scheduled-maintenance-window</a></void-tag>
+      <void-tag color="auto" style="--void-tag-width: 6rem">ground-station-maintenance</void-tag>
+    </void-cluster>
+  `,
+};
+
+export const PickedColor: Story = {
+  parameters: { docs: { description: { story: '`--void-tag-color` takes a colour that a person picked. The words keep its hue and are made lighter or darker until they can be read.' } } },
+  render: () => html`
+    <void-stack>
+      <void-cluster>
+        <void-tag id="picked-tag" style="--void-tag-color: #1e3a8a">dark blue</void-tag>
+        <void-tag style="--void-tag-color: #fde68a">light yellow</void-tag>
+        <void-tag style="--void-tag-color: #808080">grey</void-tag>
+      </void-cluster>
+      <void-color-picker value="#1e3a8a" aria-label="Color of the first tag"
+        @void-change=${(event: CustomEvent<{ value: string }>) => document.getElementById('picked-tag')?.style.setProperty('--void-tag-color', event.detail.value)}></void-color-picker>
+    </void-stack>
+  `,
+};
+
 export const Sizes: Story = {
   render: () => html`
     <div style="display: flex; align-items: center; gap: 0.75rem;">

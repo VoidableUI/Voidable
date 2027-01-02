@@ -2,6 +2,7 @@ import { html } from 'lit';
 import { property } from 'lit/decorators.js';
 import { VoidElement } from '../base.js';
 import { msg } from '../messages.js';
+import { colorOf } from '../name-color.js';
 import { useProjection } from '../projection.js';
 
 useProjection();
@@ -11,21 +12,6 @@ const STATUS = { online: 'avatar.online', away: 'avatar.away', offline: 'avatar.
 
 /** How many colours the theme has for avatars: `--void-color-avatar-1` to `--void-color-avatar-8`. */
 const COLORS = 8;
-
-/**
- * The colour (1 to 8) of a text, or null for a text with nothing in it.
- *
- * Never change this rule, nor the order of the colours in the theme: everybody's colour would change. It uses only
- * the text, so that every browser and server gets the same: trim, Unicode NFC, lower case without a language, then
- * the 32-bit FNV-1a hash of the UTF-8 bytes, modulo 8, plus 1. It is written down on the docs page of the avatar.
- */
-function colorOf(text: string): string | null {
-  const key = text.trim().normalize('NFC').toLowerCase();
-  if (!key) return null;
-  let hash = 0x811c9dc5;
-  for (const byte of new TextEncoder().encode(key)) hash = Math.imul(hash ^ byte, 0x01000193);
-  return String(((hash >>> 0) % COLORS) + 1);
-}
 
 /**
  * Identity of a person or a thing for comment threads, lists, and cards: an image, or initials when there is none.
@@ -111,7 +97,7 @@ export class VoidAvatar extends VoidElement {
 
   /** Tells the theme which colour to draw; none while there is an image, which may be transparent. */
   private _pickColor(): void {
-    const color = this.color === 'auto' && !this.src ? (colorOf(this.colorKey) ?? colorOf(this.alt) ?? colorOf(this.initials)) : null;
+    const color = this.color === 'auto' && !this.src ? (colorOf(this.colorKey, COLORS) ?? colorOf(this.alt, COLORS) ?? colorOf(this.initials, COLORS)) : null;
     this.setHostAttribute('data-void-color', color);
   }
 

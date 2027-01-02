@@ -115,7 +115,7 @@ test('a skin\'s fills are written out for what lies over the page, and its other
   assert.deepEqual(on('--void-color-bg-elevated: var(--void-color-bg);'), { '--void-color-bg-elevated': 'var(--void-color-page)' });
   assert.deepEqual(on('--void-nav-bar-surface: var(--void-color-surface);'), {}, 'a raised bar is filled from what it lies on, not from its own fill');
   // Everything filled with the float role is in the list of tokens.css, unless nothing in it is selected or hovered.
-  const plain = new Set(['void-tooltip-content', '.void-file-chip-whole-name', '.void-sidebar-name', 'void-log-view-latest', 'void-model-viewer-actions > button[data-when=\'outside\']', 'void-model-viewer-actions > button[data-when=\'outside\']:hover']);
+  const plain = new Set(['void-tooltip-content', '.void-file-chip-whole-name', '.void-tag-whole-name', '.void-sidebar-name', 'void-log-view-latest', 'void-model-viewer-actions > button[data-when=\'outside\']', 'void-model-viewer-actions > button[data-when=\'outside\']:hover']);
   for (const file of readdirSync(join(SRC, 'components'))) {
     const text = readFileSync(join(SRC, 'components', file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     for (const [, selector] of text.matchAll(/([^{}]+)\{[^{}]*background:[^;{}]*var\(--void-float-surface\)[^{}]*\}/g)) {

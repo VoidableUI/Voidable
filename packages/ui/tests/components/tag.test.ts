@@ -158,4 +158,79 @@ describe('VoidTag', () => {
       expect(el.querySelector('.void-tag-close')).not.toBeNull();
     });
   });
+
+  describe('color="auto"', () => {
+    const mount = (attrs: Record<string, string>, text = '') => {
+      const el = createElement();
+      for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, value);
+      el.textContent = text;
+      document.body.appendChild(el);
+      return el;
+    };
+    const number = (el: VoidTag) => el.getAttribute('data-void-color');
+    const settle = async (el: VoidTag) => {
+      await new Promise((r) => setTimeout(r));
+      await el.updateComplete;
+    };
+
+    // Never change these numbers: a change gives every tag another colour, in every application.
+    it.each([
+      ['payload', '1'],
+      ['weather', '2'],
+      ['tag-42', '3'],
+      ['orbit', '4'],
+      ['antenna', '5'],
+      ['Été', '1'],
+      ['Überprüfung', '2'],
+      ['Погода', '3'],
+      ['天気', '3'],
+      ['👩‍🚀 crew', '5'],
+      ['', null],
+      ['  ', null],
+    ])('SameTextSameColour: %j is colour %s', (text, color) => {
+      expect(number(mount({ color: 'auto' }, text))).toBe(color);
+      expect(number(mount({ color: 'auto', 'color-key': text }))).toBe(color);
+    });
+
+    it('reads the text without regard to case, Unicode form and white space', () => {
+      for (const text of ['Überprüfung', 'ÜBERPRÜFUNG', ' \n Überprüfung ', 'Überprüfung'.normalize('NFD')]) expect(number(mount({ color: 'auto' }, text))).toBe('2');
+      expect(number(mount({ color: 'auto' }, 'ground \n  station'))).toBe(number(mount({ color: 'auto' }, 'ground station')));
+    });
+
+    it('takes color-key before the text, unless it is empty', () => {
+      expect(number(mount({ color: 'auto', 'color-key': 'antenna' }, 'payload'))).toBe('5');
+      expect(number(mount({ color: 'auto', 'color-key': ' ' }, 'payload'))).toBe('1');
+    });
+
+    it('follows the text, the key and the colour', async () => {
+      const el = mount({ color: 'auto', removable: '' }, 'payload');
+      await el.updateComplete;
+      expect(number(el)).toBe('1');
+      [...el.childNodes].find((n) => n.nodeType === Node.TEXT_NODE)!.textContent = 'orbit';
+      await settle(el);
+      expect(number(el)).toBe('4');
+      el.colorKey = 'weather';
+      await settle(el);
+      expect(number(el)).toBe('2');
+      el.color = 'neutral';
+      await settle(el);
+      expect(number(el)).toBe(null);
+    });
+
+    it('gives no number to any other colour', async () => {
+      for (const color of ['default', 'neutral', 'info']) {
+        const el = mount({ color, 'color-key': 'orbit' }, 'payload');
+        await el.updateComplete;
+        expect(number(el)).toBe(null);
+      }
+    });
+
+    it('keeps the number a server wrote until the text is there, then uses its own', async () => {
+      const el = mount({ color: 'auto', 'data-void-color': '4' });
+      expect(number(el)).toBe('4');
+      el.textContent = 'antenna';
+      await settle(el);
+      expect(number(el)).toBe('5');
+    });
+  });
 });

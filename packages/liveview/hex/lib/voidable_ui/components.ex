@@ -354,9 +354,16 @@ defmodule VoidableUI.Components do
   # Tag (interactive when removable — void-remove)
   # ---------------------------------------------------------------------------
 
-  @doc "Renders a `<void-tag>` label."
+  @doc ~S"""
+  Renders a `<void-tag>` label.
+
+  `color="auto"` gives it a fixed colour picked from its text, `color="neutral"` makes it grey, for a count such as "+2".
+  `color_key` picks the colour from another text, such as the id of the tag.
+  For a colour a person picked, write `style={"--void-tag-color: #{@tag.color}"}`.
+  """
   attr :id, :string, default: nil
   attr :color, :string, default: nil
+  attr :color_key, :any, default: nil
   attr :removable, :boolean, default: false
   attr :size, :string, default: nil
   attr :events, :any, default: nil, doc: @events_doc
@@ -368,6 +375,7 @@ defmodule VoidableUI.Components do
     <void-tag
       id={@id || auto_id("void-tag", @rest)}
       color={@color}
+      color-key={@color_key}
       removable={@removable}
       size={@size}
       phx-hook={void_hook(@events)}

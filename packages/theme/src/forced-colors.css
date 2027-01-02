@@ -63,6 +63,12 @@
     border: 1px solid CanvasText;
   }
 
+  /* The same for a tag without an outline. The ring of a link in it is the tag's own outline. */
+  void-tag:is([color="auto"], [color="neutral"], [style*="--void-tag-color"]):not(:has(> a:focus-visible)) {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+
   void-list-item:has(> void-list-item-action):has(:focus-visible) {
     outline-color: Highlight;
   }

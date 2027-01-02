@@ -433,6 +433,13 @@ export const keysMeta = {
       ['Enter, Space (on a button)', 'Presses it.'],
     ],
   },
+  'void-tag': {
+    actions: { close: 'Hides the whole text, shown while a link or the remove button in a tag with a shortened text has keyboard focus. Focus stays where it is.' },
+    browser: [
+      ['Tab, Shift + Tab', 'Move to a link in the tag and to the remove button. If the text is shortened, the whole of it is shown over the tag.'],
+      ['Enter, Space (on the remove button)', 'Removes the tag.'],
+    ],
+  },
   'void-tooltip': {
     intro: 'Pattern: [tooltip](https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/). The trigger is described by the bubble with `aria-describedby`, unless the bubble only repeats its accessible name; the bubble never takes focus.',
     actions: { close: 'Hides the tooltip without moving focus.' },

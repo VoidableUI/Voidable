@@ -164,6 +164,14 @@ defmodule DemoWeb.UIShowcases do
       </div>
     </div>
     <div class="showcase-section">
+      <h3>A color from the name, gray, and a picked color</h3>
+      <div class="showcase-row">
+        <VoidableUI.Components.tag :for={name <- ~w(payload weather tag-42 orbit antenna)} events color="auto">{name}</VoidableUI.Components.tag>
+        <VoidableUI.Components.tag events color="neutral">+2</VoidableUI.Components.tag>
+        <VoidableUI.Components.tag events style="--void-tag-color: #1e3a8a">dark blue</VoidableUI.Components.tag>
+      </div>
+    </div>
+    <div class="showcase-section">
       <h3>Sizes</h3>
       <div class="showcase-row">
         <VoidableUI.Components.tag events size="sm">Small</VoidableUI.Components.tag>

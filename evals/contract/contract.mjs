@@ -265,7 +265,7 @@ export const CONTRACT = {
     probe: { html: '<void-tabs value="a"><void-tabs-list><void-tabs-trigger value="a">One</void-tabs-trigger><void-tabs-trigger value="b">Two</void-tabs-trigger></void-tabs-list><void-tabs-content value="a">1</void-tabs-content><void-tabs-content value="b">2</void-tabs-content></void-tabs>', click: { role: 'tab', name: 'Two' }, expect: { host: { value: 'b' }, tab: { name: 'Two', 'aria-selected': 'true' } }, event: 'void-change' },
     gaps: ['the tablist has no accessible name unless the author gives the void-tabs-list part an aria-label'],
   },
-  'void-tag': { role: null, name: 'text content', state: ['removable (reflected): a button "Remove <text>", or "Remove" for a tag without text', 'role="listitem" inside a void-list or a role="list" parent'] },
+  'void-tag': { role: null, name: 'text content', state: ['removable (reflected): a button "Remove <text>", or "Remove" for a tag without text', 'role="listitem" inside a void-list or a role="list" parent', 'data-void-color with color="auto": the number (1 to 5) of the colour picked from the text or color-key'] },
   'void-tags-input': { role: 'inner', name: 'void-field label or aria-label / aria-labelledby on the host (moved onto it), on the inner entry input', state: ['value (reflected, a JSON array of the tags)'] },
   'void-textarea': { role: 'inner', name: 'void-field label or aria-label / aria-labelledby on the host (moved onto it), on the inner textarea', state: ['value (reflected)', 'error (reflected) -> aria-invalid and aria-describedby (its message, a role="alert" element) on the inner textarea', 'aria-invalid on the inner textarea also after an edited value the browser finds invalid loses focus, or a blocked submit'] },
   'void-time-picker': {

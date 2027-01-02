@@ -304,6 +304,18 @@ The fills of [`<void-avatar color="auto">`](/components/avatar/#a-colour-for-eac
 | `--void-color-avatar-8` | `var(--void-pink-600)` |
 | `--void-color-text-on-avatar` | `var(--void-white)` |
 
+### Tag colors
+
+The words of [`<void-tag color="auto">`](/components/tag/#a-colour-for-each-tag), which picks one by number from its text; the fill is a tint of the same color. They tell tags apart and have no meaning. They are light in dark mode and dark in light mode, follow the contrast knob, and have at least 4.5:1 on their tint (checked by the contrast lint). Their number and order never change. Set them on `:root` to use colors of your own.
+
+| Token | Dark | Light |
+|---|---|---|
+| `--void-color-tag-1` | `var(--void-pink-300)` | `var(--void-pink-800)` |
+| `--void-color-tag-2` | `#bef264` | `#3f6212` |
+| `--void-color-tag-3` | `var(--void-blue-300)` | `var(--void-blue-800)` |
+| `--void-color-tag-4` | `var(--void-purple-300)` | `var(--void-purple-700)` |
+| `--void-color-tag-5` | `#5eead4` | `#115e59` |
+
 ---
 
 ## Spacing

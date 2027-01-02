@@ -104,6 +104,12 @@ export const attributeHints = {
       },
     ]),
   ),
+  'void-tag': {
+    tone: 'write color="auto" for a colour picked from the text, color="neutral" for grey, or a status colour such as color="info"',
+    variant: 'write color="auto" or color="neutral" for a soft fill without an outline',
+    soft: 'write color="auto" or color="neutral" for a soft fill without an outline',
+    count: 'write the count as text in a grey tag: <void-tag color="neutral">+2</void-tag>',
+  },
   'void-avatar': {
     name: 'write alt="<the person\'s name>"',
     tone: 'write color="auto" for a fixed colour picked from the name',

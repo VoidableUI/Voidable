@@ -205,6 +205,8 @@ func TestCheckFixtures(t *testing.T) {
 			`parts.html:70:28: [part-misuse] the parts of <void-combobox> are out of order; write them as <void-combobox-start>, <void-combobox-content>, in that order`,
 			`parts.html:74:14: warning: [attribute-conflict] status-label on <void-avatar> has no effect without a status; add status="online", "away" or "offline", or remove status-label`,
 			`parts.html:75:18: warning: [attribute-conflict] status-label on <void-status-dot> has no status beside it, so the state is drawn as offline whatever the word says`,
+			`parts.html:76:11: [invalid-value] color="grey" is not valid on <void-tag>; allowed: default|error|warning|caution|success|info|notice|highlight|auto|neutral`,
+			`parts.html:77:11: [unknown-attribute] unknown attribute tone on <void-tag>; write color="auto" for a colour picked from the text`,
 		}, nil},
 		{"skin.css", []string{
 			`skin.css:3:3: [unknown-token] unknown token --void-mine-heavy; a working value of the skin is named --_void-mine-*`,

@@ -71,6 +71,13 @@ const setup: Record<string, { target?: string; action?: string; prepare?: string
     // Room above it: a flip makes Firefox write the position attribute again (OverlayController), a change of its own.
     markup: `<div style="width: 180px; padding-top: 12rem"><void-file-chip name="${'a-long-name-'.repeat(8)}.pdf" href="#f"></void-file-chip></div>`,
   },
+  // The same for the whole text of a shortened tag.
+  'void-tag': {
+    target: 'a',
+    action: 'close',
+    prepare: "const a = el.querySelector('a'); a.blur(); a.focus()",
+    markup: `<div style="padding-top: 12rem"><void-tag color="auto"><a href="#f">${'a-long-name-'.repeat(8)}</a></void-tag></div>`,
+  },
   // Its keys act on rows that can be selected: a list with one selected row, and Escape ends the selection.
   'void-list': {
     target: 'input',

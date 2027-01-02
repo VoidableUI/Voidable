@@ -247,6 +247,12 @@
   --void-color-info: var(--_void-notice-ink);
   --void-color-notice: var(--_void-notice-ink);
   --void-color-highlight: var(--_void-notice-ink);
+  --void-color-tag-1: var(--_void-notice-ink);
+  --void-color-tag-2: var(--_void-notice-ink);
+  --void-color-tag-3: var(--_void-notice-ink);
+  --void-color-tag-4: var(--_void-notice-ink);
+  --void-color-tag-5: var(--_void-notice-ink);
+  --_void-tag-notice-ink: var(--_void-notice-ink); /* the words of a tag in a colour a person picked (tag.css) */
   --void-color-error-subtle: color-mix(in srgb, var(--_void-notice-ink) var(--void-tone-tint), transparent);
   --void-color-warning-subtle: color-mix(in srgb, var(--_void-notice-ink) var(--void-tone-tint), transparent);
   --void-color-caution-subtle: color-mix(in srgb, var(--_void-notice-ink) var(--void-tone-tint), transparent);
@@ -315,7 +321,7 @@
     void-dialog, void-drawer, void-popover-content, void-dropdown-menu-content, void-nav-menu-content, void-menu,
     void-hover-card-content, void-tooltip-content, void-combobox-content, void-multiselect-content,
     void-compose-input-suggestions, void-toast,
-    .void-date-picker-dropdown, .void-time-picker-list, .void-color-picker-compact-dropdown, .void-file-chip-whole-name, .void-sidebar-name,
+    .void-date-picker-dropdown, .void-time-picker-list, .void-color-picker-compact-dropdown, .void-file-chip-whole-name, .void-tag-whole-name, .void-sidebar-name,
     void-select select:not([multiple], [size]:not([size="1"])),
     void-lightbox-content:not(:has(> :only-child:is(video, void-player)))
   ):not([data-void-surface])
@@ -324,6 +330,7 @@
   --_void-button-solid: initial;
   --_void-button-solid-ink: initial;
   --_void-button-solid-edge: initial;
+  --_void-tag-notice-ink: initial;
 
   /* ── Colour scheme in force ──
      The first of: explicit (data-theme), preferred (a theme or skin),
@@ -492,6 +499,21 @@
   --void-color-info-subtle:      color-mix(in srgb, var(--void-color-info)      var(--void-tone-tint), transparent);
   --void-color-notice-subtle:    color-mix(in srgb, var(--void-color-notice)    var(--void-tone-tint), transparent);
   --void-color-highlight-subtle: color-mix(in srgb, var(--void-color-highlight) var(--void-tone-tint), transparent);
+
+  /* ── Tags ──
+     The colours of <void-tag color="auto">: the words, and the fill as a tint
+     of them (components/tag.css). They tell tags apart and mean nothing, so
+     there is no red, orange or yellow. One step is lighter than that of a
+     status on black, which the stronger tint needs. They keep 4.5:1 on their
+     own tint on every surface (lint:contrast).
+
+     Never reorder them, and never add or remove one: the element picks a
+     number from the text, so every tag would change its colour. */
+  --void-color-tag-1: color-mix(in srgb, var(--void-status-pole) var(--void-status-shift), color-mix(in srgb, var(--void-pink-300) calc(100% * var(--void-scheme-dark)), var(--void-pink-800)));
+  --void-color-tag-2: color-mix(in srgb, var(--void-status-pole) var(--void-status-shift), color-mix(in srgb, #bef264 calc(100% * var(--void-scheme-dark)), #3f6212)); /* a yellowish green: the green palette is too close to the teal */
+  --void-color-tag-3: color-mix(in srgb, var(--void-status-pole) var(--void-status-shift), color-mix(in srgb, var(--void-blue-300) calc(100% * var(--void-scheme-dark)), var(--void-blue-800)));
+  --void-color-tag-4: color-mix(in srgb, var(--void-status-pole) var(--void-status-shift), color-mix(in srgb, var(--void-purple-300) calc(100% * var(--void-scheme-dark)), var(--void-purple-700)));
+  --void-color-tag-5: color-mix(in srgb, var(--void-status-pole) var(--void-status-shift), color-mix(in srgb, #5eead4 calc(100% * var(--void-scheme-dark)), #115e59)); /* teal */
 
   /* ── Diff ──
      Inserted and removed text (void-diff, and `ins` / `del` inside it).
@@ -953,7 +975,7 @@
     void-dialog, void-drawer, void-popover-content, void-dropdown-menu-content, void-nav-menu-content, void-menu,
     void-hover-card-content, void-tooltip-content, void-combobox-content, void-multiselect-content,
     void-compose-input-suggestions, void-toast,
-    .void-date-picker-dropdown, .void-time-picker-list, .void-color-picker-compact-dropdown, .void-file-chip-whole-name, .void-sidebar-name,
+    .void-date-picker-dropdown, .void-time-picker-list, .void-color-picker-compact-dropdown, .void-file-chip-whole-name, .void-tag-whole-name, .void-sidebar-name,
     void-select select:not([multiple], [size]:not([size="1"])),
     void-lightbox-content:not(:has(> :only-child:is(video, void-player)))
   ):not([data-void-surface])
