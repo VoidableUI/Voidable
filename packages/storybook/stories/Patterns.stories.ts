@@ -965,6 +965,23 @@ export const Identity: Story = {
     `),
 };
 
+// The head of a page about one thing: all of a long name and caption, with the buttons in the middle beside them.
+export const IdentityPageHead: Story = {
+  render: () =>
+    inPage(html`
+      <void-page-head>
+        <void-identity size="lg" wrap>
+          <void-avatar initials="TP" aria-hidden="true"></void-avatar>
+          <void-row-text>
+            <h1>Tide planner for the northern harbours and the outer islands, with the winter timetable</h1>
+            <span data-void-type="caption">Works out when each boat can leave and come back, from the tide tables, the depth of the channel and the load on board, and tells the crew when the plan changes.</span>
+          </void-row-text>
+        </void-identity>
+        <void-actions><void-button>Settings</void-button><void-button variant="filled">Install</void-button></void-actions>
+      </void-page-head>
+    `),
+};
+
 export const ReactionBar: Story = {
   render: () =>
     inPage(html`

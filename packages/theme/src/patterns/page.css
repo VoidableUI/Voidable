@@ -257,6 +257,23 @@ void-page-head > void-actions {
   align-self: end;
 }
 
+/* Where the page is about one thing and its name is a void-identity that wraps
+   (patterns/data.css), the actions stand in the middle of it, in its row. */
+void-page-head:has(> void-identity[wrap]) > void-actions {
+  grid-row: auto;
+  align-self: center;
+}
+
+/* They have the space above the identity too, or they would be off its middle
+   by half of it. An eyebrow at the top of a page leaves none (below). */
+void-page-head > :where(:not(void-actions) + void-identity[wrap]) ~ void-actions {
+  margin-top: var(--void-gap-tight);
+}
+
+:where(void-page) > void-page-head:where(:first-child) > :where([data-void-type="label"]:first-child + void-identity[wrap]) ~ void-actions {
+  margin-top: 0;
+}
+
 /* An eyebrow (a label above the title) does not move the title: at the top
    of a page it hangs in the page's top padding, a tight gap above the h1, so
    the title is where it is on a page without one and titles do not jump from
@@ -593,11 +610,13 @@ void-split > [sticky] {
 @media (max-width: 30rem) {
   /* The buttons share the line; one without a word (a menu's three dots) keeps its own width.
      For data-void-wordless see components/modal.css. */
-  void-page-head[stack] {
+  void-page-head[stack],
+  void-page-head:has(> void-identity[wrap]) {
     column-gap: 0;
   }
 
-  void-page-head[stack] > void-actions {
+  void-page-head[stack] > void-actions,
+  void-page-head:has(> void-identity[wrap]) > void-actions {
     grid-column: 1 / -1;
     grid-row: auto;
     margin-top: var(--void-gap-inside);

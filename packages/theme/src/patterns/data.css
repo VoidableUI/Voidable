@@ -627,7 +627,9 @@ void-table void-row-text {
    In a void-row, a void-list-item, a void-option or a table cell, or alone.
    size: sm (compact, a quiet name), md (default) or lg. It sizes the avatar
    too (components/avatar.css), unless the avatar has a size of its own.
-   Each line is cut off with its own ellipsis; in a table cell it wraps. */
+   Each line is cut off with its own ellipsis; in a table cell it wraps.
+   wrap: both lines wrap, for the head of a page about one thing (in a
+   void-page-head, whose actions then stand in its middle: page.css). */
 void-identity {
   display: flex;
   align-items: center;
@@ -696,6 +698,27 @@ void-identity[size="lg"] {
 
 void-identity[size="lg"] > void-row-text > [data-void-type="caption"] {
   font-size: var(--void-text-sm);
+}
+
+/* All of the name and the caption, on as many lines as they need. The picture
+   stays at the top, by the first line; a text that is less tall than the
+   picture is still centred on it. */
+void-identity[wrap] > :not(void-row-text) {
+  align-self: flex-start;
+}
+
+void-identity[wrap] > void-row-text > * {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* The name is the page's heading there, and looks like the name it is: as big
+   as the size of the identity says, not as the browser draws a heading. */
+void-identity[wrap] > void-row-text > :is(h1, h2, h3, h4, h5, h6) {
+  margin: 0;
+  font: inherit;
 }
 
 /* On a selected row both lines take the row's ink, as a tree

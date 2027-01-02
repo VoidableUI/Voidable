@@ -62,7 +62,7 @@
     },
     {
       "tag": "void-page-head",
-      "description": "Head of a page, first child of void-page: a label (an eyebrow, which hangs above the title without moving it) or void-breadcrumbs, an <h1>, an optional <p>, and void-actions. Text left, actions bottom right. No line under it unless --void-page-head-rule sets one.",
+      "description": "Head of a page, first child of void-page: a label (an eyebrow, which hangs above the title without moving it) or void-breadcrumbs, an <h1>, an optional <p>, and void-actions. On a page about one thing with a picture, a void-identity wrap holds the <h1> and a caption instead. Text left, actions bottom right. No line under it unless --void-page-head-rule sets one.",
       "attributes": [
         {
           "name": "flush",
@@ -510,6 +510,12 @@
           "type": "'sm' | 'md' | 'lg'",
           "default": "md",
           "description": "sizes the avatar, the text and the gap together; sm is the compact form, with a regular-weight name. A size on the void-avatar itself wins for the avatar"
+        },
+        {
+          "name": "wrap",
+          "type": "boolean",
+          "default": "",
+          "description": "the name and the caption wrap instead of being cut off after one line. Only at the top of a page about one thing (an app, a workflow, a printer, a person), in the void-page-head with the name as its <h1>; never in rows, lists or tables"
         }
       ]
     },

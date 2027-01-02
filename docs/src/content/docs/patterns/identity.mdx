@@ -78,7 +78,7 @@ import { Avatar } from '@voidable/ui-react';
 <Example html={history} erb={historyErb} jsx={historyJsx} />
 
 - **Hide the avatar from assistive technology** with `aria-hidden="true"`. The name is written beside it, so a screen reader says it once.
-- **Each line is cut off with its own ellipsis** when there is no room, so a row keeps its height. In a table cell the text wraps instead. Give the identity the width it needs, or put text that must be read in full somewhere else.
+- **Each line is cut off with its own ellipsis** when there is no room, so a row keeps its height. In a table cell the text wraps instead. Give the identity the width it needs, or put text that must be read in full somewhere else. At the top of a page, [`wrap`](#at-the-top-of-a-page) shows all of it.
 - **One name and one caption.** What belongs at the end of the line (a time, a badge, a button) goes beside the identity in the row, not inside it.
 
 ## Sizes
@@ -124,6 +124,71 @@ export const tuned = `
 </void-identity>`;
 
 <Example html={tuned} />
+
+## At the top of a page
+
+`wrap` shows all of the name and the caption, on as many lines as they need. Use it only at the top of a page about one thing, such as an app, a workflow, a printer or a person. Do not use it in rows, lists or tables: a line that is cut off keeps them easy to scan.
+
+Put the identity in the [`<void-page-head>`](/patterns/page-head/), make the name the page's `<h1>`, and put the buttons beside the identity in `<void-actions>`.
+
+export const pageHead = `
+<void-page-head>
+  <void-identity size="lg" wrap>
+    <void-avatar initials="TP" aria-hidden="true"></void-avatar>
+    <void-row-text>
+      <h1>Tide planner for the northern harbours</h1>
+      <span data-void-type="caption">Works out when each boat can leave and come back, from the tide tables, the depth of the channel and the load on board.</span>
+    </void-row-text>
+  </void-identity>
+  <void-actions>
+    <void-button>Settings</void-button>
+    <void-button variant="filled">Install</void-button>
+  </void-actions>
+</void-page-head>`;
+
+export const pageHeadErb = `
+<void-page-head>
+  <void-identity size="lg" wrap>
+    <void-avatar initials="<%= @app.initials %>" src="<%= @app.icon_url %>" aria-hidden="true"></void-avatar>
+    <void-row-text>
+      <h1><%= @app.name %></h1>
+      <span data-void-type="caption"><%= @app.tagline %></span>
+    </void-row-text>
+  </void-identity>
+  <void-actions>
+    <void-button><%= link_to "Settings", app_settings_path(@app) %></void-button>
+    <void-button variant="filled"><%= link_to "Install", new_app_installation_path(@app) %></void-button>
+  </void-actions>
+</void-page-head>`;
+
+export const pageHeadJsx = `
+import { Avatar, Button } from '@voidable/ui-react';
+
+<void-page-head>
+  <void-identity size="lg" wrap>
+    <Avatar initials={app.initials} src={app.icon} aria-hidden="true" />
+    <void-row-text>
+      <h1>{app.name}</h1>
+      <span data-void-type="caption">{app.tagline}</span>
+    </void-row-text>
+  </void-identity>
+  <void-actions>
+    <Button onVoidClick={openSettings}>Settings</Button>
+    <Button variant="filled" onVoidClick={install}>Install</Button>
+  </void-actions>
+</void-page-head>`;
+
+<Example html={pageHead} erb={pageHeadErb} jsx={pageHeadJsx} />
+
+- **The picture stays at the top**, next to the first line, and keeps its size.
+- **The buttons stand in the middle** beside the text. On a phone they go below it.
+- **The heading looks like the name of any identity**: `size` sets how big it is.
+- **A long word breaks**, so an address or an identifier never widens the page.
+
+| Attribute | Values |
+|---|---|
+| `size` | `sm`, `md` (default), `lg` |
+| `wrap` | The name and the caption wrap instead of being cut off |
 
 ## In a list to choose from
 

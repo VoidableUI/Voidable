@@ -131,3 +131,85 @@ for (const dir of ['ltr', 'rtl'] as const) {
     await expect(page.locator('#md')).toHaveAttribute('open');
   });
 }
+
+// wrap: the head of a page about one thing.
+const WORD = 'harbour'.repeat(40);
+const pageHead = (attrs: string, name: string, caption: string, actions = '<void-button>Settings</void-button><void-button variant="filled">Install</void-button>') =>
+  `<void-page><void-page-head><void-breadcrumbs><a href="#apps">Apps</a></void-breadcrumbs>${identity(attrs, '', `<h1>${name}</h1>`, caption)}<void-actions>${actions}</void-actions></void-page-head></void-page>`;
+const box = async (page: Page, selector: string) => (await page.locator(selector).boundingBox())!;
+
+for (const size of ['sm', 'md', 'lg']) {
+  for (const dir of ['ltr', 'rtl']) {
+    test(`with wrap the name and the caption are readable in full, and the picture stays at the top (${size}, ${dir})`, async ({ page }) => {
+      for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+        await page.setViewportSize(viewport);
+        for (const touch of ['off', 'on']) {
+          await show(page, pageHead(`size="${size}" wrap`, `${LONG} ${LONG}`, `${LONG} ${WORD} ${LONG}`));
+          await page.evaluate(([d, t]) => { document.documentElement.dir = d; document.documentElement.dataset.voidTouch = t; }, [dir, touch]);
+          await settle(page);
+          const at = `${viewport.width}px, touch ${touch}`;
+          expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), at).toBeLessThanOrEqual(0);
+          for (const l of await page.locator('void-row-text > *').evaluateAll((els) => els.map((e) => ({ cut: e.scrollWidth > e.clientWidth || e.scrollHeight > e.clientHeight + 1, lines: e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight) })))) {
+            expect(l.cut, at).toBe(false);
+            expect(l.lines, at).toBeGreaterThan(1.5);
+          }
+          const [avatar, text, actions] = await Promise.all([box(page, 'void-avatar'), box(page, 'void-row-text'), box(page, 'void-actions')]);
+          const px = { sm: 28, md: 40, lg: 56 }[size]!;
+          expect([avatar.width, avatar.height], at).toEqual([px, px]);
+          expect(avatar.y, at).toBeCloseTo(text.y, 0);
+          if (dir === 'ltr') expect(avatar.x + avatar.width, at).toBeLessThan(text.x);
+          else expect(avatar.x, at).toBeGreaterThan(text.x + text.width);
+          if (viewport.width === 390) {
+            expect(actions.y, at).toBeGreaterThanOrEqual(text.y + text.height);
+          } else {
+            expect(actions.y + actions.height / 2, at).toBeCloseTo(text.y + text.height / 2, 0);
+            if (dir === 'ltr') expect(actions.x, at).toBeGreaterThan(text.x + text.width);
+            else expect(actions.x + actions.width, at).toBeLessThan(text.x);
+          }
+        }
+      }
+    });
+  }
+}
+
+test('with wrap one button goes below on a phone too, and the text has the whole width', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await show(page, pageHead('wrap', LONG, LONG, '<void-button>Install</void-button>'));
+  const [id, actions, head] = await Promise.all([box(page, 'void-identity'), box(page, 'void-actions'), box(page, 'void-page-head')]);
+  expect(actions.y).toBeGreaterThanOrEqual(id.y + id.height);
+  expect(id.width).toBeCloseTo(head.width, 0);
+});
+
+test('with wrap the buttons are in the middle of the identity with nothing, an eyebrow or breadcrumbs above it', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const above of ['', '<span data-void-type="label">Apps</span>', '<void-breadcrumbs><a href="#apps">Apps</a></void-breadcrumbs>']) {
+    await show(page, pageHead('wrap', LONG, `${LONG} ${LONG}`).replace(/<void-breadcrumbs>.*<\/void-breadcrumbs>/, above));
+    const [id, actions] = await Promise.all([box(page, 'void-identity'), box(page, 'void-actions')]);
+    expect(actions.y + actions.height / 2, above).toBeCloseTo(id.y + id.height / 2, 0);
+  }
+});
+
+test('with wrap a name that is a heading looks like one that is not, in every size', async ({ page }) => {
+  await show(page, ['sm', 'md', 'lg'].map((s) => `<div id="${s}">${identity(`size="${s}" wrap`)}${identity(`size="${s}" wrap`, '', '<h1>Ada Okafor</h1>')}</div>`).join(''));
+  for (const s of ['sm', 'md', 'lg']) {
+    const [text, heading] = await page.locator(`#${s} void-row-text > :first-child`).evaluateAll((els) => els.map((e) => { const c = getComputedStyle(e); return [c.fontFamily, c.fontSize, c.fontWeight, c.lineHeight, c.letterSpacing, c.margin, c.color]; }));
+    expect(heading, s).toEqual(text);
+  }
+});
+
+test('with wrap a short name and caption look as they do without it', async ({ page }) => {
+  await show(page, `<div id="plain">${identity('size="lg"')}</div><div id="wrap">${identity('size="lg" wrap')}</div>`);
+  const parts = (id: string) => page.locator(`#${id}`).evaluate((root) => {
+    const top = root.getBoundingClientRect().top;
+    return [...root.querySelectorAll('void-identity, void-avatar, void-row-text, void-row-text > *')].map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y - top, r.width, r.height].map((n) => Math.round(n * 10) / 10); });
+  });
+  expect(await parts('wrap')).toEqual(await parts('plain'));
+});
+
+test('without wrap an identity in a page head is still cut off after one line', async ({ page }) => {
+  await show(page, pageHead('', `${LONG} ${LONG}`, `${LONG} ${LONG}`));
+  for (const l of await page.locator('void-row-text > *').evaluateAll((els) => els.map((e) => ({ cut: e.scrollWidth > e.clientWidth, lines: e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight) })))) {
+    expect(l.cut).toBe(true);
+    expect(l.lines).toBeCloseTo(1, 1);
+  }
+});
