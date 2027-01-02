@@ -21,6 +21,8 @@
 @import './components/panel.css' layer(components.void.components);
 @import './components/input.css' layer(components.void.components);
 @import './components/textarea.css' layer(components.void.components);
+/* Shared by the select, the combobox and the time picker; before them. */
+@import './components/option-check.css' layer(components.void.components);
 @import './components/select.css' layer(components.void.components);
 @import './components/checkbox.css' layer(components.void.components);
 @import './components/radio.css' layer(components.void.components);

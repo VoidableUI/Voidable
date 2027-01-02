@@ -1,0 +1,47 @@
+/* The check of the chosen row, at its far end: one drawing for the lists of a select, a combobox and a time picker.
+   It has no text, so a screen reader says only that the row is selected. The padding at the
+   end of a row is set here alone: the files of the combobox and the time picker, which come later, leave it out. */
+void-select select option,
+void-combobox-content void-option,
+.void-time-picker-option {
+  --_void-option-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 6l2.5 2.5 4.5-5' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Every row keeps the room, chosen or not, so that no text runs under the check, second texts end in one line, and
+   the list is as wide whichever row is chosen. Out of the flow: what an option holds may push itself to the end. */
+void-combobox-content void-option,
+.void-time-picker-option {
+  --_void-option-padding-end: calc(var(--void-space-3) - var(--_void-float-item-inset));
+  position: relative;
+  padding-inline-end: calc(var(--_void-option-padding-end) + 1em + var(--void-space-3));
+}
+
+void-combobox-content void-option::after,
+.void-time-picker-option::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: var(--_void-option-padding-end);
+  inset-block-start: calc(50% - 0.5em);
+  inline-size: 1em;
+  block-size: 1em;
+  background: var(--void-color-text-secondary);
+  mask: var(--_void-option-check);
+  visibility: hidden;
+}
+void-combobox-content void-option[aria-selected="true"]::after,
+.void-time-picker-option[aria-selected="true"]::after { visibility: visible; }
+
+/* The select's own mark, which the browser shows and hides. Not in the list above: a browser that does not know
+   it would drop the whole rule. */
+@supports (appearance: base-select) {
+  void-select select option::checkmark {
+    content: '';
+    flex: none;
+    order: 1;
+    margin-inline-start: auto;
+    inline-size: 1em;
+    block-size: 1em;
+    background: var(--void-color-text-secondary);
+    mask: var(--_void-option-check);
+  }
+}

@@ -170,15 +170,9 @@ void-select select :is(option, optgroup) {
     outline-offset: calc(-1 * var(--void-focus-ring-width));
   }
 
-  /* The chosen option is marked by the tick alone, at the far end. */
+  /* The tick at the far end is in option-check.css. */
   void-select select option:checked {
     font-weight: var(--void-weight-medium);
-  }
-
-  void-select select option::checkmark {
-    order: 1;
-    margin-inline-start: auto;
-    color: var(--void-color-text-secondary);
   }
 
   void-select select option:disabled {

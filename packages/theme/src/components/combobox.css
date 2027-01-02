@@ -221,7 +221,7 @@ void-combobox-content {
 
 /* Each option is the author's void-option, wired as role="option": `active`
    marks the highlighted one (aria-activedescendant), aria-selected the chosen
-   one. The typed text filters options out with `hidden`. */
+   one, which has the check (option-check.css). The typed text filters options out with `hidden`. */
 void-combobox-content void-option {
   /* Flex, so rich content (an avatar, then the name) lines up. */
   display: flex;
@@ -229,7 +229,9 @@ void-combobox-content void-option {
   gap: var(--void-space-2);
   margin-inline: var(--_void-float-item-inset);
   border-radius: var(--_void-float-item-radius);
-  padding: var(--void-space-2) calc(var(--void-space-3) - var(--_void-float-item-inset));
+  /* The end is in option-check.css, with the room for the check. */
+  padding-block: var(--void-space-2);
+  padding-inline-start: calc(var(--void-space-3) - var(--_void-float-item-inset));
   cursor: pointer;
   color: var(--void-color-text);
   font-size: var(--_void-field-text);
