@@ -67,7 +67,7 @@
       <void-diff-body>
         <void-diff-hunk>
           <void-diff-row><void-diff-cell side="left" line="1">func run() error {</void-diff-cell><void-diff-cell data-line="fits" side="right" line="1">func run() error {</void-diff-cell></void-diff-row>
-          <void-diff-row><void-diff-cell side="left" line="2">    time.Sleep(backoff(tryAgainAfterTheServerIsBusy(attempt)))</void-diff-cell><void-diff-cell data-line="call" side="right" line="2">    time.Sleep(backoff(tryAgainAfterTheServerIsBusy(attempt)))</void-diff-cell></void-diff-row>
+          <void-diff-row><void-diff-cell side="left" line="2">    time.Sleep(backoff(tryAgainAfterTheServerIsBusy(attempt)))</void-diff-cell><void-diff-cell data-line="call" side="right" kind="add" line="2">    time.Sleep(backoff(tryAgainAfterTheServerIsBusy(attempt)))</void-diff-cell></void-diff-row>
           <void-diff-row><void-diff-cell side="left" line="3">    log.Warn(name) and then a few more words that go on for several rows of text</void-diff-cell><void-diff-cell data-line="words" side="right" line="3">    log.Warn(name) and then a few more words that go on for several rows of text</void-diff-cell></void-diff-row>
           <void-diff-row><void-diff-cell side="left" line="4">		s.log.WarnContextWithAttributes(ctx,	slog.String(name))</void-diff-cell><void-diff-cell data-line="tabs" side="right" line="4">		s.log.WarnContextWithAttributes(ctx,	slog.String(name))</void-diff-cell></void-diff-row>
           <void-diff-row><void-diff-cell side="left" line="5">        </void-diff-cell><void-diff-cell data-line="spaces" side="right" line="5">        </void-diff-cell></void-diff-row>
@@ -114,7 +114,7 @@
   <div class="cell">
     <void-diff id="signs-numbers" wrap line-numbers>
       <void-diff-hunk>
-        <void-diff-line data-line="call" kind="add" new="1">    time.Sleep(backoff(tryAgainAfterBusy(attemptNumber)))</void-diff-line>
+        <void-diff-line data-line="call" kind="add" old="1" new="1">    time.Sleep(backoff(tryAgainAfterBusy(attemptNumber)))</void-diff-line>
         <void-diff-line data-line="path" kind="add" new="2">  import/the/modules/of/this/package/from/its/own/index.js</void-diff-line>
         <void-diff-line data-line="later" kind="add" new="3">    service.scheduler.Reconnect(ctx, options, retries) again</void-diff-line>
         <void-diff-line data-line="name" kind="add" new="4">    aNameWithNoSignInItThatIsLongerThanItsRow = 1</void-diff-line>

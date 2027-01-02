@@ -452,7 +452,8 @@ void-diff[wrap] :is(void-diff-line, void-diff-cell)[style*="--_void-indent-shape
   block-size: calc(var(--_void-indent-rows) * 1lh);
   padding-inline-end: calc(100% - var(--_void-diff-box));
   inset-inline-start: calc(var(--_void-diff-start) - var(--_void-diff-gutter) - var(--_void-diff-hang));
-  clip-path: inset(0 calc(100% - var(--_void-diff-box) - 1ch) 0 0);
+  /* Room before it as well: the smoothed edge of a sign may reach over its box. */
+  clip-path: inset(0 calc(100% - var(--_void-diff-box) - 1ch) 0 -1ch);
   shape-outside: var(--_void-indent-shape);
 }
 

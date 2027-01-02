@@ -4,6 +4,7 @@
 // indent and its first word when the word does not fit beside it, which leaves a row with a number and nothing else.
 // What is asserted is where the characters are drawn: the first word on the first row, the later rows under the
 // indent; and that the text is what the file has, in the page and on the clipboard.
+import { inkOf } from '../helpers/pixels';
 import { test, expect, load, type Page } from '../helpers/test';
 
 const BLOCKS = ['numbers', 'plain', 'comments', 'split', 'rtl', 'code', 'code-numbers'];
@@ -234,7 +235,8 @@ for (const block of ['signs-numbers', 'signs-plain', 'signs-code', 'signs-code-n
 }
 
 test('the numbers and markers stand where they stand on other lines, and the pointer reaches the text', async ({ page }) => {
-  for (const [block, tag] of [['signs-numbers', 'void-diff-line'], ['signs-plain', 'void-diff-line'], ['signs-code-numbers', 'void-code-line']] as const) {
+  // How many signs the gutter shows; in the split one, the line between the two sides is one.
+  for (const [block, signs] of [['signs-numbers', 3], ['split', 3], ['signs-plain', 1], ['signs-code-numbers', 1]] as const) {
     const first = page.locator(`#${block} [data-line="call"]`);
     await expect(first).toHaveAttribute('style', /--_void-indent-shape/);
     // The first row's gutter, with the shape and without it.
@@ -244,7 +246,8 @@ test('the numbers and markers stand where they stand on other lines, and the poi
       range.setStart(el.firstChild!, 0);
       range.setEnd(el.firstChild!, 1);
       const box = el.getBoundingClientRect();
-      return { x: box.left, y: box.top, width: range.getBoundingClientRect().left - box.left, height: parseFloat(getComputedStyle(el).lineHeight) };
+      // Without the edge it shares with the lines above and below.
+      return { x: box.left, y: box.top + 2, width: range.getBoundingClientRect().left - box.left, height: parseFloat(getComputedStyle(el).lineHeight) - 4 };
     });
     const shaped = await page.screenshot({ clip });
     await first.evaluate((el) => {
@@ -253,7 +256,17 @@ test('the numbers and markers stand where they stand on other lines, and the poi
       copy.style.cssText = 'color: transparent';
       el.replaceWith(copy);
     });
-    expect((await page.screenshot({ clip })).equals(shaped), `${block}: the gutter looks the same`).toBe(true);
+    // Not pixel for pixel: a browser may round the place by 1/64px, which changes the smoothing with some fonts.
+    const scale = await page.evaluate(() => devicePixelRatio);
+    const there = await inkOf(page, await page.screenshot({ clip }));
+    const here = await inkOf(page, shaped);
+    expect(there, `${block}: the numbers and the marker`).toHaveLength(signs);
+    expect(here, `${block}: as many signs in the gutter`).toHaveLength(signs);
+    for (const [i, sign] of here.entries()) {
+      expect(Math.abs(sign.x - there[i]!.x) / scale, `${block}: sign ${i + 1} is not moved sideways`).toBeLessThan(0.25);
+      expect(Math.abs(sign.y - there[i]!.y) / scale, `${block}: sign ${i + 1} is not moved up or down`).toBeLessThan(0.25);
+      expect(Math.abs(sign.amount / there[i]!.amount - 1), `${block}: sign ${i + 1} is whole`).toBeLessThan(0.02);
+    }
   }
   // A double-click selects the word under the pointer on a later row.
   const line = page.locator('#signs-code-numbers [data-line="path"]');
