@@ -11,6 +11,8 @@ import { isLeftOut, wordHolders } from '../shown-word.js';
 const FOLLOWED = ['href', 'aria-disabled', 'aria-describedby', 'tabindex', 'disabled'];
 /** What can show or hide a word without a change of the content: followed only where a word could be hidden. */
 const LOOKS = ['hidden', 'class', 'style'];
+/** Where the theme lays out the element around a button by what the button shows. */
+const BARS = 'void-dialog-actions, void-drawer-actions, void-page-head > void-actions';
 
 /**
  * Tells ghost buttons whose words may be hidden that a size changed: a label that a media query shows or hides. It
@@ -151,6 +153,7 @@ export class VoidButton extends VoidElement {
     });
     this._observe(FOLLOWED);
     this._syncSymbolOnly();
+    this._syncWordlessInBar();
   }
 
   /** Follows the content and these attributes; replaces what was followed before. */
@@ -198,6 +201,7 @@ export class VoidButton extends VoidElement {
   private _syncIconOnly(): void {
     const icon = this.childElementCount === 1 && ['svg', 'i'].includes(this.firstElementChild!.localName);
     this.setHostAttribute('icon-only', icon && ![...this.childNodes].some((n) => n instanceof Text && n.data.trim()));
+    this._syncWordlessInBar();
   }
 
   /**
@@ -236,6 +240,17 @@ export class VoidButton extends VoidElement {
   /** @internal Writes the host state `symbol-only`; an icon by itself has `icon-only` instead. */
   writeSymbolOnly(on: boolean): void {
     this.setHostAttribute('symbol-only', on && !this.hasAttribute('icon-only'));
+    this._syncWordlessInBar();
+  }
+
+  /**
+   * `data-void-wordless` while a button in one of the `BARS` is `icon-only` or `symbol-only`, for the theme's `:has()`.
+   * Every button of a page writes those two, and WebKit checks the whole document again on each write of an attribute
+   * that a `:has()` names, so the theme asks for this one, which a button in a list or a table never gets.
+   */
+  private _syncWordlessInBar(): void {
+    const wordless = this.hasAttribute('icon-only') || this.hasAttribute('symbol-only');
+    this.setHostAttribute('data-void-wordless', wordless && this.closest(BARS) !== null);
   }
 
   /** Follows the size of these elements, and what else can hide them, instead of those before. */

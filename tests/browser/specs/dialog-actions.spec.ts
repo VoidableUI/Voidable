@@ -121,12 +121,27 @@ for (const [width, dir] of [[390, 'ltr'], [320, 'ltr'], [390, 'rtl'], [320, 'rtl
       ['more-icon', [''], ['Cancel', 'Install']],
       ['more-spacer', ['⋯'], ['Cancel', 'Install']],
       ['more-two', ['?', '⋯'], ['Cancel', 'Install']],
+      ['more-form', ['⋯'], ['Cancel', 'Install']],
       ['more-long', ['⋯'], ['Bodenstationskonfigurationsverwaltungsdialog schließen', 'Install']],
     ] as [string, string[], string[]][]) {
       test(`${id}: beside the button after it, and Tab follows`, async ({ page }) => {
         await openModal(page, id);
         expectSmallFirst(await measure(page, id), small, rest, dir === 'rtl');
         expect(await tabOrder(page, id, small.length + rest.length)).toEqual([...small, ...rest]);
+      });
+    }
+
+    for (const id of ['more', 'more-form']) {
+      test(`${id}: a button whose content changes while the dialog is open`, async ({ page }) => {
+        await openModal(page, id);
+        const write = async (text: string) => {
+          await page.locator(`#${id} void-button`).first().evaluate((b, text) => (b.textContent = text), text);
+          await settle(page);
+        };
+        await write('More');
+        expectStack(await measure(page, id), ['More', 'Cancel', 'Install']);
+        await write('⋯');
+        expectSmallFirst(await measure(page, id), ['⋯'], ['Cancel', 'Install'], dir === 'rtl');
       });
     }
 

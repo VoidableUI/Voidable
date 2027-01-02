@@ -591,7 +591,8 @@ void-split > [sticky] {
 
 
 @media (max-width: 30rem) {
-  /* The buttons share the line; one without a word (a menu's three dots) keeps its own width. */
+  /* The buttons share the line; one without a word (a menu's three dots) keeps its own width.
+     For data-void-wordless see components/modal.css. */
   void-page-head[stack] {
     column-gap: 0;
   }
@@ -602,7 +603,7 @@ void-split > [sticky] {
     margin-top: var(--void-gap-inside);
   }
 
-  void-page-head[stack] > void-actions > :not([icon-only], [symbol-only], [aria-label]:not(:defined), :has(> * > :is([icon-only], [symbol-only], [aria-label]:not(:defined)))),
+  void-page-head[stack] > void-actions > :not([icon-only], [symbol-only], [aria-label]:not(:defined), :has(> * > :is([data-void-wordless], [aria-label]:not(:defined)))),
   void-page-head[stack] > void-actions > * > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button:not([icon-only], [symbol-only], [aria-label]:not(:defined)) {
     flex: 1 1 auto;
   }

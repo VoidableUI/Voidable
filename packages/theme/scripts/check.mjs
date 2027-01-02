@@ -3,8 +3,8 @@
 // Keeps four things from rotting:
 //   1. the layer order, and that every source file is composed into the right layer;
 //   2. the scoping rule: no selector reaches an element outside `void-*` markup
-//      except the documented base, `:has()` is never on the root element, and the
-//      generated reset is current;
+//      except the documented base, `:has()` is never on the root element and never
+//      asks for what every button writes, and the generated reset is current;
 //   3. the `!important` declarations, each of which inverts inside a layer;
 //   5. the attribute scales: every component's `color` takes the same set, and the
 //      theme styles every value on it.
@@ -136,6 +136,19 @@ const DIR_FORM = /:nth-child\(n of :where\(:dir\((?:rtl|ltr)\)\)\)/g;
 for (const f of srcFiles) {
   for (const { selector, text, line } of L.selectorsOf(L.read(path.join(SRC, f)), f)) {
     if (L.asksRootForDescendants(selector)) fail(`src/${f}:${line} \`${text}\` puts :has() on the root element or the body: Chromium then restyles it after every insertion anywhere in the page, in every application. Put :has() on the nearest void-* element, or let the application write an attribute on the root element`);
+  }
+}
+
+// ── 2e. The state of a button in :has() ─────────────────────────────────────
+// Every button writes `icon-only` or `symbol-only` once it is in the page. With either in a `:has()` WebKit checks the
+// whole document again at each write, wherever the button is: 700 icon buttons in a list took 2 to 4 s, and 0.1 s without.
+{
+  const packages = path.resolve(L.ROOT, '..');
+  const files = fs.readdirSync(packages).map((p) => path.join(packages, p, 'src')).filter((d) => fs.existsSync(d)).flatMap(walkCss);
+  for (const f of files) {
+    for (const { selector, text, line } of L.selectorsOf(L.read(f), f)) {
+      if (L.asksForButtonState(selector)) fail(`${rel(f)}:${line} \`${text}\` asks for icon-only or symbol-only inside :has(): WebKit then checks the whole document again for every button on the page that writes it. Ask for data-void-wordless, which a button writes only in the places listed in BARS (ui/src/components/button.ts), and add the place there`);
+    }
   }
 }
 

@@ -5,10 +5,10 @@ void-avatar {
   width: 2.5rem;
   height: 2.5rem;
   border-radius: var(--void-radius-full);
-  --_void-avatar-fill: var(--_void-avatar-surface, var(--void-color-bg-hover));
+  --_void-avatar-fill: var(--_void-avatar-surface, var(--_void-avatar-row-fill, var(--void-color-bg-hover)));
 
   background: var(--_void-avatar-fill);
-  color: var(--_void-avatar-ink, var(--void-color-text-secondary));
+  color: var(--_void-avatar-ink, var(--_void-avatar-row-ink, var(--void-color-text-secondary)));
   font-family: var(--void-font-sans);
   font-size: var(--void-text-sm);
   font-weight: var(--void-weight-semibold);
@@ -71,7 +71,7 @@ void-avatar[shape="square"] img {
    tint of the row's ink instead, which stands out from any fill, also from one
    that inverts the page (Slab). A tree item's nested items are rows of their own. */
 :is(
-  void-list-item:is([selected], [interactive]:hover, :has(void-checkbox[checked] > void-avatar)),
+  void-list-item:is([selected], [interactive]:hover),
   void-option:is([active], :hover),
   void-dropdown-menu-item:is(:hover, :focus-visible),
   void-table tbody tr:is([aria-selected="true"], :hover),
@@ -80,6 +80,13 @@ void-avatar[shape="square"] img {
 void-tree-item:is([selected], :hover:not(:has(> void-tree-group:hover))) > :not(void-tree-group) void-avatar {
   --_void-avatar-fill: var(--_void-avatar-surface, color-mix(in srgb, currentColor 14%, transparent));
   color: var(--_void-avatar-ink, inherit);
+}
+
+/* A row selected by its checkbox hands the same down. With `:has(… [checked] …) void-avatar` WebKit checks the
+   whole document again for each box that is checked: seconds, to select the 700 rows of a list. */
+void-list-item:has(void-checkbox[checked] > void-avatar) {
+  --_void-avatar-row-fill: color-mix(in srgb, currentColor 14%, transparent);
+  --_void-avatar-row-ink: currentColor;
 }
 
 /* Directly in a tree item: the tree gives its ink to the parts of the row, the
