@@ -32,7 +32,8 @@ export function decide(address: string, answer: PictureAnswer): Shown {
   if (isDangerous(address)) return BLOCKED;
   if (typeof answer === 'object' && answer !== null && typeof answer.load === 'string') {
     const src = pictureTarget(answer.load);
-    return src === null ? BLOCKED : { kind: 'load', src, width: answer.width, height: answer.height };
+    // One the browser cannot read, such as `http://[`, leads nowhere.
+    return src === null || !URL.canParse(src, document.baseURI) ? BLOCKED : { kind: 'load', src, width: answer.width, height: answer.height };
   }
   const url = answer === 'ask' || answer === 'dont-load' ? webAddress(address) : null;
   if (!url) return BLOCKED;

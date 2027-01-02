@@ -88,6 +88,10 @@ describe('what is drawn for an answer', () => {
     expect(kind('https://example.com/a.png', answer)).toBe('blocked');
   });
 
+  it('draws the box without a button for an address no browser can read', () => {
+    for (const address of ['http://[', 'https://a b/c.png', '//']) expect(decide(address, { load: address }), address).toEqual({ kind: 'blocked' });
+  });
+
   it('loads what the application has for its own short form', () => {
     expect(decide('attachment:12', { load: '/files/12', width: 20, height: 10 })).toEqual({ kind: 'load', src: '/files/12', width: 20, height: 10 });
   });
