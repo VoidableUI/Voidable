@@ -8,6 +8,9 @@
 void-tree {
   --_void-tree-row: var(--void-tree-item-height, var(--void-control-height-sm));
   --_void-tree-chevron: 1rem;
+  /* The corners of a box whose edge the tree reaches, written by the box (components/card.css). */
+  --_void-top-radius: 0px;
+  --_void-bottom-radius: 0px;
   display: block;
   min-inline-size: 0;
   font-family: var(--void-font-sans);
@@ -73,8 +76,45 @@ void-tree-item::after {
   block-size: var(--_void-tree-row);
   box-sizing: border-box;
   border-radius: var(--void-control-radius);
+  /* In a row at the edge of a box the corners of the box come first, and its
+     own are at most half a row or what is left of it: where two are higher
+     than their side, a browser makes all four smaller. */
+  --_void-tree-item-most: calc(var(--_void-tree-row) / 2 + max(0px, 1px - var(--_void-tree-item-top) - var(--_void-tree-item-bottom)) * 9999);
+  border-start-start-radius: max(min(var(--_void-tree-item-radius), var(--_void-tree-item-most), var(--_void-tree-row) - var(--_void-tree-item-bottom-start)), var(--_void-tree-item-top));
+  border-start-end-radius: max(min(var(--void-control-radius), var(--_void-tree-item-most), var(--_void-tree-row) - var(--_void-tree-item-bottom)), var(--_void-tree-item-top));
+  border-end-start-radius: max(min(var(--_void-tree-item-radius), var(--_void-tree-item-most), var(--_void-tree-row) - var(--_void-tree-item-top)), var(--_void-tree-item-bottom-start));
+  border-end-end-radius: max(min(var(--void-control-radius), var(--_void-tree-item-most), var(--_void-tree-row) - var(--_void-tree-item-top)), var(--_void-tree-item-bottom));
   pointer-events: none;
   transition: background var(--void-duration-fast) var(--void-ease-in-out);
+}
+
+/* The first row, and the last one that is shown: the bottom corners go down
+   from the last item to the last item of its group while it is open. A nested
+   row starts clear of the edge, so only its end follows the box. */
+void-tree-item {
+  --_void-tree-item-radius: var(--void-control-radius);
+  --_void-tree-item-top: 0px;
+  --_void-tree-item-bottom: var(--_void-bottom-radius);
+  --_void-tree-item-bottom-start: 0px;
+}
+
+void-tree > void-tree-item:is(:first-child, :is(void-card > void-tree *, void-card[padding="none"] *, void-panel *):nth-child(1 of :not([hidden]))) {
+  --_void-tree-item-top: var(--_void-top-radius);
+}
+
+void-tree > void-tree-item {
+  --_void-tree-item-bottom-start: var(--_void-tree-item-bottom);
+}
+
+/* `:nth-last-child(1 of …)` makes a browser check every row again when one is
+   added or hidden: it is only asked in a box where it can matter. */
+void-tree-item:not(:last-child, :is(void-card > void-tree *, void-card[padding="none"] *, void-panel *):nth-last-child(1 of :not([hidden]))) {
+  --_void-bottom-radius: 0px;
+}
+
+void-tree-item[open]:has(> void-tree-group)::after {
+  --_void-tree-item-bottom: 0px;
+  --_void-tree-item-bottom-start: 0px;
 }
 
 /* The label, the description and the meta fill the height of the row, so a click anywhere on
@@ -261,8 +301,7 @@ void-tree-item:not([disabled], [selected]):hover:not(:has(> void-tree-group:hove
 void-tree-item[selected]::after {
   background: var(--void-tree-item-surface-selected, var(--void-item-surface-selected));
   border-inline-start: var(--void-item-border-width-selected) solid var(--void-item-border-selected);
-  border-start-start-radius: 0;
-  border-end-start-radius: 0;
+  --_void-tree-item-radius: 0px;
 }
 
 /* The whole row takes the selected ink, so text and chevron stay legible on a

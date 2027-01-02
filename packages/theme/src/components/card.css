@@ -284,6 +284,77 @@ void-card[padding="none"] > form > void-card-body {
   padding: 0;
 }
 
+/* With a form around the parts, the body has the corners of the form. */
+void-card > form > void-card-body:first-child {
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
+}
+
+void-card > form > void-card-body:last-child {
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
+}
+
+/* ── Rows at the edge of the card ──
+   A list, a table or a tree straight in the card, or in a body without
+   padding, reaches the edge. Its first and last row then take the card's
+   corners (--_void-top-radius and --_void-bottom-radius, read by the three
+   components), so their fill, bar and focus ring follow the curve. Nothing is
+   clipped: a ring, a menu or a shadow in a row may leave the card. Padding of
+   a third of the radius keeps a square row clear of the curve. */
+void-card {
+  --_void-card-corner: max(0px, calc(var(--_void-card-inner-radius) - 3 * var(--_void-card-padding)));
+}
+
+void-card[padding="none"] {
+  --_void-card-corner: var(--_void-card-inner-radius);
+}
+
+void-card > :is(void-list, void-table, void-tree):first-child {
+  --_void-top-radius: var(--_void-card-inner-radius);
+  --_void-table-corners: ;
+}
+
+void-card > :is(void-list, void-table, void-tree):last-child {
+  --_void-bottom-radius: var(--_void-card-inner-radius);
+  --_void-table-corners: ;
+}
+
+:is(void-card, void-card > form:first-child) > void-card-body:first-child > :is(void-list, void-table, void-tree):first-child {
+  --_void-top-radius: var(--_void-card-corner);
+  --_void-table-corners: ;
+}
+
+:is(void-card, void-card > form:last-child) > void-card-body:last-child > :is(void-list, void-table, void-tree):last-child {
+  --_void-bottom-radius: var(--_void-card-corner);
+  --_void-table-corners: ;
+}
+
+/* A table there keeps its text off the edge, as a hoverable one does, has no
+   padding to bleed out of with `inset`, and leaves the lines around it to the
+   card. (`:nth-child(n)` is specificity, to win over `bordered` and `inset`.) */
+:is(void-card, void-card[padding="none"] > void-card-body, void-card[padding="none"] > form > void-card-body) > void-table:nth-child(n) {
+  --_void-table-edge-boxed: var(--_void-table-padding-inline);
+
+  margin-inline: 0;
+}
+
+:is(void-card, void-card[padding="none"] > void-card-body, void-card[padding="none"] > form > void-card-body) > void-table:nth-child(n) > table {
+  border-inline-style: hidden;
+}
+
+:is(void-card, void-card[padding="none"] > void-card-body:first-child, void-card[padding="none"] > form:first-child > void-card-body:first-child) > void-table:first-child > table:first-child {
+  border-block-start-style: hidden;
+}
+
+:is(void-card, void-card[padding="none"] > void-card-body:last-child, void-card[padding="none"] > form:last-child > void-card-body:last-child) > void-table:last-child {
+  --_void-table-rule-last: none;
+}
+
+:is(void-card, void-card[padding="none"] > void-card-body:last-child, void-card[padding="none"] > form:last-child > void-card-body:last-child) > void-table:last-child > table:nth-last-child(1 of :not([data-void-announcer])) {
+  border-block-end-style: hidden;
+}
+
 void-card[padding="sm"] {
   --_void-card-padding: var(--void-card-padding, var(--void-space-3));
 }

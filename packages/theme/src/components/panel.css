@@ -11,6 +11,44 @@ void-panel {
   font-family: var(--void-font-sans);
 }
 
+/* Rows at the edge of a panel without padding take its corners, as in a card
+   (components/card.css). Registered, so that a padding of 0 is a length; of
+   any other value than one length it is the initial one, and no row is at
+   the edge. */
+@property --_void-panel-inset {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 100px;
+}
+
+void-panel {
+  --_void-panel-inset: var(--void-panel-padding, var(--void-container-padding));
+  --_void-panel-corner: max(0px, calc(var(--void-container-radius) - var(--void-container-border-width) - 3 * var(--_void-panel-inset)));
+}
+
+:is(void-panel, void-panel > void-panel-body:first-child) > :is(void-list, void-table, void-tree):first-child {
+  --_void-top-radius: var(--_void-panel-corner);
+  --_void-table-corners: ;
+}
+
+:is(void-panel, void-panel > void-panel-body:last-child) > :is(void-list, void-table, void-tree):last-child {
+  --_void-bottom-radius: var(--_void-panel-corner);
+  --_void-table-corners: ;
+}
+
+/* Without padding the edge of the panel is the line under the last row. With
+   padding, or in a browser without style queries, the table draws its own. */
+@container style(--_void-panel-inset: 0px) {
+  :is(void-panel, void-panel > void-panel-body:last-child) > void-table:last-child {
+    --_void-table-rule-last: none;
+  }
+
+  /* Also where the last row is hidden, and the one above it is at the edge. */
+  :is(void-panel, void-panel > void-panel-body:last-child) > void-table:last-child:not([bordered]) > table:nth-last-child(1 of :not([data-void-announcer])) {
+    border-block-end-style: hidden;
+  }
+}
+
 void-panel[variant="bordered"] {
   background: transparent;
   border: var(--void-rule-frame);

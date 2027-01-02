@@ -928,6 +928,23 @@ A small change to the default look; no markup changes. The text of a `<void-card
 
 See [Card](/components/card/).
 
+## Rows follow the round corners of a card
+
+A change to the default look; no markup changes. In a `<void-card padding="none">`, and in a `<void-panel>` whose `--void-panel-padding` is 0, the first and the last row of a list, a table or a tree follow the round corners of the box. Their fill, the bar of a selected row and the focus ring used to stick out past them. Nothing is clipped, so a menu or a focus ring in a row can still leave the box.
+
+**Breaking: a table in a card with `padding="none"`** changes in three more ways:
+
+- **Its text starts 12px from the edge of the card.** It used to touch the edge. The 12px are the cell padding, `--void-table-padding-inline`.
+- **`inset` stays inside the card.** The table used to stick out at both sides. Its text lines up with the title of the card, as in a card with padding.
+- **The card draws the lines around the table.** The line under the last row, and the outer frame of a `bordered` table, are gone, because the edge of the card is there already.
+
+In a panel without padding the line under the last row is gone too. A `bordered` table there keeps its own square frame.
+
+- **Remove what you added for this yourself:** padding on the first and last column, `overflow: hidden` on the card for its corners (it also cuts off menus and focus rings), and CSS that hides the last line.
+- **To have the text at the edge as before**, set `--void-table-edge: 0` on the table.
+
+See [Table](/components/table/#inset-a-table-inside-a-card-or-panel).
+
 ## An application inside another one
 
 Nothing changes for an application on its own. **New: `--void-shell-height`**, the height `<void-shell>` and its sidebar fill. A host that shows applications below its own bar sets it once, on the element that holds them, and they fit the room that is left: `container-type: size; --void-shell-height: 100cqh`. If you corrected the height of the shell or the sidebar in your own CSS, remove that. The bar of a `nav="overlay"` shell now gets its background when the element it scrolls in has scrolled, not only when the window has.

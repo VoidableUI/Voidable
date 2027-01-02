@@ -7,6 +7,10 @@
    --void-list-icon-border-selected   Edge of a toggle in the selected item, for an item that is inverted. By default the toggle keeps its own. */
 
 void-list {
+  /* The corners of a box whose edge the list reaches, written by the box (components/card.css). */
+  --_void-top-radius: 0px;
+  --_void-bottom-radius: 0px;
+  --_void-list-item-radius: var(--void-control-radius);
   display: flex;
   flex-direction: column;
   font-family: var(--void-font-sans);
@@ -22,7 +26,17 @@ void-list-item {
   gap: var(--void-space-3);
   min-height: max(var(--void-control-height), var(--_void-row-height));
   padding: var(--void-space-1) var(--void-control-padding);
-  border-radius: var(--void-control-radius);
+  --_void-list-item-top: 0px;
+  --_void-list-item-bottom: 0px;
+  /* In a row at the edge of a box the corners of the box come first, and its
+     own are at most half a row or what is left of it: where two are higher
+     than their side, a browser makes all four smaller. Elsewhere there is no
+     such limit: both corners of the box are 0px. */
+  --_void-list-item-least: max(var(--void-control-height), var(--_void-row-height));
+  --_void-list-item-own: min(var(--_void-list-item-radius, var(--void-control-radius)), var(--_void-list-item-least) / 2 + max(0px, 1px - var(--_void-list-item-top) - var(--_void-list-item-bottom)) * 9999);
+  --_void-list-item-corner: max(min(var(--_void-list-item-own), var(--_void-list-item-least) - var(--_void-list-item-bottom)), var(--_void-list-item-top));
+  --_void-list-item-corner-end: max(min(var(--_void-list-item-own), var(--_void-list-item-least) - var(--_void-list-item-top)), var(--_void-list-item-bottom));
+  border-radius: var(--_void-list-item-corner) var(--_void-list-item-corner) var(--_void-list-item-corner-end) var(--_void-list-item-corner-end);
   font-size: max(var(--void-control-text), var(--_void-row-text));
   color: var(--void-color-text-secondary);
 
@@ -38,6 +52,15 @@ void-list-item {
   /* The colour of a toggle in the row that is not pressed, and under the pointer or with focus. */
   --_void-row-quiet: var(--void-color-text-secondary);
   --_void-row-strong: var(--void-color-text);
+}
+
+/* The first and the last row that are shown. */
+void-list > void-list-item:nth-child(1 of :not([hidden])) {
+  --_void-list-item-top: var(--_void-top-radius);
+}
+
+void-list > void-list-item:nth-last-child(1 of :not([hidden])) {
+  --_void-list-item-bottom: var(--_void-bottom-radius);
 }
 
 /* ── Rows that can be tapped, with the touch interface ──
@@ -204,8 +227,11 @@ void-list-item[interactive]:focus-visible {
 }
 
 /* Divided lists are rows of content, not a menu: square, full-strength text. */
+void-list[dividers] {
+  --_void-list-item-radius: 0px;
+}
+
 void-list[dividers] void-list-item {
-  border-radius: 0;
   color: var(--void-color-text);
 }
 
@@ -565,9 +591,11 @@ void-list-item > void-list-item-action :is(button, a[href], void-button) :is(svg
 /* ── Sliding ──
    The row goes with the finger and draws the action beside itself, over the
    room it leaves: tinted at first, in full colour from where letting go does it.
-   The list cuts off what leaves it, so nothing scrolls sideways. */
+   The list cuts off what leaves it, so nothing scrolls sideways, at the
+   corners of its box as well. Both axes: a clip on one is not rounded. */
 void-list[data-void-swiping] {
-  overflow-x: clip;
+  overflow: clip;
+  border-radius: var(--_void-top-radius) var(--_void-top-radius) var(--_void-bottom-radius) var(--_void-bottom-radius);
 }
 
 void-list-item[data-void-swiping] {
