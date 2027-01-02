@@ -76,6 +76,15 @@ export function selectorsOf(cssText, file = '') {
   return out;
 }
 
+/** Whether a selector asks for `icon-only` or `symbol-only` inside a `:has()`. */
+export function asksForButtonState(sel) {
+  let found = false;
+  sel.walkPseudos((has) => {
+    if (has.value === ':has') has.walkAttributes((a) => { found ||= a.attribute === 'icon-only' || a.attribute === 'symbol-only'; });
+  });
+  return found;
+}
+
 /** Whether a selector has `:has()` on `:root`, `html` or `body`, itself or inside `:is()`, `:where()` or `:not()`. */
 export function asksRootForDescendants(sel) {
   const isRoot = (n) => (n.type === 'pseudo' && n.value === ':root') || (n.type === 'tag' && /^(html|body)$/i.test(n.value));

@@ -44,14 +44,16 @@
 
 /* A button that shows only an icon or a symbol keeps its size, and the button
    after it fills the rest of its line. Written last, it is alone at the start
-   of a line. */
-:is(void-dialog-actions, void-drawer-actions)[orientation="vertical"] > :where(void-button:is([icon-only], [symbol-only]), form:has(> void-button:is([icon-only], [symbol-only])), :has(> :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button:is([icon-only], [symbol-only]))) + :where(void-button, form, void-dropdown-menu, void-popover, void-tooltip),
-:is(void-dialog-actions, void-drawer-actions)[orientation="vertical"] > :where(void-button:is([icon-only], [symbol-only]), form:has(> void-button:is([icon-only], [symbol-only])), :has(> :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button:is([icon-only], [symbol-only]))) + :where(void-spacer) + :where(void-button, form, void-dropdown-menu, void-popover, void-tooltip) {
+   of a line. :has() asks for data-void-wordless, which the button writes only
+   in such a bar: WebKit checks the whole document again on each write of an
+   attribute that is in a :has(), and every button writes icon-only. */
+:is(void-dialog-actions, void-drawer-actions)[orientation="vertical"] > :where(void-button:is([icon-only], [symbol-only]), form:has(> void-button[data-void-wordless]), :has(> :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button[data-void-wordless])) + :where(void-button, form, void-dropdown-menu, void-popover, void-tooltip),
+:is(void-dialog-actions, void-drawer-actions)[orientation="vertical"] > :where(void-button:is([icon-only], [symbol-only]), form:has(> void-button[data-void-wordless]), :has(> :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button[data-void-wordless])) + :where(void-spacer) + :where(void-button, form, void-dropdown-menu, void-popover, void-tooltip) {
   flex: 1 1 0;
   min-inline-size: 0;
 }
 
-:is(void-dialog-actions, void-drawer-actions)[orientation="vertical"] > :where(void-button:is([icon-only], [symbol-only]), form:has(> void-button:is([icon-only], [symbol-only])), :has(> :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button:is([icon-only], [symbol-only]))) {
+:is(void-dialog-actions, void-drawer-actions)[orientation="vertical"] > :where(void-button:is([icon-only], [symbol-only]), form:has(> void-button[data-void-wordless]), :has(> :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button[data-void-wordless])) {
   flex: none;
 }
 
@@ -83,13 +85,13 @@
     display: none;
   }
 
-  :is(void-dialog-actions, void-drawer-actions) > :where(void-button:is([icon-only], [symbol-only]), form:has(> void-button:is([icon-only], [symbol-only])), :has(> :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button:is([icon-only], [symbol-only]))) + :where(void-button, form, void-dropdown-menu, void-popover, void-tooltip),
-  :is(void-dialog-actions, void-drawer-actions) > :where(void-button:is([icon-only], [symbol-only]), form:has(> void-button:is([icon-only], [symbol-only])), :has(> :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button:is([icon-only], [symbol-only]))) + :where(void-spacer) + :where(void-button, form, void-dropdown-menu, void-popover, void-tooltip) {
+  :is(void-dialog-actions, void-drawer-actions) > :where(void-button:is([icon-only], [symbol-only]), form:has(> void-button[data-void-wordless]), :has(> :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button[data-void-wordless])) + :where(void-button, form, void-dropdown-menu, void-popover, void-tooltip),
+  :is(void-dialog-actions, void-drawer-actions) > :where(void-button:is([icon-only], [symbol-only]), form:has(> void-button[data-void-wordless]), :has(> :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button[data-void-wordless])) + :where(void-spacer) + :where(void-button, form, void-dropdown-menu, void-popover, void-tooltip) {
     flex: 1 1 0;
     min-inline-size: 0;
   }
 
-  :is(void-dialog-actions, void-drawer-actions) > :where(void-button:is([icon-only], [symbol-only]), form:has(> void-button:is([icon-only], [symbol-only])), :has(> :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button:is([icon-only], [symbol-only]))) {
+  :is(void-dialog-actions, void-drawer-actions) > :where(void-button:is([icon-only], [symbol-only]), form:has(> void-button[data-void-wordless]), :has(> :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-button[data-void-wordless])) {
     flex: none;
   }
 }

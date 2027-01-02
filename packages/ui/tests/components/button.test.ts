@@ -296,6 +296,55 @@ describe('VoidButton', () => {
     });
   });
 
+  describe('data-void-wordless (icon-only or symbol-only in a bar the theme lays out)', () => {
+    const ICON = '<svg viewBox="0 0 16 16"></svg>';
+    const inside = async (html: string) => {
+      document.body.innerHTML = html;
+      const el = document.querySelector(TAG) as VoidButton;
+      await el.updateComplete;
+      return el;
+    };
+    const menu = (button: string) => `<void-dropdown-menu><void-dropdown-menu-trigger>${button}</void-dropdown-menu-trigger></void-dropdown-menu>`;
+    const icon = `<void-button aria-label="More">${ICON}</void-button>`;
+    const symbol = '<void-button variant="ghost" aria-label="More">⋯</void-button>';
+
+    for (const [name, html, expected] of [
+      ['a dialog', `<void-dialog-actions>${icon}</void-dialog-actions>`, true],
+      ['a form in a dialog', `<void-dialog-actions><form>${icon}</form></void-dialog-actions>`, true],
+      ['a menu in a drawer', `<void-drawer-actions>${menu(symbol)}</void-drawer-actions>`, true],
+      ['a menu in a page head', `<void-page-head><void-actions>${menu(symbol)}</void-actions></void-page-head>`, true],
+      ['a dialog, with a word', '<void-dialog-actions><void-button>Save</void-button></void-dialog-actions>', false],
+      ['a list', `<void-list><void-list-item>${menu(icon)}</void-list-item></void-list>`, false],
+      ['other actions', `<void-actions>${symbol}</void-actions>`, false],
+    ] as [string, string, boolean][]) {
+      it(`${expected ? 'written' : 'absent'} in ${name}`, async () => {
+        expect((await inside(html)).hasAttribute('data-void-wordless')).toBe(expected);
+      });
+    }
+
+    it('follows the content, and the place', async () => {
+      const el = await inside(`<void-dialog-actions>${icon}</void-dialog-actions><p></p>`);
+      el.textContent = 'More';
+      await new Promise((r) => setTimeout(r));
+      expect(el.hasAttribute('data-void-wordless')).toBe(false);
+      el.innerHTML = ICON;
+      await new Promise((r) => setTimeout(r));
+      expect(el.hasAttribute('data-void-wordless')).toBe(true);
+      document.querySelector('p')!.append(el);
+      expect(el.hasAttribute('data-void-wordless')).toBe(false);
+      document.querySelector('void-dialog-actions')!.append(el);
+      expect(el.hasAttribute('data-void-wordless')).toBe(true);
+    });
+
+    it('survives a morph whose markup does not have it', async () => {
+      const el = await inside(`<void-dialog-actions>${icon}</void-dialog-actions>`);
+      const incoming = document.createElement('div');
+      incoming.innerHTML = icon;
+      el.voidBeforeMorph(incoming.firstElementChild!);
+      expect(incoming.firstElementChild!.hasAttribute('data-void-wordless')).toBe(true);
+    });
+  });
+
   describe('void-click event', () => {
     let el: VoidButton;
 
