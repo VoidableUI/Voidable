@@ -43,6 +43,11 @@ module Voidable
       def create_layout
         copy_file "_settings_menu.html.erb", "app/views/layouts/_settings_menu.html.erb"
 
+        unless options[:layout] == "topbar"
+          copy_file "_sidebar_nav.html.erb", "app/views/layouts/_sidebar_nav.html.erb"
+          copy_file "_menu_drawer.html.erb", "app/views/layouts/_menu_drawer.html.erb"
+        end
+
         case options[:layout]
         when "sidebar"
           template "application_sidebar.html.erb.tt", "app/views/layouts/application.html.erb", force: true

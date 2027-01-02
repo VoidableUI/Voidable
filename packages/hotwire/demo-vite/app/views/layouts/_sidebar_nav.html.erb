@@ -1,0 +1,11 @@
+<%# The links of the sidebar. Add yours here: the sidebar shows them on a wide screen, the menu drawer on a narrow
+    one. Both render this file, so an id in it would be in the page twice: use classes. Put the class "active" on
+    the item of the current page. %>
+<nav class="sidebar-nav">
+  <div class="sidebar-nav-section">
+    <div class="sidebar-nav-label">Main</div>
+    <div class="sidebar-nav-item">
+      <%= link_to "Dashboard", (respond_to?(:root_path) ? root_path : "/") %>
+    </div>
+  </div>
+</nav>

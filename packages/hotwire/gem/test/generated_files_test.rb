@@ -32,9 +32,11 @@ class GeneratedFilesTest < Minitest::Test
     end
   end
 
-  def test_the_demos_hold_the_same_script_and_settings_menu
+  def test_the_demos_hold_the_same_script_and_menus
     { "voidable-layout.js" => { "demo" => "app/assets/javascripts", "demo-vite" => "app/javascript" },
-      "_settings_menu.html.erb" => { "demo" => "app/views/layouts", "demo-vite" => "app/views/layouts" } }.each do |name, copies|
+      "_settings_menu.html.erb" => { "demo" => "app/views/layouts", "demo-vite" => "app/views/layouts" },
+      "_sidebar_nav.html.erb" => { "demo" => "app/views/layouts", "demo-vite" => "app/views/layouts" },
+      "_menu_drawer.html.erb" => { "demo" => "app/views/layouts", "demo-vite" => "app/views/layouts" } }.each do |name, copies|
       copies.each do |demo, dir|
         assert_equal File.read(File.join(TEMPLATES, name)), File.read(File.join(GEM, "..", demo, dir, name)), "#{demo}/#{dir}/#{name} differs from the template"
       end

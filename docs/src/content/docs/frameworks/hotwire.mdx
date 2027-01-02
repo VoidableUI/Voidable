@@ -305,7 +305,9 @@ For importmap apps (default):
 | `app/javascript/application.js` | Adds Voidable imports |
 | `app/views/layouts/application.html.erb` | Application layout (topbar or sidebar) |
 | `app/views/layouts/_settings_menu.html.erb` | Shared settings popover partial |
-| `app/assets/javascripts/voidable-layout.js` | Layout JS (theme toggle, row clicks, dialog open/close, pagination) |
+| `app/views/layouts/_sidebar_nav.html.erb` | The links of the sidebar (sidebar and switching layouts) |
+| `app/views/layouts/_menu_drawer.html.erb` | The menu with these links on a phone (sidebar and switching layouts) |
+| `app/assets/javascripts/voidable-layout.js` | Layout JS (theme toggle, row clicks, dialog open/close, pagination, menu of the sidebar layout) |
 | `app/assets/stylesheets/voidable-layout.css` | Layout stylesheet |
 | `app/assets/stylesheets/voidable-devise.css` | Devise view styles |
 
@@ -323,7 +325,9 @@ For Vite apps (`--asset_pipeline vite`):
 | `app/javascript/application.js` | Adds Voidable imports including CSS files |
 | `app/views/layouts/application.html.erb` | Application layout (topbar or sidebar) |
 | `app/views/layouts/_settings_menu.html.erb` | Shared settings popover partial |
-| `app/javascript/voidable-layout.js` | Layout JS (theme toggle, row clicks, dialog open/close, pagination) |
+| `app/views/layouts/_sidebar_nav.html.erb` | The links of the sidebar (sidebar and switching layouts) |
+| `app/views/layouts/_menu_drawer.html.erb` | The menu with these links on a phone (sidebar and switching layouts) |
+| `app/javascript/voidable-layout.js` | Layout JS (theme toggle, row clicks, dialog open/close, pagination, menu of the sidebar layout) |
 | `app/javascript/voidable-layout.css` | Layout stylesheet |
 | `app/javascript/voidable-devise.css` | Devise view styles |
 | `app/helpers/vite_helper.rb` | Asset path helper for Vite manifest |
@@ -336,6 +340,21 @@ gems are bundled at generator runtime).
 When `--layout switching` is used, the generator additionally creates topbar and sidebar variants of the layout file (`topbar.html.erb`, `sidebar.html.erb`) and CSS files (`voidable-layout-topbar.css`, `voidable-layout-sidebar.css`), a `SettingsController` that switches the layout, a `POST /toggle_layout` route, and injects a `layout :resolve_layout` method into `ApplicationController` that picks the active layout, `"topbar"` by default.
 
 With Devise the layout is saved with the signed-in person, in a `layout` column that the generator adds to the users. While nobody is signed in, the default layout is used and the button is not shown. Without Devise there is no person to save it for, so the Rails session holds it, which by default is a cookie in the browser; once your application has accounts, save it with the person and read it from there in `resolve_layout`.
+
+### Sidebar on a phone
+
+On a screen up to 40rem wide the sidebar is a bar above the page with a menu button, the application's name and the settings. The button opens a `<void-drawer>` with the links and, with Devise, the e-mail address and Sign in or Sign out.
+
+Add your links in one place, `app/views/layouts/_sidebar_nav.html.erb`:
+
+```erb
+<div class="sidebar-nav-item <%= "active" if current_page?(orders_path) %>">
+  <%= link_to "Orders", orders_path %>
+</div>
+```
+
+- **The sidebar and the drawer both show this partial**, so do not give an element in it an `id`: it would be in the page twice. Only one of the two is visible, and read by a screen reader, at a time.
+- **The menu closes** when a link is followed and when the window becomes wide. A page that Turbo restores from its cache has it closed; a page refresh that morphs leaves it open.
 
 ### Settings menu
 
