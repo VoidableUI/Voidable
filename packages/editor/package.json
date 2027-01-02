@@ -1,0 +1,88 @@
+{
+  "name": "@voidable/editor",
+  "version": "0.0.0",
+  "private": true,
+  "description": "<void-editor>: a Markdown editor for Voidable UI that keeps the text it was given byte for byte. Not released yet.",
+  "keywords": [
+    "markdown",
+    "editor",
+    "voidable",
+    "web-components",
+    "lit",
+    "light-dom",
+    "void-ui"
+  ],
+  "homepage": "https://voidable.dev",
+  "bugs": {
+    "url": "https://github.com/VoidableUI/Voidable/issues"
+  },
+  "type": "module",
+  "sideEffects": true,
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./styles.css": "./dist/styles.css"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node -e \"import('node:fs').then(fs => fs.copyFileSync('src/styles.css', 'dist/styles.css'))\"",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@lezer/common": "^1.5.7",
+    "@lezer/highlight": "^1.2.5",
+    "@lezer/markdown": "^1.8.3",
+    "@voidable/ui": "workspace:*",
+    "lit": "^3.3.0",
+    "prosemirror-commands": "^1.7.3",
+    "prosemirror-dropcursor": "^1.8.4",
+    "prosemirror-gapcursor": "^1.4.1",
+    "prosemirror-history": "^1.5.3",
+    "prosemirror-inputrules": "^1.7.0",
+    "prosemirror-keymap": "^1.2.3",
+    "prosemirror-model": "^1.26.0",
+    "prosemirror-schema-list": "^1.6.1",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-tables": "^1.8.5",
+    "prosemirror-transform": "^1.14.0",
+    "prosemirror-view": "^1.46.0"
+  },
+  "devDependencies": {
+    "@lezer/common": "^1.5.7",
+    "@lezer/highlight": "^1.2.5",
+    "@lezer/markdown": "^1.8.3",
+    "@vitest/coverage-v8": "5.1.2",
+    "@voidable/ui": "workspace:*",
+    "happy-dom": "^21.0.4",
+    "lit": "^3.3.0",
+    "prosemirror-commands": "^1.7.3",
+    "prosemirror-dropcursor": "^1.8.4",
+    "prosemirror-gapcursor": "^1.4.1",
+    "prosemirror-history": "^1.5.3",
+    "prosemirror-inputrules": "^1.7.0",
+    "prosemirror-keymap": "^1.2.3",
+    "prosemirror-model": "^1.26.0",
+    "prosemirror-schema-list": "^1.6.1",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-tables": "^1.8.5",
+    "prosemirror-transform": "^1.14.0",
+    "prosemirror-view": "^1.46.0",
+    "typescript": "^6.0.0",
+    "vitest": "^5.1.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/VoidableUI/Voidable.git",
+    "directory": "packages/editor"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

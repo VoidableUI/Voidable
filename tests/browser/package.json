@@ -15,6 +15,7 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@voidable/a2ui": "workspace:*",
+    "@voidable/editor": "workspace:*",
     "@voidable/highlight": "workspace:*",
     "@voidable/mermaid": "workspace:*",
     "@voidable/model-viewer": "workspace:*",

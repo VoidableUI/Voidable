@@ -9,6 +9,7 @@
   "dependencies": {
     "@a2ui/web_core": "^0.19.1",
     "@voidable/a2ui": "workspace:*",
+    "@voidable/editor": "workspace:*",
     "@voidable/highlight": "workspace:*",
     "@voidable/mermaid": "workspace:*",
     "@voidable/model-viewer": "workspace:*",
