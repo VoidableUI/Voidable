@@ -168,6 +168,23 @@ function checkDateFormat(el: Element, value: string, where: string): DevWarning 
   );
 }
 
+/** The `steps` of a stepper: names separated by commas, or a JSON array. Brackets around text that is not JSON are drawn. */
+function checkSteps(el: Element, value: string, where: string): DevWarning | undefined {
+  if (!/^\s*\[.*\]\s*$/s.test(value)) return undefined;
+  try {
+    JSON.parse(value);
+    return undefined;
+  } catch {
+    return warning(
+      'invalid-value',
+      el.localName,
+      'steps',
+      `${where}: this is not valid JSON, so it is split at its commas and the brackets are drawn. Write a JSON array with double quotes: steps='["Packed, labelled","Sent"]'.`,
+      el,
+    );
+  }
+}
+
 /** `dd/mm/yyyy` written the way the date picker reads it, when that makes a whole pattern. */
 function suggestPattern(value: string): string | undefined {
   const upper = value.toUpperCase();
@@ -185,6 +202,8 @@ export function checkAttribute(table: DevTable, el: Element, name: string): DevW
   if (name === 'keys' && rule !== undefined) return checkKeys(el, value, where);
 
   if (name === 'format' && el.localName === 'void-date-picker' && rule !== undefined) return checkDateFormat(el, value, where);
+
+  if (name === 'steps' && el.localName === 'void-stepper' && rule !== undefined) return checkSteps(el, value, where);
 
   if (rule === undefined) {
     if (tag.h?.includes(name) || isForeignAttribute(name)) return undefined;

@@ -1,0 +1,43 @@
+---
+title: Stepper
+---
+
+import Example from '../../../components/Example.astro';
+
+## Flat bars
+
+`variant="bar"` draws a flat bar per step with its name below. Use it for the state of something, such as an order or a job, where the circles take too much room. Finished and current steps are filled, and the name of the current step is stronger than the others. With `value` equal to the number of steps, every step is finished.
+
+export const bars = `
+<void-stepper variant="bar" aria-label="Delivery" value="1" steps="Ordered, Packed, Shipped, Delivered"></void-stepper>`;
+
+export const barsJsx = `
+<Stepper variant="bar" aria-label="Delivery" value={1} steps={['Ordered', 'Packed', 'Shipped', 'Delivered']} />`;
+
+export const barsErb = `
+<void-stepper variant="bar" aria-label="Delivery" value="<%= @order.step %>" steps="<%= @steps.to_json %>"></void-stepper>`;
+
+export const barsHeex = `
+<.stepper variant="bar" aria-label="Delivery" value={@step} steps={@steps} />`;
+
+export const barsBlade = `
+<void-stepper variant="bar" aria-label="Delivery" value="{{ $step }}" steps="{{ json_encode($steps) }}"></void-stepper>`;
+
+<Example html={bars} jsx={barsJsx} erb={barsErb} heex={barsHeex} blade={barsBlade} />
+
+A long name wraps below its bar, over two lines at most. Where a name needs a third line or one of its words is wider than its bar, as with many steps on a phone, the bars stay and only the name of the current step shows, with its place: "2 of 4". The width of the stepper decides, not that of the window. A screen reader still hears every name.
+
+`--void-stepper-radius` sets the ends of the bars.
+
+## Names with a comma
+
+`steps` splits at commas. Write names that hold a comma as a JSON array. The `steps` property also takes an array.
+
+export const commas = `
+<void-stepper value="1" steps='["Packed, labelled", "Sent", "Delivered"]'></void-stepper>`;
+
+<Example html={commas} />
+
+## Screen readers
+
+The stepper is a list named "Progress"; write `aria-label` to say what moves forward. The current step has `aria-current="step"`, and "Completed" is said after the name of a finished one. That word and "2 of 4" are the messages `stepper.completed` and `stepper.position`.

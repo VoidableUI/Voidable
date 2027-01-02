@@ -1,3 +1,6 @@
+/* @tokens void-stepper
+   --void-stepper-radius  Corner radius of the bars of `variant="bar"`: round ends by default. */
+
 void-stepper {
   display: flex;
   align-items: flex-start;
@@ -71,4 +74,82 @@ void-stepper {
 
 .void-stepper-connector[data-state="completed"] {
   background-color: var(--void-color-accent);
+}
+
+/* Said after the name of a finished step, never drawn. */
+.void-stepper-status {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* ── variant="bar": a flat bar per step, its name below ── */
+
+void-stepper[variant="bar"] {
+  flex-wrap: wrap;
+  gap: var(--void-space-2);
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+void-stepper[variant="bar"] .void-stepper-step {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  align-items: stretch;
+  padding-bottom: 0;
+}
+
+.void-stepper-bar {
+  block-size: 0.25rem;
+  border-radius: var(--void-stepper-radius, var(--void-radius-full));
+  /* Stronger than the track of a progress bar: how many steps are to come is part of what it says. */
+  background: var(--void-color-border-strong);
+  transition: background-color var(--void-duration-fast) var(--void-ease-in-out);
+}
+
+.void-stepper-step:is([data-state="completed"], [data-state="active"]) .void-stepper-bar {
+  background: var(--void-color-accent);
+}
+
+void-stepper[variant="bar"] .void-stepper-label {
+  position: static;
+  transform: none;
+  text-align: start;
+  white-space: normal;
+}
+
+/* No room for every name. Each keeps the width of its bar: the component goes on measuring it there. */
+void-stepper[variant="bar"] .void-stepper-step[data-compact] .void-stepper-label {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+.void-stepper-summary {
+  display: flex;
+  flex: 0 0 100%;
+  justify-content: space-between;
+  gap: var(--void-space-3);
+  font-size: var(--void-text-xs);
+}
+
+.void-stepper-summary-name {
+  min-inline-size: 0;
+  color: var(--void-color-text);
+  font-weight: var(--void-weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.void-stepper-summary-position {
+  flex: none;
+  color: var(--void-color-text-muted);
+  font-variant-numeric: tabular-nums;
 }

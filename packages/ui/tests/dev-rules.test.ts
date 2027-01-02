@@ -107,6 +107,15 @@ describe('attributes', () => {
     expect(checkAttribute(table, make('<void-input max="-1.5"></void-input>'), 'max')).toBeUndefined();
   });
 
+  it('reports stepper names in brackets that are not JSON', () => {
+    const steppers: DevTable = { 'void-stepper': { m: 'stepper', a: { steps: 0 }, e: [] } };
+    const check = (steps: string) => checkAttribute(steppers, make(`<void-stepper steps='${steps}'></void-stepper>`), 'steps');
+    expect(check('Packed, Sent')).toBeUndefined();
+    expect(check('["Packed, labelled","Sent"]')).toBeUndefined();
+    expect(check('[Draft], Sent')).toBeUndefined();
+    expect(check('[Packed, Sent]')?.message).toContain('not valid JSON');
+  });
+
   it('reports a date picker format that is neither long nor a whole pattern', () => {
     const dates: DevTable = { 'void-date-picker': { m: 'calendar', a: { format: 0 }, e: [] } };
     const check = (format: string) => checkAttribute(dates, make(`<void-date-picker format="${format}"></void-date-picker>`), 'format');

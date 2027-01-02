@@ -205,6 +205,10 @@ export interface MessageParameters {
   'statusDot.away': undefined;
   'statusDot.offline': undefined;
   'stepper.label': undefined;
+  /** What a screen reader hears after the name of a finished step. */
+  'stepper.completed': undefined;
+  /** Beside the name of the current step, where a stepper of bars has no room for every name. */
+  'stepper.position': { index: number; count: number };
   /** The name of the header checkbox of a selectable table: it selects every row. */
   'table.selectAll': undefined;
   /** The name of the header checkbox while a filter hides rows: `count` is how many rows are shown. */
@@ -418,6 +422,8 @@ const english: { [K in MessageKey]: Message<K> } = {
   'statusDot.away': 'Away',
   'statusDot.offline': 'Offline',
   'stepper.label': 'Progress',
+  'stepper.completed': 'Completed',
+  'stepper.position': ({ index, count }) => `${index} of ${count}`,
   'table.selectAll': 'Select all rows',
   'table.selectAllShown': ({ count }, c) => `Select all ${c.number(count)} shown ${c.plural(count, { one: 'row', other: 'rows' })}`,
   'table.rowsShown': ({ shown, total }, c) => `${c.number(shown)} of ${c.number(total)} ${c.plural(total, { one: 'row', other: 'rows' })}`,

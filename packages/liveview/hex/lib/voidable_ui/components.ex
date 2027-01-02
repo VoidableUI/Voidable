@@ -1074,12 +1074,21 @@ defmodule VoidableUI.Components do
 
   @doc "Renders a `<void-stepper>` progress indicator."
   attr :value, :integer, default: nil
-  attr :steps, :string, default: nil
+
+  attr :steps, :any,
+    default: nil,
+    doc: "the names: a list, or a string with commas between them (names that hold a comma need the list)"
+
+  attr :variant, :string,
+    default: nil,
+    values: [nil, "default", "bar"],
+    doc: "`bar` draws a flat bar per step with its name below, instead of numbered circles"
+
   attr :rest, :global
 
   def stepper(assigns) do
     ~H"""
-    <void-stepper value={@value} steps={@steps} {@rest} />
+    <void-stepper value={@value} steps={chart_json(@steps)} variant={@variant} {@rest} />
     """
   end
 

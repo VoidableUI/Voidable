@@ -607,6 +607,14 @@ When the user closes a lightbox, `void-hide` now fires after the parts of the el
 
 See [Lightbox](/components/lightbox/).
 
+## A stepper of flat bars
+
+Nothing breaks, and a stepper without `variant` looks as it did. **New: `variant="bar"`** on `<void-stepper>` draws a flat bar per step with its name below, for the state of something in little height. `steps` also takes a JSON array, or an array as the property, for names that hold a comma. `--void-stepper-radius` sets the ends of the bars.
+
+- **A screen reader now says "Completed" after the name of a finished step**, in both looks. The words are the message `stepper.completed`, for `registerMessages`. A test that compares the whole text of a step finds it there too.
+
+See [Stepper](/components/stepper/).
+
 ## Tabs have a new default look
 
 `<void-tabs>` without a `variant` (`folder`) is drawn differently. No markup changes, the row is as high as before, and the content stays where it was.

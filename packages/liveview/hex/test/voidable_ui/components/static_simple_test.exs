@@ -392,6 +392,18 @@ defmodule VoidableUI.Components.StaticSimpleTest do
 
       assert html =~ ~s(id="wizard-steps")
     end
+
+    test "writes a list of names as JSON, and the variant" do
+      assigns = %{}
+
+      html =
+        rendered_to_string(~H"""
+        <VoidableUI.Components.stepper variant="bar" value={1} steps={["Packed, labelled", "Sent"]} />
+        """)
+
+      assert html =~ ~s(variant="bar")
+      assert html =~ "[&quot;Packed, labelled&quot;,&quot;Sent&quot;]"
+    end
   end
 
   # ==========================================================================

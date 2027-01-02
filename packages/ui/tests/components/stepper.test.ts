@@ -124,7 +124,70 @@ describe('VoidStepper', () => {
     });
   });
 
+  describe('a finished step', () => {
+    for (const variant of ['default', 'bar'] as const) {
+      it(`is said in words (${variant})`, async () => {
+        const el = document.createElement('void-stepper') as VoidStepper;
+        el.variant = variant;
+        el.steps = 'A,B,C';
+        el.value = 2;
+        document.body.appendChild(el);
+        await el.updateComplete;
+        const said = [...el.querySelectorAll('.void-stepper-step')].map((s) => s.querySelector('.void-stepper-status')?.textContent);
+        expect(said).toEqual(['Completed', 'Completed', undefined]);
+      });
+    }
+  });
+
+  describe('variant="bar"', () => {
+    it('draws a hidden bar and the name in each list item, and no circles or lines', async () => {
+      const el = document.createElement('void-stepper') as VoidStepper;
+      el.setAttribute('variant', 'bar');
+      el.steps = 'A,B,C';
+      el.value = 1;
+      document.body.appendChild(el);
+      await el.updateComplete;
+      const steps = [...el.querySelectorAll('.void-stepper-step')];
+      expect(steps.map((s) => s.getAttribute('role'))).toEqual(['listitem', 'listitem', 'listitem']);
+      expect(steps.map((s) => s.getAttribute('aria-current'))).toEqual([null, 'step', null]);
+      expect(steps.every((s) => s.querySelector('.void-stepper-bar')?.getAttribute('aria-hidden') === 'true')).toBe(true);
+      expect(el.querySelector('.void-stepper-circle, .void-stepper-connector')).toBeNull();
+    });
+  });
+
   describe('steps parsing', () => {
+    const names = async (steps: string | string[]) => {
+      const el = document.createElement('void-stepper') as VoidStepper;
+      if (Array.isArray(steps)) el.steps = steps;
+      else el.setAttribute('steps', steps);
+      document.body.appendChild(el);
+      await el.updateComplete;
+      return { el, names: [...el.querySelectorAll('.void-stepper-label')].map((l) => l.textContent) };
+    };
+
+    it('takes a JSON array, so that a name may hold a comma', async () => {
+      const { el, names: drawn } = await names('["Packed, labelled", " Sent "]');
+      expect(drawn).toEqual(['Packed, labelled', 'Sent']);
+      expect(el.getAttribute('steps')).toBe('["Packed, labelled", " Sent "]');
+    });
+
+    it('takes an array as the property, and reflects it as JSON', async () => {
+      const { el, names: drawn } = await names(['Packed, labelled', 'Sent']);
+      expect(drawn).toEqual(['Packed, labelled', 'Sent']);
+      expect(el.getAttribute('steps')).toBe('["Packed, labelled","Sent"]');
+    });
+
+    it('splits text that only starts with a bracket at its commas', async () => {
+      expect((await names('[Draft], Sent')).names).toEqual(['[Draft]', 'Sent']);
+    });
+
+    it('draws nothing when the attribute is removed', async () => {
+      const { el } = await names('A,B');
+      el.removeAttribute('steps');
+      await el.updateComplete;
+      expect(el.querySelectorAll('.void-stepper-step').length).toBe(0);
+    });
+
     it('renders no steps when steps is empty string', async () => {
       const el = document.createElement('void-stepper') as VoidStepper;
       el.steps = '';
