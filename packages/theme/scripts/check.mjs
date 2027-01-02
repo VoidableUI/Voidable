@@ -223,6 +223,8 @@ else {
 {
   const UI = path.join(L.ROOT, '..', 'ui', 'src', 'components');
   const COLORS = ['default', 'error', 'warning', 'caution', 'success', 'info', 'notice', 'highlight'];
+  // A colour that only some components take, on top of those: an outline button in the accent of the theme.
+  const ALSO = { button: ['accent'] };
   const SIZES = ['sm', 'md', 'lg'];
   // Delegates: the group hands its colour to the toggles it contains.
   const DELEGATES = new Set(['toggle-group']);
@@ -235,15 +237,16 @@ else {
     const src = fs.readFileSync(path.join(UI, f), 'utf8');
     const colors = union(src, 'color');
     if (colors) {
-      const missing = COLORS.filter((c) => !colors.includes(c));
-      const extra = colors.filter((c) => !COLORS.includes(c));
-      if (missing.length || extra.length) fail(`ui/src/components/${f}: color must be exactly ${COLORS.join(' | ')} (missing: ${missing.join(', ') || 'none'}; extra: ${extra.join(', ') || 'none'})`);
+      const expected = [...COLORS, ...(ALSO[name] ?? [])];
+      const missing = expected.filter((c) => !colors.includes(c));
+      const extra = colors.filter((c) => !expected.includes(c));
+      if (missing.length || extra.length) fail(`ui/src/components/${f}: color must be exactly ${expected.join(' | ')} (missing: ${missing.join(', ') || 'none'}; extra: ${extra.join(', ') || 'none'})`);
       const cssFile = path.join(SRC, 'components', `${name}.css`);
       if (!DELEGATES.has(name) && fs.existsSync(cssFile)) {
         // With the shared stylesheets of the code it is built on: the date picker and the time picker have one field.
         const shared = [...L.SHARED].filter((n) => src.includes(`'../${n}.js'`)).map((n) => path.join(SRC, 'components', `${n}.css`));
         const css = [cssFile, ...shared].map((file) => fs.readFileSync(file, 'utf8')).join('\n');
-        for (const c of COLORS.filter((x) => x !== 'default')) {
+        for (const c of expected.filter((x) => x !== 'default')) {
           if (!new RegExp(`\\[(color|data-color)=["']?${c}["']?\\]`).test(css)) fail(`src/components/${name}.css does not style color="${c}", which <void-${name}> accepts`);
         }
       }

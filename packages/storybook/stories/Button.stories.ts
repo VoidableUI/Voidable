@@ -93,6 +93,18 @@ export const ColorsGhost: Story = {
   `,
 };
 
+/** The accent of the theme on an outline button, beside the red one. A filled button has the accent already. */
+export const Accent: Story = {
+  render: () => html`
+    <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
+      <void-button color="error">Send back</void-button>
+      <void-button color="accent">Approve</void-button>
+      <void-button color="accent" disabled>Approve</void-button>
+      <void-button variant="filled" color="accent">Approve</void-button>
+    </div>
+  `,
+};
+
 export const Colors: Story = {
   render: () => html`
     <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">

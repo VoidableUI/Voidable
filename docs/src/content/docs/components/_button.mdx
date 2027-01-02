@@ -119,9 +119,23 @@ Where a button ends a line, its **box** sits on the edge of the column and lines
 
 ## Colours
 
-`color` takes `default`, `error`, `warning`, `caution`, `success`, `info`, `notice` and `highlight`, on every variant except `inverse`.
+`color` takes `default`, `error`, `warning`, `caution`, `success`, `info`, `notice`, `highlight` and `accent`, on every variant except `inverse`.
 
-An outline button with `color="error"` has its word and icons in red; with any other colour they keep the text colour.
+An outline button with `color="error"` has its word and icons in red, and one with `color="accent"` in the accent of the theme; with any other colour they keep the text colour.
+
+Use an outline `accent` button for the positive one of two equal choices, beside a red one. A `filled` button has the accent already, so `color="accent"` changes nothing on it. In a theme without an accent colour, such as the default one, the button is black or white with a faint fill.
+
+<div class="vd-example not-content">
+  <div class="vd-row">
+    <void-button color="error">Send back</void-button>
+    <void-button color="accent">Approve</void-button>
+  </div>
+</div>
+
+```html
+<void-button color="error">Send back</void-button>
+<void-button color="accent">Approve</void-button>
+```
 
 Use a filled `caution` button for an action a person should think about first. It is yellow with black text in dark and light mode; in light mode it has a darker edge, so that its outline shows on a white page.
 
@@ -167,6 +181,6 @@ Use a filled `caution` button for an action a person should think about first. I
 
 ## Theming
 
-A button has no values of its own. Its height, padding and text size come from `--void-control-*`, its radius from `--void-radius`, its colours from the text, accent and status tokens, so the [theme knobs](/getting-started/theming/) restyle it with everything else. The accent shows on a `filled` button only; an `inverse` one is the text colour with the page's colour on it. An outline or ghost button without a `color` hovers and presses with a neutral tint of the text colour, whatever the theme's accent.
+A button has no values of its own. Its height, padding and text size come from `--void-control-*`, its radius from `--void-radius`, its colours from the text, accent and status tokens, so the [theme knobs](/getting-started/theming/) restyle it with everything else. The accent shows on a `filled` button and on one with `color="accent"`; an `inverse` one is the text colour with the page's colour on it. An outline or ghost button without a `color` hovers and presses with a neutral tint of the text colour, whatever the theme's accent.
 
 All stories, with controls: [Button in Storybook](/storybook/?path=/docs/components-button--docs).

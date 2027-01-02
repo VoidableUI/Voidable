@@ -76,10 +76,11 @@ export class VoidButton extends VoidElement {
    */
   @property({ type: String, reflect: true }) variant: 'outline' | 'filled' | 'inverse' | 'ghost' = 'outline';
   /**
-   * Status colour: `default`, `error`, `warning`, `caution`, `success`, `info`, `notice` or `highlight`. Use `error`
-   * for a destructive action such as Delete.
+   * Colour: `default`, `error`, `warning`, `caution`, `success`, `info`, `notice`, `highlight` or `accent`. Use `error`
+   * for a destructive action such as Delete. `accent` is the main colour of the theme: an outline button in it has its
+   * word, its edge and a faint fill in that colour, as an `error` one has in red. A `filled` button has it already.
    */
-  @property({ type: String, reflect: true }) color: 'default' | 'error' | 'warning' | 'caution' | 'success' | 'info' | 'notice' | 'highlight' = 'default';
+  @property({ type: String, reflect: true }) color: 'default' | 'error' | 'warning' | 'caution' | 'success' | 'info' | 'notice' | 'highlight' | 'accent' = 'default';
   /**
    * Stop the button reacting: clicks and Enter or Space do nothing and it leaves the tab order. A button
    * inside a `<fieldset disabled>` is disabled too.
