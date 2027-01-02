@@ -64,6 +64,68 @@ describe('@voidable/ui/dev', () => {
     expect(seen.map((w) => w.kind)).toEqual(['boolean-false']);
   });
 
+  describe('a save bar that is shown while <html> has no data-void-save-bar', () => {
+    const root = document.documentElement;
+    // Sticky comes from the theme, which a unit test does not load.
+    const bar = (attrs = '') => `<void-save-bar style="position: sticky" ${attrs}><p>1 unsaved change</p></void-save-bar>`;
+    const kinds = async () => {
+      await settled();
+      return seen.map((w) => `${w.kind} ${w.tag} ${w.subject}`);
+    };
+    const REPORT = ['missing-attribute void-save-bar data-void-save-bar'];
+    afterEach(() => {
+      root.removeAttribute('data-void-save-bar');
+      root.removeAttribute('style');
+    });
+
+    it('is reported once, with the fix', async () => {
+      document.body.innerHTML = `<main>${bar()}${bar()}</main>`;
+      await tick();
+      expect(await kinds()).toEqual(REPORT);
+      expect(seen[0].message).toContain("document.documentElement.toggleAttribute('data-void-save-bar', shown)");
+    });
+
+    it('is reported when the bar, or what holds it, is shown later', async () => {
+      for (const html of [bar('hidden'), `<section hidden>${bar()}</section>`]) {
+        document.body.innerHTML = html;
+        await tick();
+        expect(await kinds()).toEqual([]);
+        document.querySelector('[hidden]')!.removeAttribute('hidden');
+        await tick();
+        expect(await kinds()).toEqual(REPORT);
+        seen = [];
+        reset();
+      }
+    });
+
+    it('is not reported when the attribute is written after the bar is shown, and is when it goes while a bar is still shown', async () => {
+      document.body.innerHTML = bar('hidden') + bar('hidden');
+      await tick();
+      for (const el of document.querySelectorAll('void-save-bar')) el.removeAttribute('hidden');
+      root.setAttribute('data-void-save-bar', '');
+      await tick();
+      expect(await kinds()).toEqual([]);
+      document.querySelector('void-save-bar')!.setAttribute('hidden', '');
+      root.removeAttribute('data-void-save-bar');
+      await tick();
+      expect(await kinds()).toEqual(REPORT);
+    });
+
+    it('is not reported where the attribute would do nothing', () => {
+      for (const html of [
+        `<div style="overflow-y: auto">${bar()}</div>`,
+        `<div style="display: none">${bar()}</div>`,
+        '<void-save-bar style="position: static"></void-save-bar>',
+      ]) {
+        document.body.innerHTML = html;
+        expect(check().filter((w) => w.kind === 'missing-attribute'), html).toEqual([]);
+      }
+      document.body.innerHTML = bar();
+      root.style.scrollPaddingBottom = '90px';
+      expect(check().filter((w) => w.kind === 'missing-attribute'), 'the page sets its own room').toEqual([]);
+    });
+  });
+
   it('judges undefined tags and parents once the page has settled', async () => {
     document.body.innerHTML = '<void-buton></void-buton><void-select><void-option></void-option></void-select><void-tabs></void-tabs>';
     await settled();

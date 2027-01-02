@@ -89,7 +89,12 @@ export const Form: Story = {
 };
 
 // A settings page: a side list, sections of rows with a control at the end of each, and the bar for unsaved changes.
+// While the bar is shown <html> has data-void-save-bar, which keeps the field with focus above it.
 export const Settings: Story = {
+  beforeEach: () => {
+    document.documentElement.setAttribute('data-void-save-bar', '');
+    return () => document.documentElement.removeAttribute('data-void-save-bar');
+  },
   render: () => screen('settings', settings),
 };
 

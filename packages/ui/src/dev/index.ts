@@ -45,8 +45,10 @@ import {
   checkParts,
   checkRemoved,
   checkRequired,
+  checkSaveBar,
   checkShared,
   keyOf,
+  SAVE_BAR_ATTRIBUTE,
 } from './rules.js';
 import { addonEvents, linked, removed, renamedEvents, styled, table } from './table.generated.js';
 import type { DevWarning } from './types.js';
@@ -207,6 +209,7 @@ async function flushDeferred(): Promise<void> {
     report(checkLinked(table, el, linked));
     report(checkHostControl(linked, el));
     report(checkName(table, el));
+    report(checkSaveBar(el));
   }
 }
 
@@ -222,6 +225,11 @@ function onMutations(records: MutationRecord[]): void {
     if (record.type === 'attributes') {
       const el = record.target as Element;
       if (isVoid(el) && record.attributeName) report(checkAttribute(table, el, record.attributeName));
+      // A save bar is judged again when it, or what holds it, is shown, and when the attribute leaves <html>.
+      if (record.attributeName === 'hidden' || record.attributeName === SAVE_BAR_ATTRIBUTE) {
+        if (el.localName === 'void-save-bar') schedule(el);
+        for (const bar of el.querySelectorAll('void-save-bar')) schedule(bar);
+      }
       continue;
     }
     for (const node of record.addedNodes) {
@@ -300,6 +308,7 @@ export function check(root: ParentNode & Node = document): DevWarning[] {
       checkLinked(table, el, linked),
       checkHostControl(linked, el),
       checkName(table, el),
+      checkSaveBar(el),
     ]) {
       if (!w || ignored(w)) continue;
       found.push(w);

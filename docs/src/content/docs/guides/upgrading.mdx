@@ -602,7 +602,21 @@ See [Lightbox](/components/lightbox/).
 
 ## Save bar
 
-Nothing breaks. [`<void-save-bar>`](/patterns/save-bar/) is a new CSS-only pattern for unsaved changes on a settings page: the number of changes, Discard and one save button, edge to edge at the bottom of the window while the page scrolls. `<void-save-bar-status>` beside it has the same text for screen readers. While a bar is shown, the page has a `scroll-padding-block-end`, so that a control that gets focus is not under it.
+Nothing breaks. [`<void-save-bar>`](/patterns/save-bar/) is a new CSS-only pattern for unsaved changes on a settings page: the number of changes, Discard and one save button, edge to edge at the bottom of the window while the page scrolls. `<void-save-bar-status>` beside it has the same text for screen readers. While a bar is shown, the page has a `scroll-padding-block-end`, so that a control that gets focus is not under it; for that your application [writes an attribute on `<html>`](#the-save-bar-needs-an-attribute-on-html).
+
+## The save bar needs an attribute on html
+
+**Breaking, if you use `<void-save-bar>`.** Write `data-void-save-bar` on `<html>` while a bar is shown. Without it a field reached with Tab can stop under the bar, where nobody sees it. The theme used to find the bar by itself, with a `:has()` rule that made every insertion into a page slower in Chromium, also in applications without a save bar.
+
+```js
+bar.hidden = count === 0;
+document.documentElement.toggleAttribute('data-void-save-bar', count > 0);
+```
+
+- **Remove it when the page with the bar goes away.** `<html>` stays when an application changes its view without loading a new page, and when Turbo or LiveView replaces the content. With two bars on a page, remove it when the last one is hidden. [Showing and hiding it](/patterns/save-bar/#showing-and-hiding-it) has an example with a cleanup step.
+- **In a shadow root:** the attribute goes on the `<html>` of the page, not on the shadow host, and the page itself must have the theme loaded.
+- **To find what is missing:** the [development warnings](/getting-started/development-warnings/) report a bar that is shown without the attribute. `voidable check` reports it only in a file that holds both `<html>` and the bar.
+- **On a phone the room is a little larger** (13em, before 11.5em), so that in Safari a textarea of three lines is clear of a bar with its buttons on two lines. On wider screens it is the same. `--void-save-bar-room` still sets it. A page that scrolls in an element of its own, or that sets `scroll-padding-block-end` on `:root` itself, needs no attribute.
 
 ## Every button with a word has a border
 

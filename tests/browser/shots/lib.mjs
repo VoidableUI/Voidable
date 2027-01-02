@@ -154,6 +154,8 @@ export function pageDocument(root, page, look, scheme) {
   if (look.kind === 'theme') links.push(`<link rel="stylesheet" href="/theme/themes/${look.name}.css">`);
   if (look.kind === 'skin') links.push(`<link rel="stylesheet" href="/theme/skins/${look.name}.css">`);
   const { html, fallback } = pageMarkup(root, page);
+  // What an application writes while its save bar is shown.
+  if (/<void-save-bar(?:\s(?![^>]*\bhidden\b)[^>]*)?>/.test(html)) attrs.push('data-void-save-bar');
   return {
     fallback,
     html: `<!doctype html>

@@ -407,17 +407,21 @@ export const LinkRows: Story = {
 
 // Unsaved changes: switch something and the bar appears at the bottom of the
 // window. The status before it is always in the page, so a screen reader reads
-// the count when it changes.
+// the count when it changes. While the bar is shown <html> has data-void-save-bar,
+// which keeps the field with focus above it.
 const countChanges = (event: Event) => {
   const main = (event.currentTarget as HTMLElement).closest('main')!;
   const count = [...main.querySelectorAll('void-switch')].filter((el) => (el as HTMLElement & { checked: boolean }).checked).length;
   const text = count === 1 ? '1 unsaved change' : `${count} unsaved changes`;
   main.querySelector('void-save-bar')!.toggleAttribute('hidden', count === 0);
+  document.documentElement.toggleAttribute('data-void-save-bar', count > 0);
   main.querySelector('void-save-bar p')!.textContent = text;
   main.querySelector('void-save-bar-status')!.textContent = count ? text : '';
 };
 
 export const SaveBar: Story = {
+  // The next story has no bar, and <html> stays.
+  beforeEach: () => () => document.documentElement.removeAttribute('data-void-save-bar'),
   render: () => html`
     <void-shell>
       <main>

@@ -62,6 +62,8 @@ const screens = Object.entries(bodies).map(([id, body]) => {
         for (const s of shells) s.hidden = s.dataset.screen !== id;
         window.scrollTo(0, 0);
         document.documentElement.dataset.screen = id;
+        // Room for the bar of the settings screen, below the field that has focus.
+        document.documentElement.toggleAttribute('data-void-save-bar', !!document.querySelector(`[data-screen="${id}"] void-save-bar:not([hidden])`));
         if (notify) window.parent.postMessage({ type: 'void-preview-screen', screen: id }, location.origin);
       }
       (window as unknown as { showScreen: typeof show }).showScreen = show;

@@ -29,6 +29,7 @@
   window.showChanges = (count) => {
     const text = count === 1 ? '1 unsaved change' : `${count} unsaved changes`;
     document.getElementById('bar').hidden = count === 0;
+    document.documentElement.toggleAttribute('data-void-save-bar', count > 0);
     document.getElementById('text').textContent = text;
     document.getElementById('status').textContent = count === 0 ? '' : text;
   };

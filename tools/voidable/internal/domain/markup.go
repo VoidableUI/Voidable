@@ -153,6 +153,10 @@ type Tag struct {
 	// HoldsMain is true when the element is the nearest void-* element around a
 	// native `<main>`, with no framework component between them.
 	HoldsMain bool `json:"-"`
+	// Page is the `<html>` element open around the tag in the same source, or
+	// nil: the source is a partial or a component, or an expression inside
+	// `<html>` holds the tag, so it may not be on the page.
+	Page *Ancestor `json:"-"`
 
 	// Mention marks a tag written in backticks in prose or a doc string: it is
 	// named for the unknown-element check but is not markup.

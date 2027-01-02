@@ -175,6 +175,8 @@ func (s *state) scanRegion(r region) []domain.Tag {
 	var stack []frame
 	labelFor := map[string]bool{}
 	var open []string // the native regions around this point
+	var page *domain.Ancestor // the <html> around it
+	pageDepth := 0
 	base := len(s.done)
 	depth := 0
 	for i := r.start; i < r.end; i++ {
@@ -231,6 +233,9 @@ func (s *state) scanRegion(r region) []domain.Tag {
 				stack, _, _ = closeFrame(stack, kindComponent, name)
 			}
 			open = closeRegion(open, regionAt(src, i+2))
+			if isPage(src, i+2) {
+				page = nil
+			}
 			continue
 		}
 		if bytes.HasPrefix(src[i+1:], []byte("label")) && i+6 < len(src) && (isSpace(src[i+6]) || src[i+6] == '>') {
@@ -283,6 +288,12 @@ func (s *state) scanRegion(r region) []domain.Tag {
 			open = append(open, name)
 			continue
 		}
+		if isPage(src, i+1) && !quoted(src, i, r.lang) {
+			t, next := s.parseTag(src, i, readName(src, i+1), r.lang)
+			page, pageDepth = &domain.Ancestor{Name: "html", Attrs: t.Attrs}, depth
+			i = next - 1
+			continue
+		}
 		if !bytes.HasPrefix(src[i+1:], []byte("void-")) {
 			continue
 		}
@@ -294,6 +305,9 @@ func (s *state) scanRegion(r region) []domain.Tag {
 		t, next := s.parseTag(src, i, name, r.lang)
 		t.ParentIndex = -1
 		t.Regions = slices.Clone(open)
+		if depth == pageDepth {
+			t.Page = page
+		}
 		// `<void-x>` in backticks is a mention in prose or a doc string,
 		// not markup: check the name but do not track nesting.
 		// So is one that opens a string literal in JSX (`"<void-tree> needs a label"`):
@@ -372,6 +386,14 @@ func regionAt(src []byte, i int) string {
 		return name
 	}
 	return ""
+}
+
+// isPage reports whether src[i] (just after `<` or `</`) is the name of the
+// `<html>` element.
+func isPage(src []byte, i int) bool {
+	name := readName(src, i)
+	end := i + len(name)
+	return name == "html" && end < len(src) && isTagBoundary(src[end])
 }
 
 // closeRegion drops the innermost open region of that name and everything

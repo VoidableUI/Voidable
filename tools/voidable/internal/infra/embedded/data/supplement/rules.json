@@ -95,9 +95,9 @@
     },
     {
       "tag": "void-save-bar",
-      "description": "Bar for unsaved changes on a settings page: a <p> with the number of changes, then void-actions with an optional default (outline) Discard and one filled save button. Put it in <main> after void-page (or in a <form> around both), never inside void-page: it runs edge to edge and stays at the bottom of the window while the page scrolls. Show it by removing `hidden`. Put a void-save-bar-status before it, for screen readers. CSS only.",
+      "description": "Bar for unsaved changes on a settings page: a <p> with the number of changes, then void-actions with an optional default (outline) Discard and one filled save button. Put it in <main> after void-page (or in a <form> around both), never inside void-page: it runs edge to edge and stays at the bottom of the window while the page scrolls. Show it by removing `hidden`, and write `data-void-save-bar` on <html> while it is shown, or a field reached with Tab can stop under the bar: document.documentElement.toggleAttribute('data-void-save-bar', shown). Remove it when the bar leaves the page. Put a void-save-bar-status before it, for screen readers. CSS only.",
       "hints": {
-        "open": "remove hidden to show the bar and set it to hide the bar",
+        "open": "remove hidden to show the bar and set it to hide the bar, and write data-void-save-bar on <html> while it is shown",
         "sticky": "the bar always sticks to the bottom of the window",
         "width": "the bar lines up with the void-page before it, whatever its width"
       },

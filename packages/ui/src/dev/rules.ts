@@ -404,6 +404,34 @@ export function checkName(table: DevTable, el: Element): DevWarning | undefined 
   );
 }
 
+/** What the application writes on `<html>` while a save bar is shown. */
+export const SAVE_BAR_ATTRIBUTE = 'data-void-save-bar';
+
+/**
+ * A `<void-save-bar>` that is shown while `<html>` has no `data-void-save-bar`: the window keeps no room for it, and a
+ * control reached with Tab can stop under the bar. Not judged: a bar that is not drawn or not stuck, one that scrolls in
+ * an element of its own (the attribute does nothing there), and a page that sets its own `scroll-padding`.
+ */
+export function checkSaveBar(el: Element): DevWarning | undefined {
+  if (el.localName !== 'void-save-bar' || !el.isConnected || el.closest(PARKING)) return undefined;
+  const root = el.ownerDocument.documentElement;
+  if (root.hasAttribute(SAVE_BAR_ATTRIBUTE) || getComputedStyle(el).position === 'static') return undefined;
+  for (let at: Element | null = el; at && at !== root; at = at.assignedSlot ?? at.parentElement ?? (at.getRootNode() as ShadowRoot).host ?? null) {
+    const style = getComputedStyle(at);
+    if (at.hasAttribute('hidden') || style.display === 'none') return undefined;
+    // The body's overflow is the window's.
+    if (at !== el && at !== el.ownerDocument.body && /auto|scroll|hidden/.test(style.overflowY)) return undefined;
+  }
+  if (Number.parseFloat(getComputedStyle(root).scrollPaddingBottom) > 0) return undefined;
+  return warning(
+    'missing-attribute',
+    el.localName,
+    SAVE_BAR_ATTRIBUTE,
+    `${describe(el)} is shown and <html> has no ${SAVE_BAR_ATTRIBUTE}, so the window keeps no room for the bar and a control reached with Tab can stop under it. Write the attribute while a bar is shown, document.documentElement.toggleAttribute('${SAVE_BAR_ATTRIBUTE}', shown), and remove it when the bar is hidden or leaves the page.`,
+    el,
+  );
+}
+
 /** A `void-*` tag with no definition, once the page has settled. */
 export function checkDefined(
   table: DevTable,
