@@ -1072,6 +1072,10 @@ A change to the behaviour of `<void-hover-card>`; no markup changes.
 - **Content that arrives late** no longer makes the card jump to the other side of its trigger, where the pointer is not. It grows on the side it opened on, and moves only as far as it takes to stay in the window.
 - **On a touch screen** a tap outside closes the card, in Safari too, where it stayed open before. `void-close` fires with the reason `hover`, and can be cancelled.
 
+## Mentions and profile cards
+
+Nothing breaks. [`<void-mention>`](/patterns/mention/) is a new CSS-only pattern for a name such as @mara inside running text, filled for the reader's own name. [`<void-profile-card>`](/patterns/profile-card/) is a small card about a person, a program or a group, made for the [hover card](/components/hover-card/) of a mention. If you drew either yourself, you can replace it.
+
 ## No line under the page title
 
 A change to the default look; no markup changes. `<void-page-head>` no longer has a line under it, and the space above that line is gone too: one gap is left between the head and the content, so what follows a page head is 17px higher.

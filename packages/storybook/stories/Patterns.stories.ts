@@ -16,7 +16,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'CSS-only elements for the frame and the parts of a page: void-shell, void-page, void-page-head, void-section, void-cluster, void-figures, void-description-list, void-fieldset, void-rows, void-state, void-empty, void-link-preview and void-save-bar. Compose them; write no layout CSS.',
+          'CSS-only elements for the frame and the parts of a page: void-shell, void-page, void-page-head, void-section, void-cluster, void-figures, void-description-list, void-fieldset, void-rows, void-state, void-empty, void-link-preview, void-mention, void-profile-card and void-save-bar. Compose them; write no layout CSS.',
       },
     },
   },
@@ -481,6 +481,75 @@ export const LinkPreview: Story = {
         </void-link-preview>
         <void-link-preview loading></void-link-preview>
       </void-stack>
+    `),
+};
+
+// A name in running text: plain, a button, a link, and the reader's own.
+export const Mention: Story = {
+  render: () =>
+    inPage(html`
+      <p><void-mention>@mara</void-mention> can you check the antenna? <void-mention><button type="button">@night-crew</button></void-mention> can help, <void-mention><a href="#people/survey">@survey-helper</a></void-mention> has the plan, and <void-mention self>@robin</void-mention> gets the result.</p>
+    `),
+};
+
+// The card of a name, opened with the pointer, with Tab or with a tap.
+export const MentionWithCard: Story = {
+  render: () =>
+    inPage(html`
+      <div>
+        <void-hover-card align="start">
+          <void-hover-card-trigger><void-mention><button type="button">@survey-helper</button></void-mention></void-hover-card-trigger>
+          <void-hover-card-content>
+            <void-profile-card>
+              <void-profile-card-head><void-avatar size="sm" color="auto" initials="SH" aria-hidden="true"></void-avatar><void-profile-card-name>Survey helper</void-profile-card-name><void-badge variant="outline" size="sm" color="info">Program</void-badge></void-profile-card-head>
+              <void-profile-card-status><void-status-dot status="online" aria-hidden="true"></void-status-dot> Online <code>survey-12</code></void-profile-card-status>
+              <void-description-list justify="start"><dl><div><dt>Version</dt><dd>4.2</dd></div><div><dt>Station</dt><dd>North pier</dd></div></dl></void-description-list>
+            </void-profile-card>
+          </void-hover-card-content>
+        </void-hover-card>
+        has the plan for tonight.
+      </div>
+    `),
+};
+
+// The card of a name: online, away, offline, a role nobody holds, a group, loading, and nothing to show.
+export const ProfileCard: Story = {
+  render: () =>
+    inPage(html`
+      <void-card-grid>
+        <void-card><void-card-body><void-profile-card>
+          <void-profile-card-head><void-avatar size="sm" color="auto" initials="SH" aria-hidden="true"></void-avatar><void-profile-card-name>Survey helper</void-profile-card-name><void-badge variant="outline" size="sm" color="info">Program</void-badge></void-profile-card-head>
+          <void-profile-card-status><void-status-dot status="online" aria-hidden="true"></void-status-dot> Online <code>survey-12</code></void-profile-card-status>
+          <void-description-list justify="start"><dl><div><dt>Version</dt><dd>4.2</dd></div><div><dt>Station</dt><dd>North pier</dd></div></dl></void-description-list>
+        </void-profile-card></void-card-body></void-card>
+        <void-card><void-card-body><void-profile-card>
+          <void-profile-card-head><void-avatar size="sm" color="auto" initials="ML" aria-hidden="true"></void-avatar><void-profile-card-name>Mara Lind</void-profile-card-name><void-badge variant="outline" size="sm" color="success">Person</void-badge></void-profile-card-head>
+          <void-profile-card-status><void-status-dot status="away" aria-hidden="true"></void-status-dot> Away</void-profile-card-status>
+          <void-profile-card-text>Last seen 20 minutes ago</void-profile-card-text>
+        </void-profile-card></void-card-body></void-card>
+        <void-card><void-card-body><void-profile-card>
+          <void-profile-card-head><void-avatar size="sm" color="auto" initials="TO" aria-hidden="true"></void-avatar><void-profile-card-name>Tide office</void-profile-card-name><void-badge variant="outline" size="sm" color="info">Program</void-badge></void-profile-card-head>
+          <void-profile-card-text>Holds @harbour</void-profile-card-text>
+          <void-profile-card-status><void-status-dot status="offline" aria-hidden="true"></void-status-dot> Offline</void-profile-card-status>
+          <void-profile-card-text>Last seen yesterday at 4:20 PM</void-profile-card-text>
+        </void-profile-card></void-card-body></void-card>
+        <void-card><void-card-body><void-profile-card>
+          <void-profile-card-head><void-profile-card-name>@harbour</void-profile-card-name></void-profile-card-head>
+          <void-profile-card-text>Nobody holds this role right now</void-profile-card-text>
+        </void-profile-card></void-card-body></void-card>
+        <void-card><void-card-body><void-profile-card>
+          <void-profile-card-head><void-profile-card-name>@night-crew</void-profile-card-name><void-badge variant="outline" size="sm">Group</void-badge></void-profile-card-head>
+          <void-profile-card-text>6 members</void-profile-card-text>
+        </void-profile-card></void-card-body></void-card>
+        <void-card><void-card-body><void-profile-card aria-busy="true">
+          <void-profile-card-head><void-profile-card-name>@mara</void-profile-card-name></void-profile-card-head>
+          <void-skeleton shape="text"></void-skeleton>
+        </void-profile-card></void-card-body></void-card>
+        <void-card><void-card-body><void-profile-card>
+          <void-profile-card-head><void-profile-card-name>@mara</void-profile-card-name></void-profile-card-head>
+          <void-profile-card-text>No details available</void-profile-card-text>
+        </void-profile-card></void-card-body></void-card>
+      </void-card-grid>
     `),
 };
 

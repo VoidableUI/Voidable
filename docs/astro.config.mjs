@@ -140,6 +140,8 @@ export default defineConfig({
             { label: 'Cards and rows as links', slug: 'patterns/card-grid' },
             { label: 'Board', slug: 'patterns/board' },
             { label: 'Link preview', slug: 'patterns/link-preview' },
+            { label: 'Mention', slug: 'patterns/mention' },
+            { label: 'Profile card', slug: 'patterns/profile-card' },
             { label: 'Labels', slug: 'patterns/labels' },
             { label: 'Figure', slug: 'patterns/figure' },
             { label: 'Description list', slug: 'patterns/description-list' },
