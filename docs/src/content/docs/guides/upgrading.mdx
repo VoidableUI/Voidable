@@ -519,6 +519,20 @@ Nothing breaks. On a screen up to 40rem wide, the sidebar that `rails generate v
 
 Updating the gem does not change the files you have. To get the menu, run the generator again with the options you used; it replaces the layout, its stylesheet and `voidable-layout.js`, so keep a copy of what you changed. Then move your links to the new partial `app/views/layouts/_sidebar_nav.html.erb`, which both the sidebar and the drawer show. See [Sidebar on a phone](/frameworks/hotwire/#sidebar-on-a-phone).
 
+## Script of the Rails layout
+
+Needs one edit in an application set up with `rails generate voidable:install` that uses importmap. The layout loaded `voidable-layout.js` at the end of `<body>`, where Turbo runs it again on every visit. After following one link, "show password" did nothing, and one press of the theme switch saved the theme several times. Updating the gem does not change your layout.
+
+In `app/views/layouts/application.html.erb`, and with `--layout switching` also in `topbar.html.erb` and `sidebar.html.erb`, move this line from the end of `<body>` into `<head>`, above `javascript_importmap_tags`, and add `defer: true`:
+
+```erb
+<%= javascript_include_tag "voidable-layout", defer: true, "data-turbo-track": "reload" %>
+```
+
+With Vite there is nothing to move: the script is part of `application.js`, which is in `<head>` already.
+
+One more fix is in the script itself, for both: going back to a page you left before choosing a theme brought the old theme back. To get it, copy `voidable-layout.js` from the gem (`lib/generators/voidable/install/templates/`) over yours.
+
 ## Groups of fields
 
 Nothing breaks. [`<void-fieldset>`](/patterns/fieldset/) is a new CSS-only pattern around a native `<fieldset>` and its `<legend>`, with an optional frame (`variant="bordered"`). Use it in place of a `<void-card role="group">` around form fields: `<fieldset disabled>` disables every control inside. A page that loads the theme's stylesheets one by one needs `patterns/form.css`.

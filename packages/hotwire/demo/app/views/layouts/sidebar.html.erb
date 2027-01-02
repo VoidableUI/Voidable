@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="<%= ENV["VOIDABLE_LOCAL"] ? "/voidable-local/theme.css" : Voidable::Hotwire::CDN::THEME_CSS_URL %>" data-turbo-track="reload">
     <%= stylesheet_link_tag "voidable-layout-sidebar", "data-turbo-track": "reload" %>
     <%= stylesheet_link_tag "voidable-devise", "data-turbo-track": "reload" %>
+    <%= javascript_include_tag "voidable-layout", defer: true, "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
 
   </head>
@@ -89,9 +90,5 @@
         </void-toast>
       <% end %>
     </void-toast-container>
-
-
-    <%= javascript_include_tag "voidable-layout", "data-turbo-track": "reload" %>
-
   </body>
 </html>

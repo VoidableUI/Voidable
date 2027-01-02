@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.44.0/dist/tabler-icons.min.css">
     <%%= stylesheet_link_tag "voidable-layout", "data-turbo-track": "reload" %>
     <%%= stylesheet_link_tag "voidable-devise", "data-turbo-track": "reload" %>
+    <%%= javascript_include_tag "voidable-layout", defer: true, "data-turbo-track": "reload" %>
     <%%= javascript_importmap_tags %>
     <%%= voidable_dev_tags %>
 <% end %>
@@ -77,9 +78,5 @@
         </void-toast>
       <%% end %>
     </void-toast-container>
-
-<% unless vite? %>
-    <%%= javascript_include_tag "voidable-layout", "data-turbo-track": "reload" %>
-<% end %>
   </body>
 </html>
