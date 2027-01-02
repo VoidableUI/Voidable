@@ -3,6 +3,12 @@
 
 void-date-picker,
 void-time-picker {
+  --_void-field-height: var(--void-control-height);
+  --_void-field-padding: var(--void-control-padding);
+  --_void-field-text: var(--void-control-text);
+  /* Room for the text beside the button, which must never sit over the text. */
+  --_void-field-room: var(--void-space-8);
+  --_void-field-button-inset: var(--void-space-2);
   display: inline-flex;
   flex-direction: column;
   gap: var(--void-space-1h);
@@ -19,20 +25,19 @@ void-time-picker {
 
 :is(.void-date-picker-input, .void-time-picker-input) {
   width: 100%;
-  /* Room for the text beside the button, which must never sit over the text. */
-  min-width: calc(var(--void-space-8) + 10ch);
+  min-width: calc(var(--_void-field-room) + 10ch);
   /* A field like every other: the shared control height, the field's fill
      and its 3:1 edge. It used to be drawn with the divider colour, which is
      allowed to be faint, at a height and text size of its own. */
-  height: var(--void-control-height);
+  height: var(--_void-field-height);
   padding: 0;
-  padding-inline: var(--void-control-padding) var(--void-space-8);
+  padding-inline: var(--_void-field-padding) var(--_void-field-room);
   background: var(--void-field-surface);
   border: var(--void-control-border-width) solid var(--void-field-border);
   border-radius: var(--void-control-radius);
   color: var(--void-color-text);
   font-family: inherit;
-  font-size: var(--void-control-text);
+  font-size: var(--_void-field-text);
   line-height: var(--void-leading-normal);
   outline: none;
   cursor: text;
@@ -69,7 +74,7 @@ void-time-picker {
 
 :is(.void-date-picker-icon, .void-time-picker-icon) {
   position: absolute;
-  inset-inline-end: var(--void-space-2);
+  inset-inline-end: var(--_void-field-button-inset);
   top: 50%;
   transform: translateY(-50%);
   display: inline-flex;
@@ -171,14 +176,11 @@ void-time-picker {
 
 /* ── Size variants ── */
 
-:is(void-date-picker, void-time-picker)[size="sm"] :is(.void-date-picker-input, .void-time-picker-input) {
-  padding-block: var(--void-space-1);
-  padding-inline: var(--void-space-2) var(--void-space-7);
-  font-size: var(--void-text-xs);
+:is(void-date-picker, void-time-picker):is([size="sm"], [size="lg"]) {
+  /* The sign ends where the padding begins, and the text before the padding of its button. */
+  --_void-field-button-inset: calc(var(--_void-field-padding) - var(--void-space-1));
+  --_void-field-room: calc(var(--_void-field-padding) + 1rem + var(--void-space-1));
 }
 
-:is(void-date-picker, void-time-picker)[size="lg"] :is(.void-date-picker-input, .void-time-picker-input) {
-  padding-block: var(--void-space-3);
-  padding-inline: var(--void-space-4) var(--void-space-10);
-  font-size: var(--void-text-base);
-}
+:is(void-date-picker, void-time-picker)[size="sm"] { --_void-field-height: var(--void-control-height-sm); --_void-field-padding: var(--void-control-padding-sm); --_void-field-text: var(--void-control-text-sm); }
+:is(void-date-picker, void-time-picker)[size="lg"] { --_void-field-height: var(--void-control-height-lg); --_void-field-padding: var(--void-control-padding-lg); --_void-field-text: var(--void-control-text-lg); }
