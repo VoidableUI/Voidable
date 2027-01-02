@@ -994,3 +994,13 @@ Lists look different on wide screens; no markup changes. A `<void-row-text>` in 
 - **To have the reading width back**, set `max-inline-size: var(--void-measure)` on `void-list-item void-row-text`.
 
 See [List](/components/list/).
+
+## Red outline buttons have red words
+
+The default look of `<void-button color="error">` changes; no markup changes. Its word and icons have the colour of `--void-color-error`, where they had the text colour. This is also so for a `ghost` button with a word, and for a link or a native button inside. Filled red buttons and the other colours look as before.
+
+- **If you set the colour yourself**, take it out: `color: var(--void-color-error)` on such a button is no longer needed.
+- **The edge shows hover and pressed.** It takes the full red on hover, and when pressed there is a second line inside it. The fill grows less than it did, so that the red word stays easy to read.
+- **In the selected row of a list under the Slab skin**, which is drawn in reverse, the word has the text colour of that row.
+
+See [Button](/components/button/#colours).

@@ -206,6 +206,19 @@ function checkLinkPreview(check, env, where) {
   }
 }
 
+// The word on a red outline button is red, on a tint of that red. The fills on hover and when pressed are read from
+// button.css, and evaluated where the button is.
+const redRule = /(?:^|\})\s*void-button\[color\]:is\([^)]*\[color="error"\][^)]*\)\s*\{([^}]*--_void-tone-text:\s*var\(--_void-tone\);[^}]*)\}/.exec(read('components/button.css'));
+const redFills = decls(redRule?.[1] ?? '');
+if (!redFills['--_void-tone-hover'] || !redFills['--_void-tone-active']) { console.error('components/button.css: the rule that gives void-button[color="error"] its red word, with a fill on hover and one when pressed, was not found; update lint:contrast'); process.exit(1); }
+const redStates = [['at rest', 'color-mix(in srgb, var(--_void-tone) var(--void-tone-tint), var(--void-color-control-fill))'], ['on hover', redFills['--_void-tone-hover']], ['pressed', redFills['--_void-tone-active']]];
+// `env` is where the button is, `under` is what it lies on. `ink` is the label, red unless given.
+function checkRedButton(check, env, where, under, ink) {
+  const button = { '--_void-tone': 'var(--void-color-error)', $inherit: env };
+  const label = ink ?? color(substitute('var(--_void-tone)', button));
+  for (const [state, fill] of redStates) check(`red outline button label ${state} ${where}`, label, over(color(substitute(fill, button)), under), 4.5);
+}
+
 // ── the pairs ────────────────────────────────────────────
 const verbose = process.env.CONTRAST_VERBOSE === '1';
 const statuses = ['error', 'warning', 'caution', 'success', 'info', 'notice', 'highlight'];
@@ -300,6 +313,7 @@ function checkNotices(check, env, { skin = {}, pressed = 4.5 } = {}) {
     pair(`edge of a coloured outline button ${where}`, over({ rgb: text.rgb, a: 0.66 }, mixed(tint)), fill, 3);
     for (const [state, a, min] of [['on hover', 0.08, 4.5], ['pressed', 0.13, pressed]]) pair(`outline button label ${state} ${where}`, text, mixed(a), min);
     for (const [state, k, min] of [['at rest', 1, 4.5], ['on hover', 1.5, 4.5], ['pressed', 2, pressed]]) pair(`coloured outline button label ${state} ${where}`, text, mixed(tint * k), min);
+    checkRedButton((label, fg, bg, min) => pair(label, fg, bg, label.includes('pressed') ? pressed : min), content, where, fill);
     // a filled or inverse button, black or white by the scheme: its label, and its edge against the notice
     checkSolidButton(pair, `filled button label ${where}`, read('var(--_void-button-solid-ink)'), read('var(--_void-button-solid)'), fill, pressed);
     for (const [state, a] of [['at rest', 1], ['on hover', 0.9], ['pressed', 0.8]]) pair(`edge of a filled button ${state} ${where}`, over({ rgb: read('var(--_void-button-solid-edge)').rgb, a }, fill), fill, 3);
@@ -363,6 +377,17 @@ function checkConfigOn(name, overrides, { quiet = false, skin = {}, inputs = {},
         // is held down. What is drawn on it is an icon, never a word, for which WCAG 1.4.11 asks 3:1. The lowest is 4.30.
         check(`ghost ${st} button icon on its pressed fill over ${s}`, c(st), tintOf(st, bg, 1.25), floats ? 4.25 : 4.5);
       }
+    }
+    // A red outline button, also where a role has a surface of its own.
+    for (const s of surfaces) checkRedButton(check, env, `on ${s}`, solid(s));
+    for (const role of ['container', 'float', 'field']) {
+      const v = color(raw(`--void-${role}-surface`));
+      checkRedButton(check, env, `on ${role}-surface`, v.a < 1 ? over(v, page) : v);
+    }
+    // In the selected row of a list (list.css): red, or the ink of a row that inverts.
+    {
+      const v = color(raw('--void-item-surface-selected'));
+      checkRedButton(check, env, 'on item-surface-selected', v.a < 1 ? over(v, page) : v, num(raw('--void-item-status-shift')) > 0 ? color(raw('--void-item-ink-selected')) : undefined);
     }
     // Roles and component tokens. A role surface is a semantic surface until a
     // skin assigns it; then it is a new place text sits, and it is held to the
@@ -525,6 +550,8 @@ function checkSurfaces(name, overrides, { quiet = false } = {}) {
         for (const st of ['accent', ...statuses]) {
           check(`outline badge (${st}) on its fill over a bare ${bname} image (${mode} page)`, c(st), over({ rgb: c(st).rgb, a: tint }, fill), 4.5);
         }
+        checkRedButton(check, env, where, scrim);
+        checkRedButton(check, env, `over a bare ${bname} image (${mode} page)`, backdrop);
         checkSolidButton(check, `inverse button label over a bare ${bname} image (${mode} page)`, c('page'), c('text'), backdrop);
         check(`filled button label on media (${mode} page)`, c('text-on-accent'), c('accent'), 4.5);
         if (bname === 'white') checkNotices((label, ...pair) => check(`${label}, on media (${mode} page)`, ...pair), env, { pressed: quiet ? 4.25 : 4.5 });
@@ -540,6 +567,7 @@ function checkSurfaces(name, overrides, { quiet = false } = {}) {
           check(`${st} text ${where}`, c(st), panel, 4.5);
           check(`outline badge (${st}) ${where}`, c(st), over({ rgb: c(st).rgb, a: tint }, panel), 4.5);
         }
+        checkRedButton(check, env, where, panel);
         check(`accent as text ${where}`, c('accent'), panel, 4.5);
         if (bname === 'white' && solidGlass === '1') checkNotices((label, ...pair) => check(`${label}, on glass (${mode})`, ...pair), env, { pressed: quiet ? 4.25 : 4.5 });
         check(`field text ${where}`, c('text'), over(color(raw('--void-color-surface')), panel), 4.5);

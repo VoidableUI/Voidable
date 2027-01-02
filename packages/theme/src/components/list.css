@@ -256,6 +256,13 @@ void-list-item[selected] {
   --_void-tone-active: color-mix(in srgb, var(--_void-row-strong) 11%, transparent);
 }
 
+/* A button with its word in its own colour (button.css) keeps it, except in a row that inverts: there it is the row's
+   ink. A skin that inverts the row sets --void-item-status-shift, and any value above 1% counts. What opens from the
+   row is not in it. */
+void-list-item[selected] void-button:is([color="error"]):not([aria-disabled="true"], [variant="ghost"]:where([icon-only], [symbol-only], [aria-label]:not(:defined):has(> :is(svg, i):only-child)), :where(void-dropdown-menu-content, void-popover-content, void-tooltip-content, void-hover-card-content, void-dialog, void-drawer) *) {
+  --_void-tone-text: color-mix(in srgb, var(--_void-row-strong) min(100%, var(--void-item-status-shift) * 100), var(--_void-tone));
+}
+
 /* A toggle keeps its own edge, which a skin that inverts the row replaces. */
 :is(void-list-item[selected], void-list-item[selected] void-list-item-meta) > void-toggle:not([pressed]),
 :is(void-list-item[selected], void-list-item[selected] void-list-item-meta) > :is(void-dropdown-menu, void-popover, void-tooltip) > :is(void-dropdown-menu-trigger, void-popover-trigger, void-tooltip-trigger) > void-toggle:not([pressed]) {
