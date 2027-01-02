@@ -1049,6 +1049,16 @@ What else changes is for a `<void-list>` that has rows with such buttons:
 
 See [List](/components/list/#writing-it).
 
+## Bottom drawers and the keyboard of a phone
+
+No markup changes. While the on-screen keyboard is open, a `<void-drawer side="bottom">` now ends above it and its body gets shorter. Before, the keyboard covered the drawer in Safari on iOS and in Chrome on Android.
+
+- **If you moved the drawer yourself** from `visualViewport`, remove that code, or the drawer moves twice.
+- **New: `handle`** shows a small bar on top of a bottom drawer and makes it as tall as its content. A drawer without the attribute looks as before.
+- **`hide-close` with `handle`** only takes the close button out of sight: a swipe, Escape and a press outside close the drawer. `hide-close` alone works as it did.
+
+See [Drawer](/components/drawer/#a-sheet-with-a-handle).
+
 ## Wrapped code keeps its indent
 
 A small change to the default look of `<void-diff wrap>` and `<void-code wrap>`; no markup changes. The rows after the first now start under the indent of their line, up to a third of the width, and a line no longer starts with an empty row: a first word that is too long for its row breaks inside. In a code block this needs one `<void-code-line>` per line. The component writes the indent it counted in the `style` of each indented line; the text and what is copied stay as they are.

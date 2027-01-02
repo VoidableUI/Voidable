@@ -46,8 +46,13 @@ export class VoidModal extends VoidElement {
     setOpen: open => {
       this.open = open;
     },
-    closable: () => !this.hideClose,
+    closable: () => !this._forced,
   });
+
+  /** No way out but the actions: no close button, and Escape, the backdrop and a swipe do nothing. */
+  protected get _forced(): boolean {
+    return this.hideClose;
+  }
 
   /** Whether the body has anything to scroll to, watched only while open. */
   private readonly _overflow = new BodyOverflow(() => this._parts.sync());
@@ -65,7 +70,7 @@ export class VoidModal extends VoidElement {
     });
   }
 
-  private _surface(): HTMLDialogElement {
+  protected _surface(): HTMLDialogElement {
     return this._chrome().querySelector('dialog')!;
   }
 
@@ -90,11 +95,12 @@ export class VoidModal extends VoidElement {
     super.willUpdate(changed);
     const close = this._chrome().querySelector('button')!;
     close.setAttribute('aria-label', msg(this, 'close'));
-    if (changed.has('hideClose')) {
-      close.hidden = this.hideClose;
+    const forced = this._forced;
+    if (close.hidden !== forced) {
+      close.hidden = forced;
       // Out of ::part(close) while hidden: the theme's display rule comes from
       // the outer tree and would outrank the [hidden] rule and any inline style.
-      close.setAttribute('part', this.hideClose ? '' : 'close');
+      close.setAttribute('part', forced ? '' : 'close');
     }
   }
 

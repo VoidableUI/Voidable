@@ -1,0 +1,45 @@
+<!-- A bottom drawer with a handle, and bottom drawers above the phone's keyboard. Specs: drawer-handle.spec.ts.
+     The page is long, so that it can be scrolled before a drawer opens. -->
+<button id="opener">open</button>
+<div style="height: 3000px"></div>
+
+<void-drawer id="sheet" side="bottom" handle>
+  <void-drawer-title>Actions</void-drawer-title>
+  <void-drawer-body id="sheet-body"><p>Reply</p><p><void-button id="sheet-btn">Copy link</void-button></p></void-drawer-body>
+</void-drawer>
+
+<void-drawer id="quiet" side="bottom" handle hide-close>
+  <void-drawer-title>Actions</void-drawer-title>
+  <void-drawer-body><p><button id="quiet-btn">Copy link</button></p></void-drawer-body>
+</void-drawer>
+
+<void-drawer id="empty" side="bottom" handle hide-close>
+  <void-drawer-title>Details</void-drawer-title>
+  <void-drawer-body><p>Nothing here takes the focus.</p></void-drawer-body>
+</void-drawer>
+
+<void-drawer id="small" side="bottom" size="sm" handle>
+  <void-drawer-title>Delete</void-drawer-title>
+  <void-drawer-body><p id="small-text">The station is removed from the schedule, and so are its passes. Nobody can bring it back later, so look at the list of passes first and move the ones you still need to another station.</p></void-drawer-body>
+  <void-drawer-actions><void-button>Cancel</void-button><void-button variant="filled">Delete</void-button></void-drawer-actions>
+</void-drawer>
+
+<!-- Keep their look and their way: no handle, or not at the bottom. -->
+<void-drawer id="plain" side="bottom"><void-drawer-title>Plain</void-drawer-title><void-drawer-body><p>Text.</p></void-drawer-body></void-drawer>
+<void-drawer id="plain-forced" side="bottom" hide-close><void-drawer-title>Plain</void-drawer-title><void-drawer-body><p><button>Here</button></p></void-drawer-body></void-drawer>
+<void-drawer id="side" side="right" handle hide-close><void-drawer-title>Side</void-drawer-title><void-drawer-body><p><button>Here</button></p></void-drawer-body></void-drawer>
+
+<!-- A field that stays, over a list that scrolls in a box of its own. -->
+<void-drawer id="search" side="bottom" handle>
+  <void-drawer-title>Search</void-drawer-title>
+  <void-drawer-body style="display: flex; flex-direction: column; overflow: hidden">
+    <input id="search-field" aria-label="Search" style="flex: none; height: 44px">
+    <div id="search-list" style="flex: 1 1 auto; min-height: 0; overflow-y: auto"><div id="search-content" style="height: 2000px">Results</div></div>
+  </void-drawer-body>
+</void-drawer>
+
+<!-- A field at the end of a long body. -->
+<void-drawer id="form" side="bottom" size="lg">
+  <void-drawer-title>Edit</void-drawer-title>
+  <void-drawer-body id="form-body"><div style="height: 300px">Text</div><input id="form-field" aria-label="Name"><div style="height: 300px">More</div></void-drawer-body>
+</void-drawer>

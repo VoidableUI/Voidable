@@ -148,6 +148,42 @@ describe('VoidDrawer', () => {
     });
   });
 
+  describe('handle', () => {
+    const handle = (el: Element) => el.shadowRoot!.querySelector('[part="handle"]');
+
+    it('is off by default, reflects, and draws a hidden bar only at the bottom', async () => {
+      const el = await mount();
+      expect(el.handle).toBe(false);
+      el.handle = true;
+      await flush(el);
+      expect(el.hasAttribute('handle')).toBe(true);
+      expect(handle(el)).toBe(null);
+      el.side = 'bottom';
+      await flush(el);
+      expect(handle(el)!.getAttribute('aria-hidden')).toBe('true');
+      el.handle = false;
+      await flush(el);
+      expect(handle(el)).toBe(null);
+    });
+
+    it('with hide-close keeps the close button, Escape and the backdrop', async () => {
+      const el = await mount({ hideClose: true, handle: true, side: 'bottom', open: true });
+      expect(closeButton(el)!.hidden).toBe(false);
+      expect(closeButton(el)!.getAttribute('part')).toBe('close');
+      press('Escape');
+      await flush(el);
+      expect(el.open).toBe(false);
+      // Losing the handle while open makes it a forced choice again.
+      el.open = true;
+      el.handle = false;
+      await flush(el);
+      expect(closeButton(el)!.hidden).toBe(true);
+      press('Escape');
+      await flush(el);
+      expect(el.open).toBe(true);
+    });
+  });
+
   describe('nesting', () => {
     it('a dialog inside the drawer stacks above it: Escape closes the dialog, then the drawer', async () => {
       const el = await mount({ open: true }, '<button id="b">x</button><void-dialog id="inner"><void-dialog-body><input id="i"></void-dialog-body></void-dialog>');

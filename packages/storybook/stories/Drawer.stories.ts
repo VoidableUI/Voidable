@@ -38,6 +38,7 @@ export const Default: Story = {
     size: 'md',
     heading: 'Drawer',
     hideClose: false,
+    handle: false,
   },
   render: (args) => html`
     <void-button @click=${openNext}>Open drawer</void-button>
@@ -46,6 +47,7 @@ export const Default: Story = {
       side=${args.side}
       size=${args.size}
       ?hide-close=${args.hideClose}
+      ?handle=${args.handle}
     >
       <void-drawer-title>${args.heading}</void-drawer-title>
       <void-drawer-body>
@@ -95,6 +97,30 @@ export const FromBottom: Story = {
         <button>Confirm</button>
         <button>Cancel</button>
       </void-drawer-actions>
+    </void-drawer>
+  `,
+};
+
+export const WithHandle: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '`handle` on a bottom drawer shows a small bar on top, the sign that it can be swiped down. The drawer is as tall as its content, up to almost the whole window, and moves to its new height when the content changes. With `hide-close` no close button is in sight, and Tab still reaches one.',
+      },
+    },
+  },
+  render: () => html`
+    <void-button @click=${openNext}>Open sheet</void-button>
+    <void-drawer side="bottom" handle hide-close>
+      <void-drawer-title>Choose a station</void-drawer-title>
+      <void-drawer-body>
+        <void-field label="Search"><void-input type="search"></void-input></void-field>
+        <void-collapsible>
+          <void-collapsible-trigger>All stations</void-collapsible-trigger>
+          <void-collapsible-content>${Array.from({ length: 8 }, (_, i) => html`<p>Station ${i + 1}</p>`)}</void-collapsible-content>
+        </void-collapsible>
+      </void-drawer-body>
     </void-drawer>
   `,
 };

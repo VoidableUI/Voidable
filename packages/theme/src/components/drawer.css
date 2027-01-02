@@ -87,8 +87,13 @@ void-drawer[side="top"]::part(surface) {
   translate: 0 -100%;
 }
 
+/* The keyboard of a phone lies over the page, and 100dvh does not count it.
+   The component writes what is covered: the drawer ends above it and its body
+   gets shorter. Both are unset while nothing is covered. */
 void-drawer[side="bottom"]::part(surface) {
-  bottom: 0;
+  bottom: var(--_void-drawer-keyboard-inset, 0px);
+  max-height: calc(100vh - var(--_void-drawer-keyboard, 0px));
+  max-height: calc(100dvh - var(--_void-drawer-keyboard, 0px));
   inset-inline-start: 0;
   width: 100%;
   border-top: var(--void-float-border-width) solid var(--void-float-border);
@@ -173,7 +178,7 @@ void-drawer-title {
   color: var(--void-type-heading-color);
 }
 
-void-drawer[hide-close] void-drawer-title {
+void-drawer[hide-close]:not([side="bottom"][handle]) void-drawer-title {
   padding-inline-end: var(--void-container-padding);
 }
 
@@ -261,6 +266,12 @@ void-drawer-actions[orientation="vertical"] {
     max-height: 85dvh;
   }
 
+  void-drawer[side="bottom"][size="sm"]:has(void-drawer-actions)::part(surface) {
+    min-height: min(16rem, calc(100dvh - var(--_void-drawer-keyboard, 0px)));
+    max-height: min(85vh, calc(100vh - var(--_void-drawer-keyboard, 0px)));
+    max-height: min(85dvh, calc(100dvh - var(--_void-drawer-keyboard, 0px)));
+  }
+
   void-drawer:is([side="top"], [side="bottom"])[size="sm"] > form:has(> void-drawer-body) {
     flex-grow: 1;
   }
@@ -271,10 +282,45 @@ void-drawer-actions[orientation="vertical"] {
   }
 }
 
+/* A sheet: a bottom drawer with a handle. It is as tall as its content and
+   leaves a strip of the page in sight above it. [size] is always there and
+   lifts these rules over the ones for a small drawer. */
+void-drawer[side="bottom"][handle] {
+  --_void-drawer-handle-row: var(--void-space-5);
+}
+
+void-drawer[side="bottom"][handle][size]::part(surface) {
+  height: auto;
+  min-height: 0;
+  max-height: calc(100vh - var(--_void-drawer-keyboard, 0px) - min(var(--void-space-16), 10vh));
+  max-height: calc(100dvh - var(--_void-drawer-keyboard, 0px) - min(var(--void-space-16), 10dvh));
+  border-start-start-radius: var(--void-float-radius);
+  border-start-end-radius: var(--void-float-radius);
+}
+
+void-drawer[side="bottom"][handle][size] void-drawer-body {
+  flex-basis: auto;
+}
+
+void-drawer[side="bottom"][handle][size] void-drawer-body:has(~ void-drawer-actions) {
+  min-block-size: var(--void-space-10);
+}
+
+void-drawer::part(handle) {
+  flex: none;
+  align-self: center;
+  box-sizing: border-box;
+  inline-size: 2.5rem;
+  block-size: 0.25rem;
+  margin-block: var(--void-space-3) calc(var(--_void-drawer-handle-row) - var(--void-space-3) - 0.25rem);
+  border-radius: var(--void-float-radius); /* square where the drawer's corners are */
+  background: var(--void-color-border-control);
+}
+
 void-drawer::part(close) {
   position: absolute;
   /* The dialog's close button: the same size, x and place in the row. */
-  top: calc((var(--_void-drawer-row) - 1.5rem) / 2);
+  top: calc(var(--_void-drawer-handle-row, 0px) + (var(--_void-drawer-row) - 1.5rem) / 2);
   inset-inline-end: var(--void-container-padding);
   display: inline-flex;
   align-items: center;
@@ -301,11 +347,23 @@ void-drawer::part(close):focus-visible {
   outline-offset: var(--void-focus-ring-offset);
 }
 
+/* A sheet without a close button to see still has one, for a keyboard and a
+   screen reader: it is clipped away, so no finger finds it, until the keyboard
+   reaches it. The title keeps room for it. */
+void-drawer[side="bottom"][handle][hide-close]::part(close) {
+  clip-path: inset(50%);
+}
+
+void-drawer[side="bottom"][handle][hide-close]::part(close):focus-visible {
+  clip-path: none;
+}
+
 /* Forced colours paint a transparent colour, and Firefox drops the image:
    a line that is not there has the colour of what is behind it. */
 @media (forced-colors: active) {
   void-drawer { --_void-drawer-line-ink: Canvas; }
   void-drawer[data-overflowing] { --_void-drawer-line-ink: CanvasText; }
+  void-drawer::part(handle) { background: CanvasText; }
 
   void-drawer-title,
   void-drawer-description,
