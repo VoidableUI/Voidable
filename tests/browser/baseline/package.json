@@ -1,0 +1,14 @@
+{
+  "name": "@voidable/browser-tests-baseline",
+  "private": true,
+  "license": "MIT",
+  "description": "The published release that specs/perf.spec.ts compares the built packages with, on the same machine. See budgets.ts.",
+  "dependencies": {
+    "@hotwired/turbo": "^8.0.23",
+    "@voidable/model-viewer": "0.96.0",
+    "@voidable/theme": "0.96.0",
+    "@voidable/ui": "0.96.0",
+    "@voidable/ui-hotwire": "0.96.0",
+    "lit": "^3.3.0"
+  }
+}

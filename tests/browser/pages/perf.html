@@ -2,8 +2,8 @@
 <script src="/build/turbo.js"></script>
 <script src="/build/hotwire.js"></script>
 <script>
-  // Workloads for specs/perf.spec.ts. Each returns milliseconds from the DOM
-  // change until every component has rendered and two frames have painted.
+  // Workloads for specs/perf.spec.ts. `timed` returns milliseconds from the DOM change until every component has
+  // rendered and two frames have painted. Work of only a few frames is timed with `worked`, which waits for no frame.
   const root = document.getElementById('root');
   const now = () => performance.now();
   const MIX = (i) =>
@@ -33,6 +33,27 @@
     await window.__settle(root);
     return now() - t0;
   };
+  // The median of `passes` runs of `fn`, each from a garbage collection to the layout it causes. With the wait for a
+  // frame in it, a few milliseconds of work read as two or three whole frames: a run that just missed a frame looked
+  // 40 % slower, and work that always ended within the same frame looked equal however slow it was. Painting is left out.
+  // `before` puts things back for the next pass and is not timed.
+  const worked = async (passes, before, fn) => {
+    const times = [];
+    for (let i = 0; i < passes; i++) {
+      await before(i);
+      void root.offsetHeight;
+      window.gc?.();
+      const t0 = now();
+      await fn(i);
+      void root.offsetHeight;
+      times.push(now() - t0);
+    }
+    return times.sort((a, b) => a - b)[passes >> 1];
+  };
+  // Every component under `root` has rendered, and once more for what the first round changed.
+  const updated = async () => {
+    for (let i = 0; i < 2; i++) await Promise.all([...root.querySelectorAll('*')].filter((el) => el.updateComplete).map((el) => el.updateComplete));
+  };
   const clear = async () => {
     root.innerHTML = '';
     await window.__settle(root);
@@ -46,10 +67,8 @@
   };
 
   window.perf = {
-    // Machine speed: plain DOM work with no components, to scale budgets on slower machines.
-    // Run in an iframe with no stylesheet: in the page it measured the theme's style cost
-    // (the theme styles every native control, and the figure tripled as the theme grew),
-    // not the machine, so budgets scaled by it stopped meaning anything.
+    // Plain DOM work with no components, in an iframe with no stylesheet: says in the log how fast the machine is,
+    // and warms the browser up. No budget depends on it (budgets.ts says why).
     async calibrate() {
       const frame = document.createElement('iframe');
       frame.style.cssText = 'position:fixed;left:0;top:0;width:800px;height:600px;border:0;visibility:hidden';
@@ -70,11 +89,11 @@
       await this.startAt(phase);
       const first = await timed(() => (root.innerHTML = ROWS(500, 'a')));
       VoidTurbo.start();
-      await this.startAt(phase);
-      const morph = await timed(() => {
+      const morph = await worked(3, () => window.__frame(), async (i) => {
         const t = document.createElement('div');
-        t.innerHTML = ROWS(500, 'b');
+        t.innerHTML = ROWS(500, i % 2 ? 'a' : 'b');
         Turbo.morphChildren(root, t);
+        await updated();
       });
       const intact = { rows: root.querySelectorAll('tr').length, menus: root.querySelectorAll('void-dropdown-menu-content').length, row7: root.querySelector('#row-7 td').textContent.trim() };
       await clear();
@@ -131,9 +150,7 @@
       const first = big.querySelector('tbody tr');
       return { operation, ms, events: events.length, selectedBefore, selected: big.value.length, shown: big.querySelectorAll('tbody tr:not([hidden])').length, firstName: first.cells[1].textContent, firstNumber: first.cells[2].textContent };
     },
-    // Every timed run starts here, a sample and a calibration alike: after a garbage collection, `phase` (0 to 1) into a
-    // frame. Collect before both or neither: work right after a collection is slower (the calibration by about a
-    // quarter), so with one before the samples only, the code block read 1.45 times the calibration instead of 1.15.
+    // Every timed run starts here: after a garbage collection, `phase` (0 to 1) into a frame.
     // A measurement ends on a painted frame, so a fixed start would round every one to whole frames of 16.7 ms, a
     // seventh of what the filter takes; spread starts average that out.
     async startAt(phase) {
@@ -141,10 +158,6 @@
       await window.__frame();
       const start = now() + phase * (1000 / 60);
       while (now() < start);
-    },
-    async calibrateAt(phase) {
-      await this.startAt(phase);
-      return this.calibrate();
     },
     // A 5,000-row table with a void-checkbox in each row that sorts, filters and selects. Each time is from the change until every component
     // has rendered and two frames have painted. The filter step after the first is a keystroke: the rows'
@@ -166,7 +179,11 @@
       return result;
     },
     async select5000() {
-      const ms = await timed(() => (root.innerHTML = `<void-select id="big" aria-label="Big"><select name="big"><option value="" disabled selected hidden>Pick</option>${Array.from({ length: 5000 }, (_, i) => `<option value="${i}">Option ${i}</option>`).join('')}</select></void-select>`));
+      const markup = `<void-select id="big" aria-label="Big"><select name="big"><option value="" disabled selected hidden>Pick</option>${Array.from({ length: 5000 }, (_, i) => `<option value="${i}">Option ${i}</option>`).join('')}</select></void-select>`;
+      const ms = await worked(3, () => (root.innerHTML = ''), async () => {
+        root.innerHTML = markup;
+        await root.firstChild.updateComplete;
+      });
       const big = document.getElementById('big');
       big.value = '4321';
       await big.updateComplete;
@@ -212,25 +229,42 @@
       const body = log.querySelector('void-log-view-body');
       const line = (i) => (i % 3 ? `2026-01-05T09:30:00Z GET /api/projects/${i} 200 ${i % 90} ms` : `\x1b[2m2026-01-05T09:30:00Z\x1b[0m \x1b[31mGET\x1b[0m /api/projects/${i} \x1b[1;33m404\x1b[0m`);
       const lines = Array.from({ length: 100000 }, (_, i) => line(i));
-      const appendMs = await timed(() => log.append(lines));
-      const rows = body.querySelectorAll('[data-void-log-line]').length;
-      // The 100,000 lines leave garbage behind. Collect it here: a collection that began by itself in some of the rounds
-      // ran inside this loop and made it take up to 1.7 times as long, with the log view doing the same work.
-      await this.startAt(0);
-      // Drawn here and not in the next frame, so that the time is the work and not the wait for the frame.
-      const followed = now();
-      for (let i = 0; i < 60; i++) {
-        log.append([line(i)]);
+      // Each drawn at once and not in the next frame, so that the time is the work and not the wait for the frame.
+      const drawn = () => {
         log._draw();
         void body.scrollHeight;
-      }
-      const followMs = now() - followed;
+      };
+      const appendMs = await worked(1, () => window.__frame(), () => {
+        log.append(lines);
+        drawn();
+      });
+      const rows = body.querySelectorAll('[data-void-log-line]').length;
+      const followMs = await worked(3, () => window.__frame(), () => {
+        for (let i = 0; i < 60; i++) {
+          log.append([line(i)]);
+          drawn();
+        }
+      });
       const atEnd = body.scrollHeight - body.scrollTop - body.clientHeight <= 1;
-      const searchMs = await timed(() => log.search('projects'));
+      const clearSearch = async () => {
+        log.search('');
+        await window.__settle(root);
+      };
+      const searchMs = await worked(3, clearSearch, () => {
+        log.search('projects');
+        drawn();
+      });
       const matches = log.matchCount;
-      log.search('');
-      await window.__settle(root);
-      const scrollMs = await timed(() => (body.scrollTop = 0));
+      await clearSearch();
+      // One jump takes less than a millisecond, which the browser's clock does not resolve.
+      const scrollMs = await worked(3, () => window.__frame(), () => {
+        for (let i = 0; i < 30; i++) {
+          body.scrollTop = body.scrollHeight;
+          drawn();
+          body.scrollTop = 0;
+          drawn();
+        }
+      });
       const first = body.querySelector('[data-void-log-text]').textContent;
       const result = { appendMs, followMs, searchMs, scrollMs, rows, atEnd, matches, first, rowsAfter: body.querySelectorAll('[data-void-log-line]').length };
       await clear();

@@ -13,6 +13,7 @@
 //                       ?hold=<mark>&sid=<id> sends the page up to its comment
 //                       <!-- hold:<mark> --> and the rest once /release/<id> is
 //                       requested, so a test can look at a half-parsed page.
+//   /baseline/<name>    the same page on the release that specs/perf.spec.ts compares with (../baseline).
 //   /app/<name>/<sid>   GET renders pages/<name>.mjs's render(state) for the
 //                       state stored under <sid>; POST (JSON) merges into it.
 //                       This is a real server round trip, so Turbo page
@@ -126,12 +127,14 @@ const server = createServer(async (req, res) => {
       return send(res, 200, mod.render(state, { layout, sid, query: url.searchParams }));
     }
 
-    const name = path === '/' ? 'index' : path.slice(1).replace(/\.html$/, '');
+    const baseline = path.startsWith('/baseline/');
+    const name = path === '/' ? 'index' : path.slice(baseline ? '/baseline/'.length : 1).replace(/\.html$/, '');
     const file = normalize(join(root, 'pages', `${name}.html`));
     if (!file.startsWith(join(root, 'pages')) || !existsSync(file)) return send(res, 404, 'not found', 'text/plain');
     const src = readFileSync(file, 'utf8');
     if (/^\s*<!doctype/i.test(src)) return send(res, 200, src);
-    const html = layout(src, { theme: url.searchParams.get('theme') || 'dark', title: name, load: url.searchParams.get('load') || 'defer', testing: url.searchParams.has('testing') });
+    const page = layout(src, { theme: url.searchParams.get('theme') || 'dark', title: name, load: url.searchParams.get('load') || 'defer', testing: url.searchParams.has('testing') });
+    const html = baseline ? page.replace(/\/build\/(?=ui\.js|theme\.css|hotwire\.js|model-viewer\/)/g, '/build/baseline/') : page;
     const mark = `<!-- hold:${url.searchParams.get('hold')} -->`;
     if (!html.includes(mark)) return send(res, 200, html);
     const [before, after] = html.split(mark);

@@ -4,7 +4,8 @@
 // links in node_modules) into classic scripts the test pages load. Nothing
 // here reads packages/*/src: the suite tests what is published.
 //
-// Output goes to tests/browser/.build/, served at /build/.
+// Output goes to tests/browser/.build/, served at /build/. Its directory `baseline` holds the same bundles of
+// the published release that specs/perf.spec.ts compares them with (../baseline/package.json).
 import * as esbuild from 'esbuild';
 import { build as viteBuild } from 'vite';
 import { transformAsync } from '@babel/core';
@@ -39,13 +40,35 @@ const common = {
 };
 
 /** An entry given as source text, so each global is spelled out here. */
-const iife = (name, contents) =>
+const iife = (name, contents, resolveDir = root, dir = out) =>
   esbuild.build({
     ...common,
     format: 'iife',
-    stdin: { contents, resolveDir: root, loader: 'js' },
-    outfile: join(out, `${name}.js`),
+    stdin: { contents, resolveDir, loader: 'js' },
+    outfile: join(dir, `${name}.js`),
   });
+
+/** What a page of the performance budgets loads, from the packages that `from` (a directory) resolves, into `dir`. */
+const measured = (from, dir) => {
+  const { resolve } = createRequire(join(from, 'package.json'));
+  return [
+    // The root entry, as a consumer importing '@voidable/ui' gets it.
+    // The shipped languages register themselves; a page uses one through its lang (specs/i18n.spec.ts).
+    iife('ui', `import * as ui from '@voidable/ui'; import '@voidable/ui/messages/fr'; import '@voidable/ui/messages/ar'; window.VoidUI = ui;`, from, dir),
+    // The opt-in model viewer as an application's bundler builds it: ES modules in chunks, with the worker beside
+    // them (`new URL('./worker.js', import.meta.url)`), so that three.js loads with the first model.
+    esbuild.build({
+      ...common,
+      format: 'esm',
+      splitting: true,
+      minify: true,
+      entryPoints: ['index', 'worker', 'step-worker', 'gcode-worker', 'glb-worker'].map((name) => join(dirname(resolve('@voidable/model-viewer')), `${name}.js`)),
+      outdir: join(dir, 'model-viewer'),
+    }),
+    esbuild.build({ ...common, entryPoints: [resolve('@voidable/theme')], outfile: join(dir, 'theme.css') }),
+    iife('hotwire', `import { VoidTurbo } from '@voidable/ui-hotwire'; window.VoidTurbo = VoidTurbo;`, from, dir),
+  ];
+};
 
 /** Compiles src/*-lists.jsx (Solid 2) and src/*.svelte with each framework's own compiler. */
 const frameworks = {
@@ -64,9 +87,8 @@ const frameworks = {
 };
 
 await Promise.all([
-  // The root entry, as a consumer importing '@voidable/ui' gets it.
-  // The shipped languages register themselves; a page uses one through its lang (specs/i18n.spec.ts).
-  iife('ui', `import * as ui from '@voidable/ui'; import '@voidable/ui/messages/fr'; import '@voidable/ui/messages/ar'; window.VoidUI = ui;`),
+  ...measured(root, out),
+  ...measured(join(root, 'baseline'), join(out, 'baseline')),
   // The opt-in Mermaid element, with mermaid bundled in, and its stylesheet.
   iife('mermaid', `import '@voidable/mermaid';`),
   // Its sanitizer on its own (a built module of the package, not an export), for direct tests in a real browser.
@@ -75,16 +97,6 @@ await Promise.all([
     ...common,
     entryPoints: [require.resolve('@voidable/mermaid/styles.css')],
     outfile: join(out, 'mermaid.css'),
-  }),
-  // The opt-in model viewer as an application's bundler builds it: ES modules in chunks, with the worker beside
-  // them (`new URL('./worker.js', import.meta.url)`), so that three.js loads with the first model.
-  esbuild.build({
-    ...common,
-    format: 'esm',
-    splitting: true,
-    minify: true,
-    entryPoints: ['index', 'worker', 'step-worker', 'gcode-worker', 'glb-worker'].map((name) => join(root, '../../packages/model-viewer/dist', `${name}.js`)),
-    outdir: join(out, 'model-viewer'),
   }),
   // The opt-in highlighter, in chunks as an application's bundler makes them: the engine and each grammar load when
   // a block needs them. It holds its own copy of <void-code>, for pages with and without /build/ui.js.
@@ -109,11 +121,6 @@ await Promise.all([
   iife('theme-knobs', `import { parseKnobs, applyKnobs } from '@voidable/theme/knobs.js'; window.VoidKnobs = { parseKnobs, applyKnobs };`),
   // The testing entry, as a test build would load it: it starts the data-void-ready watcher.
   iife('testing', `import '@voidable/ui/testing';`),
-  esbuild.build({
-    ...common,
-    entryPoints: [require.resolve('@voidable/theme')],
-    outfile: join(out, 'theme.css'),
-  }),
   // Every theme and skin the package ships, as /build/<name>.css: a page that sets data-void-theme or
   // data-void-skin must load its stylesheet too, theme.css holds neither.
   ...['themes', 'skins'].flatMap((kind) =>
@@ -123,7 +130,6 @@ await Promise.all([
   ),
   // Turbo 8 starts Turbo Drive on import and sets window.Turbo.
   iife('turbo', `import '@hotwired/turbo';`),
-  iife('hotwire', `import { VoidTurbo } from '@voidable/ui-hotwire'; window.VoidTurbo = VoidTurbo;`),
   iife('morphdom', `import morphdom from 'morphdom'; window.morphdom = morphdom;`),
   iife('liveview', `import { VoidDOM, VoidHooks } from '@voidable/ui-liveview'; window.VoidLV = { VoidDOM, VoidHooks };`),
   // Alpine is not started here: the page registers hooks first.

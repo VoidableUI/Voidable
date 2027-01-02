@@ -10,6 +10,8 @@
 //   - the version entries hold one oldest compatible version, 0.0.0 or at most X.Y.Z;
 //   - every internal @voidable/* dependency is `workspace:*`, which pnpm packs
 //     as the exact sibling version;
+//   - tests/browser/baseline, the release the performance budgets compare with, is the
+//     one manifest that types a version, and the same one for every package in it;
 //   - the gemspec takes its version from VERSION and composer.json has none;
 //   - no tracked file hand-types a version of a Voidable package (CDN URLs,
 //     demo pins, install snippets, constants in the gem).
@@ -28,6 +30,17 @@ const LITERALS = [
   [/\{\s*:live_voidable\s*,\s*["'][~><=]*\s*\d/g, 'live_voidable mix requirement'],
   [/voidable\/laravel["']?\s*[:=]\s*["']?[\^~><=]*\s*v?\d/g, 'voidable/laravel Composer constraint'],
 ];
+
+/** The one manifest that holds published versions: what the performance budgets compare the build with. */
+export const BASELINE = 'tests/browser/baseline/package.json';
+
+/** What is wrong with the Voidable versions of that manifest's `dependencies`, or null. */
+export function baselineProblem(dependencies) {
+  const pins = Object.entries(dependencies).filter(([name]) => NPM_NAME.test(name));
+  const versions = new Set(pins.map(([, spec]) => spec));
+  if (versions.size === 1 && pins.every(([, spec]) => SEMVER.test(spec))) return null;
+  return `must pin every @voidable package to one exact released version, not ${pins.map(([name, spec]) => `${name} "${spec}"`).join(', ')}`;
+}
 
 // Files the literal scan skips: lockfiles record resolved versions, and the
 // release tooling's own tests use example versions.
@@ -66,6 +79,11 @@ export function check({ stamped } = {}) {
   const workspace = new Set(npmPackages().map((p) => p.file));
   for (const file of manifests) {
     const pkg = JSON.parse(read(file));
+    if (file === BASELINE) {
+      const problem = baselineProblem(pkg.dependencies);
+      if (problem) err(file, problem);
+      continue;
+    }
     const published = workspace.has(file);
     for (const field of DEP_FIELDS) {
       for (const [name, spec] of Object.entries(pkg[field] || {})) {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { scanText } from './check.mjs';
+import { baselineProblem, scanText } from './check.mjs';
 
 const flagged = (s) => scanText(s).length > 0;
 
@@ -27,4 +27,13 @@ test('version-free and derived references pass', () => {
   assert.ok(!flagged('composer require voidable/laravel'));
   assert.ok(!flagged('@voidable/ui@latest'));
   assert.ok(!flagged('the install generator (added in 0.7.0) runs'));
+});
+
+test('the baseline of the performance budgets pins one exact release', () => {
+  const pins = (ui, theme) => ({ '@voidable/ui': ui, '@voidable/theme': theme, lit: '^3.3.0' });
+  assert.equal(baselineProblem(pins('1.2.3', '1.2.3')), null);
+  assert.match(baselineProblem(pins('1.2.3', '1.2.4')), /one exact released version/);
+  assert.match(baselineProblem(pins('^1.2.3', '^1.2.3')), /one exact released version/);
+  assert.match(baselineProblem(pins('workspace:*', 'workspace:*')), /one exact released version/);
+  assert.match(baselineProblem({}), /one exact released version/);
 });
