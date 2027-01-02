@@ -19,7 +19,10 @@
 <script>
   const query = new URLSearchParams(location.search);
   document.getElementById('rows').innerHTML = Array.from({ length: query.has('short') ? 2 : 40 }, (_, i) =>
-    `<void-row><void-row-text>Setting ${i + 1}</void-row-text><button type="button" class="control">Change ${i + 1}</button></void-row>`).join('');
+    `<void-row><void-row-text></void-row-text><button type="button" class="control">Change ${i + 1}</button></void-row>`).join('');
+  // Bare text, so that each control is on a line below its label: with a <span> the rows are shorter, and Firefox
+  // leaves a focused control that is partly under the bar where it is (save-bar.spec.ts, text at 200%).
+  document.querySelectorAll('#rows void-row-text').forEach((text, i) => { text.textContent = `Setting ${i + 1}`; });
   if (query.has('side')) {
     const shell = document.getElementById('shell');
     shell.setAttribute('nav', 'side');
