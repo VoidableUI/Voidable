@@ -58,6 +58,9 @@ async function checkout(ref, dir, signal) {
   git(['worktree', 'add', '--detach', dir, ref]);
   // The worktree's own mise.toml is not trusted by default; its tasks are the repository's.
   await command('mise', ['trust', dir], { cwd: dir, signal });
+  // A change of the Node or pnpm version leaves this checkout with other ones than the ref pins. Only these two: the
+  // build needs no other tool of mise.toml.
+  await command('mise', ['install', 'node', 'npm:pnpm'], { cwd: dir, signal });
   await command('mise', ['run', 'build'], { cwd: dir, env: { MISE_TASK_RUN_AUTO_INSTALL: 'false' }, signal });
   return dir;
 }
