@@ -37,6 +37,10 @@ export interface LabelWidths {
   endHeight?: number;
   /** The height of a line of X labels. */
   xHeight?: number;
+  /** Values printed beside the points of a line, the height of a line of them and the part of it above the baseline. */
+  values?: readonly number[];
+  valueHeight?: number;
+  valueAscent?: number;
 }
 
 /** Space between the right end of the plot and the values printed past it. */
@@ -147,7 +151,7 @@ export function placeLabels(
  * without a layout. The box, because WebKit leaves the letter spacing out of the text length; the length first,
  * because the box of a text that is not displayed is an error in some browsers.
  */
-export function measureTexts(group: Element | null | undefined, labels: readonly string[], className = ''): { widths: number[]; height: number } | null {
+export function measureTexts(group: Element | null | undefined, labels: readonly string[], className = ''): { widths: number[]; height: number; ascent: number } | null {
   if (!group) return null;
   // All are added before the first is read: one layout, however many labels.
   const probes = new Map<string, SVGTextElement>();
@@ -161,13 +165,15 @@ export function measureTexts(group: Element | null | undefined, labels: readonly
   group.append(...probes.values());
   const widths = new Map<string, number>();
   let height = 0;
+  let ascent = 0;
   for (const [label, probe] of probes) {
     const box = probe.getComputedTextLength?.() ? probe.getBBox() : null;
     widths.set(label, box?.width ?? 0);
     height = Math.max(height, box?.height ?? 0);
+    ascent = Math.max(ascent, -(box?.y ?? 0));
   }
   for (const probe of probes.values()) probe.remove();
-  return widths.size === 0 || height > 0 ? { widths: labels.map((label) => widths.get(label) ?? 0), height } : null;
+  return widths.size === 0 || height > 0 ? { widths: labels.map((label) => widths.get(label) ?? 0), height, ascent } : null;
 }
 
 /** `text`, `natural` pixels wide, cut to about `room` pixels with an ellipsis where it is wider. */
@@ -220,6 +226,7 @@ export class ChartBox implements ReactiveController {
   private _x: readonly string[] = [];
   private _y: readonly string[] = [];
   private _ends: readonly string[] = [];
+  private _values: readonly string[] = [];
   /** The labels last measured; `widths` is null when they had no layout. */
   private _measured: { key: string; widths: LabelWidths | null } | null = null;
   private _awaitingFonts = false;
@@ -240,12 +247,13 @@ export class ChartBox implements ReactiveController {
 
   /**
    * The widths of these labels, or null until they have been measured (another render follows then). `ends` are the
-   * values in the chart's group of printed values.
+   * values in the chart's group of printed values, `values` those a line chart prints beside its points.
    */
-  labels(x: readonly string[], y: readonly string[], ends: readonly string[] = []): LabelWidths | null {
+  labels(x: readonly string[], y: readonly string[], ends: readonly string[] = [], values: readonly string[] = []): LabelWidths | null {
     this._x = x;
     this._y = y;
     this._ends = ends;
+    this._values = values;
     return this._measured?.key === this._key() ? this._measured.widths : null;
   }
 
@@ -272,7 +280,7 @@ export class ChartBox implements ReactiveController {
   }
 
   private _key(): string {
-    return JSON.stringify([this._x, this._y, this._ends]);
+    return JSON.stringify([this._x, this._y, this._ends, this._values]);
   }
 
   /** Observes the rendered SVG (the empty chart and the drawn one are different elements). */
@@ -310,7 +318,10 @@ export class ChartBox implements ReactiveController {
     const x = sizes('x-axis', this._x);
     const y = sizes('y-axis', this._y);
     const ends = this._ends.length > 0 ? sizes(this._endsGroup, this._ends) : { widths: [], height: 0 };
-    const widths = x && y && ends ? { x: x.widths, y: y.widths, ends: ends.widths, endHeight: ends.height, xHeight: x.height } : null;
+    const values = this._values.length > 0 ? sizes('values', this._values) : { widths: [], height: 0, ascent: 0 };
+    const widths = x && y && ends && values
+      ? { x: x.widths, y: y.widths, ends: ends.widths, endHeight: ends.height, xHeight: x.height, values: values.widths, valueHeight: values.height, valueAscent: values.ascent }
+      : null;
     this._measured = { key: this._key(), widths };
     // Measured in a fallback font: once more with the real one.
     const fonts = this._host.ownerDocument.fonts;

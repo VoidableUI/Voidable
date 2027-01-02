@@ -213,16 +213,14 @@ test('many bars in a narrow chart keep a positive width', async ({ page }) => {
 
 test('hovering a 416px line chart picks the point under the mouse', async ({ page }) => {
   await addSized(page, 'void-line-chart', 'c', 416);
-  // Values printed on the chart mark where each point is.
   await page.evaluate(() => ((document.getElementById('c') as any).showValue = true));
   await settle(page);
   await page.locator('#c').scrollIntoViewIfNeeded();
-  const centres = await page.locator('#c .void-line-chart-values text').evaluateAll((els) =>
-    els.map((t) => {
-      const m = (t as SVGTextElement).getScreenCTM()!;
-      return { x: Number(t.getAttribute('x')) * m.a + m.e, y: 100 * m.d + m.f };
-    }),
-  );
+  // The points are where the pieces of the line end.
+  const centres = await page.locator('#c .void-line-chart-line').evaluate((el) => {
+    const m = (el as unknown as SVGPathElement).getScreenCTM()!;
+    return [...el.getAttribute('d')!.matchAll(/(\S+) \S+(?= [MLC]|$)/g)].map(([, x]) => ({ x: Number(x) * m.a + m.e, y: 100 * m.d + m.f }));
+  });
   expect(centres).toHaveLength(12);
   for (const i of [0, 1, 5, 10, 11]) {
     // A little off the point: still nearer to it than to its neighbours.

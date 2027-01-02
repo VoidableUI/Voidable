@@ -131,7 +131,7 @@ export class PointReader implements ReactiveController {
 /** What is shown of the point being read: its label, and the value of every series that has one there. */
 export interface Reading {
   title: string;
-  rows: Array<{ name: string; text: string; color: string; y: number }>;
+  rows: Array<{ name: string; text: string; color: string; /** Its place on the line; a series without a value there has none. */ y?: number }>;
   /** Where the point is, and the rectangle the plot takes; `width` is the drawing's. */
   x: number;
   top: number;
@@ -213,7 +213,7 @@ export class ReadingBox implements ReactiveController {
     const y = (row: number) => top + PAD - 2 + line * (row + 0.5);
     return svg`<g class="${p}-hover">
       ${r.half !== undefined || r.row ? nothing : svg`<line class="${p}-hairline" x1=${r.x} x2=${r.x} y1=${r.top} y2=${r.bottom}></line>
-      ${r.rows.map((row) => svg`<circle class="${p}-marker" cx=${r.x} cy=${row.y} r="4.5" style=${styleProps({ '--marker-color': row.color })}></circle>`)}`}
+      ${r.rows.map((row) => row.y === undefined ? nothing : svg`<circle class="${p}-marker" cx=${r.x} cy=${row.y} r="4.5" style=${styleProps({ '--marker-color': row.color })}></circle>`)}`}
       <rect class="${p}-tooltip-bg" x=${left} y=${top} width=${width} height=${height}></rect>
       <text class="${p}-tooltip-label" x=${left + PAD} y=${y(0)} dy="0.35em">${m ? shorten(r.title, m.title, width - 2 * PAD) : r.title}</text>
       ${r.rows.map((row, i) => svg`

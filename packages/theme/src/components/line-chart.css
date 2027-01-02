@@ -145,11 +145,14 @@ void-line-chart .void-line-chart-values text {
   letter-spacing: var(--void-tracking-wide);
 }
 
-/* The latest value at the end of each line; it appears as the line is drawn. */
+/* The latest value at the end of each line, and the dot of a point without
+   neighbours; they appear as the line is drawn. */
+void-line-chart .void-line-chart-dots,
 void-line-chart .void-line-chart-latest {
   opacity: var(--reveal, 1);
 }
 
+void-line-chart .void-line-chart-dots circle,
 void-line-chart .void-line-chart-latest circle {
   fill: var(--series-color, var(--void-color-accent));
   stroke: var(--void-color-bg);

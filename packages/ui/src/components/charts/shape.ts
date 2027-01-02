@@ -17,14 +17,8 @@ export function areaPath(points: Array<[number, number]>, baseline: number): str
   return `${top} L ${last} ${baseline.toFixed(2)} L ${first} ${baseline.toFixed(2)} Z`;
 }
 
-/** SVG path through points using monotone cubic interpolation (Fritsch–Carlson).
-    Preserves monotonicity — the curve won't overshoot above local maxima or
-    below local minima between data points. Output is a series of cubic Beziers. */
-export function smoothLinePath(points: Array<[number, number]>): string {
-  if (points.length === 0) return '';
-  if (points.length === 1) return `M ${points[0]![0].toFixed(2)} ${points[0]![1].toFixed(2)}`;
-  if (points.length === 2) return linePath(points);
-
+/** The slope of the monotone cubic curve (Fritsch–Carlson) at each of `points`, three or more. */
+function slopes(points: Array<[number, number]>): number[] {
   const n = points.length;
   const m: number[] = [];
   for (let i = 0; i < n - 1; i++) {
@@ -51,7 +45,19 @@ export function smoothLinePath(points: Array<[number, number]>): string {
       t[i + 1] = tau * b * m[i]!;
     }
   }
+  return t;
+}
 
+/** SVG path through points using monotone cubic interpolation (Fritsch–Carlson).
+    Preserves monotonicity — the curve won't overshoot above local maxima or
+    below local minima between data points. Output is a series of cubic Beziers. */
+export function smoothLinePath(points: Array<[number, number]>): string {
+  if (points.length === 0) return '';
+  if (points.length === 1) return `M ${points[0]![0].toFixed(2)} ${points[0]![1].toFixed(2)}`;
+  if (points.length === 2) return linePath(points);
+
+  const n = points.length;
+  const t = slopes(points);
   const parts: string[] = [`M ${points[0]![0].toFixed(2)} ${points[0]![1].toFixed(2)}`];
   for (let i = 0; i < n - 1; i++) {
     const [x0, y0] = points[i]!;
@@ -64,6 +70,25 @@ export function smoothLinePath(points: Array<[number, number]>): string {
     parts.push(`C ${cp1x.toFixed(2)} ${cp1y.toFixed(2)} ${cp2x.toFixed(2)} ${cp2y.toFixed(2)} ${x1.toFixed(2)} ${y1.toFixed(2)}`);
   }
   return parts.join(' ');
+}
+
+/** The curve {@link smoothLinePath} draws through `points`, as straight pieces about `size` pixels wide. */
+export function smoothLinePoints(points: Array<[number, number]>, size = 6): Array<[number, number]> {
+  if (points.length < 3) return points;
+  const t = slopes(points);
+  return points.flatMap(([x0, y0], i): Array<[number, number]> => {
+    const end = points[i + 1];
+    if (!end) return [[x0, y0]];
+    const width = end[0] - x0;
+    const count = Math.max(2, Math.min(24, Math.ceil(width / size)));
+    return Array.from({ length: count }, (_, k) => {
+      const s = k / count;
+      const r = 1 - s;
+      const c0 = y0 + (t[i]! * width) / 3;
+      const c1 = end[1] - (t[i + 1]! * width) / 3;
+      return [x0 + width * s, r * r * r * y0 + 3 * r * r * s * c0 + 3 * r * s * s * c1 + s * s * s * end[1]];
+    });
+  });
 }
 
 /** SVG path for a smooth-curve area between a monotone cubic line and a baseline. */

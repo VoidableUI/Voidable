@@ -441,6 +441,21 @@ No markup changes. The box that appears when you point at, touch or move along t
 
 See [Bar chart](/components/bar-chart/) and [Line chart](/components/line-chart/).
 
+## A missing value in a chart is not a zero
+
+A `null` in the `data` of a `<void-bar-chart>`, `<void-line-chart>` or `<void-donut-chart>` was drawn as 0. Now nothing is drawn for it: no bar, a gap in the line (a point between two gaps is a dot), and no share of a donut. A printed value is a dash, as in the data table. A real `0` looks as before.
+
+- **If a `null` of yours means zero,** write `0`.
+- **In TypeScript,** `values` of a series and `value` of a segment can be `null`: code that reads them back from `chart.data` has to expect it.
+
+## Printed values of a line chart keep clear of the line
+
+With `show-value`, a `<void-line-chart>` printed every value centred above its point, where a steep line ran through it and the first one could stand on a number of the axis. Now a value goes to the side or below where the line is in its way, and the first and the last one go inwards. Where a value has to go below the lowest point, the plot is one line of text lower. There is nothing to change; look at your charts with `show-value` once, and at any test that compares pictures of them.
+
+## Chart values in your own words
+
+Nothing breaks. `texts` beside the `values` in `data` (a donut: `text` in a segment and `totalText`), or the function property `formatValue`, write values as `1 h 22 min` wherever they are read; `missing-text` says what a `null` reads as, and `formatAxis` writes the labels of the axis. See [Bar chart](/components/bar-chart/#values-in-your-own-words).
+
 ## Log view
 
 Nothing breaks. [`<void-log-view>`](/components/log-view/) is new: a live log that stays responsive at 100,000 lines. Add lines with `append()`; `follow` keeps it at the end, the parts add search, a copy button and a way back to the end, and ANSI colours are drawn with the theme's inks. For a block of text that does not grow, `<void-code>` is still the element.

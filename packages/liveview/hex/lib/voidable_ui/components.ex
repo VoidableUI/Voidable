@@ -3058,6 +3058,9 @@ defmodule VoidableUI.Components do
   that carries the values for assistive technology; `show_table` shows that table below the chart. `variant` is
   `"filled"`, `"ticks"`, `"outline"` or `"wireframe"`, and `orientation="horizontal"` lays the bars on their side.
   `hide_legend` leaves out the names of the series.
+
+  `texts` beside the `values` of a series are read in place of the numbers, such as `"1 h 22 min"`, and `missing_text`
+  for a value that is `nil`, such as `"Not known yet"`.
   """
   attr :data, :any, default: nil, doc: @chart_data_doc
   attr :height, :integer, default: nil
@@ -3067,6 +3070,7 @@ defmodule VoidableUI.Components do
   attr :orientation, :string, default: nil
   attr :hide_legend, :boolean, default: false
   attr :stagger, :integer, default: nil
+  attr :missing_text, :string, default: nil
   attr :aria_label, :string, default: nil
   attr :rest, :global
 
@@ -3081,6 +3085,7 @@ defmodule VoidableUI.Components do
       orientation={@orientation}
       hide-legend={@hide_legend}
       stagger={@stagger}
+      missing-text={@missing_text}
       aria-label={@aria_label}
       {@rest}
     />
@@ -3093,6 +3098,9 @@ defmodule VoidableUI.Components do
   Set `aria_label`: it names the drawing, whose points the arrow keys read, and is the caption of a data table
   that carries the values for assistive technology; `show_table` shows that table below the chart. `hide_legend`
   leaves out the names of the series and `hide_latest` the latest value at the end of each line.
+
+  `texts` beside the `values` of a series are read in place of the numbers, such as `"1 h 22 min"`, and `missing_text`
+  for a value that is `nil`, such as `"Not known yet"`.
   """
   attr :data, :any, default: nil, doc: @chart_data_doc
   attr :height, :integer, default: nil
@@ -3102,6 +3110,7 @@ defmodule VoidableUI.Components do
   attr :interpolation, :string, default: nil
   attr :hide_legend, :boolean, default: false
   attr :hide_latest, :boolean, default: false
+  attr :missing_text, :string, default: nil
   attr :aria_label, :string, default: nil
   attr :rest, :global
 
@@ -3116,6 +3125,7 @@ defmodule VoidableUI.Components do
       interpolation={@interpolation}
       hide-legend={@hide_legend}
       hide-latest={@hide_latest}
+      missing-text={@missing_text}
       aria-label={@aria_label}
       {@rest}
     />
@@ -3130,6 +3140,9 @@ defmodule VoidableUI.Components do
   segments the arrow keys read, and is the caption of a data table that carries the values for assistive
   technology; `show_table` shows that table below the chart. `hide_list` leaves out the list of the segments beside
   the ring and `hide_total_label` the word under the total.
+
+  `text` in a segment and `totalText` beside `segments` are read in place of the numbers, such as `"1 h 22 min"`, and `missing_text`
+  for a value that is `nil`, such as `"Not known yet"`.
   """
   attr :data, :any, default: nil, doc: @chart_data_doc
   attr :size, :integer, default: nil
@@ -3141,6 +3154,7 @@ defmodule VoidableUI.Components do
   attr :hide_list, :boolean, default: false
   attr :hide_total_label, :boolean, default: false
   attr :show_table, :boolean, default: false
+  attr :missing_text, :string, default: nil
   attr :aria_label, :string, default: nil
   attr :rest, :global
 
@@ -3157,6 +3171,7 @@ defmodule VoidableUI.Components do
       hide-list={@hide_list}
       hide-total-label={@hide_total_label}
       show-table={@show_table}
+      missing-text={@missing_text}
       aria-label={@aria_label}
       {@rest}
     />

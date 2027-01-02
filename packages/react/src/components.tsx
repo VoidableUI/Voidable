@@ -1429,6 +1429,12 @@ export const ActionInput = wrapWc<VoidActionInput, {
 
 export const BarChart = wrapWc<VoidBarChart, {
   data?: BarChartData;
+  /** How a value is written wherever it is read, such as `1 h 22 min`. */
+  formatValue?: (value: number) => string;
+  /** How the labels of the value axis are written; numbers without it. */
+  formatAxis?: (tick: number) => string;
+  /** What is read for a value that is `null` in `data`, such as `Not known yet`. */
+  missingText?: string;
   height?: number;
   showValue?: boolean;
   showTable?: boolean;
@@ -1442,6 +1448,12 @@ export const BarChart = wrapWc<VoidBarChart, {
 
 export const LineChart = wrapWc<VoidLineChart, {
   data?: LineChartData;
+  /** How a value is written wherever it is read, such as `1 h 22 min`. */
+  formatValue?: (value: number) => string;
+  /** How the labels of the value axis are written; numbers without it. */
+  formatAxis?: (tick: number) => string;
+  /** What is read for a value that is `null` in `data`, such as `Not known yet`. */
+  missingText?: string;
   height?: number;
   showValue?: boolean;
   showTable?: boolean;
@@ -1453,6 +1465,10 @@ export const LineChart = wrapWc<VoidLineChart, {
 
 export const DonutChart = wrapWc<VoidDonutChart, {
   data?: DonutChartData;
+  /** How a value is written wherever it is read, such as `1 h 22 min`. */
+  formatValue?: (value: number) => string;
+  /** What is read for a value that is `null` in `data`, such as `Not known yet`. */
+  missingText?: string;
   size?: number;
   /** Inner radius as a fraction of the outer radius. */
   inner?: number;

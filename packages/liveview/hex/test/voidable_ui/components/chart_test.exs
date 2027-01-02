@@ -68,6 +68,22 @@ defmodule VoidableUI.Components.ChartTest do
     end
   end
 
+  describe "missing_text" do
+    test "is written by the three charts, and only when it is given" do
+      assigns = %{}
+
+      for html <- [
+            rendered_to_string(~H|<V.bar_chart missing_text="Not known yet" />|),
+            rendered_to_string(~H|<V.line_chart missing_text="Not known yet" />|),
+            rendered_to_string(~H|<V.donut_chart missing_text="Not known yet" />|)
+          ] do
+        assert html =~ ~s(missing-text="Not known yet")
+      end
+
+      refute rendered_to_string(~H|<V.bar_chart />|) =~ "missing-text"
+    end
+  end
+
   describe "line_chart" do
     test "renders the tag, interpolation and data" do
       assigns = %{data: %{series: [%{name: "Visitors", values: [3, 5, 4]}], labels: ["Mon", "Tue", "Wed"]}}

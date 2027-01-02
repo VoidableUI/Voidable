@@ -163,8 +163,8 @@ test('CurveStaysWithinItsPoints', async ({ page }) => {
     await add(page, id, { series: [{ name: 'A', values }] }, 600, { interpolation, 'show-value': '' });
     const out = await page.evaluate((id) => {
       const path = document.querySelector<SVGPathElement>(`#${id} .void-line-chart-line`)!;
-      // A printed value is 8px above its point.
-      const points = [...document.querySelectorAll(`#${id} .void-line-chart-values text`)].map((t) => ({ x: Number(t.getAttribute('x')), y: Number(t.getAttribute('y')) + 8 }));
+      // The points of the data: where the pieces of the path end.
+      const points = [...path.getAttribute('d')!.matchAll(/(\S+) (\S+)(?= [MLC]|$)/g)].map(([, x, y]) => ({ x: Number(x), y: Number(y) }));
       const length = path.getTotalLength();
       let past = 0;
       for (let i = 0; i <= 1500; i++) {
