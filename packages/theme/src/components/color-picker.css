@@ -351,3 +351,108 @@ void-color-picker:is([disabled], [aria-disabled="true"]) .void-color-picker-hue 
   cursor: not-allowed;
   pointer-events: none;
 }
+
+/* ── Touch ──
+   With the touch interface (--void-control-least is 44px; 0px without it, and
+   then nothing here counts) the colours are drawn 32px big and 12px apart: 44px
+   from one to the next, so the areas that take a tap meet and never overlap.
+   The picker is as wide as those: a row holds as many colours as beside a mouse.
+   The hue track and the two thumbs are drawn bigger too. */
+@media (any-pointer: coarse) {
+  .void-color-picker {
+    --_void-cp-columns: 4;
+    --_void-cp-step: var(--void-control-least);
+    --_void-cp-between: max(var(--void-space-2), calc(var(--_void-cp-step) * 3 / 11));
+    --_void-cp-drawn: max(var(--void-space-6), calc(var(--_void-cp-step) - var(--_void-cp-between)));
+    --_void-cp-track: max(var(--void-space-3), calc(var(--_void-cp-step) * 5 / 11));
+    --_void-cp-stack: var(--void-space-3);
+    width: max(var(--void-space-32), calc(var(--_void-cp-columns) * var(--_void-cp-step) - var(--_void-cp-between)));
+    max-width: 100%;
+  }
+
+  .void-color-picker-swatches {
+    grid-template-columns: repeat(auto-fill, var(--_void-cp-drawn));
+    gap: var(--_void-cp-between);
+  }
+
+  /* Each area ends halfway to the next colour. */
+  .void-color-picker-swatch {
+    position: relative;
+    width: var(--_void-cp-drawn);
+    height: var(--_void-cp-drawn);
+  }
+
+  .void-color-picker-swatch::after {
+    content: ""; position: absolute; inset: 50% auto auto 50%; translate: -50% -50%;
+    inline-size: min(var(--void-hit-target), calc(var(--_void-cp-drawn) + var(--_void-cp-between)));
+    block-size: min(var(--void-hit-target), calc(var(--_void-cp-drawn) + var(--_void-cp-between)));
+  }
+
+  /* The colour grows under the pointer; its area does not. */
+  .void-color-picker-swatch:not(:disabled):hover::after { scale: calc(1 / 1.1); }
+
+  /* The area of the hue track takes the gaps above and below it, which are
+     wide enough for 44px with the touch interface. */
+  .void-color-picker-hue {
+    height: var(--_void-cp-track);
+    margin-block: max(0px, calc((var(--_void-cp-step) - var(--_void-cp-track)) / 2 - var(--_void-cp-stack)));
+  }
+
+  .void-color-picker-hue::after {
+    content: ""; position: absolute; inset: 50% auto auto 0; translate: 0 -50%;
+    inline-size: 100%;
+    block-size: max(100%, min(var(--void-hit-target), calc(100% + 2 * max(var(--_void-cp-stack), (var(--_void-cp-step) - var(--_void-cp-track)) / 2))));
+  }
+
+  .void-color-picker-area-thumb,
+  .void-color-picker-hue-thumb {
+    min-width: calc(var(--_void-cp-step) * 6 / 11);
+    min-height: calc(var(--_void-cp-step) * 6 / 11);
+  }
+
+  /* As wide as the page leaves it, when large text makes the colours larger:
+     the popup's padding and as much again beside it. */
+  .void-color-picker-compact-dropdown > .void-color-picker { max-width: calc(100vw - 4 * var(--void-space-3)); }
+
+  /* The text inputs take taps in the whole height of the box drawn around them. */
+  .void-color-picker-field,
+  .void-color-picker-compact-trigger { min-block-size: var(--void-control-least); }
+
+  .void-color-picker-field { --_void-cp-pad: var(--void-space-2); }
+
+  .void-color-picker-compact-trigger {
+    --_void-cp-pad: var(--void-space-2);
+    /* Room for 44px of button beside the text, which takes the other taps. */
+    padding-inline-start: max(var(--void-space-3), calc(var(--void-control-least) * 3 / 11));
+  }
+
+  .void-color-picker-input,
+  .void-color-picker-compact-input {
+    align-self: stretch;
+    margin-block: calc(-1 * var(--_void-cp-pad) - 1px); /* over the border too */
+  }
+
+  void-color-picker[size="sm"] .void-color-picker {
+    --_void-cp-columns: 3;
+    --_void-cp-track: max(var(--void-space-2), calc(var(--_void-cp-step) * 5 / 11));
+    --_void-cp-stack: var(--void-space-2);
+    width: max(var(--void-space-24), calc(var(--_void-cp-columns) * var(--_void-cp-step) - var(--_void-cp-between)));
+  }
+
+  void-color-picker[size="sm"] .void-color-picker-field { --_void-cp-pad: var(--void-space-1); }
+  void-color-picker[size="sm"] .void-color-picker-compact-trigger {
+    --_void-cp-pad: var(--void-space-1);
+    padding-inline-start: max(var(--void-space-2), calc(var(--void-control-least) * 3 / 11));
+  }
+  void-color-picker[size="sm"] .void-color-picker-hue { height: var(--_void-cp-track); }
+
+  void-color-picker[size="lg"] .void-color-picker {
+    --_void-cp-columns: 5;
+    --_void-cp-track: max(var(--void-space-4), calc(var(--_void-cp-step) * 5 / 11));
+    --_void-cp-stack: var(--void-space-4);
+    width: max(var(--void-space-40), calc(var(--_void-cp-columns) * var(--_void-cp-step) - var(--_void-cp-between)));
+  }
+
+  void-color-picker[size="lg"] .void-color-picker-field { --_void-cp-pad: var(--void-space-3); }
+  void-color-picker[size="lg"] .void-color-picker-hue { height: var(--_void-cp-track); }
+}
