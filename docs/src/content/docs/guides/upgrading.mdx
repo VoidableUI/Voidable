@@ -1128,6 +1128,14 @@ Toasts over an open dialog, drawer, lightbox or native `showModal()` dialog now 
 
 See [Toasts over an open modal](/components/overlays/#toasts-over-an-open-modal).
 
+## Toasts fit a phone
+
+Toasts look different on screens up to 30rem (480px) wide; no markup changes. A toast never runs off the screen, also at 320px and with larger text, and a long word breaks. A short message is as narrow as 12rem there, where every toast was at least 20rem, and a long one in the middle of the screen (`top-center`, `bottom-center`) uses the whole width. Wide screens look as before.
+
+- **If you set your own `min-width` on `void-toast` for phones**, take it out.
+
+See [Toast](/components/toast/).
+
 ## Tags with a colour from their name
 
 New, and nothing to change: a tag without `color`, and one with a status colour, look as before.

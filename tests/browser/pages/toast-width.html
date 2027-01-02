@@ -1,0 +1,24 @@
+<main style="padding: 1rem">
+  <h1>Toast widths</h1>
+  <p>What a toast covers.</p>
+  <void-toast-container id="box"></void-toast-container>
+</main>
+<script>
+  const CLOSE = '<void-toast-close><button type="button" aria-label="Dismiss"></button></void-toast-close>';
+  const text = (words) => `<void-toast-description>${words}</void-toast-description>`;
+  const LONG = text('The export could not be finished, because the connection was lost. Your changes are kept and it starts again by itself.');
+  const TOASTS = {
+    'short': text('Saved'),
+    'short-close': text('Saved') + CLOSE,
+    'long': LONG,
+    'long-close': LONG + CLOSE,
+    'word': text('x'.repeat(120)) + CLOSE,
+    'actions': '<void-toast-title>Pass moved</void-toast-title><void-toast-actions><void-button size="sm">Undo</void-button><void-button size="sm">Show the schedule</void-button></void-toast-actions>' + CLOSE,
+  };
+  // The container holds one toast, so that each has a width of its own.
+  window.showToast = (placement, kind) => {
+    const box = document.getElementById('box');
+    box.setAttribute('placement', placement);
+    box.innerHTML = `<void-toast duration="0">${TOASTS[kind]}</void-toast>`;
+  };
+</script>
